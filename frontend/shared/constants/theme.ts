@@ -13,6 +13,13 @@ export const DESIGN_V1_THEME_NAMES = {
 
 export type VuetifyThemeName = (typeof DESIGN_V1_THEME_NAMES)[ThemeName]
 
+// Browser UI colour (`theme-color`) of each preference: `action.bg` in light, `surface.header` in dark
+// (config/theme/palettes.ts, checked by tests/plugins/vuetify-theme.spec.ts).
+export const BROWSER_THEME_COLORS = {
+  light: '#00DE9F',
+  dark: '#16232A',
+} as const satisfies Record<ThemeName, string>
+
 export const resolveThemeName = (
   value: string | null | undefined,
   fallback: ThemeName = 'light'

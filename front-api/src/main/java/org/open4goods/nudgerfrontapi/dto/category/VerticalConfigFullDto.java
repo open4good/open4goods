@@ -14,6 +14,8 @@ import org.open4goods.model.vertical.ScoringAggregationConfig;
 import org.open4goods.model.vertical.WikiPageConfig;
 import org.open4goods.nudgerfrontapi.dto.category.NudgeToolConfigDto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -115,6 +117,21 @@ public record VerticalConfigFullDto(
         @Schema(description = "Scoring aggregation configuration.")
         ScoringAggregationConfig scoringAggregationConfig,
         @Schema(description = "Feature groups ordering attributes for UI rendering with localised labels.")
-        List<FeatureGroupDto> featureGroups
+        List<FeatureGroupDto> featureGroups,
+        @Schema(description = "Groups of the \"Refine your choice\" column, in display order.")
+        List<RefineGroupDto> refineGroups,
+        @Schema(description = "Attribute keys of the filters shown folded under refineGroups, in display order; BRAND is "
+                + "the brand. The other filters of the vertical go under \"Other filters\".",
+                example = "[\"BRAND\", \"FREQUENCY_RATE\"]")
+        List<String> refineFilters,
+        @Schema(description = "Localised end of the banner sentence, naming criteria shown in the category.",
+                example = "le prix, la consommation et l'Impact Score")
+        String comparisonCriteria,
+        @Schema(description = "Absolute URLs of this page in the editions where it exists and is indexable, by edition "
+                + "tag, this page included (hreflang). Absent when no other edition has it.",
+                example = "{\"fr-FR\": \"https://site.example/televiseurs\", \"de-AT\": \"https://site.example.at/fernseher\"}",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        Map<String, String> alternates
 ) {
 }

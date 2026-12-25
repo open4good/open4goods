@@ -5,6 +5,7 @@ faIcon: "mdi-dialpad"
 name:
   default: "Numeric keypad"
   fr: "Pavé numérique"
+  de: "Ziffernblock"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

@@ -1,8 +1,8 @@
 import type { BrandRankingDto } from '~~/shared/api-client'
 import { useBrandsService } from '~~/shared/api-client/services/brands.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 
 /**
@@ -19,12 +19,11 @@ export default defineEventHandler(async (event): Promise<BrandRankingDto> => {
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
 
   try {
-    const ranking =
-      await useBrandsService(domainLanguage).getBrandRanking(verticalId)
-    setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+    const ranking = await useBrandsService(edition).getBrandRanking(verticalId)
+    setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
     return ranking
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)

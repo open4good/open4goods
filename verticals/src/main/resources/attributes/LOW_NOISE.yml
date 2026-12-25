@@ -3,6 +3,7 @@ faIcon: "mdi-volume-off"
 name:
   default: "Low noise"
   fr: "Silencieux"
+  de: "Leise"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

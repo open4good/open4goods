@@ -2,7 +2,7 @@
   <section class="product-impact">
     <ProductSectionHeader
       :title="$t('product.impact.title')"
-      :subtitle="$t('product.impact.subtitle', subtitleParams ?? {})"
+      :subtitle="subtitle"
     />
 
     <div class="product-impact__primary">
@@ -51,13 +51,17 @@ import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProductImpactWhyThisScore from './impact/ProductImpactWhyThisScore.vue'
 import type { ScoreView } from './impact/impact-types'
-import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
+import {
+  resolveEcoscorePath,
+  resolveLocalizedRoutePath,
+} from '~~/shared/utils/localized-routes'
 import type { ChartColorKey } from '~~/config/theme/palettes'
 import { useChartColors } from '~/composables/useChartColors'
 import type {
   ProductEprelDto,
   ProductImpactScoreStatusDto,
 } from '~~/shared/api-client'
+import { formatBrandModelTitle } from '~/utils/_product-title'
 import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
 
 interface EprelDataWrapper {
@@ -143,10 +147,6 @@ const props = defineProps({
     type: String,
     default: '',
   },
-  subtitleParams: {
-    type: Object as PropType<Record<string, string> | undefined>,
-    default: undefined,
-  },
   expandedScoreId: {
     type: String as PropType<string | null>,
     default: null,
@@ -176,10 +176,23 @@ const productModel = toRef(props, 'productModel')
 const productImage = toRef(props, 'productImage')
 const verticalHomeUrl = toRef(props, 'verticalHomeUrl')
 const verticalTitle = toRef(props, 'verticalTitle')
-const subtitleParams = toRef(props, 'subtitleParams')
 const expandedScoreId = toRef(props, 'expandedScoreId')
 const productEprelData = toRef(props, 'eprelData')
 const { t, locale } = useI18n()
+
+// A brand alone does not name the product: without a model, the sentence says
+// "this product" (GOU-5195).
+const subtitle = computed(() =>
+  productModel.value.trim()
+    ? t('product.impact.subtitle', {
+        designation: formatBrandModelTitle(
+          productBrand.value,
+          productModel.value,
+          locale.value
+        ),
+      })
+    : t('product.impact.subtitleWithoutModel')
+)
 
 const primaryScore = computed(
   () =>
@@ -191,12 +204,11 @@ const whyScore = computed(() => {
     ? Math.max(0, Math.min(value, 20))
     : null
 })
-const whyMethodologyHref = computed(() => {
-  const home = props.verticalHomeUrl.trim().replace(/^\/+|\/+$/g, '')
-  return home
-    ? `/${home}/ecoscore`
-    : resolveLocalizedRoutePath('impact-score', locale.value)
-})
+const whyMethodologyHref = computed(
+  () =>
+    resolveEcoscorePath(props.verticalHomeUrl, locale.value) ??
+    resolveLocalizedRoutePath('impact-score', locale.value)
+)
 const detailScores = computed(() =>
   props.scores.filter(score => score.id?.toUpperCase() !== 'ECOSCORE')
 )

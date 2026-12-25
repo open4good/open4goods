@@ -1,6 +1,6 @@
 import { PartnerApi } from '..'
 import type { AffiliationPartnerDto, StaticPartnerDto } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 export interface PartnersService {
@@ -9,9 +9,7 @@ export interface PartnersService {
   fetchMentorPartners: () => Promise<StaticPartnerDto[]>
 }
 
-export const usePartnerService = (
-  domainLanguage: DomainLanguage
-): PartnersService => {
+export const usePartnerService = (edition: Edition): PartnersService => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -32,13 +30,13 @@ export const usePartnerService = (
   }
 
   const fetchAffiliationPartners = async (): Promise<AffiliationPartnerDto[]> =>
-    resolveApi().affiliationPartners({ domainLanguage })
+    resolveApi().affiliationPartners({ edition })
 
   const fetchEcosystemPartners = async (): Promise<StaticPartnerDto[]> =>
-    resolveApi().ecosystemPartners({ domainLanguage })
+    resolveApi().ecosystemPartners({ edition })
 
   const fetchMentorPartners = async (): Promise<StaticPartnerDto[]> =>
-    resolveApi().mentorPartners({ domainLanguage })
+    resolveApi().mentorPartners({ edition })
 
   return {
     fetchAffiliationPartners,

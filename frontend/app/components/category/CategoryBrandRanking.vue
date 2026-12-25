@@ -53,6 +53,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BrandRankingEntryDto } from '~~/shared/api-client'
+import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
   brands: BrandRankingEntryDto[]
@@ -83,7 +84,9 @@ const entries = computed(() =>
         key: slug || `${name}-${index}`,
         name,
         rank: typeof entry.rank === 'number' ? entry.rank : null,
-        href: slug ? `/marques/${encodeURIComponent(slug)}` : null,
+        href: slug
+          ? resolveLocalizedRoutePath('marques-slug', locale.value, { slug })
+          : null,
         score:
           typeof average === 'number' && Number.isFinite(average)
             ? t('category.ecoscorePage.brands.score', {

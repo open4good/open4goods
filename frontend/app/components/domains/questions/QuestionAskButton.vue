@@ -13,6 +13,7 @@
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
+import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 /**
  * "Poser ma question" entry of category and product pages (GOU-2818). The form
@@ -27,10 +28,10 @@ const props = defineProps<{
   source: 'category' | 'product'
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const target = computed<RouteLocationRaw>(() => ({
-  path: '/questions',
+  path: resolveLocalizedRoutePath('questions-hub', locale.value),
   query: {
     vertical: props.verticalId,
     source: props.source,

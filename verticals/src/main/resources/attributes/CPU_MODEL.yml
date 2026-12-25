@@ -5,6 +5,7 @@ faIcon: "mdi-chip"
 name:
   default: "Processor model"
   fr: "Modèle du processeur"
+  de: "Prozessormodell"
 filteringType: "TEXT"
 asScore: false
 synonyms:

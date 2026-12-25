@@ -1,12 +1,10 @@
 import {
   LOCALIZED_ROUTE_PATHS,
+  isParameterizedRoute,
   resolveLocalizedRoutePath,
 } from './localized-routes'
-import {
-  type DomainLanguage,
-  type NuxtLocale,
-  getNuxtLocaleForDomainLanguage,
-} from './domain-language'
+import { isRouteInEdition } from './edition-indexing'
+import type { Edition } from './editions'
 
 const parseRouteNames = (value: unknown): string[] => {
   if (Array.isArray(value)) {
@@ -74,19 +72,23 @@ const resolveStaticRouteNames = (): string[] => {
     routeNames.add(routeName)
   }
 
-  staticRouteNamesCache = Array.from(routeNames).sort((a, b) =>
-    a.localeCompare(b)
-  )
+  staticRouteNamesCache = Array.from(routeNames)
+    .filter(routeName => !isParameterizedRoute(routeName))
+    .sort((a, b) => a.localeCompare(b))
 
   return staticRouteNamesCache
 }
 
 export type StaticMainPageRouteName = string
 
-const buildRoutePathsForLocale = (locale: NuxtLocale): string[] => {
+const buildRoutePathsForLocale = (locale: Edition): string[] => {
   const seenPaths = new Set<string>()
 
   resolveStaticRouteNames().forEach(routeName => {
+    if (!isRouteInEdition(routeName, locale)) {
+      return
+    }
+
     const path = resolveLocalizedRoutePath(routeName, locale)
 
     if (!path) {
@@ -99,10 +101,5 @@ const buildRoutePathsForLocale = (locale: NuxtLocale): string[] => {
   return Array.from(seenPaths)
 }
 
-export const getMainPagePathsForDomainLanguage = (
-  domainLanguage: DomainLanguage
-): string[] => {
-  const locale = getNuxtLocaleForDomainLanguage(domainLanguage)
-
-  return buildRoutePathsForLocale(locale)
-}
+export const getMainPagePathsForEdition = (edition: Edition): string[] =>
+  buildRoutePathsForLocale(edition)

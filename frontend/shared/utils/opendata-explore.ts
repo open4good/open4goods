@@ -4,8 +4,6 @@ export type OpenDataExploreCategoryId =
 export interface OpenDataExploreCategory {
   /** Vertical id used by the products search API */
   id: OpenDataExploreCategoryId
-  /** `verticalHomeUrl` per domain language (see verticals/*.yml) */
-  slugs: { fr: string; en: string }
 }
 
 export interface OpenDataExploreProduct {
@@ -21,17 +19,11 @@ export interface OpenDataExploreCategoryProducts {
 }
 
 export const OPENDATA_EXPLORE_CATEGORIES: OpenDataExploreCategory[] = [
-  { id: 'tv', slugs: { fr: 'televiseurs', en: 'tvs' } },
-  {
-    id: 'washing-machine',
-    slugs: { fr: 'lave-linges', en: 'washing-machines' },
-  },
-  { id: 'dishwasher', slugs: { fr: 'lave-vaisselles', en: 'dishwashers' } },
-  { id: 'oven', slugs: { fr: 'fours', en: 'ovens' } },
-  {
-    id: 'air-conditioner',
-    slugs: { fr: 'climatiseurs', en: 'air-conditioners' },
-  },
+  { id: 'tv' },
+  { id: 'washing-machine' },
+  { id: 'dishwasher' },
+  { id: 'oven' },
+  { id: 'air-conditioner' },
 ]
 
 export const OPENDATA_EXPLORE_PRODUCTS_PER_CATEGORY = 5

@@ -5,9 +5,11 @@ faIcon: "mdi-brightness-6"
 name:
   default: "Screen brightness"
   fr: "Luminosité de l'écran"
+  de: "Bildschirmhelligkeit"
 suffix:
   default: "cd/m²"
   fr: "cd/m²"
+  de: "cd/m²"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

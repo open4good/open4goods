@@ -169,9 +169,6 @@ public class AuthController {
 
             responses = {
                     @ApiResponse(responseCode = "200", description = "Token refreshed",
-                            headers = @io.swagger.v3.oas.annotations.headers.Header(name = "X-Locale",
-                                    description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(schema = @Schema(implementation = AuthTokensDto.class))),
                     @ApiResponse(responseCode = "401", description = "Missing or invalid refresh token")
             }

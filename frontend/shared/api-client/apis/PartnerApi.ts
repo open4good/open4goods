@@ -26,23 +26,23 @@ import {
 
 export interface AffiliationPartnersRequest {
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: AffiliationPartnersDomainLanguageEnum
+  edition?: AffiliationPartnersEditionEnum
 }
 
 export interface EcosystemPartnersRequest {
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: EcosystemPartnersDomainLanguageEnum
+  edition?: EcosystemPartnersEditionEnum
 }
 
 export interface MentorPartnersRequest {
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: MentorPartnersDomainLanguageEnum
+  edition?: MentorPartnersEditionEnum
 }
 
 /**
@@ -55,17 +55,10 @@ export class PartnerApi extends runtime.BaseAPI {
   async affiliationPartnersRequestOpts(
     requestParameters: AffiliationPartnersRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling affiliationPartners().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -124,7 +117,7 @@ export class PartnerApi extends runtime.BaseAPI {
    * List affiliation partners
    */
   async affiliationPartners(
-    requestParameters: AffiliationPartnersRequest,
+    requestParameters: AffiliationPartnersRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<AffiliationPartnerDto>> {
     const response = await this.affiliationPartnersRaw(
@@ -140,17 +133,10 @@ export class PartnerApi extends runtime.BaseAPI {
   async ecosystemPartnersRequestOpts(
     requestParameters: EcosystemPartnersRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling ecosystemPartners().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -209,7 +195,7 @@ export class PartnerApi extends runtime.BaseAPI {
    * List ecosystem partners
    */
   async ecosystemPartners(
-    requestParameters: EcosystemPartnersRequest,
+    requestParameters: EcosystemPartnersRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<StaticPartnerDto>> {
     const response = await this.ecosystemPartnersRaw(
@@ -225,17 +211,10 @@ export class PartnerApi extends runtime.BaseAPI {
   async mentorPartnersRequestOpts(
     requestParameters: MentorPartnersRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling mentorPartners().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -294,7 +273,7 @@ export class PartnerApi extends runtime.BaseAPI {
    * List mentor partners
    */
   async mentorPartners(
-    requestParameters: MentorPartnersRequest,
+    requestParameters: MentorPartnersRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<StaticPartnerDto>> {
     const response = await this.mentorPartnersRaw(
@@ -308,27 +287,27 @@ export class PartnerApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const AffiliationPartnersDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const AffiliationPartnersEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type AffiliationPartnersDomainLanguageEnum =
-  (typeof AffiliationPartnersDomainLanguageEnum)[keyof typeof AffiliationPartnersDomainLanguageEnum]
+export type AffiliationPartnersEditionEnum =
+  (typeof AffiliationPartnersEditionEnum)[keyof typeof AffiliationPartnersEditionEnum]
 /**
  * @export
  */
-export const EcosystemPartnersDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const EcosystemPartnersEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type EcosystemPartnersDomainLanguageEnum =
-  (typeof EcosystemPartnersDomainLanguageEnum)[keyof typeof EcosystemPartnersDomainLanguageEnum]
+export type EcosystemPartnersEditionEnum =
+  (typeof EcosystemPartnersEditionEnum)[keyof typeof EcosystemPartnersEditionEnum]
 /**
  * @export
  */
-export const MentorPartnersDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const MentorPartnersEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type MentorPartnersDomainLanguageEnum =
-  (typeof MentorPartnersDomainLanguageEnum)[keyof typeof MentorPartnersDomainLanguageEnum]
+export type MentorPartnersEditionEnum =
+  (typeof MentorPartnersEditionEnum)[keyof typeof MentorPartnersEditionEnum]

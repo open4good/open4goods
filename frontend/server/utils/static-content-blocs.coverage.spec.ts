@@ -3,7 +3,12 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { getStaticContentBloc } from './static-content-blocs'
+import { EDITIONS, type Edition } from '~~/shared/utils/editions'
+
+import {
+  getStaticContentBloc,
+  STATIC_CONTENT_BLOCS,
+} from './static-content-blocs'
 
 /**
  * front-api's /blocs/{blocId} live-XWiki endpoint was removed once every bloc id requested by
@@ -32,6 +37,17 @@ function teamTitleVariant(blocId: string): string {
     : `${blocId}-title`
 }
 
+describe('static content bloc coverage per edition', () => {
+  const editions = Object.keys(EDITIONS) as Edition[]
+
+  it.each(editions)('has a text for every bloc on %s', edition => {
+    const missing = Object.keys(STATIC_CONTENT_BLOCS).filter(
+      blocId => getStaticContentBloc(blocId, edition) === null
+    )
+    expect(missing).toEqual([])
+  })
+})
+
 describe('static content bloc coverage (front-api application.yml)', () => {
   const configured = configuredBlocIds()
 
@@ -43,7 +59,7 @@ describe('static content bloc coverage (front-api application.yml)', () => {
   it.each(configured)(
     'has static content for configured bloc id %s',
     blocId => {
-      expect(getStaticContentBloc(blocId, 'fr')).not.toBeNull()
+      expect(getStaticContentBloc(blocId, 'fr-FR')).not.toBeNull()
     }
   )
 
@@ -51,7 +67,7 @@ describe('static content bloc coverage (front-api application.yml)', () => {
     'has static content for the team -title variant of %s',
     blocId => {
       expect(
-        getStaticContentBloc(teamTitleVariant(blocId), 'fr')
+        getStaticContentBloc(teamTitleVariant(blocId), 'fr-FR')
       ).not.toBeNull()
     }
   )

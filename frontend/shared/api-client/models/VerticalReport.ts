@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { CssHeadlineDelivery } from './CssHeadlineDelivery'
+import {
+  CssHeadlineDeliveryFromJSON,
+  CssHeadlineDeliveryFromJSONTyped,
+  CssHeadlineDeliveryToJSON,
+  CssHeadlineDeliveryToJSONTyped,
+} from './CssHeadlineDelivery'
 import type { ImageReport } from './ImageReport'
 import {
   ImageReportFromJSON,
@@ -20,6 +27,13 @@ import {
   ImageReportToJSON,
   ImageReportToJSONTyped,
 } from './ImageReport'
+import type { CssHeadlineStock } from './CssHeadlineStock'
+import {
+  CssHeadlineStockFromJSON,
+  CssHeadlineStockFromJSONTyped,
+  CssHeadlineStockToJSON,
+  CssHeadlineStockToJSONTyped,
+} from './CssHeadlineStock'
 
 /**
  *
@@ -43,6 +57,18 @@ export interface VerticalReport {
    *
    */
   images?: ImageReport
+  /**
+   *
+   */
+  headlineStock?: CssHeadlineStock
+  /**
+   *
+   */
+  unconfirmedBySource?: { [key: string]: number }
+  /**
+   *
+   */
+  deliveryBySource?: { [key: string]: CssHeadlineDelivery }
 }
 
 /**
@@ -71,6 +97,18 @@ export function VerticalReportFromJSONTyped(
     exclusions: json['exclusions'] == null ? undefined : json['exclusions'],
     images:
       json['images'] == null ? undefined : ImageReportFromJSON(json['images']),
+    headlineStock:
+      json['headlineStock'] == null
+        ? undefined
+        : CssHeadlineStockFromJSON(json['headlineStock']),
+    unconfirmedBySource:
+      json['unconfirmedBySource'] == null
+        ? undefined
+        : json['unconfirmedBySource'],
+    deliveryBySource:
+      json['deliveryBySource'] == null
+        ? undefined
+        : mapValues(json['deliveryBySource'], CssHeadlineDeliveryFromJSON),
   }
 }
 
@@ -91,5 +129,11 @@ export function VerticalReportToJSONTyped(
     eligible: value['eligible'],
     exclusions: value['exclusions'],
     images: ImageReportToJSON(value['images']),
+    headlineStock: CssHeadlineStockToJSON(value['headlineStock']),
+    unconfirmedBySource: value['unconfirmedBySource'],
+    deliveryBySource:
+      value['deliveryBySource'] == null
+        ? undefined
+        : mapValues(value['deliveryBySource'], CssHeadlineDeliveryToJSON),
   }
 }

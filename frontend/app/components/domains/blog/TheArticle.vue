@@ -42,11 +42,13 @@ const props = defineProps<{
   assistantCategoryId?: string | null
 }>()
 
+const { t, locale } = useI18n()
 const article = computed(() => props.article)
 
-const articleTitle = computed(() => article.value.title?.trim() || 'Article')
+const articleTitle = computed(
+  () => article.value.title?.trim() || t('blog.article.untitled')
+)
 const articleSummary = computed(() => article.value.summary?.trim() ?? '')
-const { t, locale } = useI18n()
 const { isLoggedIn } = useAuth()
 const localePath = useLocalePath()
 
@@ -532,7 +534,7 @@ useHead(() => ({
         ref="bodyRoot"
         class="article-body"
         itemprop="articleBody"
-        aria-label="Article content"
+        :aria-label="t('blog.article.contentAria')"
         role="region"
         @click="onBodyClick"
       >

@@ -17,6 +17,7 @@ const category = {
   verticalHomeUrl: 'televiseurs',
   verticalHomeTitle: 'Téléviseurs',
   verticalHomeDescription: 'Bienvenue dans notre rubrique téléviseurs.',
+  comparisonCriteria: "le prix, la consommation et l'Impact Score",
   subsets: [
     { id: 'price_lower_500', group: 'price', caption: '< 500 €' },
     { id: 'price_greater_1000', group: 'price', caption: '> 1000 €' },
@@ -56,8 +57,9 @@ vi.mock('~/composables/categories/useCategories', () => ({
     selectCategoryBySlug: vi.fn(),
   }),
 }))
+let initialProducts: object | null = products
 const asyncData = (key: string) => {
-  if (key.startsWith('category-products')) return products
+  if (key.startsWith('category-products')) return initialProducts
   if (key.startsWith('category-hub')) return null
   return category
 }
@@ -248,6 +250,7 @@ describe('CategoryPage (GOU-4714)', () => {
         sortOrder: string
         impactExpanded: boolean
         pageNumber: number
+        manualFilters: { filters?: unknown[] }
       }
       const settle = async () => {
         await new Promise(resolve => setTimeout(resolve, 50))
@@ -333,6 +336,36 @@ describe('CategoryPage (GOU-4714)', () => {
         expect(push).toHaveBeenCalledTimes(1)
         expect(replace).not.toHaveBeenCalled()
       })
+
+      // GOU-5164: the address of the first gesture came after the second one, and applied the filter again.
+      it('laisse retiré un filtre manuel coché puis décoché avant la fin de la navigation', async () => {
+        const { state } = await open('', '?page=2')
+        const filter = { field: PRICE, operator: 'range', max: 500 }
+        let release = () => {}
+        const held = new Promise<void>(resolve => (release = resolve))
+        const removeGuard = useRouter().beforeEach(() => held)
+
+        try {
+          state.manualFilters = { filters: [filter] }
+          await settle()
+          expect(address()).toBe('/televiseurs?page=2')
+          state.manualFilters = {}
+          await settle()
+        } finally {
+          release()
+          removeGuard()
+        }
+        await settle()
+
+        expect(state.manualFilters).toEqual({})
+        expect(address()).toBe('/televiseurs?page=2')
+
+        // The next gesture writes the address again.
+        state.manualFilters = { filters: [filter] }
+        await expectAddress(
+          `/televiseurs${buildCategoryHash({ filters: { filters: [filter] } } as Parameters<typeof buildCategoryHash>[0])}`
+        )
+      })
     })
   })
 
@@ -367,6 +400,51 @@ describe('CategoryPage (GOU-4714)', () => {
       [2, 'Téléviseurs', '/televiseurs'],
       [3, 'Téléviseurs 55 pouces', '/televiseurs/televiseur-55-pouces'],
     ])
+  })
+
+  describe('bandeau réduit (GOU-5129)', () => {
+    const flags = () =>
+      useRuntimeConfig().public as { categoryRefineColumnEnabled: boolean }
+    const bannerText = async (subCategorySlug: string | null = null) => {
+      const wrapper = await mountPage(subCategorySlug)
+      return {
+        sentence: wrapper
+          .findAll('.category-hero__sentence')
+          .map(element => element.text()),
+        chips: wrapper.findAll('.page-banner__chip').length,
+      }
+    }
+
+    beforeEach(() => {
+      flags().categoryRefineColumnEnabled = true
+    })
+
+    afterEach(() => {
+      flags().categoryRefineColumnEnabled = false
+      initialProducts = products
+    })
+
+    it('tient en une phrase, sans puce', async () => {
+      expect(await bannerText()).toEqual({
+        sentence: [
+          "40 produits\u00a0: comparez le prix, la consommation et l'Impact Score.",
+        ],
+        chips: 0,
+      })
+    })
+
+    it('commence à « Comparez » sans nombre', async () => {
+      initialProducts = null
+      expect((await bannerText()).sentence).toEqual([
+        "Comparez le prix, la consommation et l'Impact Score.",
+      ])
+    })
+
+    it('ne change ni une sous-catégorie, ni la page sans la colonne', async () => {
+      expect((await bannerText('televiseur-55-pouces')).sentence).toEqual([])
+      flags().categoryRefineColumnEnabled = false
+      expect(await bannerText()).toEqual({ sentence: [], chips: 2 })
+    })
   })
 
   // GOU-4915: the block was rendered twice under 1280 px, and closing a chip removed every value of the field.

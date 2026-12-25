@@ -27,6 +27,7 @@ interface MountProps {
   parentUrl?: string | null
   banner?: 'plain' | 'gradient'
   compact?: boolean
+  sentence?: string | null
 }
 
 describe('CategoryHero', () => {
@@ -93,6 +94,20 @@ describe('CategoryHero', () => {
     const lastBreadcrumb = breadcrumbItems.at(1)
     expect(lastBreadcrumb?.find('a').exists()).toBe(false)
     expect(lastBreadcrumb?.text()).toContain('Appliances')
+  })
+
+  // GOU-5129
+  it('shows the sentence as plain text, in place of the description', async () => {
+    const wrapper = await mountComponent({
+      title: 'TVs',
+      description: 'Compare **TVs**.',
+      sentence: '1,234 products: compare the price.',
+    })
+
+    expect(wrapper.get('.page-banner__intro').text()).toBe(
+      '1,234 products: compare the price.'
+    )
+    expect(wrapper.find('.mdc-stub').exists()).toBe(false)
   })
 
   it('renders markdown description and right info card through MDC', async () => {

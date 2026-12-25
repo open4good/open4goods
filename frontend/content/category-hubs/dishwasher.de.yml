@@ -1,0 +1,24 @@
+# German hub editorial block of the dishwasher vertical (format: README.md in this folder). Translation of dishwasher.yml (GOU-4381).
+verticalId: dishwasher
+language: de
+published: true
+title: "Geschirrspüler: das Wichtigste für die richtige Wahl"
+intro: |-
+  Einen Geschirrspüler wählen Sie zuerst nach seiner **Breite** und der Einbauart: 45 cm für kleine Küchen, 60 cm für Haushalte, die viel kochen, freistehend oder als Einbaugerät. Die Programme zählen so viel wie das Fassungsvermögen: Das längere Eco-Programm braucht weniger Energie und Wasser als die Schnellprogramme. Seit 2021 stuft das Energielabel diese Geräte von A bis G ein und gibt den Verbrauch des Eco-Programms an. Messen Sie den Platz vor dem Kauf aus.
+
+  Nudger bewertet jeden Geschirrspüler mit seinem ImpactScore, einer Note von 20, die Verbrauch, Reparierbarkeit und weitere gemessene Kriterien verbindet. Die Rangliste unten zeigt die fünf aktuell am besten bewerteten Modelle. Die Unterkategorien nach Breite und Einbauart helfen, gleichwertige Geräte miteinander zu vergleichen. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht.
+faq:
+  - question: "Welche Breite wählen, 45 oder 60 cm?"
+    answer: "Die 45 cm passen in kleine Küchen und zu Haushalten mit ein bis drei Personen. Die 60 cm fassen mehr Maßgedecke und sind für Familien das übliche Format. Messen Sie den Platz vor dem Kauf aus."
+  - question: "Freistehend oder Einbau: was ist der Unterschied?"
+    answer: "Ein freistehender Geschirrspüler steht für sich allein, mit fertiger Oberseite und fertigen Seitenwänden. Ein Einbaumodell wird in ein Küchenmöbel geschoben und hinter einer Front verborgen. Die Wahl hängt von Ihrer Küchenplanung ab."
+  - question: "Ist das Eco-Programm wirklich sparsamer?"
+    answer: "Ja, es braucht weniger Energie und Wasser als die Kurzprogramme, weil es weniger stark heizt und länger dauert. Das Energielabel der Geschirrspüler gibt den Verbrauch dieses Referenzprogramms an."
+  - question: "Wie wird der ImpactScore eines Geschirrspülers berechnet?"
+    answer: "Der ImpactScore ist eine Note von 20, die gemessene Kriterien wie den Energie- und Wasserverbrauch oder die Reparierbarkeit verbindet. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht."
+subCategories:
+  - geschirrspueler-45-cm
+  - einbau-geschirrspueler-60-cm
+  - geschirrspueler-freistehend
+# The guides exist in French only.
+guides: []

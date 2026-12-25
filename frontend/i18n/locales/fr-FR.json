@@ -24,6 +24,9 @@
       "readingTime": "Env. {minutes} min de lecture",
       "updated": "Mis à jour {date}",
       "tocAria": "Navigation des sections du guide d'achat"
+    },
+    "breadcrumbs": {
+      "home": "Accueil"
     }
   },
   "aiAudit": {
@@ -57,7 +60,9 @@
       "progressAria": "Progression de lecture de l'article",
       "readingTimeShort": "{minutes} min",
       "toc": "Sommaire",
-      "tocAria": "Sommaire de l'article"
+      "tocAria": "Sommaire de l'article",
+      "contentAria": "Contenu de l'article",
+      "untitled": "Article"
     },
     "breadcrumbs": {
       "blog": "Blog",
@@ -75,7 +80,8 @@
       "tagsAll": "Tous les thèmes",
       "tagsAriaLabel": "Filtrer les articles du blog par tag",
       "tagsLoading": "Chargement des tags...",
-      "tagsTitle": "Filtrer par tag"
+      "tagsTitle": "Filtrer par tag",
+      "metadataAria": "Informations sur l'article"
     },
     "pagination": {
       "ariaLabel": "Liens de pagination du blog",
@@ -148,7 +154,7 @@
         "openData": "données ouvertes.",
         "also": "Nudger est aussi",
         "openSource": "open source",
-        "privacy": "et ne collecte aucune donnée personnelle."
+        "privacy": "et ne revend aucune donnée personnelle."
       },
       "iconAlt": "Icône du lanceur de l'application Nudger",
       "search": {
@@ -219,7 +225,8 @@
       "highlightsScrollCta": "Faire défiler vers les promesses : {title}",
       "categoryBadges": {
         "viewAll": "Toutes les Catégories"
-      }
+      },
+      "scrollToContent": "Aller au contenu"
     },
     "banner": {
       "subtitle": "Le comparateur qui note l'impact environnemental de l'électroménager et de la tech.",
@@ -249,7 +256,7 @@
         "code": "Le code de Nudger est",
         "openSource": "open source.",
         "origin": "Comparateur indépendant, hébergé en Europe, fait en France.",
-        "privacy": "Aucune donnée personnelle collectée."
+        "privacy": "Sans compte à créer. Aucune donnée personnelle revendue."
       },
       "ariaLabel": "Nos promesses et engagements pour comparer en connaissance de cause"
     },
@@ -330,10 +337,6 @@
         "noTracking": {
           "title": "Zéro tracking",
           "description": "On suit les produits, pas vous. Les cookies, on les mange 🍪."
-        },
-        "massiveBase": {
-          "title": "Base massive",
-          "description": "La plus grande base open data du marché : 50 millions de références."
         }
       }
     },
@@ -905,6 +908,30 @@
         "products": "Produits",
         "value": "Valeur ({unit})",
         "defaultUnit": "valeur"
+      },
+      "reset": "Réinitialiser les filtres"
+    },
+    "refine": {
+      "title": "Affiner votre choix",
+      "moreFilters": "Autres filtres",
+      "close": "Fermer les filtres",
+      "showProducts": "Voir les produits",
+      "productsCount": {
+        "one": "{count} produit",
+        "other": "{count} produits"
+      },
+      "all": {
+        "default": "Tout voir",
+        "size": "Toutes les tailles",
+        "panel": "Toutes les dalles",
+        "cleaning": "Tous les nettoyages",
+        "capacity": "Toutes les capacités",
+        "storage": "Tous les stockages",
+        "water-resistance": "Toutes les résistances à l'eau",
+        "format": "Tous les formats",
+        "noise": "Tous les niveaux de bruit",
+        "volume": "Tous les volumes",
+        "cooling": "Tous les types de froid"
       }
     },
     "admin": {
@@ -924,6 +951,11 @@
       "missingBreadcrumbTitle": "Catégorie",
       "infoCardToggle": "Afficher le texte complet",
       "infoCardCollapse": "Réduire le texte",
+      "comparison": {
+        "one": "{count} produit{'\\u00A0'}: comparez {criteria}.",
+        "other": "{count} produits{'\\u00A0'}: comparez {criteria}."
+      },
+      "comparisonWithoutCount": "Comparez {criteria}.",
       "nudge": {
         "cta": "Assistant",
         "subtitle": "Passe directement aux meilleures pistes de cette catégorie avec un accompagnement guidé.",
@@ -1049,7 +1081,8 @@
   "cms": {
     "page": {
       "error": "Nous n'avons pas pu charger cette page. Merci de réessayer plus tard.",
-      "loading": "Chargement de la page..."
+      "loading": "Chargement de la page...",
+      "contentAria": "Contenu de la page"
     }
   },
   "common": {
@@ -1069,7 +1102,12 @@
     "navigation": {
       "previous": "Précédent",
       "next": "Suivant"
-    }
+    },
+    "count": {
+      "years": "{count} an | {count} ans",
+      "months": "{count} mois | {count} mois"
+    },
+    "imageUnavailable": "Image non disponible"
   },
   "components": {
     "categoryIllustratedGrid": {
@@ -1179,7 +1217,9 @@
           "absent": "La note de ses produits ne comprend pas de part marque : {brand} n'a pas de note de fiabilité dans le {source} ({edition}) pour cette catégorie. Le poids de la part marque va aux critères du produit.",
           "link": "Voir la part marque dans la méthode"
         }
-      }
+      },
+      "min": "Min :",
+      "max": "Max :"
     },
     "impactScoreNote": {
       "levels": {
@@ -2592,13 +2632,8 @@
     }
   },
   "product": {
-    "relatedLinks": {
-      "title": "Dans la même catégorie",
-      "navLabel": "Catégorie du produit",
-      "allOfVertical": "Tous les {vertical}",
-      "sameSubCategory": "Autres produits : {subCategory}",
-      "sameVertical": "Autres {vertical}",
-      "guides": "Guides d'achat"
+    "buyingGuides": {
+      "title": "Guides d'achat"
     },
     "verdict": {
       "summary": "Notre évaluation en trois dimensions.",
@@ -2740,7 +2775,10 @@
             "UNKNOWN": "Code barre"
           },
           "copy": "Copier",
-          "empty": "Les informations d'identité ne sont pas encore disponibles pour ce produit."
+          "empty": "Les informations d'identité ne sont pas encore disponibles pour ce produit.",
+          "copySuccess": "Copié",
+          "originCountry": "Pays d'origine",
+          "originCountryHint": "Basé sur le code GTIN du produit, cela n'indique pas nécessairement le lieu de fabrication."
         },
         "attributes": {
           "empty": "Les attributs indexés apparaîtront ici dès qu'ils seront disponibles.",
@@ -2861,7 +2899,12 @@
         "notIndexed": "Non indexé",
         "noBestValue": "Aucune valeur",
         "empty": "Aucune configuration d'attribut n'est disponible pour le moment.",
-        "emptyFiltered": "Aucun attribut ne correspond aux filtres actuels."
+        "emptyFiltered": "Aucun attribut ne correspond aux filtres actuels.",
+        "unknown": "Attribut inconnu",
+        "aims": {
+          "score": "Scores",
+          "acv": "Analyse du cycle de vie"
+        }
       }
     },
     "docs": {
@@ -3006,10 +3049,16 @@
         "link": "Voir ce modèle",
         "linkAria": "Voir le modèle {name}",
         "sameUse": "Même usage"
+      },
+      "thumbnails": {
+        "groupLabel": "Miniatures des médias du produit",
+        "previous": "Faire défiler les miniatures vers la gauche",
+        "next": "Faire défiler les miniatures vers la droite"
       }
     },
     "impact": {
-      "subtitle": "Comprendre l'impact {designation} pour mieux choisir.",
+      "subtitle": "{designation} : comprendre son impact pour mieux choisir.",
+      "subtitleWithoutModel": "Comprendre l'impact de ce produit pour mieux choisir.",
       "endOfLifeTitle": "Ce produit n'est plus commercialisé",
       "endOfLifeDescription": "Le produit n'est plus officiellement commercialisé par {brand} depuis le {onMarketEndDate}. La durée de support légal est de {legalSupportDuration} et a démarré le {onMarketEndDate}.",
       "endOfLifeDescriptionFallback": "Le produit n'est plus officiellement commercialisé par {brand}.",
@@ -3248,7 +3297,8 @@
         "ESG": "Performance ESG"
       },
       "hideDetails": "Masquer les indicateurs détaillés",
-      "title": "Impact Score"
+      "title": "Impact Score",
+      "legalSupportDurationUnknown": "Non spécifié"
     },
     "navigation": {
       "admin": "Administration",
@@ -3299,7 +3349,10 @@
         "cta": "Voir les {count} offres",
         "low": "Concurrence faible !",
         "correct": "Concurrence correcte !",
-        "good": "Bonne Concurrence !"
+        "good": "Bonne Concurrence !",
+        "correctDescription": "Assez d'offres pour comparer en toute sérénité.",
+        "super": "Super concurrence !",
+        "superDescription": "Beaucoup d'offres pour décrocher le meilleur prix."
       },
       "condition": {
         "NEW": "Neuf",
@@ -3377,7 +3430,10 @@
         "decrease": "Baisse de {amount} chez {merchant}",
         "increase": "Hausse de {amount} chez {merchant}",
         "stable": "Prix stable chez {merchant}"
-      }
+      },
+      "bestOffers": "Les meilleures offres",
+      "usedOffersOnly": "Les offres d'occasion",
+      "unknownMerchant": "Marchand inconnu"
     },
     "uncategorized": {
       "noScore": "Pas d'évaluation sur ce produit !"
@@ -3553,7 +3609,7 @@
           "subtitle": "Nudger reste transparent : vous gardez le contrôle sur vos données.",
           "hero": {
             "title": "On respecte vos données",
-            "subtitle": "Nudger ne collecte aucune donnée personnelle."
+            "subtitle": "Nudger ne revend aucune donnée personnelle."
           },
           "sections": {
             "remote": "Données distantes",
@@ -3561,7 +3617,7 @@
           },
           "ip": {
             "title": "Votre adresse IP",
-            "description": "Nous l'utilisons uniquement pour des besoins techniques et de sécurité.",
+            "description": "Elle sert à la sécurité et à la maintenance du site, et au calcul du don aux associations.",
             "unavailable": "Indisponible"
           },
           "userAgent": {
@@ -3569,8 +3625,8 @@
             "unavailable": "Indisponible"
           },
           "technicalOnly": {
-            "label": "Les seules données collectées",
-            "tooltip": "Uniquement des données techniques, aucune donnée personnelle."
+            "label": "Données techniques collectées",
+            "tooltip": "Adresse IP et navigateur, conservés 1 an au maximum."
           },
           "cookies": {
             "title": "Cookies sur cet appareil",
@@ -3690,14 +3746,6 @@
           }
         }
       },
-      "theme": {
-        "darkAriaLabel": "Activer le thème sombre",
-        "darkTooltip": "Passer au thème sombre",
-        "lightAriaLabel": "Activer le thème clair",
-        "lightTooltip": "Passer au thème clair",
-        "nudgerAriaLabel": "Activer le thème signature Nudger",
-        "nudgerTooltip": "Basculer vers le thème signature Nudger"
-      },
       "zoom": {
         "label": "",
         "activate": "Plus simple. Plus gros.",
@@ -3708,7 +3756,10 @@
         "shortLabel": "ABC",
         "ariaLabel": "Activer la police dyslexie"
       },
-      "themeToggle": "Changer de thème",
+      "theme": {
+        "dark": "Passer au thème sombre",
+        "light": "Passer au thème clair"
+      },
       "title": "Menu"
     },
     "siteName": "Nudger"
@@ -3757,7 +3808,7 @@
         },
         "train": {
           "title": "Train de 10:00",
-          "text": "Lundi au vendredi, après approbation de Goulven"
+          "text": "Lundi au vendredi, si la CI et la bêta sont saines"
         },
         "version": {
           "title": "v1.0.N",
@@ -3958,6 +4009,9 @@
         "subtitle": "Les meilleurs résultats selon vos filtres",
         "empty": "Aucun produit ne correspond à ces filtres pour le moment.",
         "total": "{count} résultats disponibles"
+      },
+      "subset": {
+        "subtitle": "Choisissez ce qui compte pour vous."
       }
     },
     "categories": {
@@ -4178,6 +4232,8 @@
       "other": "autres réseaux"
     },
     "unavailable": "Indisponible",
+    "excludedVisits": "Hors robots et hors autres hôtes : {visits} visite écartée | Hors robots et hors autres hôtes : {visits} visites écartées",
+    "excludedVisitsUnavailable": "Hors robots et hors autres hôtes : nombre de visites écartées indisponible",
     "unavailableSources": "Source en erreur : {sources}",
     "overview": {
       "cardsLabel": "Chiffres de la période",

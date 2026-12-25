@@ -1,5 +1,6 @@
 package org.open4goods.nudgerfrontapi.controller.api;
 
+import org.open4goods.nudgerfrontapi.config.EditionConversion;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -39,6 +40,7 @@ class AssistantConfigControllerTest {
     void setUp() {
         AssistantConfigController controller = new AssistantConfigController(verticalsConfigService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setConversionService(EditionConversion.service())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter())
                 .build();
     }
@@ -55,9 +57,8 @@ class AssistantConfigControllerTest {
         configs.put("tv", config);
         when(verticalsConfigService.getAssistantConfigs()).thenReturn(configs);
 
-        mockMvc.perform(get("/assistant-configs").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/assistant-configs").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-Locale", "fr"))
                 .andExpect(jsonPath("$[0].id").value("tv"))
                 .andExpect(jsonPath("$[0].config.subsetGroups[0].id").value("distance"));
     }
@@ -72,9 +73,8 @@ class AssistantConfigControllerTest {
         NudgeToolConfig config = buildSampleConfig();
         when(verticalsConfigService.getAssistantConfigById("tv")).thenReturn(config);
 
-        mockMvc.perform(get("/assistant-configs/tv").param("domainLanguage", "en"))
+        mockMvc.perform(get("/assistant-configs/tv").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-Locale", "en"))
                 .andExpect(jsonPath("$.subsetGroups[0].id").value("distance"));
     }
 
@@ -87,7 +87,7 @@ class AssistantConfigControllerTest {
     void shouldReturnNotFoundForUnknownAssistant() throws Exception {
         when(verticalsConfigService.getAssistantConfigById("unknown")).thenReturn(null);
 
-        mockMvc.perform(get("/assistant-configs/unknown").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/assistant-configs/unknown").param("edition", "fr-FR"))
                 .andExpect(status().isNotFound());
     }
 

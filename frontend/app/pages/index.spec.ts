@@ -108,7 +108,7 @@ const messages: Record<string, unknown> = {
           to: '/opensource',
         },
         {
-          text: 'and collects no personal data.',
+          text: 'and never sells personal data.',
         },
       ],
     },
@@ -176,9 +176,6 @@ const messages: Record<string, unknown> = {
   'home.features.cards.noTracking.title': 'Zero tracking',
   'home.features.cards.noTracking.description':
     'We track products, not you. Cookies are for eating.',
-  'home.features.cards.massiveBase.title': 'Massive dataset',
-  'home.features.cards.massiveBase.description':
-    'The largest open-data catalogue on the market: 50 million references.',
   'home.categories.title': 'Popular categories',
   'home.categories.subtitle': '',
   'home.categories.cta': 'Browse products',

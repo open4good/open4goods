@@ -153,7 +153,6 @@ import {
   resolveProductLongName,
   resolveProductShortName,
 } from '~/utils/_product-title-resolver'
-import { useIsFrenchEdition } from '~/composables/useIsFrenchEdition'
 import { useProductGallery } from '~/composables/useProductGallery'
 import { useHeroAlternative } from '~/composables/useHeroAlternative'
 
@@ -162,6 +161,7 @@ import type {
   ProductAttributeSourceDto,
   ProductDto,
 } from '~~/shared/api-client'
+import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 export interface ProductHeroBreadcrumb {
   title: string
@@ -261,11 +261,10 @@ const productBrandName = computed(() =>
 const productModelName = computed(() =>
   normalizeString(props.product.identity?.model)
 )
-const isFrenchEdition = useIsFrenchEdition()
 const brandPagePath = computed(() => {
   const slug = normalizeString(props.product.identity?.brandSlug)
-  return isFrenchEdition && slug && productBrandName.value
-    ? `/marques/${encodeURIComponent(slug)}`
+  return slug && productBrandName.value
+    ? resolveLocalizedRoutePath('marques-slug', locale.value, { slug })
     : null
 })
 const brandModelLine = computed(() => {
@@ -316,7 +315,7 @@ const resolveIndexedAttributeSourcing = (
 const popularAttributes = computed<HeroAttribute[]>(() =>
   resolvePopularAttributes(props.product, popularAttributeConfigs.value)
     .map((attribute): HeroAttribute | null => {
-      const value = formatAttributeValue(attribute, t, n)
+      const value = formatAttributeValue(attribute, t, n, locale.value)
       if (!value) {
         return null
       }

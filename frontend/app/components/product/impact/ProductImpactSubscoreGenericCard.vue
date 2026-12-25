@@ -62,15 +62,6 @@
     </div>
 
     <div v-if="hasEnergyClass" class="impact-subscore__badge">
-      <v-img
-        v-if="energyClassImageSrc"
-        :src="energyClassImageSrc"
-        :alt="energyLabelAlt"
-        class="impact-subscore__energy-image"
-        width="140"
-        height="88"
-        cover
-      />
       <span class="impact-subscore__energy" :aria-label="energyLabelAlt">
         {{ energyClassLabel }}
       </span>
@@ -116,6 +107,7 @@ import ProductImpactSubscoreExplanation from './ProductImpactSubscoreExplanation
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import ImpactCoefficientBadge from '~/components/shared/ui/ImpactCoefficientBadge.vue'
 import type { ScoreView } from './impact-types'
+import { resolveOptionalPlural } from '~/utils/_optional-plural-unit'
 
 const props = defineProps<{
   score: ScoreView
@@ -126,7 +118,7 @@ const props = defineProps<{
   verticalTitle: string
 }>()
 
-const { n, t } = useI18n()
+const { n, t, locale } = useI18n()
 
 const relativeScore = computed(() => (props.score.relativeValue ?? 0) || 0)
 
@@ -143,7 +135,12 @@ const absoluteValue = computed(() => {
   return String(value)
 })
 
-const absoluteUnit = computed(() => props.score.unit?.toString().trim() || null)
+const absoluteUnit = computed(() => {
+  const unit = props.score.unit?.toString().trim()
+  return unit
+    ? resolveOptionalPlural(unit, props.score.absoluteValue, locale.value)
+    : null
+})
 
 const scoreIcon = computed(() => {
   const icon = props.score.icon?.toString().trim() ?? ''
@@ -159,18 +156,7 @@ const energyClassLabel = computed(() => {
   return props.score.energyLetter?.trim() ?? ''
 })
 
-const energyClassImage = computed(
-  () => props.score.energyClassImage?.trim() ?? ''
-)
-
-const energyClassImageSrc = computed(() =>
-  energyClassImage.value.length ? `/images/eprel/${energyClassImage.value}` : ''
-)
-
-const hasEnergyClass = computed(
-  () =>
-    energyClassLabel.value.length > 0 || energyClassImageSrc.value.length > 0
-)
+const hasEnergyClass = computed(() => energyClassLabel.value.length > 0)
 
 const energyLabelAlt = computed(() =>
   t('product.impact.energyLabelAlt', {
@@ -318,15 +304,6 @@ const coefficientValue = computed(() => {
   gap: 0.75rem;
 }
 
-.impact-subscore__energy-image {
-  max-width: min(100%, 180px);
-  border-radius: 12px;
-  box-shadow: var(
-    --shadow-1,
-    0 10px 24px rgba(var(--v-theme-legacy-slate), 0.18)
-  );
-}
-
 .impact-subscore__energy {
   display: inline-flex;
   align-items: center;
@@ -341,7 +318,7 @@ const coefficientValue = computed(() => {
   text-transform: uppercase;
 }
 
-/* DA v1: neutral inverse badge, the energy label image next to it carries the class colour. */
+/* DA v1: neutral inverse badge, the letter alone carries the class. */
 .v-theme--nudger-v1 .impact-subscore__energy,
 .v-theme--dark-v1 .impact-subscore__energy {
   background: rgb(var(--v-theme-surface-inverse));

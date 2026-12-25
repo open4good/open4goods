@@ -6,7 +6,7 @@ import type { ProductFactualSummaryDto } from '~~/shared/api-client'
 
 import ProductFactualSummary from './ProductFactualSummary.vue'
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: {

@@ -6,6 +6,7 @@ faIcon: "mdi-target-account"
 name:
   default: "Intended use"
   fr: "Usage visé"
+  de: "Verwendungszweck"
 filteringType: "TEXT"
 asScore: false
 synonyms:

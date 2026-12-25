@@ -18,9 +18,11 @@ id: "dishwasher_builtin_60"
 slug:
   en: "built-in-60cm-dishwasher"
   fr: "lave-vaisselle-encastrable-60-cm"
+  de: "einbau-geschirrspueler-60-cm"
 h1Title:
   en: "Built-in 60 cm dishwashers"
   fr: "Lave-vaisselle encastrable 60 cm"
+  de: "Einbau-Geschirrspüler 60 cm"
 description:
   en: |-
     Compare **built-in 60 cm dishwashers** for fitted kitchens, with capacity,
@@ -28,32 +30,44 @@ description:
   fr: |-
     Comparez les **lave-vaisselles encastrables 60 cm** pour cuisine équipée,
     avec capacité, énergie, eau, bruit et impact.
+  de: >-
+    Vergleichen Sie **Einbau-Geschirrspüler mit 60 cm** für Einbauküchen nach Kapazität, Energie, Wasser,
+    Lautstärke und Umweltwirkung.
 metaTitle:
   en: "Built-in 60 cm dishwashers | Nudger"
   fr: "Lave-vaisselle encastrable 60 cm | Nudger"
+  de: "Einbau-Geschirrspüler 60 cm | Nudger"
 metaDescription:
   en: "Compare built-in 60 cm dishwashers by capacity, energy use, water, noise, price and impact score before choosing."
   fr: "Comparez les lave-vaisselles encastrables 60 cm par capacité, énergie, eau, bruit, prix et impact."
+  de: >-
+    Vergleichen Sie Einbau-Geschirrspüler mit 60 cm nach Kapazität, Energie, Wasser, Lautstärke, Preis und
+    Umweltwirkung.
 metaOpenGraphTitle:
   en: "Compare built-in 60 cm dishwashers"
   fr: "Comparer les lave-vaisselles encastrables 60 cm"
+  de: "Einbau-Geschirrspüler mit 60 cm vergleichen"
 metaOpenGraphDescription:
   en: "A precise selection of full-size built-in dishwashers for fitted kitchens."
   fr: "Une sélection précise de lave-vaisselles encastrables grand format pour cuisine équipée."
+  de: "Eine genaue Auswahl großformatiger Einbau-Geschirrspüler für Einbauküchen."
 heroBlock:
   mdiIcon: "mdi-ruler-square"
   title:
     en: "Check the niche"
     fr: "Vérifiez la niche"
+    de: "Prüfen Sie die Nische"
   body:
     en: |-
       A 60 cm built-in dishwasher must match both the cabinet width and the front-panel constraints.
     fr: |-
       Un lave-vaisselle encastrable 60 cm doit correspondre a la largeur du meuble et aux contraintes de facade.
+    de: "Ein Einbau-Geschirrspüler mit 60 cm muss zur Breite des Möbels und zu den Vorgaben der Front passen."
 readMore:
   title:
     en: "How to choose a built-in 60 cm dishwasher?"
     fr: "Comment choisir un lave-vaisselle encastrable 60 cm ?"
+    de: "Wie wählen Sie einen Einbau-Geschirrspüler mit 60 cm?"
   shortText:
     en: |-
       Start with the installation constraint: confirm the appliance is built-in
@@ -63,6 +77,9 @@ readMore:
       Commencez par la contrainte d'installation : vérifiez que l'appareil est
       encastrable et que sa largeur correspond a une niche de 60 cm. Comparez
       ensuite la capacité, le bruit et la consommation.
+    de: >-
+      Beginnen Sie mit der Einbauvorgabe: Prüfen Sie, dass das Gerät für den Einbau gedacht ist und seine Breite zu
+      einer Nische von 60 cm passt. Vergleichen Sie danach Kapazität, Lautstärke und Verbrauch.
   longText:
     en: |-
       A full-size built-in model often offers 13 to 15 place settings, but two
@@ -91,6 +108,19 @@ readMore:
       Nudger garde un filtre strict : installation encastrable et largeur de
       58 a 62 cm, afin que la liste reste alignee avec l'intention 60 cm tout en
       conservant la comparaison d'impact et de prix.
+    de: >-
+      Ein großformatiges Einbaumodell bietet oft 13 bis 15 Maßgedecke, doch zwei Produkte gleicher Breite können bei
+      Wasserverbrauch, Lautstärke und Trocknung stark abweichen. Diese Kriterien zählen jede Woche, nicht nur beim
+      Kauf.
+
+
+      Ist die Küche zum Wohnbereich offen, bevorzugen Sie leisere Modelle vor kleinen Preisunterschieden. Bei
+      häufigen Zyklen vergleichen Sie Energieeffizienzklasse und Wasserverbrauch zusammen, statt nur auf ein
+      einzelnes Label zu schauen.
+
+
+      Nudger setzt einen strengen Filter: nur Einbaugeräte mit einer Breite von 58 bis 62 cm. So bleibt die Liste
+      beim Format 60 cm, und Umweltwirkung und Preis bleiben vergleichbar.
 activatedFilters:
   - field: "attributes.indexed.INSTALLATION_TYPE.value"
     operator: "EQUALS"

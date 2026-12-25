@@ -59,11 +59,12 @@ import BrandVerticalCard from '~/components/domains/brands/BrandVerticalCard.vue
 import { useCanonicalUrl } from '~/composables/useCanonicalUrl'
 import { buildBrandJsonLd } from '~/utils/brand-jsonld'
 import type { BrandDto } from '~~/shared/api-client'
+import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 // Brand page of GOU-3433 (GOU-3475), opened on GOU-4662: a page served (200) is a
 // brand rated in at least one enabled vertical, hence indexable; front-api answers
 // 404 for any other brand.
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 
 const slug = String(route.params.slug ?? '')
@@ -90,7 +91,9 @@ if (error.value || !data.value) {
 if (data.value.slug && data.value.slug !== slug) {
   await navigateTo(
     {
-      path: `/marques/${encodeURIComponent(data.value.slug)}`,
+      path: resolveLocalizedRoutePath('marques-slug', locale.value, {
+        slug: data.value.slug,
+      }),
       query: route.query,
     },
     { redirectCode: 301, replace: true }
@@ -100,8 +103,10 @@ if (data.value.slug && data.value.slug !== slug) {
 const brandName = computed(() => data.value?.name ?? slug)
 // The slug returned by front-api, not the URL one.
 const canonicalSlug = computed(() => data.value?.slug || slug)
-const canonicalUrl = useCanonicalUrl(
-  () => `/marques/${encodeURIComponent(canonicalSlug.value)}`
+const canonicalUrl = useCanonicalUrl(() =>
+  resolveLocalizedRoutePath('marques-slug', locale.value, {
+    slug: canonicalSlug.value,
+  })
 )
 const verticals = computed(() => data.value?.verticals ?? [])
 const commitments = computed(() => data.value?.commitments ?? [])

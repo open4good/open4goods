@@ -19,9 +19,11 @@ id: "tv_43_inches"
 slug:
   en: "43-inch-tv"
   fr: "televiseur-43-pouces"
+  de: "fernseher-43-zoll"
 h1Title:
   en: "43-inch TVs (109 cm)"
   fr: "Téléviseurs 43 pouces (109 cm)"
+  de: "Fernseher mit 43 Zoll (109 cm)"
 description:
   en: |-
     Compare **43-inch TVs (109 cm)**, the size for small living rooms,
@@ -31,25 +33,35 @@ description:
     Comparez les **téléviseurs 43 pouces (109 cm)**, la taille des petits
     salons, chambres et studios, avec la consommation, la réparabilité et
     l'Impact Score pour comparer les modèles.
+  de: >-
+    Vergleichen Sie **Fernseher mit 43 Zoll (109 cm)**, die Größe für kleine Wohnzimmer, Schlafzimmer und
+    Einzimmerwohnungen, nach Verbrauch, Reparierbarkeit und ImpactScore.
 metaTitle:
   en: "43-inch TVs (109 cm): compare models | Nudger"
   fr: "Téléviseur 43 pouces (109 cm) : comparer | Nudger"
+  de: "Fernseher mit 43 Zoll (109 cm): Vergleich | Nudger"
 metaDescription:
   en: "Compare 43-inch (109 cm) TVs by panel type, energy use, refresh rate and impact before choosing the right model for your room."
   fr: >-
     Comparez les téléviseurs 43 pouces (109 cm) selon la dalle, la
     consommation, la fréquence et l'impact avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie Fernseher mit 43 Zoll (109 cm) nach Panel, Verbrauch, Frequenz und Umweltwirkung, bevor Sie
+    das passende Modell wählen.
 metaOpenGraphTitle:
   en: "Compare 43-inch TVs"
   fr: "Comparer les téléviseurs 43 pouces"
+  de: "Fernseher mit 43 Zoll vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of 43-inch (109 cm) TVs with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs 43 pouces (109 cm) avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Fernsehern mit 43 Zoll (109 cm) und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "The compact size"
     fr: "La taille compacte"
+    de: "Die kompakte Größe"
   body:
     en: |-
       43 inches equals 109 cm diagonal. It suits a viewing distance of roughly
@@ -58,10 +70,14 @@ heroBlock:
       43 pouces correspond à 109 cm de diagonale. Cette taille convient à un
       recul d'environ 1,5 à 2 m, idéale pour une chambre, un studio ou un petit
       salon.
+    de: >-
+      43 Zoll entsprechen 109 cm Diagonale. Diese Größe passt zu einem Abstand von etwa 1,5 bis 2 m, ideal für ein
+      Schlafzimmer, eine Einzimmerwohnung oder ein kleines Wohnzimmer.
 readMore:
   title:
     en: "43 inches: how big is it, and is it the right size for you?"
     fr: "43 pouces : quelle taille, et est-ce le bon format pour vous ?"
+    de: "43 Zoll: welche Größe ist das, und ist es das richtige Format für Sie?"
   shortText:
     en: |-
       A 43-inch screen measures 109 cm on the diagonal, about 95 cm wide and
@@ -71,6 +87,10 @@ readMore:
       Un écran 43 pouces mesure 109 cm de diagonale, environ 95 cm de large et
       54 cm de haut. En pratique, prévoyez un recul de 1,5 à 2 m. Cette page ne
       liste que des modèles 43 pouces, pour comparer à format égal.
+    de: >-
+      Ein Bildschirm mit 43 Zoll misst 109 cm in der Diagonale, etwa 95 cm in der Breite und 54 cm in der Höhe.
+      Planen Sie in der Praxis einen Abstand von 1,5 bis 2 m ein. Diese Seite listet nur Modelle mit 43 Zoll auf,
+      damit Sie bei gleichem Format vergleichen.
   longText:
     en: |-
       Once the size is fixed, the real differences are panel technology (OLED,
@@ -92,6 +112,14 @@ readMore:
       afin que chaque téléviseur reste comparable sur le prix, le score d'impact
       environnemental et les caractéristiques techniques, sans mélanger les
       autres tailles.
+    de: >-
+      Wenn die Größe feststeht, liegen die echten Unterschiede bei der Paneltechnologie (OLED, QLED oder LED), beim
+      Verbrauch und bei der Bildfrequenz. Ein Fernseher mit 43 Zoll ist oft ein Zweitgerät: Ein sparsames Modell
+      hält die jährlichen Kosten niedrig.
+
+
+      Nudger beschränkt diese Seite auf filterbare Modelle mit 43 Zoll, damit jeder Fernseher bei Preis, ImpactScore
+      und technischen Eigenschaften vergleichbar bleibt, ohne andere Größen zu vermischen.
 activatedFilters:
   - field: "attributes.indexed.DIAGONALE_POUCES.value"
     operator: "EQUALS"

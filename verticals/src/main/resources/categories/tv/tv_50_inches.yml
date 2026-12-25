@@ -16,9 +16,11 @@ id: "tv_50_inches"
 slug:
   en: "50-inch-tv"
   fr: "televiseur-50-pouces"
+  de: "fernseher-50-zoll"
 h1Title:
   en: "50-inch TVs (127 cm)"
   fr: "Téléviseurs 50 pouces (127 cm)"
+  de: "Fernseher mit 50 Zoll (127 cm)"
 description:
   en: |-
     Compare **50-inch TVs (127 cm)**, a versatile mid-size, with energy use,
@@ -27,25 +29,35 @@ description:
     Comparez les **téléviseurs 50 pouces (127 cm)**, un format intermédiaire polyvalent,
     avec la consommation, la réparabilité et l'Impact Score pour comparer les
     modèles.
+  de: >-
+    Vergleichen Sie **Fernseher mit 50 Zoll (127 cm)**, ein vielseitiges mittleres Format, nach Verbrauch,
+    Reparierbarkeit und ImpactScore.
 metaTitle:
   en: "50-inch TVs (127 cm): compare models | Nudger"
   fr: "Téléviseur 50 pouces (127 cm) : comparer | Nudger"
+  de: "Fernseher mit 50 Zoll (127 cm): Vergleich | Nudger"
 metaDescription:
   en: "Compare 50-inch (127 cm) TVs by panel type, energy use, refresh rate and impact before choosing the right model for your room."
   fr: >-
     Comparez les téléviseurs 50 pouces (127 cm) selon la dalle, la
     consommation, la fréquence et l'impact avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie Fernseher mit 50 Zoll (127 cm) nach Panel, Verbrauch, Frequenz und Umweltwirkung, bevor Sie
+    das passende Modell wählen.
 metaOpenGraphTitle:
   en: "Compare 50-inch TVs"
   fr: "Comparer les téléviseurs 50 pouces"
+  de: "Fernseher mit 50 Zoll vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of 50-inch (127 cm) TVs with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs 50 pouces (127 cm) avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Fernsehern mit 50 Zoll (127 cm) und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "A compact living-room size"
     fr: "Le format compact du salon"
+    de: "Das kompakte Wohnzimmerformat"
   body:
     en: |-
       50 inches equals 127 cm diagonal. For a 4K set, plan a viewing
@@ -53,10 +65,12 @@ heroBlock:
     fr: |-
       50 pouces correspond à 127 cm de diagonale. Pour un modèle 4K,
       prévoyez un recul de 1,5 à 1,9 m.
+    de: "50 Zoll entsprechen 127 cm Diagonale. Planen Sie bei einem 4K-Modell einen Abstand von 1,5 bis 1,9 m ein."
 readMore:
   title:
     en: "50 inches: how big is it, and is it the right size for you?"
     fr: "50 pouces : quelle taille, et est-ce le bon format pour vous ?"
+    de: "50 Zoll: welche Größe ist das, und ist es das richtige Format für Sie?"
   shortText:
     en: |-
       A 50-inch screen measures 127 cm on the diagonal, about 111 cm wide and
@@ -67,6 +81,10 @@ readMore:
       62 cm de haut. En pratique, prévoyez un recul de 1,5 à 1,9 m pour un
       modèle 4K. Cette page ne liste que des modèles 50 pouces, pour comparer à
       format égal.
+    de: >-
+      Ein Bildschirm mit 50 Zoll misst 127 cm in der Diagonale, etwa 111 cm in der Breite und 62 cm in der Höhe.
+      Planen Sie in der Praxis bei einem 4K-Modell einen Abstand von 1,5 bis 1,9 m ein. Diese Seite listet nur
+      Modelle mit 50 Zoll auf, damit Sie bei gleichem Format vergleichen.
   longText:
     en: |-
       Once the size is fixed, the real differences are panel technology (OLED,
@@ -89,6 +107,14 @@ readMore:
       afin que chaque téléviseur reste comparable sur le prix, le score d'impact
       environnemental et les caractéristiques techniques, sans mélanger les
       autres tailles.
+    de: >-
+      Wenn die Größe feststeht, liegen die echten Unterschiede bei der Paneltechnologie (OLED, QLED oder LED), beim
+      Verbrauch und bei der Bildfrequenz. Achten Sie auf das Energielabel: Die jährlichen Kosten unterscheiden sich
+      zwischen einem sparsamen und einem verbrauchsstarken Modell bei gleichem Bild.
+
+
+      Nudger beschränkt diese Seite auf filterbare Modelle mit 50 Zoll, damit jeder Fernseher bei Preis, ImpactScore
+      und technischen Eigenschaften vergleichbar bleibt, ohne andere Größen zu vermischen.
 activatedFilters:
   - field: "attributes.indexed.DIAGONALE_POUCES.value"
     operator: "EQUALS"

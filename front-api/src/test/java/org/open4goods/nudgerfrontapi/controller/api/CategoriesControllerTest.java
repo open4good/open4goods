@@ -14,7 +14,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -42,12 +42,12 @@ class CategoriesControllerTest {
         disabled.setId("frz");
         when(verticals.getConfigsWithoutDefault(true)).thenReturn(List.of(enabled));
         when(verticals.getConfigsWithoutDefault(false)).thenReturn(List.of(enabled, disabled));
-        when(mapping.toVerticalConfigDto(any(), eq(DomainLanguage.fr))).thenReturn(mock(VerticalConfigDto.class));
+        when(mapping.toVerticalConfigDto(any(), eq(Edition.FR_FR))).thenReturn(mock(VerticalConfigDto.class));
 
         CategoriesController controller = new CategoriesController(verticals, mapping, null, null, null, null);
 
-        ResponseEntity<List<VerticalConfigDto>> onlyEnabled = controller.categories(DomainLanguage.fr, true);
-        ResponseEntity<List<VerticalConfigDto>> all = controller.categories(DomainLanguage.fr, false);
+        ResponseEntity<List<VerticalConfigDto>> onlyEnabled = controller.categories(Edition.FR_FR, true);
+        ResponseEntity<List<VerticalConfigDto>> all = controller.categories(Edition.FR_FR, false);
 
         assertThat(onlyEnabled.getBody()).hasSize(1);
         assertThat(all.getBody()).hasSize(2);
@@ -72,11 +72,11 @@ class CategoriesControllerTest {
         when(noHit.getSearchHits()).thenReturn(List.of());
         when(search.search(any(), isNull(), isNull(), isNull(), any()))
                 .thenReturn(new SearchService.SearchResult(noHit, List.of()));
-        when(mapping.toCategoryNavigationDto(eq(category), eq(DomainLanguage.fr), anyBoolean(), any(), any()))
+        when(mapping.toCategoryNavigationDto(eq(category), eq(Edition.FR_FR), anyBoolean(), any(), any()))
                 .thenReturn(mock(CategoryNavigationDto.class));
         CategoriesController controller = new CategoriesController(null, mapping, taxonomy, search, null, null);
 
-        assertThat(controller.navigation(DomainLanguage.fr, 404, null).getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(controller.navigation(Edition.FR_FR, 404, null).getStatusCode().is2xxSuccessful()).isTrue();
 
         ArgumentCaptor<FilterRequestDto> filters = ArgumentCaptor.forClass(FilterRequestDto.class);
         verify(search, times(2)).search(any(), isNull(), isNull(), isNull(), filters.capture());

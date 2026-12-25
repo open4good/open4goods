@@ -14,6 +14,7 @@ faIcon: "mdi-lock-outline"
 name:
   default: "Security features"
   fr: "Dispositif de sécurité"
+  de: "Sicherheitseinrichtung"
 filteringType: "TEXT"
 asScore: false
 

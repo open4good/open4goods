@@ -5,6 +5,7 @@ faIcon: "mdi-video-outline"
 name:
   default: "HD Type"
   fr: "Type HD"
+  de: "HD-Typ"
 synonyms:
   all:
   icecat.biz:

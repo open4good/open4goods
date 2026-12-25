@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 
@@ -419,7 +419,7 @@ public final class ProductDuplicateGroups {
 	 * Whether the page slug, without its leading GTIN, contains the base model.
 	 */
 	static boolean slugHasModel(Product product, String baseModel) {
-		String slug = ProductCanonicalUrl.slug(product, DomainLanguage.fr);
+		String slug = ProductCanonicalUrl.slug(product, Edition.FR_FR);
 		if (StringUtils.isBlank(slug) || StringUtils.isBlank(baseModel)) {
 			return false;
 		}

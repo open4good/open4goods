@@ -5,14 +5,9 @@ import type {
   ShareResolutionResponseDto,
   ShareResolutionResponseDtoStatusEnum,
 } from '~~/shared/api-client'
-import type { DomainLanguage } from '~~/shared/utils/domain-language'
 
 const DEFAULT_POLL_INTERVAL_MS = 700
 const DEFAULT_MAX_DURATION_MS = 4000
-
-type ShareResolutionPayload = ShareResolutionRequestDto & {
-  domainLanguage?: DomainLanguage
-}
 
 type ShareResolutionFetcher = <T>(
   url: string,
@@ -34,7 +29,7 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
   const isLoading = ref(false)
   const elapsedMs = ref(0)
   const token = ref<string | null>(null)
-  let lastPayload: ShareResolutionPayload | null = null
+  let lastPayload: ShareResolutionRequestDto | null = null
   let startedAt: number | null = null
 
   // Global Nuxt $fetch: the csrf-fetch plugin replaces it so the POST carries
@@ -76,7 +71,6 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
           `/api/share/resolutions/${encodeURIComponent(token.value)}`,
           {
             method: 'GET',
-            query: { domainLanguage: lastPayload.domainLanguage },
           }
         )
       } catch (error) {
@@ -106,7 +100,7 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
     startedAt = null
   }
 
-  const startResolution = async (payload: ShareResolutionPayload) => {
+  const startResolution = async (payload: ShareResolutionRequestDto) => {
     reset()
     lastPayload = payload
     isLoading.value = true

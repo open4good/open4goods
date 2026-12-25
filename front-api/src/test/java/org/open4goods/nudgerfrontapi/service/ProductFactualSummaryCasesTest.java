@@ -12,14 +12,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.open4goods.model.attribute.IndexedAttribute;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -67,6 +66,9 @@ class ProductFactualSummaryCasesTest {
     /** Any mention of an amount, in French or in English. */
     private static final Pattern AMOUNT = Pattern.compile("€");
     private static final Pattern CENTS = Pattern.compile("\\d[.,]\\d\\d[\\s\\u00A0\\u202F]?€|€[\\d,]*\\.\\d");
+
+    /** An amount of watts, given once in a text (GOU-5108). */
+    private static final Pattern WATTS = Pattern.compile("[\\d.,]+\u00A0W(?!\\p{L})");
 
     private static VerticalsConfigService verticals;
     private static final Map<Long, JsonNode> CASES = new LinkedHashMap<>();
@@ -127,7 +129,8 @@ class ProductFactualSummaryCasesTest {
         String ranking = paragraphs(REFRIGERATOR_LAST).get(0);
 
         assertThat(ranking).contains("3/20", "2\u202F522").containsAnyOf("dernier", "dernière place")
-                .containsSubsequence("193\u00A0kWh/an", "niveau sonore", "23\u00A0dB");
+                .containsSubsequence("193\u00A0kWh/an", "ce réfrigérateur", "23\u00A0dB")
+                .containsAnyOf("plus silencieux", "peu de bruit");
         assertThat(ranking).containsPattern("(classe|classé|affichée :) G");
         assertThat(text(REFRIGERATOR_LAST)).contains("216\u00A0€", "4 marchands").containsOnlyOnce("kWh");
     }
@@ -135,10 +138,8 @@ class ProductFactualSummaryCasesTest {
     /** Case 7: the best offer is used: said, with the best new price. */
     @Test
     void usedOfferIsSaidUsed() {
-        assertThat(lastParagraph(WINE_COOLER_USED, DomainLanguage.fr))
+        assertThat(lastParagraph(WINE_COOLER_USED))
                 .containsSubsequence("occasion", "340\u00A0€", "neuve", "499\u00A0€");
-        assertThat(lastParagraph(WINE_COOLER_USED, DomainLanguage.en))
-                .containsSubsequence("€340", "new", "€499").containsIgnoringCase("second-hand");
     }
 
     /** Case 8: 19.99 € for a smartphone is another product: no price. */
@@ -151,7 +152,7 @@ class ProductFactualSummaryCasesTest {
     /** Case 9: a 24-inch TV is not compared with the median price or watts of all sizes. */
     @Test
     void priceAndWattsOfASmallTvAreNotComparedWithAllSizes() {
-        assertThat(lastParagraph(TV_SMALL, DomainLanguage.fr)).contains("177\u00A0€", "9 marchands")
+        assertThat(lastParagraph(TV_SMALL)).contains("177\u00A0€", "9 marchands")
                 .doesNotContain("médian", "722");
         assertThat(text(TV_SMALL)).contains("17\u00A0W").doesNotContain("77\u00A0W", "moyenne de");
     }
@@ -159,7 +160,7 @@ class ProductFactualSummaryCasesTest {
     /** Case 10: built-in refrigerator, whose installation type is unknown: only an advice valid for all. */
     @Test
     void builtInRefrigeratorGetsAnAdviceThatSuitsIt() {
-        assertThat(lastParagraph(REFRIGERATOR_BUILT_IN, DomainLanguage.fr)).contains("Conseil d'usage", "931\u00A0€")
+        assertThat(lastParagraph(REFRIGERATOR_BUILT_IN)).contains("Conseil d'usage", "931\u00A0€")
                 .doesNotContain("mur", "éloigne", "déplace");
     }
 
@@ -180,46 +181,46 @@ class ProductFactualSummaryCasesTest {
         assertThat(text(TV_FIRST)).contains("769\u00A0€");
     }
 
-    /** What no text may say, in both languages: "0 %", "100 %", cents, a median, and paragraphs out of bounds. */
-    @ParameterizedTest
-    @EnumSource(DomainLanguage.class)
-    void everyCaseKeepsTheRules(DomainLanguage language) {
+    /** What no text may say: "0 %", "100 %", cents, a median, a quoted criterion, and paragraphs out of bounds. */
+    @Test
+    void everyCaseKeepsTheRules() {
         assertThat(CASES).hasSize(12);
         CASES.keySet().forEach(gtin -> {
-            ProductFactualSummaryDto summary = build(gtin, language);
-            assertThat(summary).as("%s %s", gtin, language).isNotNull();
+            ProductFactualSummaryDto summary = build(gtin);
+            assertThat(summary).as("%s", gtin).isNotNull();
             String text = String.join(" ", summary.paragraphs());
 
             assertThat(summary.paragraphs()).as(text).hasSizeBetween(2, 3).allSatisfy(
                     paragraph -> assertThat(paragraph).isNotBlank().endsWith("."));
             assertThat(EMPTY_PERCENT.matcher(text).find()).as(text).isFalse();
             assertThat(CENTS.matcher(text).find()).as(text).isFalse();
-            assertThat(text).doesNotContain("médian", "median", "{", "[[", "||", "null");
+            assertThat(text).doesNotContain("médian", "median", "{", "[[", "||", "null", "critère", "criterion", "\"");
+            assertThat(WATTS.matcher(text).results().map(MatchResult::group)).as(text).doesNotHaveDuplicates();
             assertThat(ProductFactualSummaryService.countWords(text)).as(text)
                     .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
         });
     }
 
     private static List<String> paragraphs(long gtin) {
-        return build(gtin, DomainLanguage.fr).paragraphs();
+        return build(gtin).paragraphs();
     }
 
     private static String text(long gtin) {
         return String.join(" ", paragraphs(gtin));
     }
 
-    private static String lastParagraph(long gtin, DomainLanguage language) {
-        List<String> paragraphs = build(gtin, language).paragraphs();
+    private static String lastParagraph(long gtin) {
+        List<String> paragraphs = build(gtin).paragraphs();
         return paragraphs.get(paragraphs.size() - 1);
     }
 
-    private static ProductFactualSummaryDto build(long gtin, DomainLanguage language) {
+    private static ProductFactualSummaryDto build(long gtin) {
         JsonNode data = CASES.get(gtin);
         ProductRepository repository = mock(ProductRepository.class);
         when(repository.verticalMedianBestPrice(anyString())).thenReturn(data.get("medianPrice").asDouble());
         ProductFactualSummaryService service = new ProductFactualSummaryService(
                 new OfferFreshnessService(new OfferFreshnessProperties()), repository, new FactualSummaryProperties());
-        return service.build(product(data), verticals.getConfigById(data.get("vertical").asString()), language);
+        return service.build(product(data), verticals.getConfigById(data.get("vertical").asString()), Edition.FR_FR);
     }
 
     private static Product product(JsonNode data) {
@@ -236,6 +237,7 @@ class ProductFactualSummaryCasesTest {
             EcoScoreRanking position = new EcoScoreRanking();
             position.setGlobalPosition(ranking.get("position").asLong());
             position.setGlobalCount(ranking.get("count").asLong());
+            ecoscore.setAbsolute(statistics(ranking));
             product.setRanking(position);
         }
         data.get("attributes").properties().forEach(entry -> {
@@ -249,9 +251,7 @@ class ProductFactualSummaryCasesTest {
             Cardinality relative = new Cardinality();
             relative.setValue(entry.getValue().get("relative").asDouble());
             score.setRelativ(relative);
-            Cardinality absolute = new Cardinality();
-            absolute.setAvg(entry.getValue().get("average").asDouble());
-            score.setAbsolute(absolute);
+            score.setAbsolute(statistics(entry.getValue()));
             product.getScores().put(entry.getKey(), score);
         });
         Set<AggregatedPrice> offers = new LinkedHashSet<>();
@@ -272,5 +272,18 @@ class ProductFactualSummaryCasesTest {
             product.setOffersCount(offers.size());
         }
         return product;
+    }
+
+    /** Value, average and standard deviation of a score in the vertical. */
+    private static Cardinality statistics(JsonNode node) {
+        double average = node.get("average").asDouble();
+        double deviation = node.get("stdDev").asDouble();
+        Cardinality statistics = new Cardinality();
+        statistics.setValue(node.get("absolute").asDouble());
+        statistics.setAvg(average);
+        statistics.setCount(2);
+        statistics.setSum(2 * average);
+        statistics.setSumOfSquares(2 * (average * average + deviation * deviation));
+        return statistics;
     }
 }

@@ -5,6 +5,7 @@ import { usePreferredDark } from '@vueuse/core'
 import type { Ref } from 'vue'
 
 import {
+  BROWSER_THEME_COLORS,
   DESIGN_V1_THEME_NAMES,
   dropVuetifyDefaultThemes,
   RENDERED_THEME_STATE_KEY,
@@ -88,13 +89,17 @@ const readThemeSource = () => {
   }
 }
 
-// The server only sees the cookie: writing it makes the next pages render in the system theme.
-const storeSystemTheme = (value: ThemeName) => {
+// The server only sees the cookie: writing it makes the next pages render in this theme.
+const storeTheme = (value: ThemeName, source: 'system' | 'visitor') => {
   const secure = window.location.protocol === 'https:' ? '; Secure' : ''
   document.cookie = `${THEME_PREFERENCE_KEY}=${value}; Path=/; Max-Age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax${secure}`
 
   try {
-    window.localStorage.setItem(THEME_SOURCE_STORAGE_KEY, SYSTEM_SOURCE)
+    if (source === 'system') {
+      window.localStorage.setItem(THEME_SOURCE_STORAGE_KEY, SYSTEM_SOURCE)
+    } else {
+      window.localStorage.removeItem(THEME_SOURCE_STORAGE_KEY)
+    }
   } catch {
     // Storage blocked: the cookie stays, it is then read as the visitor's choice.
   }
@@ -138,6 +143,41 @@ const themePlugin = defineNuxtPlugin({
     nuxtApp.hooks.hook('app:created', syncTheme)
     nuxtApp.hooks.hook('app:mounted', syncTheme)
 
+    // Always two tags, so that hydration updates them in place. A page rendered without a dark cookie is shared by
+    // the edge cache: its HTML leaves the colour to the system. Once hydrated, both take the displayed theme, even
+    // against the system (GOU-5114).
+    const displayedTheme = ref<ThemeName | null>(
+      themeName === 'dark' ? 'dark' : null
+    )
+    useHead({
+      meta: () =>
+        THEME_NAMES.map(scheme => ({
+          name: 'theme-color',
+          content: BROWSER_THEME_COLORS[displayedTheme.value ?? scheme],
+          media: `(prefers-color-scheme: ${scheme})`,
+        })),
+    })
+
+    let hydrated = false
+    let visitorChoice: ThemeName | null = null
+
+    const showTheme = (value: ThemeName) => {
+      themeName = value
+      displayedTheme.value = value
+      syncTheme()
+    }
+
+    // The visitor's choice, kept a year and no longer tied to the system. Before the end of hydration it is only
+    // stored: `app:suspense:resolve` below shows it, in place of the system theme.
+    const chooseTheme = (value: ThemeName) => {
+      visitorChoice = value
+      storeTheme(value, 'visitor')
+
+      if (hydrated) {
+        showTheme(value)
+      }
+    }
+
     if (import.meta.client) {
       const systemTheme = resolveSystemTheme(
         storedPreference.value,
@@ -145,19 +185,22 @@ const themePlugin = defineNuxtPlugin({
         usePreferredDark().value
       )
 
-      if (systemTheme) {
-        // Once hydrated, the whole page re-renders in the system theme, root class included.
-        nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
-          themeName = systemTheme
-          syncTheme()
-          storeSystemTheme(systemTheme)
-        })
-      }
+      // Once hydrated, the whole page re-renders in the chosen or system theme, root class included.
+      nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
+        hydrated = true
+        showTheme(visitorChoice ?? systemTheme ?? themeName)
+
+        if (systemTheme && !visitorChoice) {
+          storeTheme(systemTheme, 'system')
+        }
+      })
     }
 
     if (import.meta.server) {
       nuxtApp.payload.state.preferredTheme = themeName
     }
+
+    return { provide: { chooseTheme } }
   },
 })
 

@@ -16,6 +16,7 @@ faIcon: "mdi-database-sync"
 name:
   default: "Data quality"
   fr: "Qualité de la donnée"
+  de: "Datenqualität"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -28,12 +29,17 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Qualité de la donnée"
+  de: "Datenqualität"
   en: "Data quality"
 scoreDescription:
   fr: "Complétude des données produit"
+  de: "Vollständigkeit der Produktdaten"
   en: "Product data completeness"
 scoreUtility:
   fr: "Des données complètes améliorent la fiabilité du score et évitent de pénaliser ou favoriser un produit sur des valeurs manquantes."
+  de: >-
+    Vollständige Daten erhöhen die Verlässlichkeit des Scores und verhindern, dass ein Produkt wegen fehlender
+    Werte benachteiligt oder bevorzugt wird.
   en: "Complete data improves score reliability and avoids unfair penalties or bonuses from missing values."
 participateInACV:
   - MANUFACTURING

@@ -14,7 +14,7 @@ import java.util.Locale;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.dto.opendata.OpenDataDatasetDto;
 import org.open4goods.nudgerfrontapi.dto.opendata.OpenDataOverviewDto;
 import org.open4goods.nudgerfrontapi.service.opendata.OpenDataManifestService;
@@ -58,16 +58,16 @@ class OpenDataMappingServiceTest {
                 dataset("gtin", 115_786_654L, 6_400_000_000L, SHA256, GENERATED_AT),
                 dataset("isbn", 8_703_397L, 210_000_000L, "abc", GENERATED_AT)));
 
-        OpenDataDatasetDto gtin = service.gtin(DomainLanguage.en);
-        OpenDataDatasetDto isbn = service.isbn(DomainLanguage.fr);
+        OpenDataDatasetDto gtin = service.gtin(Edition.FR_FR);
+        OpenDataDatasetDto isbn = service.isbn(Edition.FR_FR);
 
-        Locale en = Locale.forLanguageTag(DomainLanguage.en.languageTag());
+        Locale fr = Locale.forLanguageTag(Edition.FR_FR.tag());
         assertThat(gtin.type()).isEqualTo("GTIN");
-        assertThat(gtin.recordCount()).isEqualTo(NumberFormat.getIntegerInstance(en).format(115_786_654L));
+        assertThat(gtin.recordCount()).isEqualTo(NumberFormat.getIntegerInstance(fr).format(115_786_654L));
         assertThat(gtin.recordCountValue()).isEqualTo(115_786_654L);
         assertThat(gtin.lastUpdated()).isEqualTo(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
-                .withLocale(en).withZone(OpenDataMappingService.DISPLAY_ZONE).format(Instant.parse(GENERATED_AT)));
-        assertThat(gtin.fileSize()).isEqualTo("6.4 GB");
+                .withLocale(fr).withZone(OpenDataMappingService.DISPLAY_ZONE).format(Instant.parse(GENERATED_AT)));
+        assertThat(gtin.fileSize()).isEqualTo("6,4 GB");
         assertThat(gtin.sha256()).isEqualTo(SHA256);
         assertThat(gtin.downloadUrl()).isEqualTo("https://data.nudger.fr/gtin-open-data.zip");
         assertThat(gtin.headers()).containsExactly(OpenDataService.GTIN_HEADER);
@@ -85,11 +85,11 @@ class OpenDataMappingServiceTest {
                 dataset("isbn", 500L, 1_000_000L, "abc", GENERATED_AT),
                 dataset("impact-tv", 300L, 9_000_000L, "def", GENERATED_AT)));
 
-        OpenDataOverviewDto overview = service.overview(DomainLanguage.en);
+        OpenDataOverviewDto overview = service.overview(Edition.FR_FR);
 
-        assertThat(overview.totalProductCount()).isEqualTo(NumberFormat.getIntegerInstance(Locale.ENGLISH).format(1_500L));
+        assertThat(overview.totalProductCount()).isEqualTo(NumberFormat.getIntegerInstance(Locale.FRANCE).format(1_500L));
         assertThat(overview.datasetCount()).isEqualTo("2");
-        assertThat(overview.totalDatasetSize()).isEqualTo("3.0 MB");
+        assertThat(overview.totalDatasetSize()).isEqualTo("3,0 MB");
     }
 
     @Test
@@ -106,8 +106,8 @@ class OpenDataMappingServiceTest {
         openDataConfig.setPublicBaseUrl("");
         given(manifestService.snapshot()).willReturn(OpenDataManifestSnapshot.NOT_CONFIGURED);
 
-        OpenDataDatasetDto gtin = service.gtin(DomainLanguage.fr);
-        OpenDataOverviewDto overview = service.overview(DomainLanguage.fr);
+        OpenDataDatasetDto gtin = service.gtin(Edition.FR_FR);
+        OpenDataOverviewDto overview = service.overview(Edition.FR_FR);
 
         assertThat(gtin.recordCount()).isNull();
         assertThat(gtin.recordCountValue()).isNull();
@@ -126,26 +126,26 @@ class OpenDataMappingServiceTest {
         given(manifestService.snapshot()).willReturn(
                 new OpenDataManifestSnapshot(State.UNAVAILABLE, null, null, "HTTP 404"));
 
-        OpenDataDatasetDto isbn = service.isbn(DomainLanguage.en);
+        OpenDataDatasetDto isbn = service.isbn(Edition.FR_FR);
 
         assertThat(isbn.recordCount()).isNull();
         assertThat(isbn.lastUpdated()).isNull();
         assertThat(isbn.fileSize()).isNull();
         assertThat(isbn.downloadUrl()).isEqualTo("https://data.nudger.fr/isbn-open-data.zip");
-        assertThat(service.overview(DomainLanguage.en).totalProductCount()).isNull();
+        assertThat(service.overview(Edition.FR_FR).totalProductCount()).isNull();
     }
 
     @Test
     void invalidDateAndZeroSizeAreNullNeverEpochOrZeroBytes() {
         given(manifestService.snapshot()).willReturn(available(dataset("gtin", 10L, 0L, "", "not-a-date")));
 
-        OpenDataDatasetDto gtin = service.gtin(DomainLanguage.fr);
+        OpenDataDatasetDto gtin = service.gtin(Edition.FR_FR);
 
         assertThat(gtin.lastUpdated()).isNull();
         assertThat(gtin.fileSize()).isNull();
         assertThat(gtin.sha256()).isNull();
         assertThat(gtin.recordCountValue()).isEqualTo(10L);
-        assertThat(service.overview(DomainLanguage.fr).totalDatasetSize()).isNull();
+        assertThat(service.overview(Edition.FR_FR).totalDatasetSize()).isNull();
     }
 
     @Test
@@ -156,7 +156,7 @@ class OpenDataMappingServiceTest {
                         new ColumnManifest("brand", 0.42, null, "Marque", "EPREL")), null, null);
         given(manifestService.snapshot()).willReturn(available(withColumns));
 
-        OpenDataDatasetDto gtin = service.gtin(DomainLanguage.fr);
+        OpenDataDatasetDto gtin = service.gtin(Edition.FR_FR);
 
         assertThat(gtin.id()).isEqualTo("gtin");
         assertThat(gtin.generatedAt()).isEqualTo(GENERATED_AT);
@@ -176,24 +176,24 @@ class OpenDataMappingServiceTest {
                 dataset("impact-oven", 7, 70, "d2", GENERATED_AT),
                 dataset("impact-all", 12, 120, "d3", GENERATED_AT)));
 
-        List<OpenDataDatasetDto> impact = service.impactDatasets(DomainLanguage.fr);
+        List<OpenDataDatasetDto> impact = service.impactDatasets(Edition.FR_FR);
 
         assertThat(impact).extracting(OpenDataDatasetDto::id).containsExactly("impact-dishwasher", "impact-oven");
         assertThat(impact).allSatisfy(dataset -> assertThat(dataset.type()).isEqualTo("IMPACT"));
         assertThat(impact.get(0).downloadUrl()).isEqualTo("https://data.nudger.fr/impact-dishwasher-open-data.zip");
         assertThat(impact.get(0).sha256()).isEqualTo("d1");
-        assertThat(service.impactDataset(DomainLanguage.fr, "oven")).map(OpenDataDatasetDto::recordCountValue)
+        assertThat(service.impactDataset(Edition.FR_FR, "oven")).map(OpenDataDatasetDto::recordCountValue)
                 .contains(7L);
-        assertThat(service.impactDataset(DomainLanguage.fr, "all")).isEmpty();
-        assertThat(service.impactDataset(DomainLanguage.fr, "unknown")).isEmpty();
+        assertThat(service.impactDataset(Edition.FR_FR, "all")).isEmpty();
+        assertThat(service.impactDataset(Edition.FR_FR, "unknown")).isEmpty();
     }
 
     @Test
     void impactDatasetsAreEmptyWithoutManifest() {
         given(manifestService.snapshot()).willReturn(OpenDataManifestSnapshot.NOT_CONFIGURED);
 
-        assertThat(service.impactDatasets(DomainLanguage.fr)).isEmpty();
-        assertThat(service.impactDataset(DomainLanguage.fr, "oven")).isEmpty();
+        assertThat(service.impactDatasets(Edition.FR_FR)).isEmpty();
+        assertThat(service.impactDataset(Edition.FR_FR, "oven")).isEmpty();
     }
 
     private static OpenDataManifestSnapshot available(DatasetManifest... datasets) {

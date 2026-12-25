@@ -1,18 +1,19 @@
 import { defineNuxtConfig } from 'nuxt/config'
 
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
 
 import type { ModuleOptions as PwaModuleOptions } from '@vite-pwa/nuxt'
-import type { ManifestOptions } from 'vite-plugin-pwa'
 
 import VueDevTools from 'vite-plugin-vue-devtools'
 import { VueMcp } from 'vite-plugin-vue-mcp'
 
 import {
-  DEFAULT_NUXT_LOCALE,
-  buildI18nLocaleDomains,
-} from './shared/utils/domain-language'
+  EDITIONS,
+  buildI18nLocaleDomain,
+  type Edition,
+} from './shared/utils/editions'
+import { buildOfflinePage } from './shared/utils/offline-page'
 import {
   APP_ROUTES_SITEMAP_KEY,
   BLOG_POSTS_SITEMAP_KEY,
@@ -22,13 +23,13 @@ import {
 } from './shared/utils/sitemap-config'
 import {
   LOCALIZED_ROUTE_PATHS,
-  LOCALIZED_WIKI_PATHS,
   buildI18nPagesConfig,
+  getLocalizedPathPrefixes,
 } from './shared/utils/localized-routes'
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyThemes } from './config/theme/palettes'
 import {
-  stripUnprefetchedDynamicImports,
+  disablePrefetch,
   stripHeavyChunkPreloads,
 } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
@@ -50,45 +51,10 @@ const resourceHostnames = (value?: string): string[] => {
 }
 
 const APP_PAGES_DIR = fileURLToPath(new URL('./app/pages', import.meta.url))
-const manifestFile = new URL('./app/public/site.webmanifest', import.meta.url)
-const nudgerManifest = JSON.parse(
-  readFileSync(manifestFile, 'utf-8')
-) as ManifestOptions
-// Not `webmanifest`: the PWA plugin adds the manifest itself. Listed twice with two revisions, since Nitro copies the
-// source file before the service worker is generated (Nuxt 4.7), Workbox rejects the whole precache (GOU-4843).
-const PRECACHE_EXTENSIONS = [
-  'js',
-  'css',
-  'html',
-  'ico',
-  'png',
-  'svg',
-  'webp',
-  'json',
-  'woff2',
-]
-const PRECACHE_PATTERN = `**/*.{${PRECACHE_EXTENSIONS.join(',')}}`
-const WORKBOX_GLOB_IGNORES = [
-  'videos/**/*',
-  'images/**/*',
-  'resources/**/*',
-  'lighthouse_reports/**/*',
-  'reports/**/*',
-  'reports/test-coverage/**/*',
-  'coverage/**/*',
-  'test-results/**/*',
-  'playwright-report/**/*',
-  'artifacts/**/*',
-  '**/_payload.json',
-  '**/*.ts',
-  '**/*.map',
-  '**/*.pdf',
-  '**/*.wasm',
-  '**/*.worker.*',
-  '**/*.ndjson',
-  '**/node_modules/**',
-  '**/.nuxt/**',
-]
+/** One build serves every edition: the service worker fetches `/offline` again when the page of any edition changes. */
+const OFFLINE_PAGE_REVISION = createHash('md5')
+  .update((Object.keys(EDITIONS) as Edition[]).map(buildOfflinePage).join(''))
+  .digest('hex')
 const PLAUSIBLE_DOMAIN = process.env.PLAUSIBLE_DOMAIN || 'nudger.fr'
 const PLAUSIBLE_API_HOST =
   process.env.PLAUSIBLE_API_HOST || 'https://plausible.nudger.fr'
@@ -96,7 +62,8 @@ const PLAUSIBLE_ENABLED = process.env.NODE_ENV === 'production'
 const PLAUSIBLE_IGNORED_HOSTNAMES = ['localhost', '127.0.0.1']
 const HOTJAR_ENABLED = true
 // ['always', 'never', 'query']
-const HOTJAR_MODE = 'query'
+// Hotjar is off since 2026-12-24 (GOU-5124, owner decision). Set 'query' to turn it back on.
+const HOTJAR_MODE = 'never'
 const HOTJAR_SITE_ID = Number(process.env.HOTJAR_SITE_ID ?? 1332067)
 
 const HOTJAR_SNIPPET_VERSION = Number(process.env.HOTJAR_SNIPPET_VERSION ?? 6)
@@ -114,72 +81,8 @@ type RuntimeCaching = NonNullable<
   NonNullable<PwaModuleOptions['workbox']>['runtimeCaching']
 >
 
+// No cache at runtime (GOU-5141): the HTTP cache of the browser already holds `/_nuxt/` and the images.
 const runtimeCaching: RuntimeCaching = [
-  {
-    urlPattern: ({ request }) => request.destination === 'image',
-    handler: 'StaleWhileRevalidate',
-    options: {
-      cacheName: 'nudger-images',
-      expiration: {
-        maxEntries: 120,
-        maxAgeSeconds: 60 * 60 * 24 * 30,
-      },
-    },
-  },
-  {
-    urlPattern: ({ url }) =>
-      [
-        'https://beta.front-api.nudger.fr',
-        'https://front-api.nudger.fr',
-      ].includes(url.origin),
-    handler: 'NetworkFirst',
-    options: {
-      cacheName: 'nudger-api',
-      networkTimeoutSeconds: 5,
-      cacheableResponse: { statuses: [0, 200] },
-      expiration: {
-        maxEntries: 80,
-        maxAgeSeconds: 60 * 5,
-      },
-    },
-  },
-  {
-    urlPattern: ({ url }) =>
-      ['https://fonts.googleapis.com'].includes(url.origin),
-    handler: 'StaleWhileRevalidate',
-    options: {
-      cacheName: 'nudger-font-styles',
-      expiration: {
-        maxEntries: 20,
-        maxAgeSeconds: 60 * 60 * 24 * 30,
-      },
-    },
-  },
-  {
-    urlPattern: ({ url }) => ['https://fonts.gstatic.com'].includes(url.origin),
-    handler: 'CacheFirst',
-    options: {
-      cacheName: 'nudger-font-files',
-      cacheableResponse: { statuses: [0, 200] },
-      expiration: {
-        maxEntries: 40,
-        maxAgeSeconds: 60 * 60 * 24 * 365,
-      },
-    },
-  },
-  {
-    urlPattern: ({ url }) =>
-      ['https://cdn.jsdelivr.net', 'https://unpkg.com'].includes(url.origin),
-    handler: 'StaleWhileRevalidate',
-    options: {
-      cacheName: 'nudger-static-cdn',
-      cacheableResponse: { statuses: [0, 200] },
-      expiration: {
-        maxEntries: 60,
-        maxAgeSeconds: 60 * 60 * 24 * 7,
-      },
-    },
-  },
   {
     urlPattern: ({ request }) => request.mode === 'navigate',
     handler: 'NetworkOnly',
@@ -201,7 +104,11 @@ process.env.NUXT_STATIC_MAIN_PAGE_ROUTES = JSON.stringify(
   STATIC_MAIN_PAGE_ROUTE_NAMES
 )
 
-const localeDomains = buildI18nLocaleDomains()
+// Host map (ADR 0025): `host=edition` pairs, the first host of an edition is its main domain. Each environment sets its
+// own with NUXT_PUBLIC_EDITION_HOSTS, read when the server starts; the default is the public site and local hosts.
+const EDITION_HOSTS =
+  process.env.NUXT_PUBLIC_EDITION_HOSTS ||
+  'nudger.fr=fr-FR,localhost=fr-FR,127.0.0.1=fr-FR'
 
 const VENDOR_CHUNK_MATCHERS = [
   {
@@ -259,7 +166,7 @@ export default defineNuxtConfig({
           sizes: '180x180',
           href: '/pwa-assets/icons/ios/180.png',
         },
-        { rel: 'manifest', href: '/site.webmanifest' },
+        // The PWA manifest depends on the edition: app/plugins/edition-head.server.ts.
         // Preload the variable font (every weight, docs/design/typographie.md)
         {
           rel: 'preload',
@@ -270,16 +177,7 @@ export default defineNuxtConfig({
         },
       ],
       meta: [
-        {
-          name: 'theme-color',
-          content: '#00DE9F',
-          media: '(prefers-color-scheme: light)',
-        },
-        {
-          name: 'theme-color',
-          content: '#121212',
-          media: '(prefers-color-scheme: dark)',
-        },
+        // `theme-color` follows the theme: app/plugins/vuetify-theme.ts.
         { name: 'mobile-web-app-capable', content: 'yes' },
         {
           name: 'apple-mobile-web-app-status-bar-style',
@@ -344,6 +242,11 @@ export default defineNuxtConfig({
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       },
     },
+    '/sw-retired-caches.js': {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      },
+    },
     '/_nuxt/builds/latest.json': {
       headers: {
         'Cache-Control': 'public, max-age=0, must-revalidate',
@@ -375,7 +278,6 @@ export default defineNuxtConfig({
     //'/blog/**': { isr: { expiration: 60 } } // regenerates every 60s
     // Pages generated once as static output
     //'/articles/**': { static: true },
-    '/offline': { prerender: true },
     '/ecoscore': { redirect: { to: '/impact-score', statusCode: 301 } },
     '/eco-score': { redirect: { to: '/impact-score', statusCode: 301 } },
     // Page withdrawn: the donation claim is not substantiated (GOU-1993)
@@ -400,13 +302,18 @@ export default defineNuxtConfig({
     },
     // The tracking token is the only credential of a question: the page is never stored, indexed or
     // cached, and the token leaves no trace in a referrer (GOU-2818).
-    '/questions/suivi/**': {
-      headers: {
-        'Cache-Control': 'private, no-store',
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Referrer-Policy': 'no-referrer',
-      },
-    },
+    ...Object.fromEntries(
+      getLocalizedPathPrefixes('questions-suivi-token').map(prefix => [
+        `${prefix}/**`,
+        {
+          headers: {
+            'Cache-Control': 'private, no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+            'Referrer-Policy': 'no-referrer',
+          },
+        },
+      ])
+    ),
     '/api/questions/**': { cache: false },
     // Blog slugs cut at 47 characters by an external source (no referring page in
     // Search Console), crawled as 404s in Nov 2026.
@@ -425,9 +332,6 @@ export default defineNuxtConfig({
     // Product PDFs are served by static.nudger.fr; older pages linked them on
     // nudger.fr, where Google still crawls them as 404s.
     '/pdfs/**': { redirect: { to: 'https://static.nudger.fr/pdfs/**', statusCode: 301 } },
-    // English search route, gone with the EN config (SEO audit D4); the French
-    // search page is /rechercher. The query string is kept.
-    '/search': { redirect: { to: '/rechercher', statusCode: 301 } },
     // Coverage reports are published for the /opensource page, not for search:
     // keep them crawlable so Google sees the noindex (no robots.txt Disallow).
     '/reports/test-coverage/**': {
@@ -447,7 +351,6 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     '@nuxt/image',
     '@vueuse/nuxt',
-    '@nuxt/icon',
     '@pinia/nuxt',
     '@nuxtjs/sitemap',
     '@vite-pwa/nuxt',
@@ -488,12 +391,8 @@ export default defineNuxtConfig({
 
   pwa: {
     registerType: 'autoUpdate',
-    manifest: nudgerManifest,
-    manifestFilename: 'site.webmanifest',
-    includeAssets: [
-      'pwa-assets/icons/**/*.png',
-      'pwa-assets/screenshots/*.png',
-    ],
+    // Static files, one per edition (`app/public/site*.webmanifest`): given here, the plugin also adds it to the precache.
+    manifest: false,
     client: {
       installPrompt: true,
       // `usePwaPrompt` is the only registration: the module plugin adds a second one, whose
@@ -509,9 +408,14 @@ export default defineNuxtConfig({
       skipWaiting: true,
       clientsClaim: true,
       cleanupOutdatedCaches: true,
-      globPatterns: [PRECACHE_PATTERN],
-      globIgnores: WORKBOX_GLOB_IGNORES,
-      maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+      importScripts: ['/sw-retired-caches.js'],
+      // The offline page is the only entry, rendered by the server in the language of the edition. The empty manifest
+      // drops the files of the build and replaces the transform of the module, which adds `_nuxt/builds/latest.json`;
+      // Workbox adds `additionalManifestEntries` after it.
+      additionalManifestEntries: [
+        { url: 'offline', revision: OFFLINE_PAGE_REVISION },
+      ],
+      manifestTransforms: [() => ({ manifest: [], warnings: [] })],
       navigateFallback: null,
       runtimeCaching,
     },
@@ -542,9 +446,17 @@ export default defineNuxtConfig({
     locales: [
       {
         code: 'fr-FR',
+        language: 'fr-FR',
         name: 'Français',
         file: 'fr-FR.ts',
-        ...(localeDomains['fr-FR'] ?? {}),
+        ...buildI18nLocaleDomain('fr-FR'),
+      },
+      {
+        code: 'de-AT',
+        language: 'de-AT',
+        name: 'Deutsch (Österreich)',
+        file: 'de-AT.ts',
+        ...buildI18nLocaleDomain('de-AT'),
       },
     ],
     strategy: 'no_prefix',
@@ -553,6 +465,11 @@ export default defineNuxtConfig({
     differentDomains: true,
     pages: buildI18nPagesConfig(),
     vueI18n: './i18n.config.ts',
+    experimental: {
+      // Browser cache of `/_i18n/<hash>/<locale>/messages.json`, one year (default: 10 s): the URL changes with the
+      // texts, and an unknown hash is answered `no-store` (GOU-5142).
+      httpCacheDuration: 31536000,
+    },
   },
   // Note: Vuetify styles are now handled by moduleOptions.styles: 'sass' for tree-shaking
   css: ['~/assets/sass/main.sass'],
@@ -593,9 +510,6 @@ export default defineNuxtConfig({
         'isomorphic-dompurify',
         'date-fns/differenceInMonths',
         'date-fns/differenceInYears',
-        'date-fns/format',
-        'date-fns/locale/en-US',
-        'date-fns/locale/fr',
       ],
     },
     plugins: [
@@ -819,6 +733,11 @@ export default defineNuxtConfig({
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/category-pages.xml`,
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/product-pages.xml`,
       ],
+      // Written once the ui has a `namings.base-urls.de`; a missing file is left out of the index.
+      de: [
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/de/category-pages.xml`,
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/de/product-pages.xml`,
+      ],
     },
 
     // Public keys (exposed to the client side)
@@ -850,6 +769,10 @@ export default defineNuxtConfig({
       // rated categories in one banner, 7b (GOU-4982) gives the assistant its own section lower in the page. On by
       // default, NUXT_PUBLIC_HOME_V2_ENABLED=false brings back the previous page; removed by 7c.
       homeV2Enabled: true,
+      // Category pages, lot 10 (GOU-5101): 10d (GOU-5128) puts the choices of the category at the top of the filters
+      // column (« Affiner votre choix »), 10e uses the same flag. Off by default until the last lot, which removes it;
+      // NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=true on beta.
+      categoryRefineColumnEnabled: false,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
@@ -869,7 +792,10 @@ export default defineNuxtConfig({
         siteId: HOTJAR_SITE_ID,
         snippetVersion: HOTJAR_SNIPPET_VERSION,
       },
-      siteUrl: process.env.SITE_URL || 'https://nudger.fr',
+      editionHosts: EDITION_HOSTS,
+      // `edition=live|noindex` pairs, read when the server starts (NUXT_PUBLIC_EDITION_STATUSES). Without a pair,
+      // `fr-FR` is live and every other edition is closed to search engines (ADR 0025, section 8).
+      editionStatuses: '',
       // Public Nudger MCP server shown on /assistant-ia (ADR 0022). Overridden at runtime by
       // NUXT_PUBLIC_MCP_SERVER_URL, e.g. https://beta.mcp.nudger.fr/mcp on beta.
       mcpServerUrl: 'https://mcp.nudger.fr/mcp',
@@ -905,10 +831,10 @@ export default defineNuxtConfig({
       }
     },
     // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
-    // The modules of `UNPREFETCHED_DYNAMIC_IMPORTS` are not prefetched on every page (GOU-4007).
+    // No `<link rel="prefetch">` on any page (GOU-5142).
     'build:manifest'(manifest) {
       stripHeavyChunkPreloads(manifest)
-      stripUnprefetchedDynamicImports(manifest)
+      disablePrefetch(manifest)
     },
     // Width and height of the local body images, read with sharp at build time: no layout shift
     // when they load (GOU-3379, config/content-image-dimensions.ts).
@@ -926,46 +852,6 @@ export default defineNuxtConfig({
         applyBlogHeadingAnchors(body as BlogDocumentBody)
       }
       await addImageDimensions(body.value, slug)
-    },
-    'pages:extend'(pages) {
-      const normalizePath = (file?: string) => file?.split('\\').join('/')
-
-      const wikiSourcePage = pages.find(page =>
-        normalizePath(page.file)?.includes('/app/pages/cms-fullpage.vue')
-      )
-
-      if (!wikiSourcePage) {
-        return
-      }
-
-      Object.entries(LOCALIZED_WIKI_PATHS).forEach(([routeName, locales]) => {
-        if (
-          routeName === wikiSourcePage.name ||
-          pages.some(page => page.name === routeName)
-        ) {
-          return
-        }
-
-        const clonedPage = structuredClone(wikiSourcePage)
-        const defaultLocalePath =
-          locales[DEFAULT_NUXT_LOCALE]?.path ?? `/${routeName}`
-        const existingAliases = Array.isArray(wikiSourcePage.alias)
-          ? wikiSourcePage.alias
-          : wikiSourcePage.alias
-            ? [wikiSourcePage.alias]
-            : []
-        const localizedAliases = Object.values(locales)
-          .map(config => config.path)
-          .filter(path => path && path !== defaultLocalePath)
-
-        clonedPage.name = routeName
-        clonedPage.path = defaultLocalePath
-        clonedPage.alias = Array.from(
-          new Set([...existingAliases, ...localizedAliases])
-        )
-
-        pages.push(clonedPage)
-      })
     },
   },
 })

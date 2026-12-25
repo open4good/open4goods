@@ -162,6 +162,36 @@ file `src/test/resources/fixtures/product-card-tv-listing.json`, regenerated
 with `-Dgolden.update=true` in `ProductCardMappingServiceTest`), not back to
 the full DTO.
 
+## Counts per choice
+
+`POST /products/counts?verticalId=<id>` (GOU-5127) returns the number of
+products of up to 40 filter sets, e.g. one per choice of a category page
+(budget, condition, Impact Score tier, screen size):
+
+```json
+{ "counts": [
+  { "key": "budget", "filters": { "filters": [
+    { "field": "price.minPrice.price", "operator": "range", "max": 550 } ] } },
+  { "key": "all" } ] }
+```
+
+gives `{ "budget": 838, "all": 2174 }`. Each number is the total of
+`POST /products/cards` for the same vertical and filters. The client composes
+the complete filters of a choice (base of the page, active choices of the other
+groups, this choice); the server knows nothing about the groups.
+
+- `SearchService.countProducts` sends one Elasticsearch request (`size: 0`, one
+  `filters` aggregation) on the index, the product scope and the filter
+  translation of the search. A `rankingPercentile` filter also needs the number
+  of ranked products of the vertical, read apart once per hour and shared with
+  the search.
+- 400 for more than 40 counts, a missing or duplicate key, or a field the
+  vertical does not declare. Allowed: the filter fields of the vertical (see
+  `GET /products/fields/filters/{verticalId}`), the `ranking` of an allowed
+  score and the text value of an allowed numeric attribute. The search accepts
+  other fields and finds nothing.
+- Same caches as the listing: one hour in memory, one hour public.
+
 ## Global search relevance
 
 `SearchService.globalSearch` (`POST /products/search/global`, page
@@ -190,9 +220,9 @@ configured under `front.global-search` (GOU-2029). They never reach
   the whole query and each word of 4 letters or more, accents, case and
   hyphens ignored (`lave-linge` = `lave linge`). These words, the query stop
   words and the articles of the foreign head rule below follow the query
-  language (`SearchLanguage`, GOU-4418): French for `domainLanguage=fr`
+  language (`SearchLanguage`, GOU-4418): French for a French `edition`
   (the lists above, unchanged), `for` and `of` for `en`; the German words
-  (`für`, `von`, `der`...) wait for a German `domainLanguage`. `thermostat` only counts
+  (`für`, `von`, `der`...) serve a German `edition`. `thermostat` only counts
   followed by `pour` or an appliance name, and "Lave-linge pour petits
   espaces" stays a product. `accessory-phrases` hold expressions that count
   anywhere in the name (`meuble tv`, `kit calfeutrage`...), for products
@@ -394,20 +424,19 @@ vertical before the PR that sets its flag. Exception: the owner decision GOU-454
 a prior beta check; the check follows the merge, and the rollback is
 `factualSummary.enabled: false` in the faulty vertical.
 
-One sentence per fact, in this order, each dropped when its fact or one of its
-placeholders is missing (never filled):
+One sentence per fact, in this order except the opening (below), each dropped
+when its fact or one of its placeholders is missing (never filled):
 
 | Template | Fact | Placeholders |
 |---|---|---|
 | `position` | ImpactScore rank (current methodology only), one template per situation (`RankingSituation`, below) | `score`, `count`, and by situation `percent`, `last`, `same`, `rank`, `tied` (optional) |
-| `strengths` / `weakness` | up to 2 strong / 1 weak criteria of the active matrix with a numeric value and a unit, picked like the "why this score" block (relative score minus 2.5, then weight, then key) | `criteria` |
-| `mainWeakness`, then `asset` | badly ranked product (`LOW`, `BOTTOM`, `LAST`), in place of the two above: its weak criterion first, then its best one | `label`, `value`, `average` (optional) |
-| `criterion` / `criterionWithoutAverage` | one criterion of `strengths` and `weakness` | `label`, `value`, `average` |
+| `criteria.<KEY>` | one sentence per cited criterion (`strong`, `weak`, or `zero` for a strong value of 0; GOU-5108): up to 2 strong then 1 weak criteria of the active matrix with a numeric value, a unit and a vertical average, picked like the "why this score" block (relative score minus 2.5, then weight, then key). Badly ranked product (`LOW`, `BOTTOM`, `LAST`): its weak criterion first, then its best one. A criterion without sentence is never cited | `value`, `average` |
+| `contrast` | put around the sentence of a criterion that goes against the ranking or the criterion before it in the same paragraph ("En revanche, ...") | `fact` |
 | `noOffPower` | `POWER_CONSUMPTION_OFF` at 0, never written "0 W" | `watts` (optional) |
 | `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
 | `energyLabel` | energy label, only when `energy` is not produced (verticals without `usagePowerAttribute`; GOU-4669): class of `CLASSE_ENERGY` (A to G, or A+ to A+++), and the value of `factualSummary.energyConsumptionAttribute` with the unit of its attribute | `energyClass`, `consumption` (optional) |
 | `durability` (when the vertical has this template), else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`): without a `durability` template, a `DURABILITY_INDEX` is ignored and the repairability index is cited (GOU-4572) | `index` |
-| `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit | `years` |
+| `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit; the warranty is left out when it is the usual one (below) | `years` |
 | `price` / `priceSingle` | best fresh price of a new product, sold by several merchants or by one | `price`, `merchants` |
 | `priceUsed` | the best fresh price is used or refurbished: the condition is always said, with the best new price when there is one | `price`, `newPrice` (optional) |
 | `advice` | one usage advice among those that suit the product: without `attribute`, or whose `attribute` has one of the `values`. Not counted as a fact | - |
@@ -433,7 +462,19 @@ between, so the text never says "100 %" nor "0 %":
   (warranty, spare parts, software updates, indexes, consumption) and those of
   `factualSummary.sizeDependentCriteria`, which follow the size of the product:
   the average mixes all sizes.
-- A criterion compared with the vertical average is cited only when its value
+- The text opens with its most striking fact (GOU-5108): the ranking, a
+  criterion or a fact of the second paragraph, whichever has the score the
+  furthest from the vertical average, in standard deviations
+  (`scores.<KEY>.absolute`, real scores only). The ranking always opens at both
+  ends (`FIRST`, `TIED_FIRST`, `PODIUM`, `BOTTOM`, `LAST`). A fact that goes
+  against the ranking never opens the text, nor do the price and the advice.
+  Same data, same opening.
+- A warranty equal to `factualSummary.usualWarrantyYears` (2 by default, the
+  legal one) says nothing of the product: its sentence is only given when the
+  text would otherwise be below 3 facts or 40 words, never as the opening.
+- Two criteria with the same figure ("0,3 W" off and on standby) are not both
+  cited.
+- A criterion is cited only when its value
   is better (strong) or worse (weak) than that average by at least 5 %, given
   `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
   Value and average take two decimals when one of them is below 1, one
@@ -614,7 +655,7 @@ titles come back at the next restart.
 `BrandsController` serves the brand pages of GOU-3433 (lot 1) through `BrandPageService`. The routes are always
 on: the feature flag was removed after the opening in production (GOU-5058).
 
-- `GET /brands/{slug}?domainLanguage=` (`BrandDto`): the brand and, for each enabled vertical where it has rated
+- `GET /brands/{slug}?edition=` (`BrandDto`): the brand and, for each enabled vertical where it has rated
   products (in the order of the categories), the real manufacturer (`companyId`, name) and its group from
   `BrandService.manufacturer(brand, vertical)` (category entry of the referential, otherwise `company-id`), the number
   of rated products, the score (`average`, `productCount`, `rank`, `rankedBrandCount`) or `null` below
@@ -664,11 +705,11 @@ on: the feature flag was removed after the opening in production (GOU-5058).
   publication) lies in the last 12 months are kept (`BrandPageService.NEWS_WINDOW_MONTHS`, clock injected in the
   constructor), most recent first, at most 5 (`BrandPageService.MAX_NEWS`). The `review`, `language`,
   `collectedFrom` and `brand` of the referential are never exposed. Empty array when there is none, never `null`.
-- `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
+- `GET /brands?verticalId=&edition=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing
   `verticalId`: 400.
-- `GET /brands/slugs?domainLanguage=` (`BrandSlugDto[]`, GOU-4660): every brand whose page `GET /brands/{slug}`
+- `GET /brands/slugs?edition=` (`BrandSlugDto[]`, GOU-4660): every brand whose page `GET /brands/{slug}`
   serves, once per slug (`slug`, `name`), sorted by slug, for the sitemap and the links to the brand pages. Same
   computation as the brand page (`BrandPageService.servedBrands`, cached brand scores of the enabled verticals, no
   extra aggregation): a slug is listed if and only if its page answers 200, with the name that page serves. No
@@ -1104,6 +1145,19 @@ sales can be joined to clicks
 - `front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko|materielnet>-enabled` -
   per network (default `true` except Materiel.net, `false`, `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`).
 
+## Affiliation target control
+
+`/contrib/` redirects only reach a merchant or an affiliation network known by Nudger
+(GOU-5221); any other target gets a 400 and records nothing. See
+[docs/architecture/affiliation-clicks.md](../docs/architecture/affiliation-clicks.md).
+
+- `front.affiliation-target.enabled` - toggle (default `true`, `FRONT_AFFILIATION_TARGET_ENABLED`);
+  `false` lets an unknown target through and logs it.
+- `front.affiliation-target.allowed-domains` - domains added to those of the affiliation partners,
+  `front.merchant-domains` and `front.amazon-search-link`.
+- `front.affiliation-target.merchants` - merchant names added to those of the same sources; any other name
+  is recorded as `unknown`.
+
 ## API documentation
 
 The frontend OpenAPI specification (`/v3/api-docs/front`) is public. Every
@@ -1112,14 +1166,39 @@ authentication: the Nuxt server sends the shared `X-Shared-Token`, and users
 get a JWT through Google sign-in (`POST /auth/google`). Include the access
 token with the `Authorization: Bearer <token>` header.
 
-## Domain localisation contract
+## Edition contract (GOU-4376)
 
-Every HTTP endpoint now requires a `domainLanguage` query parameter. The value
-is constrained to the `DomainLanguage` enum (`fr`, `en`) and is echoed back via
-the `X-Locale` response header so the frontend can confirm which locale was
-resolved. While localisation behaviour is not implemented yet, controllers and
-DTOs are annotated to document which fields will eventually depend on this
-parameter.
+An edition is a market and a language (ADR 0025): `fr-FR`, `de-AT` (`Edition`, module `model`). Every public
+endpoint takes an optional `edition` query parameter; without it, `fr-FR`. An unknown tag gives a 400
+(`GlobalExceptionHandler`, as any parameter with an unreadable value). The language never comes
+from the `Accept-Language` header or from user preferences, and there is no `X-Locale` response header.
+
+- **Former parameter.** `domainLanguage=fr` is still accepted and means `fr-FR` (`LegacyDomainLanguageInterceptor`),
+  because `mcp-server` sends it. Any other value without `edition` gives a 400. Remove it when no client sends it.
+- **One rule for texts.** `Edition.localise(map)` gives the text of the edition's language, else the `default` entry
+  for `fr-FR` only, else `null`. A missing translation is served as `null`, never as the French text. Names made of
+  the brand and model, and catalogue keys, belong to no language and stay. The offer names are in French: only `fr-FR`
+  uses one as the name of a product; the others show the brand and model, else the GTIN.
+- **Texts written by front-api** are in `texts/edition_<language>.properties` (`EditionTexts`), one file per
+  language. No file: the text is `null`.
+- **Indexability.** `base.indexable` is the answer for the requested edition (`EditionIndexingService`): the edition
+  is live, the page has its URL, title and description in the language, and the product meets the edition's rule.
+- **Alternates.** `alternates` (product `base`, category DTOs) maps each edition tag to the absolute URL of the same
+  page, itself included, only where the page exists and is indexable. The map is the same in every edition, so that
+  hreflang tags are reciprocal. The field is left out when no other edition has the page.
+
+Settings, by tag, under `front.editions.<tag>`:
+
+| Key | Meaning | Default |
+|---|---|---|
+| `base-url` | origin of the site, used in `alternates` | `https://nudger.fr` for `fr-FR` (`FRONT_EDITION_FR_FR_BASE_URL`), none elsewhere |
+| `status` | `live` or `noindex` | `live` for `fr-FR`, `noindex` elsewhere |
+| `index-rule` | `offer-or-score` or `offer-and-score` (offer of the market and ImpactScore V2) | `offer-or-score` for `fr-FR`, `offer-and-score` elsewhere |
+
+Two other modules hold the same settings, and the values of an environment must agree: `ui` for the product sitemap
+(`sitemap-index-rules.<tag>` = `index-rule`, same code `ProductIndexability`), and the Nuxt server for the `noindex` of
+the whole edition (`NUXT_PUBLIC_EDITION_STATUSES` = `status`,
+[Internationalisation](../frontend/docs/internationalisation.md#open-or-close-an-edition)).
 
 ## Building
 

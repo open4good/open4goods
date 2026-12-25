@@ -15,6 +15,13 @@ export interface MetriksLiveSource {
   message: string | null
 }
 
+/** Traffic as Plausible received it, robot and other hosts included (GOU-5230). */
+export interface MetriksLiveRawTraffic {
+  visitors: number
+  visits: number
+  pageviews: number
+}
+
 export interface MetriksLiveDay {
   date: string
   visitors: number | null
@@ -24,6 +31,8 @@ export interface MetriksLiveDay {
   commissionPending: number | null
   commissionValidated: number | null
   sales: number | null
+  /** `null` when it cannot be read; the three traffic figures above leave the robot out. */
+  raw: MetriksLiveRawTraffic | null
 }
 
 export interface MetriksLiveNetworkDay {
@@ -54,6 +63,7 @@ export interface MetriksLiveWindow {
   pageviews: number | null
   topSources: MetriksLiveTop[] | null
   topPages: MetriksLiveTop[] | null
+  raw: MetriksLiveRawTraffic | null
 }
 
 export type MetriksWindowKey =

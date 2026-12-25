@@ -1,7 +1,10 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -13,7 +16,8 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
+import org.open4goods.model.vertical.SubsetCriteria;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
@@ -23,6 +27,10 @@ import org.open4goods.nudgerfrontapi.controller.api.ProductController;
 import org.open4goods.nudgerfrontapi.dto.product.FieldMetadataDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto.ProductDtoFilterFields;
 import org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse;
+import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
+import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.Filter;
+import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
+import org.open4goods.nudgerfrontapi.dto.search.ProductCountsRequestDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
@@ -98,9 +106,9 @@ class SearchServiceAggregationBoundTest {
         Set<String> unsortable = new TreeSet<>();
         for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(false)) {
             ProductFieldOptionsResponse announced = controller
-                    .sortableFieldsForVertical(vertical.getId(), DomainLanguage.fr).getBody();
+                    .sortableFieldsForVertical(vertical.getId(), Edition.FR_FR).getBody();
             Set<String> fields = new TreeSet<>(searchService
-                    .buildSearchCapabilities(vertical.getId(), DomainLanguage.fr, List.of()).allowedSorts());
+                    .buildSearchCapabilities(vertical.getId(), Edition.FR_FR, List.of()).allowedSorts());
             Stream.of(announced.global(), announced.impact(), announced.technical()).flatMap(List::stream)
                     .map(FieldMetadataDto::mapping).forEach(fields::add);
             assertThat(fields).as("sort fields of '%s'", vertical.getId())
@@ -110,6 +118,42 @@ class SearchServiceAggregationBoundTest {
         }
 
         assertThat(unsortable).isEmpty();
+    }
+
+    /**
+     * GOU-5127: {@code /products/counts} refuses a field the vertical does not declare. Every field a category page
+     * filters on (filters of the vertical, subsets, sub-categories, nudge tool) must be declared.
+     */
+    @Test
+    void everyFilterFieldOfEveryVerticalCanBeCounted() {
+        SearchService counting = spy(searchService);
+        doReturn(Map.of()).when(counting).countProducts(any(), any());
+        ProductController controller = new ProductController(mock(ProductMappingService.class), verticalsConfigService,
+                counting, new ApiProperties(), new ProductCardMappingService(verticalsConfigService));
+
+        Set<String> refused = new TreeSet<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(false)) {
+            Set<String> fields = categoryPageAggregations(vertical);
+            Stream.concat(vertical.getSubsets().stream(), vertical.getNudgeToolConfig().getSubsets().stream())
+                    .flatMap(subset -> subset.getCriterias().stream()).map(SubsetCriteria::getField)
+                    .forEach(fields::add);
+            vertical.getSubCategories().stream().flatMap(sub -> sub.getActivatedFilters().stream())
+                    .map(SubsetCriteria::getField).forEach(fields::add);
+            vertical.getNudgeToolConfig().getScores()
+                    .forEach(score -> fields.add("scores." + score.getScoreName() + ".value"));
+            fields.add("scores.ECOSCORE.ranking");
+            for (String field : fields) {
+                Filter filter = new Filter(field, FilterOperator.term, List.of("1"), null, null, null, null);
+                ProductCountsRequestDto request = new ProductCountsRequestDto(List.of(new ProductCountsRequestDto.Count(
+                        "choice", new FilterRequestDto(List.of(filter), null))));
+                if (!controller.productCounts(vertical.getId(), Edition.FR_FR, request).getStatusCode()
+                        .is2xxSuccessful()) {
+                    refused.add(vertical.getId() + ": " + field);
+                }
+            }
+        }
+
+        assertThat(refused).isEmpty();
     }
 
     /** Whether {@code product-mappings.json} maps the path to a leaf field with {@code doc_values}. */
@@ -157,7 +201,7 @@ class SearchServiceAggregationBoundTest {
         List<FieldMetadataDto> global = Arrays.stream(ProductDtoFilterFields.values())
                 .map(field -> new FieldMetadataDto(field.getText(), null, null, null, null))
                 .toList();
-        ProductFieldOptionsResponse options = searchService.resolveVerticalFields(vertical, DomainLanguage.fr, global);
+        ProductFieldOptionsResponse options = searchService.resolveVerticalFields(vertical, Edition.FR_FR, global);
 
         Set<String> mappings = new LinkedHashSet<>();
         Stream.of(options.global(), options.impact(), options.technical())

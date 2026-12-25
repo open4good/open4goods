@@ -3,12 +3,14 @@ filteringType: "NUMERIC"
 unit:
   default: "cm"
   fr: "cm"
+  de: "cm"
 asScore: false
 faIcon: "mdi-arrow-expand-vertical"
 
 name:
   default: "Height"
   fr: "Hauteur"
+  de: "Höhe"
 
 synonyms:
   all:

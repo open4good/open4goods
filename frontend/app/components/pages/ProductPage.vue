@@ -119,7 +119,6 @@
               :product-image="resolvedProductImageSource ?? undefined"
               :vertical-home-url="verticalHomeUrl"
               :vertical-title="normalizedVerticalTitle"
-              :subtitle-params="impactSubtitleParams"
               :expanded-score-id="expandedScoreId"
               :on-market-end-date="product.eprel?.onMarketEndDate"
               :score-min="impactScoreMin"
@@ -135,7 +134,6 @@
               :offers="product.offers"
               :product="product"
               :commercial-events="commercialEvents"
-              :title-params="priceTitleParams"
               :show-amazon-search-link="hideHeroPricingPanel"
             />
           </section>
@@ -164,10 +162,15 @@
               :product="product"
               :vertical-id="categoryDetail?.id ?? ''"
               :popular-attributes="categoryDetail?.popularAttributes ?? []"
-              :subtitle-params="alternativesSubtitleParams"
               @alternatives-updated="handleAlternativesUpdated"
             />
           </section>
+
+          <ProductBuyingGuides
+            v-if="categoryDetail?.id"
+            class="product-page__section"
+            :vertical-id="categoryDetail.id"
+          />
 
           <section
             v-if="questionsEnabled && categoryDetail?.id"
@@ -178,16 +181,6 @@
               :vertical-id="categoryDetail.id"
               :product-name="productTitle"
               source="product"
-            />
-          </section>
-
-          <section class="product-page__section">
-            <ProductRelatedLinks
-              :products="relatedLinks.products"
-              :sub-category="relatedLinks.subCategory"
-              :vertical-home-url="verticalHomeUrl"
-              :vertical-title="normalizedVerticalTitle"
-              :guides="categoryDetail?.guides ?? []"
             />
           </section>
 
@@ -216,7 +209,6 @@
               :attribute-configs="
                 categoryDetail?.attributesConfig?.configs ?? []
               "
-              :title-params="attributesTitleParams"
             />
           </section>
 
@@ -259,6 +251,10 @@
 </template>
 
 <script setup lang="ts">
+import {
+  getEditionFromHostname,
+  getEditionOrigin,
+} from '~~/shared/utils/editions'
 import { useWindowScroll, useThrottleFn } from '@vueuse/core'
 import {
   computed,
@@ -310,6 +306,7 @@ import {
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import { resolveComputedCriterionValue } from '~/components/product/impact/impact-criterion-value'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
+import { toEditionPaths } from '~~/shared/utils/hreflang'
 import {
   isBackendNotFoundError,
   isValidGtin,
@@ -342,9 +339,10 @@ import { useAuth } from '~/composables/useAuth'
 import { useI18n } from 'vue-i18n'
 import { resolveScoreNumericValue } from '~/utils/score-values'
 import { formatBrandModelTitle, humanizeSlug } from '~/utils/_product-title'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveProductTitle } from '~/utils/_product-title-resolver'
-import ProductRelatedLinks from '~/components/product/ProductRelatedLinks.vue'
-import { useProductRelatedLinks } from '~/composables/product/useProductRelatedLinks'
+import ProductBuyingGuides from '~/components/product/ProductBuyingGuides.vue'
+import { findProductSubCategory } from '~/utils/_product-sub-category'
 import {
   buildImpactAggregateAnchorId,
   buildImpactScoreGroups,
@@ -382,6 +380,9 @@ const ProductVigilanceSection = defineAsyncComponent(
 
 const route = useRoute()
 const requestURL = useRequestURL()
+const siteOrigin =
+  getEditionOrigin(getEditionFromHostname(requestURL.hostname).edition) ??
+  requestURL.origin
 const domainHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const runtimeConfig = useRuntimeConfig()
 // Gates the whole "Poser ma question" section, so a disabled flag leaves no empty flex item.
@@ -721,9 +722,6 @@ const { data: aggregationsData } = await useAsyncData<
 
 const aggregations = computed(() => aggregationsData.value ?? {})
 
-// Crawlable internal links (sub-category, sibling products, guides), resolved during SSR.
-const relatedLinks = await useProductRelatedLinks(product, categoryDetail)
-
 const productTitle = computed(() => {
   const rawSlug = product.value?.slug ?? ''
   const normalizedSlug = rawSlug.trim()
@@ -790,22 +788,9 @@ const verticalTitle = computed(() => {
 
   return ''
 })
-const normalizedVerticalTitle = computed(() => {
-  const title = verticalTitle.value
-  if (!title.length) {
-    return ''
-  }
-
-  try {
-    return title.toLocaleLowerCase(locale.value)
-  } catch (error) {
-    if (import.meta.dev) {
-      console.warn('Failed to localize vertical title casing.', error)
-    }
-
-    return title.toLowerCase()
-  }
-})
+const normalizedVerticalTitle = computed(() =>
+  nameInSentence(verticalTitle.value, locale.value)
+)
 
 const handleAlternativesUpdated = (payload: {
   hasAlternatives: boolean
@@ -824,125 +809,6 @@ const productModel = computed(() => {
   const model = product.value?.identity?.model
   return typeof model === 'string' ? model.trim() : ''
 })
-
-const modelVariations = computed(() => {
-  const identity = product.value?.identity
-  const candidates: string[] = []
-
-  if (identity?.model) {
-    candidates.push(identity.model)
-  }
-
-  // Typed as a Set by the generated client, but the payload reaches the page
-  // as JSON through the Nuxt server route, hence an array.
-  const akaModels = identity?.akaModels as Set<string> | string[] | undefined
-  if (akaModels instanceof Set) {
-    candidates.push(...Array.from(akaModels))
-  } else if (Array.isArray(akaModels)) {
-    candidates.push(...akaModels)
-  }
-
-  const deduped = new Map<string, string>()
-  for (const candidate of candidates) {
-    if (typeof candidate !== 'string') {
-      continue
-    }
-
-    const normalized = candidate.trim()
-    if (!normalized.length) {
-      continue
-    }
-
-    const key = normalized.toLocaleLowerCase(locale.value)
-    if (!deduped.has(key)) {
-      deduped.set(key, normalized)
-    }
-  }
-
-  return Array.from(deduped.values()).sort(
-    (current, next) => current.length - next.length
-  )
-})
-
-const sectionModelVariationCycle = computed(() => {
-  const variations = modelVariations.value
-
-  const sectionOrder = [
-    'impactSubtitle',
-    'aiTitle',
-    'priceTitle',
-    'alternativesSubtitle',
-    'attributesTitle',
-  ] as const
-
-  const resolved: Record<(typeof sectionOrder)[number], string> = {
-    impactSubtitle: '',
-    aiTitle: '',
-    priceTitle: '',
-    alternativesSubtitle: '',
-    attributesTitle: '',
-  }
-
-  if (!variations.length) {
-    return resolved
-  }
-
-  let index = 0
-  for (const key of sectionOrder) {
-    resolved[key] = variations[index] ?? ''
-    index = (index + 1) % variations.length
-  }
-
-  return resolved
-})
-
-const formatModelVariationLabel = (variation: string) => {
-  const trimmedVariation = variation.trim()
-  const brand = productBrand.value
-
-  if (brand && trimmedVariation) {
-    return `${brand} - ${trimmedVariation}`
-  }
-
-  return trimmedVariation || brand
-}
-
-const buildModelVariationParams = (options: {
-  key:
-    | 'impactSubtitle'
-    | 'aiTitle'
-    | 'priceTitle'
-    | 'alternativesSubtitle'
-    | 'attributesTitle'
-}) => {
-  const variation = sectionModelVariationCycle.value[options.key]
-  const fallbackBrand = productBrand.value
-  const resolvedVariation = variation
-    ? formatModelVariationLabel(variation)
-    : ''
-  const modelVariation = resolvedVariation || fallbackBrand
-
-  if (!modelVariation) {
-    return undefined
-  }
-
-  return {
-    modelVariation,
-  }
-}
-
-const impactSubtitleParams = computed(() =>
-  buildModelVariationParams({ key: 'impactSubtitle' })
-)
-const priceTitleParams = computed(() =>
-  buildModelVariationParams({ key: 'priceTitle' })
-)
-const alternativesSubtitleParams = computed(() =>
-  buildModelVariationParams({ key: 'alternativesSubtitle' })
-)
-const attributesTitleParams = computed(() =>
-  buildModelVariationParams({ key: 'attributesTitle' })
-)
 
 const brandModelTitle = computed(() =>
   formatBrandModelTitle(productBrand.value, productModel.value, locale.value)
@@ -967,15 +833,20 @@ const productBreadcrumbs = computed<ProductHeroBreadcrumb[]>(() => {
 
   const homeUrl = verticalHomeUrl.value
   if (homeUrl) {
-    crumbs.push({
-      title: verticalTitle.value || homeUrl,
-      link: homeUrl.startsWith('/') ? homeUrl : `/${homeUrl}`,
-    })
-  }
+    const homePath = homeUrl.startsWith('/') ? homeUrl : `/${homeUrl}`
+    crumbs.push({ title: verticalTitle.value || homeUrl, link: homePath })
 
-  const subCategory = relatedLinks.value.subCategory
-  if (subCategory) {
-    crumbs.push({ title: subCategory.title, link: subCategory.href })
+    // Computed from the loaded attributes, without any search (GOU-5106).
+    const subCategory = findProductSubCategory(
+      categoryDetail.value.subCategories,
+      product.value?.attributes?.indexedAttributes
+    )
+    if (subCategory) {
+      crumbs.push({
+        title: subCategory.h1Title?.trim() || subCategory.slug,
+        link: `${homePath.replace(/\/+$/u, '')}/${subCategory.slug.trim()}`,
+      })
+    }
   }
 
   return crumbs
@@ -1187,23 +1058,6 @@ const resolveEnergyClassDisplay = (
   )
 }
 
-const resolveEnergyClassImage = (scoreId: string): string | null => {
-  const categorySpecific = resolveCategorySpecificAttribute(
-    'energyClassImageWithScale'
-  )
-  const generic = normalizeEprelValue(product.value?.eprel?.energyClassImage)
-
-  if (scoreId === 'CLASSE_ENERGY') {
-    return categorySpecific ?? generic
-  }
-
-  if (scoreId === 'CLASSE_ENERGY_SDR' || scoreId === 'CLASSE_ENERGY_HDR') {
-    return categorySpecific ?? generic
-  }
-
-  return null
-}
-
 const impactScoreV2 = computed(() =>
   resolveImpactScoreV2(product.value?.scores)
 )
@@ -1299,9 +1153,6 @@ const impactScores = computed(() => {
     const energyClassDisplay = isEnergyClassScore
       ? resolveEnergyClassDisplay(normalizedScoreId, attributeValue)
       : null
-    const energyClassImage = isEnergyClassScore
-      ? resolveEnergyClassImage(normalizedScoreId)
-      : null
 
     return {
       id: score.id,
@@ -1330,7 +1181,6 @@ const impactScores = computed(() => {
       energyLetter:
         score.id === 'CLASSE_ENERGY' && score.letter ? score.letter : null,
       energyClassDisplay,
-      energyClassImage,
       metadatas: score.metadatas ?? null,
       unit: attributeConfig?.unit ?? attributeConfig?.suffix ?? null,
       aggregates,
@@ -2298,7 +2148,7 @@ const productJsonLdGraph = computed(() => {
     locale: locale.value,
     breadcrumbs: jsonLdBreadcrumbs.value,
     site: {
-      url: (runtimeConfig.public.siteUrl as string) ?? requestURL.origin,
+      url: siteOrigin,
       name: siteName.value,
     },
     category: verticalTitle.value,
@@ -2489,6 +2339,13 @@ useHead(() => ({
 useHead(() => ({
   link: [{ rel: 'canonical', href: seoCanonicalUrl.value }],
 }))
+
+// A noindex page or a duplicate, whose canonical is another page, belongs to no cluster.
+useHreflang(() =>
+  productRobotsContent.value || seoCanonicalUrl.value !== canonicalUrl.value
+    ? {}
+    : toEditionPaths(product.value?.base?.alternates)
+)
 
 useHead(() => {
   const scripts = [] as {

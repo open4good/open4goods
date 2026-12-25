@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.open4goods.nudgerfrontapi.config.EditionConversion;
 import org.open4goods.nudgerfrontapi.controller.advice.GlobalExceptionHandler;
 import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.exception.InvalidAffiliationTokenException;
@@ -41,6 +42,7 @@ class AffiliationControllerTest {
     void setUp() {
         AffiliationController controller = new AffiliationController(affiliationService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setConversionService(EditionConversion.service())
                 .setControllerAdvice(new GlobalExceptionHandler(new SimpleMeterRegistry()))
                 .setMessageConverters(new MappingJackson2HttpMessageConverter())
                 .build();
@@ -53,13 +55,12 @@ class AffiliationControllerTest {
 
         mockMvc.perform(get("/affiliations/redirect")
                 .param("token", "token-value")
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
                 .header(AffiliationController.ORIGIN_HEADER, "/fours/four-encastrable"))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.LOCATION, "https://example.com"))
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(header().string("X-Locale", "fr"));
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
 
         verify(affiliationService).trackRedirect("token-value", "/fours/four-encastrable", null);
     }
@@ -71,7 +72,7 @@ class AffiliationControllerTest {
 
         mockMvc.perform(get("/affiliations/redirect")
                 .param("token", "token-value")
-                .param("domainLanguage", "fr"))
+                .param("edition", "fr-FR"))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.LOCATION, "https://example.com"));
 
@@ -85,7 +86,7 @@ class AffiliationControllerTest {
 
         mockMvc.perform(get("/affiliations/redirect")
                 .param("token", "token-value")
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .header(AffiliationController.ORIGIN_HEADER, "/fours/four-encastrable")
                 .header(AffiliationController.CONTENT_HEADER, "/blog/choisir-un-four"))
                 .andExpect(status().isFound())
@@ -105,7 +106,7 @@ class AffiliationControllerTest {
 
         mockMvc.perform(get("/affiliations/redirect")
                 .param("token", "token-value")
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .header(AffiliationController.CONTENT_HEADER, contentPath))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.LOCATION, "https://example.com"));
@@ -118,7 +119,7 @@ class AffiliationControllerTest {
 
         mockMvc.perform(post("/affiliations/redirect")
                 .param("token", "token-value")
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .header(AffiliationController.CONTENT_HEADER, "/guides/lave-linge")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(status().isFound());
@@ -133,13 +134,12 @@ class AffiliationControllerTest {
 
         mockMvc.perform(post("/affiliations/redirect")
                 .param("token", "token-value")
-                .param("domainLanguage", "en")
+                .param("edition", "fr-FR")
                 .header(HttpHeaders.USER_AGENT, "Mozilla/5.0 (X11)")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.LOCATION, "https://example.com/post"))
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(header().string("X-Locale", "en"));
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
 
         verify(affiliationService).trackRedirect("token-value", null, null);
     }
@@ -151,7 +151,7 @@ class AffiliationControllerTest {
 
         mockMvc.perform(get("/affiliations/redirect")
                 .param("token", "broken")
-                .param("domainLanguage", "fr"))
+                .param("edition", "fr-FR"))
                 .andExpect(status().isBadRequest())
                 .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
     }
@@ -163,7 +163,7 @@ class AffiliationControllerTest {
 
         mockMvc.perform(get("/affiliations/redirect")
                 .param("token", "t")
-                .param("domainLanguage", "fr"))
+                .param("edition", "fr-FR"))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.LOCATION,
                         "https://track.effiliation.com/servlet/effi.redir?id_compteur=1&url=https://www.carrefour.fr/p/jeu%20de%20soci%C3%A9t%C3%A9%7Cv2%20%7Bx%7D%20%C3%A9?a=%20b"));
@@ -176,7 +176,7 @@ class AffiliationControllerTest {
 
         mockMvc.perform(get("/affiliations/redirect")
                 .param("token", "t")
-                .param("domainLanguage", "fr"))
+                .param("edition", "fr-FR"))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.LOCATION,
                         "https://www.carrefour.fr/p/promo-50%25-off?f%5B0%5D=a%2Fb#top%232"));
@@ -189,7 +189,7 @@ class AffiliationControllerTest {
 
         mockMvc.perform(get("/affiliations/redirect")
                 .param("token", "t")
-                .param("domainLanguage", "fr"))
+                .param("edition", "fr-FR"))
                 .andExpect(status().isBadRequest())
                 .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
     }

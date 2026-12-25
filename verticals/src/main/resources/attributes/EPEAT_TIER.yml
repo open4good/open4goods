@@ -7,6 +7,7 @@ faIcon: "mdi-leaf"
 name:
   default: "EPEAT tier"
   fr: "Niveau EPEAT"
+  de: "EPEAT-Stufe"
 filteringType: "TEXT"
 asScore: false
 synonyms:

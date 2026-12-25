@@ -694,7 +694,6 @@ useSeoMeta({
   ogType: () => 'website',
   ogImage: () => ogImageUrl.value,
   ogSiteName: () => siteName.value,
-  ogLocale: () => locale.value.replace('-', '_'),
   ogImageAlt: () => seoImageAlt.value,
 })
 

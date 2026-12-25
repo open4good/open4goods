@@ -86,11 +86,17 @@ describe('sanitizers', () => {
 
 describe('paths', () => {
   it('builds the page, hub and affiliation content paths', () => {
-    expect(buildQuestionPagePath('lave-linge', 'quel-modele')).toBe(
+    expect(buildQuestionPagePath('fr-FR', 'lave-linge', 'quel-modele')).toBe(
       '/lave-linge/questions/quel-modele'
     )
-    expect(buildQuestionHubPath('lave-linge')).toBe('/lave-linge/questions')
-    expect(buildQuestionHubPath()).toBe('/questions')
+    expect(buildQuestionHubPath('fr-FR', 'lave-linge')).toBe(
+      '/lave-linge/questions'
+    )
+    expect(buildQuestionHubPath('fr-FR')).toBe('/questions')
+    expect(buildQuestionPagePath('de-AT', 'fernseher', 'welches')).toBe(
+      '/fernseher/fragen/welches'
+    )
+    expect(buildQuestionHubPath('de-AT')).toBe('/fragen')
   })
 
   it('records a click with contentPath=/questions/<slug>', () => {
@@ -108,7 +114,9 @@ describe('buildQuestionArticleJsonLd', () => {
       description: 'Réponse',
       publishedAt: Date.UTC(2026, 10, 28),
       origin: 'https://nudger.fr',
+      locale: 'de-AT',
     })
+    expect(ld.inLanguage).toBe('de-AT')
     expect(ld['@type']).toBe('Article')
     expect(ld.author.name).toBe('Nudger')
     expect(ld.publisher.name).toBe('Nudger')

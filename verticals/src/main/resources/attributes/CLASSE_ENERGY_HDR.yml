@@ -16,6 +16,7 @@ faIcon: "mdi-flash"
 name:
   default: "Energy class HDR"
   fr: "Classe énergétique (HDR)"
+  de: "Energieeffizienzklasse (HDR)"
 filteringType: "TEXT"
 asScore: true
 
@@ -38,12 +39,17 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Classe énergétique (HDR)"
+  de: "Energieeffizienzklasse (HDR)"
   en: "Energy class (HDR)"
 scoreDescription:
   fr: "La classe énergétique du téléviseur en mode HDR"
+  de: "Die Energieeffizienzklasse des Fernsehers im HDR-Modus"
   en: "Television energy class in HDR mode"
 scoreUtility:
   fr: "Met en avant la performance énergétique en HDR, un mode énergivore qui pèse sur l'empreinte d'usage des téléviseurs modernes."
+  de: >-
+    Hebt die Energieeffizienz im HDR-Modus hervor, der viel Strom braucht und den Verbrauch moderner Fernseher im
+    Betrieb prägt.
   en: "Shows energy efficiency in HDR mode, which can meaningfully raise usage impact."
 participateInScores:
   - ENERGY_CONSUMPTION

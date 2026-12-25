@@ -1,17 +1,12 @@
-import {
-  instanceOfTeamProperties,
-  TeamApi,
-  TeamDomainLanguageEnum,
-  TeamPropertiesFromJSON,
-} from '..'
+import { instanceOfTeamProperties, TeamApi, TeamPropertiesFromJSON } from '..'
 import type { TeamProperties } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
  * Team service responsible for fetching team roster data from the backend API.
  */
-export const useTeamService = (domainLanguage: DomainLanguage) => {
+export const useTeamService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -32,15 +27,10 @@ export const useTeamService = (domainLanguage: DomainLanguage) => {
   }
 
   const fetchTeam = async (): Promise<TeamProperties> => {
-    const language =
-      domainLanguage === 'fr'
-        ? TeamDomainLanguageEnum.Fr
-        : TeamDomainLanguageEnum.En
-
     try {
       // team() maps the body without checking it: read the raw body and check
       // its shape first, so a malformed roster fails with an explicit error.
-      const response = await resolveApi().teamRaw({ domainLanguage: language })
+      const response = await resolveApi().teamRaw({ edition })
       const payload: unknown = await response.raw.json()
 
       if (

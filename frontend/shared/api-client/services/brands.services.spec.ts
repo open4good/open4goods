@@ -31,14 +31,14 @@ describe('useBrandsService().getBrandRanking', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    const ranking = useBrandsService('fr').getBrandRanking('tv')
+    const ranking = useBrandsService('fr-FR').getBrandRanking('tv')
     const failure = ranking.catch((error: unknown) => error)
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
 
     expect(BRAND_RANKING_TIMEOUT_MS).toBe(2500)
     expect(timeout).toHaveBeenCalledWith(BRAND_RANKING_TIMEOUT_MS)
     expect(fetchMock.mock.calls[0]![0]).toBe(
-      'https://front-api.example/brands?verticalId=tv&domainLanguage=fr'
+      'https://front-api.example/brands?verticalId=tv&edition=fr-FR'
     )
 
     limit.abort(new DOMException('The operation timed out', 'TimeoutError'))

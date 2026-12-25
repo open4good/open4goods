@@ -648,12 +648,10 @@ const handleHeroPrimaryCtaClick = (event: MouseEvent) => {
 }
 
 const siteName = computed(() => String(t('siteIdentity.siteName')))
-const ogLocale = computed(() => locale.value.replace('-', '_'))
 const ogImageUrl = computed(() =>
   new URL('/nudger-icon-512x512.png', requestURL.origin).toString()
 )
 const ogImageAlt = computed(() => String(t('feedback.seo.imageAlt')))
-
 
 useSeoMeta({
   title: () => String(t('feedback.seo.title')),
@@ -664,14 +662,11 @@ useSeoMeta({
   ogType: () => 'website',
   ogImage: () => ogImageUrl.value,
   ogSiteName: () => siteName.value,
-  ogLocale: () => ogLocale.value,
   ogImageAlt: () => ogImageAlt.value,
 })
 
 useHead(() => ({
-  link: [
-    { rel: 'canonical', href: canonicalUrl.value },
-  ],
+  link: [{ rel: 'canonical', href: canonicalUrl.value }],
 }))
 
 onMounted(async () => {

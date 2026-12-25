@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import ImpactScore from './ImpactScore.vue'
 import { createI18n } from 'vue-i18n'
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: {

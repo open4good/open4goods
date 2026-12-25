@@ -220,9 +220,7 @@ import {
 import { computed, toRef, ref } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { format } from 'date-fns/format'
-import { enUS } from 'date-fns/locale/en-US'
-import { fr } from 'date-fns/locale/fr'
+import { formatLocalizedDay } from '~~/shared/utils/localized-day'
 import DOMPurify from 'isomorphic-dompurify'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { capitalizeFirstLetter } from '~/utils/_product-title'
@@ -286,8 +284,10 @@ const isEndOfLife = computed(() => {
 
 const formattedSupportStartDate = computed(() => {
   if (!supportStartDate.value) return ''
-  return format(supportStartDate.value, 'dd MMM yyyy', {
-    locale: locale.value.startsWith('fr') ? fr : enUS,
+  return formatLocalizedDay(supportStartDate.value, locale.value, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
   })
 })
 
@@ -328,12 +328,10 @@ const legalSupportDuration = computed(() => {
   if (attrEntry) {
     const val = attrEntry[1].sourcing?.bestValue
     if (val) {
-      // If purely numeric, append "ans" (years) as a guess for EPREL durations
+      // A plain number is a count of years in EPREL.
       const numeric = Number(val)
       if (!isNaN(numeric)) {
-        return locale.value.startsWith('fr')
-          ? `${numeric} ans`
-          : `${numeric} years`
+        return t('common.count.years', { count: numeric }, numeric)
       }
       return val
     }
@@ -341,7 +339,7 @@ const legalSupportDuration = computed(() => {
 
   // Fallback: check timeline duration between onMarketEndDate and EPREL_SUPPORT_END
   // Not implemented to avoid complexity, defaulting to generic fallback if attribute not found
-  return locale.value.startsWith('fr') ? 'Non spécifié' : 'Unspecified'
+  return t('product.impact.legalSupportDurationUnknown')
 })
 
 // --- Conflicting Attributes Logic ---

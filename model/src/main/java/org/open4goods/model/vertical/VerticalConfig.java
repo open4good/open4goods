@@ -14,11 +14,15 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import org.apache.commons.lang3.StringUtils;
+import org.open4goods.model.Localisable;
 import org.open4goods.model.StandardiserService;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.ProductNature;
 import org.open4goods.model.product.Score;
 
@@ -292,6 +296,14 @@ public class VerticalConfig {
 	private boolean modelFamilyAsModelFallback = false;
 
 	/**
+	 * Brands that publish no model reference: whatever the source, their model is a fragment of a title
+	 * ({@code COURS/16}, read in "8 Cours/16 Threads") or of a merchant field. The aggregation gives their products no
+	 * model, except the one of the EPREL record and the laptop family (GOU-5187). Compared case insensitively with the
+	 * elected brand, after aliases. Empty in {@code _default.yml}.
+	 */
+	private Set<String> brandsWithoutModelReference = new HashSet<>();
+
+	/**
 	 * The set of datasourcenames that will be excluded in generation of categories
 	 * matching
 	 */
@@ -456,6 +468,24 @@ public class VerticalConfig {
 	private List<VerticalSubCategory> subCategories = new ArrayList<>();
 
 	/**
+	 * Groups of the "Refine your choice" column, in display order (GOU-5126). A vertical that declares the list
+	 * replaces the one of _default.yml.
+	 */
+	private List<RefineGroup> refineGroups = new ArrayList<>();
+
+	/**
+	 * Attribute keys of the filters shown folded under {@link #refineGroups}, in display order; the other filters of
+	 * the vertical go under "Other filters". {@code BRAND} is the brand.
+	 */
+	private List<String> refineFilters = new ArrayList<>();
+
+	/**
+	 * Localised end of the category banner sentence, naming criteria shown in the category: "le prix, la
+	 * consommation et l'Impact Score".
+	 */
+	private Localisable<String, String> comparisonCriteria = new Localisable<>();
+
+	/**
 	 * Buying-guide slugs discovered from classpath guides/{vertical-id}/*.md files.
 	 */
 	private List<String> guides = new ArrayList<>();
@@ -552,6 +582,19 @@ public class VerticalConfig {
 	 */
 	public ProductI18nElements i18n(String lang) {
 		return lang == null ? null : i18n.get(lang);
+	}
+
+	/**
+	 * Tell whether the pages of the vertical exist in an edition (ADR 0025, section 5): its URL, title and description
+	 * are written in the edition's language.
+	 *
+	 * @param edition edition of the site
+	 * @return {@code true} when the category page is translated
+	 */
+	public boolean isTranslatedIn(Edition edition) {
+		ProductI18nElements texts = edition.localise(i18n);
+		return texts != null && Stream.of(texts.getVerticalHomeUrl(), texts.getVerticalHomeTitle(),
+				texts.getVerticalMetaTitle(), texts.getVerticalMetaDescription()).noneMatch(StringUtils::isBlank);
 	}
 
 	/**
@@ -1338,6 +1381,25 @@ public class VerticalConfig {
 		this.modelFamilyAsModelFallback = modelFamilyAsModelFallback;
 	}
 
+	public Set<String> getBrandsWithoutModelReference() {
+		return brandsWithoutModelReference;
+	}
+
+	public void setBrandsWithoutModelReference(Set<String> brandsWithoutModelReference) {
+		this.brandsWithoutModelReference = brandsWithoutModelReference == null ? new HashSet<>()
+				: brandsWithoutModelReference;
+	}
+
+	/**
+	 * Tells whether a brand is listed in {@link #getBrandsWithoutModelReference()}, whatever its case.
+	 *
+	 * @param brand elected brand of a product, may be {@code null}
+	 * @return {@code true} when the brand publishes no model reference
+	 */
+	public boolean publishesNoModelReference(String brand) {
+		return brand != null && brandsWithoutModelReference.stream().anyMatch(brand.strip()::equalsIgnoreCase);
+	}
+
 	public Set<String> getGenerationExcludedFromAttributesMatching() {
 		return generationExcludedFromAttributesMatching;
 	}
@@ -1386,6 +1448,30 @@ public class VerticalConfig {
 	 */
 	public void setSubCategories(List<VerticalSubCategory> subCategories) {
 		this.subCategories = subCategories;
+	}
+
+	public List<RefineGroup> getRefineGroups() {
+		return refineGroups;
+	}
+
+	public void setRefineGroups(List<RefineGroup> refineGroups) {
+		this.refineGroups = refineGroups;
+	}
+
+	public List<String> getRefineFilters() {
+		return refineFilters;
+	}
+
+	public void setRefineFilters(List<String> refineFilters) {
+		this.refineFilters = refineFilters;
+	}
+
+	public Localisable<String, String> getComparisonCriteria() {
+		return comparisonCriteria;
+	}
+
+	public void setComparisonCriteria(Localisable<String, String> comparisonCriteria) {
+		this.comparisonCriteria = comparisonCriteria;
 	}
 
 	public List<String> getGuides() {

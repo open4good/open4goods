@@ -3,17 +3,14 @@ import { getQuery } from 'h3'
 import type { H3Event } from 'h3'
 import type { CategoryNavigationDto } from '~~/shared/api-client'
 import { useCategoriesService } from '~~/shared/api-client/services/categories.services'
-import {
-  resolveDomainLanguage,
-  type DomainLanguage,
-} from '~~/shared/utils/domain-language'
+import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { setsToArrays } from '../../utils/sets-to-arrays'
 
 type NavigationCacheContext = {
-  domainLanguage: DomainLanguage
+  edition: Edition
   googleCategoryId?: number
   path?: string
 }
@@ -57,10 +54,10 @@ const resolveNavigationCacheContext = (
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
 
   const context: NavigationCacheContext = {
-    domainLanguage,
+    edition,
     googleCategoryId,
     path,
   }
@@ -71,11 +68,11 @@ const resolveNavigationCacheContext = (
 }
 
 const handler = async (event: H3Event): Promise<CategoryNavigationDto> => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=300, s-maxage=300')
+  setEditionCacheHeaders(event, 'public, max-age=300, s-maxage=300')
 
-  const { domainLanguage, googleCategoryId, path } =
+  const { edition, googleCategoryId, path } =
     resolveNavigationCacheContext(event)
-  const categoriesService = useCategoriesService(domainLanguage)
+  const categoriesService = useCategoriesService(edition)
 
   try {
     // Cached: the body is stored before the `json-sets` plugin runs.
@@ -104,11 +101,11 @@ export default cachedEventHandler(handler, {
   maxAge: 300,
   swr: true,
   getKey: event => {
-    const { domainLanguage, googleCategoryId, path } =
+    const { edition, googleCategoryId, path } =
       resolveNavigationCacheContext(event)
 
     return JSON.stringify({
-      domainLanguage,
+      edition,
       googleCategoryId: googleCategoryId ?? null,
       path: path ?? null,
     })

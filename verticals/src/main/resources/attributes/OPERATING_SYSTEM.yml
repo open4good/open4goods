@@ -3,6 +3,7 @@ faIcon: "mdi-cellphone-cog"
 name:
   default: "Operating system"
   fr: "Système d'exploitation"
+  de: "Betriebssystem"
 suffix:
   default: ""
   fr: ""

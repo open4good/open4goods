@@ -8,6 +8,7 @@ faIcon: "mdi-tools"
 name:
   default: "Repairability index"
   fr: "Indice de réparabilité"
+  de: "Reparierbarkeitsindex"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -20,10 +21,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Indice de réparabilité"
+  de: "Reparierbarkeitsindex"
 scoreDescription:
   fr: "L'indice de réparabilité de l'objet"
+  de: "Der Reparierbarkeitsindex des Produkts"
 scoreUtility:
   fr: "Un indice élevé prolonge la durée de vie, limite les remplacements et réduit les impacts de fabrication et de fin de vie."
+  de: >-
+    Ein hoher Index verlängert die Lebensdauer, begrenzt den Ersatz und verringert die Auswirkungen von
+    Herstellung und Entsorgung.
   en: "Higher repairability extends product life, reduces replacements, and cuts manufacturing and waste impacts."
 participateInScores:
   - REPARABILITY

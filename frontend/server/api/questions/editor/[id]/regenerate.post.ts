@@ -7,7 +7,7 @@ import {
 } from '../../../../utils/questions-editor'
 
 export default defineEventHandler(async event => {
-  const { api, domainLanguage } = createQuestionsEditorContext(event)
+  const { api, edition } = createQuestionsEditorContext(event)
   const id = requireQuestionId(event)
   const body = await readBody<{ note?: unknown }>(event)
   const note = typeof body?.note === 'string' ? body.note.trim() : ''
@@ -17,7 +17,7 @@ export default defineEventHandler(async event => {
   return callQuestionsBackend('questions:editor:regenerate', () =>
     api.regenerateQuestion({
       id,
-      domainLanguage,
+      edition,
       questionRegenerateRequestDto: { note },
     })
   )

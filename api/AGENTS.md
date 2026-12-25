@@ -65,7 +65,9 @@ mvn --offline -pl api -am clean install
   (`nudger.fr`) et `metriks.plausible.api-key` (secret `API_METRIKS_PLAUSIBLE_API_KEY`, config tree). Les jours et les
   bornes `date_range` sont ceux du fuseau de rapport du site dans Plausible : il doit être réglé sur Europe/Paris. Une
   clé absente, une erreur HTTP ou une réponse illisible lève `PlausibleException` (message sans clé, ni URL, ni corps) :
-  jamais un zéro ; un jour sans événement est un vrai 0, rempli par le client.
+  jamais un zéro ; un jour sans événement est un vrai 0, rempli par le client. Toutes ses lectures portent le filtre
+  "hors robot" de `PlausibleTrafficFilter`, seule définition du trafic compté (GOU-5230,
+  `frontend/docs/analytics-events.md`), sauf `rawAggregate` et `rawDaily`.
 - `GET /api/metriks/live` (GOU-4573) : `MetriksLiveService` lit en parallèle Plausible (série par jour, agrégats de
   `1d`, `prev1d`, `7d`, `prev7d`, `28d`, `prev28d`, tops sources et pages), les clics par jour
   (`AffiliationClickStatsService.countByDay`, `date_histogram` au fuseau Europe/Paris) et chaque réseau
@@ -73,7 +75,8 @@ mvn --offline -pl api -am clean install
   encore en cours est annulée et passe `error`. Source en erreur : mesures `null`, jamais 0 ; réseau sans bean
   (TimeOne, Materiel.net non activés) : `disabled`. Le calcul ne lève jamais. Cache `metriks.live.cache-ttl`
   (`PT1H`), ou `metriks.live.error-ttl` (`PT10M`) si une source est en erreur, un seul calcul à la fois. "1d" = hier
-  à Paris ; Plausible doit rapporter dans le même fuseau (réglage du site).
+  à Paris ; Plausible doit rapporter dans le même fuseau (réglage du site). `raw` (`visitors`, `visits`, `pageviews`),
+  par jour et par fenêtre : total sans filtre ; une lecture brute en erreur met la source `plausible` en `error`.
   `merchantDays`, `sales` et `originClicks` : clics par jour, marchand et origine (`breakdownByDay`, une requête),
   ventes non refusées de `readDays` (marchand nommé par la même méthode que `affiliation.merchants.sales`), clic de
   chaque vente cherché par `clickRef` dans la tâche de son réseau (même délai). Clics d'un marchand sans aucun clic
@@ -1339,12 +1342,15 @@ rattachement qui ne vient pas du GTIN est retiré quand un autre code de la fich
 virgules) est le modèle exact d'un EPREL d'un autre modèle et d'une marque compatible (Redmi `2510ERA8BG` à côté du
 code marchand erroné `24115RA8EG`) ; seule la table curée tranche alors. Une unité de l'EPREL retenu (modèle coupé
 aux ` / `, virgules et points-virgules) n'est pas un conflit : l'unité extérieure `1U25S2SM1FA` d'un split Haier, aussi
-enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Coupée en prod (`application-prod.yml`,
+enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Si une majorité stricte des titres nomme le
+modèle d'un des codes en conflit, et aucun autre modèle de la marque, c'est lui qui est retenu (`selectTitledCode`,
+GOU-4964 : Essentiel B `ELF814-4b` à côté de `ELF814-2b 7158448000`). Coupée en prod (`application-prod.yml`,
 GOU-4225) jusqu'à la preuve bêta de GOU-4229. Garde `shared-code-guard` (GOU-4943, `SharedModelCodes`) : un code que
 plusieurs modèles EPREL de la marque portent après des textes différents (`W566C` de Valberg) ne prouve aucun modèle ;
 le titre doit nommer un seul de ces modèles en entier, sans son numéro d'article, sinon pas de rattachement, et le
-modèle appris d'un ancien rattachement est oublié (`unprovenModels`). Coupée en prod (`application-prod.yml`) jusqu'à
-sa preuve bêta. Quel que soit l'interrupteur, chaque recherche retire toute la contribution `eprel` du produit avant
+modèle appris d'un ancien rattachement est oublié (`unprovenModels`), sauf si une MPN le porte, même écrite pareil : une
+MPN vient toujours d'une source. Active partout, prod comprise, depuis GOU-4964. Quel que soit l'interrupteur, chaque
+recherche retire toute la contribution `eprel` du produit avant
 d'appliquer la fiche retenue : un attribut qu'elle ne publie pas ne garde pas la valeur de l'ancien appareil.
 Référence écrite dans le GTIN (GOU-5071, `gtin-references`, `true` en bêta depuis GOU-5134, `false` en prod jusqu'à
 sa preuve bêta) : dernier repli avant la garde `conflicting-code-guard` et la table curée ; les chiffres entre un préfixe de `gtin-reference-prefixes` et la clé

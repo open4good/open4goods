@@ -1,10 +1,5 @@
-import {
-  AffiliationApi,
-  RedirectGetDomainLanguageEnum,
-  RedirectPostDomainLanguageEnum,
-  ResponseError,
-} from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
+import { AffiliationApi, ResponseError } from '..'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 export type AffiliationRedirectHttpMethod = 'GET' | 'POST'
@@ -37,7 +32,7 @@ export interface AffiliationRedirectResponse {
 /**
  * Service responsible for resolving affiliation redirects through the backend API.
  */
-export const useAffiliationService = (domainLanguage: DomainLanguage) => {
+export const useAffiliationService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -57,18 +52,6 @@ export const useAffiliationService = (domainLanguage: DomainLanguage) => {
     return api
   }
 
-  const buildLanguageEnum = (method: AffiliationRedirectHttpMethod) => {
-    if (method === 'POST') {
-      return domainLanguage === 'fr'
-        ? RedirectPostDomainLanguageEnum.Fr
-        : RedirectPostDomainLanguageEnum.En
-    }
-
-    return domainLanguage === 'fr'
-      ? RedirectGetDomainLanguageEnum.Fr
-      : RedirectGetDomainLanguageEnum.En
-  }
-
   const resolveRedirect = async ({
     token,
     method,
@@ -77,7 +60,6 @@ export const useAffiliationService = (domainLanguage: DomainLanguage) => {
     crawler,
   }: ResolveAffiliationRedirectOptions): Promise<AffiliationRedirectResponse> => {
     const apiInstance = resolveApi()
-    const language = buildLanguageEnum(method)
     const withAffiliationHeaders = async (requestContext: {
       init: RequestInit
     }): Promise<RequestInit> => ({
@@ -94,12 +76,12 @@ export const useAffiliationService = (domainLanguage: DomainLanguage) => {
     try {
       if (method === 'POST') {
         await apiInstance.redirectPostRaw(
-          { token, domainLanguage: language },
+          { token, edition },
           withAffiliationHeaders
         )
       } else {
         await apiInstance.redirectGetRaw(
-          { token, domainLanguage: language },
+          { token, edition },
           withAffiliationHeaders
         )
       }

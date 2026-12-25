@@ -412,10 +412,10 @@ Champs `Product` : aucun nouveau, hors `sourceAttributions` (P0-4). `eprelDatas`
    la levée de `missing_eprel` pour les produits nouvellement rattachés. Ce second effet change
    le nombre de smartphones notés : le prévoir dans le suivi.
 7. **Étiquette (média)** :
-   - le front construit aujourd'hui `/images/eprel/{energyClassImage}`
-     (`ProductImpactSubscoreGenericCard.vue`) ; aucun dossier `images/eprel` n'a été trouvé dans
-     `frontend/` (servi d'ailleurs ? **non vérifié**) ;
-   - proposition : garder le petit pictogramme de classe, et ajouter un lien vers l'étiquette
+   - le front n'affiche que la lettre de la classe (`ProductImpactSubscoreGenericCard.vue`) :
+     l'image `/images/eprel/{energyClassImage}`, jamais versionnée, répondait 404 et a été
+     retirée (GOU-5213) ;
+   - proposition : garder la lettre, et ajouter un lien vers l'étiquette
      complète (`.../labels?format=SVG` ou la fiche PDF) plutôt que d'embarquer un SVG de
      830 000 caractères. Le format PNG de l'endpoint est **non vérifié**.
 8. **Front** : `ProductEprelDto.from` met `categorySpecificAttributes` à `null`, alors que

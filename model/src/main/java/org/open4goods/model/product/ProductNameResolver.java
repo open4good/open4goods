@@ -30,8 +30,8 @@ public final class ProductNameResolver {
 			return "";
 		}
 
-		String brandModel = normalize(join(product.brand(), product.model()));
-		if (isSafeProductName(brandModel, product)) {
+		String brandModel = brandModel(product);
+		if (brandModel != null) {
 			return brandModel;
 		}
 
@@ -46,6 +46,26 @@ public final class ProductNameResolver {
 		}
 
 		return normalize(product.gtin());
+	}
+
+	/**
+	 * Resolve a product name that belongs to no language: brand and model, else the GTIN. The offer names are left out,
+	 * because the merchants write them in the language of their market.
+	 *
+	 * @param product product to name
+	 * @return a safe product name, or an empty string when no safe value exists
+	 */
+	public static String resolveWithoutOffers(Product product) {
+		if (product == null) {
+			return "";
+		}
+		String brandModel = brandModel(product);
+		return brandModel != null ? brandModel : normalize(product.gtin());
+	}
+
+	private static String brandModel(Product product) {
+		String brandModel = normalize(join(product.brand(), product.model()));
+		return isSafeProductName(brandModel, product) ? brandModel : null;
 	}
 
 	/**

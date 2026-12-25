@@ -6,6 +6,7 @@ faIcon: "mdi-battery-sync-outline"
 name:
   default: "User-replaceable battery"
   fr: "Batterie remplaçable par l'utilisateur"
+  de: "Vom Nutzer austauschbarer Akku"
 filteringType: "TEXT"
 asScore: false
 synonyms:

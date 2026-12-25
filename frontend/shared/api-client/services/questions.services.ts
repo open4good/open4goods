@@ -9,7 +9,7 @@ import type {
   QuestionSummaryDto,
   QuestionTrackingDto,
 } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
@@ -19,10 +19,7 @@ import { createBackendApiConfig } from './createBackendApiConfig'
  * The client IP is forwarded so that the backend daily limit applies per
  * visitor, not per frontend instance.
  */
-export const useQuestionsService = (
-  domainLanguage: DomainLanguage,
-  clientIp = ''
-) => {
+export const useQuestionsService = (edition: Edition, clientIp = '') => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -53,18 +50,17 @@ export const useQuestionsService = (
         },
       })
     : undefined
-  const language = domainLanguage === 'fr' ? 'fr' : 'en'
 
   const submit = (
     payload: QuestionSubmitRequestDto
   ): Promise<QuestionSubmitResponseDto> =>
     resolveApi().submitQuestion(
-      { domainLanguage: language, questionSubmitRequestDto: payload },
+      { edition, questionSubmitRequestDto: payload },
       overrides
     )
 
   const track = (token: string): Promise<QuestionTrackingDto> =>
-    resolveApi().trackQuestion({ token, domainLanguage: language }, overrides)
+    resolveApi().trackQuestion({ token, edition }, overrides)
 
   const answerGrill = (
     token: string,
@@ -73,14 +69,14 @@ export const useQuestionsService = (
     resolveApi().answerQuestionGrill(
       {
         token,
-        domainLanguage: language,
+        edition,
         grillAnswersRequestDto: { answers },
       },
       overrides
     )
 
   const similar = (q: string): Promise<QuestionSummaryDto[]> =>
-    resolveApi().similarQuestions({ q, domainLanguage: language }, overrides)
+    resolveApi().similarQuestions({ q, edition }, overrides)
 
   /** Published pages, newest first; without `vertical`, the global list. */
   const listPages = (params: {
@@ -88,11 +84,11 @@ export const useQuestionsService = (
     page?: number
     size?: number
   }): Promise<PageDtoQuestionSummaryDto> =>
-    resolveApi().listQuestionPages({ ...params, domainLanguage: language })
+    resolveApi().listQuestionPages({ ...params, edition })
 
   /** One published page; rejects with a 404 response when absent. */
   const getPage = (vertical: string, slug: string): Promise<QuestionPageDto> =>
-    resolveApi().getQuestionPage({ vertical, slug, domainLanguage: language })
+    resolveApi().getQuestionPage({ vertical, slug, edition })
 
   return { submit, track, answerGrill, similar, listPages, getPage }
 }

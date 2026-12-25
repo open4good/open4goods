@@ -14,7 +14,7 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.eprel.EprelModelAlias;
 import org.open4goods.model.eprel.EprelModelAliasTable;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
@@ -491,7 +491,7 @@ class ProductCommercialNameServiceTest {
 
         assertThat(service.commercialName(pixel, smartphones)).isNull();
         assertThat(service.commercialName(galaxy, smartphones)).isNull();
-        assertThat(seoMetaService.resolveProductLabel(pixel, null, smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.resolveProductLabel(pixel, null, smartphones, Edition.FR_FR))
                 .isEqualTo("Google PIXEL 7 PRO");
     }
 
@@ -512,9 +512,9 @@ class ProductCommercialNameServiceTest {
 
         for (Product product : List.of(split, series, single, word)) {
             assertThat(service.commercialName(product, smartphones)).isNull();
-            assertThat(seoMetaService.commercialLabel(product, null, smartphones, DomainLanguage.fr)).isNull();
+            assertThat(seoMetaService.commercialLabel(product, null, smartphones, Edition.FR_FR)).isNull();
         }
-        assertThat(seoMetaService.resolveProductLabel(split, null, smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.resolveProductLabel(split, null, smartphones, Edition.FR_FR))
                 .isEqualTo("Samsung SM-A165F/DSN");
     }
 
@@ -522,21 +522,21 @@ class ProductCommercialNameServiceTest {
     void disabledVerticalChangesNothing() {
         Product galaxy = product("SAMSUNG", "SM-A175F/DSB", 128.0, GALAXY_A17, List.of("SM-A175FZKBEUB", "TECHCARRE4", "GALAXYA17NOIR", "CA8304983", "EET_8806097651192", "YG01010005418"));
         String enabledTitle = seoMetaService.buildMetaTitle(galaxy, "SAMSUNG SM-A175F/DSB", smartphones,
-                DomainLanguage.fr);
+                Edition.FR_FR);
         properties.getEnabledVerticals().clear();
 
         assertThat(service.isEnabled(smartphones)).isFalse();
         assertThat(service.commercialName(galaxy, smartphones)).isNull();
-        assertThat(seoMetaService.commercialLabel(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.commercialLabel(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, Edition.FR_FR))
                 .isNull();
-        assertThat(seoMetaService.resolveProductLabel(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.resolveProductLabel(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, Edition.FR_FR))
                 .isEqualTo("Samsung SM-A175F/DSB");
         assertThat(enabledTitle).startsWith("Samsung Galaxy A17 4G 128 Go");
-        assertThat(seoMetaService.buildMetaTitle(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.buildMetaTitle(galaxy, "SAMSUNG SM-A175F/DSB", smartphones, Edition.FR_FR))
                 .startsWith("Samsung SM-A175F/DSB");
         // The regulatory Apple number of GOU-3003 does not depend on the switch
         Product iphone = product("APPLE", "A3094", 128.0, List.of("Apple iPhone 15 Plus 128 Go Jaune"), List.of());
-        assertThat(seoMetaService.commercialLabel(iphone, null, smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.commercialLabel(iphone, null, smartphones, Edition.FR_FR))
                 .isEqualTo("Apple iPhone 15 Plus 128 Go");
     }
 
@@ -548,12 +548,6 @@ class ProductCommercialNameServiceTest {
                         "Téléphone portable basique Nokia 2660 Flip 2,8\" Double SIM 128 Mo Rose"), List.of());
 
         assertThat(label(flip)).isEqualTo("Nokia 2660 Flip");
-    }
-
-    @Test
-    void englishCapacityUnit() {
-        assertThat(seoMetaService.commercialLabel(product("SAMSUNG", "SM-S948B/DS", 1024.0, S26_ULTRA, List.of()), null,
-                smartphones, DomainLanguage.en)).isEqualTo("Samsung Galaxy S26 Ultra 5G 1 TB");
     }
 
     @Test
@@ -581,15 +575,15 @@ class ProductCommercialNameServiceTest {
             // Display and card names stay short
             assertThat(pageTitle(product)).isEqualTo(label(product) + " " + product.model());
             // The meta title holds the reference and stays within the SERP limit, suffix shortened if needed
-            String metaTitle = seoMetaService.buildMetaTitle(product, null, smartphones, DomainLanguage.fr);
+            String metaTitle = seoMetaService.buildMetaTitle(product, null, smartphones, Edition.FR_FR);
             assertThat(metaTitle).startsWith(pageTitle(product)).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_TITLE_LENGTH);
             // The meta description keeps the short label
-            assertThat(seoMetaService.buildMetaDescription(product, null, smartphones, DomainLanguage.fr))
+            assertThat(seoMetaService.buildMetaDescription(product, null, smartphones, Edition.FR_FR))
                     .contains(label(product)).doesNotContain(product.model());
         }
-        assertThat(seoMetaService.buildMetaTitle(a57, null, smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.buildMetaTitle(a57, null, smartphones, Edition.FR_FR))
                 .isEqualTo("Samsung Galaxy A57 5G 128 Go SM-A576B/DS – prix et impact");
-        assertThat(seoMetaService.buildMetaTitle(s26Ultra, null, smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.buildMetaTitle(s26Ultra, null, smartphones, Edition.FR_FR))
                 .isEqualTo("Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS");
     }
 
@@ -610,7 +604,7 @@ class ProductCommercialNameServiceTest {
         assertThat(pageTitle(regulatory)).isEqualTo("Apple iPhone 15 Plus 128 Go");
         for (Product product : List.of(redmi, moto, partNumber, regulatory)) {
             assertThat(pageTitle(product)).isEqualTo(label(product));
-            assertThat(seoMetaService.buildMetaTitle(product, null, smartphones, DomainLanguage.fr))
+            assertThat(seoMetaService.buildMetaTitle(product, null, smartphones, Edition.FR_FR))
                     .doesNotContain(product.model());
         }
     }
@@ -633,12 +627,12 @@ class ProductCommercialNameServiceTest {
         properties.getEnabledVerticals().clear();
 
         assertThat(pageTitle(a57)).isNull();
-        assertThat(seoMetaService.buildMetaTitle(a57, "SAMSUNG SM-A576B/DS", smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.buildMetaTitle(a57, "SAMSUNG SM-A576B/DS", smartphones, Edition.FR_FR))
                 .isEqualTo("Samsung SM-A576B/DS – avis, prix et impact");
         // The brand alone does nothing outside the enabled verticals
         properties.getReferenceSuffixBrands().add("samsung");
         assertThat(pageTitle(a57)).isNull();
-        assertThat(seoMetaService.buildMetaTitle(a57, "SAMSUNG SM-A576B/DS", smartphones, DomainLanguage.fr))
+        assertThat(seoMetaService.buildMetaTitle(a57, "SAMSUNG SM-A576B/DS", smartphones, Edition.FR_FR))
                 .isEqualTo("Samsung SM-A576B/DS – avis, prix et impact");
         // The vertical alone keeps the short form
         properties.getReferenceSuffixBrands().clear();
@@ -647,11 +641,11 @@ class ProductCommercialNameServiceTest {
     }
 
     private String pageTitle(Product product) {
-        return seoMetaService.pageTitleLabel(product, null, smartphones, DomainLanguage.fr);
+        return seoMetaService.pageTitleLabel(product, null, smartphones, Edition.FR_FR);
     }
 
     private String label(Product product) {
-        return seoMetaService.commercialLabel(product, null, smartphones, DomainLanguage.fr);
+        return seoMetaService.commercialLabel(product, null, smartphones, Edition.FR_FR);
     }
 
     private static Product product(String brand, String model, Double storage, List<String> offerNames,

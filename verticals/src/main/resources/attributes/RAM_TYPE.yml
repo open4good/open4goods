@@ -6,6 +6,7 @@ faIcon: "mdi-memory"
 name:
   default: "Memory type"
   fr: "Type de mémoire vive"
+  de: "Arbeitsspeichertyp"
 filteringType: "TEXT"
 asScore: false
 synonyms:

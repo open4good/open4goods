@@ -8,12 +8,12 @@ file, or with `published: false`, is unchanged in production.
 ## Format
 
 File name: `<verticalId>.yml` for French (`tv.yml`, `washing-machine.yml`;
-ids of `verticals/src/main/resources/verticals/`). A future English file
-would be `<verticalId>.en.yml` with `language: en`.
+ids of `verticals/src/main/resources/verticals/`), `<verticalId>.<language>.yml`
+for another language (`tv.de.yml` with `language: de`).
 
 ```yaml
 verticalId: tv # vertical id, required
-language: fr # fr (default) or en, the language of the domain that serves it
+language: fr # fr (default), de or en, the language of the domain that serves it
 published: false # true renders the block in production
 title: "Téléviseurs : l'essentiel pour bien choisir" # optional, default "<Category> : l'essentiel pour bien choisir"
 intro: |-
@@ -37,7 +37,7 @@ Rules:
   never served (the route logs the error and renders no block).
 - A sub-category or guide link is rendered only if the target exists in the
   vertical; its label is the sub-category title, or `label` for a guide.
-  The same spec checks that each `subCategories` entry is the `fr` slug or the
+  The same spec checks that each `subCategories` entry is the slug in the language of the file or the
   id of a file of `verticals/src/main/resources/categories/<verticalId>/`.
 - The block also shows the Top 5 of the hub listing (default ImpactScore sort)
   with "Classement calculé le <date>": the date is the last ImpactScore

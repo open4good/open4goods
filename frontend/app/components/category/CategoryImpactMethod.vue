@@ -345,6 +345,7 @@ import type {
   ImpactScoreConfigDto,
   ImpactScoreStatsDto,
 } from '~~/shared/api-client'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
@@ -373,14 +374,9 @@ const audit = computed(() => props.config?.audit ?? null)
 const isV2 = computed(() => (props.config?.methodologyVersion ?? 1) >= 2)
 const meaningAudit = computed(() => (isV2.value ? null : audit.value))
 
-const itemsLabel = computed(() => {
-  const label = props.categoryLabel.trim()
-  try {
-    return label.toLocaleLowerCase(locale.value)
-  } catch {
-    return label.toLowerCase()
-  }
-})
+const itemsLabel = computed(() =>
+  nameInSentence(props.categoryLabel.trim(), locale.value)
+)
 
 const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
 const scoreFormat = computed(

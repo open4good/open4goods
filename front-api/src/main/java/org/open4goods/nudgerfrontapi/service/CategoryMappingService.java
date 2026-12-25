@@ -24,6 +24,7 @@ import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.NudgeToolSubsetGroup;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
+import org.open4goods.model.vertical.RefineGroup;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.VerticalSubset;
@@ -48,6 +49,10 @@ import org.open4goods.nudgerfrontapi.dto.category.ScoreNormalizationParamsDto;
 import org.open4goods.nudgerfrontapi.dto.category.ScoreScaleDto;
 import org.open4goods.nudgerfrontapi.dto.category.ScoreScoringConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.SiteNamingDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineHelpLinkDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineOptionDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineOtherFilterDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalSubCategoryDto;
@@ -55,7 +60,7 @@ import org.open4goods.nudgerfrontapi.dto.category.VerticalSubCategoryHeroBlockDt
 import org.open4goods.nudgerfrontapi.dto.category.VerticalSubCategoryReadMoreDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalSubsetDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -72,31 +77,34 @@ public class CategoryMappingService {
 
     private static final String IMAGE_PREFIX = "/images/verticals/";
     private static final String CATEGORY_PATH_PREFIX = "/categories/";
-    private static final String DEFAULT_LANGUAGE_KEY = "default";
 
     private final ApiProperties apiProperties;
     private final GoogleTaxonomyService googleTaxonomyService;
     private final ImpactScoreBrandSourceService impactScoreBrandSourceService;
+    private final EditionIndexingService editionIndexingService;
 
     public CategoryMappingService(ApiProperties apiProperties, GoogleTaxonomyService googleTaxonomyService,
-            ImpactScoreBrandSourceService impactScoreBrandSourceService) {
+            ImpactScoreBrandSourceService impactScoreBrandSourceService,
+            EditionIndexingService editionIndexingService) {
         this.apiProperties = apiProperties;
         this.googleTaxonomyService = googleTaxonomyService;
         this.impactScoreBrandSourceService = impactScoreBrandSourceService;
+        this.editionIndexingService = editionIndexingService;
     }
+
     /**
      * Convert a {@link VerticalConfig} into its summary DTO representation.
      *
      * @param verticalConfig domain object loaded from the configuration service
-     * @param domainLanguage language requested by the caller
+     * @param edition edition of the site
      * @return DTO exposing the summary view or {@code null} when the source is {@code null}
      */
-    public VerticalConfigDto toVerticalConfigDto(VerticalConfig verticalConfig, DomainLanguage domainLanguage) {
+    public VerticalConfigDto toVerticalConfigDto(VerticalConfig verticalConfig, Edition edition) {
         if (verticalConfig == null) {
             return null;
         }
 
-        ProductI18nElements i18n = localise(verticalConfig.getI18n(), domainLanguage);
+        ProductI18nElements i18n = edition.localise(verticalConfig.getI18n());
 
         return new VerticalConfigDto(
                 verticalConfig.getId(),
@@ -113,28 +121,29 @@ public class CategoryMappingService {
                 i18n == null ? null : i18n.getVerticalHomeTitle(),
                 i18n == null ? null : i18n.getVerticalHomeDescription(),
                 i18n == null ? null : i18n.getVerticalHomeUrl(),
-                defaultList(verticalConfig.getGuides()),
-                defaultMap(verticalConfig.getGuideTitles()),
-                mapPopularAttributes(verticalConfig, domainLanguage),
+                guides(verticalConfig, edition),
+                edition == Edition.DEFAULT ? defaultMap(verticalConfig.getGuideTitles()) : Map.of(),
+                mapPopularAttributes(verticalConfig, edition),
                 defaultSet(verticalConfig.getAggregatedScores()),
-                mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, domainLanguage),
-                mapVerticalSubCategories(verticalConfig.getSubCategories(), domainLanguage));
+                mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, edition),
+                mapVerticalSubCategories(verticalConfig.getSubCategories(), edition),
+                editionIndexingService.categoryAlternates(verticalConfig, edition));
     }
 
     /**
      * Convert a {@link VerticalConfig} into its detailed DTO representation.
      *
      * @param verticalConfig domain object loaded from the configuration service
-     * @param domainLanguage language requested by the caller
+     * @param edition edition of the site
      * @return DTO exposing the full vertical configuration or {@code null} when the source is {@code null}
      */
     public VerticalConfigFullDto toVerticalConfigFullDto(VerticalConfig verticalConfig,
-                                                        DomainLanguage domainLanguage) {
+                                                        Edition edition) {
         if (verticalConfig == null) {
             return null;
         }
 
-        ProductI18nElements i18n = localise(verticalConfig.getI18n(), domainLanguage);
+        ProductI18nElements i18n = edition.localise(verticalConfig.getI18n());
 
         return new VerticalConfigFullDto(
                 verticalConfig.getId(),
@@ -155,9 +164,9 @@ public class CategoryMappingService {
                 i18n == null ? null : i18n.getVerticalMetaDescription(),
                 i18n == null ? null : i18n.getVerticalMetaOpenGraphTitle(),
                 i18n == null ? null : i18n.getVerticalMetaOpenGraphDescription(),
-                mapCategoryBreadcrumb(verticalConfig.getGoogleTaxonomyId(), domainLanguage),
+                mapCategoryBreadcrumb(verticalConfig.getGoogleTaxonomyId(), edition),
                 defaultList(i18n == null ? null : i18n.getWikiPages()),
-                defaultList(verticalConfig.getGuides()),
+                guides(verticalConfig, edition),
                 i18n == null ? null : i18n.getAiConfigs(),
                 defaultList(verticalConfig.getEcoFilters()),
                 defaultList(verticalConfig.getTechnicalFilters()),
@@ -171,20 +180,51 @@ public class CategoryMappingService {
                 defaultMap(verticalConfig.getBrandsAlias()),
                 defaultSet(verticalConfig.getBrandsExclusion()),
                 verticalConfig.getResourcesConfig(),
-                mapAttributesConfig(verticalConfig.getAttributesConfig(), domainLanguage),
-                mapPopularAttributes(verticalConfig, domainLanguage),
+                mapAttributesConfig(verticalConfig.getAttributesConfig(), edition),
+                mapPopularAttributes(verticalConfig, edition),
                 defaultList(verticalConfig.getAvailableImpactScoreCriterias()),
                 defaultSet(verticalConfig.getAggregatedScores()),
-                mapImpactScoreConfig(verticalConfig, domainLanguage),
-                mapVerticalSubCategories(verticalConfig.getSubCategories(), domainLanguage),
-                mapVerticalSubsets(verticalConfig.getSubsets(), domainLanguage),
-                mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, domainLanguage),
-                mapVerticalSubset(verticalConfig.getBrandsSubset(), domainLanguage),
+                mapImpactScoreConfig(verticalConfig, edition),
+                mapVerticalSubCategories(verticalConfig.getSubCategories(), edition),
+                mapVerticalSubsets(verticalConfig.getSubsets(), edition),
+                mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, edition),
+                mapVerticalSubset(verticalConfig.getBrandsSubset(), edition),
                 verticalConfig.getBarcodeConfig(),
                 verticalConfig.getRecommandationsConfig(),
                 verticalConfig.getDescriptionsAggregationConfig(),
                 verticalConfig.getScoringAggregationConfig(),
-                mapFeatureGroups(verticalConfig.getFeatureGroups(), domainLanguage));
+                mapFeatureGroups(verticalConfig.getFeatureGroups(), edition),
+                defaultList(verticalConfig.getRefineGroups()).stream()
+                        .map(group -> mapRefineGroup(group, edition))
+                        .toList(),
+                defaultList(verticalConfig.getRefineFilters()),
+                edition.localise(verticalConfig.getComparisonCriteria()),
+                editionIndexingService.categoryAlternates(verticalConfig, edition));
+    }
+
+    /**
+     * Map a group of the "Refine your choice" column.
+     */
+    private RefineGroupDto mapRefineGroup(RefineGroup group, Edition edition) {
+        RefineGroup.Type type = group.type() == null ? RefineGroup.Type.OPTIONS : group.type();
+        RefineGroup.HelpLink helpLink = group.helpLink();
+        // The URL is a page of the default edition (blog, guide), not translated: no link in the other editions
+        String helpLabel = helpLink == null || edition != Edition.DEFAULT ? null : edition.localise(helpLink.label());
+        RefineGroup.OtherFilter other = group.other();
+
+        return new RefineGroupDto(
+                group.id(),
+                type.name().toLowerCase(Locale.ROOT),
+                edition.localise(group.title()),
+                group.layout() == null ? null : group.layout().name().toLowerCase(Locale.ROOT),
+                Boolean.TRUE.equals(group.collapsed()),
+                helpLabel == null ? null : new RefineHelpLinkDto(helpLabel, helpLink.url()),
+                defaultList(group.options()).stream()
+                        .map(option -> new RefineOptionDto(option.subCategory(), option.subset(),
+                                edition.localise(option.label()), edition.localise(option.hint())))
+                        .toList(),
+                other == null ? null
+                        : new RefineOtherFilterDto(edition.localise(other.label()), other.field()));
     }
 
     /**
@@ -194,7 +234,7 @@ public class CategoryMappingService {
      * leaf verticals.
      *
      * @param category       taxonomy node selected by the caller
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @param havingVertical replicate the legacy flag filtering children with
      *                       verticals in their hierarchy
      * @param topNewProducts     top ranked new products associated with the category
@@ -202,7 +242,7 @@ public class CategoryMappingService {
      * @return navigation DTO or {@code null} when the category is {@code null}
      */
     public CategoryNavigationDto toCategoryNavigationDto(ProductCategory category,
-                                                         DomainLanguage domainLanguage,
+                                                         Edition edition,
                                                          boolean havingVertical,
                                                          List<ProductDto> topNewProducts,
                                                          List<ProductDto> topOccasionProducts) {
@@ -210,14 +250,14 @@ public class CategoryMappingService {
             return null;
         }
 
-        GoogleCategoryDto current = toGoogleCategoryDto(category, domainLanguage, 0, havingVertical);
+        GoogleCategoryDto current = toGoogleCategoryDto(category, edition, 0, havingVertical);
 
         List<ProductCategory> directChildren = havingVertical
                 ? category.children(true)
                 : defaultList(category.getChildren());
 
         List<GoogleCategoryDto> childCategories = directChildren.stream()
-                .map(child -> toGoogleCategoryDto(child, domainLanguage, 1, havingVertical))
+                .map(child -> toGoogleCategoryDto(child, edition, 1, havingVertical))
                 .filter(Objects::nonNull)
                 .toList();
 
@@ -229,14 +269,14 @@ public class CategoryMappingService {
         List<GoogleCategoryDto> descendantVerticals = category.verticals().stream()
                 .filter(node -> node.getGoogleCategoryId() != null)
                 .filter(node -> !excludedIds.contains(node.getGoogleCategoryId()))
-                .map(node -> toGoogleCategoryDto(node, domainLanguage, 0, havingVertical))
+                .map(node -> toGoogleCategoryDto(node, edition, 0, havingVertical))
                 .filter(Objects::nonNull)
                 .toList();
 
         List<GoogleCategoryDto> popularCategories = category.verticals().stream()
                 .filter(node -> node != null && node.getVertical() != null && node.getVertical().isPopular())
                 .filter(node -> !Objects.equals(node.getGoogleCategoryId(), category.getGoogleCategoryId()))
-                .map(node -> toGoogleCategoryDto(node, domainLanguage, 0, havingVertical))
+                .map(node -> toGoogleCategoryDto(node, edition, 0, havingVertical))
                 .filter(Objects::nonNull)
                 .filter(dto -> dto.googleCategoryId() != null)
                 .collect(Collectors.collectingAndThen(
@@ -248,7 +288,7 @@ public class CategoryMappingService {
 
         return new CategoryNavigationDto(
                 current,
-                mapBreadcrumbs(category, domainLanguage),
+                mapBreadcrumbs(category, edition),
                 childCategories,
                 descendantVerticals,
                 popularCategories,
@@ -261,18 +301,17 @@ public class CategoryMappingService {
      * mapped recursively until {@code depth} reaches zero.
      */
     public GoogleCategoryDto toGoogleCategoryDto(ProductCategory category,
-                                                 DomainLanguage domainLanguage,
+                                                 Edition edition,
                                                  int depth,
                                                  boolean havingVertical) {
         if (category == null) {
             return null;
         }
 
-        String languageKey = languageKey(domainLanguage);
-        String title = category.getGoogleNames() == null ? null : category.getGoogleNames().i18n(languageKey);
+        String title = edition.localise(category.getGoogleNames());
         String slug = category.getGoogleCategoryId() != null && category.getGoogleCategoryId() == 0
                 ? ""
-                : category.getUrls() == null ? null : category.getUrls().i18n(languageKey);
+                : edition.localise(category.getUrls());
 
         List<GoogleCategoryDto> childrenDtos = Collections.emptyList();
         if (depth > 0) {
@@ -280,7 +319,7 @@ public class CategoryMappingService {
                     ? category.children(true)
                     : defaultList(category.getChildren());
             childrenDtos = children.stream()
-                    .map(child -> toGoogleCategoryDto(child, domainLanguage, depth - 1, havingVertical))
+                    .map(child -> toGoogleCategoryDto(child, edition, depth - 1, havingVertical))
                     .filter(Objects::nonNull)
                     .toList();
         }
@@ -289,11 +328,11 @@ public class CategoryMappingService {
                 category.getGoogleCategoryId(),
                 title,
                 slug,
-                computeCategoryPath(category, languageKey),
+                computeCategoryPath(category, edition),
                 category.isLeaf(),
                 category.getVertical() != null,
                 category.isHasVerticals(),
-                category.getVertical() == null ? null : toVerticalConfigDto(category.getVertical(), domainLanguage),
+                category.getVertical() == null ? null : toVerticalConfigDto(category.getVertical(), edition),
                 childrenDtos);
     }
 
@@ -302,12 +341,11 @@ public class CategoryMappingService {
      * breadcrumb item points to the vertical landing page when available so the frontend
      * can jump directly to the curated vertical homepage.
      */
-    private List<CategoryBreadcrumbItemDto> mapBreadcrumbs(ProductCategory category, DomainLanguage domainLanguage) {
+    private List<CategoryBreadcrumbItemDto> mapBreadcrumbs(ProductCategory category, Edition edition) {
         if (category == null) {
             return Collections.emptyList();
         }
 
-        String languageKey = languageKey(domainLanguage);
         List<CategoryBreadcrumbItemDto> items = new ArrayList<>();
         items.add(new CategoryBreadcrumbItemDto(null, ""));
 
@@ -316,11 +354,11 @@ public class CategoryMappingService {
             if (node.getGoogleCategoryId() == null || node.getGoogleCategoryId() == 0) {
                 continue;
             }
-            String title = node.getGoogleNames() == null ? null : node.getGoogleNames().i18n(languageKey);
+            String title = edition.localise(node.getGoogleNames());
             String link = resolveBreadcrumbLink(node,
                     hierarchy.get(hierarchy.size() - 1),
-                    domainLanguage,
-                    computeCategoryPath(node, languageKey));
+                    edition,
+                    computeCategoryPath(node, edition));
             items.add(new CategoryBreadcrumbItemDto(title, link));
         }
 
@@ -334,16 +372,16 @@ public class CategoryMappingService {
      *
      * @param node             breadcrumb node currently processed
      * @param terminal         last node in the breadcrumb hierarchy (the requested category)
-     * @param domainLanguage   language requested by the caller
+     * @param edition   edition of the site
      * @param taxonomyPath     fallback taxonomy path computed for the node
      * @return fully qualified link or {@code null} when no link can be derived
      */
     private String resolveBreadcrumbLink(ProductCategory node,
                                          ProductCategory terminal,
-                                         DomainLanguage domainLanguage,
+                                         Edition edition,
                                          String taxonomyPath) {
         if (node != null && node.equals(terminal) && node.getVertical() != null) {
-            ProductI18nElements verticalI18n = localise(node.getVertical().getI18n(), domainLanguage);
+            ProductI18nElements verticalI18n = edition.localise(node.getVertical().getI18n());
             String verticalHomeUrl = verticalI18n == null ? null : verticalI18n.getVerticalHomeUrl();
             if (StringUtils.hasText(verticalHomeUrl)) {
                 return verticalHomeUrl.startsWith("/") ? verticalHomeUrl : "/" + verticalHomeUrl;
@@ -355,7 +393,7 @@ public class CategoryMappingService {
     /**
      * Build the hierarchical path used to address a taxonomy node.
      */
-    private String computeCategoryPath(ProductCategory category, String languageKey) {
+    private String computeCategoryPath(ProductCategory category, Edition edition) {
         if (category == null || category.getGoogleCategoryId() == null || category.getGoogleCategoryId() == 0) {
             return "";
         }
@@ -363,23 +401,20 @@ public class CategoryMappingService {
         ArrayDeque<String> segments = new ArrayDeque<>();
         ProductCategory current = category;
         while (current != null && current.getGoogleCategoryId() != null && current.getGoogleCategoryId() != 0) {
-            String slug = current.getUrls() == null ? null : current.getUrls().i18n(languageKey);
-            if (StringUtils.hasText(slug)) {
-                segments.addFirst(slug);
+            String slug = edition.localise(current.getUrls());
+            if (!StringUtils.hasText(slug)) {
+                return null;
             }
+            segments.addFirst(slug);
             current = current.getParent();
         }
         return String.join("/", segments);
     }
 
-    private String languageKey(DomainLanguage domainLanguage) {
-        return domainLanguage == null ? DEFAULT_LANGUAGE_KEY : domainLanguage.name();
-    }
-
     /**
      * Map the Google taxonomy hierarchy into breadcrumb items matching the requested language.
      */
-    private List<CategoryBreadcrumbItemDto> mapCategoryBreadcrumb(Integer googleTaxonomyId, DomainLanguage domainLanguage) {
+    private List<CategoryBreadcrumbItemDto> mapCategoryBreadcrumb(Integer googleTaxonomyId, Edition edition) {
         if (googleTaxonomyId == null) {
             return Collections.emptyList();
         }
@@ -393,11 +428,10 @@ public class CategoryMappingService {
             return Collections.emptyList();
         }
 
-        String languageKey = languageKey(domainLanguage);
         ProductCategory terminal = hierarchy.get(hierarchy.size() - 1);
 
         return hierarchy.stream()
-                .map(node -> mapBreadcrumbItem(node, terminal, domainLanguage, languageKey))
+                .map(node -> mapBreadcrumbItem(node, terminal, edition))
                 .filter(Objects::nonNull)
                 .toList();
     }
@@ -407,14 +441,13 @@ public class CategoryMappingService {
      */
     private CategoryBreadcrumbItemDto mapBreadcrumbItem(ProductCategory category,
                                                        ProductCategory terminal,
-                                                       DomainLanguage domainLanguage,
-                                                       String languageKey) {
+                                                       Edition edition) {
         if (category == null) {
             return null;
         }
-        String title = category.getGoogleNames() == null ? null : category.getGoogleNames().i18n(languageKey);
-        String path = computeCategoryPath(category, languageKey);
-        String link = resolveBreadcrumbLink(category, terminal, domainLanguage, path);
+        String title = edition.localise(category.getGoogleNames());
+        String path = computeCategoryPath(category, edition);
+        String link = resolveBreadcrumbLink(category, terminal, edition, path);
 
         if (title == null && !StringUtils.hasText(path)) {
             return null;
@@ -425,12 +458,12 @@ public class CategoryMappingService {
     /**
      * Map the attributes configuration block for a vertical.
      */
-    private AttributesConfigDto mapAttributesConfig(AttributesConfig attributesConfig, DomainLanguage domainLanguage) {
+    private AttributesConfigDto mapAttributesConfig(AttributesConfig attributesConfig, Edition edition) {
         if (attributesConfig == null) {
             return null;
         }
         List<AttributeConfigDto> configs = defaultList(attributesConfig.getConfigs()).stream()
-                .map(attributeConfig -> mapAttributeConfig(attributeConfig, domainLanguage))
+                .map(attributeConfig -> mapAttributeConfig(attributeConfig, edition))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
         return new AttributesConfigDto(configs,
@@ -440,14 +473,14 @@ public class CategoryMappingService {
     /**
      * Map the configured popular attributes to their DTO representation.
      */
-    private List<AttributeConfigDto> mapPopularAttributes(VerticalConfig verticalConfig, DomainLanguage domainLanguage) {
+    private List<AttributeConfigDto> mapPopularAttributes(VerticalConfig verticalConfig, Edition edition) {
         if (verticalConfig == null || verticalConfig.getAttributesConfig() == null) {
             return Collections.emptyList();
         }
 
         return defaultList(verticalConfig.getPopularAttributes()).stream()
                 .map(verticalConfig.getAttributesConfig()::getAttributeConfigByKey)
-                .map(attributeConfig -> mapAttributeConfig(attributeConfig, domainLanguage))
+                .map(attributeConfig -> mapAttributeConfig(attributeConfig, edition))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
@@ -455,23 +488,23 @@ public class CategoryMappingService {
     /**
      * Map a single attribute configuration entry.
      */
-    private AttributeConfigDto mapAttributeConfig(AttributeConfig attributeConfig, DomainLanguage domainLanguage) {
+    private AttributeConfigDto mapAttributeConfig(AttributeConfig attributeConfig, Edition edition) {
         if (attributeConfig == null) {
             return null;
         }
         return new AttributeConfigDto(
                 attributeConfig.getKey(),
                 attributeConfig.getFaIcon(),
-                localise(attributeConfig.getUnit(), domainLanguage),
-                localise(attributeConfig.getSuffix(), domainLanguage),
-                localise(attributeConfig.getName(), domainLanguage),
+                edition.localise(attributeConfig.getUnit()),
+                edition.localise(attributeConfig.getSuffix()),
+                edition.localise(attributeConfig.getName()),
                 attributeConfig.getFilteringType(),
                 defaultSet(attributeConfig.icecatFeatureIds()),
                 attributeConfig.getReferentials(),
                 attributeConfig.isAsScore(),
-                localise(attributeConfig.getScoreTitle(), domainLanguage),
-                localise(attributeConfig.getScoreDescription(), domainLanguage),
-                localise(attributeConfig.getScoreUtility(), domainLanguage),
+                edition.localise(attributeConfig.getScoreTitle()),
+                edition.localise(attributeConfig.getScoreDescription()),
+                edition.localise(attributeConfig.getScoreUtility()),
                 defaultSet(attributeConfig.getParticipateInScores()),
                 defaultSet(attributeConfig.getParticipateInACV()),
                 attributeConfig.getUserBetterIs(),
@@ -522,7 +555,7 @@ public class CategoryMappingService {
      * Map the impact score configuration of the vertical's current methodology (weights, threshold, position
      * labels, active brand criteria). The generation prompt and raw AI response are internal and never exposed.
      */
-    private ImpactScoreConfigDto mapImpactScoreConfig(VerticalConfig verticalConfig, DomainLanguage domainLanguage) {
+    private ImpactScoreConfigDto mapImpactScoreConfig(VerticalConfig verticalConfig, Edition edition) {
         ImpactScoreConfig impactScoreConfig = verticalConfig.getImpactScoreConfig();
         if (impactScoreConfig == null) {
             return null;
@@ -540,7 +573,7 @@ public class CategoryMappingService {
                 impactScoreConfig.minRealCriteriaCount(),
                 positionLabels,
                 impactScoreConfig.getMethodologyRevision(),
-                mapImpactScoreAudit(impactScoreConfig.getAiResult()),
+                edition == Edition.DEFAULT ? mapImpactScoreAudit(impactScoreConfig.getAiResult()) : null,
                 brandWeights == null ? null : Boolean.TRUE,
                 brandWeights,
                 brandWeights == null ? null : impactScoreBrandSourceService.sources(verticalConfig));
@@ -581,22 +614,22 @@ public class CategoryMappingService {
     /**
      * Map the nudge tool configuration to its DTO representation.
      */
-    private NudgeToolConfigDto mapNudgeToolConfig(NudgeToolConfig nudgeToolConfig, VerticalConfig verticalConfig, DomainLanguage domainLanguage) {
+    private NudgeToolConfigDto mapNudgeToolConfig(NudgeToolConfig nudgeToolConfig, VerticalConfig verticalConfig, Edition edition) {
         if (nudgeToolConfig == null) {
             return null;
         }
 
         List<NudgeToolScoreDto> scores = defaultList(nudgeToolConfig.getScores()).stream()
-                .map(score -> mapNudgeToolScore(score, verticalConfig, domainLanguage))
+                .map(score -> mapNudgeToolScore(score, verticalConfig, edition))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
         return new NudgeToolConfigDto(scores,
-                mapVerticalSubsets(nudgeToolConfig.getSubsets(), domainLanguage),
-                mapNudgeToolSubsetGroups(nudgeToolConfig.getSubsetGroups(), domainLanguage));
+                mapVerticalSubsets(nudgeToolConfig.getSubsets(), edition),
+                mapNudgeToolSubsetGroups(nudgeToolConfig.getSubsetGroups(), edition));
     }
 
-    private NudgeToolScoreDto mapNudgeToolScore(NudgeToolScore score, VerticalConfig verticalConfig, DomainLanguage domainLanguage) {
+    private NudgeToolScoreDto mapNudgeToolScore(NudgeToolScore score, VerticalConfig verticalConfig, Edition edition) {
         if (score == null) {
             return null;
         }
@@ -624,8 +657,8 @@ public class CategoryMappingService {
                 score.getToPercent(),
                 score.getMdiIcon(),
                 disabled,
-                localise(score.getTitle(), domainLanguage),
-                localise(score.getDescription(), domainLanguage));
+                edition.localise(score.getTitle()),
+                edition.localise(score.getDescription()));
     }
 
     /**
@@ -659,33 +692,33 @@ public class CategoryMappingService {
     }
 
     private List<NudgeToolSubsetGroupDto> mapNudgeToolSubsetGroups(List<NudgeToolSubsetGroup> subsetGroups,
-            DomainLanguage domainLanguage) {
+            Edition edition) {
         return defaultList(subsetGroups).stream()
-                .map(group -> mapNudgeToolSubsetGroup(group, domainLanguage))
+                .map(group -> mapNudgeToolSubsetGroup(group, edition))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
 
-    private NudgeToolSubsetGroupDto mapNudgeToolSubsetGroup(NudgeToolSubsetGroup group, DomainLanguage domainLanguage) {
+    private NudgeToolSubsetGroupDto mapNudgeToolSubsetGroup(NudgeToolSubsetGroup group, Edition edition) {
         if (group == null) {
             return null;
         }
         return new NudgeToolSubsetGroupDto(
                 group.getId(),
-                localise(group.getTitle(), domainLanguage),
-                localise(group.getDescription(), domainLanguage),
+                edition.localise(group.getTitle()),
+                edition.localise(group.getDescription()),
                 group.getMdiIcon(),
                 group.getLayout(),
-                localise(group.getCtaLabel(), domainLanguage));
+                edition.localise(group.getCtaLabel()));
     }
 
 
     /**
      * Map configured vertical subsets (curated selections) to DTOs.
      */
-    private List<VerticalSubsetDto> mapVerticalSubsets(List<VerticalSubset> subsets, DomainLanguage domainLanguage) {
+    private List<VerticalSubsetDto> mapVerticalSubsets(List<VerticalSubset> subsets, Edition edition) {
         return defaultList(subsets).stream()
-                .map(subset -> mapVerticalSubset(subset, domainLanguage))
+                .map(subset -> mapVerticalSubset(subset, edition))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
@@ -694,9 +727,9 @@ public class CategoryMappingService {
      * Map configured vertical sub-categories (search-intent pages) to DTOs.
      */
     private List<VerticalSubCategoryDto> mapVerticalSubCategories(List<VerticalSubCategory> subCategories,
-                                                                 DomainLanguage domainLanguage) {
+                                                                 Edition edition) {
         return defaultList(subCategories).stream()
-                .map(subCategory -> mapVerticalSubCategory(subCategory, domainLanguage))
+                .map(subCategory -> mapVerticalSubCategory(subCategory, edition))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
@@ -705,22 +738,22 @@ public class CategoryMappingService {
      * Map an individual vertical sub-category entry.
      */
     private VerticalSubCategoryDto mapVerticalSubCategory(VerticalSubCategory subCategory,
-                                                         DomainLanguage domainLanguage) {
+                                                         Edition edition) {
         if (subCategory == null) {
             return null;
         }
 
         return new VerticalSubCategoryDto(
                 subCategory.getId(),
-                localise(subCategory.getSlug(), domainLanguage),
-                localise(subCategory.getH1Title(), domainLanguage),
-                localise(subCategory.getDescription(), domainLanguage),
-                mapVerticalSubCategoryHeroBlock(subCategory, domainLanguage),
-                mapVerticalSubCategoryReadMore(subCategory, domainLanguage),
-                localise(subCategory.getMetaTitle(), domainLanguage),
-                localise(subCategory.getMetaDescription(), domainLanguage),
-                localise(subCategory.getMetaOpenGraphTitle(), domainLanguage),
-                localise(subCategory.getMetaOpenGraphDescription(), domainLanguage),
+                edition.localise(subCategory.getSlug()),
+                edition.localise(subCategory.getH1Title()),
+                edition.localise(subCategory.getDescription()),
+                mapVerticalSubCategoryHeroBlock(subCategory, edition),
+                mapVerticalSubCategoryReadMore(subCategory, edition),
+                edition.localise(subCategory.getMetaTitle()),
+                edition.localise(subCategory.getMetaDescription()),
+                edition.localise(subCategory.getMetaOpenGraphTitle()),
+                edition.localise(subCategory.getMetaOpenGraphDescription()),
                 subCategory.getImage(),
                 normalizeSubsetCriteria(subCategory.getActivatedFilters()));
     }
@@ -729,18 +762,18 @@ public class CategoryMappingService {
      * Map the optional sub-category hero block.
      *
      * @param subCategory source sub-category
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @return localized hero block or {@code null}
      */
     private VerticalSubCategoryHeroBlockDto mapVerticalSubCategoryHeroBlock(VerticalSubCategory subCategory,
-                                                                           DomainLanguage domainLanguage) {
+                                                                           Edition edition) {
         if (subCategory.getHeroBlock() == null) {
             return null;
         }
 
         return new VerticalSubCategoryHeroBlockDto(
-                localise(subCategory.getHeroBlock().getTitle(), domainLanguage),
-                localise(subCategory.getHeroBlock().getBody(), domainLanguage),
+                edition.localise(subCategory.getHeroBlock().getTitle()),
+                edition.localise(subCategory.getHeroBlock().getBody()),
                 subCategory.getHeroBlock().getMdiIcon());
     }
 
@@ -748,25 +781,25 @@ public class CategoryMappingService {
      * Map the optional sub-category read-more block.
      *
      * @param subCategory source sub-category
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @return localized read-more block or {@code null}
      */
     private VerticalSubCategoryReadMoreDto mapVerticalSubCategoryReadMore(VerticalSubCategory subCategory,
-                                                                         DomainLanguage domainLanguage) {
+                                                                         Edition edition) {
         if (subCategory.getReadMore() == null) {
             return null;
         }
 
         return new VerticalSubCategoryReadMoreDto(
-                localise(subCategory.getReadMore().getTitle(), domainLanguage),
-                localise(subCategory.getReadMore().getShortText(), domainLanguage),
-                localise(subCategory.getReadMore().getLongText(), domainLanguage));
+                edition.localise(subCategory.getReadMore().getTitle()),
+                edition.localise(subCategory.getReadMore().getShortText()),
+                edition.localise(subCategory.getReadMore().getLongText()));
     }
 
     /**
      * Map an individual vertical subset entry.
      */
-    private VerticalSubsetDto mapVerticalSubset(VerticalSubset subset, DomainLanguage domainLanguage) {
+    private VerticalSubsetDto mapVerticalSubset(VerticalSubset subset, Edition edition) {
         if (subset == null) {
             return null;
         }
@@ -777,10 +810,10 @@ public class CategoryMappingService {
                 subset.getGroup(),
                 criterias,
                 subset.getImage(),
-                localise(subset.getUrl(), domainLanguage),
-                localise(subset.getCaption(), domainLanguage),
-                localise(subset.getTitle(), domainLanguage),
-                localise(subset.getDescription(), domainLanguage));
+                edition.localise(subset.getUrl()),
+                edition.localise(subset.getCaption()),
+                edition.localise(subset.getTitle()),
+                edition.localise(subset.getDescription()));
     }
 
     /**
@@ -808,9 +841,9 @@ public class CategoryMappingService {
     /**
      * Map feature group definitions used to organise characteristics in the UI.
      */
-    private List<FeatureGroupDto> mapFeatureGroups(List<FeatureGroup> featureGroups, DomainLanguage domainLanguage) {
+    private List<FeatureGroupDto> mapFeatureGroups(List<FeatureGroup> featureGroups, Edition edition) {
         return defaultList(featureGroups).stream()
-                .map(featureGroup -> mapFeatureGroup(featureGroup, domainLanguage))
+                .map(featureGroup -> mapFeatureGroup(featureGroup, edition))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
@@ -818,13 +851,13 @@ public class CategoryMappingService {
     /**
      * Map a single feature group entry.
      */
-    private FeatureGroupDto mapFeatureGroup(FeatureGroup featureGroup, DomainLanguage domainLanguage) {
+    private FeatureGroupDto mapFeatureGroup(FeatureGroup featureGroup, Edition edition) {
         if (featureGroup == null) {
             return null;
         }
         return new FeatureGroupDto(
                 featureGroup.getIcecatCategoryFeatureGroupId(),
-                localise(featureGroup.getName(), domainLanguage),
+                edition.localise(featureGroup.getName()),
                 defaultList(featureGroup.getFeaturesId()));
     }
 
@@ -850,54 +883,12 @@ public class CategoryMappingService {
     }
 
     /**
-     * Resolve the best matching value for the requested language.
+     * Buying guides of the vertical. They are written in French: another edition has none (GOU-4376).
      */
-    private <T> T localise(Map<String, T> values, DomainLanguage domainLanguage) {
-        if (values == null || values.isEmpty()) {
-            return null;
-        }
-        for (String key : candidateLanguageKeys(domainLanguage)) {
-            if (values.containsKey(key)) {
-                T value = values.get(key);
-                if (value != null) {
-                    return value;
-                }
-            }
-        }
-        return values.values().stream()
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElse(null);
+    private List<String> guides(VerticalConfig verticalConfig, Edition edition) {
+        return edition == Edition.DEFAULT ? defaultList(verticalConfig.getGuides()) : List.of();
     }
 
-    /**
-     * Build a deterministic list of language keys tested when localising values.
-     */
-    private Set<String> candidateLanguageKeys(DomainLanguage domainLanguage) {
-        LinkedHashSet<String> keys = new LinkedHashSet<>();
-        String iso = domainLanguage.name();
-        String tag = domainLanguage.languageTag();
-        String normalizedTag = tag.replace('_', '-');
-
-        keys.add(iso);
-        keys.add(iso.toLowerCase(Locale.ROOT));
-        keys.add(iso.toUpperCase(Locale.ROOT));
-
-        keys.add(tag);
-        keys.add(tag.toLowerCase(Locale.ROOT));
-
-        keys.add(normalizedTag);
-        keys.add(normalizedTag.toLowerCase(Locale.ROOT));
-
-        if (normalizedTag.contains("-")) {
-            String base = normalizedTag.substring(0, normalizedTag.indexOf('-'));
-            keys.add(base);
-            keys.add(base.toLowerCase(Locale.ROOT));
-        }
-
-        keys.add(DEFAULT_LANGUAGE_KEY);
-        return keys;
-    }
     /**
      * Build the URL to the medium sized vertical illustration.
      */

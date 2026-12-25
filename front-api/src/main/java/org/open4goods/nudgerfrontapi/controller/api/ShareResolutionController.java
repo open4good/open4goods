@@ -6,7 +6,7 @@ import org.open4goods.model.RolesConstants;
 import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
 import org.open4goods.nudgerfrontapi.dto.share.ShareResolutionRequestDto;
 import org.open4goods.nudgerfrontapi.dto.share.ShareResolutionResponseDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.share.ShareResolutionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -53,23 +52,21 @@ public class ShareResolutionController {
      * Trigger share resolution for a shared URL.
      *
      * @param request        payload containing the shared URL and optional hints
-     * @param domainLanguage localisation hint to forward downstream
+     * @param edition localisation hint to forward downstream
      * @return pending snapshot with the assigned token
      */
     @PostMapping
     @Operation(summary = "Create a share resolution", description = "Accepts a shared URL and starts asynchronous resolution",
             security = @SecurityRequirement(name = "sharedToken"),
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language hint used to resolve locale specific data.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "202", description = "Resolution accepted",
                             content = @Content(mediaType = "application/json",
-                                    schema = @Schema(implementation = ShareResolutionResponseDto.class)),
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for the response",
-                                    schema = @Schema(type = "string", example = "fr"))),
+                                    schema = @Schema(implementation = ShareResolutionResponseDto.class))),
                     @ApiResponse(responseCode = "400", description = "Invalid request"),
                     @ApiResponse(responseCode = "401", description = "Authentication required"),
                     @ApiResponse(responseCode = "403", description = "Forbidden"),
@@ -77,12 +74,11 @@ public class ShareResolutionController {
             })
     public ResponseEntity<ShareResolutionResponseDto> createResolution(
             @RequestBody ShareResolutionRequestDto request,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Accepted share resolution for url='{}' language={}.", request.url(), domainLanguage);
-        ShareResolutionResponseDto response = shareResolutionService.createResolution(request, domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Accepted share resolution for url='{}' language={}.", request.url(), edition);
+        ShareResolutionResponseDto response = shareResolutionService.createResolution(request, edition);
         return ResponseEntity.accepted()
                 .cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", domainLanguage.languageTag())
                 .body(response);
     }
 
@@ -90,7 +86,7 @@ public class ShareResolutionController {
      * Retrieve the latest status of a resolution.
      *
      * @param token          resolution token
-     * @param domainLanguage localisation hint used to echo the locale header
+     * @param edition localisation hint used to echo the locale header
      * @return snapshot when present or 404 otherwise
      */
     @GetMapping("/{token}")
@@ -101,28 +97,25 @@ public class ShareResolutionController {
                     @Parameter(name = "token", in = ParameterIn.PATH, required = true,
                             description = "Resolution token returned by the create endpoint",
                             schema = @Schema(type = "string", example = "0df7ce2f-3f9e-44d5-a0c4-5f3f0f7d31a7")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language hint used to resolve locale specific data.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Snapshot found",
                             content = @Content(mediaType = "application/json",
-                                    schema = @Schema(implementation = ShareResolutionResponseDto.class)),
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for the response",
-                                    schema = @Schema(type = "string", example = "en"))),
+                                    schema = @Schema(implementation = ShareResolutionResponseDto.class))),
                     @ApiResponse(responseCode = "404", description = "Unknown token"),
                     @ApiResponse(responseCode = "401", description = "Authentication required"),
                     @ApiResponse(responseCode = "403", description = "Forbidden")
             })
     public ResponseEntity<ShareResolutionResponseDto> getResolution(
             @PathVariable("token") String token,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Polling resolution token={} language={}", token, domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Polling resolution token={} language={}", token, edition);
         Optional<ShareResolutionResponseDto> snapshot = shareResolutionService.getResolution(token);
         return snapshot.map(body -> ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", domainLanguage.languageTag())
                 .body(body))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

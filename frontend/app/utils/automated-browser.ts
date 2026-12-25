@@ -1,3 +1,5 @@
+import type { EditionLanguage } from '~~/shared/utils/editions'
+
 export interface AutomatedBrowserSignals {
   userAgent?: string | null
   userAgentData?: {
@@ -6,6 +8,8 @@ export interface AutomatedBrowserSignals {
   webdriver?: boolean | null
   languages?: ReadonlyArray<string> | null
   isSecureContext?: boolean
+  /** Langue de l'édition : un navigateur qui la déclare n'est pas écarté sur ses langues. */
+  editionLanguage: EditionLanguage
 }
 
 const CHROMIUM_BRANDS = new Set(['Chromium', 'Google Chrome'])
@@ -15,11 +19,13 @@ const startsWith = (value: unknown, prefix: string) =>
 
 /**
  * Ferme de vrais Chrome de bureau (GOU-2573) : Windows ou Linux, hors dérivés
- * (Edge, Opera...), langue `['en-US', 'en']` ou `zh-CN…`, sans aucune langue fr.
+ * (Edge, Opera...), langue `['en-US', 'en']` ou `zh-CN…`, sans la langue
+ * de l'édition (fr sur nudger.fr).
  */
 const isDesktopChromeWithBotLanguages = (
   ua: string,
-  languages: AutomatedBrowserSignals['languages']
+  languages: AutomatedBrowserSignals['languages'],
+  editionLanguage: EditionLanguage
 ): boolean => {
   if (!Array.isArray(languages) || languages.length === 0) {
     return false
@@ -33,7 +39,7 @@ const isDesktopChromeWithBotLanguages = (
   ) {
     return false
   }
-  if (languages.some(lang => startsWith(lang, 'fr'))) {
+  if (languages.some(lang => startsWith(lang, editionLanguage))) {
     return false
   }
   const enUs =
@@ -52,6 +58,7 @@ export const isLikelyAutomatedBrowser = ({
   webdriver,
   languages,
   isSecureContext,
+  editionLanguage,
 }: AutomatedBrowserSignals): boolean => {
   if (webdriver === true) {
     return true
@@ -62,7 +69,7 @@ export const isLikelyAutomatedBrowser = ({
     return true
   }
 
-  if (isDesktopChromeWithBotLanguages(ua, languages)) {
+  if (isDesktopChromeWithBotLanguages(ua, languages, editionLanguage)) {
     return true
   }
 
@@ -81,7 +88,9 @@ export const isLikelyAutomatedBrowser = ({
   )
 }
 
-export const detectAutomatedBrowser = (): boolean => {
+export const detectAutomatedBrowser = (
+  editionLanguage: EditionLanguage
+): boolean => {
   if (typeof navigator === 'undefined') {
     return false
   }
@@ -95,5 +104,6 @@ export const detectAutomatedBrowser = (): boolean => {
     webdriver: navigator.webdriver,
     languages: navigator.languages,
     isSecureContext: typeof window !== 'undefined' && window.isSecureContext,
+    editionLanguage,
   })
 }

@@ -51,7 +51,7 @@ describe('CategoryResultsCount', () => {
   })
 
   const createWrapper = (count: number) => {
-    const i18n = createI18n({
+    const i18n = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: {

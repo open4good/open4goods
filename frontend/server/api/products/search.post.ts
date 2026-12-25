@@ -10,11 +10,11 @@ import type {
 } from '~~/shared/api-client'
 import { ProductsIncludeEnum } from '~~/shared/api-client'
 import { useProductService } from '~~/shared/api-client/services/products.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 import { widenSecondHandFilters } from '~~/shared/utils/offer-condition'
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import {
   logFacetQualityIssues,
   sanitizeFacetAggregations,
@@ -97,7 +97,7 @@ export default defineEventHandler(
   async (
     event
   ): Promise<ProductSearchResponseDto | GlobalSearchResponseDto> => {
-    setDomainLanguageCacheHeaders(event, 'private, no-store')
+    setEditionCacheHeaders(event, 'private, no-store')
 
     const payload = await readBody<SearchPayload | null>(event)
 
@@ -111,9 +111,9 @@ export default defineEventHandler(
     const routeQuery = getQuery(event)
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
-    const productService = useProductService(domainLanguage)
+    const productService = useProductService(edition)
 
     if (
       isGlobalSearchPayload(payload) &&

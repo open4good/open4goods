@@ -26,10 +26,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation électrique (SDR)"
+  de: "Stromverbrauch (SDR)"
 scoreDescription:
   fr: "La consommation électrique du téléviseur en mode SDR (basse définition)"
+  de: "Der Stromverbrauch des Fernsehers im SDR-Modus (Standard-Dynamikumfang)"
 scoreUtility:
   fr: "Reflète la dépense énergétique sur le mode SDR majoritaire, clé pour réduire l’impact d’usage quotidien."
+  de: >-
+    Spiegelt den Energieaufwand im überwiegend genutzten SDR-Modus wider, entscheidend für geringere Auswirkungen
+    im Alltag.
   en: "Tracks SDR energy use, the most common viewing mode, to lower everyday impact."
 participateInScores:
   - ENERGY_CONSUMPTION
@@ -39,9 +44,11 @@ faIcon: "mdi-power-plug-off"
 name:
   default: "Power consumption (SDR)"
   fr: "Consommation électrique (basse définition)"
+  de: "Stromverbrauch (SDR)"
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 synonyms:
   all:
     - "POWERONMODESDR"

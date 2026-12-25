@@ -16,6 +16,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CtaCard from '~/components/shared/CtaCard.vue'
+import { nameInSentence } from '~/utils/_name-in-sentence'
+import { resolveEcoscorePath } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
   verticalHomeUrl?: string | null
@@ -24,27 +26,11 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 
-const normalizedCategoryName = computed(() => {
-  if (!props.categoryName) {
-    return ''
-  }
+const normalizedCategoryName = computed(() =>
+  nameInSentence(props.categoryName ?? '', locale.value)
+)
 
-  return props.categoryName.toLocaleLowerCase(locale.value)
-})
-
-const ecoscoreUrl = computed(() => {
-  if (!props.verticalHomeUrl) {
-    return null
-  }
-
-  // verticalHomeUrl est stocké sans « / » initial (« fours ») : un lien relatif
-  // donnerait /fours/fours/ecoscore depuis une sous-catégorie.
-  const trimmed = props.verticalHomeUrl.trim().replace(/\/+$/, '')
-
-  if (/^https?:\/\//i.test(trimmed)) {
-    return `${trimmed}/ecoscore`
-  }
-
-  return `/${trimmed.replace(/^\/+/, '')}/ecoscore`
-})
+const ecoscoreUrl = computed(() =>
+  resolveEcoscorePath(props.verticalHomeUrl, locale.value)
+)
 </script>

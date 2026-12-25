@@ -1,5 +1,5 @@
 import { useQuestionsService } from '~~/shared/api-client/services/questions.services'
-import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
+import { getEditionFromHostname } from '~~/shared/utils/editions'
 import { QUESTIONS_SITEMAP_KEY } from '~~/shared/utils/sitemap-config'
 import type { QuestionSummaryDto } from '~~/shared/api-client'
 import { questionsToSitemapUrls } from '~~/server/utils/question-sitemap'
@@ -44,15 +44,15 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
       (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ??
       headers?.host
     const hostname = (Array.isArray(host) ? host[0] : host) ?? 'nudger.fr'
-    const { domainLanguage } = getDomainLanguageFromHostname(hostname)
+    const { edition } = getEditionFromHostname(hostname)
 
-    if (domainLanguage !== 'fr') {
+    if (edition !== 'fr-FR') {
       return
     }
 
     const items: QuestionSummaryDto[] = []
     try {
-      const service = useQuestionsService(domainLanguage)
+      const service = useQuestionsService(edition)
       for (let page = 0; page < MAX_PAGES; page += 1) {
         const result = await service.listPages({ page, size: PAGE_SIZE })
         items.push(...(result.data ?? []))

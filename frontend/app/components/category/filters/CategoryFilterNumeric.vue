@@ -1,7 +1,9 @@
 <template>
-  <div class="category-filter-numeric">
+  <div class="category-filter-numeric" @focusout="onFocusOut">
     <div class="category-filter-numeric__header">
-      <p class="category-filter-numeric__title">{{ displayTitle }}</p>
+      <p v-if="!hideTitle" class="category-filter-numeric__title">
+        {{ displayTitle }}
+      </p>
       <p v-if="rangeLabel" class="category-filter-numeric__range">
         {{ rangeLabel }}
       </p>
@@ -28,11 +30,12 @@
       />
     </div>
 
+    <!-- No `step`: Vuetify would round to it a bound set by a bar or a link. The grid is applied in
+         the script, for the mouse and for the keyboard. -->
     <v-range-slider
-      v-model="localValue"
+      :model-value="localValue"
       :min="sliderBounds.min"
       :max="sliderBounds.max"
-      :step="sliderStep"
       :aria-label="ariaLabel"
       class="category-filter-numeric__slider"
       track-size="2"
@@ -40,7 +43,11 @@
       thumb-label
       color="action-secondary"
       hide-details="auto"
+      no-keyboard
+      @update:model-value="onSliderInput"
+      @start="stopKeyboardEmit"
       @end="emitRange"
+      @keydown="onSliderKeydown"
     >
       <template #thumb-label="{ modelValue: thumbValue }">
         {{
@@ -54,7 +61,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useTimeoutFn } from '@vueuse/core'
 import type {
   AggregationResponseDto,
   FieldMetadataDto,
@@ -84,6 +92,7 @@ const props = defineProps<{
   aggregation?: AggregationResponseDto
   baselineAggregation?: AggregationResponseDto
   modelValue?: Filter | null
+  hideTitle?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [Filter | null] }>()
@@ -164,6 +173,17 @@ const dateField = computed(() =>
 )
 const DATE_SLIDER_STEP = 24 * 60 * 60 * 1000
 
+const resolveBucketStep = (
+  aggregation?: AggregationResponseDto
+): number | undefined => {
+  const [first, second] = aggregation?.buckets ?? []
+  if (!first || !second) {
+    return undefined
+  }
+  const diff = Math.abs(Number(second.key ?? 0) - Number(first.key ?? 0))
+  return Number.isFinite(diff) && diff > 0 ? diff : undefined
+}
+
 const sliderStep = computed(() => {
   if (priceField.value) {
     return 1
@@ -172,16 +192,13 @@ const sliderStep = computed(() => {
     return DATE_SLIDER_STEP
   }
 
-  const buckets = props.aggregation?.buckets ?? []
-  if (buckets.length > 1) {
-    const [firstBucket, secondBucket] = buckets
-    const first = Number(firstBucket?.key ?? 0)
-    const second = Number(secondBucket?.key ?? 0)
-    const diff = Math.abs(second - first)
-    return Number.isFinite(diff) && diff > 0 ? diff : undefined
-  }
-
-  return props.field.aggregationConfiguration?.interval ?? undefined
+  // The buckets of the filtered list change with each filter: the baseline keeps the step stable.
+  return (
+    resolveBucketStep(props.baselineAggregation) ??
+    resolveBucketStep(props.aggregation) ??
+    props.field.aggregationConfiguration?.interval ??
+    undefined
+  )
 })
 
 const sliderBounds = computed(() => {
@@ -210,13 +227,24 @@ const resolveSliderRange = (
   return clampSliderRange([fallbackMin, fallbackMax])
 }
 
-const toNumericRange = (range: [number, number]): [number, number] => {
+// The price scale rounds: a thumb still on an exact price (filter or catalogue bound) keeps it.
+const toExactPrice = (
+  position: number,
+  exactPrices: (number | null | undefined)[]
+): number =>
+  exactPrices.find(
+    price => price != null && priceToSliderValue(price) === position
+  ) ?? sliderValueToPrice(position)
+
+const toNumericRange = ([start, end]: [number, number]): [number, number] => {
   if (!priceField.value) {
-    return clampSliderRange(range)
+    return clampSliderRange([start, end])
   }
 
-  const [start, end] = range
-  return clampSliderRange([sliderValueToPrice(start), sliderValueToPrice(end)])
+  return clampSliderRange([
+    toExactPrice(start, [props.modelValue?.min, numericBounds.value.min]),
+    toExactPrice(end, [props.modelValue?.max, numericBounds.value.max]),
+  ])
 }
 
 const formatSliderValue = (value: number): string => {
@@ -232,7 +260,14 @@ const formatSliderValue = (value: number): string => {
     }).format(new Date(value))
   }
 
-  const resolvedValue = priceField.value ? sliderValueToPrice(value) : value
+  const resolvedValue = priceField.value
+    ? toExactPrice(value, [
+        props.modelValue?.min,
+        props.modelValue?.max,
+        numericBounds.value.min,
+        numericBounds.value.max,
+      ])
+    : value
   const formatted = formatNumericRangeValue(resolvedValue, n, {
     isPrice: priceField.value,
   })
@@ -260,30 +295,151 @@ const formatBoundary = (value: number | string | null | undefined): string => {
   return valueUnit.value ? `${formatted} ${valueUnit.value}` : formatted
 }
 
-const localValue = ref<[number, number]>([
-  sliderBounds.value.min,
-  sliderBounds.value.max,
-])
+const resolveFilterRange = (): [number, number] =>
+  props.modelValue?.operator === 'range'
+    ? resolveSliderRange(props.modelValue.min, props.modelValue.max)
+    : [sliderBounds.value.min, sliderBounds.value.max]
+
+const localValue = ref<[number, number]>(resolveFilterRange())
+
+const KEYBOARD_EMIT_DELAY = 400
+
+// Groups the key presses into one filter; stopped by VueUse when the component is unmounted.
+const {
+  isPending: isKeyboardEmitPending,
+  start: startKeyboardEmit,
+  stop: stopKeyboardEmit,
+} = useTimeoutFn(() => emitRange(), KEYBOARD_EMIT_DELAY, { immediate: false })
 
 watch(
-  () => sliderBounds.value,
-  next => {
-    localValue.value = [next.min, next.max]
-  },
-  { immediate: true }
+  () => [
+    props.modelValue?.operator,
+    props.modelValue?.min,
+    props.modelValue?.max,
+  ],
+  () => {
+    stopKeyboardEmit()
+    localValue.value = resolveFilterRange()
+  }
 )
 
 watch(
-  () => props.modelValue,
-  filter => {
-    if (filter?.operator === 'range') {
-      localValue.value = resolveSliderRange(filter.min, filter.max)
+  () => [sliderBounds.value.min, sliderBounds.value.max],
+  () => {
+    if (!isKeyboardEmitPending.value) {
+      localValue.value = resolveFilterRange()
+    }
+  }
+)
+
+const clampToSlider = (value: number): number =>
+  Math.min(sliderBounds.value.max, Math.max(sliderBounds.value.min, value))
+
+/** Value of the nth step from the lower bound, without floating-point noise. */
+const gridValue = (index: number, step: number): number =>
+  clampToSlider(Number((sliderBounds.value.min + index * step).toPrecision(15)))
+
+const moveThumb = (thumb: number, value: number) => {
+  const [start, end] = localValue.value
+  localValue.value =
+    thumb === 0 ? [Math.min(value, end), end] : [start, Math.max(value, start)]
+}
+
+const onSliderInput = (next: number[]) => {
+  const step = sliderStep.value
+  next.forEach((value, thumb) => {
+    const current = localValue.value[thumb]
+    if (current == null || value === current) {
+      return
+    }
+    if (!step) {
+      moveThumb(thumb, value)
       return
     }
 
-    localValue.value = [sliderBounds.value.min, sliderBounds.value.max]
+    const { min, max } = sliderBounds.value
+    const snapped = gridValue(Math.round((value - min) / step), step)
+    // The upper bound and the current value may be off the grid: they stay reachable.
+    const nearest = [snapped, max, current].reduce((best, candidate) =>
+      Math.abs(candidate - value) < Math.abs(best - value) ? candidate : best
+    )
+    moveThumb(thumb, nearest)
+  })
+}
+
+const FALLBACK_KEYBOARD_STEP = 0.1
+
+const resolveKeyboardValue = (
+  event: KeyboardEvent,
+  value: number
+): number | undefined => {
+  const { min, max } = sliderBounds.value
+  const step = sliderStep.value ?? FALLBACK_KEYBOARD_STEP
+  const arrowSteps = event.shiftKey ? 3 : event.ctrlKey ? 2 : 1
+  const pageSteps = Math.max(10, Math.round((max - min) / step / 10))
+  const moves: Record<string, number> = {
+    ArrowRight: arrowSteps,
+    ArrowUp: arrowSteps,
+    ArrowLeft: -arrowSteps,
+    ArrowDown: -arrowSteps,
+    PageUp: pageSteps,
+    PageDown: -pageSteps,
+    Home: -Infinity,
+    End: Infinity,
   }
-)
+  const move = moves[event.key]
+  if (move == null) {
+    return undefined
+  }
+  if (!Number.isFinite(move)) {
+    return move < 0 ? min : max
+  }
+
+  // From a value off the grid, the first step goes to the next grid value in that direction.
+  const position = Number(((value - min) / step).toFixed(6))
+  const origin = move > 0 ? Math.floor(position) : Math.ceil(position)
+  return gridValue(origin + move, step)
+}
+
+const flushKeyboardEmit = () => {
+  if (isKeyboardEmitPending.value) {
+    emitRange()
+  }
+}
+
+const onSliderKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Enter') {
+    flushKeyboardEmit()
+    return
+  }
+
+  const slider = event.currentTarget as HTMLElement
+  const thumb = [...slider.querySelectorAll('[role="slider"]')].indexOf(
+    event.target as Element
+  )
+  const current = localValue.value[thumb]
+  if (current == null) {
+    return
+  }
+  const value = resolveKeyboardValue(event, current)
+  if (value == null) {
+    return
+  }
+
+  event.preventDefault()
+  moveThumb(thumb, value)
+  if (localValue.value[thumb] !== current) {
+    startKeyboardEmit()
+  }
+}
+
+// Leaving the filter sends the pending value at once, before the click that may reset the filters.
+const onFocusOut = (event: FocusEvent) => {
+  const root = event.currentTarget as HTMLElement
+  if (!root.contains(event.relatedTarget as Node | null)) {
+    flushKeyboardEmit()
+  }
+}
 
 const buckets = computed(() => props.aggregation?.buckets ?? [])
 
@@ -346,6 +502,7 @@ const rangeLabel = computed(() => {
 })
 
 const emitRange = () => {
+  stopKeyboardEmit()
   if (!props.field.mapping) {
     return
   }
@@ -365,6 +522,7 @@ const onBarClick = (bar: RangeBucketDatum) => {
     return
   }
 
+  stopKeyboardEmit()
   const [min, max] = resolveSliderRange(bar.from, bar.to)
   localValue.value = [min, max]
 

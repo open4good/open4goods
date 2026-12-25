@@ -6,6 +6,7 @@ import type {
   GlobalSearchRequestDto,
   GlobalSearchResponseDto,
   ProductCardSearchResponseDto,
+  ProductCountDto,
   ProductDto,
   ProductFieldOptionsResponse,
   ProductSearchRequestDto,
@@ -19,10 +20,10 @@ import type {
   ProductsRequest,
   SortableFieldsForVerticalRequest,
 } from '../apis/ProductApi'
-import type { DomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
-export const useProductService = (domainLanguage: DomainLanguage) => {
+export const useProductService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -55,7 +56,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
     try {
       return await resolveApi().product({
         gtin: parsedGtin,
-        domainLanguage,
+        edition,
       })
     } catch (error) {
       console.error('Error fetching product:', error)
@@ -74,7 +75,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
 
     const request: FilterableFieldsForVerticalRequest = {
       verticalId,
-      domainLanguage,
+      edition,
     }
 
     try {
@@ -98,7 +99,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
 
     const request: SortableFieldsForVerticalRequest = {
       verticalId,
-      domainLanguage,
+      edition,
     }
 
     try {
@@ -114,7 +115,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
   }
 
   const searchProducts = async (
-    parameters: Omit<ProductsRequest, 'domainLanguage'> & {
+    parameters: Omit<ProductsRequest, 'edition'> & {
       aggs?: AggregationRequestDto
       sort?: SortRequestDto
       filters?: FilterRequestDto
@@ -142,7 +143,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
         : undefined)
 
     const request: ProductsRequest = {
-      domainLanguage,
+      edition,
       ...rest,
       ...(body ? { productSearchRequestDto: body } : {}),
     }
@@ -161,7 +162,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
    * (no attribute sourcing, price history, other scores, videos or PDFs).
    */
   const searchProductCards = async (
-    parameters: Omit<ProductCardsRequest, 'domainLanguage'> & {
+    parameters: Omit<ProductCardsRequest, 'edition'> & {
       aggs?: AggregationRequestDto
       sort?: SortRequestDto
       filters?: FilterRequestDto
@@ -180,7 +181,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
         : undefined)
 
     const request: ProductCardsRequest = {
-      domainLanguage,
+      edition,
       ...rest,
       ...(body ? { productSearchRequestDto: body } : {}),
     }
@@ -196,6 +197,17 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
       throw error
     }
   }
+
+  /** Number of products of several filter sets in one call (`POST /products/counts`), by key. */
+  const countProducts = async (
+    verticalId: string,
+    counts: ProductCountDto[]
+  ): Promise<Record<string, number>> =>
+    await resolveApi().productCounts({
+      edition,
+      verticalId,
+      productCountsRequestDto: { counts },
+    })
 
   const searchGlobalProducts = async (
     payload: GlobalSearchRequestDto
@@ -217,7 +229,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
           ...(config.headers ?? {}),
         },
         query: {
-          domainLanguage,
+          edition,
         },
         body: {
           query: normalizedQuery,
@@ -228,7 +240,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
     } catch (error) {
       console.error(
         'Error executing global search',
-        { query: normalizedQuery, domainLanguage },
+        { query: normalizedQuery, edition },
         error
       )
       throw error
@@ -255,13 +267,13 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
         },
         query: {
           query: normalizedQuery,
-          domainLanguage,
+          edition,
         },
       })
     } catch (error) {
       console.error(
         'Error fetching search suggestions',
-        { query: normalizedQuery, domainLanguage },
+        { query: normalizedQuery, edition },
         error
       )
       throw error
@@ -274,6 +286,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
     getSortableFieldsForVertical,
     searchProducts,
     searchProductCards,
+    countProducts,
     searchGlobalProducts,
     fetchSearchSuggestions,
   }

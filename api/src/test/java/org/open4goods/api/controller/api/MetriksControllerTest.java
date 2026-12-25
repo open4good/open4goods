@@ -356,8 +356,9 @@ public class MetriksControllerTest {
                 "Europe/Paris", day.minusDays(55), day,
                 List.of(new MetriksLiveResponse.Source("plausible", "traffic", "error", "Plausible : HTTP 503 (agrégat)")),
                 List.of(new MetriksLiveResponse.Day(day, null, null, null, 12L, new java.math.BigDecimal("1.50"),
-                        new java.math.BigDecimal("0.00"), 0L)),
-                List.of(), Map.of("1d", new MetriksLiveResponse.Window(day, day, null, null, null, null, List.of())),
+                        new java.math.BigDecimal("0.00"), 0L,
+                        new MetriksLiveResponse.RawTraffic(30, 40, 50))),
+                List.of(), Map.of("1d", new MetriksLiveResponse.Window(day, day, null, null, null, null, List.of(), null)),
                 List.of(new MetriksLiveResponse.MerchantDay(day, "darty.com", "awin", 4L, null, null)), null,
                 List.of(new MetriksLiveResponse.OriginDay(day, "/blog/four", 2))));
 
@@ -373,6 +374,9 @@ public class MetriksControllerTest {
                 .andExpect(jsonPath("$.days[0].clicks").value(12))
                 .andExpect(jsonPath("$.days[0].commissionPending").value(1.5))
                 .andExpect(jsonPath("$.days[0].sales").value(0))
+                .andExpect(jsonPath("$.days[0].raw.visits").value(40))
+                .andExpect(jsonPath("$.windows['1d']").value(org.hamcrest.Matchers.hasKey("raw")))
+                .andExpect(jsonPath("$.windows['1d'].raw").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.networks").isArray())
                 .andExpect(jsonPath("$.windows['1d'].start").value("2026-10-25"))
                 .andExpect(jsonPath("$.windows['1d']").value(org.hamcrest.Matchers.hasKey("topSources")))

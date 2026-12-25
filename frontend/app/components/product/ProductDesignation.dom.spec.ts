@@ -5,7 +5,7 @@ import type { ProductDto } from '~~/shared/api-client'
 import ProductDesignation from './ProductDesignation.vue'
 
 const createI18nInstance = () =>
-  createI18n({
+  createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: { 'fr-FR': {} },

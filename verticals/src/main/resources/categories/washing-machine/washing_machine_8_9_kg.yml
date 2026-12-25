@@ -21,45 +21,62 @@ id: "washing_machine_8_9_kg"
 slug:
   en: "8-9-kg-washing-machine"
   fr: "lave-linge-8-9-kg"
+  de: "waschmaschine-8-9-kg"
 h1Title:
   en: "8 to 9 kg washing machines"
   fr: "Lave-linges de 8 à 9 kg"
+  de: "Waschmaschinen mit 8 bis 9 kg"
 description:
   en: |-
     Compare **8 to 9 kg washing machines** for a household of three or four people, with energy use, noise and Impact Score data to compare models.
   fr: |-
     Comparez les **lave-linges de 8 à 9 kg** pour un foyer de trois ou quatre personnes, avec la consommation, le bruit et l'Impact Score pour comparer les modèles.
+  de: >-
+    Vergleichen Sie **Waschmaschinen mit 8 bis 9 kg** für Haushalte mit drei oder vier Personen nach Verbrauch,
+    Lautstärke und ImpactScore.
 metaTitle:
   en: "8 to 9 kg washing machines: compare models | Nudger"
   fr: "Lave-linges 8 à 9 kg : comparer | Nudger"
+  de: "Waschmaschinen mit 8 bis 9 kg: Vergleich | Nudger"
 metaDescription:
   en: "Compare 8 to 9 kg washing machines by energy use, noise, warranty and Impact Score before choosing the right capacity."
   fr: "Comparez les lave-linges de 8 à 9 kg selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir la bonne capacité."
+  de: >-
+    Vergleichen Sie Waschmaschinen mit 8 bis 9 kg nach Verbrauch, Lautstärke, Garantie und ImpactScore, bevor Sie
+    das passende Fassungsvermögen wählen.
 metaOpenGraphTitle:
   en: "8 to 9 kg washing machines: compare models"
   fr: "Lave-linges de 8 à 9 kg : comparer les modèles"
+  de: "Waschmaschinen mit 8 bis 9 kg: Modelle vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of washing machines with the data you need to compare them."
   fr: "Une sélection ciblée de lave-linges avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Waschmaschinen mit den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-washing-machine"
   title:
     en: "Capacity for three or four people"
     fr: "Capacité pour trois ou quatre personnes"
+    de: "Fassungsvermögen für drei oder vier Personen"
   body:
     en: |-
       This page lists 8 to 9 kg washing machines (rated dry-laundry capacity).
     fr: |-
       Cette page liste les lave-linges de 8 à 9 kg (capacité nominale en linge sec).
+    de: "Diese Seite listet Waschmaschinen mit 8 bis 9 kg auf (Nennfüllmenge an trockener Wäsche)."
 readMore:
   title:
     en: "Which washing machine capacity for three or four people?"
     fr: "Quelle capacité de lave-linge choisir pour trois ou quatre personnes ?"
+    de: "Welches Fassungsvermögen für drei oder vier Personen?"
   shortText:
     en: |-
       UFC-Que Choisir considers 8 to 9 kg generally enough for three or four people. This page lists only 8 to 9 kg models.
     fr: |-
       UFC-Que Choisir juge qu'un modèle de 8 à 9 kg suffit généralement à un foyer de trois ou quatre personnes. Cette page ne liste que des modèles de 8 à 9 kg.
+    de: >-
+      Die französische Verbraucherorganisation UFC-Que Choisir hält ein Modell mit 8 bis 9 kg für einen Haushalt mit
+      drei oder vier Personen in der Regel für ausreichend. Diese Seite listet nur Modelle mit 8 bis 9 kg auf.
   longText:
     en: |-
       Once the capacity is set, compare water use, energy class, noise and warranty.
@@ -68,6 +85,10 @@ readMore:
       Une fois la capacité fixée, comparez la consommation d'eau, la classe énergie,
       le bruit et la garantie. Un tambour plus grand que nécessaire consomme plus
       d'eau par cycle : mieux vaut ne pas surdimensionner.
+    de: >-
+      Wenn das Fassungsvermögen feststeht, vergleichen Sie Wasserverbrauch, Energieeffizienzklasse, Lautstärke und
+      Garantie. Eine größere Trommel als nötig verbraucht mehr Wasser pro Zyklus, wählen Sie sie daher nicht zu
+      groß.
 activatedFilters:
   - field: "attributes.indexed.WASHING_CAPACITY.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"

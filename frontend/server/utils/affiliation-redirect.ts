@@ -17,7 +17,7 @@ import {
   type ResolveAffiliationRedirectOptions,
 } from '~~/shared/api-client/services/affiliation.services'
 import { sanitizeAffiliationContentPath } from '~~/shared/utils/affiliation-content-path'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 import {
   NAVIGATION_SIGNAL_COOKIE_NAME,
   NAVIGATION_SIGNAL_COOKIE_VALUE,
@@ -193,8 +193,11 @@ const isBlockedIp = (event: H3Event): boolean => {
   return list.check(clientIp, clientFamily === 4 ? 'ipv4' : 'ipv6')
 }
 
-export const MISSING_NAVIGATION_SIGNAL_MESSAGE =
-  'Ouvrez ce lien depuis la fiche produit sur nudger.fr'
+/** Also the `statusMessage` of the error: h3 drops every character that is not ASCII. */
+export const MISSING_NAVIGATION_SIGNAL_MESSAGES: Record<Edition, string> = {
+  'fr-FR': 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+  'de-AT': 'Dieser Link funktioniert nur von der Produktseite aus',
+}
 
 const NAVIGATION_SIGNAL_LOG_INTERVAL_MS = 60_000
 
@@ -328,22 +331,25 @@ export const sendContribPlainError = (
 
   // Short generic body: the upstream problem JSON (front-api) is not echoed.
   // Only the missing navigation signal gets an explanation for real visitors.
+  const missingSignalMessage = Object.values(
+    MISSING_NAVIGATION_SIGNAL_MESSAGES
+  ).find(
+    message => message === (error as { statusMessage?: string }).statusMessage
+  )
   const body =
-    status === 403 &&
-    (error as { statusMessage?: string }).statusMessage ===
-      MISSING_NAVIGATION_SIGNAL_MESSAGE
-      ? `${MISSING_NAVIGATION_SIGNAL_MESSAGE}.`
+    status === 403 && missingSignalMessage
+      ? `${missingSignalMessage}.`
       : (PLAIN_ERROR_BODIES[status] ?? 'Error')
 
   return send(event, body, 'text/plain; charset=utf-8')
 }
 
 const resolveBackendRedirect = async (
-  domainLanguage: ReturnType<typeof resolveDomainLanguage>['domainLanguage'],
+  edition: ReturnType<typeof resolveEdition>['edition'],
   options: ResolveAffiliationRedirectOptions
 ): Promise<AffiliationRedirectResponse> => {
   try {
-    return await useAffiliationService(domainLanguage).resolveRedirect(options)
+    return await useAffiliationService(edition).resolveRedirect(options)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
     console.error(
@@ -377,7 +383,7 @@ export const resolveAffiliationRedirect = async (
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
   const userAgent = normalizeUserAgent(event.node.req.headers['user-agent'])
   const method = resolveMethod(event)
 
@@ -401,7 +407,7 @@ export const resolveAffiliationRedirect = async (
 
   if (crawler && crawlerHost) {
     // Not a click: no origin nor article, and front-api is told it is a crawler.
-    return resolveBackendRedirect(domainLanguage, {
+    return resolveBackendRedirect(edition, {
       token,
       method,
       crawler,
@@ -420,7 +426,7 @@ export const resolveAffiliationRedirect = async (
       // Not counted as a refusal: the gateway page comes back with the cookie.
       throw createError({
         statusCode: 403,
-        statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
+        statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGES[edition],
         data: { navigationGateway: true },
       })
     }
@@ -431,11 +437,11 @@ export const resolveAffiliationRedirect = async (
       'missing navigation signal',
       token,
       userAgent,
-      MISSING_NAVIGATION_SIGNAL_MESSAGE
+      MISSING_NAVIGATION_SIGNAL_MESSAGES[edition]
     )
   }
 
-  return resolveBackendRedirect(domainLanguage, {
+  return resolveBackendRedirect(edition, {
     token,
     method,
     origin: resolveAffiliationOrigin(event),

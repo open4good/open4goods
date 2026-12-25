@@ -16,7 +16,7 @@
         :published-at="page.publishedAt ?? 0"
       />
       <p class="question-page__back">
-        <NuxtLink :to="buildQuestionHubPath(verticalId)">
+        <NuxtLink :to="buildQuestionHubPath(locale, verticalId)">
           {{ t('questions.page.backToHub') }}
         </NuxtLink>
       </p>
@@ -45,7 +45,7 @@ import {
  */
 definePageMeta({ name: 'question-page' })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const requestURL = useRequestURL()
 
@@ -83,7 +83,10 @@ const headline = computed(
 )
 const description = computed(() => article.leadAnswer.slice(0, 300))
 const canonicalUrl = computed(() =>
-  new URL(buildQuestionPagePath(verticalId, slug), requestURL.origin).toString()
+  new URL(
+    buildQuestionPagePath(locale.value, verticalId, slug),
+    requestURL.origin
+  ).toString()
 )
 const ogImageUrl = computed(() =>
   new URL('/nudger-icon-512x512.png', requestURL.origin).toString()
@@ -112,6 +115,7 @@ useHead(() => ({
           description: description.value,
           publishedAt: page.publishedAt ?? 0,
           origin: requestURL.origin,
+          locale: locale.value,
         })
       ),
     },

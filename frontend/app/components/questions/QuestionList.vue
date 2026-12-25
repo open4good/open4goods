@@ -3,7 +3,7 @@
     <li v-for="item in items" :key="`${item.verticalId}/${item.slug}`">
       <NuxtLink
         v-if="item.verticalId && item.slug"
-        :to="buildQuestionPagePath(item.verticalId, item.slug)"
+        :to="buildQuestionPagePath(locale, item.verticalId, item.slug)"
         class="question-list__link"
       >
         {{ item.title || item.reformulation }}
@@ -27,6 +27,8 @@ import { buildQuestionPagePath } from '~~/shared/utils/question-article'
 
 /** Plain list of links to published Question pages: crawlable internal links. */
 defineProps<{ items: QuestionSummaryDto[] }>()
+
+const { locale } = useI18n()
 </script>
 
 <style scoped lang="sass">

@@ -103,7 +103,7 @@ class SearchServiceExcludedAggregationIT {
         when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(List.of(tv));
         when(verticalsConfigService.getConfigById("tv")).thenReturn(tv);
         ProductMappingService productMappingService = mock(ProductMappingService.class);
-        when(productMappingService.mapProduct(any(), any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
 
         // Records every query sent and its response, as Elasticsearch returned it

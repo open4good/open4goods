@@ -1,5 +1,5 @@
 {
-  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand. Exception: `guideTitles` was added by hand from the front matter of the guides (GOU-4729), since nudger.fr did not relay the field yet; a new recording replaces it.",
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
   "route": "/category",
   "source": "https://nudger.fr/api/categories",
   "body": [
@@ -19,12 +19,16 @@
       "verticalHomeDescription": "Bienvenue dans notre rubrique téléviseurs. Devenus des objets quasi nécessaires, nos téléviseurs ne sont malheureusement pas neutres pour l'environnement. Heureusement, Nudger est là pour vous informer et vous aider à comparer les téléviseurs : le mieux classé à l'Impact Score parmi ceux qui répondent à votre besoin.",
       "verticalHomeUrl": "televiseurs",
       "guides": [
+        "combien-de-ports-hdmi-pour-une-tv",
         "meilleur-televiseur-caravane-camping-car",
-        "oled-qled-ou-led-quelle-dalle-de-tv-choisir"
+        "oled-qled-ou-led-quelle-dalle-de-tv-choisir",
+        "tv-60-hz-ou-120-hz-quelle-difference"
       ],
       "guideTitles": {
+        "combien-de-ports-hdmi-pour-une-tv": "Combien de ports HDMI faut-il sur une TV ?",
         "meilleur-televiseur-caravane-camping-car": "Meilleur téléviseur caravane camping-car : le guide de la Team Nudger",
-        "oled-qled-ou-led-quelle-dalle-de-tv-choisir": "OLED, QLED ou LED : quelle dalle de TV choisir ?"
+        "oled-qled-ou-led-quelle-dalle-de-tv-choisir": "OLED, QLED ou LED : quelle dalle de TV choisir ?",
+        "tv-60-hz-ou-120-hz-quelle-difference": "TV 60 Hz ou 120 Hz : la différence se voit-elle ?"
       },
       "popularAttributes": [
         {
@@ -108,7 +112,16 @@
             "lowerCase": false,
             "upperCase": true,
             "removeParenthesis": false,
-            "deleteTokens": []
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 1,
+            "maxValue": 120,
+            "unitFactors": {
+              "cm": 0.3937007874,
+              "mm": 0.03937007874
+            }
           },
           "numericMapping": {},
           "mappings": {}
@@ -183,8 +196,15 @@
               "NANOCELL",
               "PLASMA",
               "LCD",
-              "LED"
-            ]
+              "LED",
+              "QD_OLED",
+              "NEO_QLED",
+              "MINI_LED"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
@@ -194,7 +214,10 @@
             "DLED": "LED",
             "ULED": "LED",
             "CRYSTAL": "LED",
-            "IPS": "LCD"
+            "IPS": "LCD",
+            "QD-OLED": "QD_OLED",
+            "NEO QLED": "NEO_QLED",
+            "MINI LED": "MINI_LED"
           }
         }
       ],
@@ -420,6 +443,33 @@
       },
       "subCategories": [
         {
+          "id": "tv_120_hz",
+          "slug": "televiseur-120-hz",
+          "h1Title": "Téléviseurs 120 Hz",
+          "description": "Comparez les téléviseurs 120 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "heroBlock": {
+            "title": "Des mouvements fluides",
+            "body": "Le 120 Hz convient au sport et aux consoles, avec un port HDMI 2.1 pour jouer à 120 images par seconde.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "120 Hz : qu'est-ce que ça change, et est-ce fait pour vous ?",
+            "shortText": "La fréquence est le nombre de fois par seconde où l'écran renouvelle l'image. Cette page ne liste que des modèles 120 Hz, pour comparer à fréquence égale.",
+            "longText": "À fréquence égale, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le 120 Hz se trouve surtout sur les grands écrans et coûte plus cher.\nUn doute sur la fréquence ? Lisez [TV 60 Hz ou 120 Hz : la différence se voit-elle ?](/televiseurs/tv-60-hz-ou-120-hz-quelle-difference)."
+          },
+          "metaTitle": "Téléviseurs 120 Hz : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs 120 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs 120 Hz",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 120 Hz avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.FREQUENCY_RATE.value",
+              "operator": "EQUALS",
+              "value": "120"
+            }
+          ]
+        },
+        {
           "id": "tv_32_inches",
           "slug": "televiseur-32-pouces",
           "h1Title": "Téléviseurs 32 pouces (81 cm)",
@@ -528,6 +578,33 @@
           ]
         },
         {
+          "id": "tv_60_hz",
+          "slug": "televiseur-60-hz",
+          "h1Title": "Téléviseurs 60 Hz",
+          "description": "Comparez les téléviseurs 60 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "heroBlock": {
+            "title": "Suffisant pour la plupart des usages",
+            "body": "Le 60 Hz suffit pour le streaming, la télévision et les films. Les consoles y sont limitées à 60 images par seconde.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "60 Hz : qu'est-ce que ça change, et est-ce fait pour vous ?",
+            "shortText": "La fréquence est le nombre de fois par seconde où l'écran renouvelle l'image. Cette page ne liste que des modèles 60 Hz, pour comparer à fréquence égale.",
+            "longText": "À fréquence égale, comparez la taille, la consommation, la réparabilité et l'Impact Score. La plupart des modèles 60 Hz coûtent moins cher que les 120 Hz.\nUn doute sur la fréquence ? Lisez [TV 60 Hz ou 120 Hz : la différence se voit-elle ?](/televiseurs/tv-60-hz-ou-120-hz-quelle-difference)."
+          },
+          "metaTitle": "Téléviseurs 60 Hz : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs 60 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs 60 Hz",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 60 Hz avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.FREQUENCY_RATE.value",
+              "operator": "EQUALS",
+              "value": "60"
+            }
+          ]
+        },
+        {
           "id": "tv_65_inches",
           "slug": "televiseur-65-pouces",
           "h1Title": "Téléviseurs 65 pouces (165 cm)",
@@ -578,6 +655,60 @@
               "field": "attributes.indexed.DIAGONALE_POUCES.value",
               "operator": "EQUALS",
               "value": "75"
+            }
+          ]
+        },
+        {
+          "id": "tv_hdmi_3_ports",
+          "slug": "televiseur-3-ports-hdmi",
+          "h1Title": "Téléviseurs avec 3 ports HDMI",
+          "description": "Comparez les téléviseurs avec 3 ports HDMI selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "heroBlock": {
+            "title": "Box, console et barre de son",
+            "body": "3 ports HDMI couvrent une box, une console et une barre de son.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "3 ports HDMI : est-ce assez pour vous ?",
+            "shortText": "Chaque appareil branché en permanence demande son propre port HDMI. Cette page ne liste que des téléviseurs à 3 ports, pour comparer à nombre de ports égal.",
+            "longText": "À nombre de ports égal, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le nombre de ports n'indique ni la version HDMI ni le port eARC : vérifiez la fiche du constructeur.\nUn doute sur le nombre de ports ? Lisez [combien de ports HDMI faut-il sur une TV](/televiseurs/combien-de-ports-hdmi-pour-une-tv)."
+          },
+          "metaTitle": "Téléviseurs avec 3 ports HDMI : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs avec 3 ports HDMI selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs avec 3 ports HDMI",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs avec 3 ports HDMI avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.HDMI_PORTS_QUANTITY.value",
+              "operator": "EQUALS",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "id": "tv_hdmi_4_ports_and_more",
+          "slug": "televiseur-4-ports-hdmi-et-plus",
+          "h1Title": "Téléviseurs avec 4 ports HDMI ou plus",
+          "description": "Comparez les téléviseurs avec 4 ports HDMI ou plus selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "heroBlock": {
+            "title": "De la place pour chaque appareil",
+            "body": "4 ports HDMI ou plus conviennent à une box, une console, une barre de son et un lecteur ou un PC.",
+            "mdiIcon": "mdi-television"
+          },
+          "readMore": {
+            "title": "4 ports HDMI ou plus : en avez-vous besoin ?",
+            "shortText": "Chaque appareil branché en permanence demande son propre port HDMI. Cette page ne liste que des téléviseurs à 4 ports ou plus, pour comparer à nombre de ports égal.",
+            "longText": "À nombre de ports égal, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le nombre de ports n'indique ni la version HDMI ni le port eARC : vérifiez la fiche du constructeur.\nUn doute sur le nombre de ports ? Lisez [combien de ports HDMI faut-il sur une TV](/televiseurs/combien-de-ports-hdmi-pour-une-tv)."
+          },
+          "metaTitle": "Téléviseurs avec 4 ports HDMI ou plus : comparer | Nudger",
+          "metaDescription": "Comparez les téléviseurs avec 4 ports HDMI ou plus selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les téléviseurs avec 4 ports HDMI ou plus",
+          "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs avec 4 ports HDMI ou plus avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.HDMI_PORTS_QUANTITY.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "4"
             }
           ]
         },
@@ -680,6 +811,7 @@
       "verticalHomeDescription": "Comparez les fours encastrables ou posables selon leur volume, leur mode de nettoyage, leur consommation par cycle, leur Impact Score et leur prix pour limiter le coût d'usage et l'impact environnemental.",
       "verticalHomeUrl": "fours",
       "guides": [],
+      "guideTitles": {},
       "popularAttributes": [
         {
           "key": "OVEN_CAPACITY",
@@ -717,7 +849,9 @@
             "all": [
               "CONTENANCE DU FOUR",
               "CAPACITÉ DU FOUR",
+              "GARRAUMVOLUMEN",
               "VOLUME",
+              "BACKOFENVOLUMEN",
               "VOLUME DU FOUR",
               "CAVITIES[0]-VOLUME",
               "CAPACITE DU FOUR"
@@ -734,7 +868,11 @@
               "L.",
               "LITRE",
               "LITRES"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -825,17 +963,19 @@
           "attributeValuesReverseOrder": false,
           "synonyms": {
             "all": [
-              "CLASSE ÉNERGÉTIQUE",
               "COOLINGENERGYCLASS",
-              "ENERGYCLASS",
+              "ENERGIEEFFIZIENZKLASSE",
               "COOLINGCHARACTERISTICS-ENERGYCLASS",
               "CLASSE ECO",
               "CLASSE ENERGÉTIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "ENERGY EFFICIENCY CLASS",
+              "CLASSE ÉNERGÉTIQUE",
+              "ENERGIEKLASSE",
+              "ENERGYCLASS",
               "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
               "CLASSE D'EFFICACITE ENERGETIQUE",
-              "CAVITIES[0]-ENERGYCLASS",
-              "CLASSE_ENERGY",
-              "ENERGY EFFICIENCY CLASS"
+              "CLASSE_ENERGY"
             ]
           },
           "parser": {
@@ -862,16 +1002,20 @@
               "E",
               "F",
               "G"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {
-            "A": 100,
-            "B": 85,
-            "C": 70,
-            "D": 55,
-            "E": 40,
-            "F": 25,
-            "G": 10
+            "A++": 85,
+            "A": 55,
+            "B": 40,
+            "C": 25,
+            "A+++": 100,
+            "D": 10,
+            "A+": 70
           },
           "mappings": {
             "APPP": "A+++",
@@ -920,11 +1064,22 @@
               "POSE LIBRE",
               "ENCASTRABLE",
               "INTÉGRÉ",
-              "PORTABLE"
-            ]
+              "PORTABLE",
+              "FREE_STANDING",
+              "BUILT_IN",
+              "FULLY_INTEGRATED"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
-          "mappings": {}
+          "mappings": {
+            "POSE LIBRE": "FREE_STANDING",
+            "ENCASTRABLE": "BUILT_IN",
+            "INTÉGRÉ": "FULLY_INTEGRATED"
+          }
         },
         {
           "key": "OVEN_CLEANING_MODE",
@@ -966,25 +1121,39 @@
               "CATALYSE",
               "ECOCLEAN",
               "MANUEL",
-              "VAPEUR"
-            ]
+              "VAPEUR",
+              "PYROLYSIS",
+              "CATALYSIS",
+              "HYDROLYSIS",
+              "STEAM",
+              "MANUAL"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
-            "A PYROLYSE": "PYROLYSE",
-            "PYROLYTIQUE/HYDROLYTIQUE": "PYROLYSE",
-            "HYDROLYTIC + PYROLYTIC": "PYROLYSE",
-            "HYDROLYTIQUE + PYROLYTIQUE": "PYROLYSE",
-            "CATALYTIQUE + PYROLYTIQUE": "PYROLYSE",
-            "A PYROLYSE + VAPEUR": "PYROLYSE",
-            "PYROLYTIC + STEAM": "PYROLYSE",
-            "CATALYTIC (FULL) + STEAM": "CATALYSE",
-            "CATALYTIQUE/HYDROLYTIQUE": "CATALYSE",
-            "HYDROLYTIQUE": "HYDROLYSE",
-            "VAPOR CLEAN": "VAPEUR",
-            "AUTONETTOYANT": "MANUEL",
-            "DRY": "MANUEL",
-            "ECOCLEAN (ARRIÈRE)": "ECOCLEAN"
+            "A PYROLYSE": "PYROLYSIS",
+            "PYROLYTIQUE/HYDROLYTIQUE": "PYROLYSIS",
+            "HYDROLYTIC + PYROLYTIC": "PYROLYSIS",
+            "HYDROLYTIQUE + PYROLYTIQUE": "PYROLYSIS",
+            "CATALYTIQUE + PYROLYTIQUE": "PYROLYSIS",
+            "A PYROLYSE + VAPEUR": "PYROLYSIS",
+            "PYROLYTIC + STEAM": "PYROLYSIS",
+            "CATALYTIC (FULL) + STEAM": "CATALYSIS",
+            "CATALYTIQUE/HYDROLYTIQUE": "CATALYSIS",
+            "HYDROLYTIQUE": "HYDROLYSIS",
+            "VAPOR CLEAN": "STEAM",
+            "AUTONETTOYANT": "MANUAL",
+            "DRY": "MANUAL",
+            "ECOCLEAN (ARRIÈRE)": "ECOCLEAN",
+            "PYROLYSE": "PYROLYSIS",
+            "HYDROLYSE": "HYDROLYSIS",
+            "CATALYSE": "CATALYSIS",
+            "MANUEL": "MANUAL",
+            "VAPEUR": "STEAM"
           }
         }
       ],
@@ -1188,6 +1357,22 @@
             "caption": "Compact (< 60L)",
             "title": "Fours compacts",
             "description": "Fours compacts pour les petits espaces."
+          },
+          {
+            "id": "steam",
+            "group": "features",
+            "criterias": [
+              {
+                "field": "attributes.indexed.OVEN_STEAM_COOKING.value",
+                "operator": "EQUALS",
+                "value": "YES"
+              }
+            ],
+            "image": "example-image.png",
+            "url": "fours-vapeur",
+            "caption": "Vapeur",
+            "title": "Four vapeur",
+            "description": "Les fours avec fonction de cuisson vapeur."
           }
         ],
         "subsetGroups": [
@@ -1212,6 +1397,14 @@
             "title": "Nettoyage",
             "description": "Choisissez votre mode de nettoyage.",
             "mdiIcon": "mdi-spray-bottle",
+            "layout": "grid",
+            "ctaLabel": "Continuer"
+          },
+          {
+            "id": "features",
+            "title": "Fonctions",
+            "description": "Choisissez une fonction de cuisson.",
+            "mdiIcon": "mdi-pot-steam",
             "layout": "grid",
             "ctaLabel": "Continuer"
           }
@@ -1241,7 +1434,7 @@
             {
               "field": "attributes.indexed.OVEN_CLEANING_MODE.value",
               "operator": "EQUALS",
-              "value": "CATALYSE"
+              "value": "CATALYSIS"
             }
           ]
         },
@@ -1268,7 +1461,7 @@
             {
               "field": "attributes.indexed.OVEN_CLEANING_MODE.value",
               "operator": "EQUALS",
-              "value": "PYROLYSE"
+              "value": "PYROLYSIS"
             }
           ]
         }
@@ -1290,10 +1483,12 @@
       "verticalHomeDescription": "Découvrez notre sélection de smartphones. Fabrication, métaux critiques, durée de vie et réparabilité font du smartphone l'un des appareils électroniques au plus fort impact environnemental. Nudger affiche leur Impact Score pour comparer les modèles, sans renoncer à vos usages.",
       "verticalHomeUrl": "smartphones",
       "guides": [
-        "quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go"
+        "quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go",
+        "smartphone-ip68-ou-ip54-quelle-protection-choisir"
       ],
       "guideTitles": {
-        "quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go": "128 Go, 256 Go ou 512 Go : quel stockage choisir pour un smartphone ?"
+        "quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go": "128 Go, 256 Go ou 512 Go : quel stockage choisir pour un smartphone ?",
+        "smartphone-ip68-ou-ip54-quelle-protection-choisir": "Smartphone IP68 ou IP54 : quelle protection choisir ?"
       },
       "popularAttributes": [
         {
@@ -1325,9 +1520,11 @@
               "MÉMOIRE INTERNE",
               "CAPACITÉ DE STOCKAGE",
               "MEMOIRE DE SMARTPHONE",
+              "SPEICHERKAPAZITÄT",
               "STORAGE_CAPACITY",
               "CAPACITE DE STOCKAGE",
               "M?MOIRE DE SMARTPHONE",
+              "INTERNER SPEICHER",
               "DISQUE DUR / CAPACITE"
             ]
           },
@@ -1343,10 +1540,23 @@
               "G",
               "TO",
               "TB"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 2,
+            "maxValue": 4096,
+            "unitFactors": {
+              "TO": 1024,
+              "TB": 1024,
+              "MO": 0.0009765625,
+              "MB": 0.0009765625
+            }
           },
           "numericMapping": {},
-          "mappings": {}
+          "mappings": {
+            "1000": "1024"
+          }
         },
         {
           "key": "RAM_CAPACITY",
@@ -1376,6 +1586,7 @@
               "RAM CAPACITÉ",
               "MEMOIRE VIVE",
               "MÉMOIRE VIVE",
+              "ARBEITSSPEICHER",
               "RAM CAPACIT?",
               "RAM"
             ]
@@ -1390,7 +1601,11 @@
               "GO",
               "GB",
               "G"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1432,15 +1647,14 @@
             "lowerCase": false,
             "upperCase": true,
             "removeParenthesis": true,
-            "deleteTokens": []
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
-          "mappings": {
-            "2G": "2G",
-            "3G": "3G",
-            "4G": "4G",
-            "5G": "5G"
-          }
+          "mappings": {}
         },
         {
           "key": "REPAIRABILITY_INDEX",
@@ -1505,7 +1719,11 @@
             "removeParenthesis": false,
             "deleteTokens": [
               "/10"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1824,6 +2042,60 @@
               "value": "1024"
             }
           ]
+        },
+        {
+          "id": "smartphones_ip54",
+          "slug": "smartphone-ip54",
+          "h1Title": "Smartphones IP54",
+          "description": "Comparez les **smartphones IP54**, protégés des éclaboussures et de l'essentiel de la poussière, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Protégé des éclaboussures",
+            "body": "Cette page ne liste que des smartphones IP54 : protégés des éclaboussures, mais pas conçus pour l'immersion.",
+            "mdiIcon": "mdi-cellphone"
+          },
+          "readMore": {
+            "title": "IP54 : est-ce suffisant ?",
+            "shortText": "IP54 signifie une protection partielle contre la poussière et la résistance aux éclaboussures venant de toutes les directions, pas à l'immersion. Cette page ne liste que des modèles IP54, pour comparer à indice égal.",
+            "longText": "À indice égal, comparez la garantie, la réparabilité et l'Impact Score. L'IP54 convient à la pluie légère et aux éclaboussures de cuisine ; pour un téléphone qui peut tomber dans l'eau, regardez l'IP68.\nUn doute sur l'indice ? Lisez [Smartphone IP68 ou IP54 : quelle protection choisir ?](/smartphones/smartphone-ip68-ou-ip54-quelle-protection-choisir)."
+          },
+          "metaTitle": "Smartphones IP54 : comparer | Nudger",
+          "metaDescription": "Comparez les smartphones IP54 selon la garantie, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les smartphones IP54",
+          "metaOpenGraphDescription": "Une sélection ciblée de smartphones IP54 avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.IP_RATING.value",
+              "operator": "EQUALS",
+              "value": "IP54"
+            }
+          ]
+        },
+        {
+          "id": "smartphones_ip68",
+          "slug": "smartphone-ip68",
+          "h1Title": "Smartphones IP68",
+          "description": "Comparez les **smartphones IP68**, résistants à l'immersion et à la poussière, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Résistant à l'eau et à la poussière",
+            "body": "Cette page ne liste que des smartphones IP68 : étanches à la poussière et conçus pour supporter l'immersion en eau douce.",
+            "mdiIcon": "mdi-cellphone"
+          },
+          "readMore": {
+            "title": "IP68 : contre quoi protège-t-il ?",
+            "shortText": "IP68 signifie étanche à la poussière et résistant à l'immersion ; la profondeur et la durée sont fixées par le fabricant. Cette page ne liste que des modèles IP68, pour comparer à indice égal.",
+            "longText": "À indice égal, comparez la garantie, la réparabilité et l'Impact Score. Le test se fait en eau douce : le sel, le chlore et l'eau chaude abîment les joints, et la garantie exclut en général les dégâts des eaux.\nUn doute sur l'indice ? Lisez [Smartphone IP68 ou IP54 : quelle protection choisir ?](/smartphones/smartphone-ip68-ou-ip54-quelle-protection-choisir)."
+          },
+          "metaTitle": "Smartphones IP68 : comparer | Nudger",
+          "metaDescription": "Comparez les smartphones IP68 selon la garantie, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+          "metaOpenGraphTitle": "Comparer les smartphones IP68",
+          "metaOpenGraphDescription": "Une sélection ciblée de smartphones IP68 avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.IP_RATING.value",
+              "operator": "EQUALS",
+              "value": "IP68"
+            }
+          ]
         }
       ]
     },
@@ -1843,9 +2115,13 @@
       "verticalHomeDescription": "Comparez les lave-vaisselles (pose libre, encastrables, 45/60 cm, nombre de couverts, niveau sonore…) selon l’Impact Score et le prix.",
       "verticalHomeUrl": "lave-vaisselles",
       "guides": [
+        "lave-vaisselle-encastrable-ou-pose-libre-lequel-choisir",
+        "lave-vaisselle-silencieux-combien-de-db",
         "meilleur-lave-vaisselle"
       ],
       "guideTitles": {
+        "lave-vaisselle-encastrable-ou-pose-libre-lequel-choisir": "Lave-vaisselle encastrable ou pose libre : lequel choisir ?",
+        "lave-vaisselle-silencieux-combien-de-db": "Lave-vaisselle silencieux : combien de dB choisir ?",
         "meilleur-lave-vaisselle": "Meilleur lave-vaisselle 2026 : le guide de la Team Nudger"
       },
       "popularAttributes": [
@@ -1873,10 +2149,12 @@
           "synonyms": {
             "all": [
               "CAPACITÉ",
+              "MASSGEDECKE",
               "NOMBRE DE COUVERTS",
               "CAPACITE",
               "RATEDCAPACITY",
-              "CAPACITE NOMINALE"
+              "CAPACITE NOMINALE",
+              "ANZAHL MASSGEDECKE"
             ]
           },
           "parser": {
@@ -1887,7 +2165,11 @@
             "removeParenthesis": false,
             "deleteTokens": [
               "COUVERTS"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1933,6 +2215,8 @@
           "synonyms": {
             "all": [
               "INDOORSOUNDPOWERCOOLING",
+              "GERÄUSCHPEGEL",
+              "GERÄUSCHEMISSION",
               "OUTDOORSOUNDPOWERCOOLING",
               "DECIBELS",
               "NIVEAU SONORE MAXIMUM",
@@ -1956,7 +2240,11 @@
               "DECIBELS",
               "326368128",
               "326369388"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2002,21 +2290,31 @@
               "ENCASTRABLE",
               "INTÉGRÉ",
               "SEMI-INTÉGRÉ",
-              "PORTABLE"
-            ]
+              "PORTABLE",
+              "FREE_STANDING",
+              "BUILT_IN",
+              "FULLY_INTEGRATED",
+              "SEMI_INTEGRATED"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
-            "FREE_STANDING": "POSE LIBRE",
-            "AUTONOME": "POSE LIBRE",
-            "FREESTANDING/COMPACT": "POSE LIBRE",
-            "BUILT_IN": "ENCASTRABLE",
-            "ENCASTRABLE SOUS PLAN": "ENCASTRABLE",
-            "ENCASTRABLE SOUS-PLAN": "ENCASTRABLE",
-            "SOUS COMPTOIR": "ENCASTRABLE",
-            "ENTIÈREMENT INTÉGRÉ": "INTÉGRÉ",
-            "TOUT INTÉGRABLE": "INTÉGRÉ",
-            "INT?GR?": "INTÉGRÉ"
+            "AUTONOME": "FREE_STANDING",
+            "FREESTANDING/COMPACT": "FREE_STANDING",
+            "ENCASTRABLE SOUS PLAN": "BUILT_IN",
+            "ENCASTRABLE SOUS-PLAN": "BUILT_IN",
+            "SOUS COMPTOIR": "BUILT_IN",
+            "ENTIÈREMENT INTÉGRÉ": "FULLY_INTEGRATED",
+            "TOUT INTÉGRABLE": "FULLY_INTEGRATED",
+            "INT?GR?": "FULLY_INTEGRATED",
+            "POSE LIBRE": "FREE_STANDING",
+            "ENCASTRABLE": "BUILT_IN",
+            "INTÉGRÉ": "FULLY_INTEGRATED",
+            "SEMI-INTÉGRÉ": "SEMI_INTEGRATED"
           }
         }
       ],
@@ -2229,7 +2527,7 @@
               {
                 "field": "attributes.indexed.INSTALLATION_TYPE.value",
                 "operator": "EQUALS",
-                "value": "ENCASTRABLE"
+                "value": "BUILT_IN"
               }
             ],
             "image": "builtin.png",
@@ -2245,7 +2543,7 @@
               {
                 "field": "attributes.indexed.INSTALLATION_TYPE.value",
                 "operator": "EQUALS",
-                "value": "POSE LIBRE"
+                "value": "FREE_STANDING"
               }
             ],
             "image": "freestanding.png",
@@ -2283,6 +2581,70 @@
         ]
       },
       "subCategories": [
+        {
+          "id": "dishwasher_40_43_db",
+          "slug": "lave-vaisselle-40-43-db",
+          "h1Title": "Lave-vaisselle de 40 à 43 dB",
+          "description": "Comparez les **lave-vaisselle de 40 à 43 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Choisir selon le bruit",
+            "body": "De 40 à 43 dB, le bruit reste discret : une bonne option pour une cuisine semi-ouverte.",
+            "mdiIcon": "mdi-volume-low"
+          },
+          "readMore": {
+            "title": "Combien de dB pour un lave-vaisselle ?",
+            "shortText": "Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de entre 40 et 43 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.",
+            "longText": "Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.\nUn doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db)."
+          },
+          "metaTitle": "Lave-vaisselle de 40 à 43 dB : comparer | Nudger",
+          "metaDescription": "Comparez les lave-vaisselles annoncés entre 40 et 43 dB par capacité, énergie, eau, prix et Impact Score avant de choisir.",
+          "metaOpenGraphTitle": "Lave-vaisselle de 40 à 43 dB",
+          "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "40"
+            },
+            {
+              "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "43"
+            }
+          ]
+        },
+        {
+          "id": "dishwasher_43_46_db",
+          "slug": "lave-vaisselle-43-46-db",
+          "h1Title": "Lave-vaisselle de 43 à 46 dB",
+          "description": "Comparez les **lave-vaisselle de 43 à 46 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Choisir selon le bruit",
+            "body": "De 43 à 46 dB, le bruit s'entend au calme : adapté à une cuisine fermée.",
+            "mdiIcon": "mdi-volume-low"
+          },
+          "readMore": {
+            "title": "Combien de dB pour un lave-vaisselle ?",
+            "shortText": "Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de entre 43 et 46 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.",
+            "longText": "Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.\nUn doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db)."
+          },
+          "metaTitle": "Lave-vaisselle de 43 à 46 dB : comparer | Nudger",
+          "metaDescription": "Comparez les lave-vaisselles annoncés entre 43 et 46 dB par capacité, énergie, eau, prix et Impact Score avant de choisir.",
+          "metaOpenGraphTitle": "Lave-vaisselle de 43 à 46 dB",
+          "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "43"
+            },
+            {
+              "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "46"
+            }
+          ]
+        },
         {
           "id": "dishwasher_45",
           "slug": "lave-vaisselle-45-cm",
@@ -2337,7 +2699,7 @@
             {
               "field": "attributes.indexed.INSTALLATION_TYPE.value",
               "operator": "EQUALS",
-              "value": "ENCASTRABLE"
+              "value": "BUILT_IN"
             },
             {
               "field": "attributes.indexed.WIDTH.numericValue",
@@ -2369,7 +2731,39 @@
             {
               "field": "attributes.indexed.INSTALLATION_TYPE.value",
               "operator": "EQUALS",
-              "value": "POSE LIBRE"
+              "value": "FREE_STANDING"
+            },
+            {
+              "field": "attributes.indexed.PLACE_SETTINGS.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "9"
+            }
+          ]
+        },
+        {
+          "id": "dishwasher_under_40_db",
+          "slug": "lave-vaisselle-moins-de-40-db",
+          "h1Title": "Lave-vaisselle à moins de 40 dB",
+          "description": "Comparez les **lave-vaisselle à moins de 40 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.",
+          "heroBlock": {
+            "title": "Choisir selon le bruit",
+            "body": "Moins de 40 dB suffit pour une cuisine ouverte sur le salon : le lave-vaisselle reste quasi inaudible.",
+            "mdiIcon": "mdi-volume-low"
+          },
+          "readMore": {
+            "title": "Combien de dB pour un lave-vaisselle ?",
+            "shortText": "Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de moins de 40 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.",
+            "longText": "Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.\nUn doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db)."
+          },
+          "metaTitle": "Lave-vaisselle à moins de 40 dB : comparer | Nudger",
+          "metaDescription": "Comparez les lave-vaisselles annoncés moins de 40 dB par capacité, énergie, eau, prix et Impact Score avant de choisir.",
+          "metaOpenGraphTitle": "Lave-vaisselle à moins de 40 dB",
+          "metaOpenGraphDescription": "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.NOISE_LEVEL.numericValue",
+              "operator": "LOWER_THAN",
+              "value": "40"
             }
           ]
         }
@@ -2391,6 +2785,7 @@
       "verticalHomeDescription": "Découvrez notre sélection de machines à laver. Entre consommation d’eau, d’énergie et durabilité, ces appareils ont un vrai impact sur l’environnement. Nudger vous accompagne pour trouver le modèle le mieux classé à l’Impact Score, tout en répondant à vos besoins du quotidien.",
       "verticalHomeUrl": "lave-linges",
       "guides": [],
+      "guideTitles": {},
       "popularAttributes": [
         {
           "key": "WASHING_CAPACITY",
@@ -2418,9 +2813,11 @@
               "CAPACITY",
               "CAPACITÉ",
               "CAPACITE DE LAVAGE",
+              "BELADUNGSKAPAZITÄT",
               "CAPACITÉ DE LAVAGE",
               "CAPACITE",
               "CHARGE",
+              "MAXIMALE BELADUNG",
               "RATEDCAPACITY",
               "CAPACITE NOMINALE"
             ]
@@ -2436,7 +2833,11 @@
               "KGS",
               "KILOGRAMME",
               "KILOGRAMMES"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2476,16 +2877,24 @@
             "deleteTokens": [],
             "tokenMatch": [
               "FRONTAL",
-              "TOP"
-            ]
+              "TOP",
+              "FRONT_LOADING",
+              "TOP_LOADING"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
-            "FRONT-LOAD": "FRONTAL",
-            "CHARGE AVANT": "FRONTAL",
-            "TOP-LOAD": "TOP",
-            "CHARGE PAR DESSUS": "TOP",
-            "CHARGE SUPÉRIEURE": "TOP"
+            "FRONT-LOAD": "FRONT_LOADING",
+            "CHARGE AVANT": "FRONT_LOADING",
+            "TOP-LOAD": "TOP_LOADING",
+            "CHARGE PAR DESSUS": "TOP_LOADING",
+            "CHARGE SUPÉRIEURE": "TOP_LOADING",
+            "FRONTAL": "FRONT_LOADING",
+            "TOP": "TOP_LOADING"
           }
         },
         {
@@ -2514,7 +2923,9 @@
               "SPINSPEEDRATED",
               "SPINSPEEDQUARTER",
               "VITESSE D'ESSORAGE MAXIMALE",
+              "SCHLEUDERDREHZAHL",
               "SPINSPEEDHALF",
+              "MAXIMALE SCHLEUDERDREHZAHL",
               "VITESSE D'ESSORAGE",
               "MAXIMUMSPINSPEED",
               "ESSORAGE"
@@ -2532,7 +2943,11 @@
               "TR MIN",
               "TOURS/MIN",
               "TOURS/MINUTE"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2578,6 +2993,8 @@
           "synonyms": {
             "all": [
               "INDOORSOUNDPOWERCOOLING",
+              "GERÄUSCHPEGEL",
+              "GERÄUSCHEMISSION",
               "OUTDOORSOUNDPOWERCOOLING",
               "DECIBELS",
               "NIVEAU SONORE MAXIMUM",
@@ -2601,7 +3018,11 @@
               "DECIBELS",
               "326368128",
               "326369388"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2927,9 +3348,11 @@
       "verticalHomeDescription": "Comparez les réfrigérateurs selon leur impact environnemental, leur volume utile, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an, étiquette énergie) pour conserver vos aliments.",
       "verticalHomeUrl": "frigos",
       "guides": [
+        "froid-ventile-ou-froid-statique-quel-refrigerateur-choisir",
         "quel-volume-de-frigo-selon-le-nombre-de-personnes"
       ],
       "guideTitles": {
+        "froid-ventile-ou-froid-statique-quel-refrigerateur-choisir": "Froid ventilé ou froid statique : quel réfrigérateur choisir ?",
         "quel-volume-de-frigo-selon-le-nombre-de-personnes": "Quel volume de frigo choisir selon le nombre de personnes ?"
       },
       "popularAttributes": [
@@ -2959,9 +3382,11 @@
               "TOTALVOLUME",
               "CAPACITE NETTE TOTALE",
               "CAPACITÉ NETTE TOTALE",
+              "NUTZINHALT GESAMT",
               "CAPACITE BRUTE TOTALE",
               "VOLUME UTILE TOTAL",
-              "CAPACITÉ BRUTE TOTALE"
+              "CAPACITÉ BRUTE TOTALE",
+              "GESAMTNUTZINHALT"
             ]
           },
           "parser": {
@@ -2975,7 +3400,11 @@
               "L.",
               "LITRE",
               "LITRES"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -3017,15 +3446,25 @@
             "tokenMatch": [
               "FROID VENTILÉ",
               "FROID STATIQUE",
-              "FROID BRASSÉ"
-            ]
+              "FROID BRASSÉ",
+              "STATIC",
+              "FAN_COOLED",
+              "FAN_ASSISTED"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
-            "STATIQUE": "FROID STATIQUE",
-            "FROID VENTIL?": "FROID VENTILÉ",
-            "FROID BRASS?": "FROID BRASSÉ",
-            "FROID VENTILÉ TOTAL": "FROID VENTILÉ"
+            "STATIQUE": "STATIC",
+            "FROID VENTIL?": "FAN_COOLED",
+            "FROID BRASS?": "FAN_ASSISTED",
+            "FROID VENTILÉ TOTAL": "FAN_COOLED",
+            "FROID STATIQUE": "STATIC",
+            "FROID VENTILÉ": "FAN_COOLED",
+            "FROID BRASSÉ": "FAN_ASSISTED"
           }
         },
         {
@@ -3050,7 +3489,8 @@
           "attributeValuesReverseOrder": false,
           "synonyms": {
             "all": [
-              "NOMBRE DE PORTES"
+              "NOMBRE DE PORTES",
+              "ANZAHL TÜREN"
             ]
           },
           "parser": {
@@ -3059,7 +3499,11 @@
             "lowerCase": false,
             "upperCase": true,
             "removeParenthesis": false,
-            "deleteTokens": []
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -3409,58 +3853,98 @@
               "value": "350"
             }
           ]
+        },
+        {
+          "id": "refrigerator_fan_cooled",
+          "slug": "refrigerateur-froid-ventile",
+          "h1Title": "Réfrigérateurs à froid ventilé (No Frost)",
+          "description": "Comparez les **réfrigérateurs à froid ventilé (No Frost)**, sans dégivrage, avec la consommation, le bruit et l'Impact Score.",
+          "heroBlock": {
+            "title": "Aucun dégivrage",
+            "body": "Un ventilateur et un évaporateur retirent l'humidité : le givre ne se forme pas et la température est homogène.",
+            "mdiIcon": "mdi-fridge-outline"
+          },
+          "readMore": {
+            "title": "Froid ventilé : quand le choisir ?",
+            "shortText": "Une fois le type de froid choisi, comparez la consommation annuelle, le bruit et la garantie. Le froid ventilé dessèche les aliments non couverts.",
+            "longText": "Nudger garde cette page sur les modèles à froid ventilé d'au moins 100 litres dont la consommation est renseignée. Chaque produit reste comparable sur l'Impact Score, les offres et les caractéristiques techniques."
+          },
+          "metaTitle": "Réfrigérateurs à froid ventilé (No Frost) : comparer les modèles | Nudger",
+          "metaDescription": "Comparez les réfrigérateurs à froid ventilé (no frost) selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir.",
+          "metaOpenGraphTitle": "Comparer les réfrigérateurs à froid ventilé (no frost)",
+          "metaOpenGraphDescription": "Une sélection ciblée de réfrigérateurs à froid ventilé (no frost) avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.COOLING_SYSTEM.value",
+              "operator": "EQUALS",
+              "value": "FAN_COOLED"
+            },
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "100"
+            },
+            {
+              "field": "attributes.indexed.ENERGY_CONSUMPTION_ANNUAL.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "id": "refrigerator_static_cold",
+          "slug": "refrigerateur-froid-statique",
+          "h1Title": "Réfrigérateurs à froid statique",
+          "description": "Comparez les **réfrigérateurs à froid statique**, simples et silencieux, avec la consommation, le bruit et l'Impact Score.",
+          "heroBlock": {
+            "title": "Simple, à dégivrer à la main",
+            "body": "Sans ventilateur, l'air froid descend par convection : l'appareil est simple, mais le givre se forme et se retire à la main.",
+            "mdiIcon": "mdi-fridge-outline"
+          },
+          "readMore": {
+            "title": "Froid statique : quand le choisir ?",
+            "shortText": "Une fois le type de froid choisi, comparez la consommation annuelle, le bruit et la garantie. Un statique givré consomme davantage : dégivrez-le.",
+            "longText": "Nudger garde cette page sur les modèles à froid statique d'au moins 100 litres dont la consommation est renseignée. Chaque produit reste comparable sur l'Impact Score, les offres et les caractéristiques techniques."
+          },
+          "metaTitle": "Réfrigérateurs à froid statique : comparer les modèles | Nudger",
+          "metaDescription": "Comparez les réfrigérateurs à froid statique selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir.",
+          "metaOpenGraphTitle": "Comparer les réfrigérateurs à froid statique",
+          "metaOpenGraphDescription": "Une sélection ciblée de réfrigérateurs à froid statique avec les données utiles pour comparer.",
+          "activatedFilters": [
+            {
+              "field": "attributes.indexed.COOLING_SYSTEM.value",
+              "operator": "EQUALS",
+              "value": "STATIC"
+            },
+            {
+              "field": "attributes.indexed.TOTAL_VOLUME.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "100"
+            },
+            {
+              "field": "attributes.indexed.ENERGY_CONSUMPTION_ANNUAL.numericValue",
+              "operator": "GREATER_THAN_OR_EQUAL",
+              "value": "1"
+            }
+          ]
         }
       ]
     },
     {
       "id": "wine-cooler",
-      "enabled": false,
+      "enabled": true,
       "popular": false,
+      "googleTaxonomyId": 4539,
       "icecatTaxonomyId": -1,
       "order": 9,
       "averageHoursPerDay": 24,
       "mdiIcon": "mdi-glass-wine",
       "verticalHomeTitle": "Caves à vin",
-      "verticalHomeDescription": "Comparez les caves à vin selon leur impact environnemental, leur capacité en bouteilles, leur classe énergétique et leur prix.",
+      "verticalHomeDescription": "Comparez les caves à vin de service, de vieillissement et multi-températures selon leur impact environnemental, leur volume, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an, étiquette énergie) pour conserver vos bouteilles.",
       "verticalHomeUrl": "caves-a-vin",
       "guides": [],
+      "guideTitles": {},
       "popularAttributes": [
-        {
-          "key": "WINE_STORAGE",
-          "icon": "mdi-glass-wine",
-          "name": "Cave à vin",
-          "filteringType": "BOOLEAN",
-          "icecatFeaturesIds": [],
-          "referentials": {
-            "icecat": [],
-            "eprel": [],
-            "etim": [],
-            "wikidata": [],
-            "empty": true
-          },
-          "asScore": false,
-          "participateInScores": [],
-          "participateInACV": [],
-          "userBetterIs": "GREATER",
-          "impactBetterIs": "GREATER",
-          "attributeValuesOrdering": "COUNT",
-          "attributeValuesReverseOrder": false,
-          "synonyms": {
-            "all": [
-              "WINESTORAGEAPPLIANCE"
-            ]
-          },
-          "parser": {
-            "normalize": true,
-            "trim": true,
-            "lowerCase": false,
-            "upperCase": true,
-            "removeParenthesis": false,
-            "deleteTokens": []
-          },
-          "numericMapping": {},
-          "mappings": {}
-        },
         {
           "key": "TOTAL_VOLUME",
           "icon": "mdi-cube-outline",
@@ -3487,9 +3971,11 @@
               "TOTALVOLUME",
               "CAPACITE NETTE TOTALE",
               "CAPACITÉ NETTE TOTALE",
+              "NUTZINHALT GESAMT",
               "CAPACITE BRUTE TOTALE",
               "VOLUME UTILE TOTAL",
-              "CAPACITÉ BRUTE TOTALE"
+              "CAPACITÉ BRUTE TOTALE",
+              "GESAMTNUTZINHALT"
             ]
           },
           "parser": {
@@ -3503,7 +3989,86 @@
               "L.",
               "LITRE",
               "LITRES"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "NOISE_LEVEL",
+          "icon": "mdi-volume-high",
+          "suffix": "dB",
+          "name": "Niveau sonore",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": true,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "LOWER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "INDOORSOUNDPOWERCOOLING",
+              "GERÄUSCHPEGEL",
+              "GERÄUSCHEMISSION",
+              "OUTDOORSOUNDPOWERCOOLING",
+              "DECIBELS",
+              "NIVEAU SONORE MAXIMUM",
+              "NOISE",
+              "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER",
+              "DECIBELS_MAX",
+              "NIVEAU SONORE",
+              "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER"
             ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "DB",
+              "DB(A)",
+              "DECIBEL",
+              "DECIBELS",
+              "326368128",
+              "326369388"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -3594,17 +4159,19 @@
           "attributeValuesReverseOrder": false,
           "synonyms": {
             "all": [
-              "CLASSE ÉNERGÉTIQUE",
               "COOLINGENERGYCLASS",
-              "ENERGYCLASS",
+              "ENERGIEEFFIZIENZKLASSE",
               "COOLINGCHARACTERISTICS-ENERGYCLASS",
               "CLASSE ECO",
               "CLASSE ENERGÉTIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "ENERGY EFFICIENCY CLASS",
+              "CLASSE ÉNERGÉTIQUE",
+              "ENERGIEKLASSE",
+              "ENERGYCLASS",
               "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
               "CLASSE D'EFFICACITE ENERGETIQUE",
-              "CAVITIES[0]-ENERGYCLASS",
-              "CLASSE_ENERGY",
-              "ENERGY EFFICIENCY CLASS"
+              "CLASSE_ENERGY"
             ]
           },
           "parser": {
@@ -3631,7 +4198,11 @@
               "E",
               "F",
               "G"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {
             "A": 100,
@@ -3802,17 +4373,19 @@
           "attributeValuesReverseOrder": false,
           "synonyms": {
             "all": [
-              "CLASSE ÉNERGÉTIQUE",
               "COOLINGENERGYCLASS",
-              "ENERGYCLASS",
+              "ENERGIEEFFIZIENZKLASSE",
               "COOLINGCHARACTERISTICS-ENERGYCLASS",
               "CLASSE ECO",
               "CLASSE ENERGÉTIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "ENERGY EFFICIENCY CLASS",
+              "CLASSE ÉNERGÉTIQUE",
+              "ENERGIEKLASSE",
+              "ENERGYCLASS",
               "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
               "CLASSE D'EFFICACITE ENERGETIQUE",
-              "CAVITIES[0]-ENERGYCLASS",
-              "CLASSE_ENERGY",
-              "ENERGY EFFICIENCY CLASS"
+              "CLASSE_ENERGY"
             ]
           },
           "parser": {
@@ -3839,16 +4412,20 @@
               "E",
               "F",
               "G"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {
-            "A+++": 100,
             "A++": 85,
-            "A+": 70,
             "A": 55,
             "B": 40,
             "C": 25,
-            "D": 10
+            "A+++": 100,
+            "D": 10,
+            "A+": 70
           },
           "mappings": {
             "APPP": "A+++",
@@ -3890,7 +4467,11 @@
             "lowerCase": false,
             "upperCase": true,
             "removeParenthesis": false,
-            "deleteTokens": []
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -3971,7 +4552,14 @@
               "KW",
               "KWH/H",
               "KWH"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {
+              "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION": "kWh/h",
+              "HOURLY ELECTRICITY CONSUMPTION": "kWh/h"
+            },
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -4017,6 +4605,8 @@
           "synonyms": {
             "all": [
               "INDOORSOUNDPOWERCOOLING",
+              "GERÄUSCHPEGEL",
+              "GERÄUSCHEMISSION",
               "OUTDOORSOUNDPOWERCOOLING",
               "DECIBELS",
               "NIVEAU SONORE MAXIMUM",
@@ -4040,7 +4630,11 @@
               "DECIBELS",
               "326368128",
               "326369388"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -4270,8 +4864,9 @@
     },
     {
       "id": "freezer",
-      "enabled": false,
+      "enabled": true,
       "popular": false,
+      "googleTaxonomyId": 681,
       "icecatTaxonomyId": -1,
       "order": 10,
       "averageHoursPerDay": 24,
@@ -4280,9 +4875,10 @@
       "imageMedium": "https://static.nudger.fr/images/verticals/freezer-360.webp",
       "imageLarge": "https://static.nudger.fr/images/verticals/freezer.webp",
       "verticalHomeTitle": "Congélateurs",
-      "verticalHomeDescription": "Comparez les congélateurs armoire, coffre et tiroir selon leur impact environnemental, leur capacité, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an) pour conserver vos aliments.",
+      "verticalHomeDescription": "Comparez les congélateurs armoire, coffre et tiroir selon leur impact environnemental, leur capacité nette, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an, étiquette énergie) pour conserver vos surgelés.",
       "verticalHomeUrl": "congelateurs",
       "guides": [],
+      "guideTitles": {},
       "popularAttributes": [
         {
           "key": "FREEZER_NET_CAPACITY",
@@ -4312,6 +4908,8 @@
               "VOLUME UTILE DE CONGELATEUR",
               "FROZENVOLUME",
               "COMPARTMENTS1-VOLUME",
+              "NUTZINHALT GEFRIERTEIL",
+              "NUTZINHALT GEFRIERRAUM",
               "CAPACITE NET DU CONGELATEUR",
               "CAPFREEZENET"
             ]
@@ -4327,7 +4925,11 @@
               "L.",
               "LITRE",
               "LITRES"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -4335,7 +4937,7 @@
         {
           "key": "FREEZER_STARS",
           "icon": "mdi-star",
-          "name": "Etoiles congélateur",
+          "name": "Étoiles du congélateur",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [],
           "referentials": {
@@ -4363,7 +4965,11 @@
             "lowerCase": false,
             "upperCase": true,
             "removeParenthesis": false,
-            "deleteTokens": []
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -4454,17 +5060,19 @@
           "attributeValuesReverseOrder": false,
           "synonyms": {
             "all": [
-              "CLASSE ÉNERGÉTIQUE",
               "COOLINGENERGYCLASS",
-              "ENERGYCLASS",
+              "ENERGIEEFFIZIENZKLASSE",
               "COOLINGCHARACTERISTICS-ENERGYCLASS",
               "CLASSE ECO",
               "CLASSE ENERGÉTIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "ENERGY EFFICIENCY CLASS",
+              "CLASSE ÉNERGÉTIQUE",
+              "ENERGIEKLASSE",
+              "ENERGYCLASS",
               "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
               "CLASSE D'EFFICACITE ENERGETIQUE",
-              "CAVITIES[0]-ENERGYCLASS",
-              "CLASSE_ENERGY",
-              "ENERGY EFFICIENCY CLASS"
+              "CLASSE_ENERGY"
             ]
           },
           "parser": {
@@ -4491,7 +5099,11 @@
               "E",
               "F",
               "G"
-            ]
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {
             "A": 100,
@@ -4537,6 +5149,289 @@
             "fromPercent": 50,
             "mdiIcon": "mdi-tools",
             "disabled": true,
+            "title": "Réparabilité",
+            "description": "Produits réparables"
+          },
+          {
+            "scoreName": "ESG",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-scale-balance",
+            "disabled": true,
+            "title": "Critères ESG",
+            "description": "Modèles dont la marque dispose d'un bon indice ESG"
+          }
+        ],
+        "subsets": [],
+        "subsetGroups": []
+      },
+      "subCategories": []
+    },
+    {
+      "id": "laptop",
+      "enabled": false,
+      "popular": false,
+      "icecatTaxonomyId": 151,
+      "order": 11,
+      "mdiIcon": "mdi-laptop",
+      "verticalHomeTitle": "Ordinateurs portables",
+      "verticalHomeDescription": "Comparez les ordinateurs portables selon leurs caractéristiques vérifiées : processeur, mémoire vive et possibilité de l'étendre, stockage, écran, poids, batterie et prix.",
+      "verticalHomeUrl": "ordinateurs-portables",
+      "guides": [],
+      "guideTitles": {},
+      "popularAttributes": [
+        {
+          "key": "DIAGONALE_POUCES",
+          "icon": "mdi-arrow-top-right-bottom-left",
+          "suffix": "\"",
+          "name": "Diagonale (en pouces)",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            944
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 944
+              }
+            ],
+            "eprel": [
+              {
+                "featureName": "diagonalInch",
+                "productGroup": "televisions",
+                "name": "Screen diagonal (inches)"
+              }
+            ],
+            "etim": [],
+            "wikidata": [
+              {
+                "pid": "P13749",
+                "name": "display size (diagonal)"
+              }
+            ],
+            "empty": false
+          },
+          "asScore": true,
+          "scoreTitle": "Taille de l'écran",
+          "scoreDescription": "Diagonale de l'écran en pouces",
+          "scoreUtility": "La diagonale influe sur matériaux et énergie : plus elle est grande, plus l'impact de fabrication, transport et usage augmente.",
+          "participateInScores": [],
+          "participateInACV": [
+            "EXTRACTION",
+            "MANUFACTURING",
+            "TRANSPORTATION",
+            "USE",
+            "END_OF_LIFE"
+          ],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "LOWER",
+          "scoring": {
+            "scale": {
+              "min": 0,
+              "max": 5
+            },
+            "normalization": {
+              "method": "MINMAX_OBSERVED",
+              "params": {
+                "sigmaK": 2,
+                "mapping": {},
+                "greaterIsPass": true
+              }
+            },
+            "transform": "NONE",
+            "missingValuePolicy": "NEUTRAL",
+            "degenerateDistributionPolicy": "FALLBACK"
+          },
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "CALCULATEDDIAGONALINCH",
+              "DIAGONALINCH",
+              "DIAGONALE_POUCES",
+              "DIAGONALE"
+            ],
+            "eprel": [
+              "DIAGONALINCH"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": false,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 1,
+            "maxValue": 120,
+            "unitFactors": {
+              "cm": 0.3937007874,
+              "mm": 0.03937007874
+            }
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "RAM_CAPACITY",
+          "icon": "mdi-memory",
+          "suffix": "Go",
+          "name": "Mémoire vive",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            11381
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 11381
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "RAM CAPACITE",
+              "RAM_CAPACITY",
+              "RAM CAPACITÉ",
+              "MEMOIRE VIVE",
+              "MÉMOIRE VIVE",
+              "ARBEITSSPEICHER",
+              "RAM CAPACIT?",
+              "RAM"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": true,
+            "deleteTokens": [
+              "GO",
+              "GB",
+              "G"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "STORAGE_CAPACITY",
+          "icon": "mdi-harddisk",
+          "suffix": "Go",
+          "name": "Capacité de stockage",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [
+            3318
+          ],
+          "referentials": {
+            "icecat": [
+              {
+                "featureId": 3318
+              }
+            ],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": false
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "MÉMOIRE DE SMARTPHONE",
+              "ROM",
+              "MEMOIRE INTERNE",
+              "MÉMOIRE INTERNE",
+              "CAPACITÉ DE STOCKAGE",
+              "MEMOIRE DE SMARTPHONE",
+              "SPEICHERKAPAZITÄT",
+              "STORAGE_CAPACITY",
+              "CAPACITE DE STOCKAGE",
+              "M?MOIRE DE SMARTPHONE",
+              "INTERNER SPEICHER",
+              "DISQUE DUR / CAPACITE"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": true,
+            "deleteTokens": [
+              "GO",
+              "GB",
+              "G",
+              "TO",
+              "TB"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 2,
+            "maxValue": 4096,
+            "unitFactors": {
+              "TO": 1024,
+              "TB": 1024,
+              "MO": 0.0009765625,
+              "MB": 0.0009765625
+            }
+          },
+          "numericMapping": {},
+          "mappings": {
+            "1000": "1024"
+          }
+        }
+      ],
+      "aggregatedScores": [
+        "DURABILITY",
+        "REPARABILITY"
+      ],
+      "nudgeToolConfig": {
+        "scores": [
+          {
+            "scoreName": "ENERGY_CONSUMPTION",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-lightning-bolt",
+            "disabled": true,
+            "title": "Consommation d'énergie",
+            "description": "Consommation d'énergie la plus basse"
+          },
+          {
+            "scoreName": "DURABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-archive-outline",
+            "disabled": true,
+            "title": "Durabilité",
+            "description": "Durabilité (indice et garanties)"
+          },
+          {
+            "scoreName": "REPARABILITY",
+            "fromPercent": 50,
+            "mdiIcon": "mdi-tools",
             "title": "Réparabilité",
             "description": "Produits réparables"
           },

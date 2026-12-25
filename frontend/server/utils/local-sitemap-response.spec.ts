@@ -41,7 +41,7 @@ describe('local sitemap response', () => {
       await import('./local-sitemap-response')
     const event = {
       context: {
-        params: { domainLanguage: 'fr', fileName: 'product-pages.xml' },
+        params: { language: 'fr', fileName: 'product-pages.xml' },
       },
     } as unknown as Parameters<typeof handleLocalSitemapResponse>[0]
 
@@ -63,7 +63,7 @@ describe('local sitemap response', () => {
       await import('./local-sitemap-response')
     const event = {
       context: {
-        params: { domainLanguage: 'fr', fileName: 'product-pages.xml' },
+        params: { language: 'fr', fileName: 'product-pages.xml' },
       },
     } as unknown as Parameters<typeof handleLocalSitemapResponse>[0]
 

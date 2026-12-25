@@ -1,0 +1,24 @@
+# German hub editorial block of the tv vertical (format: README.md in this folder). Translation of tv.yml (GOU-4381).
+verticalId: tv
+language: de
+published: true
+title: "Fernseher: das Wichtigste für die richtige Wahl"
+intro: |-
+  Beim Fernseher wählen Sie zuerst eine **Größe, die zum Sehabstand passt**: Ein zu großer Bildschirm ermüdet, ein zu kleiner verschenkt Bildqualität. Als Richtwert passt bei 4K ein Abstand von etwa dem 1,2- bis 1,6-Fachen der Diagonale. Dann kommt die Paneltechnologie (LED, QLED, OLED), die Kontrast, Helligkeit und Verbrauch beeinflusst. Bei gleicher Größe schwankt der Stromverbrauch von Modell zu Modell stark: Das Energielabel liefert eine erste Messgröße. Vergleichen Sie den Verbrauch auf dem Energielabel des Modells statt nur die Technologie.
+
+  Nudger bewertet jeden Fernseher mit seinem ImpactScore, einer Note von 20, die Verbrauch, Reparierbarkeit, Update-Dauer und weitere gemessene Kriterien verbindet. Die Rangliste unten zeigt die fünf aktuell am besten bewerteten Modelle. Um gleichwertige Bildschirme zu vergleichen, nutzen Sie die Unterkategorien nach Größe. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht.
+faq:
+  - question: "Welche Fernsehergröße passt zu welchem Sehabstand?"
+    answer: "Je weiter Sie entfernt sitzen, desto größer kann die Diagonale sein. Bei 4K können Sie recht nah am Bildschirm sitzen: Als Richtwert passt ein Abstand von etwa dem 1,2- bis 1,6-Fachen der Diagonale."
+  - question: "Verbraucht ein OLED-Fernseher mehr als ein LED-Fernseher?"
+    answer: "Das hängt vom angezeigten Bild und von der Größe ab. Vergleichen Sie den Verbrauch auf dem Energielabel des Modells statt nur die Technologie: Bei gleicher Größe kann der Unterschied zwischen zwei Modellen erheblich sein."
+  - question: "Wie wird der ImpactScore eines Fernsehers berechnet?"
+    answer: "Der ImpactScore ist eine Note von 20, die gemessene Kriterien wie den Stromverbrauch, die Reparierbarkeit oder die Dauer der Updates verbindet. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht."
+  - question: "Ist ein generalüberholter Fernseher die bessere Wahl?"
+    answer: "Ein generalüberholter Fernseher erspart die Herstellung eines neuen Geräts, die bei der Umweltwirkung schwer wiegt. Prüfen Sie vor dem Kauf die Garantie, den Zustand des Panels und die Software-Updates."
+subCategories:
+  - fernseher-43-zoll
+  - fernseher-55-zoll
+  - fernseher-65-zoll
+# The guides exist in French only.
+guides: []

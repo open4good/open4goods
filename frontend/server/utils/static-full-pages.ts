@@ -1,4 +1,8 @@
-import type { DomainLanguage } from '~~/shared/utils/domain-language'
+import {
+  getEditionLanguage,
+  type Edition,
+  type EditionLanguage,
+} from '~~/shared/utils/editions'
 import type { CmsFullPage } from '~~/shared/utils/cms-full-page'
 
 interface StaticFullPageEntry {
@@ -6,7 +10,7 @@ interface StaticFullPageEntry {
   metaTitle: string
   metaDescription: string
   width: 'container' | 'container-fluid' | 'container-semi-fluid'
-  html: Partial<Record<DomainLanguage, string>>
+  html: Partial<Record<EditionLanguage, string>>
 }
 
 /**
@@ -123,8 +127,8 @@ Goulven FURET (contact identique)</p>
 <ul><li><strong>Base légale</strong> : intérêt légitime (répondre aux demandes) ou consentement explicite (lors de l’inscription aux alertes).</li></ul>
 </li>
 </ul>
-<h3>3.3 Absence de cookies</h3>
-<p>Nudger n’utilise <strong>aucun</strong> cookie pour vous suivre ou tracer vos comportements. Nous utilisons l’outil de mesure d’audience <strong>Plausible</strong>, qui est sans cookie et conforme au RGPD.</p>
+<h3>3.3 Cookies : aucun suivi</h3>
+<p>Nudger n’utilise <strong>aucun</strong> cookie pour vous suivre ou tracer vos comportements. Nous utilisons l’outil de mesure d’audience <strong>Plausible</strong>, qui est sans cookie et conforme au RGPD. Le Site utilise des cookies nécessaires à son fonctionnement ou qui retiennent vos réglages d’affichage. Par exemple, le cookie <code>open4goods-preferred-theme</code> retient le thème clair ou sombre pendant un an ; il contient seulement « light » ou « dark », aucun identifiant. Vous pouvez effacer ces cookies à tout moment dans votre navigateur.</p>
 <h3>3.4 Assistant IA (serveur MCP)</h3>
 <p>Nudger propose un serveur MCP, à l’adresse <strong>mcp.nudger.fr</strong>, que votre assistant IA (Claude, ChatGPT, Le Chat…) peut interroger : voir <a href="https://nudger.fr/assistant-ia">Nudger dans votre assistant IA</a>. Il s’utilise sans compte et sans cookie.</p>
 <ul>
@@ -140,7 +144,7 @@ Goulven FURET (contact identique)</p>
 <li><strong>Votre assistant IA</strong> : son éditeur (Anthropic, OpenAI, Mistral AI…) traite votre conversation selon sa propre politique de confidentialité.</li>
 </ul>
 <h3>3.5 Mesure des visites récurrentes</h3>
-<p>Pour connaître, de façon agrégée, la part de visiteurs qui reviennent sur Nudger, votre navigateur conserve dans son stockage local (localStorage) une seule information : la date de votre dernière visite (clé <code>nudger_derniere_visite</code>, par exemple <code>2026-11-30</code>). Aucun identifiant n’est stocké ni transmis. Au premier affichage de page de la journée, notre outil de mesure d’audience Plausible reçoit seulement l’indication « retour dans les 28 jours : oui / non ». Cette date est remplacée à chaque visite et reste dans votre navigateur jusqu’à votre prochaine visite ou jusqu’à ce que vous l’effaciez : depuis la carte « Compte &amp; Confidentialité » du menu Compte (bouton « Réinitialiser le stockage local ») ou en supprimant les données du site dans votre navigateur. Pour vous opposer à cette mesure, activez « Do Not Track » dans votre navigateur : le marqueur n’est alors ni lu ni écrit.</p>
+<p>Pour connaître, de façon agrégée, la part de visiteurs qui reviennent sur Nudger, votre navigateur conserve dans son stockage local (localStorage) une seule information : la date de votre dernière visite (clé <code>nudger_derniere_visite</code>, par exemple <code>2026-11-30</code>). Aucun identifiant n’est stocké ni transmis. Au premier affichage de page de la journée, notre outil de mesure d’audience Plausible reçoit seulement l’indication « retour dans les 28 jours : oui / non ». Cette date est remplacée à chaque visite et reste dans votre navigateur jusqu’à votre prochaine visite ou jusqu’à ce que vous l’effaciez en supprimant les données du site dans votre navigateur. Pour vous opposer à cette mesure, activez « Do Not Track » dans votre navigateur : le marqueur n’est alors ni lu ni écrit.</p>
 <h2>4. Durée de conservation</h2>
 <ul>
 <li><strong>Adresses IP</strong> et logs de navigation : conservés pour une durée maximale de <strong>1 an</strong>, puis supprimés.</li>
@@ -176,25 +180,24 @@ Pensez à joindre un justificatif d’identité en cas de demande sensible.</p>
 Nudger – Goulven FURET</p>
 <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de l’autorité de contrôle compétente (CNIL en France : <a href="https://www.cnil.fr/fr/plaintes">https://www.cnil.fr/fr/plaintes</a>).</p>
 <hr>
-<p><em>« Dernière mise à jour : 19 décembre 2026 »</em></p>`,
+<p><em>« Dernière mise à jour : 24 décembre 2026 »</em></p>`,
     },
   },
 }
 
 /**
- * Looks up a real static full page for a page id, mirroring `getStaticContentBloc`. Falls back
- * from the requested language to French, then returns `null` when the page id has no static
- * entry.
+ * Looks up a real static full page for a page id, mirroring `getStaticContentBloc`. Returns
+ * `null` when the page has no text in the language of the edition.
  */
 export function getStaticFullPage(
   pageId: string,
-  domainLanguage: DomainLanguage
+  edition: Edition
 ): CmsFullPage | null {
   const entry = STATIC_FULL_PAGES[pageId]
   if (!entry) {
     return null
   }
-  const htmlContent = entry.html[domainLanguage] ?? entry.html.fr
+  const htmlContent = entry.html[getEditionLanguage(edition)]
   if (!htmlContent) {
     return null
   }

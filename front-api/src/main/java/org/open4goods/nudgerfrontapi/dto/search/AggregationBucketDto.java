@@ -16,7 +16,7 @@ public record AggregationBucketDto(
         long count,
         @Schema(description = "Whether this bucket corresponds to documents missing the aggregated field.")
         boolean missing,
-        @Schema(description = "Label of the value code of an indexed attribute in the requested language, from the "
+        @Schema(description = "Label of the value code of an indexed attribute in the language of the edition, from the "
                 + "values block of attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in "
                 + "that language: no fallback to another language.", nullable = true, example = "Pose libre")
         @JsonInclude(JsonInclude.Include.NON_NULL)

@@ -55,14 +55,8 @@
     <div class="impact-score-panel__top">
       <div v-if="!banner && !flat" class="impact-score-panel__col-cta">
         <CtaCard
-          :title="t('category.filters.ecoscore.title', 'Impact Score')"
-          :subtitle="
-            t(
-              'category.filters.ecoscore.cta',
-              { category: '' },
-              'Voir l\'analyse'
-            )
-          "
+          :title="t('category.filters.ecoscore.title')"
+          :subtitle="t('category.filters.ecoscore.cta', { category: '' })"
           :icon="mdiLeaf"
           :to="methodologyHref"
           flat
@@ -99,7 +93,9 @@
           class="impact-score-panel__meta-grid"
         >
           <template v-if="showRange && showMinMax">
-            <span class="impact-score-panel__label">Min :</span>
+            <span class="impact-score-panel__label">{{
+              t('components.impactScore.min')
+            }}</span>
             <span
               class="impact-score-panel__value"
               :class="`impact-score-panel--${getScaleStep(rangeMin)}`"
@@ -112,7 +108,9 @@
               }}
             </span>
 
-            <span class="impact-score-panel__label">Max :</span>
+            <span class="impact-score-panel__label">{{
+              t('components.impactScore.max')
+            }}</span>
             <span
               class="impact-score-panel__value"
               :class="`impact-score-panel--${getScaleStep(rangeMax)}`"
@@ -224,7 +222,10 @@ import { mdiLeaf } from '@mdi/js'
 import { computed } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
+import {
+  resolveEcoscorePath,
+  resolveLocalizedRoutePath,
+} from '~~/shared/utils/localized-routes'
 import CtaCard from '~/components/shared/CtaCard.vue'
 import { getImpactLevel } from '~/utils/_product-verdict'
 import {
@@ -444,12 +445,11 @@ const percentile = computed(() => {
 
 const { t, n, d, locale } = useI18n()
 
-const methodologyHref = computed(() => {
-  const slug = props.verticalHomeUrl?.trim().replace(/^\/+|\/+$/g, '')
-  return slug
-    ? `/${slug}/ecoscore`
-    : resolveLocalizedRoutePath('impact-score', locale.value)
-})
+const methodologyHref = computed(
+  () =>
+    resolveEcoscorePath(props.verticalHomeUrl, locale.value) ??
+    resolveLocalizedRoutePath('impact-score', locale.value)
+)
 
 const sanitizeNumber = (value: number, fallback: number) =>
   Number.isFinite(value) ? value : fallback

@@ -15,7 +15,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -183,7 +183,7 @@ final class ImpactDataset {
         row[2] = StringUtils.defaultString(product.model());
         row[3] = StringUtils.defaultString(OpenDataService.exportName(product));
         row[4] = vertical;
-        String slug = ProductCanonicalUrl.fullSlug(product, verticalConfig, DomainLanguage.fr);
+        String slug = ProductCanonicalUrl.fullSlug(product, verticalConfig, Edition.FR_FR);
         row[5] = StringUtils.isBlank(slug) || siteBaseUrl.isEmpty() ? "" : siteBaseUrl + slug;
         if (product.getExternalIds() != null) {
             row[6] = StringUtils.defaultString(product.getExternalIds().getEprel());

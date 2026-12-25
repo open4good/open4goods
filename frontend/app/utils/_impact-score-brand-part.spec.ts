@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
 import {
   barometerEditionYear,
   formatBrandPartShare,
@@ -102,19 +103,19 @@ describe('formatBrandPartShare', () => {
   })
 })
 
-// Every locale of the app, so that a new locale without the label fails. A
-// locale has an entry file (<code>.ts) once the app can load it; a catalogue
-// still being translated batch by batch (de-AT.json alone) is not checked yet.
+// French and every catalogue whose parity blocks the merge, so that a new locale
+// without the label fails; a catalogue still in translation is not checked yet.
 const LOCALES_DIR = resolve(__dirname, '../../i18n/locales')
-const LOCALE_FILES = readdirSync(LOCALES_DIR)
-const LOCALES = LOCALE_FILES.filter(
-  file =>
-    file.endsWith('.json') &&
-    LOCALE_FILES.includes(file.replace(/\.json$/, '.ts'))
-).map(file => ({
-  locale: file.replace(/\.json$/, ''),
+const { frontend: MANAGED_LOCALES } = parse(
+  readFileSync(
+    resolve(__dirname, '../../../scripts/translation/managed-locales.yml'),
+    'utf8'
+  )
+) as { frontend: string[] }
+const LOCALES = ['fr-FR', ...MANAGED_LOCALES].map(locale => ({
+  locale,
   messages: JSON.parse(
-    readFileSync(resolve(LOCALES_DIR, file), 'utf8')
+    readFileSync(resolve(LOCALES_DIR, `${locale}.json`), 'utf8')
   ) as Record<string, unknown>,
 }))
 

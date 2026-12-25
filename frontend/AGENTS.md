@@ -46,7 +46,7 @@
 - Type everything: rely on interfaces/types; avoid `any`. Use discriminated unions or type guards when needed.
 - Keep code SSR-friendly (guard against `window`/`document`).
 - Format dates rendered during SSR with an explicit `timeZone` (`Intl.DateTimeFormat`, `getUTC*`): the server runs in UTC and the browser in the user's zone, so an implicit zone causes hydration mismatches.
-- Import `date-fns` one function and one language at a time (`date-fns/format`, `date-fns/locale/fr`), never from `date-fns` or `date-fns/locale`: the package stays external in the server build, so Node loaded hundreds of files, every language included, at the first product page of each worker, which blocked it for 6 s and sent the page without alternatives (GOU-4969). ESLint refuses both.
+- Import `date-fns` one function at a time (`date-fns/differenceInMonths`), never from `date-fns` or `date-fns/locale`: the package stays external in the server build, so Node loaded hundreds of files, every language included, at the first product page of each worker, which blocked it for 6 s and sent the page without alternatives (GOU-4969). ESLint refuses both. To write a date, use `Intl.DateTimeFormat` or `formatLocalizedDay`: they need no `date-fns` language.
 - A component hydrated late is defined with `defineLazyHydratedComponent(() => import(...))` (`app/utils/_lazy-hydrated-component.ts`, `hydrateOnVisible` with a 200 px margin by default), not `defineAsyncComponent({ hydrate })`: Vue does not patch classes at hydration, so a section hydrated after a theme change (dark system without cookie, toggle) kept the theme class of the server HTML (`v-theme--nudger-v1` in dark, GOU-4086). The helper hydrates it in the theme the server rendered (`RENDERED_THEME_STATE_KEY`, written by `app/plugins/vuetify-theme.ts`), then lets it follow the page theme once mounted. It renders the section as its root, not in a `VThemeProvider` fragment, so the section root keeps the scoped styles of the parent (GOU-4087).
 - A component hydrated late runs its setup after the app hydration has ended, when Nuxt no longer reads the server payload by default. Its `useAsyncData` passes `getCachedData: getLazyHydrationCachedData` (`app/utils/_lazy-hydration-cached-data.ts`); otherwise it refetches and renders its loading state over the server HTML: "Hydration completed but contains mismatches" (GOU-3778).
 - Every call to `/api` that may run during SSR, reads included, goes through the client of the request (`app/plugins/csrf-fetch.ts`): it signs the unsafe calls, and marks the render as degraded on a 5xx or a network error, so that the incomplete page is sent `no-store` (GOU-4961). Capture it at setup (`const { $fetch: csrfFetch } = useNuxtApp()`); it keeps working after an `await`, when the ambient Nuxt context is gone (GOU-1226). A bare `$fetch` reaches the same client: `server/plugins/render-fetch.ts` finds the one of the current render, even when several renders run at once. Never use `useRequestFetch`, nor `useFetch` which calls it on the server: their failures mark nothing, and ESLint refuses them. The client sends no header of the visitor: pass `useRequestHeaders(['host', 'x-forwarded-host'])` to a route that reads the language from the host. `tests/ci/degraded-ssr-cache.spec.ts` checks it on the build, with two renders at once. The server never sets the `csrf_token` cookie: SSR calls use a per-render token kept in `event.context`, and the browser client creates the cookie right before its first unsafe call (GOU-2700). Never set a cookie on a page response. A bare `$fetch` is read from `globalThis` at each call because the `imports:sources` hook of `nuxt.config.ts` removes Nuxt's auto-import of it (GOU-4843): never import `$fetch` from `#imports` or `#build/fetch`, that client sends no token.
@@ -64,9 +64,10 @@
 - Scoped SASS/CSS is allowed when Vuetify tokens alone cannot express the design (hero layouts, animations, etc.). Use BEM-style class names and keep selectors minimal.
 - Global styles belong in `app/assets`. Avoid inline styles except for trivial tweaks.
 - The reading styles of the blog, the guides and the docs pages (text, titles, lists, tables, images of the text, code) live in one sheet, `.docs-prose` (`app/assets/sass/components/_docs.sass`, GOU-3267). A renderer only sets its column width and its own exceptions (hidden duplicate `h1`); `tests/ci/docs-prose.spec.ts` checks that an article and a guide compute the same text and title styles and that a widget's product card images escape the prose image rule.
+- `sizes` of `NuxtImg` takes the `@nuxt/image` syntax (`xs:360px lg:580px`, screens of `image.screens`), never the HTML one (`(max-width: 960px) 100vw, 560px`): the module keeps only its last value, without warning (GOU-5142). `100vw` offers only screen widths and their doubles: prefer the displayed width in px for a small image.
 - Always mutualize styles when possible
 - Vuetify utility classes and Material colours are generated only when the app uses them (`app/assets/sass/vuetify-settings.scss`, `app/assets/sass/base/_vuetify-colors.scss`, GOU-2934). A new class such as `mt-7`, `d-lg-flex` or `color="purple"` must be added there; `tests/vuetify-utilities.spec.ts` lists the missing ones. The same spec freezes the type scale (`TYPE_LEVELS`, `clamp()` included, GOU-3939) and fails on any v3 type class (`text-h*`, `text-body-1/2`, `text-caption`, `text-overline`, `text-subtitle-*`, `text-button`) in `app/`: use the v4 scale of `docs/design/typographie.md` (GOU-3938). Import Vuetify types with `import type` from `vuetify/components`: a value import of that barrel pulls the CSS of every component.
-- Blocking CSS is grouped by the pages that render it (`config/style-chunks.ts`): `styles-core` (entry, layout, styles shared by content pages and the product page, Vuetify styles shared with the category page), `styles-catalog` (shared by product and category pages), `styles-product`, `styles-category`, `styles-listing` (app components shared by content pages and the category page only: results list, filters, category hero; GOU-3589), `styles-reading` (reading pages only: blog article, guides, docs and CMS pages, `READING_PAGE_MODULE`; a style they share with any other page, such as the page banner, goes to core, so that a reading page links two sheets; GOU-4320; the server writes it into the page at the place of its link instead of linking it, `server/plugins/inline-stylesheets.ts`, bundled from the client output as the `inline-stylesheets` server assets by the `nitro:config` hook of `nuxt.config.ts`: one blocking request on an article, GOU-4330), `styles-admin` (the `app/pages/metriks/**` pages only, Vuetify styles included: kept off the content sheet the home and the blog link; a style shared with another page follows that page's rule, and /metriks has no budget; GOU-4792), `styles-compare` (the comparator only, kept off the content sheet the home and the blog link; a style it shares with another page stays where a content page puts it; GOU-4981), `styles-content`, `styles-on-demand` (rendered only by what a layout or the error page loads on demand, such as the v1 error page: off the core sheet; GOU-4007). `pnpm build && pnpm check:css` checks the sheet count and gzip budget of product, category, home, blog index, article, guide, content, search and comparator pages (two sheets at most for the reading pages), and the gzip budget of `styles-on-demand`. A module behind a feature flag and imported by `error.vue` leaves the dynamic imports of the entry in the `build:manifest` hook (`config/manifest-preload.ts`): it is not prefetched on every page (GOU-4007).
+- Blocking CSS is grouped by the pages that render it (`config/style-chunks.ts`): `styles-core` (entry, layout, styles shared by content pages and the product page, Vuetify styles shared with the category page), `styles-catalog` (shared by product and category pages), `styles-product`, `styles-category`, `styles-listing` (app components shared by content pages and the category page only: results list, filters, category hero; GOU-3589), `styles-reading` (reading pages only: blog article, guides, docs and CMS pages, `READING_PAGE_MODULE`; a style they share with any other page, such as the page banner, goes to core, so that a reading page links two sheets; GOU-4320; the server writes it into the page at the place of its link instead of linking it, `server/plugins/inline-stylesheets.ts`, bundled from the client output as the `inline-stylesheets` server assets by the `nitro:config` hook of `nuxt.config.ts`: one blocking request on an article, GOU-4330), `styles-admin` (the `app/pages/metriks/**` pages only, Vuetify styles included: kept off the content sheet the home and the blog link; a style shared with another page follows that page's rule, and /metriks has no budget; GOU-4792), `styles-compare` (the comparator only, kept off the content sheet the home and the blog link; a style it shares with another page stays where a content page puts it; GOU-4981), `styles-content`, `styles-on-demand` (rendered only by what a layout or the error page loads on demand, such as the v1 error page: off the core sheet; GOU-4007). `pnpm build && pnpm check:css` checks the sheet count and gzip budget of product, category, home, blog index, article, guide, content, search and comparator pages (two sheets at most for the reading pages), and the gzip budget of `styles-on-demand`. No page carries a `<link rel="prefetch">`: the `build:manifest` hook (`config/manifest-preload.ts`) turns it off for every chunk, on-demand code loads when it is used and links prefetch on interaction (GOU-5142, `tests/ci/first-visit-loading.spec.ts`).
 
 ### components mutualisation
 
@@ -79,8 +80,8 @@
 
 - `config/theme/palettes.ts` builds the palettes from `docs/design/outils/couleurs-roles.json` (single source, never copied): `nudger-v1` (light) and `dark-v1` (dark A) carry the 50 roles of `docs/design/couleurs.md` (38 + 7 `chart.*` + 5 `score.dot.*`), dots turned into dashes (`surface.page` → `rgb(var(--v-theme-surface-page))`), and give the old keys below the value of their role. They are the only Vuetify themes since GOU-4552, written out in full: Vuetify's own keys and variables are in the palettes, since Vuetify registers its own `light` and `dark` themes anyway, merges every theme with one of them, and `app/plugins/vuetify-theme.ts` drops both (`dropVuetifyDefaultThemes`, `shared/constants/theme.ts`). A key missing from a palette renders transparent and a new key wakes up every rule that reads it: `tests/plugins/vuetify-theme.spec.ts` compares the resolved `nudger-v1` and `dark-v1` with `tests/plugins/fixtures/vuetify-v1-themes.json`, taken on `main` before the removal of the old themes, keys, values, variables and the key order of `nudger-v1` (the order of the colour classes of the theme sheet, where the later of two classes of the same layer wins). A palette change updates the fixture in the same PR.
 - `nudger-v1` sets Vuetify's `high-emphasis-opacity` to 1 and `medium-emphasis-opacity` to 0.8 (`nudgerV1Variables`, GOU-4012): `text-medium-emphasis`, hints and field labels (high x medium) pass 4.5:1 on the light surfaces, checked by `config/theme/palettes.dom.spec.ts`. Under the v1 themes, a colour that is a fill (`primary` = `action.bg`) is never text: links read `text-link`, a filled button `action-bg` with `text-on-action`. A tonal chip coloured `primary` (tag, status, selected filter or metric) keeps `color="primary"` and gets a class whose rule, scoped to `.v-theme--nudger-v1` and `.v-theme--dark-v1`, sets `text.secondary` (`rgb(var(--v-theme-text-neutral-secondary))`, GOU-4211, GOU-4210). In a `v-chip-group`, only the selected chip takes its `color`; a selected filter also shows its check (`filter`), so the selection never rests on colour alone.
-- `app/plugins/vuetify-theme.ts` renders `nudger-v1` or `dark-v1` from the preference (`DESIGN_V1_THEME_NAMES`; the cookie still stores `light` or `dark`) and drops Vuetify's own `light` and `dark` themes before the render (GOU-4319, GOU-4552). Vuetify's theme sheet (`#vuetify-theme-stylesheet`) is rewritten by `server/plugins/vuetify-theme-stylesheet.ts`: the server copy keeps the variables and the two theme blocks, only the `bg-`/`text-`/`border-`/`on-` colour classes the page HTML carries, minified, at the end of `<head>` (53 KB instead of 163 KB on an article); the client writes the full sheet into the same element at hydration. `tests/ci/vuetify-theme-stylesheet.spec.ts` checks the 60 KB budget, the themes and that no colour class of the page is missing. A unit test that creates its own Vuetify instance passes `defaultTheme: 'nudger-v1'`: `light` and `dark` there are Vuetify's built-in themes, not ours. Automatic dark theme (GOU-3961): server and client start from the cookie only (light without it), so hydration matches the HTML. Once hydrated (`app:suspense:resolve`), a visitor without a cookie whose system preference differs gets the whole page switched and the cookie written (one year), marked `system` in `localStorage` (`open4goods-preferred-theme-source`) so that it keeps following the system; a cookie without that mark is the visitor's choice. Never change the Vuetify theme before hydration: Vue does not patch the class of `.v-application` on a mismatch. Read the current theme through `themePreferenceFromVuetifyName`, not by comparing names to `light`. `dark-v1` also sets Vuetify's own surface keys (`surface-variant`, `surface-bright`, `surface-light`, light by default in a Vuetify dark theme: tooltips, flat chips) to `surface.raised`, with `text.primary` on them (GOU-3893). A state message on a filled surface (snackbar, alert, chip) takes `color="state-<state>-bg"`, never `color="success"` (or `warning`, `error`, `info`) filled: under the v1 those keys are the state text colours, light in dark A; the v1 themes set `on-state-<state>-bg` to `state.<state>.text` (GOU-4137). Themed assets (`config/theme/assets.ts`) have one set per preference, `light` and `dark`; the brand gradient logo is the dark logo (GOU-4203).
-- ECharts colours (GOU-3970): an option never hard-codes a colour; it reads a `chart-*` key of the active theme through `useChartColors()` (`chartColor(key, alpha)`), so the chart follows the light and dark themes. Each key maps to a role of `couleurs-roles.json` (`chart.*`, `couleurs.md` rule 8, or `border.control` for neutral strokes; `CHART_KEYS` in `config/theme/palettes.ts`). Labels drawn on a chart use `chart-label` (a text role in v1), never a vivid colour.
+- `app/plugins/vuetify-theme.ts` renders `nudger-v1` or `dark-v1` from the preference (`DESIGN_V1_THEME_NAMES`; the cookie still stores `light` or `dark`) and drops Vuetify's own `light` and `dark` themes before the render (GOU-4319, GOU-4552). Vuetify's theme sheet (`#vuetify-theme-stylesheet`) is rewritten by `server/plugins/vuetify-theme-stylesheet.ts`: the server copy keeps the variables and the two theme blocks, only the `bg-`/`text-`/`border-`/`on-` colour classes the page HTML carries, minified, at the end of `<head>` (53 KB instead of 163 KB on an article); the client writes the full sheet into the same element at hydration. `tests/ci/vuetify-theme-stylesheet.spec.ts` checks the 60 KB budget, the themes and that no colour class of the page is missing. A unit test that creates its own Vuetify instance passes `defaultTheme: 'nudger-v1'`: `light` and `dark` there are Vuetify's built-in themes, not ours. Automatic dark theme (GOU-3961): server and client start from the cookie only (light without it), so hydration matches the HTML. Once hydrated (`app:suspense:resolve`), a visitor without a cookie whose system preference differs gets the whole page switched and the cookie written (one year), marked `system` in `localStorage` (`open4goods-preferred-theme-source`) so that it keeps following the system; a cookie without that mark is the visitor's choice. The theme button (GOU-5114; `useThemeToggle()`, header and last line of the mobile drawer) writes that choice: it calls `$chooseTheme`, provided by the same plugin, the only place that writes the theme. The plugin also owns the two `theme-color` tags, one per system preference (`BROWSER_THEME_COLORS`): the HTML without a dark cookie is shared by the edge cache, so it never depends on a light cookie; once hydrated, both tags take the displayed theme. A third-party widget that reads its theme once (hCaptcha) takes `:key` on the theme. Never change the Vuetify theme before hydration: Vue does not patch the class of `.v-application` on a mismatch. Read the current theme through `themePreferenceFromVuetifyName`, not by comparing names to `light`. `dark-v1` also sets Vuetify's own surface keys (`surface-variant`, `surface-bright`, `surface-light`, light by default in a Vuetify dark theme: tooltips, flat chips) to `surface.raised`, with `text.primary` on them (GOU-3893). A state message on a filled surface (snackbar, alert, chip) takes `color="state-<state>-bg"`, never `color="success"` (or `warning`, `error`, `info`) filled: under the v1 those keys are the state text colours, light in dark A; the v1 themes set `on-state-<state>-bg` to `state.<state>.text` (GOU-4137). Themed assets (`config/theme/assets.ts`) have one set per preference, `light` and `dark`; the brand gradient logo is the dark logo (GOU-4203).
+- ECharts colours (GOU-3970): an option never hard-codes a colour; it reads a `chart-*` key of the active theme through `useChartColors()` (`chartColor(key, alpha)`), so the chart follows the light and dark themes. Each key maps to a role of `couleurs-roles.json` (`chart.*`, `couleurs.md` rule 8, or `border.control` for neutral strokes; `CHART_KEYS` in `config/theme/palettes.ts`). Labels drawn on a chart use `chart-label` (a text role in v1), never a vivid colour. Set it on every visible text (`axisLabel`, `axisName`, legend `textStyle` and `inactiveColor`, `dataZoom.textStyle`, pie `label`) and `chart-neutral` on the axis and grid lines: a text or line without a colour takes the ECharts default grey, unreadable in dark (GOU-5149).
 - Product radar (GOU-4911, GOU-4914): its axes carry numbers and the list under the chart gives the names, at every
   width; around the radar, the names are cut or, once wrapped, overlap from 9 axes. Its tooltip is
   placed in the part of the window the sticky and fixed bars leave free (GOU-4918), not with ECharts `confine` (the
@@ -90,6 +91,26 @@
   score details table. Keep the raw value upstream: numeric checks read it.
 - Page banner (`docs/design/bandeau-en-tete.md`, GOU-3886): `components/shared/hero/PageBanner.vue` is the common v1 model (breadcrumb, left h1, one meta line, intro clamped to 2 lines, one action), tone `plain` (white with a rule) or `gradient` (category banner, `couleurs.md` § 4.2). `CategoryHero` renders it, with the tone given by the page (`banner="gradient"` on `CategoryPage.vue` only). `PageHeader` (search, compare, blog index and the other pages built on it) and `ImpactScoreHero` render it too (GOU-3887): no eyebrow, background image, animation or secondary CTA (`PageHeaderProps` still accepts the eyebrow and background props, unused), `subtitle`/`description` as the intro, `actions` or the default slot as the action, the `meta` prop as the meta line, `Accueil › title` as breadcrumb when the page gives none, and the media column moved under the banner; it reads its slots at render, not in a `computed` (`useSlots()` is not reactive), so a slot a page adds after loading still reaches the banner (`/comparer` back link, GOU-4690). The content templates render it too (GOU-4006): `TheArticle` (Accueil › Blog, author · date · reading time, the summary as intro; `pages/blog/[slug].vue` has no back button), `BuyingGuideRenderer` (Accueil › category, the category kept as a link by `breadcrumb-link-last`; the guide page builds its `BreadcrumbList` from the same trail, GOU-5011), `CmsFullPageRenderer`, `DocsPageRenderer` (over the content and the table of contents) and `/impact-score/versions`; the banner h1 replaces the header one. `app/error.vue` renders it too (GOU-4007), through `components/shared/error/ErrorPageV1.vue` loaded async so the entry chunk stays within its budget (when that chunk fails to load, `error.vue` renders its own section instead): the status message as meta, the description as intro and, on a 404, the search field as the action, the helper, the categories, the buttons and the debug details under it in the page column; eyebrow and status card go, and `v-main` keeps the app bar room after hydration. Its breadcrumb links are 24 px high (WCAG 2.5.8, GOU-4713), the 4 px taken from the gap under the breadcrumb. `tests/ci/page-matrix.spec.ts` checks the banner, one visible h1 per page, breadcrumb links of 24 px at least, the 213 px of the search banner at 1440 px for `/rechercher?q=lave-linge` (259 px without a query, measured with the v1 h1 on two lines; the v2 h1 takes one line, 209 px) and AA contrast of its texts (on the 404, of the category chips and buttons under it too, GOU-4141, and of the placeholder of its focused search, GOU-4147), light and dark, and that no list card of `/televiseurs` overflows its box or cuts its price or compare button at 1280 and 1440 px (GOU-4073, list card B since GOU-4362).
 - Illustrated grid of the rated categories (DA phase 4, C2, GOU-4707): `components/shared/navigation/CategoryIllustratedGrid.vue`, one link per enabled vertical with a home page (`imageSmall`, or its `mdiIcon`), in the `order` of the verticals. It takes the `VerticalConfigDto[]` the page already loads and makes no call. Its styles stay in the component, which Nuxt inlines in the server render of the page that renders it, not in a global sheet (CTO condition of GOU-4593). Measured in GOU-4710: with `inlineStyles: false` the build does not inline them, `config/style-chunks.ts` puts them in `styles-content` since the search page renders it (0.2 KB gzip). `/categories` (GOU-4715) and the empty search state (GOU-4710) render it, and the home page behind its flag (below).
+- `CategoryFilterNumeric.vue` (GOU-5170) applies its own grid and keys to `v-range-slider` (no `step`, `no-keyboard`):
+  Vuetify emits no `end` from the keyboard, and rounds to `step` a bound set by a bar or a link. Key presses are grouped
+  into one filter (400 ms, Enter or loss of focus). The step comes from the baseline aggregation, as the bounds do.
+- "Affiner votre choix" column of the category pages (GOU-5128), behind `runtimeConfig.public.categoryRefineColumnEnabled`
+  (off by default, `NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=true`; it goes away with the last lot of the category
+  redesign). On, `CategoryFiltersSidebar` renders `components/category/refine/CategoryRefineColumn.vue` instead of
+  `CategoryFiltersPanel`, on desktop and in the mobile drawer; `CategoryFastFilters` and the size guide link are not
+  rendered. `buildRefineColumn` (`app/utils/_category-refine.ts`, pure) turns `refineGroups` and the state of the page
+  into choices: a sub-category is a bare `<a href>` on its category page and in the group of the page on a sub-category
+  page, a filter in place elsewhere; `CategoryPage` adds the other choices to the address on a plain click. The folded
+  filters come from `attributesConfig` (`app/utils/_refine-fields.ts`), not from the filters API, which leaves some out;
+  one without value, or already offered by a group, is not shown. The numbers (`useRefineCounts`, `POST
+/api/products/counts`) are asked by the browser while the column is on screen and the choices never wait for them. The
+  collapsed state has its own cookie, whose name contains the former one: the Cloudflare rule reads both
+  (`docs/operations/html-edge-cache.md`). `tests/ci/category-refine-column.spec.ts` runs it on a second server, flag on.
+  The same flag reduces the banner of a category (GOU-5129) to its trail, its title and one plain sentence
+  (`category.hero.comparison`): the server total of the category, which the filters never change, and the
+  `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
+  under the list only when the category has no hub file. A sub-category keeps its description and its card, with
+  tighter gaps (`reduced`).
 - Home page v2 (DA phase 4, lots 7a and 7b, GOU-4978, GOU-4982), behind `runtimeConfig.public.homeV2Enabled` (on by
   default, `NUXT_PUBLIC_HOME_V2_ENABLED=false` brings back the previous page; removed by lot 7c).
   `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)
@@ -103,7 +124,8 @@
   place keeps the measured height of the first step at each width, to measure again when that step changes. `in-page`
   also takes away the height and slide animations between steps, and keeps the former products, greyed, during a new
   search: what moves more than 500 ms after a click counts in the CLS (GOU-5062, `tests/ci/home-assistant.spec.ts`).
-  `VWindow` ignores `transition`: set it on `VWindowItem`. The
+  `VWindow` ignores `transition`: set it on `VWindowItem`; `false` still leaves the former step in the flow for a few
+  frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
   highlights show once (`#home-promises`), with `v2` (no emoji, texts of `home.promises`). Flag off, the page is the
   previous one (`pages/index.spec.ts` checks both). A code scanned in the banner runs the search on a small screen
   (`scan-search-mobile` of `SearchSuggestField`, as the scan button of `PwaMobileLanding`) and opens `/<code>`
@@ -134,8 +156,9 @@
   its ref, never the route nor `pageNumber`. The default list (default view and sort, no filter) has an empty hash, and
   a link without `sort` shows the default one. A state read from the address writes nothing; a refused sort (GOU-4871)
   and the folded sections of the filters replace the entry. These writes carry `KEEP_SCROLL_STATE`, which
-  `app/router.options.ts` reads to stay in place; a pagination link goes back to the top. The server never sees the
-  hash: the pagination links get it after hydration.
+  `app/router.options.ts` reads to stay in place; a pagination link goes back to the top, and so does a
+  `#state-` link from another page (GOU-5133). The server never sees the hash: the pagination links get it after
+  hydration.
 - Category and sub-category pages (DA phase 4, lot 4b, GOU-4714; the only render since GOU-4717): one-line `CategoryResultsToolbar`
   and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
   `CategoryResultsNote` under the list and its pagination (GOU-4817), with the "not rated" notice that stood above it.
@@ -299,6 +322,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
     page: dark system, `dark` cookie, and a switch made before they hydrate, both ways (GOU-4089). On the home page,
     when a rated category of the banner reads under 4.5:1 on its real background, light and dark, at 390 and 1440 px,
     at rest and with the last one hovered (GOU-3989, GOU-4982).
+  - Theme button (GOU-5114), on the home page, `/televiseurs` and a product page, at 390 and 1440 px: when a click, both
+    ways, leaves an element in the other theme once the page is scrolled, a `theme-color` or a logo of the other theme,
+    or a choice lost on the next page against the system; and when the server HTML differs between no cookie and a
+    `light` one.
   - Dark A (GOU-3893), with a dark theme cookie, on the home page, `/televiseurs`, a sub-category, a product page,
     search, comparator, `/impact-score` and an article, at 390 and 1440 px: on a light surface (fill or gradient stop
     of relative luminance over 0.25) and on a visible text under WCAG AA, outside the light kept on purpose (action
@@ -328,12 +355,18 @@ list state, and a guide without title falls back on `humanizeSlug`.
   with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/client-tools.spec.ts` (GOU-4843) fails when a bare `$fetch` of the app posts without its CSRF token, when
   the assistant of the home page loads before its section is reached or skips the questions of the category, which
-  come with its detail and not with the list (GOU-4982), when the service worker leaves its
-  precache empty, when a navigation without network does not show the offline page (`server/routes/offline.get.ts`) with
-  its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
+  come with its detail and not with the list (GOU-4982), when the service worker is
+  registered before `load` or keeps anything but the offline page, when the update of an earlier worker leaves its caches
+  or reloads the page (GOU-5141), when a navigation without network does not show the offline page
+  (`server/routes/offline.get.ts`) with its French title and `lang="fr-FR"` (GOU-4892), or when the barcode scanner does not open on a phone.
 - `tests/ci/home-assistant.spec.ts` (GOU-5062) goes through the assistant of the home page at 390 and 1440 px and fails
-  when the CLS goes over 0.1 up to the products of a slow search, when the focus is not on the question after
-  "Réessayer", or when Enter or Space does not choose a category (GOU-5087).
+  when the CLS goes over 0.1 up to the products of a slow search, when two steps show in the same frame (GOU-5113),
+  when the focus is not on the question after "Réessayer", or when Enter or Space does not choose a category
+  (GOU-5087), or when going back from the products leaves the title of the step off screen at 390 px or moves a page
+  that already shows it (GOU-5206).
+- `tests/ci/assistant-dialog.spec.ts` (GOU-5211) opens the assistant in its dialog, from a category page at 390 px and
+  from the header menu on a low screen, and fails when the wheel does not reach the last controls under the products, or
+  when "Précédent" leaves the title of the step off screen or moves the page behind.
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the
@@ -359,6 +392,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   link loses the filters, when "back" does not find the list, its page and its position, or when a `#state-` link is
   rewritten. `page.goBack()` ignores the protection of Chrome against entries added without a gesture: only
   `history.length` shows them.
+  It also holds the navigation (`tests/ci/hold-navigation.ts`, GOU-5164) and fails when a filter picked then removed
+  before its address is written comes back, adds an entry or scrolls the page; `category-refine-column.spec.ts` does the
+  same for a choice of the column. The filters, the sort and the page number change the address through `writeAddress` of `CategoryPage.vue` only.
 - `tests/ci/categories-page-v2.spec.ts` (GOU-4715) opens `/categories` on the default CI server, at 390 and 1440 px. It fails when the white banner, its h1 or the count
   of the rated categories goes, when the grid of the rated categories leaves the vertical order or the first screen,
   when the category search stops filtering the grid, when its meta does not count the results ("1 résultat", "Aucun
@@ -408,7 +444,12 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - Blog widgets and the mobile drawer menu (GOU-4321): `BlogArticleBody` renders `GuideProductGrid` and
   `TvSizeCalculator` through `defineLazyHydratedComponent` (hydrated on scroll), and the default layout
   hydrates the mobile menu when the drawer first opens or when the page leaves the theme of the server
-  HTML (otherwise the closed menu keeps the light theme classes in dark); both stay in the server HTML. Their `useAsyncData`
+  HTML (otherwise the closed menu keeps the light theme classes in dark); both stay in the server HTML. After a
+  navigation, `useHydrateOrRemountWhen` mounts the menu afresh instead (GOU-5116): its search field and its active entry
+  depend on the route, and the server HTML is the one of the arrival page. Use it for any part of a layout that hydrates
+  late and reads the route; `tests/ci/mobile-menu-hydration.spec.ts` checks both directions. What such a part shows from
+  a browser event (install entry of the menu, `beforeinstallprompt`) waits for its `onMounted`: the event may come
+  before the hydration, and the server HTML never has it (GOU-5169). Their `useAsyncData`
   uses `getLazyHydrationCachedData`, and they keep in the payload only the fields they render. Do not give
   the local constant of such a wrapper the name of a component (`GuideProductGrid`): Nuxt resolves it to the
   component itself and the lazy hydration silently disappears.
@@ -420,7 +461,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   neither its setup nor its `eager` mega menus. Those menus are not in the server HTML (Vuetify renders
   overlays on the client only). `tests/ci/desktop-menu-hydration.spec.ts` fails when the menu hydrates at
   390 px, when it does not hydrate at 1280 px or after a resize, when the mega menus, search or links stop
-  working, when the navigation is fetched again, or when a dark system leaves a light theme class in the menu.
+  working, when the navigation is fetched again, when a dark system leaves a light theme class in the menu, or when the
+  theme button moves at hydration, overflows the header at 840 px (signed in or not) or loses its keyboard focus ring.
 - Icons (GOU-4343): a literal `mdi-*` name is resolved by `app/plugins/vuetify-icons.ts`. The server reads
   the table `app/utils/mdi-icons.ts` and writes the path of each icon it renders into the payload
   (`useState('nudger:svg-icon-paths')`); the client hydrates from those paths and loads the table from its own
@@ -480,6 +522,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
 ## I18n localisation
 
 - Every static strings in .vue pages must be loacalized through the i18n resources.
+- A new key goes in **every** loadable catalogue of `i18n/locales/` in the same PR: `scripts/translation/parity.py` (in `./scripts/lint.sh`) fails on a missing key, an extra key or a different placeholder, and `called-keys.spec.ts` on a call to a key that does not exist. Never pass a default text to `t()`, nor test `te()` to fall back to a hard-coded text: it would show one language on the site of another (ADR 0025).
+- No `locale.startsWith('fr')`, `'fr' : 'en'` nor `'EUR'` in the code: the currency comes from `useMarketCurrency()`, a day from `formatLocalizedDay` (`shared/utils/localized-day.ts`), the language from `new Intl.Locale(locale).language`. See `docs/internationalisation.md`.
 - Call `useI18n()` in a component `setup` only (or a composable called there). In a store, middleware or plugin, use
   `useNuxtApp().$i18n`: the auto-imported `useI18n()` throws there in dev mode (`@nuxtjs/i18n` 10.8).
 
@@ -502,7 +546,7 @@ list state, and a guide without title falls back on `humanizeSlug`.
 
 - Instantiate backend OpenAPI clients through `createBackendApiConfig()` from the shared API client utilities. The helper injects the `X-Shared-Token` header and fails fast when `MACHINE_TOKEN` is absent-never call `new Configuration()` directly.
 - Keep the `MACHINE_TOKEN` runtime value synchronised with the backend's `front.security.shared-token` property; drift breaks machine-to-machine authentication. On beta and prod both come from the `O4G_MACHINE_TOKEN` GitHub Environment secret once it is set (`NUXT_MACHINE_TOKEN` and `MACHINE_TOKEN` lines of `/etc/open4goods/frontend.env`, rendered by `scripts/deploy/render-service-secrets.sh`, GOU-1041, GOU-1694); see `docs/operations/prod-service-secrets.md`.
-- Every server route that returns backend data is domain-sensitive. Apply caching headers through `setDomainLanguageCacheHeaders(event, cacheControl)` from `server/utils/cache-headers` so both `Cache-Control` and the host-aware `Vary` header are set together. Do **not** set either header manually.
+- Every server route that returns backend data is domain-sensitive. Apply caching headers through `setEditionCacheHeaders(event, cacheControl)` from `server/utils/cache-headers` so both `Cache-Control` and the host-aware `Vary` header are set together. Do **not** set either header manually.
 - The generated client decodes `uniqueItems` arrays into `Set`s (`externalIds.mpn`, `excludedCauses`, `sourcing.sources`...), which `JSON.stringify` writes as `{}`. `server/plugins/json-sets.ts` turns them into arrays in every JSON response (`setsToArrays`, `server/utils/sets-to-arrays.ts`), SSR calls included. A `cachedEventHandler` stores its body before that hook: return `setsToArrays(...)` from it (GOU-3824). Pages receive arrays: type such fields `Set<T> | T[]`.
 
 ## Listing cards
@@ -549,19 +593,21 @@ list state, and a guide without title falls back on `humanizeSlug`.
   itself, named by its h2 (`aria-labelledby`), and with `hideWhenEmpty` renders no element at all without product.
   2 list cards B unchanged, the lead dated at render in `Europe/Paris` ("1er" on the first of the month,
   `formatTopRatedInsetDay`), the affiliate sentence (rule I1) and "Voir le classement complet". `BlogArticleBody` and
-  `BuyingGuideRenderer` insert its node, rendered on the server and hydrated on scroll; the component is in
-  `UNPREFETCHED_DYNAMIC_IMPORTS` (`config/manifest-preload.ts`): no `<head>` link on an article without inset. A grid with
+  `BuyingGuideRenderer` insert its node, rendered on the server and hydrated on scroll. A grid with
   `trackingPlacement` provides it to its offer lines (`useOfferPlacement`): `product-redirect` and `affiliate-click`
   carry `placement = top-rated-inset` instead of `price-row`.
 
-## DomainLanguage injection
+## Edition injection
+
+The host decides the edition ([ADR 0025](../docs/adr/0025-market-and-edition.md)). The host map is configuration
+(`NUXT_PUBLIC_EDITION_HOSTS`), never code: see `docs/internationalisation.md`. No new hard-coded `nudger.fr` or `fr-FR`.
 
 Every downstream call should be wrapped in a thin service that:
 
 1. Injects the runtime configuration with `createBackendApiConfig()` so the
    `X-Shared-Token` header is always present.
-2. Accepts the caller's domain language (`'en' | 'fr'`) and forwards it to the
-   backend.
+2. Accepts the caller's `edition` (`resolveEdition(rawHost)`, a tag such as `fr-FR`)
+   and sends it to the backend as is.
 3. Lazily instantiates the generated API so the client only exists on the
    server (or in Vitest) and can be reused across calls.
 4. Guards against accidental client-side usage to keep secrets such as
@@ -666,13 +712,12 @@ Every downstream call should be wrapped in a thin service that:
   after the "Part marque" one), fed by `GET /api/brands?verticalId=`, which proxies front-api
   `GET /brands?verticalId=` (`useBrandsService().getBrandRanking()`, 400 without `verticalId`,
   `public, max-age=3600`). The brands keep the api order (rank, then name; equal scores
-  share the rank), each with its mean ImpactScore on 20; a brand links to `/marques/<slug>` only with the slug the api
-  gives, never one built from its name, and stays plain text without it.
-  Outside the French edition, the page fetches nothing; a failed
-  or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
+  share the rank), each with its mean ImpactScore on 20; a brand links to its page
+  (`resolveLocalizedRoutePath('marques-slug', locale, { slug })`) only with the slug the api gives, never one built from
+  its name, and stays plain text without it. A failed or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
   `docs/business/ranking-and-listing-disclosure.md`. The product page links its brand on a "Marque :" line under the h1
-  (`ProductHero`), only with `identity.brandSlug`; without it, no line, the h1 names the brand. A page that links to
-  `/marques` reads `useIsFrenchEdition()`: these pages have a French path only.
+  (`ProductHero`), only with `identity.brandSlug`; without it, no line, the h1 names the brand. Build a link to a brand
+  page with `resolveLocalizedRoutePath('marques-slug', locale, { slug })`: its path depends on the edition.
 - Time limit of a front-api call a page can do without: `AbortSignal.timeout()` on the generated client, in the service
   (`BRAND_RANKING_TIMEOUT_MS`), not `timeout` on the page's `$fetch('/api/...')`: during SSR Nitro calls the route in
   process and ignores the signal. The route answers 503, so the HTML without the block is not cached; the page calls it

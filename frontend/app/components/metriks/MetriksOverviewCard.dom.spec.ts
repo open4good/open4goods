@@ -30,7 +30,7 @@ const mountDelta = (
     },
     global: {
       plugins: [
-        createI18n({
+        createI18n<object, string>({
           legacy: false,
           locale: 'fr-FR',
           messages: { 'fr-FR': frFR },

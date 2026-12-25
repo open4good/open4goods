@@ -1013,6 +1013,7 @@ import {
   resolveAttributeValueLabelByKey,
   type ResolvedProductAttribute,
 } from '~/utils/_product-attributes'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveScoreNumericValue } from '~/utils/score-values'
 import { usePluralizedTranslation } from '~/composables/usePluralizedTranslation'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
@@ -1154,17 +1155,9 @@ const rawVerticalTitle = computed(
   () => verticalConfig.value?.verticalHomeTitle?.trim() ?? ''
 )
 
-const normalizedVerticalTitle = computed(() => {
-  if (!rawVerticalTitle.value) {
-    return ''
-  }
-
-  try {
-    return rawVerticalTitle.value.toLocaleLowerCase(locale.value ?? undefined)
-  } catch {
-    return rawVerticalTitle.value.toLowerCase()
-  }
-})
+const normalizedVerticalTitle = computed(() =>
+  nameInSentence(rawVerticalTitle.value, locale.value)
+)
 
 // v2: the category goes from the title to the meta, as a link to its page. The meta line is kept while the products
 // load.
@@ -1712,7 +1705,7 @@ const resolveAttributeRow = (
   )
 
   const formattedValues = resolvedAttributes.map(attribute =>
-    formatAttributeValue(attribute, t, n)
+    formatAttributeValue(attribute, t, n, locale.value)
   )
   const numericValues = rawValues.map(raw => normalizeNumericValue(raw))
   const availability = rawValues.map(raw => hasMeaningfulCellValue(raw))

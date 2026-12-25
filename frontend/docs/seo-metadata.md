@@ -59,8 +59,8 @@ A57 128 Go : smartphone`, never `smartphone 128 Go`. Drop order when too long
   `Historique de prix et Impact Score sur Nudger.` when the product has a
   current ImpactScore, and on nothing otherwise (GOU-2705).
 - **Robots**: `noindex, follow` for a product without vertical or whose
-  `base.indexable` is `false` (no active offer nor current ImpactScore, the
-  sitemap rule); `noindex, nofollow` for a hidden vertical
+  `base.indexable` is `false` (the sitemap rule of the edition: see
+  [Indexing rules](./internationalisation.md#indexing-rules-gou-2696)); `noindex, nofollow` for a hidden vertical
   (`app/utils/seo/product-robots.ts`). A page that is not the master of its
   duplicate group (`base.duplicateGroup.master` false) is never `noindex`.
 - **Canonical**: `fullSlug`, except for a duplicate page canonicalised to its
@@ -141,6 +141,11 @@ with `tagPriority: 'low'`: they are fallbacks. A page that declares its own
 `useSeoMeta`/`useHead` values keeps them, even though `PageHeader` is a child
 component whose head entry would otherwise win the deduplication. An empty
 header description is omitted instead of rendering an empty meta tag.
+
+## hreflang
+
+A static page has its links without any code; a page with data calls `useHreflang`. See
+[Internationalisation](./internationalisation.md#hreflang).
 
 ## Canonical URLs
 

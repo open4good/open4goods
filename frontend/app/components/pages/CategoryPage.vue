@@ -3,12 +3,16 @@
     <CategoryHero
       v-if="category"
       :title="pageTitle"
-      :description="pageDescription"
+      :description="isBannerReduced ? null : pageDescription"
+      :sentence="bannerSentence"
       :breadcrumbs="pageBreadcrumbs"
       banner="gradient"
       compact
+      :reduced="isRefineColumnEnabled && isSubCategoryPage"
       :right-info-card="activeSubCategory?.heroBlock ?? null"
-      :subcategories="!isSubCategoryPage ? relatedSubCategories : null"
+      :subcategories="
+        isSubCategoryPage || isBannerReduced ? null : relatedSubCategories
+      "
       :parent-url="
         !isSubCategoryPage && category?.verticalHomeUrl
           ? `/${category.verticalHomeUrl}`
@@ -38,13 +42,17 @@
       class="category-page__container category-page__container--column pt-4 pb-6"
     >
       <CategorySizeGuideLink
-        v-if="!isSubCategoryPage"
+        v-if="!isRefineColumnEnabled && !isSubCategoryPage"
         class="mb-2"
         :vertical-id="category.id"
       />
 
       <div
-        v-if="!isSubCategoryPage && (hasFastFilters || isDesktop)"
+        v-if="
+          !isRefineColumnEnabled &&
+          !isSubCategoryPage &&
+          (hasFastFilters || isDesktop)
+        "
         class="category-page__fast-filters mb-3"
         :class="{
           'category-page__fast-filters--desktop-only': !hasFastFilters,
@@ -138,6 +146,9 @@
               :show-header="true"
               :show-filter-search="true"
               :filter-search-term="filterSearchTerm"
+              :refine="refineColumn"
+              @refine-open="onRefineOpen"
+              @refine-toggle="onRefineToggle"
               @update:filters="onFiltersChange"
               @update:filter-search-term="filterSearchTerm = $event"
               @update:impact-expanded="
@@ -217,6 +228,9 @@
               :show-collapse-button="true"
               :show-filter-search="true"
               :filter-search-term="filterSearchTerm"
+              :refine="refineColumn"
+              @refine-open="onRefineOpen"
+              @refine-toggle="onRefineToggle"
               @update:filters="onFiltersChange"
               @update:filter-search-term="filterSearchTerm = $event"
               @update:impact-expanded="
@@ -226,7 +240,7 @@
                 (value: boolean) => (technicalExpanded = value)
               "
               @clear-mobile="clearAllFilters"
-              @collapse="filtersCollapsed = true"
+              @collapse="onCollapseFilters"
             >
               <template #extra>
                 <div class="category-page__filters-cta">
@@ -285,10 +299,14 @@
             :sort-field="sortField"
             :sort-order="sortOrder"
             :show-filters-button="true"
+            :show-reopen-button="
+              isRefineColumnEnabled && isDesktop && filtersCollapsed
+            "
             :filters-count="activeFiltersCount"
             :active-filters-count="activeFiltersCount"
             :loading="loadingProducts"
             @toggle-filters="filtersDrawer = true"
+            @reopen-filters="onReopenFilters"
             @update:sort-field="onToolbarSortFieldUpdate"
             @update:sort-order="onToolbarSortOrderUpdate"
             @update:view-mode="viewMode = $event"
@@ -510,6 +528,9 @@
             :guides="category.guides ?? []"
             :ranked-products="hubRankedProducts"
             :ranked-total="hubRankedTotal"
+            :fallback-text="
+              isBannerReduced ? category.verticalHomeDescription : null
+            "
           />
           <CategoryQuestionsBlock
             v-if="!isSubCategoryPage && verticalId && initialPageNumber === 0"
@@ -542,6 +563,7 @@ import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import {
   computed,
   defineAsyncComponent,
+  hydrateOnIdle,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -556,7 +578,11 @@ import {
   useStorage,
 } from '@vueuse/core'
 import { useDisplay } from 'vuetify'
-import { isNavigationFailure } from 'vue-router'
+import {
+  isNavigationFailure,
+  type RouteLocation,
+  type RouteLocationAsPath,
+} from 'vue-router'
 import type {
   AggregationRequestDto,
   AggregationResponseDto,
@@ -622,18 +648,30 @@ import {
   deduplicateFieldMetadataList,
   normalizeFieldOptionsResponse,
 } from '~/utils/_field-options-normalizer'
+import type { RefinePage, RefineState } from '~/utils/_category-refine'
+import {
+  buildAttributeFieldMap,
+  buildRefineFields,
+} from '~/utils/_refine-fields'
 import { deduplicateSortItemsByTitle } from '~/utils/_sort-options-normalizer'
 import {
   CATEGORY_INITIAL_SORT,
   matchesCategoryInitialSort,
 } from '~/utils/_category-initial-sort'
 import { hasAdminAccess } from '~~/shared/utils/_roles'
+import { toEditionPaths } from '~~/shared/utils/hreflang'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 import { isDesktopRequest } from '~~/shared/utils/ssr-device'
 import {
-  FILTERS_COLLAPSED_COOKIE_NAME,
+  FILTERS_CLOSE_BUTTON_ID,
+  FILTERS_COLLAPSE_BUTTON_ID,
+  FILTERS_DRAWER_BUTTON_ID,
+  FILTERS_REOPEN_BUTTON_ID,
   isFiltersCollapsedCookie,
+  resolveFiltersCollapsedCookieName,
 } from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
+import { resolveCategoryRobots } from '~/utils/seo/category-robots'
 import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
 
 // Below-the-fold blocks stay server-rendered but hydrate late; the wizard only
@@ -644,14 +682,19 @@ const CategoryHubEditorial = defineLazyHydratedComponent(
 const CategoryPagination = defineLazyHydratedComponent(
   () => import('~/components/category/CategoryPagination.vue')
 )
+// The filters column scrolls on its own: on scroll, its cards would come into view
+// before they hydrate, still in the theme of the server.
 const CategoryEcoscoreCard = defineLazyHydratedComponent(
-  () => import('~/components/category/CategoryEcoscoreCard.vue')
+  () => import('~/components/category/CategoryEcoscoreCard.vue'),
+  hydrateOnIdle(2000)
 )
 const CategoryRelatedSubcategoriesCard = defineLazyHydratedComponent(
-  () => import('~/components/category/CategoryRelatedSubcategoriesCard.vue')
+  () => import('~/components/category/CategoryRelatedSubcategoriesCard.vue'),
+  hydrateOnIdle(2000)
 )
 const CtaCard = defineLazyHydratedComponent(
-  () => import('~/components/shared/CtaCard.vue')
+  () => import('~/components/shared/CtaCard.vue'),
+  hydrateOnIdle(2000)
 )
 const NudgeToolWizard = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolWizard.vue')
@@ -661,6 +704,7 @@ const route = useRoute()
 const { $fetch: csrfFetch } = useNuxtApp()
 const router = useRouter()
 const { locale, t } = useI18n()
+const { translatePlural } = usePluralizedTranslation()
 const requestURL = useRequestURL()
 const { isLoggedIn, roles } = useAuth()
 const { trackFilterChange, trackSortUsage } = useAnalytics()
@@ -715,15 +759,19 @@ onMounted(() => {
   isHydrated.value = true
 })
 
+// Vuetify measures the screen after the whole app is mounted: until then its
+// width is 0, and following it would remove the column for about 100 ms.
 const isDesktop = computed(() =>
-  isHydrated.value ? display.lgAndUp.value : initialIsDesktop.value
+  isHydrated.value && display.width.value > 0
+    ? display.lgAndUp.value
+    : initialIsDesktop.value
 )
 const filtersDrawer = ref(false)
 
 const props = defineProps<{ slug: string; subCategorySlug?: string | null }>()
 const slug = props.slug
 const subCategorySlug = props.subCategorySlug ?? null
-const slugPattern = /^[a-z0-9-]+$/
+const slugPattern = /^[\p{Ll}0-9-]+$/u
 
 if (
   !slugPattern.test(slug) ||
@@ -917,7 +965,18 @@ const categorySeoMeta = computed(() =>
 const seoTitle = computed(() => categorySeoMeta.value.title)
 const seoDescription = computed(() => categorySeoMeta.value.description)
 const robotsContent = computed(() =>
-  shouldRestrictCategoryProducts.value ? 'noindex, nofollow' : undefined
+  resolveCategoryRobots({
+    category: category.value,
+    subCategory: activeSubCategory.value,
+    isLoggedIn: isLoggedIn.value,
+    edition: normalizeLocale(locale.value),
+  })
+)
+// `alternates` are the URLs of the first page of the category: a sub-category and `?page=N` have none.
+useHreflang(() =>
+  isSubCategoryPage.value || queryPage.value > 1
+    ? {}
+    : toEditionPaths(category.value?.alternates)
 )
 const ogTitle = computed(() => categorySeoMeta.value.ogTitle)
 const ogDescription = computed(() => categorySeoMeta.value.ogDescription)
@@ -933,7 +992,6 @@ const ogImage = computed(() => {
     return undefined
   }
 })
-const ogLocale = computed(() => locale.value.replace('-', '_'))
 
 useSeoMeta({
   title: () => seoTitle.value,
@@ -943,7 +1001,6 @@ useSeoMeta({
   ogUrl: () => canonicalUrl.value,
   ogImage: () => ogImage.value,
   ogSiteName: () => siteName.value,
-  ogLocale: () => ogLocale.value,
   ogImageAlt: () => pageTitle.value,
 })
 
@@ -1015,6 +1072,10 @@ const verticalId = computed(() => category.value?.id ?? null)
 const runtimeConfig = useRuntimeConfig()
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
+)
+// « Affiner votre choix » column in place of the fast filters (GOU-5128).
+const isRefineColumnEnabled = Boolean(
+  runtimeConfig.public.categoryRefineColumnEnabled
 )
 
 const productError = ref<string | null>(null)
@@ -1118,7 +1179,9 @@ const sortOptions = computed(() =>
   normalizeFieldOptionsResponse(sortOptionsData.value)
 )
 
-const FILTERS_VISIBILITY_STORAGE_KEY = FILTERS_COLLAPSED_COOKIE_NAME
+const FILTERS_VISIBILITY_STORAGE_KEY = resolveFiltersCollapsedCookieName(
+  isRefineColumnEnabled
+)
 
 const filtersVisibilityCookie = useCookie<string | null>(
   FILTERS_VISIBILITY_STORAGE_KEY,
@@ -1364,6 +1427,34 @@ const onToggleFiltersVisibility = () => {
   filtersCollapsed.value = !filtersCollapsed.value
 }
 
+/** Once the button that had the focus is gone, the one that undoes its action takes it. */
+const focusOnceShown = async (id: string) => {
+  await nextTick()
+  document.getElementById(id)?.focus()
+}
+
+const onCollapseFilters = () => {
+  filtersCollapsed.value = true
+  if (isRefineColumnEnabled) {
+    focusOnceShown(FILTERS_REOPEN_BUTTON_ID)
+  }
+}
+
+const onReopenFilters = () => {
+  filtersCollapsed.value = false
+  focusOnceShown(FILTERS_COLLAPSE_BUTTON_ID)
+}
+
+if (isRefineColumnEnabled) {
+  watch(filtersDrawer, isOpen => {
+    if (!isDesktop.value) {
+      focusOnceShown(
+        isOpen ? FILTERS_CLOSE_BUTTON_ID : FILTERS_DRAWER_BUTTON_ID
+      )
+    }
+  })
+}
+
 const viewMode = ref<CategoryViewMode>(CATEGORY_DEFAULT_VIEW_MODE)
 const pageNumber = ref(initialPageNumber)
 const sortField = ref<string | null>(null)
@@ -1411,6 +1502,7 @@ const emitFilterChange = (overrides: FilterChangeOverrides) => {
     filterFields:
       overrides.filterFields ?? extractFilterFields(manualFilters.value),
     subsetIds: overrides.subsetIds ?? activeSubsetIds.value,
+    subCategoryId: overrides.subCategoryId,
   })
 }
 
@@ -1899,6 +1991,26 @@ const hubRankedTotal = computed(
   () => initialProductsData.value?.products?.page?.totalElements ?? null
 )
 
+// GOU-5129: with the column, the banner of a category holds one sentence. The column and the footer carry its
+// links, the block under the list its text.
+const isBannerReduced = computed(
+  () => isRefineColumnEnabled && !isSubCategoryPage.value
+)
+const bannerSentence = computed(() => {
+  const criteria = category.value?.comparisonCriteria?.trim()
+  if (!isBannerReduced.value || !criteria) {
+    return null
+  }
+  // The total of the category, whatever the filters.
+  const total = hubRankedTotal.value
+  return total
+    ? translatePlural('category.hero.comparison', total, {
+        count: new Intl.NumberFormat(locale.value).format(total),
+        criteria,
+      })
+    : t('category.hero.comparisonWithoutCount', { criteria })
+})
+
 const showNotRatedAfterRatedNotice = computed(() =>
   shouldShowNotRatedAfterRatedNotice(sortField.value, currentProducts.value)
 )
@@ -2065,9 +2177,33 @@ const filterFieldMap = computed<Record<string, FieldMetadataDto>>(() => {
 
       return accumulator
     },
-    {}
+    // The choices of the column filter on fields the filters API does not list.
+    isRefineColumnEnabled && category.value
+      ? buildAttributeFieldMap(category.value)
+      : {}
   )
 })
+
+const refineFields = computed(() =>
+  isRefineColumnEnabled && category.value
+    ? buildRefineFields(category.value, filterOptions.value)
+    : []
+)
+
+const refineColumn = computed(() =>
+  isRefineColumnEnabled && category.value
+    ? {
+        category: category.value,
+        activeSubCategoryId: activeSubCategory.value?.id ?? null,
+        state: {
+          filters: manualFilters.value.filters ?? [],
+          subsetIds: activeSubsetIds.value,
+        },
+        fields: refineFields.value,
+        visible: isFiltersColumnVisible.value || filtersDrawer.value,
+      }
+    : null
+)
 
 const combinedFieldMap = computed<Record<string, FieldMetadataDto>>(() => ({
   ...filterFieldMap.value,
@@ -2273,10 +2409,10 @@ const fetchProducts = async ({ silent = false }: { silent?: boolean } = {}) => {
           pageSize: pageSize.value,
           sort: sortRequest.value,
           filters: combinedFilters.value,
-          aggs: buildAggregationRequest(
-            filterOptions.value,
-            adminFilterFields.value
-          ),
+          aggs: buildAggregationRequest(filterOptions.value, [
+            ...adminFilterFields.value,
+            ...refineFields.value.map(({ field }) => field),
+          ]),
         } satisfies ProductCardsPayload,
       }
     )
@@ -2450,6 +2586,29 @@ watch([() => route.hash, queryPage], () => {
   applyAddressState()
 })
 
+/** The address asked for by the page, until its navigation ends. */
+let requestedAddress: RouteLocation | null = null
+
+const writeAddress = (
+  navigate: typeof router.push,
+  location: RouteLocationAsPath
+) => {
+  const requested = router.resolve(location)
+  requestedAddress = requested
+
+  navigate({ ...location, state: { [KEEP_SCROLL_STATE]: true } })
+    .catch(error => {
+      if (!isNavigationFailure(error)) {
+        console.error('Failed to update the category address.', error)
+      }
+    })
+    .finally(() => {
+      if (requestedAddress === requested) {
+        requestedAddress = null
+      }
+    })
+}
+
 // The only place that writes the address, page and hash together: one gesture is one history entry (GOU-5082).
 // States are compared, not strings: a state read from the address writes nothing, however the link spells it.
 watch([listHash, pageNumber, hasHydrated, () => route.hash], () => {
@@ -2467,6 +2626,13 @@ watch([listHash, pageNumber, hasHydrated, () => route.hash], () => {
     isSamePage &&
     listHash.value === buildCategoryHash(addressState)
   ) {
+    // The visitor came back to the current address before the requested one was reached: asking for the current one
+    // cancels the other, which would apply the undone choice again (GOU-5164). Without `force`, vue-router sees a
+    // duplicate and scrolls to the top.
+    if (requestedAddress && requestedAddress.fullPath !== route.fullPath) {
+      const { path, query, hash } = route
+      writeAddress(router.replace, { path, query, hash, force: true })
+    }
     return
   }
 
@@ -2476,16 +2642,10 @@ watch([listHash, pageNumber, hasHydrated, () => route.hash], () => {
   // Another list starts on its first page.
   const page = isGesture && !isSameList ? 1 : pageNumber.value + 1
 
-  const navigate = isGesture ? router.push : router.replace
-
-  void navigate({
-    ...buildPageLocation(page),
-    state: { [KEEP_SCROLL_STATE]: true },
-  }).catch(error => {
-    if (!isNavigationFailure(error)) {
-      console.error('Failed to update the category address.', error)
-    }
-  })
+  writeAddress(
+    isGesture ? router.push : router.replace,
+    buildPageLocation(page)
+  )
 })
 
 onMounted(async () => {
@@ -2628,6 +2788,56 @@ const onFiltersChange = (filters: FilterRequestDto) => {
     action: 'manual-updated',
     source: filtersDrawer.value ? 'drawer' : 'sidebar',
   })
+}
+
+const onRefineToggle = (state: RefineState) => {
+  const isSubset = !arraysEqual(activeSubsetIds.value, state.subsetIds)
+  const isEnabled = state.subsetIds.some(
+    id => !activeSubsetIds.value.includes(id)
+  )
+
+  activeSubsetIds.value = state.subsetIds
+  manualFilters.value = state.filters.length ? { filters: state.filters } : {}
+  emitFilterChange({
+    action: isSubset
+      ? isEnabled
+        ? 'subset-enabled'
+        : 'subset-disabled'
+      : 'manual-updated',
+    source: 'refine',
+  })
+}
+
+const onRefineOpen = (page: RefinePage, event: MouseEvent) => {
+  const opensElsewhere =
+    event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+  if (!opensElsewhere) {
+    event.preventDefault()
+  }
+  if (page.current) {
+    return
+  }
+
+  emitFilterChange({
+    action: page.subCategoryId ? 'subcategory-opened' : 'parent-opened',
+    source: 'refine',
+    subCategoryId: page.subCategoryId,
+  })
+
+  // The link of the page stays bare: only a plain click takes the other choices along.
+  if (!opensElsewhere) {
+    const { filters, subsetIds } = page.state
+    router.push({
+      path: page.href,
+      hash: buildCategoryHash(
+        toCanonicalState({
+          ...listState.value,
+          filters: filters.length ? { filters } : {},
+          activeSubsets: subsetIds,
+        })
+      ),
+    })
+  }
 }
 
 const applyMobileFilters = () => {

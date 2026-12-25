@@ -1,3 +1,9 @@
+import { getLocalizedPathPrefixes } from '~~/shared/utils/localized-routes'
+import {
+  CATEGORY_SLUG_PATTERN,
+  decodePath,
+} from '~~/shared/utils/slug-patterns'
+
 /**
  * Helpers of the RUM Core Web Vitals reporting (GOU-2703, audit PERF-17): page template, sampling and the Plausible
  * event payload. Pure functions; the wiring lives in `plugins/web-vitals.client.ts`.
@@ -22,18 +28,20 @@ export type PageTemplate =
 export const DEFAULT_WEB_VITALS_SAMPLE_RATE = 0.1
 
 const PRODUCT_SEGMENT = /^\d{6,}-.+$/
-const CATEGORY_SEGMENT = /^[a-z]+(?:-[a-z]+)*$/
 
-/** First path segments of the search and compare pages (`LOCALIZED_ROUTE_PATHS`), checked before the category rule. */
+/** Paths of the search and compare pages in every edition, checked before the category rule. */
 const RUM_ONLY_TEMPLATES: ReadonlyMap<string, PageTemplate> = new Map([
-  ['rechercher', 'recherche'],
-  ['comparer', 'comparateur'],
+  ...getLocalizedPathPrefixes('search').map(
+    path => [path, 'recherche'] as const
+  ),
+  ...getLocalizedPathPrefixes('compare').map(
+    path => [path, 'comparateur'] as const
+  ),
 ])
 
 /** Classifies a URL path by the same rules as the Metriks `SeoTemplate` (Java), plus the RUM-only templates. */
 export const resolvePageTemplate = (pathname: string): PageTemplate => {
-  const segments = pathname
-    .split(/[?#]/)[0]!
+  const segments = decodePath(pathname.split(/[?#]/)[0]!)
     .toLowerCase()
     .split('/')
     .filter(Boolean)
@@ -52,17 +60,17 @@ export const resolvePageTemplate = (pathname: string): PageTemplate => {
     return 'opendata'
   }
   const rumOnlyTemplate =
-    segments.length === 1 ? RUM_ONLY_TEMPLATES.get(first) : undefined
+    segments.length === 1 ? RUM_ONLY_TEMPLATES.get(`/${first}`) : undefined
   if (rumOnlyTemplate) {
     return rumOnlyTemplate
   }
   if (segments.some(segment => PRODUCT_SEGMENT.test(segment))) {
     return 'fiche'
   }
-  if (segments.length === 1 && CATEGORY_SEGMENT.test(first)) {
+  if (segments.length === 1 && CATEGORY_SLUG_PATTERN.test(first)) {
     return 'categorie'
   }
-  if (segments.length === 2 && CATEGORY_SEGMENT.test(first)) {
+  if (segments.length === 2 && CATEGORY_SLUG_PATTERN.test(first)) {
     return 'sous-categorie'
   }
   return 'autre'

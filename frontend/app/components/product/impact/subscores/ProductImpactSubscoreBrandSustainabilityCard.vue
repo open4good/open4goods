@@ -145,9 +145,10 @@ const sourceUrl = computed(() => toExternalHttpUrl(criterion.value?.url))
 const injectedMethodologyHref = inject(impactMethodologyHrefKey, null)
 const methodHref = computed(() => {
   const href = injectedMethodologyHref?.value
-  return href?.endsWith('/ecoscore')
+  const genericHref = resolveLocalizedRoutePath('impact-score', locale.value)
+  return href && href !== genericHref
     ? `${href}#${BRAND_PART_SECTION_ID}`
-    : resolveLocalizedRoutePath('impact-score', locale.value)
+    : genericHref
 })
 </script>
 

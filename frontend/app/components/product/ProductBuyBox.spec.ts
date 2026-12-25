@@ -4,7 +4,7 @@ import { createI18n } from 'vue-i18n'
 import ProductBuyBox from './ProductBuyBox.vue'
 import { AFFILIATE_LINK_REL } from '~/utils/_product-pricing'
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: {

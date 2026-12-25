@@ -2,7 +2,7 @@ import { basename } from 'node:path'
 
 import { useRuntimeConfig } from '#imports'
 
-import type { DomainLanguage } from '~~/shared/utils/domain-language'
+import type { EditionLanguage } from '~~/shared/utils/editions'
 
 export interface LocalSitemapFileDescriptor {
   filePath: string
@@ -11,7 +11,7 @@ export interface LocalSitemapFileDescriptor {
 }
 
 type SitemapLocalFilesRuntimeConfig = {
-  sitemapLocalFiles?: Partial<Record<DomainLanguage, unknown>>
+  sitemapLocalFiles?: Partial<Record<EditionLanguage, unknown>>
 }
 
 const normalizeSitemapPaths = (paths: unknown): string[] => {
@@ -36,7 +36,7 @@ const getRuntimeConfig = (
 }
 
 const buildPublicPath = (
-  domainLanguage: DomainLanguage,
+  language: EditionLanguage,
   filePath: string
 ): LocalSitemapFileDescriptor | null => {
   const fileName = basename(filePath)
@@ -48,23 +48,22 @@ const buildPublicPath = (
   return {
     filePath,
     fileName,
-    publicPath: `/sitemap/${domainLanguage}/${fileName}`,
+    publicPath: `/sitemap/${language}/${fileName}`,
   }
 }
 
-export const getLocalSitemapFileDescriptorsForDomainLanguage = (
-  domainLanguage: DomainLanguage,
+export const getLocalSitemapFileDescriptors = (
+  language: EditionLanguage,
   runtimeConfig?: SitemapLocalFilesRuntimeConfig
 ): LocalSitemapFileDescriptor[] => {
   const resolvedRuntimeConfig = getRuntimeConfig(runtimeConfig)
-  const configuredPaths =
-    resolvedRuntimeConfig.sitemapLocalFiles?.[domainLanguage]
+  const configuredPaths = resolvedRuntimeConfig.sitemapLocalFiles?.[language]
   const normalizedPaths = normalizeSitemapPaths(configuredPaths)
 
   const seenFileNames = new Set<string>()
 
   return normalizedPaths
-    .map(filePath => buildPublicPath(domainLanguage, filePath))
+    .map(filePath => buildPublicPath(language, filePath))
     .filter((descriptor): descriptor is LocalSitemapFileDescriptor => {
       if (!descriptor) {
         return false
@@ -79,15 +78,12 @@ export const getLocalSitemapFileDescriptorsForDomainLanguage = (
     })
 }
 
-export const getPublicSitemapUrlsForDomainLanguage = (
-  domainLanguage: DomainLanguage,
+export const getPublicSitemapUrls = (
+  language: EditionLanguage,
   origin: string,
   runtimeConfig?: SitemapLocalFilesRuntimeConfig
 ): string[] => {
-  return getLocalSitemapFileDescriptorsForDomainLanguage(
-    domainLanguage,
-    runtimeConfig
-  )
+  return getLocalSitemapFileDescriptors(language, runtimeConfig)
     .map(descriptor => {
       try {
         return new URL(descriptor.publicPath, origin).toString()
@@ -103,12 +99,12 @@ export const getPublicSitemapUrlsForDomainLanguage = (
 }
 
 export const getLocalSitemapFilePath = (
-  domainLanguage: DomainLanguage,
+  language: EditionLanguage,
   fileName: string,
   runtimeConfig?: SitemapLocalFilesRuntimeConfig
 ): string | null => {
-  const descriptor = getLocalSitemapFileDescriptorsForDomainLanguage(
-    domainLanguage,
+  const descriptor = getLocalSitemapFileDescriptors(
+    language,
     runtimeConfig
   ).find(entry => entry.fileName === fileName)
 

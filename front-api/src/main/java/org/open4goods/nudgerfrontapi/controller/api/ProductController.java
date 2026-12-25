@@ -3,12 +3,12 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.open4goods.model.Localisable;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
@@ -37,13 +37,14 @@ import org.open4goods.nudgerfrontapi.dto.search.GlobalSearchResultDto;
 import org.open4goods.nudgerfrontapi.dto.search.GlobalSearchVerticalGroupDto;
 import org.open4goods.nudgerfrontapi.dto.search.GlobalSearchPageMetaDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductCardSearchResponseDto;
+import org.open4goods.nudgerfrontapi.dto.search.ProductCountsRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
 import org.open4goods.nudgerfrontapi.dto.search.SearchSuggestCategoryDto;
 import org.open4goods.nudgerfrontapi.dto.search.SearchSuggestProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.SearchSuggestResponseDto;
 import org.open4goods.nudgerfrontapi.dto.search.SortRequestDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.ProductCardMappingService;
 import org.open4goods.nudgerfrontapi.service.ProductMappingService;
 import org.open4goods.nudgerfrontapi.service.SearchService;
@@ -86,10 +87,7 @@ import jakarta.servlet.http.HttpServletRequest;
 /**
  * REST controller exposing read-only information about a product. All endpoints are grouped under the <i>Product</i> tag in the
  * generated OpenAPI contract and share the common base path <code>/product</code>.
- * The locale used by the service is resolved via {@link
- * org.open4goods.nudgerfrontapi.config.UserPreferenceLocaleResolver}, which
- * checks a cookie or JWT claim before falling back to the request
- * {@code Accept-Language} header.
+ * Texts, slugs and URLs belong to the {@link Edition} of the request.
  */
 @RestController
 @RequestMapping("/products")
@@ -111,6 +109,8 @@ public class ProductController {
     private static final String VALUE_TYPE_TEXT = "text";
     private static final String NUMERIC_VALUE_SUFFIX = ".numericValue";
     private static final String KEYWORD_VALUE_SUFFIX = ".value";
+    private static final String RANKING_SUFFIX = ".ranking";
+    private static final String INVALID_COUNTS = "Invalid counts parameter";
     private static final String INDEXED_ATTRIBUTE_PREFIX = "attributes.indexed.";
     private static final String ADMIN_EXCLUDED_CAUSES_FIELD = FilterField.excludedCauses.fieldPath();
 
@@ -145,9 +145,9 @@ public class ProductController {
             summary = "Get available components",
             description = "Return the list of components that can be included in product responses.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language used to localise component labels in future responses.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Components returned",
@@ -156,8 +156,8 @@ public class ProductController {
                                     array = @ArraySchema(schema = @Schema(type = "string"))))
             }
     )
-    public ResponseEntity<List<String>> components(@RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering components(domainLanguage={})", domainLanguage);
+    public ResponseEntity<List<String>> components(@RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering components(edition={})", edition);
         List<String> body = Arrays.stream(ProductDtoComponent.values())
                 .map(Enum::name)
                 .toList();
@@ -172,9 +172,9 @@ public class ProductController {
             summary = "Get sortable fields",
             description = "Return the list of fields accepted by the sort parameter.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language used to localise field labels in future responses.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Fields returned",
@@ -183,8 +183,8 @@ public class ProductController {
                                     array = @ArraySchema(schema = @Schema(type = "string"))))
             }
     )
-    public ResponseEntity<List<String>> sortableFields(@RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering sortableFields(domainLanguage={})", domainLanguage);
+    public ResponseEntity<List<String>> sortableFields(@RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering sortableFields(edition={})", edition);
         List<String> body = Arrays.stream(ProductDtoSortableFields.values())
                 .map(ProductDtoSortableFields::getText)
                 .toList();
@@ -202,9 +202,9 @@ public class ProductController {
                     @Parameter(name = "verticalId", in = ParameterIn.PATH, required = true,
                             description = "Identifier of the vertical whose sortable fields are requested.",
                             schema = @Schema(type = "string", example = "tv")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language used to localise field labels in future responses.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Fields returned",
@@ -215,12 +215,12 @@ public class ProductController {
     )
     public ResponseEntity<ProductFieldOptionsResponse> sortableFieldsForVertical(
             @PathVariable("verticalId") String verticalId,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering sortableFieldsForVertical(verticalId={}, domainLanguage={})", verticalId, domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering sortableFieldsForVertical(verticalId={}, edition={})", verticalId, edition);
         List<FieldMetadataDto> global = Arrays.stream(ProductDtoSortableFields.values())
                 .map(field -> new FieldMetadataDto(field.getText(), null, null, determineSortableValueType(field), null))
                 .toList();
-        return buildVerticalFieldsResponse(verticalId, domainLanguage, global);
+        return buildVerticalFieldsResponse(verticalId, edition, global);
     }
 
     /**
@@ -231,9 +231,9 @@ public class ProductController {
             summary = "Get filterable fields",
             description = "Return the list of fields accepted by the filters parameter.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language used to localise field labels in future responses.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Fields returned",
@@ -243,8 +243,8 @@ public class ProductController {
             }
     )
     public ResponseEntity<List<String>> filterableFields(
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering filterableFields(domainLanguage={})", domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering filterableFields(edition={})", edition);
         List<String> body = Arrays.stream(AllowedGlobalFilters.values())
                 .map(AllowedGlobalFilters::fieldPath)
                 .toList();
@@ -262,9 +262,9 @@ public class ProductController {
                     @Parameter(name = "verticalId", in = ParameterIn.PATH, required = true,
                             description = "Identifier of the vertical whose filterable fields are requested.",
                             schema = @Schema(type = "string", example = "tv")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language used to localise field labels in future responses.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Fields returned",
@@ -275,12 +275,12 @@ public class ProductController {
     )
     public ResponseEntity<ProductFieldOptionsResponse> filterableFieldsForVertical(
             @PathVariable("verticalId") String verticalId,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering filterableFieldsForVertical(verticalId={}, domainLanguage={})", verticalId, domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering filterableFieldsForVertical(verticalId={}, edition={})", verticalId, edition);
         List<FieldMetadataDto> global = Arrays.stream(ProductDtoFilterFields.values())
                 .map(field -> new FieldMetadataDto(field.getText(), null, null, determineFilterValueType(field), null))
                 .toList();
-        return buildVerticalFieldsResponse(verticalId, domainLanguage, global);
+        return buildVerticalFieldsResponse(verticalId, edition, global);
     }
 
 
@@ -316,9 +316,9 @@ public class ProductController {
                     @Parameter(name = "query", in = ParameterIn.QUERY,
                             description = "Optional free text search applied on offer names.",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     description = "Optional JSON payload carrying sort, aggregation and filter definitions.",
@@ -329,9 +329,7 @@ public class ProductController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Products returned",
                             headers = {
-                                    @Header(name = "Link", description = "Pagination links as defined by RFC 8288"),
-                                    @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                            schema = @Schema(type = "string", example = "fr-FR"))
+                                    @Header(name = "Link", description = "Pagination links as defined by RFC 8288")
                             },
                             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductSearchResponseDto.class))),
                     @ApiResponse(responseCode = "400", description = "Invalid request parameters, or page outside the result window ((pageNumber + 1) * pageSize > 10000)",
@@ -350,16 +348,15 @@ public class ProductController {
             @RequestParam(required = false) Set<String> include,
             @RequestParam(required = false) String verticalId,
             @RequestParam(required = false) String query,
-            @RequestParam() DomainLanguage domainLanguage,
-            Locale locale,
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
             @RequestBody(required = false) ProductSearchRequestDto searchPayload) {
 
         LOGGER.info(
-                "Entering products(page={}, include={}, verticalId={}, query={}, domainLanguage={}, locale={}, hasSearchPayload={})",
-                page, include, verticalId, query, domainLanguage, locale, searchPayload != null);
+                "Entering products(page={}, include={}, verticalId={}, query={}, edition={}, hasSearchPayload={})",
+                page, include, verticalId, query, edition, searchPayload != null);
 
-        ProductSearchExecution execution = executeProductSearch(page, include, verticalId, query, domainLanguage,
-                locale, searchPayload);
+        ProductSearchExecution execution = executeProductSearch(page, include, verticalId, query, edition,
+                searchPayload);
         if (execution.error() != null) {
             return castError(execution.error());
         }
@@ -403,9 +400,9 @@ public class ProductController {
                     @Parameter(name = "query", in = ParameterIn.QUERY,
                             description = "Optional free text search applied on offer names.",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     description = "Optional JSON payload carrying sort, aggregation and filter definitions.",
@@ -416,8 +413,6 @@ public class ProductController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Product cards returned",
                             headers = {
-                                    @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                            schema = @Schema(type = "string", example = "fr-FR"))
                             },
                             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProductCardSearchResponseDto.class))),
                     @ApiResponse(responseCode = "400", description = "Invalid request parameters, or page outside the result window ((pageNumber + 1) * pageSize > 10000)",
@@ -436,21 +431,131 @@ public class ProductController {
             @Parameter(hidden = true) @PageableDefault(size = 20) Pageable page,
             @RequestParam(required = false) String verticalId,
             @RequestParam(required = false) String query,
-            @RequestParam() DomainLanguage domainLanguage,
-            Locale locale,
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
             @RequestBody(required = false) ProductSearchRequestDto searchPayload) {
 
         LOGGER.info(
-                "Entering productCards(page={}, verticalId={}, query={}, domainLanguage={}, locale={}, hasSearchPayload={})",
-                page, verticalId, query, domainLanguage, locale, searchPayload != null);
+                "Entering productCards(page={}, verticalId={}, query={}, edition={}, hasSearchPayload={})",
+                page, verticalId, query, edition, searchPayload != null);
 
         ProductSearchExecution execution = executeProductSearch(page, ProductCardMappingService.CARD_COMPONENTS,
-                verticalId, query, domainLanguage, locale, searchPayload);
+                verticalId, query, edition, searchPayload);
         if (execution.error() != null) {
             return castError(execution.error());
         }
         ProductCardSearchResponseDto body = cardMappingService.toCardResponse(execution.body(), execution.sort());
         return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE).body(body);
+    }
+
+    /**
+     * Count the products of several filter sets of a vertical, e.g. one per choice of a category page (GOU-5127).
+     *
+     * <p>Each count is the total {@code POST /products/cards} returns for the same vertical and filters. The client
+     * composes the filters; the server knows nothing about the choices. Unlike the search, a field the
+     * vertical does not declare is refused: its index does not map it, so the count would always be zero.</p>
+     *
+     * <p>Error codes:</p>
+     * <ul>
+     *   <li><b>UNAUTHORIZED</b> – 401</li>
+     *   <li><b>FORBIDDEN</b> – 403</li>
+     *   <li><b>INTERNAL_ERROR</b> – 500</li>
+     * </ul>
+     */
+    @PostMapping("/counts")
+    @Operation(
+            summary = "Count products per filter set",
+            description = "Return the number of products of each filter set of a vertical, computed in one request. "
+                    + "Each number is the total of POST /products/cards for the same vertical and filters.",
+            security = @SecurityRequirement(name = "bearer-jwt"),
+            parameters = {
+                    @Parameter(name = "verticalId", in = ParameterIn.QUERY, required = true,
+                            description = "Vertical whose products are counted.",
+                            schema = @Schema(type = "string")),
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
+            },
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Filter sets to count, 40 at most, each with a distinct key.",
+                    required = true,
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ProductCountsRequestDto.class))
+            ),
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Number of products of each key",
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(type = "object", example = "{\"price:0-550\": 214}"),
+                                    additionalPropertiesSchema = @Schema(types = "integer", format = "int64"))),
+                    @ApiResponse(responseCode = "400",
+                            description = "More than 40 keys, missing or duplicate key, or filter field the vertical does not declare",
+                            content = @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = ProblemDetail.class))),
+                    @ApiResponse(responseCode = "401", description = "Authentication required"),
+                    @ApiResponse(responseCode = "403", description = "Access forbidden"),
+                    @ApiResponse(responseCode = "404", description = "Unknown vertical"),
+                    @ApiResponse(responseCode = "500", description = "Internal server error")
+            }
+    )
+    public ResponseEntity<Map<String, Long>> productCounts(
+            @RequestParam String verticalId,
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
+            @RequestBody(required = false) ProductCountsRequestDto request) {
+
+        List<ProductCountsRequestDto.Count> counts = request == null ? null : request.counts();
+        LOGGER.info("Entering productCounts(verticalId={}, edition={}, counts={})",
+                verticalId, edition, counts == null ? null : counts.size());
+
+        String vertical = verticalId.trim();
+        if (verticalsConfigService.getConfigById(vertical) == null) {
+            LOGGER.warn("Vertical configuration not found for id='{}'", verticalId);
+            return ResponseEntity.notFound().build();
+        }
+        if (counts == null || counts.size() > ProductCountsRequestDto.MAX_COUNTS) {
+            return castError(badRequest(INVALID_COUNTS,
+                    "counts is mandatory and holds at most " + ProductCountsRequestDto.MAX_COUNTS + " entries"));
+        }
+        Set<String> allowedFields = searchService.buildSearchCapabilities(vertical, edition, List.of())
+                .allowedFilters();
+        Map<String, FilterRequestDto> filtersByKey = new LinkedHashMap<>();
+        for (ProductCountsRequestDto.Count count : counts) {
+            if (count == null || !StringUtils.hasText(count.key()) || filtersByKey.containsKey(count.key())) {
+                return castError(badRequest(INVALID_COUNTS, "Each count needs its own key"));
+            }
+            List<FilterRequestDto.Filter> clauses = count.filters() == null ? List.of()
+                    : count.filters().clauses().toList();
+            for (FilterRequestDto.Filter clause : clauses) {
+                if (clause == null || !isDeclaredFilterField(clause.field(), allowedFields)) {
+                    return castError(badRequest("Invalid filters parameter",
+                            "Unknown filter field: " + (clause == null ? null : clause.field())));
+                }
+            }
+            filtersByKey.put(count.key(), count.filters());
+        }
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
+                .body(searchService.countProducts(vertical, filtersByKey));
+    }
+
+    /**
+     * Whether a vertical declares a filter field: a {@link FilterField}, a filter field of its capabilities, or the
+     * other indexed form of one of them (ranking of a score, text value of a numeric attribute).
+     *
+     * @param field         filter field of the request, may be {@code null}
+     * @param allowedFields {@link SearchService.SearchCapabilities#allowedFilters()} of the vertical
+     */
+    private static boolean isDeclaredFilterField(String field, Set<String> allowedFields) {
+        if (!StringUtils.hasText(field)) {
+            return false;
+        }
+        String mapping = field.trim();
+        if (FilterField.fromFieldPath(mapping).isPresent() || allowedFields.contains(mapping)) {
+            return true;
+        }
+        int leaf = mapping.lastIndexOf('.');
+        if (mapping.startsWith(SCORE_FIELD_PREFIX) && mapping.endsWith(RANKING_SUFFIX)) {
+            return allowedFields.contains(mapping.substring(0, leaf) + KEYWORD_VALUE_SUFFIX);
+        }
+        return mapping.startsWith(INDEXED_ATTRIBUTE_FIELD_PREFIX) && mapping.endsWith(KEYWORD_VALUE_SUFFIX)
+                && allowedFields.contains(mapping.substring(0, leaf) + NUMERIC_VALUE_SUFFIX);
     }
 
     /**
@@ -475,13 +580,12 @@ public class ProductController {
      * @param include        DTO components to map, all when {@code null} or empty
      * @param verticalId     optional vertical identifier
      * @param query          optional free text query
-     * @param domainLanguage language driving localisation
-     * @param locale         request locale
+     * @param edition language driving localisation
      * @param searchPayload  optional sort, aggregation and filter definitions
      * @return the validation error (400, 404) or the search response and its effective sort
      */
     private ProductSearchExecution executeProductSearch(Pageable page, Set<String> include, String verticalId,
-            String query, DomainLanguage domainLanguage, Locale locale, ProductSearchRequestDto searchPayload) {
+            String query, Edition edition, ProductSearchRequestDto searchPayload) {
 
         ResponseEntity<?> windowError = checkResultWindow(page.getPageNumber(), page.getPageSize());
         if (windowError != null) {
@@ -500,7 +604,7 @@ public class ProductController {
         
         // Capabilities are used for Aggregation and Sort validation. 
         // We pass empty global fields as we don't need to validate filter fields anymore.
-        SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities(normalizedVerticalId, domainLanguage, List.of());
+        SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities(normalizedVerticalId, edition, List.of());
         Set<String> allowedSortMappings = capabilities.allowedSorts();
 
         // Preserve the legacy query-parameter and JSON sort inputs during the hotfix.
@@ -544,8 +648,8 @@ public class ProductController {
         String normalizedQuery = StringUtils.hasText(query) ? query.trim() : null;
         Set<String> requestedComponents = include == null ? Set.of() : include;
 
-        ProductSearchResponseDto body = searchService.searchProducts(effectivePageable, locale, requestedComponents, aggDto,
-                domainLanguage, normalizedVerticalId, normalizedQuery, filterDto);
+        ProductSearchResponseDto body = searchService.searchProducts(effectivePageable, requestedComponents, aggDto,
+                edition, normalizedVerticalId, normalizedQuery, filterDto);
 
         return new ProductSearchExecution(null, body, effectivePageable.getSort());
     }
@@ -569,9 +673,9 @@ public class ProductController {
                     + "missing-vertical results only hold products with a fresh offer, an image and a readable title.",
             security = @SecurityRequirement(name = "bearer-jwt"),
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language hint used to resolve locale specific data.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     description = "Global search payload containing the query.",
@@ -582,8 +686,6 @@ public class ProductController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Search executed successfully",
                             headers = {
-                                    @Header(name = "X-Locale", description = "Resolved locale for the response",
-                                            schema = @Schema(type = "string", example = "fr"))
                             },
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = GlobalSearchResponseDto.class))),
@@ -596,9 +698,9 @@ public class ProductController {
             }
     )
     public ResponseEntity<GlobalSearchResponseDto> globalSearch(
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
             @RequestBody GlobalSearchRequestDto request) {
-        LOGGER.info("Entering globalSearch(domainLanguage={}, request={})", domainLanguage, request);
+        LOGGER.info("Entering globalSearch(edition={}, request={})", edition, request);
         String query = request != null ? request.query() : null;
         FilterRequestDto filterDto = request != null ? request.filters() : null;
         SortRequestDto sortDto = request != null ? request.sort() : null;
@@ -630,7 +732,7 @@ public class ProductController {
         }
         Pageable missingVerticalPageable = PageRequest.of(pageNumber, pageSize);
 
-        SearchService.GlobalSearchResult result = searchService.globalSearch(query, domainLanguage, filterDto,
+        SearchService.GlobalSearchResult result = searchService.globalSearch(query, edition, filterDto,
                 sortValidation.value().getSort(), missingVerticalPageable);
 
         List<GlobalSearchVerticalGroupDto> groups = result.verticalGroups().stream()
@@ -664,7 +766,6 @@ public class ProductController {
                 accessoryResults);
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", domainLanguage.languageTag())
                 .body(body);
     }
 
@@ -672,7 +773,7 @@ public class ProductController {
      * Provide typeahead suggestions mixing vertical matches and product hits.
      *
      * @param query          free text value entered by the end user
-     * @param domainLanguage localisation hint used for category lookup
+     * @param edition localisation hint used for category lookup
      * @return category and product matches tailored for suggest usage
      */
     @GetMapping("/suggest")
@@ -683,25 +784,23 @@ public class ProductController {
                     @Parameter(name = "query", in = ParameterIn.QUERY, required = true,
                             description = "Free-text fragment typed by the user.",
                             schema = @Schema(type = "string", example = "télév")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language hint to resolve localised category metadata.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Suggestions generated successfully",
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = SearchSuggestResponseDto.class)),
                             headers = {
-                                    @Header(name = "X-Locale", description = "Resolved locale for the response",
-                                            schema = @Schema(type = "string", example = "fr"))
                             })
             }
     )
     public ResponseEntity<SearchSuggestResponseDto> suggest(
             @RequestParam(name = "query") String query,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering suggest(query='{}', domainLanguage={})", query, domainLanguage);
-        SearchService.SuggestResult result = searchService.suggest(query, domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering suggest(query='{}', edition={})", query, edition);
+        SearchService.SuggestResult result = searchService.suggest(query, edition);
 
         List<SearchSuggestCategoryDto> categoryMatches = result.categoryMatches().stream()
                 .map(this::toCategoryDto)
@@ -713,7 +812,6 @@ public class ProductController {
         SearchSuggestResponseDto body = new SearchSuggestResponseDto(categoryMatches, productMatches);
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", domainLanguage.languageTag())
                 .body(body);
     }
 
@@ -761,20 +859,20 @@ public class ProductController {
      * @return {@link ResponseEntity} wrapping the augmented list or {@code 404} if the vertical is unknown
      */
     private ResponseEntity<ProductFieldOptionsResponse> buildVerticalFieldsResponse(String verticalId,
-            DomainLanguage domainLanguage, List<FieldMetadataDto> globalFields) {
+            Edition edition, List<FieldMetadataDto> globalFields) {
         LOGGER.info(
-                "Entering buildVerticalFieldsResponse(verticalId={}, domainLanguage={}, globalFieldCount={})",
-                verticalId, domainLanguage, globalFields != null ? globalFields.size() : 0);
+                "Entering buildVerticalFieldsResponse(verticalId={}, edition={}, globalFieldCount={})",
+                verticalId, edition, globalFields != null ? globalFields.size() : 0);
         // Logic moved to SearchService, but we need to resolve vertical config here if passing verticalId
         if (!StringUtils.hasText(verticalId)) {
-             return ResponseEntity.ok(searchService.resolveVerticalFields(null, domainLanguage, globalFields));
+             return ResponseEntity.ok(searchService.resolveVerticalFields(null, edition, globalFields));
         }
         VerticalConfig vConfig = verticalsConfigService.getConfigById(verticalId);
         if (vConfig == null) {
             LOGGER.warn("Vertical configuration not found for id='{}'", verticalId);
             return ResponseEntity.notFound().build();
         }
-        ProductFieldOptionsResponse body = searchService.resolveVerticalFields(vConfig, domainLanguage, globalFields);
+        ProductFieldOptionsResponse body = searchService.resolveVerticalFields(vConfig, edition, globalFields);
         if (body == null) {
             LOGGER.warn("No vertical configuration found for id='{}'", verticalId);
             return ResponseEntity.notFound().build();
@@ -1022,22 +1120,6 @@ public class ProductController {
     }
 
     /**
-     * Localise the provided {@link Localisable} using the requested domain language.
-     *
-     * @param localisable    localisable value to translate
-     * @param domainLanguage requested domain language
-     * @return translated value or {@code null} when none is defined
-     */
-    private String localise(Localisable<String, String> localisable, DomainLanguage domainLanguage) {
-        LOGGER.info("Entering localise(localisable={}, domainLanguage={})", localisable, domainLanguage);
-        if (localisable == null) {
-            return null;
-        }
-        String language = domainLanguage != null ? domainLanguage.languageTag() : null;
-        return localisable.i18n(language);
-    }
-
-    /**
      * Return high level information for a product.
      *
      * <p>Error codes:</p>
@@ -1068,14 +1150,12 @@ public class ProductController {
                                 schema = @Schema(implementation = ProductDtoComponent.class)
                             )
                         ),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Product found",
-                                    headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                            schema = @Schema(type = "string", example = "fr-FR")),
                                     content = @Content(mediaType = "application/json",
                                             schema = @Schema(implementation = ProductDto.class))),
                     @ApiResponse(responseCode = "400", description = "Invalid GTIN or include parameter"),
@@ -1088,11 +1168,9 @@ public class ProductController {
     public ResponseEntity<ProductDto> product(@PathVariable Long gtin,
                                                    @RequestParam(required = false)
                                                    Set<String> include,
-                                                   @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
-                                                   Locale locale) throws ResourceNotFoundException {
-        LOGGER.info("Entering product(gtin={}, include={}, domainLanguage={}, locale={})", gtin, include, domainLanguage,
-                locale);
-        ProductDto body = service.getProduct(gtin, locale, include, domainLanguage);
+                                                   @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) throws ResourceNotFoundException {
+        LOGGER.info("Entering product(gtin={}, include={}, edition={})", gtin, include, edition);
+        ProductDto body = service.getProduct(gtin, include, edition);
 
 
 

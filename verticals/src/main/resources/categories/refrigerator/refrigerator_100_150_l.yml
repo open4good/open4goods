@@ -29,9 +29,11 @@ id: "refrigerator_100_150_l"
 slug:
   en: "100-150-litre-refrigerator"
   fr: "refrigerateur-100-150-litres"
+  de: "kuehlschrank-100-150-liter"
 h1Title:
   en: "100 to 150 litre refrigerators"
   fr: "Réfrigérateurs de 100 à 150 litres"
+  de: "Kühlschränke mit 100 bis 150 Litern"
 description:
   en: |-
     Compare **refrigerators of 100 to 150 litres** for a single person, with energy
@@ -39,32 +41,48 @@ description:
   fr: |-
     Comparez les **réfrigérateurs de 100 à 150 litres** pour une personne seule, avec la
     consommation, le bruit et l'Impact Score pour comparer les modèles.
+  de: >-
+    Vergleichen Sie **Kühlschränke mit 100 bis 150 Litern** für Einzelpersonen nach Verbrauch, Lautstärke und
+    ImpactScore.
 metaTitle:
   en: "Refrigerators 100 to 150 litres: compare models | Nudger"
   fr: "Réfrigérateurs 100 à 150 litres : comparer | Nudger"
+  de: "Kühlschränke mit 100 bis 150 Litern: Vergleich | Nudger"
 metaDescription:
   en: "Compare refrigerators of 100 to 150 litres by energy use, noise, warranty and Impact Score before choosing the right volume."
   fr: "Comparez les réfrigérateurs de 100 à 150 litres selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir le bon volume."
+  de: >-
+    Vergleichen Sie Kühlschränke mit 100 bis 150 Litern nach Verbrauch, Lautstärke, Garantie und ImpactScore,
+    bevor Sie das richtige Volumen wählen.
 metaOpenGraphTitle:
   en: "Compare refrigerators of 100 to 150 litres"
   fr: "Comparer les réfrigérateurs de 100 à 150 litres"
+  de: "Kühlschränke mit 100 bis 150 Litern vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of refrigerators of 100 to 150 litres with practical comparison data."
   fr: "Une sélection ciblée de réfrigérateurs de 100 à 150 litres avec les données utiles pour comparer."
+  de: >-
+    Eine gezielte Auswahl an Kühlschränken mit 100 bis 150 Litern und den Daten, die für den Vergleich nützlich
+    sind.
 heroBlock:
   mdiIcon: "mdi-fridge-outline"
   title:
     en: "Volume for a single person"
     fr: "Volume pour une personne seule"
+    de: "Volumen für Einzelpersonen"
   body:
     en: |-
       This page lists refrigerators of 100 to 150 litres (total volume).
     fr: |-
       Cette page ne liste que des réfrigérateurs de 100 à 150 litres (volume total), le plus souvent un format compact (table top ou une porte).
+    de: >-
+      Diese Seite listet nur Kühlschränke mit 100 bis 150 Litern (Gesamtvolumen) auf, meist in einem kompakten
+      Format (Tischkühlschrank oder eintüriges Gerät).
 readMore:
   title:
     en: "How to choose a refrigerator volume for a single person?"
     fr: "Quel volume de réfrigérateur choisir pour une personne seule ?"
+    de: "Welches Kühlschrankvolumen für eine Einzelperson?"
   shortText:
     en: |-
       A common rule is 100 to 150 L for one person, then about 50 L per extra
@@ -73,6 +91,9 @@ readMore:
       Une règle courante : 100 à 150 L pour une personne seule, puis environ
       50 L par personne en plus. Cette page ne liste que des modèles de
       100 à 150 litres, pour comparer à volume égal.
+    de: >-
+      Eine gängige Regel: 100 bis 150 L für eine Einzelperson, dann etwa 50 L pro weiterer Person. Diese Seite
+      listet nur Modelle mit 100 bis 150 Litern auf, damit Sie bei gleichem Volumen vergleichen.
   longText:
     en: |-
       Once the volume is set, compare yearly energy use, noise and warranty.
@@ -88,6 +109,13 @@ readMore:
       Nudger garde cette page sur une plage de volume total bornée. Chaque
       produit reste comparable sur l'Impact Score, les offres et les
       caractéristiques techniques.
+    de: >-
+      Sobald das Volumen feststeht, vergleichen Sie den Jahresverbrauch, die Lautstärke und die Garantie. Ein
+      größeres Gerät als nötig verbraucht mehr, wählen Sie es daher nicht zu groß.
+
+
+      Nudger beschränkt diese Seite auf eine feste Spanne des Gesamtvolumens. Jedes Produkt bleibt vergleichbar beim
+      ImpactScore, bei den Angeboten und bei den technischen Eigenschaften.
 activatedFilters:
   - field: "attributes.indexed.TOTAL_VOLUME.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"

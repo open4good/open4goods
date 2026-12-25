@@ -1,10 +1,9 @@
 import type { H3Event } from 'h3'
-import { getRequestHeader, setResponseHeader } from 'h3'
+import { setResponseHeader } from 'h3'
 
 import { isContentDraftsFlagEnabled } from '~~/shared/utils/content-drafts'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 
-import { setDomainLanguageCacheHeaders } from './cache-headers'
+import { setEditionCacheHeaders } from './cache-headers'
 import { findBlogDocBySlug, type BlogContentDoc } from './blog-content'
 
 /**
@@ -17,7 +16,7 @@ import { findBlogDocBySlug, type BlogContentDoc } from './blog-content'
 export async function findRequestedBlogDoc(
   event: H3Event
 ): Promise<BlogContentDoc> {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+  setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
 
   const slug = getRouterParam(event, 'slug')
   if (!slug) {
@@ -26,11 +25,6 @@ export async function findRequestedBlogDoc(
       statusMessage: 'Article slug is required',
     })
   }
-
-  const rawHost =
-    getRequestHeader(event, 'x-forwarded-host') ??
-    getRequestHeader(event, 'host')
-  resolveDomainLanguage(rawHost)
 
   const { blogShowDrafts } = useRuntimeConfig(event)
   const doc = await findBlogDocBySlug(event, slug, {

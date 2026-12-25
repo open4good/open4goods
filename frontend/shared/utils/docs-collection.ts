@@ -5,7 +5,12 @@
  * the app with `queryCollection('docs')`.
  */
 
-export type DocsLocale = 'en' | 'fr'
+/** Languages of the docs tree (`/docs/<language>/...`). */
+export const DOCS_LOCALES = ['de', 'en', 'fr'] as const
+export type DocsLocale = (typeof DOCS_LOCALES)[number]
+
+const isDocsLocale = (value: unknown): value is DocsLocale =>
+  DOCS_LOCALES.includes(value as DocsLocale)
 
 export type DocsDoc = {
   path: string
@@ -88,11 +93,7 @@ export const sanitizePathInput = (value?: string | null): string => {
 export const normalizeDocsLocale = (
   locale?: string | null | undefined
 ): DocsLocale => {
-  if (locale === 'fr' || locale === 'en') {
-    return locale
-  }
-
-  return DEFAULT_DOCS_LOCALE
+  return isDocsLocale(locale) ? locale : DEFAULT_DOCS_LOCALE
 }
 
 export const normalizeBasePath = (basePath?: string | null): string => {
@@ -165,7 +166,7 @@ export const getLanguageTags = (tags?: string[] | null): DocsLocale[] =>
     .map(tag => tag.trim().toLowerCase())
     .filter(tag => tag.startsWith(LANGUAGE_TAG_PREFIX))
     .map(tag => tag.slice(LANGUAGE_TAG_PREFIX.length))
-    .filter((tag): tag is DocsLocale => tag === 'en' || tag === 'fr')
+    .filter(isDocsLocale)
 
 /**
  * Whether a document is shown for a locale. A `published: false` document never is; a `draft: true`

@@ -11,7 +11,7 @@ vi.mock('~~/shared/api-client/services/share-resolution.services', () => ({
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: vi.fn(),
+  setEditionCacheHeaders: vi.fn(),
 }))
 
 vi.mock('h3', async () => {
@@ -29,7 +29,7 @@ describe('POST /api/share/resolutions', () => {
   it('relays a backend 400 without exposing the internal backend URL', async () => {
     readBodyMock.mockResolvedValue({ url: 'pas-une-url' })
     const backendError = new FetchError(
-      '[POST] "http://localhost:8086/share/resolutions?domainLanguage=fr": 400 '
+      '[POST] "http://localhost:8086/share/resolutions?edition=fr-FR": 400 '
     )
     Object.assign(backendError, {
       response: new Response(null, { status: 400, statusText: 'Bad Request' }),

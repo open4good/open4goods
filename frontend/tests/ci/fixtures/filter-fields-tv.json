@@ -1,0 +1,219 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/products/fields/filters/tv",
+  "source": "https://beta.nudger.fr/api/products/fields/filters/tv",
+  "body": {
+    "global": [
+      {
+        "mapping": "price.minPrice.price",
+        "title": null,
+        "description": null,
+        "valueType": "numeric",
+        "aggregationConfiguration": {
+          "buckets": 20,
+          "interval": 100
+        }
+      },
+      {
+        "mapping": "offersCount",
+        "title": null,
+        "description": null,
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "attributes.indexed.USAGE_COST_YEAR.numericValue",
+        "title": "Coût d'usage annuel",
+        "description": null,
+        "valueType": "numeric"
+      }
+    ],
+    "impact": [
+      {
+        "mapping": "scores.ECOSCORE.value",
+        "title": "Impact Score",
+        "description": null,
+        "valueType": "numeric",
+        "aggregationConfiguration": {
+          "buckets": 25,
+          "interval": 0.2
+        }
+      },
+      {
+        "mapping": "gtinInfos.country",
+        "title": null,
+        "description": null,
+        "valueType": "text"
+      },
+      {
+        "mapping": "attributes.indexed.REPAIRABILITY_INDEX.numericValue",
+        "title": "Indice de réparabilité",
+        "description": null,
+        "valueType": "numeric",
+        "aggregationConfiguration": {
+          "buckets": 10,
+          "interval": 1
+        }
+      },
+      {
+        "mapping": "attributes.indexed.CLASSE_ENERGY.value",
+        "title": "Classe énergétique",
+        "description": null,
+        "valueType": "text"
+      },
+      {
+        "mapping": "scores.MINAVAILABILITYSPAREPARTSYEARS.value",
+        "title": "Disponibilité pièces détachées",
+        "description": "Durée minimale de disponibilité des pièces détachées",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.POWER_CONSUMPTION_HDR.value",
+        "title": "Consommation électrique (HDR)",
+        "description": "La consommation électrique du téléviseur en mode HDR (haute définition)",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.MINAVAILABILITYSOFTWAREUPDATESYEARS.value",
+        "title": "Mises à jour logicielles",
+        "description": "Durée minimale de disponibilité des mises à jour logicielles",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.DATA_QUALITY.value",
+        "title": "Qualité de la donnée",
+        "description": "Complétude des données produit",
+        "valueType": "numeric",
+        "aggregationConfiguration": {
+          "buckets": 5,
+          "interval": 1
+        }
+      },
+      {
+        "mapping": "scores.MINGUARANTEEDSUPPORTYEARS.value",
+        "title": "Support garanti",
+        "description": "Durée minimale du support garanti",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.POWER_CONSUMPTION_OFF.value",
+        "title": "Consommation électrique (arrêt)",
+        "description": "La consommation électrique à l'arrêt, ou en veille",
+        "valueType": "numeric",
+        "aggregationConfiguration": {
+          "buckets": 10,
+          "interval": 0.1
+        }
+      },
+      {
+        "mapping": "scores.CLASSE_ENERGY_SDR.value",
+        "title": "Classe énergétique (SDR)",
+        "description": "La classe énergétique du téléviseur en mode SDR",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.WARRANTY.value",
+        "title": "Garantie",
+        "description": "Durée de garantie du produit",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.POWER_CONSUMPTION_STANDBY_NETWORKD.value",
+        "title": "Consommation électrique (veille réseau)",
+        "description": "La consommation électrique de l'appareil en mode veille ou réseau",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.REPAIRABILITY_INDEX.value",
+        "title": "Indice de réparabilité",
+        "description": "L'indice de réparabilité de l'objet",
+        "valueType": "numeric",
+        "aggregationConfiguration": {
+          "buckets": 10,
+          "interval": 1
+        }
+      },
+      {
+        "mapping": "scores.CLASSE_ENERGY_HDR.value",
+        "title": "Classe énergétique (HDR)",
+        "description": "La classe énergétique du téléviseur en mode HDR",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.DIAGONALE_POUCES.value",
+        "title": "Taille de l'écran",
+        "description": "Diagonale de l'écran en pouces",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.POWER_CONSUMPTION_SDR.value",
+        "title": "Consommation électrique (SDR)",
+        "description": "La consommation électrique du téléviseur en mode SDR (basse définition)",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.REPAIRABILITY_OR_DURABILITY_INDEX.value",
+        "title": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+        "description": "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.POWER_DENSITY_SDR.value",
+        "title": "Consommation électrique par surface d'écran (SDR)",
+        "description": "La consommation électrique du téléviseur en mode SDR, divisée par la surface de son écran (watts par décimètre carré, format 16:9)",
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "scores.BRAND_RELIABILITY.value",
+        "title": "Fiabilité de la marque",
+        "description": "Note de fiabilité de la marque au Baromètre SAV Fnac Darty",
+        "valueType": "numeric"
+      }
+    ],
+    "technical": [
+      {
+        "mapping": "attributes.indexed.WARRANTY.numericValue",
+        "title": "Durée de garantie",
+        "description": null,
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "attributes.indexed.YEAR.numericValue",
+        "title": "Année de mise en service",
+        "description": null,
+        "valueType": "numeric"
+      },
+      {
+        "mapping": "attributes.indexed.COLOR.value",
+        "title": "Couleur",
+        "description": null,
+        "valueType": "text"
+      },
+      {
+        "mapping": "attributes.indexed.DIAGONALE_POUCES.numericValue",
+        "title": "Diagonale (en pouces)",
+        "description": null,
+        "valueType": "numeric",
+        "aggregationConfiguration": {
+          "buckets": 12,
+          "interval": 5
+        }
+      },
+      {
+        "mapping": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
+        "title": "Technologie d'affichage",
+        "description": null,
+        "valueType": "text"
+      },
+      {
+        "mapping": "attributes.indexed.HDMI_PORTS_QUANTITY.numericValue",
+        "title": "Quantité de ports HDMI",
+        "description": null,
+        "valueType": "numeric",
+        "aggregationConfiguration": {
+          "buckets": 6,
+          "interval": 1
+        }
+      }
+    ]
+  }
+}

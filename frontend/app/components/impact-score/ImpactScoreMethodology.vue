@@ -106,12 +106,13 @@
 <script setup lang="ts">
 import ResponsiveCarousel from '~/components/shared/ui/ResponsiveCarousel.vue'
 import type { VerticalConfigDto } from '~~/shared/api-client'
+import { resolveEcoscorePath } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
   verticals: VerticalConfigDto[]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const router = useRouter()
 
@@ -143,10 +144,10 @@ const verticalCapsules = computed(() =>
       label: vertical.verticalHomeTitle?.trim() ?? '',
       order: vertical.order ?? Number.MAX_SAFE_INTEGER,
       categoryLink: normalizeVerticalBase(vertical),
-      ecoscoreLink: (() => {
-        const base = normalizeVerticalBase(vertical)
-        return base ? `${base}/ecoscore` : null
-      })(),
+      ecoscoreLink: resolveEcoscorePath(
+        normalizeVerticalBase(vertical),
+        locale.value
+      ),
       image:
         vertical.imageMedium ??
         vertical.imageLarge ??

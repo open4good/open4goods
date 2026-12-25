@@ -13,13 +13,16 @@ vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string) => key,
-    locale: { value: 'fr-FR' },
   }),
 }))
 
-vi.mock('#i18n', async importOriginal => ({
-  ...(await importOriginal<typeof import('#i18n')>()),
-  useLocalePath: () => (input: string) => input,
+vi.mock('~/composables/categories/useVerticalsLinks', () => ({
+  useVerticalsLinks: async () => ({
+    value: [
+      { id: 'tv', href: '/televiseurs' },
+      { id: 'washing-machine', href: '/waschmaschinen' },
+    ],
+  }),
 }))
 
 registerEndpoint('/api/opendata/explore', () => [
@@ -29,6 +32,8 @@ registerEndpoint('/api/opendata/explore', () => [
       { gtin: '1234567890123', name: 'TV One', href: '/televiseurs/tv-one' },
     ],
   },
+  // Products in error or absent: the category keeps its link.
+  { id: 'washing-machine', products: [] },
   { id: 'oven', products: [] },
 ])
 
@@ -41,8 +46,12 @@ describe('OpendataExploreProducts', () => {
     })
 
     expect(wrapper.find('a[href="/televiseurs"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="/lave-linges"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="/climatiseurs"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/waschmaschinen"]').exists()).toBe(true)
+    // Vertical not open in this edition: the label stays, without a link.
+    expect(wrapper.find('[data-category="oven"] h3').text()).toBe(
+      'opendata.explore.categories.oven'
+    )
+    expect(wrapper.find('[data-category="oven"] a').exists()).toBe(false)
     expect(wrapper.text()).toContain('1234567890123')
     expect(wrapper.find('[data-category="oven"] ul').exists()).toBe(false)
   })

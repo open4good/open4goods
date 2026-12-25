@@ -6,7 +6,40 @@ import { defineConfig, devices } from '@playwright/test'
 // `*.test.ts` are Vitest tests.
 const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
 const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
+// Same build with the « Affiner votre choix » column on (GOU-5128), for category-refine-column.spec.ts. Removed with the flag.
+const REFINE_APP_PORT = Number(process.env.CI_REFINE_APP_PORT ?? 4103)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
+
+const appServer = (
+  port: number,
+  log: string,
+  env: Record<string, string> = {}
+) => ({
+  // The server log goes to the artifact: unstubbed routes (product grids) log long stacks.
+  command: `mkdir -p test-results && node .output/server/index.mjs > test-results/${log} 2>&1`,
+  url: `http://127.0.0.1:${port}/robots.txt`,
+  reuseExistingServer: false,
+  timeout: 60000,
+  env: {
+    HOST: '127.0.0.1',
+    PORT: String(port),
+    NODE_ENV: 'production',
+    // Two workers, as the cluster preset forks one per CPU without it.
+    NITRO_CLUSTER_WORKERS: '2',
+    // runtimeConfig.apiUrl is read from API_URL at build time; NUXT_API_URL overrides it at run time.
+    NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
+    // As on beta (GOU-4086). The hubs are published since GOU-4605: no preview notice is left to render.
+    NUXT_CATEGORY_HUBS_PREVIEW: 'true',
+    // Home page v2 (GOU-4982), whatever its default; lot 7c removes the switch.
+    NUXT_PUBLIC_HOME_V2_ENABLED: 'true',
+    // Host map of tests/ci/edition-hosts.spec.ts (GOU-4379): read at run time, not in the build.
+    NUXT_PUBLIC_EDITION_HOSTS:
+      'nudger.fr=fr-FR,beta.nudger.fr=fr-FR,127.0.0.1=fr-FR,nudger.at=de-AT',
+    // Open here, closed by default on the other server: tests/ci/edition-indexing.spec.ts needs both.
+    ...(port === APP_PORT && { NUXT_PUBLIC_EDITION_STATUSES: 'de-AT=live' }),
+    ...env,
+  },
+})
 
 export default defineConfig({
   testDir: 'tests/ci',
@@ -25,8 +58,9 @@ export default defineConfig({
       // No third-party host for the browser (GOU-4809): `load` and `networkidle` waited forever for the barcode image
       // of the product page when bwipjs-api.metafloor.com did not answer. Merchant images fail at once too. Our own
       // static.nudger.fr stays reachable (category images); `/_ipx/` images are fetched by the app server.
+      // nudger.at is the app server too, for the pages of another edition (edition-hosts.spec.ts).
       args: [
-        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE static.nudger.fr',
+        '--host-resolver-rules=MAP nudger.at 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE static.nudger.fr',
       ],
     },
   },
@@ -38,27 +72,10 @@ export default defineConfig({
       stdout: 'pipe',
       timeout: 30000,
     },
-    {
-      // The server log goes to the artifact: unstubbed routes (product grids) log long stacks.
-      command:
-        'mkdir -p test-results && node .output/server/index.mjs > test-results/ci-app-server.log 2>&1',
-      url: `${APP_URL}/robots.txt`,
-      reuseExistingServer: false,
-      timeout: 60000,
-      env: {
-        HOST: '127.0.0.1',
-        PORT: String(APP_PORT),
-        NODE_ENV: 'production',
-        // Two workers, as the cluster preset forks one per CPU without it.
-        NITRO_CLUSTER_WORKERS: '2',
-        // runtimeConfig.apiUrl is read from API_URL at build time; NUXT_API_URL overrides it at run time.
-        NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
-        // As on beta (GOU-4086). The hubs are published since GOU-4605: no preview notice is left to render.
-        NUXT_CATEGORY_HUBS_PREVIEW: 'true',
-        // Home page v2 (GOU-4982), whatever its default; lot 7c removes the switch.
-        NUXT_PUBLIC_HOME_V2_ENABLED: 'true',
-      },
-    },
+    appServer(APP_PORT, 'ci-app-server.log'),
+    appServer(REFINE_APP_PORT, 'ci-refine-app-server.log', {
+      NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED: 'true',
+    }),
   ],
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],

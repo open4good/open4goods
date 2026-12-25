@@ -64,6 +64,7 @@ const drawnTexts = (option: EChartsOption, width: number) => {
       if (transform) box.applyTransform(transform)
       return {
         text: String((element.style as { text?: string }).text),
+        color: (element.style as { fill?: string }).fill,
         left: box.x,
         right: box.x + box.width,
         top: box.y,
@@ -79,7 +80,7 @@ describe('ProductImpactRadarChart', () => {
     size.width.value = 500
   })
 
-  const i18n = createI18n({
+  const i18n = createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: {
@@ -291,6 +292,41 @@ describe('ProductImpactRadarChart', () => {
     expect(vuetifyPalettes['nudger-v1']['chart-radar-grid']).not.toBe(
       vuetifyPalettes['dark-v1']['chart-radar-grid']
     )
+  })
+
+  // GOU-5149: every text and line really drawn by ECharts, the legend label of a hidden product included.
+  it('draws the texts and the grid in the colours of the theme, and follows a theme change', async () => {
+    const vuetify = createTestVuetify()
+    const wrapper = mount(ProductImpactRadarChart, {
+      props: {
+        axes,
+        series: [series[0]!, { ...series[1]!, key: 'worst' }],
+        productName: 'Test Product',
+      },
+      global: { plugins: [i18n, vuetify] },
+    })
+    for (const theme of ['nudger-v1', 'dark-v1', 'nudger-v1'] as const) {
+      vuetify.theme.change(theme)
+      await nextTick()
+      const { option } = wrapper.vm as unknown as { option: EChartsOption }
+      const palette = vuetifyPalettes[theme]
+      const label = rgba(palette['chart-label']!, 1).replace(
+        /^rgba(.*), 1\)$/,
+        'rgb$1)'
+      )
+      const texts = drawnTexts(option, 500)
+      expect(texts.map(({ text }) => text)).toEqual(
+        expect.arrayContaining(['1', '2', 'Product A', 'Product B'])
+      )
+      texts.forEach(({ text, color }) =>
+        expect(color, `${theme} ${text}`).toBe(label)
+      )
+      const grid = rgba(palette['chart-neutral']!, 0.35)
+      expect(option.radar, theme).toMatchObject({
+        axisLine: { lineStyle: { color: grid } },
+        splitLine: { lineStyle: { color: grid } },
+      })
+    }
   })
 
   // GOU-4911, GOU-4914: the axis names and the legend were cut. The canvas is 271 px wide on a page of 390 px,

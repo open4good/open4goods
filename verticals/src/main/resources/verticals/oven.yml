@@ -190,16 +190,16 @@ i18n:
         HIGH: "||Avec {score}/20 à l'ImpactScore, ce four fait mieux que {percent} des {count} modèles notés | Ce four se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
         MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce four se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce four obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, ce four est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce four obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
-        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce four figure parmi les {last} moins bien notés sur {count} modèles | Ce four fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
+        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce four figure parmi les {last} modèles les moins bien notés sur {count} | Ce four fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, ce four arrive dernier[[ {tied}]] sur {count} modèles notés | Ce four occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
-      strengths: "||Ce four se distingue des autres modèles sur | Côté points forts, ce four se distingue sur | À l'avantage de ce four face aux autres fours : | Ce four se démarque des autres fours sur|| {criteria}."
-      weakness: "||Son point faible face aux autres fours : | Point à surveiller avant de choisir ce four : | Ce four reste en retrait des autres modèles sur | Point faible relevé pour ce four :|| {criteria}."
-      mainWeakness: "||Point faible relevé pour ce four : {label}, à {value}[[ contre {average} en moyenne]] | Ce four pèche d'abord sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      asset: "||Ce four a tout de même un atout : {label}, à {value}[[ contre {average} en moyenne]] | Côté positif, ce four se distingue sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des fours étant de {average}||"
-      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
-      energyLabel: "||Étiquette énergie : classe {energyClass}[[, pour une consommation déclarée de {consumption}]] | Classe énergétique affichée : {energyClass}[[ ; consommation déclarée : {consumption}]] | Sur l'étiquette énergie, ce four est classé {energyClass}[[ pour {consumption}]] | Classe énergie {energyClass}[[ et consommation annoncée de {consumption}]] pour ce modèle||."
-      warranty: "||La garantie annoncée pour ce four est de {years} | Ce four est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour ce four : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      # One sentence per criterion, in everyday words, whole and naming the product (GOU-5108).
+      criteria:
+        OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT:
+          strong: "||ce four dépense moins d'énergie que la moyenne pour une cuisson : {value} contre {average} | pour une cuisson, ce four se contente de {value}, contre {average} en moyenne||"
+          weak: "||ce four dépense plus d'énergie que la moyenne pour une cuisson : {value} contre {average} | pour une cuisson, ce four demande {value}, contre {average} en moyenne||"
+      contrast: "||En revanche, | À l'inverse,|| {fact}"
+      energyLabel: "||Ce four est classé {energyClass} sur l'étiquette énergie[[, pour une consommation de {consumption}]] | L'étiquette énergie de ce four affiche la classe {energyClass}[[ et une consommation de {consumption}]] | Sur l'étiquette énergie, ce four est classé {energyClass}[[ et consomme {consumption}]]||."
+      warranty: "||Ce four est garanti {years} | La garantie annoncée pour ce four est de {years} | Côté garantie, ce four est couvert pendant {years}||."
       price: "||Ce four se trouve neuf à partir de {price}, chez {merchants} marchands | {merchants} marchands proposent ce four neuf, à partir de {price}||."
       priceSingle: "||Ce four se trouve neuf à {price}, chez un seul marchand | Un seul marchand propose ce four neuf, à {price}||."
       priceUsed: "||Ce four se trouve d'occasion à {price}[[ ; neuf, à partir de {newPrice}]] | D'occasion, ce four se trouve à {price}[[ ; neuf, comptez au moins {newPrice}]]||."
@@ -210,6 +210,66 @@ i18n:
           attribute: "OVEN_CLEANING_MODE"
           values: ["PYROLYSIS"]
         - text: "Conseil d'usage : réservez le préchauffage aux pâtisseries et aux cuissons courtes, car gratins, rôtis et plats mijotés peuvent démarrer four froid."
+  de:
+    url:
+      prefix: "|| backofen ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+        - "YEAR"
+    designation:
+      - "des Backofens"
+      - "dieses Backofens"
+      - "dieses Einbaubackofens"
+      - "dieses Elektrobackofens"
+      - "dieses Geräts"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "backoefen"
+    verticalHomeTitle: "Backöfen"
+    verticalMetaTitle: "Backöfen im Vergleich 2026: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Backöfen nach Preis, Volumen, Verbrauch pro Zyklus und ImpactScore (Note von 20), um
+      Betriebskosten und Umweltwirkung zu begrenzen.
+    verticalHomeDescription: >-
+      Vergleichen Sie Einbaubacköfen und freistehende Backöfen nach Volumen, Reinigungsart, Verbrauch pro Zyklus,
+      ImpactScore und Preis, um Betriebskosten und Umweltwirkung zu begrenzen.
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieser Backofen an erster Stelle von {count} bewerteten Modellen | Dieser Backofen liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieser Backofen gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieser Backofen teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieser Backofen dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieser Backofen teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieser Backofen auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Backofen belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieser Backofen besser ab als {percent} der {count} bewerteten Modelle | Dieser Backofen liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieser Backofen im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieser Backofen erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieser Backofen im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieser Backofen erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieser Backofen zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieser Backofen gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieser Backofen auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Backofen belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT:
+          strong: "||dieser Backofen braucht für einen Garvorgang weniger Energie als der Durchschnitt: {value} gegenüber {average} | für einen Garvorgang kommt dieser Backofen mit {value} aus, im Durchschnitt sind es {average}||"
+          weak: "||dieser Backofen braucht für einen Garvorgang mehr Energie als der Durchschnitt: {value} gegenüber {average} | für einen Garvorgang braucht dieser Backofen {value}, im Durchschnitt sind es {average}||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      energyLabel: "||Dieser Backofen ist auf dem Energielabel mit {energyClass} eingestuft[[, bei einem Verbrauch von {consumption}]] | Das Energielabel dieses Backofens zeigt die Klasse {energyClass}[[ und einen Verbrauch von {consumption}]] | Auf dem Energielabel ist dieser Backofen mit {energyClass} eingestuft[[ und verbraucht {consumption}]]||."
+      warranty: "||Dieser Backofen hat {years} Garantie | Die angegebene Garantie für diesen Backofen beträgt {years} | Die Garantie für diesen Backofen gilt {years} lang||."
+      price: "||Diesen Backofen gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten diesen Backofen neu an, ab {price}||."
+      priceSingle: "||Diesen Backofen gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet diesen Backofen neu an, für {price}||."
+      priceUsed: "||Diesen Backofen gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es diesen Backofen für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: >-
+            Nutzungstipp: Halten Sie die Tür beim Garen geschlossen, denn jedes Öffnen lässt Wärme entweichen und
+            verlängert die Garzeit.
+        - text: >-
+            Nutzungstipp: Schalten Sie Ihren Backofen einige Minuten vor Ende der Garzeit aus, die gespeicherte Wärme
+            reicht oft aus, um das Gericht fertig zu garen.
+        - text: >-
+            Nutzungstipp: Starten Sie die Pyrolyse direkt nach dem Garen, solange der Backofen noch warm ist, und nur
+            dann, wenn das Innere verschmutzt ist.
+          attribute: "OVEN_CLEANING_MODE"
+          values:
+            - "PYROLYSIS"
+        - text: >-
+            Nutzungstipp: Heizen Sie nur für Gebäck und kurze Garzeiten vor, denn Aufläufe, Braten und Eintöpfe können im
+            kalten Backofen starten.
 
     # A mapping beetween custom page names behind this vertical and wiki pages
   #    wikiPages:
@@ -250,16 +310,16 @@ i18n:
         HIGH: "||With {score}/20 on the ImpactScore, this oven does better than {percent} of the {count} rated models | This oven ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
         MIDDLE: "||With {score}/20 on the ImpactScore, this oven sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This oven scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this oven is in the lower part of the ranking: {percent} of the {count} rated models do better | This oven scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
-        BOTTOM: "||With {score}/20 on the ImpactScore, this oven is among the {last} worst rated out of {count} models | This oven is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
+        BOTTOM: "||With {score}/20 on the ImpactScore, this oven is among the {last} worst rated models out of {count} | This oven is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this oven comes[[ {tied}]] last out of {count} rated models | This oven takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."
-      strengths: "||This oven stands out from other models on | On the plus side, this oven stands out on | In favour of this oven against other ovens: | This oven stands apart from other ovens on|| {criteria}."
-      weakness: "||Its weak point against other ovens: | Point to check before choosing this oven: | This oven lags behind other models on | Weak point noted for this oven:|| {criteria}."
-      mainWeakness: "||Weak point found for this oven: {label}, at {value}[[ against {average} on average]] | This oven falls short on one point first: {label}, at {value}[[ against {average} on average]]||."
-      asset: "||This oven still has one asset: {label}, at {value}[[ against {average} on average]] | On the plus side, this oven stands out on one point: {label}, at {value}[[ against {average} on average]]||."
-      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the oven average being {average}||"
-      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
-      energyLabel: "||Energy label: class {energyClass}[[, for a declared use of {consumption}]] | Energy class shown: {energyClass}[[; declared use: {consumption}]] | On the energy label, this oven is rated {energyClass}[[ for {consumption}]] | Energy class {energyClass}[[ and declared use of {consumption}]] for this model||."
-      warranty: "||The warranty announced for this oven runs for {years} | This oven is covered by a declared warranty of {years} | The declared warranty period for this oven is {years} | The warranty announced for this model runs for {years}||."
+      # Sentences of the criteria, see the fr block.
+      criteria:
+        OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT:
+          strong: "||this oven uses less energy than average to cook a dish: {value} against {average} | to cook a dish, this oven needs only {value}, against {average} on average||"
+          weak: "||this oven uses more energy than average to cook a dish: {value} against {average} | to cook a dish, this oven needs {value}, against {average} on average||"
+      contrast: "||On the other hand, | Conversely,|| {fact}"
+      energyLabel: "||This oven is rated {energyClass} on the energy label[[, for a use of {consumption}]] | The energy label of this oven shows class {energyClass}[[ and a use of {consumption}]] | On the energy label, this oven is rated {energyClass}[[ and uses {consumption}]]||."
+      warranty: "||This oven comes with a warranty of {years} | The warranty announced for this oven runs for {years} | For the warranty, this oven is covered for {years}||."
       price: "||This oven sells new from {price}, at {merchants} merchants | {merchants} merchants sell this oven new, from {price}||."
       priceSingle: "||This oven sells new for {price}, at a single merchant | A single merchant sells this oven new, for {price}||."
       priceUsed: "||This oven sells second-hand for {price}[[; new, from {newPrice}]] | Second-hand, this oven sells for {price}[[; new, expect at least {newPrice}]]||."
@@ -282,12 +342,15 @@ nudgeToolConfig:
       title:
         en: "Budget"
         fr: "Budget"
+        de: "Budget"
       description:
         en: "Pick a price comfort zone."
         fr: "Votre budget"
+        de: "Ihr Budget"
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
 
     - id: "capacity"
       mdiIcon: "mdi-resize"
@@ -295,12 +358,15 @@ nudgeToolConfig:
       title:
         en: "Capacity"
         fr: "Volume"
+        de: "Volumen"
       description:
         en: "Find the right volume for your cooking needs."
         fr: "Trouvez le bon volume pour vos besoins."
+        de: "Finden Sie das passende Volumen für Ihren Bedarf."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
 
     - id: "cleaning"
       mdiIcon: "mdi-spray-bottle"
@@ -308,12 +374,15 @@ nudgeToolConfig:
       title:
         en: "Cleaning"
         fr: "Nettoyage"
+        de: "Reinigung"
       description:
         en: "Choose your preferred cleaning mode."
         fr: "Choisissez votre mode de nettoyage."
+        de: "Wählen Sie Ihre Reinigungsart."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
 
     - id: "features"
       mdiIcon: "mdi-pot-steam"
@@ -321,12 +390,15 @@ nudgeToolConfig:
       title:
         en: "Features"
         fr: "Fonctions"
+        de: "Funktionen"
       description:
         en: "Pick a cooking feature."
         fr: "Choisissez une fonction de cuisson."
+        de: "Wählen Sie eine Garfunktion."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
 
   subsets:
     ################
@@ -342,15 +414,19 @@ nudgeToolConfig:
       url:
         en: "lower-ranked"
         fr: "moins-bien-classes"
+        de: "schlechter-bewertet"
       caption:
         en: "Lower "
         fr: "Moins bien "
+        de: "Schlechter "
       title:
         en: "Lower ranked"
         fr: "Moins bien classés"
+        de: "Schlechter bewertet"
       description:
         en: "Products in the bottom third of their category on the Impact Score"
         fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
     - id: "impact_medium"
       group: "impactscore"
@@ -362,15 +438,19 @@ nudgeToolConfig:
       url:
         en: "mid-ranked"
         fr: "milieu-de-classement"
+        de: "mittelfeld"
       caption:
         en: "Mid "
         fr: "Milieu "
+        de: "Mittelfeld "
       title:
         en: "Mid-ranked"
         fr: "Milieu de classement"
+        de: "Mittelfeld"
       description:
         en: "Products in the middle third of their category on the Impact Score"
         fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
     - id: "impact_low"
       group: "impactscore"
@@ -382,15 +462,19 @@ nudgeToolConfig:
       url:
         en: "best-ranked"
         fr: "mieux-classes"
+        de: "besser-bewertet"
       caption:
         en: "Best "
         fr: "Mieux "
+        de: "Besser "
       title:
         en: "Best ranked (top third by Impact Score)"
         fr: "Mieux classés (premier tiers Impact Score)"
+        de: "Besser bewertet (bestes Drittel beim ImpactScore)"
       description:
         en: "Products in the top third of their category on the Impact Score"
         fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
     ################
     # Price
@@ -408,15 +492,19 @@ nudgeToolConfig:
       url:
         en: "low-price"
         fr: "petits-prix"
+        de: "guenstige-modelle"
       caption:
         en: "< 300 €"
         fr: "< 300 €"
+        de: "< 300 €"
       title:
         en: "Affordable ovens"
         fr: "Fours entrée de gamme"
+        de: "Backöfen der Einstiegsklasse"
       description:
         en: "Ovens priced under €300."
         fr: "Les fours dont le prix est inférieur à 300€."
+        de: "Backöfen mit einem Preis unter 300 €."
 
     - id: "price_300_1000"
       group: "price"
@@ -431,15 +519,19 @@ nudgeToolConfig:
       url:
         en: "oven-300-1000-euros"
         fr: "four-300-1000-euros"
+        de: "backofen-300-1000-euro"
       caption:
         en: "300 - 1000 €"
         fr: "300 - 1000 €"
+        de: "300 - 1.000 €"
       title:
         en: "Mid-range ovens"
         fr: "Fours milieu de gamme"
+        de: "Backöfen der Mittelklasse"
       description:
         en: "Ovens priced between €300 and €1000."
         fr: "Les fours dont le prix est compris entre 300€ et 1000€."
+        de: "Backöfen mit einem Preis zwischen 300 € und 1.000 €."
 
     - id: "price_greater_1000"
       group: "price"
@@ -451,15 +543,19 @@ nudgeToolConfig:
       url:
         en: "premium-price"
         fr: "haut-de-gamme"
+        de: "oberklasse"
       caption:
         en: "≥ 1000 €"
         fr: "≥ 1000 €"
+        de: "≥ 1.000 €"
       title:
         en: "Premium ovens"
         fr: "Fours haut de gamme"
+        de: "Backöfen der Oberklasse"
       description:
         en: "Ovens priced at €1000 or more."
         fr: "Les fours dont le prix est supérieur ou égal à 1000€."
+        de: "Backöfen mit einem Preis ab 1.000 €."
 
     ################
     # Capacity
@@ -477,15 +573,19 @@ nudgeToolConfig:
       url:
         en: "standard-capacity"
         fr: "capacite-standard"
+        de: "standardvolumen"
       caption:
         en: "60 - 72 L"
         fr: "60 - 72 L"
+        de: "60 - 72 L"
       title:
         en: "Standard Capacity"
         fr: "Four standard"
+        de: "Standard-Backofen"
       description:
         en: "Standard-size ovens for everyday family cooking."
         fr: "Fours de taille standard pour cuisiner au quotidien."
+        de: "Backöfen in Standardgröße für das tägliche Kochen."
 
     - id: "capacity_large"
       group: "capacity"
@@ -497,15 +597,19 @@ nudgeToolConfig:
       url:
         en: "large-capacity"
         fr: "grande-capacite"
+        de: "grosse-kapazitaet"
       caption:
         en: "≥ 72 L"
         fr: "≥ 72 L"
+        de: "≥ 72 L"
       title:
         en: "Large capacity"
         fr: "Grande capacité"
+        de: "Großes Volumen"
       description:
         en: "Large ovens for batch cooking or bigger dishes."
         fr: "Fours grande capacité pour les grandes préparations."
+        de: "Backöfen mit großem Volumen für große Gerichte."
 
     - id: "capacity_compact"
       group: "capacity"
@@ -517,15 +621,19 @@ nudgeToolConfig:
       url:
         en: "compact-capacity"
         fr: "fours-compacts"
+        de: "kompaktbackoefen"
       caption:
         en: "Compact (< 60L)"
         fr: "Compact (< 60L)"
+        de: "Kompakt (< 60 L)"
       title:
         en: "Compact Ovens"
         fr: "Fours compacts"
+        de: "Kompaktbacköfen"
       description:
         en: "Compact ovens for smaller spaces or occasional cooking."
         fr: "Fours compacts pour les petits espaces."
+        de: "Kompaktbacköfen für wenig Platz."
 
     - id: "steam"
       group: "features"
@@ -537,15 +645,19 @@ nudgeToolConfig:
       url:
         en: "steam-ovens"
         fr: "fours-vapeur"
+        de: "dampfbackoefen"
       caption:
         en: "Steam"
         fr: "Vapeur"
+        de: "Dampf"
       title:
         en: "Steam ovens"
         fr: "Four vapeur"
+        de: "Dampfbackofen"
       description:
         en: "Ovens with a steam cooking function."
         fr: "Les fours avec fonction de cuisson vapeur."
+        de: "Backöfen mit Dampfgarfunktion."
 
 
 
@@ -564,15 +676,19 @@ subsets:
   url:
     en: "lower-ranked"
     fr: "moins-bien-classes"
+    de: "schlechter-bewertet"
   caption:
     en: "Lower "
     fr: "Moins bien "
+    de: "Schlechter "
   title:
     en: "Lower ranked"
     fr: "Moins bien classés"
+    de: "Schlechter bewertet"
   description:
     en: "Products in the bottom third of their category on the Impact Score"
     fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+    de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
 - id: "impact_medium"
   group: "impactscore"
@@ -584,15 +700,19 @@ subsets:
   url:
     en: "mid-ranked"
     fr: "milieu-de-classement"
+    de: "mittelfeld"
   caption:
     en: "Mid "
     fr: "Milieu "
+    de: "Mittelfeld "
   title:
     en: "Mid-ranked"
     fr: "Milieu de classement"
+    de: "Mittelfeld"
   description:
     en: "Products in the middle third of their category on the Impact Score"
     fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+    de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
 - id: "impact_low"
   group: "impactscore"
@@ -604,15 +724,19 @@ subsets:
   url:
     en: "best-ranked"
     fr: "mieux-classes"
+    de: "besser-bewertet"
   caption:
     en: "Best "
     fr: "Mieux "
+    de: "Besser "
   title:
     en: "Best ranked (top third by Impact Score)"
     fr: "Mieux classés (premier tiers Impact Score)"
+    de: "Besser bewertet (bestes Drittel beim ImpactScore)"
   description:
     en: "Products in the top third of their category on the Impact Score"
     fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+    de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
 ################
 # Price
@@ -630,15 +754,19 @@ subsets:
   url:
     en: "low-price"
     fr: "petits-prix"
+    de: "guenstige-modelle"
   caption:
     en: "< 300 €"
     fr: "< 300 €"
+    de: "< 300 €"
   title:
     en: "Affordable ovens"
     fr: "Fours entrée de gamme"
+    de: "Backöfen der Einstiegsklasse"
   description:
     en: "Ovens priced under €300."
     fr: "Les fours dont le prix est inférieur à 300€."
+    de: "Backöfen mit einem Preis unter 300 €."
 
 - id: "price_300_1000"
   group: "price"
@@ -653,15 +781,19 @@ subsets:
   url:
     en: "oven-300-1000-euros"
     fr: "four-300-1000-euros"
+    de: "backofen-300-1000-euro"
   caption:
     en: "300 - 1000 €"
     fr: "300 - 1000 €"
+    de: "300 - 1.000 €"
   title:
     en: "Mid-range ovens"
     fr: "Fours milieu de gamme"
+    de: "Backöfen der Mittelklasse"
   description:
     en: "Ovens priced between €300 and €1000."
     fr: "Les fours dont le prix est compris entre 300€ et 1000€."
+    de: "Backöfen mit einem Preis zwischen 300 € und 1.000 €."
 
 - id: "price_greater_1000"
   group: "price"
@@ -673,15 +805,19 @@ subsets:
   url:
     en: "premium-price"
     fr: "haut-de-gamme"
+    de: "oberklasse"
   caption:
     en: "≥ 1000 €"
     fr: "≥ 1000 €"
+    de: "≥ 1.000 €"
   title:
     en: "Premium ovens"
     fr: "Fours haut de gamme"
+    de: "Backöfen der Oberklasse"
   description:
     en: "Ovens priced at €1000 or more."
     fr: "Les fours dont le prix est supérieur ou égal à 1000€."
+    de: "Backöfen mit einem Preis ab 1.000 €."
 
 ################
 # Capacity
@@ -699,15 +835,19 @@ subsets:
   url:
     en: "standard-capacity"
     fr: "capacite-standard"
+    de: "standardvolumen"
   caption:
     en: "60 - 72 L"
     fr: "60 - 72 L"
+    de: "60 - 72 L"
   title:
     en: "Standard Capacity"
     fr: "Four standard"
+    de: "Standard-Backofen"
   description:
     en: "Standard-size ovens for everyday family cooking."
     fr: "Fours de taille standard pour cuisiner au quotidien."
+    de: "Backöfen in Standardgröße für das tägliche Kochen."
 
 - id: "capacity_large"
   group: "capacity"
@@ -719,15 +859,19 @@ subsets:
   url:
     en: "large-capacity"
     fr: "grande-capacite"
+    de: "grosse-kapazitaet"
   caption:
     en: "≥ 72 L"
     fr: "≥ 72 L"
+    de: "≥ 72 L"
   title:
     en: "Large capacity"
     fr: "Grande capacité"
+    de: "Großes Volumen"
   description:
     en: "Large ovens for batch cooking or bigger dishes."
     fr: "Fours grande capacité pour les grandes préparations."
+    de: "Backöfen mit großem Volumen für große Gerichte."
 
 - id: "capacity_compact"
   group: "capacity"
@@ -739,15 +883,19 @@ subsets:
   url:
     en: "compact-capacity"
     fr: "fours-compacts"
+    de: "kompaktbackoefen"
   caption:
     en: "Compact (< 60L)"
     fr: "Compact (< 60L)"
+    de: "Kompakt (< 60 L)"
   title:
     en: "Compact Ovens"
     fr: "Fours compacts"
+    de: "Kompaktbacköfen"
   description:
     en: "Compact ovens for smaller spaces or occasional cooking."
     fr: "Fours compacts pour les petits espaces."
+    de: "Kompaktbacköfen für wenig Platz."
 
 - id: "steam"
   group: "features"
@@ -759,17 +907,108 @@ subsets:
   url:
     en: "steam-ovens"
     fr: "fours-vapeur"
+    de: "dampfbackoefen"
   caption:
     en: "Steam"
     fr: "Vapeur"
+    de: "Dampf"
   title:
     en: "Steam ovens"
     fr: "Four vapeur"
+    de: "Dampfbackofen"
   description:
     en: "Ovens with a steam cooking function."
     fr: "Les fours avec fonction de cuisson vapeur."
+    de: "Backöfen mit Dampfgarfunktion."
 
 
+
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "cleaning"
+    title:
+      en: "Cleaning"
+      fr: "Nettoyage"
+      de: "Reinigung"
+    layout: "tiles"
+    options:
+      - subCategory: "oven_pyrolysis"
+        label:
+          en: "Pyrolytic"
+          fr: "Pyrolyse"
+          de: "Pyrolyse"
+      - subCategory: "oven_catalysis"
+        label:
+          en: "Catalytic"
+          fr: "Catalyse"
+          de: "Katalyse"
+    other:
+      label:
+        en: "Other cleaning mode"
+        fr: "Autre nettoyage"
+        de: "Andere Reinigung"
+      field: "OVEN_CLEANING_MODE"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+      de: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_lower_300"
+        label:
+          en: "< €300"
+          fr: "< 300 €"
+          de: "< 300 €"
+      - subset: "price_300_1000"
+        label:
+          en: "€300 to €1,000"
+          fr: "300 à 1 000 €"
+          de: "300 bis 1.000 €"
+      - subset: "price_greater_1000"
+        label:
+          en: "≥ €1,000"
+          fr: "≥ 1 000 €"
+          de: "≥ 1.000 €"
+
+  - id: "condition"
+
+  - id: "impactscore"
+
+  - id: "capacity"
+    title:
+      en: "Capacity"
+      fr: "Volume"
+      de: "Volumen"
+    layout: "tiles"
+    options:
+      - subset: "capacity_compact"
+        label:
+          en: "< 60 L"
+          fr: "< 60 L"
+          de: "< 60 L"
+      - subset: "capacity_standard"
+        label:
+          en: "60 to 72 L"
+          fr: "60 à 72 L"
+          de: "60 bis 72 L"
+      - subset: "capacity_large"
+        label:
+          en: "≥ 72 L"
+          fr: "≥ 72 L"
+          de: "≥ 72 L"
+
+refineFilters:
+  - "BRAND"
+  - "OVEN_INSTALLATION_TYPE"
+  - "OVEN_STEAM_COOKING"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+  de: "den Preis, den Verbrauch und den ImpactScore"
 
 ##############################################################################
 # Custom search filters : the following filters
@@ -892,9 +1131,14 @@ excludingPatternsFromTitles:
   - '\bPROFESSIONNEL\b'
   - '\bGN ?[12] ?/ ?[1-9]\b'
   - '\b[12]/[1-9] ?GN\b'
-  - '\b600 ?X ?400\b'
+  # Also "600x400mm" and "600 × 400 mm" (GOU-5218).
+  - '\b600 ?[X×] ?400(MM)?\b'
   - '\b(BARTSCHER|BUFFALO|CASSELIN|COMBISTEEL|FURNOTEL|GOLDINOX|HENDI|INOXTREND|L2G|MASTRO|MODULINE|RED ?FOX|STALGAST|VIRTUS)\b'
   - '\bFOUR A BOIS\b'
+  # GOU-5179: Darty files them under FOUR ENCASTRABLE too. 430 x 330 and 440 x 350 mm are professional trays.
+  - '^FOURS? A PIZZAS?\b'
+  - '\bVESTA\b'
+  - '\b(430 ?[X×] ?330|440 ?[X×] ?350)(MM)?\b'
   - '\bFOUR DE FORGE'
   # Some merchants call a 65 or 72 L built-in oven a "mini four".
   - '^(?!.*\b([5-9]\d|1\d\d) ?(L|LITRES?)\b).*\bMINI[- ]?FOUR\b'
@@ -929,6 +1173,11 @@ matchingCategories:
     - "GROS ELECTROMENAGER | GROS ELECTROMENAGER>FOUR>FOUR ENCASTRABLE | FOUR | GROS ELECTROMENAGER"
     - "PETIT ELECTROMENAGER CUISINE / MINI-FOUR / RECHAUD / FOUR POSABLE / MINI FOUR / FOUR POSABLE | PETIT ELECTROMENAGER CUISINE>MINI-FOUR / RECHAUD / FOUR POSABLE>MINI FOUR / FOUR POSABLE | MINI-FOUR / RECHAUD / FOUR POSABLE | MINI FOUR / FOUR POSABLE"
     - "PETIT ELECTROMENAGER CUISINE / BARBECUE ET PLANCHA / FOUR A PIZZA | PETIT ELECTROMENAGER CUISINE>BARBECUE ET PLANCHA>FOUR A PIZZA | BARBECUE ET PLANCHA | FOUR A PIZZA"
+    # Current format of the feed, one line per category: matchingKey opens the other formats (GOU-5179)
+    - "GROS ELECTROMENAGER / CUISINIERES / PIANO DE CUISSON | CUISINIERES | PIANO DE CUISSON"
+    - "GROS ELECTROMENAGER / FOUR / FOUR ENCASTRABLE | FOUR | FOUR ENCASTRABLE"
+    - "PETIT ELECTROMENAGER CUISINE / MINI-FOUR / RECHAUD / FOUR POSABLE / MINI FOUR / FOUR POSABLE | MINI-FOUR / RECHAUD / FOUR POSABLE | MINI FOUR / FOUR POSABLE"
+    - "PETIT ELECTROMENAGER CUISINE / BARBECUE ET PLANCHA / FOUR A PIZZA | BARBECUE ET PLANCHA | FOUR A PIZZA"
   R&eacute;f&eacute;rentiel produits - Darty Pro:
     - "GROS ELECTROMENAGER | FOUR"
     - "PETIT ELECTROMENAGER CUISINE | MINI-FOUR / RECHAUD / FOUR POSABLE"

@@ -50,7 +50,7 @@
             v-else
             class="cms-page__html"
             role="article"
-            aria-label="CMS content"
+            :aria-label="t('cms.page.contentAria')"
           >
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div class="cms-sandbox" v-html="htmlContent" />

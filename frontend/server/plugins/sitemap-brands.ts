@@ -1,5 +1,5 @@
 import { useBrandsService } from '~~/shared/api-client/services/brands.services'
-import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
+import { getEditionFromHostname } from '~~/shared/utils/editions'
 import { BRANDS_SITEMAP_KEY } from '~~/shared/utils/sitemap-config'
 
 const BRANDS_SITEMAP_FILENAME = `${BRANDS_SITEMAP_KEY}.xml`
@@ -31,16 +31,16 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
       (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ??
       headers?.host
     const hostname = (Array.isArray(host) ? host[0] : host) ?? 'nudger.fr'
-    const { domainLanguage } = getDomainLanguageFromHostname(hostname)
+    const { edition } = getEditionFromHostname(hostname)
 
     // `/marques` belongs to the French edition only (ADR 0025).
-    if (domainLanguage !== 'fr') {
+    if (edition !== 'fr-FR') {
       return
     }
 
     let slugs: string[]
     try {
-      const brands = await useBrandsService(domainLanguage).getBrandSlugs()
+      const brands = await useBrandsService(edition).getBrandSlugs()
       slugs = brands.map(brand => brand.slug?.trim() ?? '').filter(Boolean)
     } catch (error) {
       console.error(

@@ -22,10 +22,11 @@ import QuestionHub from '~/components/questions/QuestionHub.vue'
 import { useCategories } from '~/composables/categories/useCategories'
 import type { QuestionEntryPoint } from '~/composables/questions/useQuestionsAnalytics'
 import { resolveQuestionPrefill } from '~/utils/question-prefill'
+import { buildQuestionHubPath } from '~~/shared/utils/question-article'
 
 definePageMeta({ name: 'questions-hub' })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
 const requestURL = useRequestURL()
@@ -45,7 +46,7 @@ await useAsyncData('questions-verticals', async () => {
 })
 
 const canonicalUrl = computed(() =>
-  new URL('/questions', requestURL.origin).toString()
+  new URL(buildQuestionHubPath(locale.value), requestURL.origin).toString()
 )
 useSeoMeta({
   title: () => t('questions.hub.metaTitle'),

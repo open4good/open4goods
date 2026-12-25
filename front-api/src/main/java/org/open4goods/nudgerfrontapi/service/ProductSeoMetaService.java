@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -20,7 +21,7 @@ import java.util.stream.Collectors;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
@@ -160,25 +161,25 @@ public class ProductSeoMetaService {
      * @param product        product being mapped
      * @param fallbackName   localised product name used when brand or model is missing
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested domain language
+     * @param edition edition of the site
      * @return a title of at most {@value #MAX_TITLE_LENGTH} characters, or {@code null}
      *         when no product name is available
      */
     public String buildMetaTitle(Product product, String fallbackName, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        String label = resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true);
+            Edition edition) {
+        String label = EditionTexts.available(edition)
+                ? resolveProductLabel(product, fallbackName, vConfig, edition, true) : null;
         if (!StringUtils.hasText(label)) {
             return null;
         }
-        String coloured = withColorSuffix(product, vConfig, domainLanguage, label);
-        boolean fr = isFrench(domainLanguage);
-        String separator = fr ? " : " : ": ";
-        String longSuffix = fr ? " – avis, prix et impact" : " – reviews, prices and impact";
-        String shortSuffix = fr ? " – prix et impact" : " – prices and impact";
+        String coloured = withColorSuffix(product, vConfig, edition, label);
+        UnaryOperator<String> plain = UnaryOperator.identity();
+        UnaryOperator<String> longSuffix = base -> EditionTexts.text(edition, "seo.title.long", base);
+        UnaryOperator<String> shortSuffix = base -> EditionTexts.text(edition, "seo.title.short", base);
 
-        String type = resolveProductType(vConfig, domainLanguage);
+        String type = resolveProductType(vConfig, edition);
         // "Samsung Galaxy A57 128 Go : smartphone", never "… smartphone 128 Go" (GOU-4775)
-        List<String> features = resolveFeatures(product, vConfig, domainLanguage, true, Integer.MAX_VALUE).stream()
+        List<String> features = resolveFeatures(product, vConfig, edition, true, Integer.MAX_VALUE).stream()
                 .filter(feature -> !containsTerm(coloured, feature))
                 .limit(MAX_TITLE_FEATURES)
                 .toList();
@@ -188,21 +189,21 @@ public class ProductSeoMetaService {
         // and it tells apart the colour variants. The type is only left out when even "<label> : <type>" is too long.
         List<String> candidates = new ArrayList<>();
         if (StringUtils.hasText(type)) {
-            addCandidate(candidates, withFeatures(coloured + separator + type, features), longSuffix);
-            String typed = label + separator + type;
+            addCandidate(candidates, withFeatures(labelled(edition, coloured, type), features), longSuffix);
+            String typed = labelled(edition, label, type);
             for (int count = features.size(); count >= 0; count--) {
                 addCandidate(candidates, withFeatures(typed, features.subList(0, count)), longSuffix);
             }
             addCandidate(candidates, typed, shortSuffix);
-            addCandidate(candidates, coloured + separator + type, "");
-            addCandidate(candidates, typed, "");
+            addCandidate(candidates, labelled(edition, coloured, type), plain);
+            addCandidate(candidates, typed, plain);
         } else {
             addCandidate(candidates, coloured, longSuffix);
         }
         addCandidate(candidates, label, longSuffix);
         addCandidate(candidates, label, shortSuffix);
-        addCandidate(candidates, coloured, "");
-        addCandidate(candidates, label, "");
+        addCandidate(candidates, coloured, plain);
+        addCandidate(candidates, label, plain);
 
         return candidates.stream()
                 .filter(candidate -> candidate.length() <= MAX_TITLE_LENGTH)
@@ -216,31 +217,31 @@ public class ProductSeoMetaService {
      * @param product        product being mapped
      * @param fallbackName   localised product name used when brand or model is missing
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested domain language
+     * @param edition edition of the site
      * @return a description of at most {@value #MAX_DESCRIPTION_LENGTH} characters, or
      *         {@code null} when no product name is available
      */
     public String buildMetaDescription(Product product, String fallbackName, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        String label = resolveProductLabel(product, fallbackName, vConfig, domainLanguage);
+            Edition edition) {
+        String label = EditionTexts.available(edition)
+                ? resolveProductLabel(product, fallbackName, vConfig, edition) : null;
         if (!StringUtils.hasText(label)) {
             return null;
         }
-        boolean fr = isFrench(domainLanguage);
-        String type = resolveProductType(vConfig, domainLanguage);
+        String type = resolveProductType(vConfig, edition);
         String head = StringUtils.hasText(type) ? label + ", " + type : label;
-        String separator = fr ? " : " : ": ";
 
         // Only an ImpactScore of the vertical's current methodology is shown (v2-design.md, 4.2)
         Score shownScore = ProductIndexability.shownImpactScore(product,
                 ProductMappingService.methodologyVertical(product, vConfig));
         String score = Optional.ofNullable(shownScore)
                 .map(Score::getValue)
-                .map(value -> (fr ? "score impact " : "impact score ") + formatScore(value, fr) + "/20")
+                .map(value -> EditionTexts.text(edition, "seo.description.score",
+                        formatNumber(value, edition.locale())))
                 .orElse(null);
-        String closing = closing(offerFreshnessService.offersCount(product) > 0, score != null, fr);
-        List<String> features = resolveFeatures(product, vConfig, domainLanguage, false, MAX_DESCRIPTION_FEATURES);
-        String prices = formatPriceRange(product, fr);
+        String closing = closing(offerFreshnessService.offersCount(product) > 0, score != null, edition);
+        List<String> features = resolveFeatures(product, vConfig, edition, false, MAX_DESCRIPTION_FEATURES);
+        String prices = formatPriceRange(product, edition);
 
         // Facts in priority order; the last ones are dropped first when too long.
         List<String> facts = new ArrayList<>();
@@ -254,9 +255,8 @@ public class ProductSeoMetaService {
 
         for (int count = facts.size(); count >= 0; count--) {
             List<String> kept = orderFacts(facts.subList(0, count), score, prices);
-            String body = kept.isEmpty()
-                    ? head + separator + (fr ? "avis, prix et caractéristiques." : "reviews, prices and specifications.")
-                    : head + separator + String.join(", ", kept) + ".";
+            String body = labelled(edition, head, kept.isEmpty()
+                    ? EditionTexts.text(edition, "seo.description.without-fact") : String.join(", ", kept)) + ".";
             if ((body + closing).length() <= MAX_DESCRIPTION_LENGTH) {
                 return body + closing;
             }
@@ -280,20 +280,19 @@ public class ProductSeoMetaService {
      * @param product        product to describe
      * @param name           product name, already shown to the reader
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @return the description, or {@code null} without a name
      */
     public static String buildFactualDescription(Product product, String name, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        if (product == null || !StringUtils.hasText(name)) {
+            Edition edition) {
+        if (product == null || !StringUtils.hasText(name) || !EditionTexts.available(edition)) {
             return null;
         }
-        String type = resolveProductType(vConfig, domainLanguage);
+        String type = resolveProductType(vConfig, edition);
         List<String> sentences = new ArrayList<>();
         sentences.add(type == null || containsWord(name, type) ? name : StringUtils.capitalize(type) + " " + name);
-        String separator = isFrench(domainLanguage) ? " : " : ": ";
-        governedAttributeFacts(product, vConfig, domainLanguage)
-                .forEach(fact -> sentences.add(fact.name() + separator + fact.value()));
+        governedAttributeFacts(product, vConfig, edition)
+                .forEach(fact -> sentences.add(labelled(edition, fact.name(), fact.value())));
         return normalizeSpaces(String.join(". ", sentences) + ".");
     }
 
@@ -301,7 +300,7 @@ public class ProductSeoMetaService {
      * Governed attribute of a product, under its label: the facts of {@link #buildFactualDescription}, also sent as
      * the product details of Google CSS (GOU-4566).
      *
-     * @param name  label of the attribute in the requested language, without the unit in brackets
+     * @param name  label of the attribute in the language of the edition, without the unit in brackets
      * @param value measured value with its unit, or label of the value in the attribute catalogue
      */
     public record AttributeFact(String name, String value) {
@@ -315,16 +314,16 @@ public class ProductSeoMetaService {
      *
      * @param product        product to read
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @return the facts in the order of the vertical, empty without vertical or attributes
      */
     public static List<AttributeFact> governedAttributeFacts(Product product, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
+            Edition edition) {
         if (product == null || vConfig == null || vConfig.getAttributesConfig() == null
                 || product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
             return List.of();
         }
-        String type = resolveProductType(vConfig, domainLanguage);
+        String type = resolveProductType(vConfig, edition);
         Set<String> keys = new LinkedHashSet<>();
         for (List<String> list : Arrays.asList(vConfig.getPopularAttributes(), vConfig.getTechnicalFilters(),
                 vConfig.getEcoFilters())) {
@@ -336,7 +335,7 @@ public class ProductSeoMetaService {
         List<AttributeFact> facts = new ArrayList<>();
         for (String key : keys) {
             AttributeFact fact = attributeFact(product.getAttributes().getIndexed().get(key),
-                    vConfig.getAttributesConfig().getAttributeConfigByKey(key), type, domainLanguage);
+                    vConfig.getAttributesConfig().getAttributeConfigByKey(key), type, edition);
             if (fact != null) {
                 facts.add(fact);
             }
@@ -354,20 +353,20 @@ public class ProductSeoMetaService {
      * @param product        product to name
      * @param fallbackName   name used when the product has no brand or model
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @return the title, or {@code null} without brand, model or fallback name
      */
     public String channelTitle(Product product, String fallbackName, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        String label = withColorSuffix(product, vConfig, domainLanguage,
-                resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true));
+            Edition edition) {
+        String label = withColorSuffix(product, vConfig, edition,
+                resolveProductLabel(product, fallbackName, vConfig, edition, true));
         if (!StringUtils.hasText(label)) {
             return null;
         }
         label = CAPITALS_WORD.matcher(label).replaceAll(m -> Matcher.quoteReplacement(
                 m.group().replace("-", "").length() < MIN_EMPHASIS_LETTERS ? m.group()
                         : m.group().charAt(0) + m.group().substring(1).toLowerCase(Locale.ROOT)));
-        String type = resolveProductType(vConfig, domainLanguage);
+        String type = resolveProductType(vConfig, edition);
         return type == null || containsWord(label, type) ? label : StringUtils.capitalize(type) + " " + label;
     }
 
@@ -382,35 +381,34 @@ public class ProductSeoMetaService {
      * it only repeats the product type (a wine cooler has {@code Cave à vin : Oui}).
      */
     private static AttributeFact attributeFact(IndexedAttribute attribute, AttributeConfig config, String type,
-            DomainLanguage domainLanguage) {
+            Edition edition) {
         if (attribute == null || config == null) {
             return null;
         }
-        String lang = languageTag(domainLanguage);
-        String name = attributeName(config, type, lang);
+        String name = attributeName(config, type, edition);
         if (name == null) {
             return null;
         }
-        String value = config.valueLabel(attribute.getValue(), lang);
+        String value = config.valueLabel(attribute.getValue(), edition.language());
         Double numeric = attribute.getNumericValue();
         if (value == null && config.getFilteringType() == AttributeType.NUMERIC && numeric != null
                 && Double.isFinite(numeric)) {
-            String suffix = localised(config.getSuffix(), lang);
+            String suffix = localised(config.getSuffix(), edition);
             // "Nombre de couverts : 14", not "14 couverts"
             boolean repeated = suffix != null && suffix.length() > 3
                     && name.toLowerCase(Locale.ROOT).contains(suffix.toLowerCase(Locale.ROOT));
-            value = withUnits(formatNumber(numeric, isFrench(domainLanguage) ? Locale.FRANCE : Locale.UK),
-                    localised(config.getUnit(), lang), repeated ? null : suffix);
+            value = withUnits(formatNumber(numeric, edition.locale()),
+                    localised(config.getUnit(), edition), repeated ? null : suffix);
         }
         return StringUtils.hasText(value) ? new AttributeFact(name, value.trim()) : null;
     }
 
     /**
-     * Label of an attribute in the requested language, without the unit in brackets, or {@code null} when it is
+     * Label of an attribute in the language of the edition, without the unit in brackets, or {@code null} when it is
      * missing or only repeats the product type.
      */
-    private static String attributeName(AttributeConfig config, String type, String lang) {
-        String name = config == null ? null : localised(config.getName(), lang);
+    private static String attributeName(AttributeConfig config, String type, Edition edition) {
+        String name = config == null ? null : localised(config.getName(), edition);
         if (name == null || name.equalsIgnoreCase(type)) {
             return null;
         }
@@ -426,15 +424,15 @@ public class ProductSeoMetaService {
      *
      * @param hasOffer whether the product has a fresh offer
      * @param hasScore whether the product has a shown ImpactScore
-     * @param fr       whether the description is in French
+     * @param edition  edition of the site
      * @return the closing sentence with its leading space, or an empty string
      */
-    static String closing(boolean hasOffer, boolean hasScore, boolean fr) {
+    static String closing(boolean hasOffer, boolean hasScore, Edition edition) {
         if (hasOffer) {
-            return fr ? " Comparez les offres sur Nudger." : " Compare offers on Nudger.";
+            return " " + EditionTexts.text(edition, "seo.description.offers");
         }
         if (hasScore) {
-            return fr ? " Historique de prix et Impact Score sur Nudger." : " Price history and Impact Score on Nudger.";
+            return " " + EditionTexts.text(edition, "seo.description.score-only");
         }
         return "";
     }
@@ -470,7 +468,7 @@ public class ProductSeoMetaService {
      * @return product label or {@code null}
      */
     String resolveProductLabel(Product product, String fallbackName) {
-        return resolveProductLabel(product, fallbackName, DomainLanguage.fr);
+        return resolveProductLabel(product, fallbackName, Edition.FR_FR);
     }
 
     /**
@@ -478,11 +476,11 @@ public class ProductSeoMetaService {
      *
      * @param product        product being mapped
      * @param fallbackName   name used when brand or model is missing
-     * @param domainLanguage requested domain language, drives the capacity unit
+     * @param edition edition of the site, drives the capacity unit
      * @return product label or {@code null}
      */
-    String resolveProductLabel(Product product, String fallbackName, DomainLanguage domainLanguage) {
-        return resolveProductLabel(product, fallbackName, null, domainLanguage);
+    String resolveProductLabel(Product product, String fallbackName, Edition edition) {
+        return resolveProductLabel(product, fallbackName, null, edition);
     }
 
     /**
@@ -495,12 +493,12 @@ public class ProductSeoMetaService {
      * @param product        product being mapped
      * @param fallbackName   name used when brand or model is missing
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested domain language, drives the capacity unit
+     * @param edition edition of the site, drives the capacity unit
      * @return product label or {@code null}
      */
     String resolveProductLabel(Product product, String fallbackName, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        return resolveProductLabel(product, fallbackName, vConfig, domainLanguage, false);
+            Edition edition) {
+        return resolveProductLabel(product, fallbackName, vConfig, edition, false);
     }
 
     /**
@@ -508,11 +506,11 @@ public class ProductSeoMetaService {
      * (page title and meta title, GOU-3792). See {@link #pageTitleLabel}.
      */
     private String resolveProductLabel(Product product, String fallbackName, VerticalConfig vConfig,
-            DomainLanguage domainLanguage, boolean withReference) {
+            Edition edition, boolean withReference) {
         if (product == null) {
             return null;
         }
-        String commercialLabel = commercialLabel(product, fallbackName, vConfig, domainLanguage, withReference);
+        String commercialLabel = commercialLabel(product, fallbackName, vConfig, edition, withReference);
         if (commercialLabel != null) {
             return commercialLabel;
         }
@@ -548,12 +546,12 @@ public class ProductSeoMetaService {
      * @param product        product being mapped
      * @param fallbackName   name searched first for an Apple commercial name
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested domain language, drives the capacity unit
+     * @param edition edition of the site, drives the capacity unit
      * @return the commercial label, or {@code null} to keep the current name
      */
     public String commercialLabel(Product product, String fallbackName, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        return commercialLabel(product, fallbackName, vConfig, domainLanguage, false);
+            Edition edition) {
+        return commercialLabel(product, fallbackName, vConfig, edition, false);
     }
 
     /**
@@ -567,13 +565,13 @@ public class ProductSeoMetaService {
      * @param product        product being mapped
      * @param fallbackName   name searched first for an Apple commercial name
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested domain language, drives the capacity unit
+     * @param edition edition of the site, drives the capacity unit
      * @return the commercial label of the page title, or {@code null} to keep the current name
      */
     public String pageTitleLabel(Product product, String fallbackName, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
-        return withColorSuffix(product, vConfig, domainLanguage,
-                commercialLabel(product, fallbackName, vConfig, domainLanguage, true));
+            Edition edition) {
+        return withColorSuffix(product, vConfig, edition,
+                commercialLabel(product, fallbackName, vConfig, edition, true));
     }
 
     /**
@@ -585,7 +583,7 @@ public class ProductSeoMetaService {
      * @return the label, or {@code null} when the product has no brand or model
      */
     public String titleLabel(Product product, VerticalConfig vConfig) {
-        return resolveProductLabel(product, null, vConfig, DomainLanguage.fr, true);
+        return resolveProductLabel(product, null, vConfig, Edition.FR_FR, true);
     }
 
     /**
@@ -593,22 +591,22 @@ public class ProductSeoMetaService {
      * ({@code Xiaomi Redmi Note 17 5G 128 Go} gives {@code Xiaomi Redmi Note 17 5G 128 Go Noir}, GOU-4033). The label
      * is unchanged when the product is not reported by {@link ProductTitleCollisionService#isSharedTitle}, when its
      * {@code COLOR} attribute is missing or holds several colours, or when the label already names the colour. The
-     * colour is the label of its code in the requested language when the catalogue has one (ADR 0025, section 10),
+     * colour is the label of its code in the language of the edition when the catalogue has one (ADR 0025, section 10),
      * else the indexed value.
      *
      * @param product        product being mapped
      * @param vConfig        its vertical configuration, may be {@code null}
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @param label          page title label, may be {@code null}
      * @return the label, followed by the colour when it tells apart colour variants
      */
-    public String withColorSuffix(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage,
+    public String withColorSuffix(Product product, VerticalConfig vConfig, Edition edition,
             String label) {
         if (!StringUtils.hasText(label) || productTitleCollisionService == null
                 || !productTitleCollisionService.isSharedTitle(product, vConfig)) {
             return label;
         }
-        String colour = colourLabel(product, vConfig, domainLanguage);
+        String colour = colourLabel(product, vConfig, edition);
         if (colour == null || Pattern.compile("(?<![\\p{L}\\d])" + Pattern.quote(colour) + "(?![\\p{L}\\d])",
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(label).find()) {
             return label;
@@ -620,7 +618,7 @@ public class ProductSeoMetaService {
      * Readable single colour of the {@code COLOR} attribute: the label of its code ({@code BLACK} gives
      * {@code Noir}), else the value ({@code NOIR} gives {@code Noir}), or {@code null}.
      */
-    private static String colourLabel(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage) {
+    private static String colourLabel(Product product, VerticalConfig vConfig, Edition edition) {
         if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
             return null;
         }
@@ -632,11 +630,12 @@ public class ProductSeoMetaService {
         AttributeConfig config = vConfig == null || vConfig.getAttributesConfig() == null ? null
                 : vConfig.getAttributesConfig().getAttributeConfigByKey("COLOR");
         String valueLabel = config == null ? null
-                : normalizeSpaces(config.valueLabel(value, languageTag(domainLanguage)));
+                : normalizeSpaces(config.valueLabel(value, edition.language()));
         if (valueLabel != null) {
             return SINGLE_COLOUR.matcher(valueLabel).matches() ? valueLabel : null;
         }
-        if (!SINGLE_COLOUR.matcher(value).matches()) {
+        // The merchants of the catalogue write the raw value in French: no other edition shows it
+        if (edition != Edition.DEFAULT || !SINGLE_COLOUR.matcher(value).matches()) {
             return null;
         }
         String lower = value.toLowerCase(Locale.FRENCH);
@@ -644,11 +643,11 @@ public class ProductSeoMetaService {
     }
 
     private String commercialLabel(Product product, String fallbackName, VerticalConfig vConfig,
-            DomainLanguage domainLanguage, boolean withReference) {
+            Edition edition, boolean withReference) {
         if (product == null) {
             return null;
         }
-        String regulatoryLabel = regulatoryCommercialLabel(product, fallbackName, domainLanguage);
+        String regulatoryLabel = regulatoryCommercialLabel(product, fallbackName, edition);
         if (regulatoryLabel != null) {
             return regulatoryLabel;
         }
@@ -656,7 +655,7 @@ public class ProductSeoMetaService {
         if (name == null) {
             return null;
         }
-        String capacity = storageLabel(product, domainLanguage);
+        String capacity = storageLabel(product, edition);
         String label = normalizeSpaces(displayBrand(product.brand()) + " " + name.name()
                 + (capacity == null ? "" : " " + capacity));
         if (!withReference || !name.fromOffers() || !productCommercialNameService.keepsReference(product.brand())) {
@@ -693,11 +692,11 @@ public class ProductSeoMetaService {
      *
      * @param product        product being mapped
      * @param fallbackName   name searched first for the commercial name
-     * @param domainLanguage requested domain language, drives the capacity unit
+     * @param edition edition of the site, drives the capacity unit
      * @return the commercial label, or {@code null} when the product has no brand, its model is not a
      *         regulatory number or no commercial name is found
      */
-    public String regulatoryCommercialLabel(Product product, String fallbackName, DomainLanguage domainLanguage) {
+    public String regulatoryCommercialLabel(Product product, String fallbackName, Edition edition) {
         if (product == null) {
             return null;
         }
@@ -710,7 +709,7 @@ public class ProductSeoMetaService {
         if (commercial == null) {
             return null;
         }
-        String capacity = storageLabel(product, domainLanguage);
+        String capacity = storageLabel(product, edition);
         return normalizeSpaces(displayBrand(brand) + " " + commercial + (capacity == null ? "" : " " + capacity));
     }
 
@@ -748,7 +747,7 @@ public class ProductSeoMetaService {
      * {@value #MIN_LABEL_STORAGE_GB} Go is not shown: on phones it is a memory read in megabytes (Nokia 2660 Flip,
      * {@code 128 Mo} stored as 12).
      */
-    private String storageLabel(Product product, DomainLanguage domainLanguage) {
+    private String storageLabel(Product product, Edition edition) {
         if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
             return null;
         }
@@ -757,11 +756,10 @@ public class ProductSeoMetaService {
         if (gigabytes == null || !Double.isFinite(gigabytes) || gigabytes < MIN_LABEL_STORAGE_GB) {
             return null;
         }
-        boolean fr = isFrench(domainLanguage);
         if (gigabytes >= 1024 && gigabytes % 1024 == 0) {
-            return (long) (gigabytes / 1024) + (fr ? " To" : " TB");
+            return EditionTexts.text(edition, "unit.terabytes", String.valueOf((long) (gigabytes / 1024)));
         }
-        return Math.round(gigabytes) + (fr ? " Go" : " GB");
+        return EditionTexts.text(edition, "unit.gigabytes", String.valueOf(Math.round(gigabytes)));
     }
 
     /**
@@ -849,14 +847,14 @@ public class ProductSeoMetaService {
      * Resolve the singular product type from the vertical URL prefix.
      *
      * @param vConfig        vertical configuration
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @return product type or {@code null}
      */
-    static String resolveProductType(VerticalConfig vConfig, DomainLanguage domainLanguage) {
+    static String resolveProductType(VerticalConfig vConfig, Edition edition) {
         if (vConfig == null) {
             return null;
         }
-        ProductI18nElements i18n = vConfig.i18n(languageTag(domainLanguage));
+        ProductI18nElements i18n = vConfig.i18n(edition.language());
         PrefixedAttrText url = i18n == null ? null : i18n.getUrl();
         if (url == null || !StringUtils.hasText(url.getPrefix())) {
             return null;
@@ -874,7 +872,7 @@ public class ProductSeoMetaService {
      *
      * @param product        product being mapped
      * @param vConfig        vertical configuration
-     * @param domainLanguage requested language
+     * @param edition edition of the site
      * @param measuredOnly   keep only numeric values carrying a unit or suffix
      *                       (self-explanatory in a title)
      * @param limit          maximum number of features
@@ -884,17 +882,15 @@ public class ProductSeoMetaService {
      *         {@value #MAX_BARE_CODE_LENGTH} characters without unit nor suffix (an energy class {@code G}) is written
      *         {@code name : value} too, and left out without attribute name (GOU-4754)
      */
-    List<String> resolveFeatures(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage,
+    List<String> resolveFeatures(Product product, VerticalConfig vConfig, Edition edition,
             boolean measuredOnly, int limit) {
         if (product == null || vConfig == null || vConfig.getPopularAttributes() == null
                 || product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
             return List.of();
         }
-        String lang = languageTag(domainLanguage);
-        Locale locale = isFrench(domainLanguage) ? Locale.FRANCE : Locale.UK;
+        Locale locale = edition.locale();
         Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
-        String type = resolveProductType(vConfig, domainLanguage);
-        String separator = isFrench(domainLanguage) ? " : " : ": ";
+        String type = resolveProductType(vConfig, edition);
         List<String> measured = new ArrayList<>();
         List<String> textual = new ArrayList<>();
         for (String key : new LinkedHashSet<>(vConfig.getPopularAttributes())) {
@@ -909,17 +905,17 @@ public class ProductSeoMetaService {
                 // The label is read on the mapped code: an unmapped "TRUE" reads "Oui" as "YES" does
                 AttributeFact fact = isTrue(attribute, config) ? attributeFact(
                         new IndexedAttribute(key, mappedValue(attribute.getValue(), config)), config, type,
-                        domainLanguage) : null;
+                        edition) : null;
                 if (fact != null && !measuredOnly) {
-                    textual.add(fact.name() + separator + fact.value());
+                    textual.add(labelled(edition, fact.name(), fact.value()));
                 }
                 continue;
             }
             if (config == null && booleanValue(attribute.getValue()) != null) {
                 continue;
             }
-            String unit = config == null ? null : localised(config.getUnit(), lang);
-            String suffix = config == null ? null : localised(config.getSuffix(), lang);
+            String unit = config == null ? null : localised(config.getUnit(), edition);
+            String suffix = config == null ? null : localised(config.getSuffix(), edition);
             Double numeric = attribute.getNumericValue();
             if (numeric != null && Double.isFinite(numeric) && (unit != null || suffix != null)) {
                 measured.add(withUnits(formatNumber(numeric, locale), unit, suffix));
@@ -929,16 +925,16 @@ public class ProductSeoMetaService {
                     text = formatNumber(numeric, locale);
                 } else {
                     // The label of a code is written as shown (ADR 0025, section 10); an indexed value may be shouted
-                    String valueLabel = config == null ? null : config.valueLabel(attribute.getValue(), lang);
+                    String valueLabel = config == null ? null : config.valueLabel(attribute.getValue(), edition.language());
                     String value = trimToNull(mappedValue(attribute.getValue(), config));
                     text = valueLabel != null ? valueLabel.trim() : value == null ? null : quietCase(value);
                 }
                 if (StringUtils.hasText(text) && unit == null && suffix == null
                         && text.length() <= MAX_BARE_CODE_LENGTH) {
                     // "200 L, G" says nothing: "Classe énergétique : G", and nothing without a name (GOU-4754)
-                    String name = attributeName(config, type, lang);
+                    String name = attributeName(config, type, edition);
                     if (name != null) {
-                        textual.add(name + separator + text);
+                        textual.add(labelled(edition, name, text));
                     }
                 } else if (StringUtils.hasText(text)) {
                     textual.add(withUnits(text, unit, suffix));
@@ -956,10 +952,10 @@ public class ProductSeoMetaService {
      * the meta description and {@code lowPrice}/{@code highPrice} give the same range (GOU-4775).
      *
      * @param product product being mapped
-     * @param fr      French copy when {@code true}
+     * @param edition edition of the site
      * @return price fact, or {@code null} when the range holds no positive price
      */
-    String formatPriceRange(Product product, boolean fr) {
+    String formatPriceRange(Product product, Edition edition) {
         List<AggregatedPrice> offers = OfferFreshnessService
                 .priceRangeOffers(offerFreshnessService.freshPrices(product)).stream()
                 .filter(offer -> offer.getPrice() > 0 && Double.isFinite(offer.getPrice()))
@@ -976,10 +972,10 @@ public class ProductSeoMetaService {
         BigDecimal min = amounts.get(0);
         BigDecimal max = amounts.get(amounts.size() - 1);
         if (min.compareTo(max) == 0) {
-            return (fr ? "prix : " : "price: ") + formatMoney(min, currency, fr);
+            return EditionTexts.text(edition, "seo.price.single", formatAmount(min, edition), currencySymbol(currency));
         }
-        return fr ? "prix de " + formatAmount(min, true) + " à " + formatMoney(max, currency, true)
-                : "prices from " + formatMoney(min, currency, false) + " to " + formatMoney(max, currency, false);
+        return EditionTexts.text(edition, "seo.price.range", formatAmount(min, edition), formatAmount(max, edition),
+                currencySymbol(currency));
     }
 
     /** Whether a yes/no attribute holds its true value, read on the raw value and on its mapped code. */
@@ -1032,9 +1028,9 @@ public class ProductSeoMetaService {
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(label).find();
     }
 
-    private static void addCandidate(List<String> candidates, String base, String suffix) {
+    private static void addCandidate(List<String> candidates, String base, UnaryOperator<String> suffix) {
         if (base != null) {
-            candidates.add(normalizeSpaces(base + suffix));
+            candidates.add(normalizeSpaces(suffix.apply(base)));
         }
     }
 
@@ -1078,21 +1074,11 @@ public class ProductSeoMetaService {
         return format.format(BigDecimal.valueOf(value));
     }
 
-    /** "13,8" in French, "13.8" in English (GOU-4775). */
-    private static String formatScore(double score, boolean fr) {
-        return formatNumber(score, fr ? Locale.FRANCE : Locale.UK);
-    }
-
-    private static String formatMoney(BigDecimal amount, Currency currency, boolean fr) {
-        String symbol = currencySymbol(currency);
-        return fr ? formatAmount(amount, true) + " " + symbol : symbol + formatAmount(amount, false);
-    }
-
-    private static String formatAmount(BigDecimal amount, boolean fr) {
+    private static String formatAmount(BigDecimal amount, Edition edition) {
         BigDecimal value = amount.stripTrailingZeros().scale() <= 0 ? amount.setScale(0, RoundingMode.UNNECESSARY)
                 : amount.setScale(2, RoundingMode.HALF_UP);
-        String plain = value.toPlainString();
-        return fr ? plain.replace('.', ',') : plain;
+        return value.toPlainString().replace('.',
+                DecimalFormatSymbols.getInstance(edition.locale()).getDecimalSeparator());
     }
 
     private static String currencySymbol(Currency currency) {
@@ -1106,19 +1092,13 @@ public class ProductSeoMetaService {
         };
     }
 
-    private static String localised(Localisable<String, String> value, String lang) {
-        if (value == null) {
-            return null;
-        }
-        return trimToNull(value.i18n(lang));
+    private static String localised(Localisable<String, String> value, Edition edition) {
+        return trimToNull(edition.localise(value));
     }
 
-    private static boolean isFrench(DomainLanguage domainLanguage) {
-        return domainLanguage == null || domainLanguage == DomainLanguage.fr;
-    }
-
-    private static String languageTag(DomainLanguage domainLanguage) {
-        return domainLanguage == null ? DomainLanguage.fr.languageTag() : domainLanguage.languageTag();
+    /** A name and its value ("Classe énergétique : G"). */
+    private static String labelled(Edition edition, String name, String value) {
+        return EditionTexts.text(edition, "seo.labelled", name, value);
     }
 
     private static String cutAtWordBoundary(String value, int maxLength) {

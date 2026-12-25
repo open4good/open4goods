@@ -14,6 +14,7 @@ filteringType: "NUMERIC"
 unit:
   default: "cm"
   fr: "cm"
+  de: "cm"
 asScore: false
 faIcon: "mdi-arrow-collapse-vertical"
 
@@ -32,6 +33,7 @@ referentials:
 name:
   default: "Depth"
   fr: "Profondeur"
+  de: "Tiefe"
 
 synonyms:
   all:

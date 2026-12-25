@@ -10,7 +10,7 @@ const render = (gtins: readonly string[] | null) => {
     render: () => h(ProductAlternativeGtins, { gtins }),
   })
   app.use(
-    createI18n({
+    createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: {

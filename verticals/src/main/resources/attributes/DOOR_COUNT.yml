@@ -3,6 +3,7 @@ faIcon: "mdi-door"
 name:
   default: "Door count"
   fr: "Nombre de portes"
+  de: "Anzahl der Türen"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

@@ -21,9 +21,9 @@ import {
 
 export interface CategoriesRequest {
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: CategoriesDomainLanguageEnum
+  edition?: CategoriesEditionEnum
 }
 
 /**
@@ -36,17 +36,10 @@ export class StatsApi extends runtime.BaseAPI {
   async categoriesRequestOpts(
     requestParameters: CategoriesRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling categories().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -104,7 +97,7 @@ export class StatsApi extends runtime.BaseAPI {
    * Get categories statistics
    */
   async categories(
-    requestParameters: CategoriesRequest,
+    requestParameters: CategoriesRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<CategoriesStatsDto> {
     const response = await this.categoriesRaw(requestParameters, initOverrides)
@@ -115,9 +108,9 @@ export class StatsApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const CategoriesDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const CategoriesEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type CategoriesDomainLanguageEnum =
-  (typeof CategoriesDomainLanguageEnum)[keyof typeof CategoriesDomainLanguageEnum]
+export type CategoriesEditionEnum =
+  (typeof CategoriesEditionEnum)[keyof typeof CategoriesEditionEnum]

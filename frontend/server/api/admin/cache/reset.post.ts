@@ -1,21 +1,21 @@
 import { createError, defineEventHandler } from 'h3'
 
 import { useAdministrationService } from '~~/shared/api-client/services/administration.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../../utils/cache-headers'
 import {
   extractBackendErrorDetails,
   logBackendError,
 } from '../../../utils/log-backend-error'
 
 export default defineEventHandler(async event => {
-  setDomainLanguageCacheHeaders(event, 'private, no-store')
+  setEditionCacheHeaders(event, 'private, no-store')
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
-  const administrationService = useAdministrationService(domainLanguage)
+  const { edition } = resolveEdition(rawHost)
+  const administrationService = useAdministrationService(edition)
 
   try {
     await administrationService.resetCache()

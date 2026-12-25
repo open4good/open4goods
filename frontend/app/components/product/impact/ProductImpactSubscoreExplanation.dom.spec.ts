@@ -9,7 +9,7 @@ import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 import enUS from '../../../../i18n/locales/en-US.json'
 
 describe('ProductImpactSubscoreExplanation', () => {
-  const i18n = createI18n({
+  const i18n = createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     // The app ships fr-FR only: the English labels are fed to that locale.
@@ -212,6 +212,52 @@ describe('ProductImpactSubscoreExplanation', () => {
     expect(text).toContain('2,5kg') // Average with unit
     expect(text).toContain('5kg') // Max with unit
   })
+
+  it.each([
+    [
+      'de-AT',
+      'Jahr(e)',
+      ['1 Jahr.', '2,5 Jahre', 'is 5 Jahre.', 'of 3,5 Jahre,', '(1 Jahr)'],
+    ],
+    [
+      'fr-FR',
+      'an(s)',
+      ['1 An.', '2,5 Ans', 'is 5 Ans.', 'of 3,5 Ans,', '(1 An)'],
+    ],
+    [
+      'fr-FR',
+      'cycle(s)',
+      ['1 cycle.', '2,5 cycles', 'is 5 cycles.', 'of 3,5 cycles,', '(1 cycle)'],
+    ],
+  ] as const)(
+    'agrees and separates the unit in %s: %s',
+    (locale, unit, expected) => {
+      const wrapper = mount(ProductImpactSubscoreExplanation, {
+        props: {
+          ...defaultProps,
+          score: {
+            ...baseScore,
+            unit,
+            absolute: { ...baseScore.absolute, stdDev: 1 },
+          },
+        },
+        global: {
+          ...globalOptions,
+          plugins: [
+            createI18n<object, string>({
+              legacy: false,
+              locale,
+              messages: { [locale]: enUS },
+            }),
+          ],
+        },
+      })
+
+      const text = wrapper.text()
+      expected.forEach(value => expect(text).toContain(value))
+      expect(text).not.toContain(unit)
+    }
+  )
 
   it('displays distribution explanation when stdDev is present', () => {
     const scoreWithSigma: ScoreView = {

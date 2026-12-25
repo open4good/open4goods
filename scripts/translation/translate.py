@@ -28,7 +28,11 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import yaml  # noqa: E402
+
 import parity  # noqa: E402
+import yaml_texts  # noqa: E402
+from catalogue import Text, leaves, merge  # noqa: E402
 from templates import compare  # noqa: E402
 
 GLOSSARY = Path(__file__).resolve().parent / "glossary"
@@ -36,7 +40,6 @@ GLOSSARY = Path(__file__).resolve().parent / "glossary"
 MODELS = {"openai": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"), "gemini": os.environ.get("GEMINI_MODEL", "gemini-2.5-pro")}
 
 Chat = Callable[[str, str], dict]
-Text = str | list[str]
 
 WRITER = """You translate the texts of Nudger, a French website that compares products by their environmental
 impact, from French into {language} ({locale}). Follow the glossary and the tone rules below strictly.
@@ -63,6 +66,26 @@ Answer with JSON only: {{"ok": <bool>, "issues": ["<key>: <defect>"], "corrected
 
 # Tone rules
 {tone}"""
+
+# Added to both prompts for the texts of the verticals (GOU-5198).
+YAML_NOTES = """
+
+# Texts of the verticals
+A key is `<file>:<path>`. A French text used in several places is asked once, its translation is written everywhere.
+- Slugs (`slug`, `verticalHomeUrl`, `subsets[n].url`): translate them, lower case ASCII words joined by hyphens, in
+  German ae, oe, ue, ss for the letters outside ASCII. Two pages never share a slug. Published URLs do not change.
+- `url.prefix` is the start of the product URLs: one or several names of the product in `|| a | b ||`, same ASCII
+  letters as a slug.
+- Links to `/blog/...` and to the guides (`/<category>/<article>`) lead to French pages: rewrite the sentence without
+  the link nor the mention of the article. This is the only exception to "keep URLs intact".
+- Line breaks inside a paragraph only wrap the French source: write each paragraph on one line. Keep the blank line
+  between two paragraphs, the Markdown (`**bold**`) and the lists.
+- `comparisonCriteria` ends the sentence "Compare {{criteria}}."; `suffix` and `unit` follow a number, an optional plural
+  stays in brackets (`an(s)`, in German `Jahr(e)`).
+- `factualSummary`: every template is a whole sentence of a product page. `criteria.<KEY>` may also be put in
+  `contrast` as {{fact}}, with its first letter in lower case: start it with an article or a preposition, never with a
+  noun, and write `contrast` so that the word order of {{fact}} does not change (in German a colon, not an adverb).
+  {{percent}}, {{price}}, {{value}}, {{average}}, {{consumption}} and {{years}} already hold their unit."""
 
 
 def _post(url: str, headers: dict[str, str], body: dict) -> dict:
@@ -95,60 +118,6 @@ def gemini_chat(model: str) -> Chat:
 PROVIDERS = {"openai": openai_chat, "gemini": gemini_chat}
 
 
-def leaves(node: object, prefix: str = "") -> dict[str, Text]:
-    """The texts of a catalogue, ``dotted.key -> text``, with the keys of ``parity.flatten``: a list of strings is one
-    text, a list of objects is walked item by item (``x[0].title``). Numbers, booleans and nulls are not texts."""
-    if isinstance(node, dict):
-        return {key: text for name, child in node.items()
-                for key, text in leaves(child, f"{prefix}.{name}" if prefix else str(name)).items()}
-    if isinstance(node, list) and not _is_text_list(node):
-        return {key: text for index, item in enumerate(node)
-                for key, text in leaves(item, f"{prefix}[{index}]").items()}
-    return {prefix: node} if isinstance(node, (str, list)) else {}
-
-
-def _is_text_list(node: list) -> bool:
-    return not any(isinstance(item, (dict, list)) for item in node)
-
-
-_ABSENT = object()
-
-
-def merge(source: dict, target: dict, texts: dict[str, Text]) -> dict:
-    """The target catalogue with the new texts, in the key order of the French source. A list of objects keeps the
-    length and the order of the French one; its numbers, booleans and nulls are copied from the French."""
-    merged = _merged(source, target, texts, "")[0]
-    return merged if isinstance(merged, dict) else {}
-
-
-def _merged(source: object, target: object, texts: dict[str, Text], key: str) -> tuple[object, bool]:
-    """``(merged node or _ABSENT, holds a text)``: a branch without any text is left out."""
-    if isinstance(source, dict):
-        target = target if isinstance(target, dict) else {}
-        merged = {}
-        has_text = False
-        for name, child in source.items():
-            value, text = _merged(child, target.get(name, _ABSENT), texts, f"{key}.{name}" if key else str(name))
-            if value is not _ABSENT:
-                merged[name] = value
-                has_text = has_text or text
-        return (merged, True) if has_text else (_ABSENT, False)
-    if isinstance(source, list) and not _is_text_list(source):
-        target = target if isinstance(target, list) else []
-        items = [_merged(item, target[index] if index < len(target) else _ABSENT, texts, f"{key}[{index}]")
-                 for index, item in enumerate(source)]
-        if not any(text for _, text in items):
-            return _ABSENT, False
-        # an item without any text yet keeps its place, empty, so that the next items keep their index
-        return [value if value is not _ABSENT else type(item)() if isinstance(item, (dict, list)) else None
-                for (value, _), item in zip(items, source)], True
-    if not isinstance(source, (str, list)):
-        return source, False
-    if key in texts:
-        return texts[key], True
-    return target, target is not _ABSENT
-
-
 def template_issues(source: dict[str, Text], translation: dict[str, Text]) -> dict[str, list[str]]:
     """The deterministic defects per key: missing text, key absent from the source, wrong shape, broken template."""
     issues = {key: ["key absent from French"] for key in translation if key not in source}
@@ -157,7 +126,8 @@ def template_issues(source: dict[str, Text], translation: dict[str, Text]) -> di
             issues[key] = ["missing translation"]
         elif found := _shape_issues(text, translation[key]):
             issues[key] = found
-        elif found := compare(_joined(text), _joined(translation[key])):
+        elif found := (compare(_joined(text), _joined(translation[key]))
+                       + parity.yaml_text_issues(key, _joined(text), _joined(translation[key]))):
             issues[key] = found
     return issues
 
@@ -223,12 +193,13 @@ def missing_texts(root: Path, locale: str, prefixes: list[str], limit: int | Non
     return {key: todo[key] for key in list(todo)[:limit]}
 
 
-def prompts_for(locale: str, language: str) -> tuple[str, str]:
+def prompts_for(locale: str, language: str, source: str = "frontend") -> tuple[str, str]:
     """The writer and reviewer prompts, with the glossary and the tone rules of the language."""
     glossary = (GLOSSARY / f"{language}.yml").read_text(encoding="utf-8")
     tone_file = GLOSSARY / f"{language}-tone.md"
     tone = tone_file.read_text(encoding="utf-8") if tone_file.exists() else ""
-    writer, reviewer = (prompt.format(language=language, locale=locale, glossary=glossary, tone=tone)
+    notes = YAML_NOTES if source == "yaml" else ""
+    writer, reviewer = ((prompt + notes).format(language=language, locale=locale, glossary=glossary, tone=tone)
                         for prompt in (WRITER, REVIEWER))
     return writer, reviewer
 
@@ -265,12 +236,31 @@ def run(root: Path, locale: str, language: str, prefixes: list[str], writer: Cha
     return verdicts, write(root, locale, accepted)
 
 
+def manage_yaml(language: str) -> Path:
+    """Lists a YAML language at parity in ``managed-locales.yml``: its gaps now block the merge."""
+    path = parity.MANAGED_LOCALES
+    managed = sorted(set(parity.load_managed(path)[1]) | {language})
+    path.write_text(re.sub(r"^yaml: \[[^\]]*\]", f"yaml: {json.dumps(managed)}", path.read_text(encoding="utf-8"),
+                           count=1, flags=re.M), encoding="utf-8")
+    return path
+
+
+def write_yaml(root: Path, language: str, french: dict[str, Text], accepted: dict[str, Text]) -> list[Path]:
+    """Writes the accepted texts in the YAML of the verticals; lists the language once at parity."""
+    written = yaml_texts.write(root, language, french, accepted)
+    if not parity.yaml_gaps(root, language):
+        written.append(manage_yaml(language))
+    return written
+
+
 def manage(locale: str) -> Path:
     """Lists a frontend locale at parity in ``managed-locales.yml``: its gaps now block the merge."""
     path = parity.MANAGED_LOCALES
+    text = path.read_text(encoding="utf-8")
     managed = sorted(set(parity.load_managed(path)[0]) | {locale})
-    text = re.sub(r"^frontend: \[[^\]]*\]", f"frontend: {json.dumps(managed)}", path.read_text(encoding="utf-8"),
-                  count=1, flags=re.M)
+    in_translation = sorted(set(yaml.safe_load(text).get("frontend_in_translation") or []) - {locale})
+    for key, locales in (("frontend", managed), ("frontend_in_translation", in_translation)):
+        text = re.sub(rf"^{key}: \[[^\]]*\]", f"{key}: {json.dumps(locales)}", text, count=1, flags=re.M)
     path.write_text(text, encoding="utf-8")
     return path
 
@@ -303,15 +293,18 @@ def _save(path: Path, content: dict) -> Path:
 
 
 def prepare(root: Path, locale: str, language: str, prefixes: list[str], out: Path, batch_size: int = 40,
-            limit: int | None = None) -> list[Path]:
+            limit: int | None = None, source: str = "frontend") -> list[Path]:
     """Writes one batch file per ``batch_size`` missing texts, with the writer prompt."""
-    todo = missing_texts(root, locale, prefixes, limit)
+    if source == "yaml":
+        todo = yaml_texts.to_translate(root, language, prefixes, limit)
+    else:
+        todo = missing_texts(root, locale, prefixes, limit)
     keys = list(todo)
-    prompt = prompts_for(locale, language)[0]
+    prompt = prompts_for(locale, language, source)[0]
     for stale in out.glob("batch-*.json"):  # a batch of an earlier run must not be applied by mistake
         stale.unlink()
     return [_save(out / f"batch-{number:03d}.json",
-                  {"locale": locale, "language": language, "prompt": prompt,
+                  {"locale": locale, "language": language, "source": source, "prompt": prompt,
                    "texts": {key: todo[key] for key in keys[start:start + batch_size]}})
             for number, start in enumerate(range(0, len(keys), batch_size), 1)]
 
@@ -328,7 +321,7 @@ def write_review_request(batch_file: Path, draft_file: Path, out: Path) -> Path:
     """Writes the review request of a batch: the reviewer prompt, the source, the draft and its template findings."""
     batch = _read(batch_file)
     texts = batch["texts"]
-    request = {"prompt": prompts_for(batch["locale"], batch["language"])[1],
+    request = {"prompt": prompts_for(batch["locale"], batch["language"], batch.get("source", "frontend"))[1],
                **review_request(texts, draft_texts(draft_file))}
     return _save(out / f"{batch_file.stem}-review.json", request)
 
@@ -348,13 +341,15 @@ def verdict_errors(verdict: object) -> list[str]:
 
 
 def apply(root: Path, reviews: list[tuple[Path, Path, Path]]) -> tuple[str, list[dict], list[Path]]:
-    """Judges every ``(batch, draft, verdict)``; writes the catalogue only if every batch is accepted."""
+    """Judges every ``(batch, draft, verdict)``; writes the texts only if every batch is accepted."""
     accepted: dict[str, Text] = {}
+    french: dict[str, Text] = {}
     verdicts = []
-    locales = set()
+    targets = set()
     for batch_file, draft_file, verdict_file in reviews:
         batch = _read(batch_file)
-        locales.add(batch["locale"])
+        targets.add((batch["locale"], batch["language"], batch.get("source", "frontend")))
+        french.update(batch["texts"])
         review = _read(verdict_file)
         if errors := verdict_errors(review):
             verdicts.append({"batch": batch_file.name, "keys": list(batch["texts"]), "verdict_errors": errors,
@@ -363,11 +358,13 @@ def apply(root: Path, reviews: list[tuple[Path, Path, Path]]) -> tuple[str, list
         texts, verdict = judge(batch["texts"], draft_texts(draft_file), review)
         verdicts.append({"batch": batch_file.name, **verdict})
         accepted.update(texts)
-    if len(locales) != 1:
-        raise ValueError(f"the batches must share one locale, found {sorted(locales)}")
-    locale = locales.pop()
+    if len(targets) != 1:
+        raise ValueError(f"the batches must share one locale and one source, found {sorted(targets)}")
+    locale, language, source = targets.pop()
     if not all(verdict["accepted"] for verdict in verdicts) or not accepted:
         return locale, verdicts, []
+    if source == "yaml":
+        return locale, verdicts, write_yaml(root, language, french, accepted)
     return locale, verdicts, write(root, locale, accepted)
 
 
@@ -378,13 +375,17 @@ def _positive(value: str) -> int:
 
 
 def agents_main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Translate the frontend catalogue with fleet agents, by files.")
+    parser = argparse.ArgumentParser(
+        description="Translate the frontend catalogue or the verticals with fleet agents, by files.")
     parser.add_argument("--root", type=Path, default=parity.ROOT, help="repository root")
     commands = parser.add_subparsers(dest="command", required=True)
     prep = commands.add_parser("prepare", help="write the batches and the writer prompt")
     prep.add_argument("--locale", required=True, help="target catalogue, such as de-AT")
     prep.add_argument("--language", help="glossary language (default: the locale language, such as de)")
-    prep.add_argument("--keys", action="append", default=[], metavar="PREFIX", help="key prefix (default: all)")
+    prep.add_argument("--source", choices=("frontend", "yaml"), default="frontend",
+                      help="the frontend catalogue, or the YAML of the verticals")
+    prep.add_argument("--keys", action="append", default=[], metavar="PREFIX",
+                      help="key prefix, such as home.hero or verticals/oven.yml (default: all)")
     prep.add_argument("--limit", type=int, help="at most this many texts")
     prep.add_argument("--batch-size", type=_positive, default=40, help="texts per batch")
     prep.add_argument("--out", type=Path, required=True, help="directory of the batch files")
@@ -392,7 +393,7 @@ def agents_main(argv: list[str]) -> int:
     request.add_argument("--batch", type=Path, required=True)
     request.add_argument("--draft", type=Path, required=True, help='the writer answer, {"texts": {...}}')
     request.add_argument("--out", type=Path, required=True, help="directory of the review request")
-    judgement = commands.add_parser("apply", help="accept the reviewed batches and write the catalogue")
+    judgement = commands.add_parser("apply", help="accept the reviewed batches and write the texts")
     judgement.add_argument("--batch", type=Path, action="append", required=True, help="repeat per batch")
     judgement.add_argument("--draft", type=Path, action="append", required=True, help="in the order of --batch")
     judgement.add_argument("--verdict", type=Path, action="append", required=True, help="{ok, issues, corrected}")
@@ -402,7 +403,7 @@ def agents_main(argv: list[str]) -> int:
 
     if args.command == "prepare":
         files = prepare(args.root, args.locale, args.language or args.locale.split("-")[0], args.keys, args.out,
-                        args.batch_size, args.limit)
+                        args.batch_size, args.limit, args.source)
         print("\n".join(map(str, files)) if files else "Nothing to translate")
         return 0
     try:

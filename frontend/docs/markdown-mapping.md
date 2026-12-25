@@ -73,11 +73,11 @@ localized `verticalHomeUrl` for public routes.
 Language access is enforced through tags and domain language resolution:
 
 - Add one explicit tag: `language:en` or `language:fr`.
-- `resolveLocaleFromRequest()` derives `domainLanguage` from hostname.
+- `resolveLocaleFromRequest()` derives `edition` from hostname.
 - `useDocsContent` now filters documents with `isDocVisibleForLocale`:
   - hidden when `published: false`
   - hidden when `draft: true` (outside dev mode)
-  - hidden when language tag does not match current `domainLanguage`
+  - hidden when language tag does not match current `edition`
 
 This check applies to direct page rendering and list/search/navigation queries, preventing cross-language leaks.
 

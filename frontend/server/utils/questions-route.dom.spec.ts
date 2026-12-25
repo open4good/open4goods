@@ -38,7 +38,7 @@ describe('useQuestionsRoute', () => {
     )
 
     // The backend applies its daily limit and the hCaptcha `remoteip` to this IP.
-    expect(useQuestionsServiceMock).toHaveBeenCalledWith('fr', '5.6.7.8')
+    expect(useQuestionsServiceMock).toHaveBeenCalledWith('fr-FR', '5.6.7.8')
   })
 
   it('answers 404 when the feature is off', async () => {

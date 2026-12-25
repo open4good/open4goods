@@ -1,6 +1,6 @@
 import { useNuxtApp, useRoute, useRuntimeConfig } from '#imports'
 import { matchProductRouteFromSegments } from '~~/shared/utils/_product-route'
-import { matchLocalizedWikiRouteByPath } from '~~/shared/utils/localized-routes'
+import { CATEGORY_SLUG_PATTERN } from '~~/shared/utils/slug-patterns'
 import { isDoNotTrackEnabled } from '~/utils/do-not-track'
 
 type PlausibleTracker = {
@@ -102,10 +102,7 @@ export const resolveAnalyticsPageType = (
   if (matchProductRouteFromSegments(segments)) {
     return 'product'
   }
-  if (route?.path && matchLocalizedWikiRouteByPath(route.path)) {
-    return 'other'
-  }
-  return segments.length === 1 && /^[a-z-]+$/.test(segments[0]!)
+  return segments.length === 1 && CATEGORY_SLUG_PATTERN.test(segments[0]!)
     ? 'category'
     : 'other'
 }
@@ -163,6 +160,8 @@ type FilterChangeContext = {
   filtersCount?: number
   filterFields?: string[]
   subsetIds?: string[]
+  /** Sub-category opened from the « Affiner votre choix » column. */
+  subCategoryId?: string | null
 }
 
 type SortUsageContext = {
@@ -448,6 +447,7 @@ export const useAnalytics = () => {
     filtersCount,
     filterFields,
     subsetIds,
+    subCategoryId,
   }: FilterChangeContext) => {
     trackEvent('category-filter-change', {
       props: {
@@ -458,6 +458,7 @@ export const useAnalytics = () => {
         filtersCount,
         filterFields: joinPropValues(filterFields),
         subsetIds: joinPropValues(subsetIds),
+        ...(subCategoryId ? { subCategoryId } : {}),
       },
     })
   }

@@ -23,7 +23,7 @@ public record ProductIndexedAttributeDto(
                 + "attribute in the matrix: the value is shown as not verified. False when the confidence is unknown. Always set by the product "
                 + "mapping; boxed so that a payload written before this field still reads back.")
         Boolean unverified,
-        @Schema(description = "Label of the value code in the requested language, from the values block of "
+        @Schema(description = "Label of the value code in the language of the edition, from the values block of "
                 + "attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: "
                 + "no fallback to another language, the value stays the code.", nullable = true, example = "Pose libre")
         @JsonInclude(JsonInclude.Include.NON_NULL)

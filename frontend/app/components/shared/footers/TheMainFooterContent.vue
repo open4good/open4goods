@@ -19,7 +19,7 @@ import {
 } from '@mdi/js'
 import type { RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useCookie } from '#app'
+import { useCookie, useRuntimeConfig } from '#app'
 
 import { useFooterLogoAsset } from '~~/app/composables/useThemedAsset'
 import LatestReleaseBadge from '~/components/domains/releases/LatestReleaseBadge.vue'
@@ -150,8 +150,11 @@ const verticalLinks = await useVerticalsLinks()
 const hotjarCookie = useCookie(HOTJAR_RECORDING_COOKIE_NAME, {
   watch: true,
 })
-const isRecording = computed(() =>
-  isHotjarRecordingCookieEnabled(hotjarCookie.value)
+const hotjarMode = useRuntimeConfig().public.hotjar.mode
+// A browser may still hold the cookie after Hotjar was turned off.
+const isRecording = computed(
+  () =>
+    hotjarMode !== 'never' && isHotjarRecordingCookieEnabled(hotjarCookie.value)
 )
 </script>
 

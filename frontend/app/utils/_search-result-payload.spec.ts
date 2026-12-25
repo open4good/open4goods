@@ -154,9 +154,9 @@ describe('slimSearchProduct', () => {
     const [loadingType] = resolvePopularAttributes(slim, [
       { key: 'LOADING_TYPE', name: 'Type de chargement' },
     ])
-    expect(formatAttributeValue(loadingType!, key => key, String)).toBe(
-      'Frontal'
-    )
+    expect(
+      formatAttributeValue(loadingType!, key => key, String, 'fr-FR')
+    ).toBe('Frontal')
   })
 
   it('does not mutate the source product', () => {

@@ -111,7 +111,7 @@ export interface ProductDto {
    */
   identity?: ProductIdentityDto
   /**
-   * Localised textual information resolved using the domainLanguage query parameter when available.
+   * Localised textual information resolved using the edition query parameter when available.
    */
   names?: ProductNamesDto
   /**

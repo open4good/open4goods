@@ -1,13 +1,21 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -15,6 +23,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
@@ -56,6 +65,7 @@ import org.springframework.data.elasticsearch.core.index.AliasActions;
 import org.springframework.data.elasticsearch.core.index.Settings;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
+import org.springframework.data.elasticsearch.core.query.Query;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -82,6 +92,7 @@ class SearchServiceVerticalIndexIT {
 
     private SearchService global;
     private SearchService vertical;
+    private VerticalsConfigService verticals;
 
     @BeforeAll
     static void connect() throws IOException {
@@ -113,7 +124,7 @@ class SearchServiceVerticalIndexIT {
 
     @BeforeEach
     void setUp() {
-        VerticalsConfigService verticals = mock(VerticalsConfigService.class);
+        verticals = mock(VerticalsConfigService.class);
         List<VerticalConfig> configs = List.of(vertical("tv"), vertical("fridge"), vertical("laptop"),
                 vertical("oven"));
         when(verticals.getConfigsWithoutDefault()).thenReturn(configs);
@@ -216,6 +227,84 @@ class SearchServiceVerticalIndexIT {
                 .contains(BASE + 7, BASE + 1);
     }
 
+    /** GOU-5127: each count is the total of the search with the same filters, whatever the other counts are. */
+    @Test
+    void countsAreTheTotalsOfTheSearch() {
+        Filter cheap = new Filter("price.minPrice.price", FilterOperator.range, null, null, 299.0, null, true);
+        Filter used = new Filter("price.conditions", FilterOperator.term, List.of("OCCASION"), null, null, null, null);
+        Filter best = percentile(50.0, 100.0).filters().getFirst();
+        Map<String, FilterRequestDto> filters = new LinkedHashMap<>();
+        filters.put("all", null);
+        filters.put("empty", new FilterRequestDto(null, null));
+        filters.put("price", filters(cheap));
+        filters.put("price-inclusive", filters(new Filter("price.minPrice.price", FilterOperator.range, null, null,
+                299.0, null, null)));
+        filters.put("condition", filters(used));
+        filters.put("impact-best", filters(best));
+        filters.put("impact-worst", percentile(0.0, 50.0));
+        filters.put("impact-value", filters(new Filter(SCORE, FilterOperator.range, null, 6.0, null, null, null)));
+        filters.put("attribute", filters(new Filter(WEIGHT + ".numericValue", FilterOperator.range, null, 10.0, null,
+                null, null)));
+        filters.put("attribute-text", filters(new Filter(WEIGHT + ".value", FilterOperator.term, List.of("9.5"), null,
+                null, null, null)));
+        filters.put("groups", new FilterRequestDto(List.of(), List.of(
+                new FilterRequestDto.FilterGroup(List.of(), List.of(best, used)),
+                new FilterRequestDto.FilterGroup(List.of(cheap), List.of()))));
+        Map<String, Long> expected = Map.ofEntries(Map.entry("all", 4L), Map.entry("empty", 4L),
+                Map.entry("price", 1L), Map.entry("price-inclusive", 2L), Map.entry("condition", 1L),
+                Map.entry("impact-best", 1L), Map.entry("impact-worst", 2L), Map.entry("impact-value", 2L),
+                Map.entry("attribute", 2L), Map.entry("attribute-text", 1L), Map.entry("groups", 1L));
+        assertCounts(filters, expected);
+
+        // Admin view: this count reads the excluded products too, the others still leave them out
+        filters.put("moderation", new FilterRequestDto(List.of(), List.of(new FilterRequestDto.FilterGroup(List.of(),
+                List.of(new Filter("excludedCauses", FilterOperator.term, List.of("test"), null, null, null, null),
+                        best)))));
+        Map<String, Long> withModeration = new LinkedHashMap<>(expected);
+        withModeration.put("moderation", 2L);
+        assertCounts(filters, withModeration);
+    }
+
+    private void assertCounts(Map<String, FilterRequestDto> filters, Map<String, Long> expected) {
+        for (SearchService service : List.of(global, vertical)) {
+            Map<String, Long> counts = service.countProducts("tv", filters);
+            assertThat(counts).containsExactlyInAnyOrderEntriesOf(expected);
+            assertThat(counts.keySet()).containsExactlyElementsOf(filters.keySet());
+            filters.forEach((key, filter) -> assertThat(service.search(PageRequest.of(0, 1), "tv", null, null, filter)
+                    .hits().getTotalHits()).as(key).isEqualTo(counts.get(key)));
+        }
+    }
+
+    /**
+     * GOU-5127: one Elasticsearch request for 20 counts, without any hit. The first percentile filter of a vertical
+     * also reads its number of ranked products, kept in memory for the next calls and for the search.
+     */
+    @Test
+    void twentyCountsAreOneRequest() {
+        ElasticsearchOperations spied = spy(operations);
+        SearchService service = service(new ProductRepository(spied, List.of("tv")), verticals);
+        Map<String, FilterRequestDto> filters = new LinkedHashMap<>();
+        for (int i = 0; i < 10; i++) {
+            filters.put("price-" + i, filters(new Filter("price.minPrice.price", FilterOperator.range, null,
+                    100.0 * i, null, null, null)));
+            filters.put("impact-" + i, percentile(10.0 * i, 100.0));
+        }
+
+        assertThat(service.countProducts("tv", filters)).hasSize(20);
+        verify(spied, times(2)).search(any(Query.class), eq(Product.class), any(IndexCoordinates.class));
+
+        clearInvocations(spied);
+        assertThat(service.countProducts("tv", filters)).hasSize(20);
+        ArgumentCaptor<Query> request = ArgumentCaptor.forClass(Query.class);
+        verify(spied).search(request.capture(), eq(Product.class), eq(IndexCoordinates.of("products-v-tv")));
+        verify(spied, times(1)).search(any(Query.class), eq(Product.class), any(IndexCoordinates.class));
+        assertThat(request.getValue().getMaxResults()).isZero();
+
+        clearInvocations(spied);
+        assertThat(service.countProducts("tv", Map.of())).isEmpty();
+        verifyNoInteractions(spied);
+    }
+
     private static FilterRequestDto percentile(Double from, Double to) {
         return filters(new Filter(RANKING, FilterOperator.rankingPercentile, null, from, to, null, null));
     }
@@ -303,10 +392,15 @@ class SearchServiceVerticalIndexIT {
         if (weight != null) {
             product.getAttributes().getIndexed().put("WEIGHT", new IndexedAttribute("WEIGHT", String.valueOf(weight)));
         }
+        if (excluded) {
+            product.setExcludedCauses(Set.of("test"));
+        }
+        ProductCondition condition = id == 1 ? ProductCondition.OCCASION : ProductCondition.NEW;
         double price = 100.0 * id + 99.0;
         AggregatedPrices prices = new AggregatedPrices();
-        prices.getOffers().add(OfferFreshnessServiceTest.offer("fnac", price, ProductCondition.NEW, fresh));
-        prices.setMinPrice(OfferFreshnessServiceTest.offer("fnac", price, ProductCondition.NEW, fresh));
+        prices.getOffers().add(OfferFreshnessServiceTest.offer("fnac", price, condition, fresh));
+        prices.setMinPrice(OfferFreshnessServiceTest.offer("fnac", price, condition, fresh));
+        prices.setConditions(Set.of(condition));
         product.setPrice(prices);
         product.setOffersCount(1);
         return product;

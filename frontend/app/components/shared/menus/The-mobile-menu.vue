@@ -247,6 +247,21 @@
           {{ t('siteIdentity.menu.account.logout') }}
         </v-list-item-title>
       </v-list-item>
+
+      <v-divider class="mx-6" />
+
+      <v-list-item
+        class="px-6 py-4 mobile-menu__theme-toggle"
+        data-testid="mobile-theme-toggle"
+        @click="toggleTheme"
+      >
+        <template #prepend>
+          <v-icon :icon="themeToggleIcon" class="me-4" />
+        </template>
+        <v-list-item-title class="text-body-large">
+          {{ themeToggleLabel }}
+        </v-list-item-title>
+      </v-list-item>
     </v-list>
   </nav>
 </template>
@@ -285,8 +300,16 @@ const { isLoggedIn, logout, username, roles } = useAuth()
 const router = useRouter()
 const route = useRoute()
 const isClearingCache = ref(false)
+const { themeToggleIcon, themeToggleLabel, toggleTheme } = useThemeToggle()
+// The menu hydrates at its first opening, on a server HTML that never has the install entry: when Chrome
+// offered the install before, the entry waits for the mount, or the first render mismatches (GOU-5169).
+const isMounted = ref(false)
+onMounted(() => {
+  isMounted.value = true
+})
 const showInstallMenuItem = computed(
-  () => installPromptVisible.value && isInstallSupported.value
+  () =>
+    isMounted.value && installPromptVisible.value && isInstallSupported.value
 )
 
 const {
@@ -494,6 +517,10 @@ const menuItems = computed<MenuLink[]>(() =>
 <style scoped lang="sass">
 .mobile-menu
   height: 100%
+
+.mobile-menu__theme-toggle:focus-visible
+  outline: 2px solid rgb(var(--v-theme-focus-ring))
+  outline-offset: -2px
 
 .mobile-menu__search
   background-color: rgba(var(--v-theme-surface-primary-080), 0.35)

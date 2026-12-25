@@ -5,9 +5,11 @@ faIcon: "mdi-weight"
 name:
   default: "Weight"
   fr: "Poids"
+  de: "Gewicht"
 suffix:
   default: "kg"
   fr: "kg"
+  de: "kg"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -20,10 +22,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Poids de l'objet"
+  de: "Gewicht des Produkts"
 scoreDescription:
   fr: "Le poids de l'objet"
+  de: "Das Gewicht des Produkts"
 scoreUtility:
   fr: "Le poids reflète la quantité de matière et l’énergie grise mobilisées, impactant l’extraction, la fabrication et le transport."
+  de: >-
+    Das Gewicht spiegelt die eingesetzte Materialmenge und die graue Energie wider und wirkt sich auf Gewinnung,
+    Herstellung und Transport aus.
   en: "Weight signals material intensity and embodied energy, affecting extraction, manufacturing, and transport impacts."
 participateInACV:
   - EXTRACTION

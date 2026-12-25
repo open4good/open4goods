@@ -48,7 +48,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationResponseDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.service.SearchService.GlobalSearchResult;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -107,7 +107,7 @@ class SearchServiceTest {
         // WHEN
 
 
-        GlobalSearchResult result = searchService.globalSearch("téléviseurs", DomainLanguage.fr, null,
+        GlobalSearchResult result = searchService.globalSearch("téléviseurs", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         // THEN
@@ -136,10 +136,10 @@ class SearchServiceTest {
         when(hits.isEmpty()).thenReturn(false);
         when(hits.getSearchHits()).thenReturn(List.of(tvHit, frzHit));
         when(repository.search(any())).thenReturn(hits);
-        when(productMappingService.mapProduct(any(), any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
 
-        GlobalSearchResult hidden = searchService.globalSearch("congélateurs", DomainLanguage.fr, null,
+        GlobalSearchResult hidden = searchService.globalSearch("congélateurs", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
         assertThat(hidden.verticalCta()).isNull();
         assertThat(hidden.verticalGroups()).extracting(g -> g.verticalId()).containsExactly("tv");
@@ -185,7 +185,7 @@ class SearchServiceTest {
         // WHEN
 
 
-        GlobalSearchResult result = searchService.globalSearch("something else", DomainLanguage.fr, null,
+        GlobalSearchResult result = searchService.globalSearch("something else", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         // THEN
@@ -204,7 +204,7 @@ class SearchServiceTest {
         when(repository.search(any())).thenReturn(emptyHits);
 
         // WHEN
-        searchService.globalSearch("iphone", DomainLanguage.fr, null,
+        searchService.globalSearch("iphone", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         // THEN
@@ -247,7 +247,7 @@ class SearchServiceTest {
         when(hits.getSearchHits()).thenReturn(List.of(freshHit, staleHit));
         when(repository.search(any())).thenReturn(hits);
 
-        SearchService.SuggestResult result = searchService.suggest("livre", DomainLanguage.fr);
+        SearchService.SuggestResult result = searchService.suggest("livre", Edition.FR_FR);
 
         assertThat(result.productMatches()).hasSize(2);
         assertThat(result.productMatches().get(0).bestPrice()).isEqualTo(12.0);
@@ -262,7 +262,7 @@ class SearchServiceTest {
 
         when(repository.search(any())).thenReturn(emptyHits);
 
-        searchService.suggest("iphone", DomainLanguage.fr);
+        searchService.suggest("iphone", Edition.FR_FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -339,7 +339,7 @@ class SearchServiceTest {
 
     @Test
     void buildSearchCapabilities_shouldIncludeAllowedGlobalAggregations_whenVerticalIsNull() {
-        SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities(null, DomainLanguage.fr, Collections.emptyList());
+        SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities(null, Edition.FR_FR, Collections.emptyList());
 
         assertThat(capabilities.allowedAggregations()).contains("gtinInfos.country");
     }
@@ -354,7 +354,7 @@ class SearchServiceTest {
         config.setAttributesConfig(new org.open4goods.model.vertical.AttributesConfig());
 
         // WHEN
-        org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService.resolveVerticalFields(config, DomainLanguage.fr, Collections.emptyList());
+        org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService.resolveVerticalFields(config, Edition.FR_FR, Collections.emptyList());
 
         // THEN
         // Verify that the standard value mapping is present
@@ -364,11 +364,10 @@ class SearchServiceTest {
     }
 
     @Test
-    void termsBuckets_shouldCarryTheLabelOfTheirCode_inTheRequestedLanguageOnly() {
+    void termsBuckets_shouldCarryTheLabelOfTheirCode_inTheLanguageOfTheEditionOnly() {
         // GIVEN INSTALLATION_TYPE labelled in the vertical and COLOR in the catalogue only (ADR 0025 section 10)
         Localisable<String, String> freeStanding = new Localisable<>();
         freeStanding.put("fr", "Pose libre");
-        freeStanding.put("de", "Freistehend");
         AttributeConfig installation = new AttributeConfig();
         installation.setKey("INSTALLATION_TYPE");
         installation.setValues(Map.of("FREE_STANDING", freeStanding));
@@ -396,17 +395,17 @@ class SearchServiceTest {
 
         // WHEN
         List<AggregationResponseDto> french = searchService.withValueLabels(List.of(installations, colours, prices),
-                "dishwasher", DomainLanguage.fr);
-        List<AggregationResponseDto> english = searchService.withValueLabels(List.of(installations, colours, prices),
-                "dishwasher", DomainLanguage.en);
+                "dishwasher", Edition.FR_FR);
+        List<AggregationResponseDto> austrian = searchService.withValueLabels(List.of(installations, colours, prices),
+                "dishwasher", Edition.DE_AT);
 
         // THEN a code with a label in that language reads it; any other bucket has none
         assertThat(french.get(0).buckets()).extracting(AggregationBucketDto::label)
                 .containsExactly("Pose libre", null, null);
         assertThat(french.get(1).buckets()).extracting(AggregationBucketDto::label).containsExactly("Noir");
         assertThat(french.get(2)).isSameAs(prices);
-        assertThat(english.get(0).buckets()).extracting(AggregationBucketDto::label).containsOnlyNulls();
-        assertThat(english.get(0).buckets()).extracting(AggregationBucketDto::key)
+        assertThat(austrian.get(0).buckets()).extracting(AggregationBucketDto::label).containsOnlyNulls();
+        assertThat(austrian.get(0).buckets()).extracting(AggregationBucketDto::key)
                 .containsExactly("FREE_STANDING", "BUILT_IN", "ES-MISSING");
     }
 
@@ -419,9 +418,9 @@ class SearchServiceTest {
 
         // WHEN
         SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities("washing-machine",
-                DomainLanguage.fr, Collections.emptyList());
+                Edition.FR_FR, Collections.emptyList());
         org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService
-                .resolveVerticalFields(config, DomainLanguage.fr, Collections.emptyList());
+                .resolveVerticalFields(config, Edition.FR_FR, Collections.emptyList());
 
         // THEN its score is aggregatable as a value, and the V1 list stays published
         assertThat(capabilities.allowedAggregations()).contains("scores.ENERGY_EFFICIENCY_INDEX.value",
@@ -442,7 +441,7 @@ class SearchServiceTest {
 
         // WHEN
         SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities("washing-machine",
-                DomainLanguage.fr, Collections.emptyList());
+                Edition.FR_FR, Collections.emptyList());
 
         // THEN only the V1 criteria are aggregatable, as before
         assertThat(capabilities.allowedAggregations()).contains("scores.WATER_CONSUMPTION.value",
@@ -459,7 +458,7 @@ class SearchServiceTest {
 
         // WHEN
         SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities("washing-machine",
-                DomainLanguage.fr, Collections.emptyList());
+                Edition.FR_FR, Collections.emptyList());
 
         // THEN the matrix keys are still aggregatable
         assertThat(capabilities.allowedAggregations()).contains("scores.ENERGY_EFFICIENCY_INDEX.value",
@@ -516,7 +515,7 @@ class SearchServiceTest {
 
         // WHEN
         org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService
-                .resolveVerticalFields(config, DomainLanguage.fr, List.of(price, offersCount));
+                .resolveVerticalFields(config, Edition.FR_FR, List.of(price, offersCount));
 
         // THEN: country sits in the impact group, never in global.
         assertThat(response.impact()).anyMatch(field -> "gtinInfos.country".equals(field.mapping()));
@@ -545,9 +544,9 @@ class SearchServiceTest {
 
         // WHEN
         org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService
-                .resolveVerticalFields(config, DomainLanguage.fr, Collections.emptyList());
+                .resolveVerticalFields(config, Edition.FR_FR, Collections.emptyList());
         SearchService.SearchCapabilities capabilities = searchService.buildSearchCapabilities("refrigerator",
-                DomainLanguage.fr, Collections.emptyList());
+                Edition.FR_FR, Collections.emptyList());
 
         // THEN the published path is the keyword value, never the bare object
         assertThat(response.technical())
@@ -586,7 +585,7 @@ class SearchServiceTest {
 
         // WHEN
         org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService
-                .resolveVerticalFields(config, DomainLanguage.fr, Collections.emptyList());
+                .resolveVerticalFields(config, Edition.FR_FR, Collections.emptyList());
 
         // THEN
         Set<String> impactMappings = response.impact().stream()
@@ -803,7 +802,7 @@ class SearchServiceTest {
         Product diffuser = GlobalSearchRelevanceTest.displayable(2, "Diffuseur pour machine à café", now());
         List<NativeQuery> queries = stubGlobalSearch(List.of(tv), List.of(machine), List.of(diffuser));
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("machine a cafe", DomainLanguage.fr, null,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("machine a cafe", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(1L);
@@ -820,21 +819,21 @@ class SearchServiceTest {
     }
 
     @Test
-    void globalSearch_englishQueryUsesTheEnglishRelevanceRules() throws Exception {
-        Product machine = GlobalSearchRelevanceTest.displayable(1, "Delonghi coffee machine Magnifica", now());
-        Product diffuser = GlobalSearchRelevanceTest.displayable(2, "Diffuser for coffee machine", now());
+    void globalSearch_germanQueryUsesTheGermanRelevanceRules() throws Exception {
+        Product machine = GlobalSearchRelevanceTest.displayable(1, "Delonghi kaffeemaschine Magnifica", now());
+        Product diffuser = GlobalSearchRelevanceTest.displayable(2, "Diffuser für kaffeemaschine", now());
         List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(machine), List.of(diffuser));
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("coffee machine", DomainLanguage.en, null,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("kaffeemaschine", Edition.DE_AT, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(1L);
         NativeQuery verticalQuery = queries.stream().filter(q -> isVerticalQuery(q)).findFirst().orElseThrow();
-        assertThat(verticalQuery.getQuery().boosting().negative().toString()).contains("\"for coffee machine\"")
+        assertThat(verticalQuery.getQuery().boosting().negative().toString()).contains("\"fur kaffeemaschine\"")
                 .doesNotContain("pour");
         NativeQuery accessoryQuery = queries.stream().filter(SearchServiceTest::isAccessoryQuery).findFirst()
                 .orElseThrow();
-        assertThat(accessoryQuery.getQuery().toString()).contains("\"for coffee machine\"").doesNotContain("pour");
+        assertThat(accessoryQuery.getQuery().toString()).contains("\"fur kaffeemaschine\"").doesNotContain("pour");
     }
 
     @Test
@@ -867,7 +866,7 @@ class SearchServiceTest {
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any())).thenReturn(emptyHits);
 
-        service.suggest("iphone", DomainLanguage.fr);
+        service.suggest("iphone", Edition.FR_FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -937,7 +936,7 @@ class SearchServiceTest {
         washer.setVertical("washing-machine");
         List<NativeQuery> queries = stubGlobalSearch(List.of(washer), List.of(), List.of());
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("0684910432559", DomainLanguage.fr, null,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("0684910432559", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(gtins(result.verticalGroups().get(0).results())).containsExactly(684910432559L);
@@ -979,7 +978,7 @@ class SearchServiceTest {
         washer.setVertical("washing-machine");
         List<NativeQuery> queries = stubTypoTolerantSearch(List.of(washer));
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("lave linge hisence", DomainLanguage.fr,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("lave linge hisence", Edition.FR_FR,
                 null, org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(result.verticalGroups()).hasSize(1);
@@ -996,7 +995,7 @@ class SearchServiceTest {
     void globalSearch_doesNotRetryAQueryHoldingDigits() throws Exception {
         List<NativeQuery> queries = stubTypoTolerantSearch(List.of());
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("hisense wf8041ibwq", DomainLanguage.fr,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("hisense wf8041ibwq", Edition.FR_FR,
                 null, org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(result.verticalGroups()).isEmpty();
@@ -1011,7 +1010,7 @@ class SearchServiceTest {
         washer.setVertical("washing-machine");
         List<NativeQuery> queries = stubGlobalSearch(List.of(washer), List.of(), List.of());
 
-        serviceWithAccessoryTerms().globalSearch("lave linge hisense", DomainLanguage.fr, null,
+        serviceWithAccessoryTerms().globalSearch("lave linge hisense", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(queries).noneMatch(SearchServiceTest::isFuzzy);
@@ -1048,7 +1047,7 @@ class SearchServiceTest {
             }
             return hits(isFuzzy(query) && isVerticalQuery(query) ? vertical : List.of());
         });
-        lenient().when(productMappingService.mapProduct(any(), any(), any(), any(), anyBoolean()))
+        lenient().when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
                 .thenAnswer(invocation -> {
                     Product product = invocation.getArgument(0);
                     ProductDto dto = mock(ProductDto.class);
@@ -1072,7 +1071,7 @@ class SearchServiceTest {
         expired.setVertical("tv");
         stubGlobalSearch(List.of(expired, withOffer), List.of(), List.of());
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("televiseur", DomainLanguage.fr, null,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("televiseur", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(result.verticalGroups()).hasSize(1);
@@ -1085,7 +1084,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(filter), List.of());
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("filtre machine a cafe",
-                DomainLanguage.fr, null, org.springframework.data.domain.Sort.unsorted(), null);
+                Edition.FR_FR, null, org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(2L);
         assertThat(result.accessoryResults()).isEmpty();
@@ -1106,7 +1105,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(ok, noImage, brandAndCode, stale, other),
                 List.of());
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("perceuse visseuse", DomainLanguage.fr,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("perceuse visseuse", Edition.FR_FR,
                 null, org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(1L, 5L);
@@ -1128,7 +1127,7 @@ class SearchServiceTest {
         }
         stubGlobalSearch(List.of(), longTail, List.of());
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("perceuse visseuse", DomainLanguage.fr,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("perceuse visseuse", Edition.FR_FR,
                 null, org.springframework.data.domain.Sort.unsorted(), org.springframework.data.domain.PageRequest.of(1, 2));
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(3L, 4L);
@@ -1155,7 +1154,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(spring, washer, stackingKit, dryer),
                 List.of(filter));
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("lave-linge", DomainLanguage.fr, null,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("lave-linge", Edition.FR_FR, null,
                 org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(1L, 5L);
@@ -1173,7 +1172,7 @@ class SearchServiceTest {
         stackingKit.setDatasourceCategories(Set.of("ELECTROMENAGER > LAVAGE-SECHAGE > KIT DE SUPERPOSITION"));
         stubGlobalSearch(List.of(), List.of(stackingKit), List.of());
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("filtre lave-linge", DomainLanguage.fr,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("filtre lave-linge", Edition.FR_FR,
                 null, org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(3L);
@@ -1188,7 +1187,7 @@ class SearchServiceTest {
         }
         List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(), accessories);
 
-        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("machine a cafe", DomainLanguage.fr,
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("machine a cafe", Edition.FR_FR,
                 null, org.springframework.data.domain.Sort.unsorted(), null);
 
         assertThat(result.accessoryResults()).hasSize(8);
@@ -1228,7 +1227,7 @@ class SearchServiceTest {
             }
             return hits(longTail);
         });
-        lenient().when(productMappingService.mapProduct(any(), any(), any(), any(), anyBoolean()))
+        lenient().when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
                 .thenAnswer(invocation -> {
                     Product product = invocation.getArgument(0);
                     ProductDto dto = mock(ProductDto.class);

@@ -17,7 +17,6 @@ import { defineComponent, h, ref } from 'vue'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createCsrfFetch } from '~/utils/_csrf-fetch'
 import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
-import { HOST_DOMAIN_LANGUAGE_MAP } from '~~/shared/utils/domain-language'
 import type {
   BrandRankingDto,
   VerticalConfigFullDto,
@@ -740,33 +739,11 @@ describe('Category ecosystem Impact Score page', () => {
       ],
     }
 
-    afterEach(() => {
-      delete HOST_DOMAIN_LANGUAGE_MAP['example.com']
-    })
-
     const linkTargets = (wrapper: Awaited<ReturnType<typeof mountPage>>) =>
       wrapper
         .get('#category-impact-brands')
         .findAllComponents({ name: 'NuxtLinkStub' })
         .map((link: VueWrapper) => (link.props() as { to?: unknown }).to)
-
-    it('neither fetches nor shows the brands outside the French edition', async () => {
-      // No host is mapped to English since GOU-2696: the edition is simulated.
-      HOST_DOMAIN_LANGUAGE_MAP['example.com'] = 'en'
-      brandRankingFetch.mockReturnValue(RANKING)
-
-      const wrapper = await mountPage()
-      await flushPromises()
-
-      expect(brandRankingFetch).not.toHaveBeenCalled()
-      expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
-      expect(
-        wrapper.find('[data-test="category-brand-ranking"]').exists()
-      ).toBe(false)
-      expect(
-        wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
-      ).not.toContain('Rated brands')
-    })
 
     it('links each brand to its page through the slug of the API only', async () => {
       brandRankingFetch.mockReturnValue(RANKING)

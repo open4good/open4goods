@@ -10,7 +10,7 @@ import { inchesToCm } from '~/constants/vertical-size-guide'
 
 vi.mock('#i18n', () => ({ useLocalePath: () => (path: string) => path }))
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: {

@@ -10,11 +10,11 @@ const useProductServiceMock = vi.hoisted(() =>
     searchProducts: searchProductsMock,
   }))
 )
-const resolveDomainLanguageMock = vi.hoisted(() =>
-  vi.fn(() => ({ domainLanguage: 'en' as const }))
+const resolveEditionMock = vi.hoisted(() =>
+  vi.fn(() => ({ edition: 'de-AT' as const }))
 )
 const extractBackendErrorDetailsMock = vi.hoisted(() => vi.fn())
-const setDomainLanguageCacheHeadersMock = vi.hoisted(() => vi.fn())
+const setEditionCacheHeadersMock = vi.hoisted(() => vi.fn())
 
 vi.mock('h3', () => ({
   defineEventHandler: (fn: ResolveHandler) => fn,
@@ -27,8 +27,8 @@ vi.mock('~~/shared/api-client/services/products.services', () => ({
   useProductService: useProductServiceMock,
 }))
 
-vi.mock('~~/shared/utils/domain-language', () => ({
-  resolveDomainLanguage: resolveDomainLanguageMock,
+vi.mock('~~/shared/utils/editions', () => ({
+  resolveEdition: resolveEditionMock,
 }))
 
 vi.mock('../../utils/log-backend-error', () => ({
@@ -36,7 +36,7 @@ vi.mock('../../utils/log-backend-error', () => ({
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: setDomainLanguageCacheHeadersMock,
+  setEditionCacheHeaders: setEditionCacheHeadersMock,
 }))
 
 describe('server/api/products/resolve.get', () => {

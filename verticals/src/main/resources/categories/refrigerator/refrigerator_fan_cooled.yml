@@ -25,50 +25,74 @@ id: "refrigerator_fan_cooled"
 slug:
   en: "fan-cooled-refrigerator"
   fr: "refrigerateur-froid-ventile"
+  de: "kuehlschrank-umluftkuehlung"
 h1Title:
   en: "Fan-cooled (No Frost) refrigerators"
   fr: "Réfrigérateurs à froid ventilé (No Frost)"
+  de: "Kühlschränke mit Umluftkühlung (No Frost)"
 description:
   en: |-
     Compare **fan-cooled (No Frost) refrigerators**, with no defrosting, with energy use, noise and Impact Score data.
   fr: |-
     Comparez les **réfrigérateurs à froid ventilé (No Frost)**, sans dégivrage, avec la consommation, le bruit et l'Impact Score.
+  de: >-
+    Vergleichen Sie **Kühlschränke mit Umluftkühlung (No Frost)**, ohne Abtauen, nach Verbrauch, Lautstärke und
+    ImpactScore.
 metaTitle:
   en: "Fan-cooled (No Frost) refrigerators: compare models | Nudger"
   fr: "Réfrigérateurs à froid ventilé (No Frost) : comparer les modèles | Nudger"
+  de: "Kühlschränke mit Umluftkühlung (No Frost): Modelle vergleichen | Nudger"
 metaDescription:
   en: "Compare fan-cooled (no frost) refrigerators by energy use, noise, warranty and Impact Score before choosing."
   fr: "Comparez les réfrigérateurs à froid ventilé (no frost) selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir."
+  de: >-
+    Vergleichen Sie Kühlschränke mit Umluftkühlung (No Frost) nach Verbrauch, Lautstärke, Garantie und
+    ImpactScore, bevor Sie sich entscheiden.
 metaOpenGraphTitle:
   en: "Compare fan-cooled (no frost) refrigerators"
   fr: "Comparer les réfrigérateurs à froid ventilé (no frost)"
+  de: "Kühlschränke mit Umluftkühlung (No Frost) vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of fan-cooled (no frost) refrigerators with practical comparison data."
   fr: "Une sélection ciblée de réfrigérateurs à froid ventilé (no frost) avec les données utiles pour comparer."
+  de: >-
+    Eine gezielte Auswahl an Kühlschränken mit Umluftkühlung (No Frost) und den Daten, die für den Vergleich
+    nützlich sind.
 heroBlock:
   mdiIcon: "mdi-fridge-outline"
   title:
     en: "No defrosting"
     fr: "Aucun dégivrage"
+    de: "Kein Abtauen"
   body:
     en: |-
       A fan and an evaporator remove moisture: no frost forms and the temperature is even.
     fr: |-
       Un ventilateur et un évaporateur retirent l'humidité : le givre ne se forme pas et la température est homogène.
+    de: >-
+      Ein Ventilator und ein Verdampfer entziehen die Feuchtigkeit: Es bildet sich kein Reif, und die Temperatur ist
+      gleichmäßig.
 readMore:
   title:
     en: "Fan cooling: when to choose it?"
     fr: "Froid ventilé : quand le choisir ?"
+    de: "Umluftkühlung: wann ist sie die richtige Wahl?"
   shortText:
     en: |-
       Once the cooling type is set, compare yearly energy use, noise and warranty. Fan cooling dries uncovered food.
     fr: |-
       Une fois le type de froid choisi, comparez la consommation annuelle, le bruit et la garantie. Le froid ventilé dessèche les aliments non couverts.
+    de: >-
+      Wenn die Kühlart feststeht, vergleichen Sie den Jahresverbrauch, die Lautstärke und die Garantie. Die
+      Umluftkühlung trocknet nicht abgedeckte Lebensmittel aus.
   longText:
     en: |-
       Nudger keeps this page on fan-cooled models of at least 100 litres with a known consumption. Each product stays comparable on Impact Score, offers and technical attributes.
     fr: |-
       Nudger garde cette page sur les modèles à froid ventilé d'au moins 100 litres dont la consommation est renseignée. Chaque produit reste comparable sur l'Impact Score, les offres et les caractéristiques techniques.
+    de: >-
+      Nudger beschränkt diese Seite auf Modelle mit Umluftkühlung ab 100 Litern, deren Verbrauch angegeben ist.
+      Jedes Produkt bleibt vergleichbar beim ImpactScore, bei den Angeboten und bei den technischen Eigenschaften.
 activatedFilters:
   - field: "attributes.indexed.COOLING_SYSTEM.value"
     operator: "EQUALS"

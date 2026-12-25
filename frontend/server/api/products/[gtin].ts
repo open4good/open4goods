@@ -1,16 +1,16 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { useProductService } from '~~/shared/api-client/services/products.services'
 import type { ProductDto } from '~~/shared/api-client'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
 import {
   extractBackendErrorDetails,
   logBackendError,
 } from '../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 
 export default defineEventHandler(async (event): Promise<ProductDto> => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=300, s-maxage=300')
+  setEditionCacheHeaders(event, 'public, max-age=300, s-maxage=300')
 
   const gtinParam = getRouterParam(event, 'gtin')
 
@@ -32,9 +32,9 @@ export default defineEventHandler(async (event): Promise<ProductDto> => {
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
 
-  const productService = useProductService(domainLanguage)
+  const productService = useProductService(edition)
 
   try {
     return await productService.getProductByGtin(parsedGtin)

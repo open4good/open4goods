@@ -4,7 +4,7 @@ import { createI18n } from 'vue-i18n'
 import ProductDescriptionsPanel from './ProductDescriptionsPanel.vue'
 import type { ProductDto } from '~~/shared/api-client'
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: {

@@ -1,22 +1,22 @@
 import type { StaticPartnerDto } from '~~/shared/api-client'
 import { usePartnerService } from '~~/shared/api-client/services/partners.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
 import {
   extractBackendErrorDetails,
   logBackendError,
 } from '../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 
 export default defineEventHandler(
   async (event): Promise<StaticPartnerDto[]> => {
-    setDomainLanguageCacheHeaders(event, 'public, max-age=900, s-maxage=900')
+    setEditionCacheHeaders(event, 'public, max-age=900, s-maxage=900')
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
-    const partnerService = usePartnerService(domainLanguage)
+    const partnerService = usePartnerService(edition)
 
     try {
       return await partnerService.fetchEcosystemPartners()

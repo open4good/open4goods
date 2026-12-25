@@ -1,7 +1,7 @@
 <template>
   <section class="product-attributes">
     <ProductSectionHeader
-      :title="$t('product.attributes.title', titleParams ?? {})"
+      :title="$t('product.attributes.title')"
       :subtitle="$t('product.attributes.subtitle')"
     />
 
@@ -163,11 +163,13 @@
 
             <div v-if="gtinCountry" class="product-attributes__identity-row">
               <span class="product-attributes__identity-label">
-                Pays d'origine
+                {{ $t('product.attributes.main.identity.originCountry') }}
                 <v-tooltip
                   activator="parent"
                   location="bottom"
-                  text="Basé sur le code GTIN du produit, cela n'indique pas nécessairement le lieu de fabrication."
+                  :text="
+                    $t('product.attributes.main.identity.originCountryHint')
+                  "
                 />
               </span>
               <div
@@ -855,10 +857,6 @@ const props = defineProps({
     type: Object as PropType<ProductDto | null>,
     default: null,
   },
-  titleParams: {
-    type: Object as PropType<Record<string, string> | undefined>,
-    default: undefined,
-  },
 })
 
 const { t, n, locale } = useI18n()
@@ -1184,7 +1182,7 @@ const mainAttributes = computed<MainAttributeRow[]>(() => {
       const displayValue =
         (OUT_OF_TEN_ATTRIBUTE_KEYS.has(normalizedKey)
           ? formatOutOfTenValue(rawDisplayValue)
-          : null) ?? appendAttributeUnit(rawDisplayValue, unit, n)
+          : null) ?? appendAttributeUnit(rawDisplayValue, unit, n, locale.value)
 
       const label =
         typeof attribute?.name === 'string' && attribute.name.trim().length

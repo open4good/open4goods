@@ -9,6 +9,7 @@ faIcon: "mdi-washing-machine"
 name:
   default: "Washing machine type"
   fr: "Type de lave-linge"
+  de: "Waschmaschinentyp"
 filteringType: "TEXT"
 asScore: false
 parser:

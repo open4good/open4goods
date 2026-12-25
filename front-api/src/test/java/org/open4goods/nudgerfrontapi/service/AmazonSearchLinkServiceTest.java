@@ -36,7 +36,8 @@ class AmazonSearchLinkServiceTest {
         properties = new AmazonSearchLinkProperties();
         affiliationClickRepository = mock(AffiliationClickRepository.class);
         affiliationService = new AffiliationService(new SerialisationService(), mock(ContributionVoteRepository.class),
-                affiliationClickRepository, new AffiliationClickRefService(new AffiliationClickRefProperties()));
+                affiliationClickRepository, new AffiliationClickRefService(new AffiliationClickRefProperties()),
+                AffiliationTargetTestSupport.shipped());
         service = new AmazonSearchLinkService(properties, affiliationService);
     }
 

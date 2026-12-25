@@ -3,9 +3,11 @@ faIcon: "mdi-weight-kilogram"
 name:
   default: "Washing capacity"
   fr: "Capacité de lavage"
+  de: "Fassungsvermögen"
 suffix:
   default: "kg"
   fr: "kg"
+  de: "kg"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

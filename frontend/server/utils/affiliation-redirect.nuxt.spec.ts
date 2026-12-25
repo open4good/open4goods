@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { H3Event } from 'h3'
 
 import {
-  MISSING_NAVIGATION_SIGNAL_MESSAGE,
+  MISSING_NAVIGATION_SIGNAL_MESSAGES,
   resolveAffiliationContent,
   resolveAffiliationOrigin,
   resolveAffiliationRedirect,
@@ -75,11 +75,11 @@ describe('sendContribPlainError', () => {
   it('explains the missing navigation signal in plain text', async () => {
     const { res, headers } = await run({
       statusCode: 403,
-      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
+      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGES['fr-FR'],
     })
 
     expect(res.statusCode).toBe(403)
-    expect(res.body).toBe(`${MISSING_NAVIGATION_SIGNAL_MESSAGE}.`)
+    expect(res.body).toBe(`${MISSING_NAVIGATION_SIGNAL_MESSAGES['fr-FR']}.`)
     expect(headers['content-type']).toContain('text/plain')
     expect(headers['cache-control']).toBe('no-store')
     expect(headers.location).toBeUndefined()
@@ -88,13 +88,25 @@ describe('sendContribPlainError', () => {
   it('keeps the plain 403 for a gateway refusal outside the page route (/api/contrib/)', async () => {
     const { res, headers } = await run({
       statusCode: 403,
-      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
+      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGES['fr-FR'],
       data: { navigationGateway: true },
     })
 
     expect(res.statusCode).toBe(403)
-    expect(res.body).toBe(`${MISSING_NAVIGATION_SIGNAL_MESSAGE}.`)
+    expect(res.body).toBe(`${MISSING_NAVIGATION_SIGNAL_MESSAGES['fr-FR']}.`)
     expect(headers['content-type']).toContain('text/plain')
+  })
+
+  it('refuses in the language of the edition, in ASCII: h3 drops the other characters of a status message', async () => {
+    const { res } = await run({
+      statusCode: 403,
+      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGES['de-AT'],
+    })
+
+    expect(res.body).toBe(`${MISSING_NAVIGATION_SIGNAL_MESSAGES['de-AT']}.`)
+    for (const message of Object.values(MISSING_NAVIGATION_SIGNAL_MESSAGES)) {
+      expect(message).toMatch(/^[ -~]+$/)
+    }
   })
 
   it('keeps Forbidden for robot and empty user agent refusals', async () => {
@@ -175,7 +187,7 @@ describe('resolveAffiliationRedirect guards with from', () => {
     } as unknown as H3Event
     await expect(resolveAffiliationRedirect(event)).rejects.toMatchObject({
       statusCode: 403,
-      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
+      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGES['fr-FR'],
     })
     vi.unstubAllGlobals()
   })

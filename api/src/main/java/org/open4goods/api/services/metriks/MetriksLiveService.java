@@ -33,6 +33,7 @@ import org.open4goods.api.dto.metriks.MetriksLiveResponse.MerchantDay;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.NetworkDay;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.NetworkSeries;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.OriginDay;
+import org.open4goods.api.dto.metriks.MetriksLiveResponse.RawTraffic;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Sale;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Source;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Top;
@@ -150,9 +151,9 @@ public class MetriksLiveService {
                     .toList();
             Map<String, Window> windows = new LinkedHashMap<>();
             WINDOWS.forEach(span -> windows.put(span.key(),
-                    new Window(span.start(last), span.end(last), null, null, null, null, null)));
+                    new Window(span.start(last), span.end(last), null, null, null, null, null, null)));
             return new MetriksLiveResponse(now, ZONE.getId(), first, last, sources, first.datesUntil(last.plusDays(1))
-                    .map(date -> new Day(date, null, null, null, null, null, null, null)).toList(), networks, windows,
+                    .map(date -> new Day(date, null, null, null, null, null, null, null, null)).toList(), networks, windows,
                     null, null, null);
         }
     }
@@ -160,8 +161,10 @@ public class MetriksLiveService {
     private MetriksLiveResponse read(Instant now, LocalDate first, LocalDate last) {
         Map<String, Callable<Object>> tasks = new LinkedHashMap<>();
         tasks.put("plausible.days", () -> plausible.daily(first, last));
+        tasks.put("plausible.raw.days", () -> plausible.rawDaily(first, last));
         for (Span span : WINDOWS) {
             tasks.put("plausible." + span.key(), () -> plausible.aggregate(span.start(last), span.end(last)));
+            tasks.put("plausible.raw." + span.key(), () -> plausible.rawAggregate(span.start(last), span.end(last)));
             if (span.offset() == 0) {
                 tasks.put("plausible.sources." + span.key(),
                         () -> plausible.topSources(span.start(last), span.end(last), 10));
@@ -217,6 +220,8 @@ public class MetriksLiveService {
                 new Source(network, "clicks_only", status(clicked.error()), clicked.error())));
 
         Map<LocalDate, Totals> traffic = byDay(outcomes.get("plausible.days"), DayTotals::date, DayTotals::totals);
+        Map<LocalDate, Totals> rawTraffic = byDay(outcomes.get("plausible.raw.days"), DayTotals::date,
+                DayTotals::totals);
         Map<LocalDate, DayClicks> clicksByDay = byDay(clicked, DayClicks::date, Function.identity());
         List<Day> days = new ArrayList<>();
         for (LocalDate date = first; !date.isAfter(last); date = date.plusDays(1)) {
@@ -227,7 +232,7 @@ public class MetriksLiveService {
             days.add(new Day(day, totals == null ? null : totals.visitors(), totals == null ? null : totals.visits(),
                     totals == null ? null : totals.pageviews(), clicksByDay == null ? null : clicksByDay.get(day).total(),
                     figures == null ? null : money(figures.pending()), figures == null ? null : money(figures.validated()),
-                    figures == null ? null : figures.sales()));
+                    figures == null ? null : figures.sales(), raw(rawTraffic == null ? null : rawTraffic.get(day))));
         }
 
         List<NetworkSeries> networks = new ArrayList<>();
@@ -248,11 +253,13 @@ public class MetriksLiveService {
         for (Span span : WINDOWS) {
             Outcome aggregate = outcomes.get("plausible." + span.key());
             Totals totals = aggregate.error() == null ? aggregate.value() : null;
+            Outcome raw = outcomes.get("plausible.raw." + span.key());
             windows.put(span.key(), new Window(span.start(last), span.end(last),
                     totals == null ? null : totals.visitors(), totals == null ? null : totals.visits(),
                     totals == null ? null : totals.pageviews(),
                     tops(outcomes.get("plausible.sources." + span.key())),
-                    tops(outcomes.get("plausible.pages." + span.key()))));
+                    tops(outcomes.get("plausible.pages." + span.key())),
+                    raw(raw.error() == null ? raw.value() : null)));
         }
         List<DayBreakdown> breakdown = clicked.error() == null ? outcomes.get("clicks.detail").value() : null;
         return new MetriksLiveResponse(now, ZONE.getId(), first, last, sources, days, networks, windows,
@@ -393,6 +400,10 @@ public class MetriksLiveService {
     private static List<Top> tops(Outcome outcome) {
         return outcome == null || outcome.error() != null ? null : outcome.<List<Ranked>>value().stream()
                 .map(r -> new Top(r.key(), r.totals().visitors(), r.totals().visits(), r.totals().pageviews())).toList();
+    }
+
+    private static RawTraffic raw(Totals totals) {
+        return totals == null ? null : new RawTraffic(totals.visitors(), totals.visits(), totals.pageviews());
     }
 
     private static String status(String error) {

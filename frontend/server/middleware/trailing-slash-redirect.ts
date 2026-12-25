@@ -1,10 +1,19 @@
 import { sendRedirect } from 'h3'
 
+import { LOCALIZED_ROUTE_PATHS } from '~~/shared/utils/localized-routes'
+
+const METHODOLOGY_SEGMENTS = Object.values(
+  LOCALIZED_ROUTE_PATHS['categorySlug-ecoscore']
+).map(path => path.split('/')[2])
+
 // Pages whose trailing-slash variant must 301 to the canonical URL instead of
 // answering 200 (duplicate content, SEO audit 2026-11-25).
 const TRAILING_SLASH_PATHS = [
   /^(?:\/[a-z]{2}(?:-[A-Z]{2})?)?\/impact-score\/+$/u,
-  /^(?:\/[a-z]{2}(?:-[A-Z]{2})?)?\/[^/]+\/ecoscore\/+$/u,
+  new RegExp(
+    `^(?:/[a-z]{2}(?:-[A-Z]{2})?)?/[^/]+/(?:${METHODOLOGY_SEGMENTS.join('|')})/+$`,
+    'u'
+  ),
 ]
 
 export default defineEventHandler(event => {

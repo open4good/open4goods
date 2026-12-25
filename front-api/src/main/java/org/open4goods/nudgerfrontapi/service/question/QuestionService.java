@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.question.GrillAnswer;
 import org.open4goods.model.question.GrillQuestion;
 import org.open4goods.model.question.QuestionRequest;
@@ -40,6 +41,9 @@ import org.open4goods.nudgerfrontapi.service.exception.QuestionApiException;
  */
 @Service
 public class QuestionService {
+
+    /** Questions are asked, answered and published on the French site only. */
+    private static final Edition QUESTIONS_EDITION = Edition.FR_FR;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(QuestionService.class);
 
@@ -309,7 +313,7 @@ public class QuestionService {
         request.setEmail(null);
         QuestionRequest saved = transition(request, QuestionStatus.REJECTED, now);
         if (email != null) {
-            mailService.sendRejected(email, reason);
+            mailService.sendRejected(email, reason, QUESTIONS_EDITION);
         }
         return saved;
     }
@@ -364,7 +368,8 @@ public class QuestionService {
     private void notifyPublished(String email, QuestionRequest published) {
         if (email != null) {
             String base = properties.getPublicBaseUrl().replaceAll("/+$", "");
-            mailService.sendPublished(email, base + "/" + published.getVerticalId() + "/questions/" + published.getSlug());
+            mailService.sendPublished(email, base + "/" + published.getVerticalId() + "/questions/" + published.getSlug(),
+                    QUESTIONS_EDITION);
         }
     }
 

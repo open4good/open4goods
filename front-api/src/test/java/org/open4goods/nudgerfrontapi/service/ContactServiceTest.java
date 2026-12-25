@@ -11,7 +11,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ContactProperties;
 import org.open4goods.nudgerfrontapi.dto.contact.ContactRequestDto;
 import org.open4goods.nudgerfrontapi.config.properties.MailTemplateProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MailTemplateProperties.MailTemplate;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.services.captcha.service.HcaptchaService;
 
 /**
@@ -48,7 +48,7 @@ class ContactServiceTest {
                 null,
                 null);
 
-        contactService.submit(request, "127.0.0.1", DomainLanguage.fr);
+        contactService.submit(request, "127.0.0.1", Edition.FR_FR);
 
         verify(hcaptchaService).verifyRecaptcha("127.0.0.1", "token");
         verify(contactMailService).send("contact@nudger.fr", "Bonjour", "nudger.fr > Message de Jean",
@@ -76,7 +76,7 @@ class ContactServiceTest {
                 "Espace Agents"
         );
 
-        contactService.submit(request, "10.0.0.1", DomainLanguage.fr);
+        contactService.submit(request, "10.0.0.1", Edition.FR_FR);
 
         verify(hcaptchaService).verifyRecaptcha("10.0.0.1", "token");
         verify(contactMailService).send("agents@nudger.fr", "Corps Bonjour", "Sujet Marie", "marie@example.com");
@@ -97,7 +97,7 @@ class ContactServiceTest {
         doThrow(new Exception("smtp error")).when(contactMailService)
                 .send("contact@nudger.fr", "Salut", "nudger.fr > Message de Jane", "jane@example.com");
 
-        assertThrows(Exception.class, () -> contactService.submit(request, "192.168.0.1", DomainLanguage.fr));
+        assertThrows(Exception.class, () -> contactService.submit(request, "192.168.0.1", Edition.FR_FR));
         verify(hcaptchaService).verifyRecaptcha("192.168.0.1", "token");
     }
 }

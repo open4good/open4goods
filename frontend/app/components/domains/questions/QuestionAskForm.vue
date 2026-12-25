@@ -104,6 +104,7 @@
         <div class="question-form__captcha mb-4">
           <ClientOnly v-if="siteKey">
             <VueHcaptcha
+              :key="captchaTheme"
               ref="captchaRef"
               :sitekey="siteKey"
               :language="captchaLocale"
@@ -206,9 +207,11 @@ const siteKey = computed(() =>
 const captchaTheme = computed(() =>
   theme.global.current.value.dark ? 'dark' : 'light'
 )
-const captchaLocale = computed(() =>
-  locale.value?.startsWith('fr') ? 'fr' : 'en'
-)
+// hCaptcha reads its theme once: the widget is rebuilt with the theme, and the former widget takes its token away.
+watch(captchaTheme, () => {
+  captchaToken.value = ''
+})
+const captchaLocale = computed(() => new Intl.Locale(locale.value).language)
 
 // The vertical is fixed from a category or product page, chosen on the hub.
 const showVerticalPicker = computed(() => !props.initialVerticalId)
@@ -239,8 +242,8 @@ const emailRules = computed(() => [
 // Published pages are keyed by vertical id, like the `[categorySlug]/questions/[slug]` route.
 const suggestionPath = ({ verticalId, slug }: QuestionSummaryDto) =>
   verticalId && slug
-    ? buildQuestionPagePath(verticalId, slug)
-    : buildQuestionHubPath()
+    ? buildQuestionPagePath(locale.value, verticalId, slug)
+    : buildQuestionHubPath(locale.value)
 
 // The text goes in a POST body, never in a URL (GOU-2996); only the latest
 // debounced request stays active.
@@ -326,7 +329,9 @@ const handleSubmit = async () => {
       throw new Error('Missing tracking token')
     }
     trackSubmit(props.source, verticalId.value)
-    await navigateTo(buildQuestionTrackingPath(response.trackingToken))
+    await navigateTo(
+      buildQuestionTrackingPath(response.trackingToken, locale.value)
+    )
   } catch (error) {
     errorMessage.value = messageFor(error)
     handleCaptchaReset()

@@ -58,6 +58,8 @@ models/ContactDetails.ts
 models/ContactRequestDto.ts
 models/ContactResponseDto.ts
 models/CssDryRunReport.ts
+models/CssHeadlineDelivery.ts
+models/CssHeadlineStock.ts
 models/DescriptionsAggregationConfig.ts
 models/EprelFeatureReferential.ts
 models/EtimFeatureReferential.ts
@@ -131,6 +133,8 @@ models/ProductCardScoresDto.ts
 models/ProductCardSearchResponseDto.ts
 models/ProductCardinalityDto.ts
 models/ProductClassifiedAttributeGroupDto.ts
+models/ProductCountDto.ts
+models/ProductCountsRequestDto.ts
 models/ProductDatasourcesDto.ts
 models/ProductDto.ts
 models/ProductDuplicateGroupDto.ts
@@ -177,6 +181,10 @@ models/QuestionTrackingDto.ts
 models/RecommandationChoice.ts
 models/RecommandationCriteria.ts
 models/RecommandationsConfig.ts
+models/RefineGroupDto.ts
+models/RefineHelpLinkDto.ts
+models/RefineOptionDto.ts
+models/RefineOtherFilterDto.ts
 models/ResourcesAggregationConfig.ts
 models/ScoreNormalizationConfigDto.ts
 models/ScoreNormalizationParamsDto.ts

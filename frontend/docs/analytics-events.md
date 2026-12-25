@@ -27,7 +27,8 @@ le DNT et le référent local) quand `isLikelyAutomatedBrowser`
 4. **Langue (GOU-2573)** : Chrome de bureau **Windows ou Linux** (hors Mac,
    Android, ChromeOS, Edge, Opera et dérivés), `navigator.languages` valant
    exactement `['en-US', 'en']` ou dont la première valeur commence par `zh-CN`
-   (insensible à la casse), et aucune langue commençant par `fr`. `languages`
+   (insensible à la casse), et aucune langue commençant par celle de l'édition (`fr` sur
+   nudger.fr, `de` pour `de-AT`). `languages`
    absent, vide ou non tableau : règle ignorée. Pas de condition de version ni de
    contexte sécurisé.
 
@@ -47,6 +48,28 @@ résidentiels exécutent le JS avec un UA " Chrome Windows " ancien sans
 toujours les pages ; ce filtre ne nettoie que Plausible. `/contrib/` et le
 cookie `nudger_nav` ne changent pas.
 
+## Trafic hors robot (GOU-5230)
+
+`/metriks` compte par défaut les visites de `nudger.fr`, sans le robot. La
+définition est codée à un seul endroit, dans api :
+`org.open4goods.api.services.metriks.plausible.PlausibleTrafficFilter`. Elle
+s'applique à toutes les lectures de `PlausibleStatsClient` (périodes, périodes
+précédentes, jours, sources, pages).
+
+- Compté : `event:hostname` = `nudger.fr`, sauf le robot.
+- Robot : les quatre critères à la fois : `visit:source` = `Direct / None`,
+  `visit:browser` = `Chrome`, `visit:os` = `Windows`, `GNU/Linux` ou `Ubuntu`
+  (noms de Plausible pour Linux), `visit:country` hors `FR`, `BE`, `CH`, `LU`,
+  `CA`, `MC`.
+
+C'est une approximation : un vrai visiteur qui remplit les quatre critères est
+écarté aussi. Rien n'est supprimé dans Plausible : `GET /api/metriks/live` donne
+le total sans filtre dans `raw` (`visitors`, `visits`, `pageviews`), par jour et
+par période, et `/metriks` affiche l'écart (`raw.visits - visits`).
+
+Le tableau de bord de Plausible n'applique pas ce filtre : pour comparer un
+chiffre avec `/metriks`, ou pour lire `web-vitals`, poser les mêmes critères.
+
 ## Event catalog
 
 > **Filtrage robots sur `/contrib/` (GOU-1175)** : `/contrib/<jeton>` et `/api/contrib/<jeton>` refusent (403 `text/plain`, sans appel à front-api) les UA vides ou reconnus comme robots par `isbot`, plus les motifs de `NUXT_AFFILIATION_BLOCKED_USER_AGENTS` (sous-chaînes séparées par des virgules, insensibles à la casse, vide par défaut). Les IP clientes listées dans `NUXT_AFFILIATION_BLOCKED_IPS` (IP exactes ou préfixes CIDR IPv4/IPv6, séparés par des virgules, vide par défaut ; IP cliente = `CF-Connecting-IP`, sinon IP de la requête, via `server/utils/client-ip.ts`, partagé avec les routes des questions) sont refusées de la même façon, sans appel à front-api donc sans `AffiliationClick` (GOU-2577). Exception (GOU-4563) : un robot listé dans `NUXT_AFFILIATION_VERIFIED_CRAWLERS` (`Storebot-Google` par défaut) dont l'IP est vérifiée comme celle de Google (DNS inverse puis direct, `server/utils/google-crawler.ts`) est redirigé sans contrôle de cookie, sans origine ni article et avec `X-Affiliation-Crawler` ; tout 403 servi à une IP vérifiée de Google est journalisé. Voir `docs/architecture/affiliation-clicks.md`. Aucune page HTML n'est jamais rendue sous `/contrib/**` (erreurs en `text/plain`) et Plausible est désactivé côté client sur ce chemin.
@@ -59,6 +82,15 @@ cookie `nudger_nav` ne changent pas.
 > 2. **`Referer`** : il ne suffit plus (GOU-1520). De GOU-1184 à GOU-1520, un `Referer` d'un domaine du site suffisait ; un robot à proxys résidentiels l'a forgé (`Referer: https://nudger.fr/`, sans cookie, sans page chargée) et a produit 206 redirections d'affiliation en quatre jours, alors que tous les clics humains observés portaient le cookie. Le `Referer` same-site ne sert plus qu'au chemin d'origine du clic (`X-Affiliation-Origin`, voir `docs/architecture/affiliation-clicks.md`). Les liens d'offre gardent donc `rel="sponsored nofollow noopener"` (sans `noreferrer`) et `referrerpolicy="same-origin"` (`AFFILIATE_LINK_REL`, `AFFILIATE_LINK_REFERRER_POLICY` dans `app/utils/_product-pricing.ts`) ; le clic sur une ligne du tableau d'offres passe par `openAffiliateLinkInNewTab` (même `rel`, même politique, ce que `window.open` ne permet pas). La redirection de `/contrib/` envoie `Referrer-Policy: no-referrer` : le réseau et le marchand ne reçoivent pas de referer nudger. Seule exception, une cible `amazon.fr` reçoit `strict-origin-when-cross-origin`, donc l'origine `https://nudger.fr/` sans le chemin (accord Partenaires Amazon §6(v), GOU-1396 ; voir `docs/architecture/affiliation-clicks.md`).
 >
 > Interrupteur : `NUXT_AFFILIATION_REQUIRE_NAVIGATION_SIGNAL=false` (vrai par défaut, seule une valeur explicite `false`/`0`/`off`/`no` coupe le contrôle) rétablit le comportement de GOU-1175 (aucun contrôle de cookie) sans nouveau build. Journal : un `warn` agrégé au plus par minute (nombre de refus depuis le précédent, un UA tronqué et les 6 premiers caractères du jeton en exemple), jamais d'IP ni de jeton entier.
+
+### `theme-change`
+
+A visitor clicks the light / dark theme button, in the header or in the mobile drawer (GOU-5114). Nothing is sent on
+load, nor when the page follows the system.
+
+Props:
+
+- `theme`: theme chosen, `light` or `dark`
 
 ### `affiliate-click`
 
@@ -133,6 +165,18 @@ Props:
 A Plausible goal named `hero-alternative-click` must exist for it to show in the
 dashboard.
 
+### `guide-click` (GOU-5109)
+
+Click on a guide of the "Guides d'achat" block of the product page.
+
+Props:
+
+- `guide`: slug of the guide
+- `vertical`: vertical id
+- `pageType`: `product`
+
+A Plausible goal named `guide-click` must exist for it to show in the dashboard.
+
 ### `list-product-click` (GOU-4305)
 
 Click on the card of a product list towards the product page: category and
@@ -177,8 +221,11 @@ Tracks filter changes on category pages.
 Props:
 
 - `categoryId`, `categorySlug`
-- `action` (e.g., `manual-updated`, `subset-enabled`, `cleared`)
-- `source` (e.g., `sidebar`, `drawer`, `fast-filters`, `active-filters`)
+- `action` (e.g., `manual-updated`, `subset-enabled`, `cleared`; from the "Affiner votre choix" column,
+  `subcategory-opened` and `parent-opened` when a link opens a sub-category or goes back to its category)
+- `source` (e.g., `sidebar`, `drawer`, `fast-filters`, `active-filters`, `refine` for the choices of the
+  "Affiner votre choix" column, GOU-5128; its folded filters keep `sidebar` or `drawer`)
+- `subCategoryId` (sub-category opened, with `subcategory-opened` only)
 - `filtersCount`
 - `filterFields` (mapping names of the active manual filters; for `manual-removed`, the removed field)
 - `subsetIds` (ids of the subsets active after the change)
@@ -290,7 +337,8 @@ Props:
 
 Plausible setup: add the goal `web-vitals` and the custom properties `metric`,
 `template`, `rating`, `value`. Read the share of `poor` per `metric` and
-`template`; the median needs the `value` breakdown.
+`template`; the median needs the `value` breakdown. Read it with the filter of
+"Trafic hors robot" above, to cover the same visits as `/metriks`.
 
 ### `share-resolution-*`
 
@@ -304,7 +352,7 @@ Events:
 - `share-resolution-timeout`
 - `share-resolution-error`
 
-Props vary by event and include `domainLanguage`, `originUrl`, `mode`,
+Props vary by event and include `originUrl`, `mode`,
 `productId`, `source`, and `candidates`.
 
 ### `ai-review-methodology-click`
@@ -344,6 +392,8 @@ goal useful in the self-hosted UI:
 - `destinationHost`
 - `metric`, `template`, `rating`, `value` (`web-vitals` goal)
 - `pageType`, `position` (`list-product-click` goal; `placement` above)
+- `guide` (`guide-click` goal; `pageType` and `vertical` above)
+- `theme` (`theme-change` goal)
 
 Use `affiliate-click` as the canonical affiliation conversion goal. Keep
 `product-redirect` only for historical comparisons while dashboards migrate.

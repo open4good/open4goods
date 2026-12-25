@@ -82,4 +82,19 @@ describe('ProductHeroGallery', () => {
         .exists()
     ).toBe(true)
   })
+
+  it('offers the main image at the displayed widths and their doubles (GOU-5142)', async () => {
+    const wrapper = await mountSuspended(ProductHeroGallery, {
+      props: { product: buildProduct(), title: 'Electrolux E62LB200S' },
+    })
+
+    const img = wrapper.get('[data-testid="product-gallery-stage"] img')
+    expect(img.attributes('sizes')).toBe('(max-width: 1023px) 360px, 580px')
+    expect(img.attributes('srcset')!.match(/ \d+w/g)).toEqual([
+      ' 360w',
+      ' 580w',
+      ' 720w',
+      ' 1160w',
+    ])
+  })
 })

@@ -255,23 +255,24 @@ class CheckTest(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.dir = Path(directory.name)
-        self.previous = self.dir / "ids.json"
-        self.written = self.dir / "out" / "ids.json"
         self.summary = self.dir / "summary.md"
 
-    def check(self, manifest=MANIFEST, now=FRESH_NOW, previous=None, extra=()):
-        if previous is not None:
-            self.previous.write_text(json.dumps(previous))
-        argv = ["check", "--now", now, "--previous", str(self.previous), "--write-ids", str(self.written),
-                "--problems-output", str(self.dir / "problems.txt"), *extra]
-        return run(argv, FakeTransport(DATASET_2025, manifest), {"GITHUB_STEP_SUMMARY": str(self.summary)})
+    def check(self, manifest=MANIFEST, now=FRESH_NOW, dataset=None, extra=()):
+        argv = ["check", "--now", now, "--problems-output", str(self.dir / "problems.txt"), *extra]
+        transport = FakeTransport(up_to_date_dataset() if dataset is None else dataset, manifest)
+        result = run(argv, transport, {"GITHUB_STEP_SUMMARY": str(self.summary)})
+        self.assertEqual([], transport.writes())
+        return result
+
+    @staticmethod
+    def without(dataset_id: str) -> dict:
+        return {**MANIFEST, "datasets": [entry for entry in MANIFEST["datasets"] if entry["id"] != dataset_id]}
 
     def test_c1_manifest_older_than_eight_days_fails_and_cites_the_age(self) -> None:
         code, out, _ = self.check(now="2026-12-08T09:00:01Z")
         self.assertEqual(1, code)
         self.assertIn("::error::open data freshness: manifest: generatedAt 2026-11-29T09:00:00Z is 9.0 days old "
                       "(limit 8 days)", out)
-        self.assertFalse(self.written.exists())
         self.assertIn("is 9.0 days old", (self.dir / "problems.txt").read_text())
         self.assertIn("❌ manifest", self.summary.read_text())
 
@@ -294,35 +295,70 @@ class CheckTest(unittest.TestCase):
         code, _, _ = self.check(extra=["--max-age-days", "1"])
         self.assertEqual(1, code)
 
-    def test_c2_dataset_of_the_previous_pass_that_disappeared_fails_and_is_named(self) -> None:
-        code, out, _ = self.check(previous=["gtin", "isbn", "impact-tv", "impact-washing-machine"])
+    def test_c2_dataset_listed_on_datagouv_and_absent_from_the_manifest_fails_and_is_named(self) -> None:
+        code, out, _ = self.check(self.without("impact-washing-machine"))
         self.assertEqual(1, code)
-        self.assertIn("::error::open data freshness: dataset impact-tv has disappeared from the manifest", out)
-        self.assertFalse(self.written.exists())
+        self.assertEqual(1, out.count("::error::"))
+        self.assertIn("::error::open data freshness: dataset file impact-washing-machine.zip has disappeared", out)
+        self.assertIn("impact-washing-machine.zip has disappeared", (self.dir / "problems.txt").read_text())
+
+    def test_c2_datagouv_mirror_keeps_the_reference_of_a_missing_dataset(self) -> None:
+        plan = mirrors.plan_datagouv(mirrors.Http(FakeTransport(up_to_date_dataset())),
+                                     self.without("impact-washing-machine"))
+        self.assertEqual([], plan.actions)
 
     def test_c3_fresh_manifest_with_the_same_datasets_passes_silently(self) -> None:
-        code, out, _ = self.check(previous=["gtin", "isbn", "impact-washing-machine"])
-        self.assertEqual(0, code)
-        self.assertNotIn("::warning::", out)
-        self.assertNotIn("::error::", out)
-        self.assertEqual(["gtin", "isbn", "impact-washing-machine"], json.loads(self.written.read_text()))
-        self.assertIn("✅ fresh", self.summary.read_text())
-
-    def test_c3_new_dataset_is_an_info_line(self) -> None:
-        code, out, _ = self.check(previous=["gtin", "isbn"])
-        self.assertEqual(0, code)
-        self.assertIn("new dataset impact-washing-machine\n", out)
-        self.assertNotIn("::", out)
-
-    def test_c4_first_pass_without_previous_list_passes_with_a_note(self) -> None:
         code, out, _ = self.check()
         self.assertEqual(0, code)
-        self.assertIn("no previous pass", out)
         self.assertNotIn("::", out)
-        self.assertTrue(self.written.exists())
+        self.assertIn("compared with the 3 files", out)
+        self.assertIn("✅ fresh, no dataset missing", self.summary.read_text())
+
+    def test_c3_new_dataset_is_an_info_line(self) -> None:
+        dataset = up_to_date_dataset()
+        dataset["resources"].pop()
+        code, out, _ = self.check(dataset=dataset)
+        self.assertEqual(0, code)
+        self.assertIn("new dataset file impact-washing-machine.zip", out)
+        self.assertNotIn("::", out)
+
+    def test_resource_of_another_host_is_not_a_reference(self) -> None:
+        dataset = up_to_date_dataset()
+        dataset["resources"].append({"id": "doc", "url": "https://example.org/notice.pdf"})
+        code, out, _ = self.check(dataset=dataset)
+        self.assertEqual(0, code)
+        self.assertNotIn("::", out)
+
+    def test_c4_unreadable_reference_warns_without_a_false_disappearance(self) -> None:
+        for label, dataset in {"not an object": [], "no list": {"resources": None}, "empty": {"resources": []},
+                               "2025 hosts only": DATASET_2025}.items():
+            with self.subTest(label):
+                self.summary.unlink(missing_ok=True)
+                code, out, _ = self.check(dataset=dataset)
+                self.assertEqual(0, code)
+                self.assertIn("::warning::open data freshness: dataset list not compared", out)
+                self.assertNotIn("disappeared", out)
+                self.assertIn("⚠️ dataset list not compared", self.summary.read_text())
+                self.assertNotIn("no dataset missing", self.summary.read_text())
+
+    def test_c4_reference_in_http_error_warns_and_keeps_the_age_check(self) -> None:
+        serve = FakeTransport({})
+
+        def transport(method, url, headers, data):
+            if url == DATASET_URL:
+                raise mirrors.MirrorError(f"{method} {url} answered 503: <html>\nerror", 503)
+            return serve(method, url, headers, data)
+
+        code, out, _ = run(["check", "--now", self.FRESH_NOW], transport)
+        self.assertEqual(0, code)
+        self.assertIn("answered 503: <html> error\n", out)
+        code, out, _ = run(["check", "--now", "2026-12-08T09:00:01Z"], transport)
+        self.assertEqual(1, code)
+        self.assertIn("::warning::", out)
+        self.assertNotIn("disappeared", out)
 
     def test_unreadable_manifest_is_one_problem(self) -> None:
-        code, out, _ = self.check(manifest={"schemaVersion": 2}, previous=["gtin"])
+        code, out, _ = self.check(manifest={"schemaVersion": 2})
         self.assertEqual(1, code)
         self.assertEqual(1, out.count("::error::"))
         self.assertIn("manifest unreadable", out)
@@ -330,9 +366,12 @@ class CheckTest(unittest.TestCase):
     def test_file_url_is_read_as_a_test_manifest(self) -> None:
         manifest = self.dir / "manifest.json"
         manifest.write_text(json.dumps(MANIFEST))
+        serve = FakeTransport(up_to_date_dataset())
         code, out, _ = run(["--manifest-url", manifest.as_uri(), "check", "--now", self.FRESH_NOW],
-                           mirrors.urllib_transport)
+                           lambda method, url, headers, data: (mirrors.urllib_transport if url.startswith("file:")
+                                                               else serve)(method, url, headers, data))
         self.assertEqual(0, code, out)
+        self.assertNotIn("::", out)
 
 
 class AlertTest(unittest.TestCase):

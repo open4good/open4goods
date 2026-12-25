@@ -15,6 +15,7 @@
         'nudge-wizard--category': isCategoryStep,
         'nudge-wizard--compact': compact,
         'nudge-wizard--reduced-motion': shouldReduceMotion,
+        'nudge-wizard--in-page': inPage,
       },
     ]"
     :style="{
@@ -70,7 +71,10 @@
       </div>
     </template>
     <template #header>
-      <div ref="headerRef">
+      <div
+        ref="headerRef"
+        :style="{ scrollMarginTop: `${SECTION_SCROLL_OFFSET_PX}px` }"
+      >
         <NudgeWizardHeader
           :title="currentStepTitle"
           :subtitle="currentStepSubtitle"
@@ -136,7 +140,7 @@
             <component
               :is="step.component"
               v-bind="step.props"
-              @select="onCategorySelect"
+              @select="selectCategory"
               @update:model-value="(value: unknown) => step.onUpdate?.(value)"
               @continue="goToNext"
               @return-to-category="resetForCategorySelection"
@@ -297,6 +301,7 @@ import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import type { NudgeToolCategory } from '~/types/nudge-tool'
 import unknownCategoryIcon from '~/assets/nudge-tool/unknown-category.svg?url'
 
+import { APP_BAR_HEIGHT_PX, SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
 
 import {
@@ -763,6 +768,45 @@ watch(
   { immediate: true, deep: true }
 )
 
+// The element that scrolls when a dialog holds the wizard directly; none elsewhere, where the page scrolls.
+const dialogFrame = shallowRef<HTMLElement | null>(null)
+
+onMounted(() => {
+  const parent = headerRef.value?.closest('.nudge-wizard')?.parentElement
+  dialogFrame.value = parent?.matches('.v-dialog > .v-overlay__content')
+    ? parent
+    : null
+})
+
+// A step the visitor asked for may be shorter than the one they leave, or start above the screen: its title comes back
+// under the fixed bar. A title already on screen moves nothing, and a step that opens by itself never calls this
+// (GOU-5206). In a dialog, the dialog scrolls and not the page: its edges replace the bar and the screen (GOU-5211).
+const showStepTitle = async () => {
+  await nextTick()
+  const header = headerRef.value
+  const title = header?.querySelector('h2')
+  if (!header || !title) {
+    return
+  }
+
+  const behavior = shouldReduceMotion.value ? 'auto' : 'smooth'
+  const { top, bottom } = title.getBoundingClientRect()
+
+  if (dialogFrame.value) {
+    const frame = dialogFrame.value.getBoundingClientRect()
+    if (top < frame.top || bottom > frame.bottom) {
+      dialogFrame.value.scrollTo({ top: 0, behavior })
+    }
+    return
+  }
+
+  if (top >= APP_BAR_HEIGHT_PX && bottom <= window.innerHeight) {
+    return
+  }
+
+  header.scrollIntoView({ behavior, block: 'start' })
+}
+
 const goToNext = () => {
   if (isNextDisabled.value) {
     return
@@ -772,6 +816,7 @@ const goToNext = () => {
   const nextStep = steps.value[index + 1]
   if (nextStep) {
     activeStepKey.value = nextStep.key
+    void showStepTitle()
   }
 }
 
@@ -783,6 +828,7 @@ const goToPrevious = () => {
       resetForCategorySelection()
     } else {
       activeStepKey.value = previousStep.key
+      void showStepTitle()
     }
   }
 }
@@ -861,6 +907,11 @@ const onCategorySelect = async (categoryId: string) => {
       headerRef.value?.querySelector('h2')?.focus()
     }
   }
+}
+
+const selectCategory = (categoryId: string) => {
+  void onCategorySelect(categoryId)
+  void showStepTitle()
 }
 
 // The second click of a double click on a category lands on what took its place, such as the bubble that goes back to
@@ -1017,6 +1068,7 @@ const handleProgressClick = (stepKey: string) => {
   }
 
   activeStepKey.value = stepKey
+  void showStepTitle()
 }
 
 const windowTransitionDurationMs = 0
@@ -1066,6 +1118,7 @@ const resetForCategorySelection = () => {
 
   activeStepKey.value = 'category'
   scheduleCategoryReset()
+  void showStepTitle()
 }
 
 watch(
@@ -1289,6 +1342,12 @@ const wizardStyle = computed(() => {
     return undefined
   }
 
+  // The computed height leaves out the gaps of the card. Elsewhere the step scrolls by these few pixels; in a dialog
+  // they would push the last controls out of the card (GOU-5211).
+  if (dialogFrame.value && activeStepKey.value === 'recommendations') {
+    return { minHeight: `${lockedContentHeight.value}px` }
+  }
+
   return {
     height: `${lockedContentHeight.value}px`,
     minHeight: `${lockedContentHeight.value}px`,
@@ -1342,6 +1401,18 @@ const cornerIconDimensions = computed(() => {
 <style scoped lang="scss">
 .nudge-wizard__stepper :deep(.v-stepper-window) {
   display: none !important;
+}
+
+/* In a dialog, the products are taller than the screen: the whole card scrolls, down to its last controls (GOU-5211). */
+:global(.v-dialog > .v-overlay__content:has(> .nudge-wizard)) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* Not nested above: Vue drops what follows `:global()`. */
+:global(.v-dialog > .v-overlay__content > .nudge-wizard) {
+  flex: none;
 }
 
 .nudge-wizard {
@@ -1606,6 +1677,13 @@ const cornerIconDimensions = computed(() => {
 
 .nudge-wizard--reduced-motion {
   transition: none;
+}
+
+/* Without animation, Vue still shows the former step for a few frames, in the flow above the new one (GOU-5113). */
+.nudge-wizard--in-page
+  .nudge-wizard__window
+  :deep(.v-window-item:not(.v-window-item--active)) {
+  display: none;
 }
 
 .nudge-wizard--compact {

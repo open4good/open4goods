@@ -19,7 +19,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -75,7 +74,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductScoreDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.product.ProductDuplicateGroup;
@@ -132,17 +131,20 @@ class ProductMappingServiceTest {
     }
 
     private ProductMappingService newService(DatasourceAttributionService attributionService) {
+        ProductSeoMetaService seoMetaService = new ProductSeoMetaService(offerFreshnessService,
+                new ProductCommercialNameService(commercialNameProperties));
+        ProductDuplicateGroupService duplicateGroupService = new ProductDuplicateGroupService(masterCanonicalProperties);
         return new ProductMappingService(repository, apiProperties,
                 verticalsConfigService, searchService, affiliationService, icecatService, cacheManager,
-                productTimelineService, new ProductSeoMetaService(offerFreshnessService,
-                        new ProductCommercialNameService(commercialNameProperties)), offerFreshnessService,
+                productTimelineService, seoMetaService, offerFreshnessService,
                 new AmazonSearchLinkService(new AmazonSearchLinkProperties(), affiliationService), attributionService,
                 new ProductFactualSummaryService(offerFreshnessService, repository,
                         new FactualSummaryProperties()),
-                new ProductDuplicateGroupService(masterCanonicalProperties),
+                duplicateGroupService,
                 new MerchantDomainsService(mock(RestClient.class), new MerchantDomainsProperties(),
                         affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()),
-                brandPageService);
+                brandPageService, new EditionIndexingService(apiProperties, offerFreshnessService, seoMetaService,
+                        duplicateGroupService));
     }
 
     @Test
@@ -158,10 +160,10 @@ class ProductMappingServiceTest {
         acme.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "ACME");
         when(repository.getByIdWithoutEmbedding(notServed)).thenReturn(acme);
 
-        ProductDto dto = service.getProduct(served, Locale.FRENCH, Set.of("identity"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(served, Set.of("identity"), Edition.FR_FR);
         assertThat(dto.identity().brand()).isEqualTo("Samsung");
         assertThat(dto.identity().brandSlug()).isEqualTo("samsung");
-        assertThat(service.getProduct(notServed, Locale.FRENCH, Set.of("identity"), DomainLanguage.fr)
+        assertThat(service.getProduct(notServed, Set.of("identity"), Edition.FR_FR)
                 .identity().brandSlug()).isNull();
     }
 
@@ -185,7 +187,7 @@ class ProductMappingServiceTest {
         when(verticalsConfigService.getCatalogAttributeConfig("REPAIRABILITY_INDEX")).thenReturn(catalogConfig);
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR);
 
         assertThat(dto.attributes().indexedAttributes().get("REPAIRABILITY_INDEX").name())
                 .isEqualTo("Indice de réparabilité");
@@ -218,18 +220,18 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
         Map<String, ProductIndexedAttributeDto> french = service
-                .getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr).attributes()
+                .getProduct(gtin, Set.of("attributes"), Edition.FR_FR).attributes()
                 .indexedAttributes();
-        Map<String, ProductIndexedAttributeDto> english = service
-                .getProduct(gtin, Locale.ENGLISH, Set.of("attributes"), DomainLanguage.en).attributes()
+        Map<String, ProductIndexedAttributeDto> austrian = service
+                .getProduct(gtin, Set.of("attributes"), Edition.DE_AT).attributes()
                 .indexedAttributes();
 
         assertThat(french.get("INSTALLATION_TYPE").value()).isEqualTo("FREE_STANDING");
         assertThat(french.get("INSTALLATION_TYPE").label()).isEqualTo("Pose libre");
         assertThat(french.get("COLOR").label()).isNull();
-        assertThat(english.get("INSTALLATION_TYPE").label()).isNull();
+        assertThat(austrian.get("INSTALLATION_TYPE").label()).isEqualTo("Freistehend");
         @SuppressWarnings("unchecked")
-        Map<String, Object> json = new ObjectMapper().convertValue(english.get("INSTALLATION_TYPE"), Map.class);
+        Map<String, Object> json = new ObjectMapper().convertValue(austrian.get("COLOR"), Map.class);
         assertThat(json).doesNotContainKey("label");
     }
 
@@ -254,7 +256,7 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
         Map<String, ProductIndexedAttributeDto> indexed = service
-                .getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr).attributes()
+                .getProduct(gtin, Set.of("attributes"), Edition.FR_FR).attributes()
                 .indexedAttributes();
 
         assertThat(indexed.get("GPU_MODEL").unverified()).isTrue();
@@ -276,7 +278,7 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
         ProductIndexedAttributeDto dto = service
-                .getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr).attributes()
+                .getProduct(gtin, Set.of("attributes"), Edition.FR_FR).attributes()
                 .indexedAttributes().get("WEIGHT");
 
         assertThat(dto.unverified()).isFalse();
@@ -325,7 +327,7 @@ class ProductMappingServiceTest {
         when(verticalsConfigService.getDefaultConfig()).thenReturn(defaultConfig);
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR);
 
         assertThat(dto.attributes().allAttributes()).containsOnlyKeys("EDITEUR");
     }
@@ -348,7 +350,7 @@ class ProductMappingServiceTest {
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.ENGLISH, Set.of("base"), DomainLanguage.en);
+        ProductDto dto = service.getProduct(gtin, Set.of("base"), Edition.FR_FR);
 
         assertThat(dto.base()).isNotNull();
         assertThat(dto.base().gtin()).isEqualTo(gtin);
@@ -373,7 +375,7 @@ class ProductMappingServiceTest {
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("datasources"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("datasources"), Edition.FR_FR);
 
         assertThat(dto.datasources().datasourceCodes()).containsOnlyKeys("eprel", "rakuten.com");
         assertThat(product.getDatasourceCodes()).containsKey("eprel.searchSignature");
@@ -430,7 +432,7 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
         ProductDto dto = newService(attributionService)
-                .getProduct(gtin, Locale.FRENCH, Set.of("datasources"), DomainLanguage.fr);
+                .getProduct(gtin, Set.of("datasources"), Edition.FR_FR);
 
         assertThat(dto.datasources().sources()).containsExactly(
                 new ProductSourceDto("fr-indice-durabilite", "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/",
@@ -448,14 +450,14 @@ class ProductMappingServiceTest {
         Product product = new Product(gtin);
         ProductTexts names = new ProductTexts();
         Localisable<String, String> displayName = new Localisable<>();
-        displayName.put("en", "Localized display name");
+        displayName.put("fr", "Localized display name");
         names.setDisplayName(displayName);
         product.setNames(names);
         product.setOfferNames(Set.of("Fallback offer"));
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.ENGLISH, Set.of("base"), DomainLanguage.en);
+        ProductDto dto = service.getProduct(gtin, Set.of("base"), Edition.FR_FR);
 
         assertThat(dto.base()).isNotNull();
         assertThat(dto.base().bestName()).isEqualTo("Localized display name");
@@ -488,7 +490,7 @@ class ProductMappingServiceTest {
         when(verticalsConfigService.getConfigByIdOrDefault("phones")).thenReturn(verticalConfig);
         when(verticalsConfigService.getConfigById("phones")).thenReturn(verticalConfig);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("names"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("names"), Edition.FR_FR);
 
         assertThat(dto.names()).isNotNull();
         assertThat(dto.names().metaTitle()).isEqualTo("Fairphone 6 : smartphone – avis, prix et impact");
@@ -528,9 +530,36 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(
                 brandModelProduct(gtin, null, "Batterie  \"\"Samsung\"\" 3000 mAh", "Autre"));
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("names"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("names"), Edition.FR_FR);
 
         assertThat(dto.names().displayName()).isEqualTo("Batterie \"Samsung\" 3000 mAh");
+    }
+
+    @Test
+    void anotherEditionNeverShowsAFrenchOfferName() throws Exception {
+        String offer = "Batterie de rechange 3000 mAh";
+        Product named = brandModelProduct(5901247000005L, null, offer);
+        named.setOfferNames(Set.of(offer));
+        // Neither brand nor model: the French site shows the offer name, the others the GTIN
+        Product unnamed = new Product(5901247000006L);
+        unnamed.setOfferNames(Set.of(offer));
+        unnamed.setPrice(named.getPrice());
+        unnamed.setNames(new ProductTexts());
+        when(repository.getByIdWithoutEmbedding(named.getId())).thenReturn(named);
+        when(repository.getByIdWithoutEmbedding(unnamed.getId())).thenReturn(unnamed);
+        Set<String> facets = Set.of("base", "identity", "names");
+
+        ProductDto austrian = service.getProduct(named.getId(), facets, Edition.DE_AT);
+        ProductDto austrianUnnamed = service.getProduct(unnamed.getId(), facets, Edition.DE_AT);
+        ProductDto frenchUnnamed = service.getProduct(unnamed.getId(), facets, Edition.FR_FR);
+
+        assertThat(austrian.names().displayName()).isEqualTo("SAMSUNG BN5901247A-1");
+        assertThat(austrian.base().bestName()).isEqualTo("SAMSUNG BN5901247A-1");
+        assertThat(austrianUnnamed.names().displayName()).isEqualTo("5901247000006");
+        assertThat(austrianUnnamed.base().bestName()).isEqualTo("5901247000006");
+        assertThat(austrianUnnamed.toString()).doesNotContain("Batterie");
+        assertThat(frenchUnnamed.names().displayName()).isEqualTo(offer);
+        assertThat(frenchUnnamed.base().bestName()).isEqualTo(offer);
     }
 
     @Test
@@ -539,7 +568,7 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(
                 brandModelProduct(gtin, null, "mot ".repeat(60)));
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("names"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("names"), Edition.FR_FR);
 
         assertThat(dto.names().displayName().length()).isLessThanOrEqualTo(121);
         assertThat(dto.names().displayName()).endsWith("…");
@@ -550,7 +579,7 @@ class ProductMappingServiceTest {
         long gtin = 5901247000003L;
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(brandModelProduct(gtin, "tv", "Offre TV"));
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("names"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("names"), Edition.FR_FR);
 
         assertThat(dto.names().displayName()).isEqualTo("SAMSUNG BN5901247A-1");
     }
@@ -560,7 +589,7 @@ class ProductMappingServiceTest {
         long gtin = 5901247000004L;
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(brandModelProduct(gtin, null));
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("names"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("names"), Edition.FR_FR);
 
         assertThat(dto.names().displayName()).isEqualTo("SAMSUNG BN5901247A-1");
     }
@@ -579,7 +608,7 @@ class ProductMappingServiceTest {
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("names"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("names"), Edition.FR_FR);
 
         assertThat(dto.names().pageTitle()).isEqualTo("ELECTROLUX E62LB200S");
         assertThat(dto.names().metaTitle()).isEqualTo("Electrolux E62LB200S – avis, prix et impact");
@@ -615,7 +644,7 @@ class ProductMappingServiceTest {
 
     private ProductNamesDto names(Product product) throws Exception {
         when(repository.getByIdWithoutEmbedding(product.getId())).thenReturn(product);
-        return service.getProduct(product.getId(), Locale.FRENCH, Set.of("names"), DomainLanguage.fr).names();
+        return service.getProduct(product.getId(), Set.of("names"), Edition.FR_FR).names();
     }
 
     @Test
@@ -742,7 +771,7 @@ class ProductMappingServiceTest {
         lowest.setVertical("phones");
         ProductTexts lowestTexts = new ProductTexts();
         Localisable<String, String> lowestUrl = new Localisable<>();
-        lowestUrl.put("en", "lowest");
+        lowestUrl.put("fr", "lowest");
         lowestTexts.setUrl(lowestUrl);
         lowest.setNames(lowestTexts);
         lowest.setOfferNames(Set.of("Lowest offer"));
@@ -751,7 +780,7 @@ class ProductMappingServiceTest {
         highest.setVertical("phones");
         ProductTexts highestTexts = new ProductTexts();
         Localisable<String, String> highestUrl = new Localisable<>();
-        highestUrl.put("en", "highest");
+        highestUrl.put("fr", "highest");
         highestTexts.setUrl(highestUrl);
         highest.setNames(highestTexts);
         highest.setOfferNames(Set.of("Highest offer"));
@@ -766,11 +795,11 @@ class ProductMappingServiceTest {
         when(verticalsConfigService.getConfigById("phones")).thenReturn(verticalConfig);
         when(verticalsConfigService.getConfigByIdOrDefault("phones")).thenReturn(verticalConfig);
 
-        ProductI18nElements enI18n = new ProductI18nElements();
-        enI18n.setVerticalHomeUrl("phones");
-        verticalConfig.getI18n().put("en", enI18n);
+        ProductI18nElements frenchI18n = new ProductI18nElements();
+        frenchI18n.setVerticalHomeUrl("phones");
+        verticalConfig.getI18n().put("fr", frenchI18n);
 
-        ProductDto dto = service.getProduct(gtin, Locale.ENGLISH, Set.of("scores"), DomainLanguage.en);
+        ProductDto dto = service.getProduct(gtin, Set.of("scores"), Edition.FR_FR);
 
         assertThat(dto.scores()).isNotNull();
         ProductScoreDto mappedScore = dto.scores().scores().get("ENERGY");
@@ -828,7 +857,7 @@ class ProductMappingServiceTest {
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.ENGLISH, Set.of("resources"), DomainLanguage.en);
+        ProductDto dto = service.getProduct(gtin, Set.of("resources"), Edition.FR_FR);
 
         assertThat(dto.resources()).isNotNull();
         assertThat(dto.resources().coverImagePath()).isEqualTo("https://static.example/covers/main.jpg");
@@ -857,18 +886,18 @@ class ProductMappingServiceTest {
         Product product = new Product(gtin);
         product.setVertical("electronics");
         Localisable<String, String> urlLocalisable = new Localisable<>();
-        urlLocalisable.put("en", "fairphone-4");
+        urlLocalisable.put("fr", "fairphone-4");
         product.getNames().setUrl(urlLocalisable);
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
         VerticalConfig verticalConfig = new VerticalConfig();
         verticalConfig.setId("electronics");
-        ProductI18nElements enI18n = new ProductI18nElements();
-        enI18n.setVerticalHomeUrl("telephones-reconditionnes");
-        verticalConfig.getI18n().put("en", enI18n);
+        ProductI18nElements frenchI18n = new ProductI18nElements();
+        frenchI18n.setVerticalHomeUrl("telephones-reconditionnes");
+        verticalConfig.getI18n().put("fr", frenchI18n);
         when(verticalsConfigService.getConfigById("electronics")).thenReturn(verticalConfig);
 
-        ProductDto dto = service.getProduct(gtin, Locale.ENGLISH, Set.of("base"), DomainLanguage.en);
+        ProductDto dto = service.getProduct(gtin, Set.of("base"), Edition.FR_FR);
 
         assertThat(dto.slug()).isEqualTo("fairphone-4");
         assertThat(dto.fullSlug()).isEqualTo("/telephones-reconditionnes/fairphone-4");
@@ -891,14 +920,14 @@ class ProductMappingServiceTest {
         verticalConfig.getI18n().put("fr", frI18n);
         when(verticalsConfigService.getConfigById("air-conditioners")).thenReturn(verticalConfig);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("base"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("base"), Edition.FR_FR);
 
         assertThat(dto.slug()).isEqualTo("8431312260509-climatisation-midea-mmcs12hrn8qrd0");
         assertThat(dto.fullSlug()).isEqualTo("/climatiseurs/8431312260509-climatisation-midea-mmcs12hrn8qrd0");
     }
 
     @Test
-    void getProductFullSlugIgnoresRequestLocaleAndMatchesSharedCanonicalRule() throws Exception {
+    void getProductFullSlugIsTheSharedCanonicalUrlAndNullWithoutTranslation() throws Exception {
         long gtin = 8806094831603L;
         Product product = new Product(gtin);
         product.setVertical("tv");
@@ -915,13 +944,13 @@ class ProductMappingServiceTest {
         verticalConfig.getI18n().put("fr", frI18n);
         when(verticalsConfigService.getConfigById("tv")).thenReturn(verticalConfig);
 
-        ProductDto english = service.getProduct(gtin, Locale.ENGLISH, Set.of("base"), DomainLanguage.fr);
-        ProductDto french = service.getProduct(gtin, Locale.FRENCH, Set.of("base"), DomainLanguage.fr);
+        ProductDto french = service.getProduct(gtin, Set.of("base"), Edition.FR_FR);
 
-        assertThat(english.fullSlug()).isEqualTo("/televiseurs/8806094831603-smart-tv-qe32ls03cbu");
-        assertThat(french.fullSlug()).isEqualTo(english.fullSlug());
-        assertThat(english.fullSlug())
-                .isEqualTo(ProductCanonicalUrl.fullSlug(product, verticalConfig, DomainLanguage.fr));
+        assertThat(service.getProduct(gtin, Set.of("base"), null).fullSlug()).isEqualTo(french.fullSlug());
+        assertThat(service.getProduct(gtin, Set.of("base"), Edition.DE_AT).fullSlug()).isNull();
+        assertThat(service.getProduct(gtin, Set.of("base"), Edition.DE_AT).slug()).isNull();
+        assertThat(french.fullSlug()).isEqualTo("/televiseurs/8806094831603-smart-tv-qe32ls03cbu")
+                .isEqualTo(ProductCanonicalUrl.fullSlug(product, verticalConfig, Edition.FR_FR));
     }
 
     @Test
@@ -934,7 +963,7 @@ class ProductMappingServiceTest {
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("base"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("base"), Edition.FR_FR);
 
         assertThat(dto.slug()).isEqualTo("/8427973010706-rouleau-pour-couvre-livre-depliant-1-50x0-50/");
         assertThat(dto.fullSlug()).isEqualTo("/8427973010706-rouleau-pour-couvre-livre-depliant-1-50x0-50");
@@ -972,7 +1001,7 @@ class ProductMappingServiceTest {
         when(affiliationService.encryptAffiliationLink("amazon", "https://example.com/product", product.gtin()))
                 .thenReturn("encrypted-token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.ENGLISH, Set.of("offers"), DomainLanguage.en);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers()).isNotNull();
         assertThat(dto.offers().bestPrice()).isNotNull();
@@ -1003,7 +1032,7 @@ class ProductMappingServiceTest {
         when(affiliationService.encryptAffiliationLink(anyString(), anyString(), eq(product.gtin())))
                 .thenAnswer(invocation -> "token-" + invocation.getArgument(0));
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().headlineOffer()).isEqualTo(dto.offers().bestOccasionOffer());
         assertThat(dto.offers().headlineOffer().price()).isEqualTo(300.0);
@@ -1023,13 +1052,13 @@ class ProductMappingServiceTest {
         product.setPrice(prices);
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
         assertThat(dto.offers().headlineOffer().datasourceName()).isEqualTo("fnac.com");
         assertThat(dto.offers().headlineOffer().condition()).isEqualTo(ProductCondition.NEW);
 
         Product empty = new Product(58L);
         when(repository.getByIdWithoutEmbedding(58L)).thenReturn(empty);
-        assertThat(service.getProduct(58L, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr).offers()
+        assertThat(service.getProduct(58L, Set.of("offers"), Edition.FR_FR).offers()
                 .headlineOffer()).isNull();
     }
 
@@ -1066,7 +1095,7 @@ class ProductMappingServiceTest {
         when(affiliationService.encryptAffiliationLink(anyString(), anyString(), eq(product.gtin())))
                 .thenReturn("token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         Map<String, String> favicons = new HashMap<>();
         dto.offers().offersByCondition().values().stream().flatMap(List::stream)
@@ -1097,7 +1126,7 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
         when(affiliationService.encryptAffiliationLink(eq("fnac.com"), anyString(), anyString())).thenReturn("token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().newTrend().trend()).isEqualTo(PriceTrendState.PRICE_STABLE);
         assertThat(dto.offers().newTrend().variation()).isZero();
@@ -1139,7 +1168,7 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
         when(affiliationService.encryptAffiliationLink(anyString(), anyString(), anyString())).thenReturn("token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().newMerchantHistory())
                 .extracting(entry -> entry.datasourceName() + "@" + entry.price())
@@ -1164,7 +1193,7 @@ class ProductMappingServiceTest {
         when(affiliationService.encryptAffiliationLink("fnac", fresh.getUrl(), product.gtin()))
                 .thenReturn("fresh-token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().offersCount()).isEqualTo(1);
         assertThat(dto.offers().hasOccasions()).isFalse();
@@ -1189,7 +1218,7 @@ class ProductMappingServiceTest {
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().offersCount()).isZero();
         assertThat(dto.offers().bestPrice()).isNull();
@@ -1213,7 +1242,7 @@ class ProductMappingServiceTest {
                 "https://www.amazon.fr/s?k=9782070360031&tag=nudger-21", "9782070360031"))
                 .thenReturn("amazon-token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         // Same condition as the empty price block of the frontend: no fresh offer is mapped.
         assertThat(dto.offers().offersCount()).isZero();
@@ -1244,7 +1273,7 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
         when(affiliationService.encryptAffiliationLink(any(), any(), any())).thenReturn("token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().hasOccasions()).isTrue();
         assertThat(dto.offers().bestOccasionOffer().datasourceName()).isEqualTo("backmarket");
@@ -1285,7 +1314,7 @@ class ProductMappingServiceTest {
                 "https://www.amazon.fr/s?k=4006381333931&tag=nudger-21", "4006381333931"))
                 .thenReturn("amazon-token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().amazonSearchLink()).isEqualTo("/contrib/amazon-token");
         // The link is not an offer.
@@ -1314,7 +1343,7 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
         when(affiliationService.encryptAffiliationLink(eq("darty.com"), any(), any())).thenReturn("darty-token");
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().amazonSearchLink()).isNull();
         assertThat(dto.offers().offersCount()).isEqualTo(1);
@@ -1328,7 +1357,7 @@ class ProductMappingServiceTest {
         Product product = new Product(gtin);
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
 
         assertThat(dto.offers().amazonSearchLink()).isNull();
         verify(affiliationService, never()).encryptAffiliationLink(eq("amazon.fr"), any(), any());
@@ -1373,7 +1402,7 @@ class ProductMappingServiceTest {
         when(verticalsConfigService.getConfigById("test-vertical")).thenReturn(verticalConfig);
 
         // Execute - should NOT throw NPE, should fallback to attribute key
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR);
 
         // Verify: attributes facet exists and uses fallback name
         assertThat(dto.attributes()).isNotNull();
@@ -1427,7 +1456,7 @@ class ProductMappingServiceTest {
         when(verticalsConfigService.getConfigById("test-vertical")).thenReturn(verticalConfig);
 
         // Request French locale (which is missing)
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR);
 
         // Should fallback to 'default' locale
         assertThat(dto.attributes()).isNotNull();
@@ -1475,7 +1504,7 @@ class ProductMappingServiceTest {
         when(verticalsConfigService.getConfigById("test-vertical")).thenReturn(verticalConfig);
 
         // Request French locale (missing both 'fr' and 'default')
-        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr);
+        ProductDto dto = service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR);
 
         // Should fallback to raw attribute key
         assertThat(dto.attributes()).isNotNull();
@@ -1663,7 +1692,7 @@ class ProductMappingServiceTest {
         title.put("fr", "Durabilité");
         durability.setTitle(title);
         Localisable<String, String> description = new Localisable<>();
-        description.put("en", "Durability (index and warranty)");
+        description.put("fr", "Durabilité (indice et garantie)");
         durability.setDescription(description);
         NudgeToolConfig nudgeToolConfig = new NudgeToolConfig();
         nudgeToolConfig.setScores(List.of(durability));
@@ -1672,8 +1701,8 @@ class ProductMappingServiceTest {
         Map<String, ProductScoreDto> scores = mapScoredProduct(product, vertical).scores().scores();
 
         assertThat(scores.get("DURABILITY").id()).isEqualTo("DURABILITY");
-        assertThat(scores.get("DURABILITY").name()).as("was the raw id").isEqualTo("Durability");
-        assertThat(scores.get("DURABILITY").description()).isEqualTo("Durability (index and warranty)");
+        assertThat(scores.get("DURABILITY").name()).as("was the raw id").isEqualTo("Durabilité");
+        assertThat(scores.get("DURABILITY").description()).isEqualTo("Durabilité (indice et garantie)");
         assertThat(scores.get("UNLABELLED").name()).as("no label anywhere: the id").isEqualTo("UNLABELLED");
     }
 
@@ -1747,8 +1776,8 @@ class ProductMappingServiceTest {
         when(verticalsConfigService.getConfigById("tv")).thenReturn(null);
         when(verticalsConfigService.getConfigByIdOrDefault("tv")).thenReturn(defaultConfig);
 
-        ProductDto dto = service.mapProduct(scoredProduct(2), Locale.ENGLISH, Set.of("base", "scores"),
-                DomainLanguage.en, false);
+        ProductDto dto = service.mapProduct(scoredProduct(2), Set.of("base", "scores"),
+                Edition.FR_FR, false);
 
         assertThat(dto.scores().ecoscore()).as("a V2 score is not outdated by the default V1").isNotNull();
         assertThat(dto.base().ecoscoreValue()).isEqualTo(12.0);
@@ -1850,7 +1879,7 @@ class ProductMappingServiceTest {
     @Test
     void theMasterPageListsTheOtherGtinsOfItsGroup() throws Exception {
         Product product = groupedProduct(777L, 777L, 778L);
-        product.getNames().getUrl().put("en", "777-own-slug");
+        product.getNames().getUrl().put("fr", "777-own-slug");
         VerticalConfig vertical = verticalWithMethodology(2);
         vertical.getMasterCanonical().setEnabled(true);
 
@@ -1892,7 +1921,7 @@ class ProductMappingServiceTest {
         group.setVertical("tv");
         group.setMasterId(masterId);
         group.setMasterGtin(String.valueOf(masterId));
-        group.getMasterUrl().put("en", masterId + "-master-slug");
+        group.getMasterUrl().put("fr", masterId + "-master-slug");
         java.util.TreeSet<Long> ids = new java.util.TreeSet<>();
         ids.add(777L);
         ids.add(masterId);
@@ -1952,7 +1981,7 @@ class ProductMappingServiceTest {
     private ProductDto mapScoredProduct(Product product, VerticalConfig verticalConfig) {
         when(verticalsConfigService.getConfigById("tv")).thenReturn(verticalConfig);
         when(verticalsConfigService.getConfigByIdOrDefault("tv")).thenReturn(verticalConfig);
-        return service.mapProduct(product, Locale.ENGLISH, Set.of("base", "scores"), DomainLanguage.en, false);
+        return service.mapProduct(product, Set.of("base", "scores"), Edition.FR_FR, false);
     }
 
     /**

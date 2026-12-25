@@ -1,134 +1,141 @@
 ---
-title: "Lave-vaisselle pour petite cuisine : compact, slim ou mini ?"
-description: "Compact 6 couverts, slim 45 cm ou mini : comment choisir selon la place et l'installation, avec les modèles les mieux notés."
-author: Thomas
+title: 'Quel lave-vaisselle pour une petite cuisine ? 45 cm, compact ou mini'
+description: "Un 45 cm lave 10 couverts et tient dans moins de largeur qu'un compact de 55 cm. Dimensions, eau par couvert et modèles les mieux notés au 24/12/2026."
+author: "l'équipe Nudger"
 language: fr
 tags:
-  - "lave-vaisselles"
+  - 'lave-vaisselles'
 date: 2026-04-10T07:27:29Z
-updatedAt: 2026-10-26T09:00:00Z
+updatedAt: 2026-12-25T09:00:00Z
 draft: false
 published: true
-image: /images/blog/comment-choisir-un-lave-vaisselle-adapte-a-une-petite-cuisine/Articles-64-.png
+image: /images/blog/comment-choisir-un-lave-vaisselle-adapte-a-une-petite-cuisine/cover.png
+cover:
+  kicker: 'Petite cuisine'
+  title: 'Lave-vaisselle : 45 cm, compact ou mini ?'
+  figure: '1,9 L'
+  caption: "d'eau par couvert dans un mini, contre 0,9 L en 45 cm"
+  source: 'Données Nudger, 170 modèles, relevé du 24/12/2026'
+  icon: dishwasher
 ---
 
-Dans une petite cuisine, chaque centimètre compte. Installer un lave-vaisselle peut vite sembler compliqué, voire impossible. Pourtant, il existe aujourd'hui des solutions adaptées à tous les espaces, même les plus restreints. Le vrai enjeu n'est pas seulement de faire rentrer un appareil, mais de choisir un modèle **cohérent avec votre usage, votre espace et votre consommation**. Alors, **comment choisir un lave-vaisselle adapté à une petite cuisine sans se tromper ?** Voici les clés pour faire le bon choix.
+Pour une petite cuisine, choisissez un lave-vaisselle de 45 cm de large dès que vous avez 45 cm libres au sol : il lave 10 couverts. Sans place au sol, prenez un compact de 6 couverts ou un mini de 3 couverts, à poser sur le plan de travail.
 
+Ces repères viennent des 1 231 lave-vaisselles avec une offre dans le catalogue Nudger au 24/12/2026.
 
-## Cet article en bref
+::key-takeaways
+- 45 cm au sol : 10 couverts et 0,9 L d'eau par couvert, notre premier choix.
+- Compact de table : 6 couverts, mais 55 cm de large, plus qu'un 45 cm.
+- Mini : 3 couverts, 43 cm de large, 1,9 L d'eau par couvert.
+- Studio ouvert : 46 dB pour un 45 cm, 58 dB pour un mini.
+::
 
-Pour une petite cuisine, il faut privilégier un lave-vaisselle :
+## Quelles dimensions pour un petit lave-vaisselle ?
 
-- **compact ou mini**, adapté à l'espace disponible
-- avec une capacité cohérente (4 à 6 couverts dans la majorité des cas)
-- simple à installer (avec ou sans arrivée d'eau)
+Le tableau donne les tailles les plus courantes de chaque format, avec le 60 cm pour comparer.
 
-Le bon choix repose sur trois critères essentiels :
+| Format  | Largeur x hauteur (cm) | Profondeur (cm) | Couverts |
+| ------- | ---------------------- | --------------- | -------- |
+| Mini    | 43 x 46                | 44              | 2 à 5    |
+| Compact | 55 x 44                | 50              | 6 à 8    |
+| 45 cm   | 45 x 82 ou 85          | 55 à 60         | 9 à 11   |
+| 60 cm   | 60 x 82 ou 85          | 55 à 60         | 10 à 17  |
 
-- votre espace réel
-- votre volume de vaisselle
-- votre fréquence d'utilisation
+Lecture : le compact est moins haut, pas moins large. Il occupe 55 cm de plan de travail, soit 10 cm de plus qu'un 45 cm, pour 4 couverts de moins. Il n'est donc utile que si le sol est déjà pris.
 
-Un appareil bien dimensionné permet de **gagner de la place, réduire la consommation et améliorer le confort au quotidien**.
+Le choix est aussi plus large en 45 cm : 159 modèles ont une offre, contre 25 compacts et 11 minis.
 
+## Un petit lave-vaisselle consomme-t-il moins d'eau ?
 
-## Le format : la priorité numéro un
+Par cycle, oui. Par couvert lavé, c'est l'inverse : plus l'appareil est petit, plus il utilise d'eau pour chaque assiette.
 
-Dans une petite cuisine, le format du lave-vaisselle est déterminant. Contrairement aux modèles standards, souvent trop imposants, il existe des formats adaptés aux espaces réduits.
+::bar-chart
+---
 
-### Les modèles compacts (6 couverts)
+title: Eau par couvert selon le format, en litres (médiane)
+unit: 'L'
+label-header: Format
+source: Catalogue Nudger, 1 218 lave-vaisselles avec une offre
+date: '2026-12-24'
+data:
 
-C'est généralement le meilleur compromis. Ils offrent une capacité suffisante pour un usage quotidien tout en restant peu encombrants.
+- label: Mini (2 à 5 couverts)
+  value: 1.9
+- label: Compact (6 à 8 couverts)
+  value: 1.1
+- label: 45 cm (9 à 11 couverts)
+  value: 0.9
+- label: 60 cm (10 à 17 couverts)
+  value: 0.7
 
-Ils conviennent parfaitement aux couples, aux petites cuisines équipées et aux personnes qui cuisinent régulièrement
+---
 
-C'est le format le plus polyvalent en petit espace.
+::
 
+Un mini utilise 5,4 L par cycle et un 45 cm 9 L, mais le second lave trois fois plus de vaisselle. L'électricité suit la même pente : 112 Wh par couvert dans un mini, 67 Wh dans un 45 cm.
 
-### Les mini lave-vaisselle (2 à 4 couverts)
+Ces valeurs sont celles du programme Eco, machine pleine. Lancé à moitié vide, un 45 cm passe à 1,8 L par couvert, presque autant qu'un mini plein : attendez que le panier soit rempli.
 
-Encore plus petits, ces modèles sont conçus pour les studios, les cuisines sans installation dédiée et les usages occasionnels. Ils peuvent se poser directement sur un plan de travail et, dans certains cas, fonctionner sans raccordement fixe à l'eau.
+## Quel lave-vaisselle 45 cm choisir ?
 
+C'est le format à regarder en premier, pour une personne qui cuisine beaucoup comme pour un couple. Il existe en deux versions, presque à égalité dans le catalogue :
 
-### Les lave-vaisselle “slim” (45 cm)
+- **encastrable** (82 modèles), 82 cm de haut, pour une niche sous le plan de travail ;
+- **pose libre** (72 modèles), 85 cm de haut, pour une location ou une cuisine sans meubles.
 
-Ces modèles ressemblent à des lave-vaisselle classiques, mais en version réduite. Ils offrent une capacité plus importante tout en limitant l'encombrement. C'est un choix intéressant si vous avez une cuisine aménagée mais étroite. Exemples de fiches 45 cm : [Proline PRIMO45EFULL](https://nudger.fr/lave-vaisselles/3615993715045-lave-vaisselles-proline-primo45efull), [Gorenje GS541D10X](https://nudger.fr/lave-vaisselles/3838782459634-lave-vaisselles-gorenje-gs541d10x) ou [Essentiel B ELVI-451i](https://nudger.fr/lave-vaisselles/3497674182632-lave-vaisselles-essentielb-elvi451i).
+Voici les 45 cm avec une offre les mieux notés à l'Impact Score, la note sur 20 de Nudger qui compare l'impact environnemental d'un appareil à celui de sa catégorie.
 
+::guide-product-grid{vertical="dishwasher" subcategory="dishwasher_45" top="3"}
+::
 
-## Adapter la capacité à vos besoins
+::our-pick
+Un 45 cm de **classe B**. Au 24/12/2026, les 10 modèles les mieux notés du format sont tous en classe B. Ils utilisent 47 à 51 kWh pour 100 cycles, contre 67 kWh pour le 45 cm médian.
+::
 
-Un lave-vaisselle trop grand dans une petite cuisine est une erreur fréquente.
+Pour trancher entre les deux versions, lisez [encastrable ou pose libre](/lave-vaisselles/lave-vaisselle-encastrable-ou-pose-libre-lequel-choisir). Pour filtrer par prix ou par bruit, voyez [tous les lave-vaisselles 45 cm](/lave-vaisselles/lave-vaisselle-45-cm).
 
-Plus l'appareil est grand, plus il consomme d'eau et d'énergie, plus il prend de place et plus il est difficile à intégrer. Mais à l'inverse, un modèle trop petit peut devenir contraignant au quotidien.
+## Quand prendre un compact ou un mini ?
 
-Alors, comment trouver le bon équilibre ?
+Quand rien ne rentre au sol, ou quand vous ne pouvez pas toucher à la plomberie. Le compact convient à deux personnes. Le mini dépanne une personne seule : 3 couverts se remplissent vite.
 
-- **1 personne** → 2 à 4 couverts
-- **2 personnes** → 4 à 6 couverts
-- **3 personnes et +** → 6 couverts minimum
+Voici les modèles de moins de 10 couverts les mieux notés avec une offre. La liste mêle des appareils de table et des 45 cm de 9 couverts : vérifiez la hauteur sur la fiche.
 
-Le bon choix, c'est celui qui vous permet de lancer des cycles **pleins et optimisés**, sans gaspillage.
+::guide-product-grid{vertical="dishwasher" subcategory="capacity_small" top="3"}
+::
 
+**À éviter : un mini dans une pièce où vous dormez ou travaillez.**
 
-## La consommation : un critère clé
+Son niveau sonore médian est de 58 dB, contre 49 dB pour un compact et 46 dB pour un 45 cm. Notre guide du [lave-vaisselle silencieux](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db) explique ces seuils.
 
-Un lave-vaisselle compact est souvent plus économique qu'un grand modèle, mais tout dépend de l'usage. Un appareil bien dimensionné permet de consommer moins d'eau, de réduire la consommation électrique et d'éviter les cycles à moitié remplis.
+## Que mesurer avant d'acheter ?
 
+Quatre mesures évitent un retour :
 
-## L'installation : un point souvent décisif
+1. La largeur libre, prise en bas et en haut de l'emplacement.
+2. La hauteur sous le plan de travail : 82 cm au moins pour un encastrable courant.
+3. La profondeur, avec la place des tuyaux derrière l'appareil.
+4. L'ouverture de la porte, qui bascule vers vous et peut bloquer le passage.
 
-Dans une petite cuisine, l'installation peut être un vrai défi. Deux situations principales :
+Sur un plan de travail, mesurez aussi la hauteur sous les meubles : un compact courant fait 44 cm, mais certains modèles de 8 couverts atteignent 60 cm.
 
-### Avec arrivée d'eau et évacuation
-
-Dans ce cas, vous pouvez installer un modèle compact classique. C'est la solution la plus performante et la plus durable.
-
-### Sans installation existante
-
-Certains modèles peuvent fonctionner avec un réservoir d'eau ou via un raccord temporaire. C'est une solution idéale pour les locations, les studios et les cuisines non équipées.
-
-## 
-
-## Un choix aussi environnemental
-
-Choisir un lave-vaisselle adapté, ce n'est pas seulement une question de place. C'est aussi un choix écologique.
-
-Un appareil trop grand ou mal utilisé consomme plus d'eau, consomme plus d'énergie et augmente son impact carbone. A contrario, un modèle bien dimensionné permet de réduire les ressources utilisées tout en prolongeant la durée de vie du produit.
-
-👉 Comme souvent, **le meilleur appareil est celui qui correspond exactement à votre besoin**.
-
-
-## Aller plus loin dans un choix responsable
-
-Au-delà du format, vous pouvez aussi regarder :
-
-- la classe énergétique
-- la réparabilité
-- la durabilité
-- les engagements de la marque
-
-Retrouvez tous les modèles dans notre [catégorie lave-vaisselles](https://nudger.fr/lave-vaisselles). Des outils comme **Nudger** permettent justement d'évaluer ces aspects via des critères ESG, pour aller au-delà du simple prix ou design.
-
-
-Ainsi, choisir un lave-vaisselle pour une petite cuisine, c'est avant tout une question d'équilibre. Nous vous conseillons de privilégier un format compact ou mini et d'adapter la capacité à votre usage réel pour économiser financièrement à l'achat, mais également sur la durée !
-
-En clair, le bon lave-vaisselle n'est pas le plus grand, mais celui qui s'intègre parfaitement à votre quotidien.
-
-
-## Foire Aux Questions
-
-### Quel lave-vaisselle pour une petite cuisine ?
-
-Un modèle compact (6 couverts) ou mini (2 à 4 couverts) est généralement le plus adapté.
+## FAQ
 
 ### Peut-on installer un lave-vaisselle sans arrivée d'eau ?
 
-Oui, certains modèles fonctionnent avec un réservoir ou un raccord temporaire.
+Oui, avec certains minis à réservoir. Le fabricant Daan Tech annonce par exemple un réservoir de 3,9 L, à remplir à la main, pour son modèle de 3 couverts. Il faut tout de même évacuer l'eau sale : prévoyez un évier à portée du tuyau de vidange.
 
-### Quelle capacité choisir pour un couple ?
+Nous ne savons pas combien de modèles du catalogue ont un réservoir, car cette donnée n'y figure pas.
 
-Un lave-vaisselle de 4 à 6 couverts est idéal pour deux personnes.
+### Quel est le plus petit lave-vaisselle ?
 
-### Un petit lave-vaisselle est-il plus économique ?
+Dans notre catalogue au 24/12/2026, les modèles de plus petite capacité lavent 2 couverts et mesurent 42 cm de large sur 44 cm de haut.
 
-Oui, à condition de l'utiliser de manière optimisée. Il consomme généralement moins d'eau et d'électricité.
+### Un lave-vaisselle 45 cm suffit-il pour deux personnes ?
+
+Oui : avec 10 couverts, un cycle tous les deux jours suffit le plus souvent. C'est notre repère, pas une mesure. Pour un foyer plus grand, voyez [quelle taille de lave-vaisselle pour 2, 3 ou 4 personnes](/blog/quelle-taille-de-lave-vaisselle-pour-2-3-ou-4-personnes).
+
+### Un lave-vaisselle slim, c'est quoi ?
+
+C'est un autre nom du 45 cm : même hauteur et même profondeur qu'un 60 cm, avec 15 cm de largeur en moins.
+
+Écrit par l'équipe Nudger, avec l'aide d'une IA, à partir des données Nudger au 24/12/2026.

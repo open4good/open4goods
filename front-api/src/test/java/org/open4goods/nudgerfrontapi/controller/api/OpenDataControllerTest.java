@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.nudgerfrontapi.config.EditionConversion;
 import org.open4goods.nudgerfrontapi.service.OpenDataMappingService;
 import org.open4goods.nudgerfrontapi.service.opendata.OpenDataManifestService;
 import org.open4goods.nudgerfrontapi.service.opendata.OpenDataManifestSnapshot;
@@ -33,7 +34,8 @@ class OpenDataControllerTest {
         openDataConfig.setPublicBaseUrl("https://data.nudger.fr");
         OpenDataMappingService mappingService = new OpenDataMappingService(manifestService, openDataConfig,
                 mock(org.open4goods.nudgerfrontapi.service.opendata.OpenDataSampleService.class));
-        mockMvc = MockMvcBuilders.standaloneSetup(new OpenDataController(mappingService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new OpenDataController(mappingService))
+                .setConversionService(EditionConversion.service()).build();
     }
 
     @Test
@@ -41,13 +43,13 @@ class OpenDataControllerTest {
         given(manifestService.snapshot()).willReturn(
                 new OpenDataManifestSnapshot(State.UNAVAILABLE, null, null, "HTTP 404"));
 
-        mockMvc.perform(get("/opendata").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/opendata").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalProductCount").value(nullValue()))
                 .andExpect(jsonPath("$.totalDatasetSize").value(nullValue()))
                 .andExpect(jsonPath("$.downloadLimits").doesNotExist());
 
-        mockMvc.perform(get("/opendata/gtin").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/opendata/gtin").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("GTIN"))
                 .andExpect(jsonPath("$.recordCount").value(nullValue()))
@@ -61,7 +63,7 @@ class OpenDataControllerTest {
     void notConfiguredGives200() throws Exception {
         given(manifestService.snapshot()).willReturn(OpenDataManifestSnapshot.NOT_CONFIGURED);
 
-        mockMvc.perform(get("/opendata/isbn").param("domainLanguage", "en"))
+        mockMvc.perform(get("/opendata/isbn").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("ISBN"))
                 .andExpect(jsonPath("$.fileSize").value(nullValue()));

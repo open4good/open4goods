@@ -20,46 +20,65 @@ id: "tv_120_hz"
 slug:
   en: "120-hz-tv"
   fr: "televiseur-120-hz"
+  de: "fernseher-120-hz"
 h1Title:
   en: "120 Hz TVs"
   fr: "Téléviseurs 120 Hz"
+  de: "Fernseher mit 120 Hz"
 description:
   en: |-
     Compare 120 Hz TVs by size, energy use, repairability and Impact Score before choosing the right model.
   fr: |-
     Comparez les téléviseurs 120 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie Fernseher mit 120 Hz nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor Sie das
+    passende Modell wählen.
 metaTitle:
   en: "120 Hz TVs: compare models | Nudger"
   fr: "Téléviseurs 120 Hz : comparer | Nudger"
+  de: "Fernseher mit 120 Hz: Vergleich | Nudger"
 metaDescription:
   en: "Compare 120 Hz TVs by size, energy use, repairability and Impact Score before choosing the right model."
   fr: >-
     Comparez les téléviseurs 120 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie Fernseher mit 120 Hz nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor Sie das
+    passende Modell wählen.
 metaOpenGraphTitle:
   en: "Compare 120 Hz TVs"
   fr: "Comparer les téléviseurs 120 Hz"
+  de: "Fernseher mit 120 Hz vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of 120 Hz TVs with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs 120 Hz avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Fernsehern mit 120 Hz und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "Smooth motion"
     fr: "Des mouvements fluides"
+    de: "Flüssige Bewegungen"
   body:
     en: |-
       120 Hz suits sport and game consoles, with an HDMI 2.1 port for 120 frames per second.
     fr: |-
       Le 120 Hz convient au sport et aux consoles, avec un port HDMI 2.1 pour jouer à 120 images par seconde.
+    de: >-
+      120 Hz eignen sich für Sport und Konsolen, mit einem HDMI-2.1-Anschluss, um mit 120 Bildern pro Sekunde zu
+      spielen.
 readMore:
   title:
     en: "120 Hz: what does it change, and is it right for you?"
     fr: "120 Hz : qu'est-ce que ça change, et est-ce fait pour vous ?"
+    de: "120 Hz: was ändert sich, und ist das etwas für Sie?"
   shortText:
     en: |-
       The refresh rate is the number of times per second the screen renews the picture. This page lists only 120 Hz models so you compare like for like.
     fr: |-
       La fréquence est le nombre de fois par seconde où l'écran renouvelle l'image. Cette page ne liste que des modèles 120 Hz, pour comparer à fréquence égale.
+    de: >-
+      Die Frequenz gibt an, wie oft pro Sekunde der Bildschirm das Bild erneuert. Diese Seite listet nur Modelle mit
+      120 Hz auf, damit Sie bei gleicher Frequenz vergleichen.
   longText:
     en: |-
       At equal refresh rate, compare size, energy use, repairability and Impact Score. 120 Hz is mostly found on large screens and costs more.
@@ -67,6 +86,9 @@ readMore:
     fr: |-
       À fréquence égale, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le 120 Hz se trouve surtout sur les grands écrans et coûte plus cher.
       Un doute sur la fréquence ? Lisez [TV 60 Hz ou 120 Hz : la différence se voit-elle ?](/televiseurs/tv-60-hz-ou-120-hz-quelle-difference).
+    de: >-
+      Vergleichen Sie bei gleicher Frequenz Größe, Verbrauch, Reparierbarkeit und ImpactScore. 120 Hz gibt es vor
+      allem bei großen Bildschirmen, und solche Modelle kosten mehr.
 activatedFilters:
   - field: "attributes.indexed.FREQUENCY_RATE.value"
     operator: "EQUALS"

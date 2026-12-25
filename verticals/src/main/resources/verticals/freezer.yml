@@ -140,16 +140,16 @@ i18n:
         HIGH: "||Avec {score}/20 à l'ImpactScore, ce congélateur fait mieux que {percent} des {count} modèles notés | Ce congélateur se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
         MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce congélateur se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce congélateur obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, ce congélateur est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce congélateur obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
-        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce congélateur figure parmi les {last} moins bien notés sur {count} modèles | Ce congélateur fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
+        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce congélateur figure parmi les {last} modèles les moins bien notés sur {count} | Ce congélateur fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, ce congélateur arrive dernier[[ {tied}]] sur {count} modèles notés | Ce congélateur occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
-      strengths: "||Ses points forts face aux autres congélateurs : | Ce congélateur se distingue des autres modèles sur | Parmi ses atouts mesurés, on relève | Côté points forts, ce modèle se distingue sur|| {criteria}."
-      weakness: "||Son point faible face aux autres congélateurs : | Point à surveiller avant de choisir ce modèle : | Ce modèle reste en retrait des autres congélateurs sur | Point faible relevé pour ce congélateur :|| {criteria}."
-      mainWeakness: "||Point faible relevé pour ce congélateur : {label}, à {value}[[ contre {average} en moyenne]] | Ce congélateur pèche d'abord sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      asset: "||Ce congélateur a tout de même un atout : {label}, à {value}[[ contre {average} en moyenne]] | Côté positif, ce congélateur se distingue sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des congélateurs étant de {average}||"
-      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
-      energyLabel: "||Étiquette énergie : classe {energyClass}[[, pour une consommation déclarée de {consumption}]] | Classe énergétique affichée : {energyClass}[[ ; consommation déclarée : {consumption}]] | Sur l'étiquette énergie, ce congélateur est classé {energyClass}[[ pour {consumption}]] | Classe énergie {energyClass}[[ et consommation annoncée de {consumption}]] pour ce modèle||."
-      warranty: "||La garantie annoncée pour ce congélateur est de {years} | Ce modèle est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet appareil : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      # One sentence per criterion, in everyday words, whole and naming the product (GOU-5108).
+      criteria:
+        NOISE_LEVEL:
+          strong: "||ce congélateur est plus silencieux que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, ce congélateur fait peu de bruit||"
+          weak: "||ce congélateur est plus bruyant que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, ce congélateur fait plus de bruit que les autres||"
+      contrast: "||En revanche, | À l'inverse,|| {fact}"
+      energyLabel: "||Ce congélateur est classé {energyClass} sur l'étiquette énergie[[, pour une consommation de {consumption}]] | L'étiquette énergie de ce congélateur affiche la classe {energyClass}[[ et une consommation de {consumption}]] | Sur l'étiquette énergie, ce congélateur est classé {energyClass}[[ et consomme {consumption}]]||."
+      warranty: "||Ce congélateur est garanti {years} | La garantie annoncée pour ce congélateur est de {years} | Côté garantie, ce congélateur est couvert pendant {years}||."
       price: "||Ce congélateur se trouve neuf à partir de {price}, chez {merchants} marchands | {merchants} marchands proposent ce congélateur neuf, à partir de {price}||."
       priceSingle: "||Ce congélateur se trouve neuf à {price}, chez un seul marchand | Un seul marchand propose ce congélateur neuf, à {price}||."
       priceUsed: "||Ce congélateur se trouve d'occasion à {price}[[ ; neuf, à partir de {newPrice}]] | D'occasion, ce congélateur se trouve à {price}[[ ; neuf, comptez au moins {newPrice}]]||."
@@ -158,6 +158,62 @@ i18n:
         - text: "Conseil d'usage : si du givre se forme, dégivrez dès que la couche dépasse quelques millimètres, car la glace isole et augmente la consommation."
         - text: "Conseil d'usage : installez votre congélateur dans une pièce fraîche et aérée, loin du four, du radiateur et du soleil, pour limiter sa consommation."
         - text: "Conseil d'usage : laissez refroidir les plats avant de les congeler et ouvrez la porte le moins longtemps possible pour éviter la formation de givre."
+  de:
+    url:
+      prefix: "|| gefriergeraet ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+        - "YEAR"
+    designation:
+      - "des Gefriergeräts"
+      - "dieses Gefriergeräts"
+      - "dieses Geräts"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "gefriergeraete"
+    verticalHomeTitle: "Gefriergeräte"
+    verticalMetaTitle: "Gefriergeräte im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Gefriergeräte nach Preis, Nutzinhalt, kWh pro Jahr und ImpactScore (Note von 20), um ein
+      sparsames und langlebiges Modell zu wählen.
+    verticalHomeDescription: >-
+      Vergleichen Sie Gefrierschränke, Gefriertruhen und Schubladen-Gefriergeräte nach Umweltwirkung, Nutzinhalt,
+      Energieeffizienzklasse und Preis. Erkennen Sie die sparsamsten Modelle (kWh pro Jahr, Energielabel), um Ihre
+      Tiefkühlkost zu lagern.
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieses Gefriergerät an erster Stelle von {count} bewerteten Modellen | Dieses Gefriergerät liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieses Gefriergerät teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieses Gefriergerät dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieses Gefriergerät teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Gefriergerät belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieses Gefriergerät besser ab als {percent} der {count} bewerteten Modelle | Dieses Gefriergerät liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieses Gefriergerät erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieses Gefriergerät erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieses Gefriergerät zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieses Gefriergerät gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Gefriergerät belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        NOISE_LEVEL:
+          strong: "||dieses Gefriergerät ist leiser als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} ist dieses Gefriergerät leise||"
+          weak: "||dieses Gefriergerät ist lauter als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} ist dieses Gefriergerät lauter als die anderen||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      energyLabel: "||Dieses Gefriergerät ist auf dem Energielabel mit {energyClass} eingestuft[[, bei einem Verbrauch von {consumption}]] | Das Energielabel dieses Gefriergeräts zeigt die Klasse {energyClass}[[ und einen Verbrauch von {consumption}]] | Auf dem Energielabel ist dieses Gefriergerät mit {energyClass} eingestuft[[ und verbraucht {consumption}]]||."
+      warranty: "||Dieses Gefriergerät hat {years} Garantie | Die angegebene Garantie für dieses Gefriergerät beträgt {years} | Die Garantie für dieses Gefriergerät gilt {years} lang||."
+      price: "||Dieses Gefriergerät gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten dieses Gefriergerät neu an, ab {price}||."
+      priceSingle: "||Dieses Gefriergerät gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet dieses Gefriergerät neu an, für {price}||."
+      priceUsed: "||Dieses Gefriergerät gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es dieses Gefriergerät für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: >-
+            Nutzungstipp: Stellen Sie Ihr Gefriergerät auf -18 °C ein, die empfohlene Lagertemperatur für Tiefkühlkost,
+            denn eine kältere Einstellung erhöht den Verbrauch.
+        - text: >-
+            Nutzungstipp: Wenn sich Reif bildet, tauen Sie das Gerät ab, sobald die Schicht einige Millimeter
+            überschreitet, denn Eis isoliert und erhöht den Verbrauch.
+        - text: >-
+            Nutzungstipp: Stellen Sie Ihr Gefriergerät in einen kühlen, gut belüfteten Raum, weit weg von Backofen,
+            Heizkörper und Sonne, um den Verbrauch zu begrenzen.
+        - text: >-
+            Nutzungstipp: Lassen Sie Speisen vor dem Einfrieren abkühlen und öffnen Sie die Tür so kurz wie möglich, um
+            Reifbildung zu vermeiden.
   en:
     url:
       prefix: "|| freezer | freezers ||"
@@ -186,16 +242,16 @@ i18n:
         HIGH: "||With {score}/20 on the ImpactScore, this freezer does better than {percent} of the {count} rated models | This freezer ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
         MIDDLE: "||With {score}/20 on the ImpactScore, this freezer sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This freezer scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this freezer is in the lower part of the ranking: {percent} of the {count} rated models do better | This freezer scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
-        BOTTOM: "||With {score}/20 on the ImpactScore, this freezer is among the {last} worst rated out of {count} models | This freezer is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
+        BOTTOM: "||With {score}/20 on the ImpactScore, this freezer is among the {last} worst rated models out of {count} | This freezer is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this freezer comes[[ {tied}]] last out of {count} rated models | This freezer takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."
-      strengths: "||Its strong points against other freezers: | This freezer stands out from other models on | Among its measured strengths, we note | On the plus side, this model stands out on|| {criteria}."
-      weakness: "||Its weak point against other freezers: | Point to check before choosing this model: | This model lags behind other freezers on | Weak point noted for this freezer:|| {criteria}."
-      mainWeakness: "||Weak point found for this freezer: {label}, at {value}[[ against {average} on average]] | This freezer falls short on one point first: {label}, at {value}[[ against {average} on average]]||."
-      asset: "||This freezer still has one asset: {label}, at {value}[[ against {average} on average]] | On the plus side, this freezer stands out on one point: {label}, at {value}[[ against {average} on average]]||."
-      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the freezer average being {average}||"
-      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
-      energyLabel: "||Energy label: class {energyClass}[[, for a declared use of {consumption}]] | Energy class shown: {energyClass}[[; declared use: {consumption}]] | On the energy label, this freezer is rated {energyClass}[[ for {consumption}]] | Energy class {energyClass}[[ and declared use of {consumption}]] for this model||."
-      warranty: "||The warranty announced for this freezer runs for {years} | This model is covered by a declared warranty of {years} | The declared warranty period for this appliance is {years} | The warranty announced for this model runs for {years}||."
+      # Sentences of the criteria, see the fr block.
+      criteria:
+        NOISE_LEVEL:
+          strong: "||this freezer is quieter than average: {value} against {average} | at {value} against {average} on average, this freezer makes little noise||"
+          weak: "||this freezer is noisier than average: {value} against {average} | at {value} against {average} on average, this freezer makes more noise than the others||"
+      contrast: "||On the other hand, | Conversely,|| {fact}"
+      energyLabel: "||This freezer is rated {energyClass} on the energy label[[, for a use of {consumption}]] | The energy label of this freezer shows class {energyClass}[[ and a use of {consumption}]] | On the energy label, this freezer is rated {energyClass}[[ and uses {consumption}]]||."
+      warranty: "||This freezer comes with a warranty of {years} | The warranty announced for this freezer runs for {years} | For the warranty, this freezer is covered for {years}||."
       price: "||This freezer sells new from {price}, at {merchants} merchants | {merchants} merchants sell this freezer new, from {price}||."
       priceSingle: "||This freezer sells new for {price}, at a single merchant | A single merchant sells this freezer new, for {price}||."
       priceUsed: "||This freezer sells second-hand for {price}[[; new, from {newPrice}]] | Second-hand, this freezer sells for {price}[[; new, expect at least {newPrice}]]||."
@@ -223,6 +279,12 @@ aggregationConfiguration:
   "attributes.indexed.NOISE_LEVEL":
     interval: 1
     buckets: 15
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+  de: "den Preis, den Verbrauch und den ImpactScore"
 
 ecoFilters:
   - "CLASSE_ENERGY"
@@ -262,7 +324,8 @@ excludingPatternsFromTitles:
   - '\bARMOIRE (INOX |VITREE )?(REFRIGEREE|POSITIVE|NEGATIVE|VENTILEE|FROIDE|EMBOUTIE)'
   - '\bTABLE (INOX )?(REFRIGEREE|POSITIVE|NEGATIVE|MIXTE)'
   - '\bGN ?[12] ?/ ?[1-9]\b'
-  - '\b600 ?X ?400\b'
+  # Also "600x400mm" and "600 × 400 mm" (GOU-5218).
+  - '\b600 ?[X×] ?400(MM)?\b'
   # A household freezer whose titles mostly say "professionnel" would leave too: none has offers on 2026-12-24.
   - '\b(PROFESSIONNEL(LE)?S?|COMMERCIAL(E|AUX)?)\b'
   - '\bCONGELATEUR DE LABORATOIRE\b'

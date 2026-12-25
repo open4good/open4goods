@@ -285,6 +285,14 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			preferReviewedBrand(data);
 		}
 
+		// A brand that publishes no model reference: the stored model and the alternate ones are fragments of titles or
+		// merchant fields, the model just declared by a fragment included. Only the EPREL record and the laptop family
+		// below give a model (GOU-5187).
+		boolean noModelReference = vConf.publishesNoModelReference(data.brand());
+		if (noModelReference && data.forgetAllModels()) {
+			dedicatedLogger.info("Models removed from {}: {} publishes no model reference", data, data.brand());
+		}
+
 		// A family written as model by an earlier pass gives way to the model rules, and to a reference found since
 		// (GOU-4688): it is written again below when the product still has no model.
 		if (data.forgetModelFamily()) {
@@ -312,7 +320,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		}
 
 		// Adding model from title
-		extractModelFromTitles(data);
+		if (!noModelReference) {
+			extractModelFromTitles(data);
+		}
 
 		// No reference: the laptop family of the titles, when the vertical allows it (GOU-4688)
 		if (vConf.isModelFamilyAsModelFallback()) {

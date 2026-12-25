@@ -13,9 +13,11 @@ faIcon: "mdi-tools"
 name:
   default: "EU repairability index"
   fr: "Indice de réparabilité européen"
+  de: "Europäischer Reparierbarkeitsindex"
 suffix:
   default: "/5"
   fr: "/5"
+  de: "/5"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -31,12 +33,19 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Indice de réparabilité européen (sur 5)"
+  de: "Europäischer Reparierbarkeitsindex (von 5)"
   en: "EU repairability index (out of 5)"
 scoreDescription:
   fr: "Indice de réparabilité de l'étiquette énergie européenne, de 1 à 5"
+  de: "Reparierbarkeitsindex des europäischen Energielabels, von 1 bis 5"
   en: "Repairability index of the EU energy label, from 1 to 5"
 scoreUtility:
   fr: "Reprend l'indice déclaré par le fabricant dans la base européenne EPREL, sur l'échelle fixe de 1 à 5 du règlement (UE) 2023/1669. La classe A à E de l'étiquette en découle par paliers ; l'indice garde les écarts à l'intérieur d'une classe. Un appareil plus facile à réparer dure plus longtemps et réduit les impacts de fabrication."
+  de: >-
+    Übernimmt den vom Hersteller in der europäischen Datenbank EPREL angegebenen Index auf der festen Skala von 1
+    bis 5 der Verordnung (EU) 2023/1669. Die Klasse A bis E des Labels ergibt sich daraus in Stufen; der Index
+    behält die Abstände innerhalb einer Klasse. Ein leichter zu reparierendes Gerät hält länger und verringert die
+    Auswirkungen der Herstellung.
   en: "Uses the index declared by the manufacturer in the EU EPREL database, on the fixed 1 to 5 scale of Regulation (EU) 2023/1669. The A to E class of the label is derived from it in steps; the index keeps the gaps inside a class. A device that is easier to repair lasts longer and cuts manufacturing impacts."
 participateInScores:
   - REPARABILITY

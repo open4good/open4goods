@@ -24,6 +24,9 @@
       "readingTime": "Approx. {minutes} min read",
       "updated": "Updated {date}",
       "tocAria": "Buying guide section navigation"
+    },
+    "breadcrumbs": {
+      "home": "Home"
     }
   },
   "aiAudit": {
@@ -57,7 +60,9 @@
       "progressAria": "Article reading progress",
       "readingTimeShort": "{minutes} min",
       "toc": "Contents",
-      "tocAria": "Article contents"
+      "tocAria": "Article contents",
+      "contentAria": "Article content",
+      "untitled": "Article"
     },
     "breadcrumbs": {
       "blog": "Blog",
@@ -75,7 +80,8 @@
       "tagsAll": "All topics",
       "tagsAriaLabel": "Filter blog posts by tag",
       "tagsLoading": "Loading tags...",
-      "tagsTitle": "Filter by tag"
+      "tagsTitle": "Filter by tag",
+      "metadataAria": "Article information"
     },
     "pagination": {
       "ariaLabel": "Blog pagination links",
@@ -113,8 +119,8 @@
       "title": "Our buying guides"
     },
     "seo": {
-      "title": "Nudger - Price and Impact Score comparator",
-      "description": "Compare prices and Impact Scores for over 50 million products: a score out of 20, published methodology.",
+      "title": "Nudger {'|'} Price and Impact Score comparator",
+      "description": "Compare prices and Impact Scores for over {count} million products: a score out of 20, published methodology.",
       "imageAlt": "Illustration of the Nudger dashboard showing impact scores and price comparisons."
     },
     "hero": {
@@ -148,156 +154,34 @@
         "openData": "open data.",
         "also": "Nudger is also",
         "openSource": "open source",
-        "privacy": "and collects no personal data."
+        "privacy": "and never sells personal data."
       },
       "iconAlt": "Nudger PWA launcher icon",
       "imageAlt": "Illustration of the Nudger comparison experience with product cards and impact charts.",
       "search": {
         "label": "Search for a product",
         "placeholder": "Search a product (e.g. television, smartphone...)",
-        "ariaLabel": "Search for a product",
-        "helper": "Independent comparator powered by open data.",
-        "helpersTitle": "Shop with intention. Compare for impact.",
-        "helpers": [
-          {
-            "icon": "🌿",
-            "label": "A unique environmental assessment for {products} across {categories} categories",
-            "segments": [
-              {
-                "text": "A unique environmental assessment",
-                "to": "/impact-score"
-              },
-              {
-                "text": " and environmental review for {products} across {categories} categories"
-              }
-            ]
-          },
-          {
-            "icon": "🏷️",
-            "label": "The best prices on the market",
-            "segments": [
-              {
-                "text": "Stay smart on prices with"
-              },
-              {
-                "text": "{partnersLink}",
-                "to": "/partners"
-              }
-            ]
-          },
-          {
-            "icon": "🛡️",
-            "label": "100% independent. Over {millions}M products in open data and free software",
-            "segments": [
-              {
-                "text": "100% independent. Over {millions}M products in "
-              },
-              {
-                "text": "open data",
-                "to": "/opendata"
-              },
-              {
-                "text": " and "
-              },
-              {
-                "text": "free software",
-                "to": "/opensource"
-              }
-            ]
-          }
-        ],
-        "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
-        "partnerLinkFallback": "our partners",
-        "placeholders": ["Search a product (e.g. television, smartphone...)"]
+        "placeholders": [
+          "Refurbished smartphone",
+          "Energy-efficient washing machine",
+          "Electric bike",
+          "4K television"
+        ]
       },
-      "highlights": [
-        {
+      "highlights": {
+        "impact": {
           "title": "🌿 ImpactScore: guiding your purchases",
-          "segments": [
-            {
-              "text": "Spot the best-ranked products in their category, thanks to our"
-            },
-            {
-              "text": "environmental assessment",
-              "to": "/impact-score"
-            },
-            {
-              "text": "covering"
-            },
-            {
-              "text": "{impactScoreProducts}",
-              "to": "/impact-score"
-            },
-            {
-              "text": "products across"
-            },
-            {
-              "text": "{impactScoreCategories} categories",
-              "to": "/categories"
-            }
-          ]
+          "subtitle": "Spot the products with the best Impact Score in their category"
         },
-        {
+        "price": {
+          "title": "💰 Price comparison",
+          "subtitle": "One of the best price comparison tools"
+        },
+        "ethics": {
           "title": "🇫🇷 Open & ethical",
-          "segments": [
-            {
-              "text": "100% independent. Made in France,",
-              "icon": "breton-flag",
-              "iconPosition": "after"
-            },
-            {
-              "text": "hosted in Europe. Over"
-            },
-            {
-              "text": "{millions}M",
-              "to": "/opendata"
-            },
-            {
-              "text": "products in"
-            },
-            {
-              "text": "open data.",
-              "to": "/opendata"
-            },
-            {
-              "text": "Nudger is also"
-            },
-            {
-              "text": "open source",
-              "to": "/opensource"
-            },
-            {
-              "text": "and collects no personal data."
-            }
-          ]
-        },
-        {
-          "title": "Price comparison",
-          "segments": [
-            {
-              "text": "Avoid price traps with the best offers from"
-            },
-            {
-              "text": "{partnersLink}",
-              "to": "/partners"
-            },
-            {
-              "text": "merchants. Buy at the right time with new and used price history for"
-            },
-            {
-              "text": "{priceHistoryProducts}",
-              "to": "/categories"
-            },
-            {
-              "text": "products. An example?"
-            },
-            {
-              "text": "{randomProduct}",
-              "to": "{randomProductLink}"
-            }
-          ]
+          "subtitle": "Independent. Open. Transparent."
         }
-      ],
+      },
       "highlightsCompact": [
         {
           "title": "🌿 ImpactScore",
@@ -338,7 +222,11 @@
         "cornerTooltip": "Key highlights from Nudger's methodology",
         "ariaLabel": "Hero context card summarising Nudger's promise"
       },
-      "highlightsScrollCta": "Scroll to the promises: {title}"
+      "highlightsScrollCta": "Scroll to the promises: {title}",
+      "categoryBadges": {
+        "viewAll": "All categories"
+      },
+      "scrollToContent": "Scroll to content"
     },
     "banner": {
       "subtitle": "The comparator that rates the environmental impact of appliances and tech.",
@@ -349,6 +237,7 @@
       "subtitle": "The assistant asks you a few questions, then shows the best-ranked products that match your answers."
     },
     "promises": {
+      "title": "Our commitments",
       "titles": {
         "impact": "ImpactScore: a score out of 20",
         "price": "Price: new and used price history",
@@ -367,7 +256,7 @@
         "code": "The code of Nudger is",
         "openSource": "open source.",
         "origin": "Independent comparator, hosted in Europe, made in France.",
-        "privacy": "No personal data collected."
+        "privacy": "No account needed. No personal data sold."
       },
       "ariaLabel": "Our promises and commitments to compare with full information"
     },
@@ -448,10 +337,6 @@
         "noTracking": {
           "title": "Zero tracking",
           "description": "We track products, not you. Cookies are for eating 🍪."
-        },
-        "massiveBase": {
-          "title": "Massive dataset",
-          "description": "The largest open-data catalogue on the market: 50 million references."
         }
       }
     },
@@ -542,9 +427,8 @@
           "question": "Are the data kept up to date?",
           "answer": "Yes, refreshed regularly with quality checks."
         },
-        "suggestProduct": {
-          "question": "How can I suggest a product?",
-          "answer": "Use our dedicated contact form."
+        "contact": {
+          "question": "I have a question!"
         }
       },
       "agent": {
@@ -635,7 +519,6 @@
     },
     "cta": {
       "title": "Ready to buy better without overspending?",
-      "subtitle": "Restart a search or explore the analysed offers.",
       "button": "Start a search",
       "searchSubmit": "Launch search",
       "browseTaxonomy": "Explore categories"
@@ -658,7 +541,8 @@
       "cta": "Go to Contact",
       "secondaryCta": "Open the Contact page",
       "helper": "We'll prefill the contact form to save you time.",
-      "prefilledSubject": "Question from the FAQ"
+      "prefilledSubject": "Question from the FAQ",
+      "prefilledMessage": "Hello! I have a question: "
     }
   },
   "shared": {
@@ -765,6 +649,7 @@
         "aiAudit": {
           "intro": "Audit the prompts and responses used to configure the {category} Impact Score.",
           "title": "Impact Score generation audit",
+          "auditTitle": "Structured data",
           "toggle": "AI audit: prompt and raw response",
           "v1History": "This AI audit was used to configure the V1 matrix of the {category} Impact Score. It was not rerun for method v{version}, whose criteria and weights are shown above. The V1 prompt and raw response remain available in the configuration published on GitHub."
         },
@@ -815,11 +700,8 @@
           "criticalReviewTitle": "Critical review",
           "tableFallback": "Detailed coefficients will be published soon.",
           "tableHeaders": {
-            "attributeValue": "Value",
-            "lifecycle": "Life cycle",
-            "scoreName": "Criterion",
-            "scoreOn20": "Score / 20",
             "applied": "Applied coef.",
+            "name": "Criterion name",
             "proposed": "Proposed coef."
           },
           "tableHelper": "Comparison between the AI-generated proposal and the coefficients currently applied.",
@@ -965,7 +847,8 @@
         "googleTaxonomyId": "Google product category",
         "lastChange": "Last updated",
         "offersCount": "Number of offers",
-        "price": "Price range"
+        "price": "Price range",
+        "title": "Filters"
       },
       "title": "Filters",
       "globalTitle": "Global filters",
@@ -1025,6 +908,30 @@
         "products": "Products",
         "value": "Value ({unit})",
         "defaultUnit": "value"
+      },
+      "reset": "Reset filters"
+    },
+    "refine": {
+      "title": "Refine your choice",
+      "moreFilters": "Other filters",
+      "close": "Close filters",
+      "showProducts": "Show products",
+      "productsCount": {
+        "one": "{count} product",
+        "other": "{count} products"
+      },
+      "all": {
+        "default": "Show all",
+        "size": "All sizes",
+        "panel": "All panels",
+        "cleaning": "All cleaning types",
+        "capacity": "All capacities",
+        "storage": "All storage sizes",
+        "water-resistance": "All water resistance ratings",
+        "format": "All formats",
+        "noise": "All noise levels",
+        "volume": "All volumes",
+        "cooling": "All cooling types"
       }
     },
     "admin": {
@@ -1044,6 +951,11 @@
       "missingBreadcrumbTitle": "Category",
       "infoCardToggle": "Show the full text",
       "infoCardCollapse": "Collapse the text",
+      "comparison": {
+        "one": "{count} product: compare {criteria}.",
+        "other": "{count} products: compare {criteria}."
+      },
+      "comparisonWithoutCount": "Compare {criteria}.",
       "nudge": {
         "cta": "Get tailored picks",
         "subtitle": "Skip straight to the best matches for this category with a guided setup.",
@@ -1072,6 +984,10 @@
       "compare": {
         "addMoreHint": "Select at least two products to start a comparison.",
         "addToList": "Add to compare",
+        "addButtonShort": "Compare",
+        "addedButtonShort": "Added",
+        "addButtonFull": "Add to comparison",
+        "removeButtonFull": "Remove from comparison",
         "collapsePanel": "Hide list",
         "differentCategory": "Only compare products from the same category.",
         "expandPanel": "Show list",
@@ -1165,7 +1081,8 @@
   "cms": {
     "page": {
       "error": "We could not load this page. Please try again later.",
-      "loading": "Loading page..."
+      "loading": "Loading page...",
+      "contentAria": "Page content"
     }
   },
   "common": {
@@ -1179,7 +1096,6 @@
       "close": "Close",
       "clear": "Clear"
     },
-    "years": "years",
     "boolean": {
       "false": "No",
       "true": "Yes"
@@ -1190,7 +1106,8 @@
     "navigation": {
       "previous": "Previous",
       "next": "Next"
-    }
+    },
+    "imageUnavailable": "Image not available"
   },
   "components": {
     "categoryIllustratedGrid": {
@@ -1300,7 +1217,9 @@
           "absent": "The score of its products includes no brand part: {brand} has no reliability note in the {source} ({edition}) for this category. The weight of the brand part goes to the product's criteria.",
           "link": "See the brand part in the method"
         }
-      }
+      },
+      "min": "Min:",
+      "max": "Max:"
     },
     "impactScoreNote": {
       "levels": {
@@ -1408,10 +1327,7 @@
           "description": "Describe your question in the form and share as much context as possible so we can provide an actionable answer.",
           "title": "Need help with the platform?"
         }
-      },
-      "eyebrow": "Stay connected",
-      "subtitle": "Our collective unites citizens, entrepreneurs and institutions around responsible consumption.",
-      "title": "Different ways to collaborate"
+      }
     },
     "form": {
       "actions": {
@@ -1475,7 +1391,7 @@
     "seo": {
       "description": "Get in touch with the Nudger collective for partnerships, product questions or impact insights.",
       "imageAlt": "Nudger logomark used for the contact page preview",
-      "title": "Contact Nudger"
+      "title": "Contact us {'|'} Nudger"
     },
     "prefill": {
       "title": {
@@ -2147,7 +2063,7 @@
           "title": "ISBN dataset overview"
         }
       },
-      "subtitle": "Pick the export that matches your project. All three are updated weekly and delivered under the Open Database Licence (<a href=\"#{licenseId}\" data-scroll-target=\"#{licenseId}\">ODbL</a>).",
+      "subtitle": "The three exports are updated weekly and published under the {license} licence.",
       "title": "Three datasets"
     },
     "errors": {
@@ -2716,13 +2632,8 @@
     }
   },
   "product": {
-    "relatedLinks": {
-      "title": "In the same category",
-      "navLabel": "Product category",
-      "allOfVertical": "All {vertical}",
-      "sameSubCategory": "More products: {subCategory}",
-      "sameVertical": "More {vertical}",
-      "guides": "Buying guides"
+    "buyingGuides": {
+      "title": "Buying guides"
     },
     "verdict": {
       "summary": "Our evaluation across three dimensions.",
@@ -2770,10 +2681,19 @@
         "alertCount": "{count} vigilance point identified | {count} vigilance points identified",
         "cta": "View vigilance points"
       },
+      "obsolescence": {
+        "title": "Obsolescence"
+      },
       "subtitle": "These indicators require your attention before purchase.",
       "quality": {
         "title": "Low Data Quality",
-        "description": "The data quality score ({score}/100) is lower than the category average ({avg}/100). Information might be incomplete."
+        "description": "The data quality score ({score}/20) is lower than the category average ({avg}/20). Information might be incomplete."
+      },
+      "conflicts": {
+        "title": "Conflicting information",
+        "description": "Differences were found between the data sources.",
+        "showMore": "Show all differences",
+        "showLess": "Show less"
       }
     },
     "admin": {
@@ -2793,6 +2713,7 @@
       },
       "subtitle": "Tools reserved for Nudger teammates. Visible only when signed in.",
       "title": "Admin tools",
+      "welcome_text": "Step by step",
       "sections": {
         "productJson": {
           "title": "Product JSON payload",
@@ -2845,7 +2766,19 @@
           "gtin": "GTIN",
           "gtinLabel": "GTIN barcode reference",
           "gtinImageAlt": "GTIN barcode for {gtin}",
-          "empty": "Identity information is not yet available for this product."
+          "barcodeType": {
+            "ISBN_13": "ISBN",
+            "GTIN_13": "EAN-13",
+            "GTIN_8": "EAN-8",
+            "GTIN_12": "UPC-A",
+            "GTIN_14": "ITF-14",
+            "UNKNOWN": "Barcode"
+          },
+          "copy": "Copy",
+          "empty": "Identity information is not yet available for this product.",
+          "copySuccess": "Copied",
+          "originCountry": "Country of origin",
+          "originCountryHint": "Based on the GTIN of the product, this is not necessarily where it was made."
         },
         "attributes": {
           "empty": "Indexed attributes will appear here when available.",
@@ -2966,7 +2899,12 @@
         "notIndexed": "Not indexed",
         "noBestValue": "No value",
         "empty": "No attribute configuration is available yet.",
-        "emptyFiltered": "No attributes match the current filters."
+        "emptyFiltered": "No attributes match the current filters.",
+        "unknown": "Unknown attribute",
+        "aims": {
+          "score": "Scores",
+          "acv": "Life cycle assessment"
+        }
       }
     },
     "docs": {
@@ -3037,7 +2975,7 @@
       },
       "offerConditionsToggleAria": "Choose which offer condition to highlight",
       "offersCount": "Number of offers",
-      "offersCountLabel": "{count} offers",
+      "offersCountLabel": "{count} offer | {count} offers",
       "noOffersUnified": "No offers available right now",
       "alternativeOffers": {
         "label": "Other offers",
@@ -3111,6 +3049,11 @@
         "link": "See this model",
         "linkAria": "See the model {name}",
         "sameUse": "Same use"
+      },
+      "thumbnails": {
+        "groupLabel": "Product media thumbnails",
+        "previous": "Scroll thumbnails backward",
+        "next": "Scroll thumbnails forward"
       }
     },
     "eprel": {
@@ -3123,9 +3066,10 @@
     },
     "impact": {
       "title": "Environmental impact",
-      "subtitle": "Understand the impact {designation} to make a better choice.",
+      "subtitle": "{designation}: understand its impact to make a better choice.",
+      "subtitleWithoutModel": "Understand the impact of this product to make a better choice.",
       "endOfLifeTitle": "Product no longer marketed",
-      "endOfLifeDescription": "This product is no longer officially marketed by {brand}. Legal support started on {onMarketEndDate}.",
+      "endOfLifeDescription": "This product is no longer officially marketed by {brand} since {onMarketEndDate}. The legal support period is {legalSupportDuration} and started on {onMarketEndDate}.",
       "endOfLifeDescriptionFallback": "This product is no longer officially marketed by {brand}.",
       "endOfLifeSupportEnd": "Legal support ends",
       "endOfLifeSupportDuration": "Legal support duration",
@@ -3134,6 +3078,16 @@
       "alternatives": {
         "title": "Cheaper and better ranked on the Impact Score?",
         "subtitle": "Discover similar products with a better impact score or price.",
+        "titles": {
+          "better": "Better Impact Score in the same category",
+          "cheaper": "Cheaper than this product new",
+          "category": "Best Impact Scores of the category"
+        },
+        "subtitles": {
+          "better": "Products of the same category with an equal or better Impact Score, whatever their price.",
+          "cheaper": "Products of the same category that cost no more than this product new, ranked by Impact Score.",
+          "category": "Products of the same category, ranked by Impact Score, highest first."
+        },
         "bestProduct": "Best ranked for your criteria",
         "error": "We couldn't load alternative products. Please try again.",
         "retry": "Retry",
@@ -3161,6 +3115,7 @@
         "title": "No score",
         "description": "We don't have enough data to calculate an impact score for this product yet."
       },
+      "showVirtualScores": "Show virtual scores",
       "noDetailsAvailable": "No details are available for this assessment yet.",
       "methodologyLink": "Access the methodology",
       "methodologyShort": "Methodology",
@@ -3275,7 +3230,7 @@
           },
           "statisticalMethodInfo": {
             "title": "Why this method?",
-            "sigma": "This method is set in the attribute configuration for continuous values. σ is the standard deviation and {sigmaK}σ represents the interval around the mean that contains most values.",
+            "sigma": "Chosen for continuous data that follows a bell curve. Unlike fixed bounds, it adapts automatically to the actual distribution of the products.",
             "percentile": "This method is used when values are sparse or highly discrete. The configuration favors a relative ranking within the distribution.",
             "minmax_fixed": "This method applies when the attribute has stable bounds defined in configuration. It fits well for standardized ranges.",
             "minmax_observed": "Used to compare the product against the actual market offer. The score depends directly on the best and worst performances currently available.",
@@ -3319,6 +3274,7 @@
         }
       },
       "radarAria": "Impact radar chart for {product}",
+      "positioning": "Positioning",
       "radarControls": {
         "ariaLabel": "Toggle radar comparison series",
         "current": "This product: {product}",
@@ -3330,8 +3286,8 @@
       "valueOutOf": "{value} / {max}",
       "tableHeaders": {
         "scoreName": "Indicator",
+        "scoreOn20": "Score / 20",
         "attributeValue": "Attribute value",
-        "scoreValue": "Score",
         "coefficient": "Coefficient",
         "lifecycle": "Lifecycle"
       },
@@ -3349,7 +3305,8 @@
         "DURABILITY": "Durability",
         "ESG": "ESG performance"
       },
-      "hideDetails": "Hide detailed indicators"
+      "hideDetails": "Hide detailed indicators",
+      "legalSupportDurationUnknown": "Unspecified"
     },
     "navigation": {
       "admin": "Administration",
@@ -3397,9 +3354,14 @@
         "title": "Competition Level",
         "lowDescription": "Few offers available, comparison is limited.",
         "count": "{count} offers",
-        "cta": "See {count} offers"
+        "cta": "See {count} offers",
+        "low": "Low competition!",
+        "correct": "Fair competition!",
+        "good": "Good competition!",
+        "correctDescription": "Enough offers to compare with confidence.",
+        "super": "Strong competition!",
+        "superDescription": "Many offers to get the best price."
       },
-      "lowCompetition": "Low competition!",
       "condition": {
         "NEW": "New",
         "new": "New",
@@ -3431,11 +3393,15 @@
         "subject": "Error on an offer: {gtin} at {merchant}",
         "message": "Product (GTIN): {gtin}\nMerchant: {merchant}\n\nError found (price, availability, delivery):"
       },
-      "newOffersOnly": "Show new offers only",
+      "newOffersOnly": "New offers",
       "bestOffers": "Best offers",
       "viewDeal": "View deal",
       "history": "Price history",
       "noOffersBanner": "No offers available right now!",
+      "noOffers": {
+        "new": "No new offers at the moment",
+        "occasion": "No used offers at the moment"
+      },
       "lastKnownPrice": "Last recorded price: {price} on {date}",
       "headers": {
         "condition": "Condition",
@@ -3473,7 +3439,9 @@
         "decrease": "Price drop of {amount} at {merchant}",
         "increase": "Price increase of {amount} at {merchant}",
         "stable": "Price unchanged at {merchant}"
-      }
+      },
+      "usedOffersOnly": "Used offers",
+      "unknownMerchant": "Unknown merchant"
     },
     "uncategorized": {
       "noScore": "No evaluation available for this product!"
@@ -3618,6 +3586,8 @@
       "linkedin": "https://www.linkedin.com/company/comparateur-nudger/"
     },
     "menu": {
+      "ariaLabel": "Main menu",
+      "mobileAriaLabel": "Mobile menu",
       "closeLabel": "Close menu",
       "openLabel": "Open menu",
       "items": {
@@ -3639,7 +3609,7 @@
           "subtitle": "We keep Nudger transparent: you decide what stays on your device.",
           "hero": {
             "title": "We respect your data",
-            "subtitle": "Nudger collects no personal data."
+            "subtitle": "Nudger never sells personal data."
           },
           "sections": {
             "remote": "Remote data",
@@ -3647,7 +3617,7 @@
           },
           "ip": {
             "title": "Your IP address",
-            "description": "We only use it for technical and security needs on our servers.",
+            "description": "It is used for site security and maintenance, and to calculate the donation to charities.",
             "unavailable": "Unavailable"
           },
           "userAgent": {
@@ -3655,8 +3625,8 @@
             "unavailable": "Unavailable"
           },
           "technicalOnly": {
-            "label": "Only data collected",
-            "tooltip": "Only technical data, no personal data."
+            "label": "Technical data collected",
+            "tooltip": "IP address and browser, kept for 1 year at most."
           },
           "cookies": {
             "title": "Cookies on this device",
@@ -3776,14 +3746,6 @@
           }
         }
       },
-      "theme": {
-        "darkAriaLabel": "Activate dark theme",
-        "darkTooltip": "Switch to dark theme",
-        "lightAriaLabel": "Activate light theme",
-        "lightTooltip": "Switch to light theme",
-        "nudgerAriaLabel": "Activate Nudger signature theme",
-        "nudgerTooltip": "Switch to the Nudger signature theme"
-      },
       "zoom": {
         "label": "Toggle zoom",
         "activate": "Zoom in (120%)",
@@ -3794,46 +3756,77 @@
         "shortLabel": "ABC",
         "ariaLabel": "Toggle dyslexia-friendly font"
       },
-      "themeToggle": "Toggle theme",
+      "theme": {
+        "dark": "Switch to dark theme",
+        "light": "Switch to light theme"
+      },
       "title": "Menu"
     },
     "siteName": "Nudger"
   },
   "releases": {
-    "hero": {
-      "cta": "Browse updates",
-      "ctaLink": "/releases",
-      "description": "Every release captures our latest improvements, from new impact insights to performance fixes.",
-      "eyebrow": "Product updates",
-      "faqLink": "Jump to the release FAQ",
-      "secondaryCta": "Contact us",
-      "subtitle": "Follow how Nudger evolves across versions.",
-      "subtitleWithLink": "Follow how Nudger evolves across versions. {{faqLink}}",
-      "title": "Release notes"
+    "title": "Nudger releases",
+    "subtitle": "What goes to production, and how.",
+    "latest": {
+      "label": "Latest release",
+      "changes": "Changes in {name}"
     },
-    "summary": {
-      "body": "Release notes are sourced directly from our repository. Each Markdown file represents one published version.",
-      "count": "Published releases",
-      "countItem": "{count} published versions",
-      "eyebrow": "Snapshot",
-      "latestItem": "Latest release: {name}",
-      "latest": "Latest version",
-      "title": "Release overview"
+    "sections": {
+      "features": {
+        "title": "New features",
+        "label": "new feature | new features",
+        "count": "{count} new feature | {count} new features"
+      },
+      "fixes": {
+        "title": "Fixes",
+        "label": "fix | fixes",
+        "count": "{count} fix | {count} fixes"
+      },
+      "performance": {
+        "title": "Performance",
+        "label": "performance",
+        "count": "{count} performance"
+      },
+      "maintenance": {
+        "title": "Maintenance",
+        "label": "maintenance",
+        "count": "{count} maintenance"
+      }
     },
-    "latest": "Latest",
+    "pullRequest": "Pull request {number} on GitHub",
+    "delivery": {
+      "title": "How we ship",
+      "steps": {
+        "merged": {
+          "title": "PR merged",
+          "text": "Reviewed and tested"
+        },
+        "beta": {
+          "title": "Beta",
+          "text": "Online as soon as it is merged"
+        },
+        "train": {
+          "title": "10:00 train",
+          "text": "Monday to Friday, if the CI and the beta are healthy"
+        },
+        "version": {
+          "title": "v1.0.N",
+          "text": "N + 1 at each production release"
+        }
+      },
+      "links": {
+        "code": "The code on GitHub",
+        "releases": "All releases"
+      }
+    },
+    "history": {
+      "title": "History",
+      "more": "All versions on GitHub"
+    },
     "latestLabel": "Latest release: {name}",
-    "actions": {
-      "expand": "Show details for version {name}",
-      "collapse": "Hide details for version {name}"
-    },
-    "loading": "Loading release notes...",
     "empty": "Release notes will arrive soon.",
     "errors": {
       "loadFailed": "We could not load the release notes. Please try again."
-    },
-    "faq": {
-      "subtitle": "Read the changelog and answers to frequent questions about our releases.",
-      "title": "Release FAQ"
     },
     "seo": {
       "description": "Explore every Nudger release with publication dates and detailed changelogs.",
@@ -3870,9 +3863,11 @@
     "loading": "Loading team members...",
     "sections": {
       "contributors": {
+        "eyebrow": "Community",
         "title": "Contributors"
       },
       "core": {
+        "eyebrow": "Leadership",
         "title": "Core team"
       },
       "empty": "The team roster will be published soon."
@@ -3979,8 +3974,10 @@
       "viewCategoryResults": "Open {category} with your filters"
     },
     "wizard": {
-      "welcome": "Impact Score : 🤘 Etape par étape",
-      "welcome_text": "Step by step"
+      "welcome": "Impact Score: 🤘 Step by step",
+      "title": "Assistant",
+      "description": "A few questions for greener choices that suit you.",
+      "badge": "New"
     },
     "meta": {
       "matches": "{count} products match your choices"
@@ -4012,6 +4009,9 @@
         "subtitle": "Top results based on your filters",
         "empty": "No products match these filters yet.",
         "total": "{count} results available"
+      },
+      "subset": {
+        "subtitle": "Choose what matters to you."
       }
     },
     "categories": {
@@ -4137,6 +4137,18 @@
         "title": "Documentation browser",
         "description": "Explore the documentation tree, search pages, and read content inline."
       }
+    },
+    "blocks": {
+      "keyTakeaways": {
+        "title": "Key takeaways"
+      },
+      "keyFigure": {
+        "source": "Source: {source}"
+      },
+      "ourPick": {
+        "title": "Our pick",
+        "affiliation": "We may earn an affiliate commission if you buy through these links; it does not change our pick."
+      }
     }
   },
   "products": {
@@ -4220,6 +4232,8 @@
       "other": "other networks"
     },
     "unavailable": "Unavailable",
+    "excludedVisits": "Robots and other hosts left out: {visits} visit excluded | Robots and other hosts left out: {visits} visits excluded",
+    "excludedVisitsUnavailable": "Robots and other hosts left out: number of excluded visits unavailable",
     "unavailableSources": "Source in error: {sources}",
     "overview": {
       "cardsLabel": "Figures of the period",
@@ -4677,6 +4691,211 @@
       "link": "Contact us"
     }
   },
+  "aiAssistantPage": {
+    "seo": {
+      "title": "Nudger in your AI assistant (MCP server) {'|'} Nudger",
+      "description": "Add the free Nudger MCP server to Claude, ChatGPT or Le Chat: your AI assistant answers with the Impact Score, prices and used offers."
+    },
+    "hero": {
+      "eyebrow": "AI assistant",
+      "title": "Nudger in your AI assistant",
+      "subtitle": "Ask your AI assistant which product has the best Impact Score: its answers rely on the scores, prices and used offers of Nudger.",
+      "primaryCta": {
+        "label": "Add to my assistant",
+        "ariaLabel": "Go to the installation instructions"
+      }
+    },
+    "facts": {
+      "free": "Free",
+      "noAccount": "No account, no sign-up",
+      "readOnly": "Read-only, never buys for you"
+    },
+    "example": {
+      "title": "How it works",
+      "intro": "Nudger offers an MCP (Model Context Protocol) server, a standard connector that AI assistants can use. Once Nudger is added, your assistant consults it when you ask for buying advice: it gives you the Impact Score out of 20, the rank of the product in its category, the prices and the used offers.",
+      "badge": "Illustrative example",
+      "userLabel": "You",
+      "assistantLabel": "Your AI assistant, with Nudger",
+      "question": "Which washing machine should I choose under €600 to limit my environmental impact?",
+      "answer": {
+        "intro": "According to Nudger, here are the washing machines with the best Impact Score under €600:",
+        "picks": {
+          "first": "Washing machine A, 8 kg: Impact Score 15.4/20, 3rd of 212 rated washing machines, energy class A. Best new offer: €549.",
+          "second": "Washing machine B, 9 kg: Impact Score 14.1/20, 9th of 212. Best new offer: €489."
+        },
+        "used": "Used option: washing machine A is available refurbished at €399, 27% less than new.",
+        "disclosure": "Links to merchants are affiliate links: Nudger may earn a commission if you buy, at no extra cost to you. The ranking does not depend on it."
+      },
+      "caption": "Fictional example: products, scores and prices are made up for illustration. The form of the answers depends on your assistant."
+    },
+    "install": {
+      "title": "Add Nudger to your assistant",
+      "intro": "Choose your assistant, copy its address and follow the steps. You only need to add it once.",
+      "clientParam": "Each address ends with ?client= followed by the name of the assistant. This parameter is only used to count clicks to merchants per assistant: it does not identify you.",
+      "urlLabel": "Server address",
+      "snippetLabels": {
+        "command": "Command to run in a terminal",
+        "config": "Configuration to add"
+      },
+      "docsLink": "Official documentation",
+      "groups": {
+        "chat": {
+          "title": "Chat applications",
+          "intro": "For Claude, ChatGPT and Le Chat, you add it in the settings of the application, with nothing to install."
+        },
+        "developer": {
+          "title": "Developer tools",
+          "intro": "Code editors and command-line assistants: add Nudger as a remote MCP server (HTTP)."
+        }
+      },
+      "other": {
+        "title": "Your assistant is not in the list?",
+        "text": "If it accepts remote MCP servers, add a remote MCP server, Streamable HTTP transport, without authentication, with the address below."
+      },
+      "clients": {
+        "claude": {
+          "name": "Claude",
+          "surface": "claude.ai and the Claude desktop application",
+          "plan": "Free, Pro, Max, Ultra, Team and Enterprise plans. The free plan is limited to one custom connector. On Team and Enterprise, an owner of the organisation adds the connector in the organisation settings, then each member clicks Connect.",
+          "steps": {
+            "s1": "Open Customize > Connectors, click + Add, then Add custom connector.",
+            "s2": "Name it Nudger, paste the address below and click Continue.",
+            "s3": "Under Authentication, choose No sign-in, then click Add.",
+            "s4": "In a conversation, click + at the bottom left, then Connectors, and turn on Nudger.",
+            "s5": "The connector is also available in the Claude mobile application the next time you sign in."
+          }
+        },
+        "chatgpt": {
+          "name": "ChatGPT",
+          "surface": "chatgpt.com, on the web only",
+          "plan": "According to OpenAI, adding an MCP server is available on the Business, Enterprise and Edu plans, and on the Pro plan for read-only servers such as Nudger. Developer mode is not needed.",
+          "steps": {
+            "s1": "On chatgpt.com, open Plugins, click + then Add custom MCP server.",
+            "s2": "Enter the name Nudger, paste the address below under Connection and choose No authentication.",
+            "s3": "Tick I understand and want to continue, click Create as a plugin, then install the plugin.",
+            "s4": "In a conversation, type {'@'} and choose Nudger."
+          }
+        },
+        "mistral": {
+          "name": "Le Chat (Mistral AI)",
+          "surface": "chat.mistral.ai",
+          "plan": "Only the administrator of the account can add a connector. On the Free, Pro and Student plans, that is the account holder.",
+          "steps": {
+            "s1": "On chat.mistral.ai, open the Connectors page from the side menu, click + Add Connector, then open the Custom MCP Connector tab.",
+            "s2": "Enter the name Nudger, without spaces, and paste the address below in the server URL field.",
+            "s3": "Click Connect: the absence of authentication is detected automatically.",
+            "s4": "In a conversation, click + or type /, choose Tools and turn on Nudger."
+          }
+        },
+        "claudeCode": {
+          "name": "Claude Code",
+          "surface": "Terminal",
+          "steps": {
+            "s1": "Run the command below in a terminal: it adds Nudger to all your projects.",
+            "s2": "Check with claude mcp list, or with /mcp in Claude Code."
+          }
+        },
+        "cursor": {
+          "name": "Cursor",
+          "surface": "Code editor",
+          "deeplink": "Add to Cursor",
+          "steps": {
+            "s1": "Click Add to Cursor, or add the configuration below to ~/.cursor/mcp.json for all your projects, or to .cursor/mcp.json for a single project.",
+            "s2": "Turn Nudger on or off from Customize, in the Cursor sidebar."
+          }
+        },
+        "vscode": {
+          "name": "VS Code (GitHub Copilot)",
+          "surface": "Code editor",
+          "deeplink": "Open in VS Code",
+          "plan": "With a Copilot Business or Enterprise subscription, the organisation must enable the MCP servers in Copilot policy, which is off by default.",
+          "steps": {
+            "s1": "In the chat, choose Copilot in the Session Target list.",
+            "s2": "In the command palette, run Chat: Open Customizations, open MCP Servers then click Add Server (+).",
+            "s3": "Choose HTTP (HTTP or Server-Sent Events), paste the address below, enter the identifier nudger, then choose Global > Copilot Global.",
+            "s4": "The MCP: Add Server command starts the same guided setup. The Open in VS Code button shows the server configuration in VS Code, which asks for confirmation before installing it."
+          }
+        },
+        "codex": {
+          "name": "Codex CLI (OpenAI)",
+          "surface": "Terminal",
+          "steps": {
+            "s1": "Run the command below, or add the configuration to ~/.codex/config.toml. The Codex extension and the ChatGPT desktop application also use this file.",
+            "s2": "Check with codex mcp list, or with /mcp in Codex."
+          }
+        },
+        "geminiCli": {
+          "name": "Gemini CLI",
+          "surface": "Terminal",
+          "plan": "Gemini CLI is for Gemini Code Assist Standard and Enterprise licences. Since 18 June 2026, free access and Google AI Pro and Ultra subscriptions go through Antigravity CLI: add Nudger there as a remote MCP server with the address below.",
+          "steps": {
+            "s1": "Run the command below, which adds Nudger to all your projects, or add the configuration to ~/.gemini/settings.json."
+          }
+        }
+      }
+    },
+    "copy": {
+      "action": "Copy",
+      "copied": "Copied",
+      "ariaLabel": "Copy: {label}"
+    },
+    "tools": {
+      "title": "What your assistant can do with Nudger",
+      "intro": "Your assistant chooses the right tool for your question by itself. All of them read the data of Nudger and change nothing.",
+      "items": {
+        "listCategories": {
+          "title": "Know the rated categories",
+          "text": "Find out which product categories Nudger rates with the Impact Score. For the others, the server tells the assistant that Nudger does not rate them."
+        },
+        "searchProducts": {
+          "title": "Find the best rated products",
+          "text": "Rank the products of a category by Impact Score, or by price if you ask for it, with a maximum budget and a condition: new or used."
+        },
+        "getProduct": {
+          "title": "Read a product page",
+          "text": "Impact Score out of 20 and rank in the category, detail of the criteria, energy class, best new and used offers, price trend."
+        },
+        "compareProducts": {
+          "title": "Compare two or three products",
+          "text": "Put them side by side (Impact Score, criteria, energy class, best offer) and name the best rated one if they are in the same category."
+        },
+        "findUsedAlternatives": {
+          "title": "Find used products",
+          "text": "The used and refurbished offers tracked for a product, and the saving compared with new."
+        },
+        "priceAdvice": {
+          "title": "Know if it is the right time",
+          "text": "Compare the current price with its history (lowest, average, trend) and give the next sales events, such as the sales or Black Friday."
+        },
+        "explainImpactScore": {
+          "title": "Explain the Impact Score",
+          "text": "Describe the Impact Score method and, for a category, its criteria and their weight."
+        }
+      }
+    },
+    "transparency": {
+      "title": "Transparency",
+      "items": {
+        "affiliation": {
+          "title": "Affiliate links, independent ranking",
+          "p1": "Links to merchants are affiliate links: if you buy after a click, the merchant may pay Nudger a commission, at no extra cost to you. Each answer of the server that contains a merchant link says that it is an affiliate link.",
+          "p2": "No commission, affiliate programme or merchant changes the order of the products: it follows the Impact Score, or the price if you ask for it. A free search over the whole site is ranked by relevance.",
+          "link": "Ranking and listing"
+        },
+        "notRated": {
+          "title": "Products without an Impact Score",
+          "p1": "A product without an Impact Score is never ranked or promoted on this criterion: the server tells the assistant that it is not rated.",
+          "p2": "Nudger only rates some product categories. For the others, the server says so to the assistant instead of giving a score.",
+          "link": "How the Impact Score is calculated"
+        },
+        "privacy": {
+          "title": "Privacy",
+          "p1": "No account, no sign-up. The logs of the Nudger MCP server hold the tool called and the category or barcode of the product, never the text of your conversation. The IP address that calls the server is only used to limit the number of requests, in memory.",
+          "p2": "Your conversation remains subject to the terms of use and privacy policy of your assistant (Claude, ChatGPT, Le Chat...)."
+        }
+      }
+    }
+  },
   "verticalSizeGuide": {
     "tv": {
       "categoryLink": "Which TV size to choose for your living room?",
@@ -4692,7 +4911,14 @@
       "h1": "Ask your buying question",
       "subtitle": "A question before you buy? Nudger answers with a sourced article, reviewed and validated by the team.",
       "metaTitle": "Ask a buying question",
-      "metaDescription": "Ask a buying question: Nudger answers with a documented article reviewed by the team, with products ranked by ImpactScore."
+      "metaDescription": "Ask a buying question: Nudger answers with a documented article reviewed by the team, with products ranked by ImpactScore.",
+      "eyebrow": "Buying questions",
+      "title": "Buying questions and answers from Nudger",
+      "description": "The buying questions asked by Nudger visitors, each with an answer written with the help of an AI, then checked and approved by the team.",
+      "verticalTitle": "Questions about the category: {vertical}",
+      "verticalDescription": "The buying questions asked about the {vertical} category, each with an answer checked and approved by the Nudger team.",
+      "empty": "No question published yet.",
+      "allLink": "All questions"
     },
     "form": {
       "title": "Your question",
@@ -4789,6 +5015,31 @@
         "expired": "This request expired.",
         "failed": "We could not answer your question."
       }
+    },
+    "categoryBlock": {
+      "title": "Buying questions: {category}",
+      "seeAll": "See all questions"
+    },
+    "page": {
+      "eyebrow": "Buying question",
+      "fallbackTitle": "Buying question",
+      "backToHub": "See the other questions"
+    },
+    "article": {
+      "answerTitle": "The answer",
+      "situationTitle": "Your situation",
+      "figuresTitle": "Figures from Nudger",
+      "figureDate": "read on {date}",
+      "productsTitle": "Products to consider",
+      "selectionNote": "These products are ranked by Impact Score or by price, never by commission.",
+      "selectionLink": "How Nudger ranks products",
+      "linksTitle": "Learn more",
+      "sourcesTitle": "Sources"
+    },
+    "notice": {
+      "text": "Answer written with the help of an AI, checked and approved by the Nudger team.",
+      "validatedOn": "Approved on {date}.",
+      "methodLink": "See the method"
     }
   },
   "adminQuestions": {
@@ -4839,7 +5090,7 @@
       "insufficientData": "Insufficient data",
       "insufficientDataHint": "A score needs at least {min} rated products.",
       "rank": "Rank",
-      "rankValue": "{rank} of {total}",
+      "rankValue": "{rank} of {total} | {rank} of {total} | {rank} of {total}",
       "verticalAverage": "Category average",
       "products": "Rated products",
       "productsLink": "See the {count} {brand} products | See the {brand} product | See the {count} {brand} products",
@@ -4902,7 +5153,7 @@
       "title": "Fnac Darty after-sales barometer",
       "notice": "Scores out of 200 published by Fnac Darty from the breakdowns and repairs of its after-sales service. They change neither the ImpactScore nor the brand score.",
       "publisherBrand": "{brand} is a brand of the retailer that publishes the barometer.",
-      "edition": "Edition {number}, {year}",
+      "edition": "Edition {number}, {year} | Edition {number}, {year} | Edition {number}, {year}",
       "editionWithoutNumber": "Edition {year}",
       "publishedAt": "Published on",
       "notes": {

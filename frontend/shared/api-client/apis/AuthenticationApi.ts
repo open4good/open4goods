@@ -40,7 +40,7 @@ export interface RefreshRequest {
   /**
    *
    */
-  refreshToken: string
+  refreshToken?: string
 }
 
 /**
@@ -205,13 +205,6 @@ export class AuthenticationApi extends runtime.BaseAPI {
   async refreshRequestOpts(
     requestParameters: RefreshRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['refreshToken'] == null) {
-      throw new runtime.RequiredError(
-        'refreshToken',
-        'Required parameter "refreshToken" was null or undefined when calling refresh().'
-      )
-    }
-
     const queryParameters: any = {}
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -269,7 +262,7 @@ export class AuthenticationApi extends runtime.BaseAPI {
    * Refresh access token
    */
   async refresh(
-    requestParameters: RefreshRequest,
+    requestParameters: RefreshRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<AuthTokensDto> {
     const response = await this.refreshRaw(requestParameters, initOverrides)

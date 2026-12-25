@@ -297,7 +297,7 @@ describe('useCategories composable', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('keys the caches by domain language, not by raw host (GOU-2698)', async () => {
+  it('keys the caches by edition, not by raw host (GOU-2698)', async () => {
     fetchMock.mockResolvedValue([{ id: 'category-1' }])
     const { useCategories } = await import('./useCategories')
 
@@ -311,10 +311,16 @@ describe('useCategories composable', () => {
     // Unknown hosts and the French host share a single entry.
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
-    // The English locale is retired (D4): nudger.com resolves to French too.
-    headersState.current = { host: 'nudger.com' }
-    await useCategories().fetchCategories()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // Another edition has its own entry.
+    const { configureEditionHosts } = await import('~~/shared/utils/editions')
+    configureEditionHosts('nudger.at=de-AT')
+    try {
+      headersState.current = { host: 'nudger.at' }
+      await useCategories().fetchCategories()
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      configureEditionHosts('')
+    }
   })
   it('reloads the list and the detail once the 5 min TTL expires (GOU-3601)', async () => {
     vi.useFakeTimers()

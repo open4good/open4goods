@@ -1,13 +1,13 @@
 import type { ProductFieldOptionsResponse } from '~~/shared/api-client'
 import { useProductService } from '~~/shared/api-client/services/products.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
 import { extractBackendErrorDetails } from '../../../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../../../utils/cache-headers'
 
 export default defineEventHandler(
   async (event): Promise<ProductFieldOptionsResponse> => {
-    setDomainLanguageCacheHeaders(event, 'public, max-age=600, s-maxage=600')
+    setEditionCacheHeaders(event, 'public, max-age=600, s-maxage=600')
 
     const verticalIdParam = getRouterParam(event, 'verticalId')
     if (!verticalIdParam) {
@@ -21,9 +21,9 @@ export default defineEventHandler(
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
-    const productService = useProductService(domainLanguage)
+    const productService = useProductService(edition)
 
     try {
       return await productService.getSortableFieldsForVertical(verticalId)

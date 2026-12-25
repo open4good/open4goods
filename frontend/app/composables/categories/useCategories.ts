@@ -2,7 +2,7 @@ import type {
   VerticalConfigDto,
   VerticalConfigFullDto,
 } from '~~/shared/api-client'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
 /**
  * Short TTL so that opening or closing a vertical reaches the navigation
@@ -134,10 +134,10 @@ export const useCategories = () => {
     return Object.keys(normalizedEntries).length ? normalizedEntries : undefined
   }
   const cacheScope = () =>
-    resolveDomainLanguage(
+    resolveEdition(
       requestHeaders?.['x-forwarded-host'] ?? requestHeaders?.host,
       { logUnknownHost: false }
-    ).domainLanguage
+    ).edition
   const loading = useState('categories-loading', () => false)
   const error = useState<string | null>('categories-error', () => null)
   const activeCategoryId = useState<string | null>(

@@ -40,8 +40,6 @@ vi.mock('..', () => {
 
   return {
     AffiliationApi: AffiliationApiMock,
-    RedirectGetDomainLanguageEnum: { Fr: 'fr', En: 'en' } as const,
-    RedirectPostDomainLanguageEnum: { Fr: 'fr', En: 'en' } as const,
     ResponseError: MockResponseError,
   }
 })
@@ -87,7 +85,7 @@ describe('useAffiliationService.resolveRedirect', () => {
     redirectGetRawMock.mockRejectedValue(
       new ResponseErrorCtor(301, { Location: 'https://example.com/get' })
     )
-    const service = useAffiliationService('fr')
+    const service = useAffiliationService('fr-FR')
 
     await service.resolveRedirect({
       token: 't',
@@ -113,7 +111,7 @@ describe('useAffiliationService.resolveRedirect', () => {
     redirectPostRawMock.mockRejectedValue(
       new ResponseErrorCtor(302, { Location: 'https://example.com/post' })
     )
-    const service = useAffiliationService('fr')
+    const service = useAffiliationService('fr-FR')
 
     await service.resolveRedirect({
       token: 't',
@@ -136,7 +134,7 @@ describe('useAffiliationService.resolveRedirect', () => {
       new ResponseErrorCtor(302, { Location: 'https://example.com/get' })
     )
 
-    const affiliationService = useAffiliationService('en')
+    const affiliationService = useAffiliationService('de-AT')
     const response = await affiliationService.resolveRedirect({
       token: 'token-123',
       method: 'GET',
@@ -150,7 +148,7 @@ describe('useAffiliationService.resolveRedirect', () => {
     expect(redirectGetRawMock).toHaveBeenCalledWith(
       {
         token: 'token-123',
-        domainLanguage: 'en',
+        edition: 'de-AT',
       },
       expect.any(Function)
     )
@@ -179,7 +177,7 @@ describe('useAffiliationService.resolveRedirect', () => {
       new ResponseErrorCtor(301, { Location: 'https://example.com/post' })
     )
 
-    const affiliationService = useAffiliationService('fr')
+    const affiliationService = useAffiliationService('fr-FR')
     const response = await affiliationService.resolveRedirect({
       token: 'token-456',
       method: 'POST',
@@ -189,7 +187,7 @@ describe('useAffiliationService.resolveRedirect', () => {
     expect(redirectPostRawMock).toHaveBeenCalledWith(
       {
         token: 'token-456',
-        domainLanguage: 'fr',
+        edition: 'fr-FR',
       },
       expect.any(Function)
     )
@@ -202,7 +200,7 @@ describe('useAffiliationService.resolveRedirect', () => {
   it('throws when the redirect response is missing the Location header', async () => {
     redirectGetRawMock.mockRejectedValueOnce(new ResponseErrorCtor(301))
 
-    const affiliationService = useAffiliationService('en')
+    const affiliationService = useAffiliationService('de-AT')
 
     await expect(
       affiliationService.resolveRedirect({
@@ -215,7 +213,7 @@ describe('useAffiliationService.resolveRedirect', () => {
   it('rethrows unexpected redirect status codes', async () => {
     redirectGetRawMock.mockRejectedValueOnce(new ResponseErrorCtor(400))
 
-    const affiliationService = useAffiliationService('en')
+    const affiliationService = useAffiliationService('de-AT')
 
     await expect(
       affiliationService.resolveRedirect({ token: 'bad-status', method: 'GET' })
@@ -226,7 +224,7 @@ describe('useAffiliationService.resolveRedirect', () => {
     const unknownError = new Error('network-failure')
     redirectGetRawMock.mockRejectedValueOnce(unknownError)
 
-    const affiliationService = useAffiliationService('en')
+    const affiliationService = useAffiliationService('de-AT')
 
     await expect(
       affiliationService.resolveRedirect({

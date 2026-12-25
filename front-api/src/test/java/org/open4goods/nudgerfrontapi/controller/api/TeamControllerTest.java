@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.nudgerfrontapi.config.EditionConversion;
 import org.open4goods.nudgerfrontapi.config.properties.TeamProperties;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,13 +41,14 @@ class TeamControllerTest {
         properties.setContributors(List.of(contributor));
 
         mockMvc = MockMvcBuilders.standaloneSetup(new TeamController(properties))
+                .setConversionService(EditionConversion.service())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter())
                 .build();
     }
 
     @Test
     void shouldExposeConfiguredTeam() throws Exception {
-        mockMvc.perform(get("/team").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/team").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cores[0].name").value("Jane Doe"))
                 .andExpect(jsonPath("$.cores[0].blocId").value("pages:team:jane-doe:"))

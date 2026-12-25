@@ -24,6 +24,13 @@ eprelRequired: false
 # GOU-4688. Rule and limits: verticals/README.md, "Model from the laptop family". Rollback: false.
 modelFamilyAsModelFallback: true
 
+# These brands publish no reference: their models were fragments of titles (COURS/16, 630-CAPTEUR) or merchant labels
+# on nearly all of their 119 visible laptops in beta on 2026-12-25, GOU-5187. Without model, they are excluded
+# (missing_model). Rule: verticals/README.md, "Brands without model reference". Rollback: empty the list.
+brandsWithoutModelReference:
+  - VANWIN
+  - MICREAR
+
 # GOU-4532: while the vertical is hidden, the coverage rule is lifted. The thresholds excluded 18,748 of the 20,452
 # laptops with offers, out of search too. A laptop under the thresholds stays, not rated (FEW_CRITERIA,
 # NO_REAL_CRITERIA...). Set back to true (or remove) when the vertical opens.
@@ -104,18 +111,18 @@ i18n:
         HIGH: "||Avec {score}/20 à l'ImpactScore, cet ordinateur portable fait mieux que {percent} des {count} modèles notés | Cet ordinateur portable se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
         MIDDLE: "||Avec {score}/20 à l'ImpactScore, cet ordinateur portable se situe au milieu du classement, devant {percent} des {count} modèles notés | Cet ordinateur portable obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, cet ordinateur portable est dans le bas du classement : {percent} des {count} modèles notés font mieux | Cet ordinateur portable obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
-        BOTTOM: "||Avec {score}/20 à l'ImpactScore, cet ordinateur portable figure parmi les {last} moins bien notés sur {count} modèles | Cet ordinateur portable fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
+        BOTTOM: "||Avec {score}/20 à l'ImpactScore, cet ordinateur portable figure parmi les {last} modèles les moins bien notés sur {count} | Cet ordinateur portable fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, cet ordinateur portable arrive dernier[[ {tied}]] sur {count} modèles notés | Cet ordinateur portable occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
-      strengths: "||Cet ordinateur portable se distingue des autres modèles sur | Côté points forts, cet ordinateur portable se distingue sur | À l'avantage de cet ordinateur portable face aux autres ordinateurs portables : | Cet ordinateur portable se démarque des autres ordinateurs portables sur|| {criteria}."
-      weakness: "||Son point faible face aux autres ordinateurs portables : | Point à surveiller avant de choisir cet ordinateur portable : | Cet ordinateur portable reste en retrait des autres modèles sur | Point faible relevé pour cet ordinateur portable :|| {criteria}."
-      mainWeakness: "||Point faible relevé pour cet ordinateur portable : {label}, à {value}[[ contre {average} en moyenne]] | Cet ordinateur portable pèche d'abord sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      asset: "||Cet ordinateur portable a tout de même un atout : {label}, à {value}[[ contre {average} en moyenne]] | Côté positif, cet ordinateur portable se distingue sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des ordinateurs portables étant de {average}||"
-      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      # One sentence per criterion, in everyday words, whole and naming the product (GOU-5108).
+      criteria:
+        WEIGHT:
+          strong: "||cet ordinateur portable est plus léger que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, cet ordinateur portable fait partie des plus légers||"
+          weak: "||cet ordinateur portable est plus lourd que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, cet ordinateur portable pèse plus que les autres||"
+      contrast: "||En revanche, | À l'inverse,|| {fact}"
       repairability: "||L'indice de réparabilité affiché pour cet ordinateur portable est de {index}/10 | L'indice de réparabilité affiché pour ce modèle atteint {index}/10 | Côté réparation, l'indice de réparabilité affiché attribue à cet ordinateur portable la note de {index}/10||."
-      spareParts: "||Disponibilité des pièces détachées déclarée pour cet ordinateur portable : {years} au minimum | Les pièces détachées de cet ordinateur portable sont annoncées disponibles pendant au moins {years} | Côté pièces détachées, la disponibilité déclarée pour ce modèle atteint {years}||."
-      softwareUpdates: "||Durée minimale de mises à jour logicielles déclarée pour cet ordinateur portable : {years} | Les mises à jour logicielles de cet ordinateur portable sont annoncées pour au moins {years} | Mises à jour logicielles prévues pour ce modèle : {years} au minimum||."
-      warranty: "||La garantie annoncée pour cet ordinateur portable est de {years} | Cet ordinateur portable est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet ordinateur portable : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      spareParts: "||Les pièces détachées de cet ordinateur portable sont annoncées disponibles pendant au moins {years} | Pour réparer cet ordinateur portable, les pièces détachées restent disponibles au moins {years} | Côté réparation, des pièces détachées sont prévues pour cet ordinateur portable pendant au moins {years}||."
+      softwareUpdates: "||Les mises à jour logicielles de cet ordinateur portable sont annoncées pour au moins {years} | Côté logiciel, cet ordinateur portable doit recevoir des mises à jour pendant au moins {years} | Cet ordinateur portable a des mises à jour logicielles annoncées pour au moins {years}||."
+      warranty: "||Cet ordinateur portable est garanti {years} | La garantie annoncée pour cet ordinateur portable est de {years} | Côté garantie, cet ordinateur portable est couvert pendant {years}||."
       price: "||Cet ordinateur portable se trouve neuf à partir de {price}, chez {merchants} marchands | {merchants} marchands proposent cet ordinateur portable neuf, à partir de {price}||."
       priceSingle: "||Cet ordinateur portable se trouve neuf à {price}, chez un seul marchand | Un seul marchand propose cet ordinateur portable neuf, à {price}||."
       priceUsed: "||Cet ordinateur portable se trouve d'occasion à {price}[[ ; neuf, à partir de {newPrice}]] | D'occasion, cet ordinateur portable se trouve à {price}[[ ; neuf, comptez au moins {newPrice}]]||."
@@ -126,6 +133,61 @@ i18n:
         - text: "Conseil d'usage : dépoussiérez régulièrement les grilles d'aération, car un ventilateur encrassé fait chauffer l'ordinateur et réduit ses performances."
         - text: "Conseil d'usage : quand l'autonomie baisse, remplacer la batterie coûte bien moins cher qu'un nouvel ordinateur portable."
         - text: "Conseil d'usage : activez le mode d'économie d'énergie et baissez la luminosité de l'écran pour gagner en autonomie et ménager la batterie."
+  de:
+    url:
+      prefix: "|| laptop | notebook ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+    designation:
+      - "des Laptops"
+      - "dieses Laptops"
+      - "dieses Geräts"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "laptops"
+    verticalHomeTitle: "Laptops"
+    verticalMetaTitle: "Laptops im Vergleich: Preis und Eigenschaften | Nudger"
+    verticalMetaDescription: "Vergleichen Sie Laptops nach Preis, Prozessor, Arbeitsspeicher, Speicher, Bildschirm, Gewicht und Akku."
+    verticalHomeDescription: >-
+      Vergleichen Sie Laptops nach ihren geprüften Eigenschaften: Prozessor, Arbeitsspeicher und seine
+      Erweiterbarkeit, Speicher, Bildschirm, Gewicht, Akku und Preis.
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieser Laptop an erster Stelle von {count} bewerteten Modellen | Dieser Laptop liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieser Laptop gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieser Laptop teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieser Laptop dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieser Laptop teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieser Laptop auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Laptop belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieser Laptop besser ab als {percent} der {count} bewerteten Modelle | Dieser Laptop liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieser Laptop im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieser Laptop erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieser Laptop im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieser Laptop erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieser Laptop zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieser Laptop gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieser Laptop auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Laptop belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        WEIGHT:
+          strong: "||dieser Laptop ist leichter als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} gehört dieser Laptop zu den leichteren||"
+          weak: "||dieser Laptop ist schwerer als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} wiegt dieser Laptop mehr als die anderen||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      repairability: "||Der angezeigte Reparierbarkeitsindex für diesen Laptop beträgt {index}/10 | Der angezeigte Reparierbarkeitsindex dieses Modells erreicht {index}/10 | Beim angezeigten Reparierbarkeitsindex erhält dieser Laptop die Note {index}/10||."
+      spareParts: "||Ersatzteile für diesen Laptop sollen mindestens {years} lang verfügbar sein | Für die Reparatur dieses Laptops bleiben Ersatzteile mindestens {years} lang verfügbar | Für Reparaturen an diesem Laptop sind Ersatzteile mindestens {years} lang vorgesehen||."
+      softwareUpdates: "||Die Software-Updates für diesen Laptop sind für mindestens {years} angekündigt | Bei der Software soll dieser Laptop mindestens {years} lang Updates erhalten | Für diesen Laptop sind Software-Updates für mindestens {years} angekündigt||."
+      warranty: "||Dieser Laptop hat {years} Garantie | Die angegebene Garantie für diesen Laptop beträgt {years} | Die Garantie für diesen Laptop gilt {years} lang||."
+      price: "||Diesen Laptop gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten diesen Laptop neu an, ab {price}||."
+      priceSingle: "||Diesen Laptop gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet diesen Laptop neu an, für {price}||."
+      priceUsed: "||Diesen Laptop gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es diesen Laptop für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: >-
+            Nutzungstipp: Der Arbeitsspeicher dieses Laptops ist erweiterbar, und mehr Speicher verlängert die
+            Nutzungsdauer für deutlich weniger Geld als ein neuer Computer.
+          attribute: "RAM_UPGRADEABLE"
+          values:
+            - "YES"
+        - text: >-
+            Nutzungstipp: Entstauben Sie die Lüftungsgitter regelmäßig, denn ein verschmutzter Lüfter lässt den Computer
+            heiß laufen und verringert seine Leistung.
+        - text: "Nutzungstipp: Wenn die Akkulaufzeit nachlässt, kostet ein neuer Akku deutlich weniger als ein neuer Laptop."
+        - text: >-
+            Nutzungstipp: Aktivieren Sie den Energiesparmodus und verringern Sie die Bildschirmhelligkeit, um die Laufzeit
+            zu verlängern und den Akku zu schonen.
 
   en:
     url:
@@ -154,18 +216,18 @@ i18n:
         HIGH: "||With {score}/20 on the ImpactScore, this laptop does better than {percent} of the {count} rated models | This laptop ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
         MIDDLE: "||With {score}/20 on the ImpactScore, this laptop sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This laptop scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this laptop is in the lower part of the ranking: {percent} of the {count} rated models do better | This laptop scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
-        BOTTOM: "||With {score}/20 on the ImpactScore, this laptop is among the {last} worst rated out of {count} models | This laptop is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
+        BOTTOM: "||With {score}/20 on the ImpactScore, this laptop is among the {last} worst rated models out of {count} | This laptop is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this laptop comes[[ {tied}]] last out of {count} rated models | This laptop takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."
-      strengths: "||This laptop stands out from other models on | On the plus side, this laptop stands out on | In favour of this laptop against other laptops: | This laptop stands apart from other laptops on|| {criteria}."
-      weakness: "||Its weak point against other laptops: | Point to check before choosing this laptop: | This laptop lags behind other models on | Weak point noted for this laptop:|| {criteria}."
-      mainWeakness: "||Weak point found for this laptop: {label}, at {value}[[ against {average} on average]] | This laptop falls short on one point first: {label}, at {value}[[ against {average} on average]]||."
-      asset: "||This laptop still has one asset: {label}, at {value}[[ against {average} on average]] | On the plus side, this laptop stands out on one point: {label}, at {value}[[ against {average} on average]]||."
-      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the laptop average being {average}||"
-      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      # Sentences of the criteria, see the fr block.
+      criteria:
+        WEIGHT:
+          strong: "||this laptop is lighter than average: {value} against {average} | at {value} against {average} on average, this laptop is one of the lighter ones||"
+          weak: "||this laptop is heavier than average: {value} against {average} | at {value} against {average} on average, this laptop weighs more than the others||"
+      contrast: "||On the other hand, | Conversely,|| {fact}"
       repairability: "||The French repairability index shown for this laptop is {index}/10 | The French repairability index shown for this model reaches {index}/10 | For repairs, the French repairability index shown gives this laptop {index}/10||."
-      spareParts: "||Declared spare parts availability for this laptop: {years} at least | Spare parts for this laptop are announced as available for at least {years} | For spare parts, the declared availability for this model reaches {years}||."
-      softwareUpdates: "||Minimum declared period of software updates for this laptop: {years} | Software updates for this laptop are announced for at least {years} | Planned software updates for this model: {years} at least||."
-      warranty: "||The warranty announced for this laptop runs for {years} | This laptop is covered by a declared warranty of {years} | The declared warranty period for this laptop is {years} | The warranty announced for this model runs for {years}||."
+      spareParts: "||Spare parts for this laptop are announced as available for at least {years} | To repair this laptop, spare parts remain available for at least {years} | For repairs, spare parts are planned for this laptop for at least {years}||."
+      softwareUpdates: "||Software updates for this laptop are announced for at least {years} | On the software side, this laptop should receive updates for at least {years} | This laptop has software updates announced for at least {years}||."
+      warranty: "||This laptop comes with a warranty of {years} | The warranty announced for this laptop runs for {years} | For the warranty, this laptop is covered for {years}||."
       price: "||This laptop sells new from {price}, at {merchants} merchants | {merchants} merchants sell this laptop new, from {price}||."
       priceSingle: "||This laptop sells new for {price}, at a single merchant | A single merchant sells this laptop new, for {price}||."
       priceUsed: "||This laptop sells second-hand for {price}[[; new, from {newPrice}]] | Second-hand, this laptop sells for {price}[[; new, expect at least {newPrice}]]||."

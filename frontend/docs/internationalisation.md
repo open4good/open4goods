@@ -2,91 +2,204 @@
 
 ## Overview
 
-The Nuxt 3 frontend determines the active language on every request by inspecting the incoming hostname. This logic is centralised in [`shared/utils/domain-language.ts`](../shared/utils/domain-language.ts) so that both client and server share the same mapping between hostnames, domain language codes (`'en' | 'fr'`), and Nuxt locales (`'fr-FR'` only). The helper now also exposes `buildI18nLocaleDomains()`, allowing [`nuxt.config.ts`](../nuxt.config.ts) to hydrate each locale definition with its canonical domain plus any alternates (e.g. `localhost`) without duplicating configuration. With `differentDomains: true` enabled, the i18n module can reuse the same mapping for host-based locale detection while our plugin keeps SSR and CSR aligned. The default locale is French (`DEFAULT_DOMAIN_LANGUAGE = 'fr'` / `DEFAULT_NUXT_LOCALE = 'fr-FR'`) to match the live site at `nudger.fr`.
+The host of a request gives its **edition** ([ADR 0025](../../docs/adr/0025-market-and-edition.md)): one market and one
+language, named by a BCP 47 tag (`fr-FR`, `de-AT`). [`shared/utils/editions.ts`](../shared/utils/editions.ts) holds the
+closed list of the editions, the same as `Edition` in front-api. The hosts are not in the code: they are configuration.
 
-The helper is consumed by:
+| Need                                   | Function                           |
+| -------------------------------------- | ---------------------------------- |
+| Edition of a request in a server route | `resolveEdition(rawHost)`          |
+| Edition in a page or a sitemap, no log | `getEditionFromHostname(hostname)` |
+| Language of the texts (`fr`, `de`)     | `getEditionLanguage(edition)`      |
+| Public origin (`https://nudger.fr`)    | `getEditionOrigin(edition)`        |
+| Amazon store of the market             | `AMAZON_MARKETPLACES[edition]`     |
+| Currency of the market, on the server  | `getEditionCurrency(edition)`      |
+| Currency of the market, in a component | `useMarketCurrency()`              |
+| Day in the language of a locale        | `formatLocalizedDay(date, locale)` |
 
-- [`app/plugins/i18n-hostname.ts`](../app/plugins/i18n-hostname.ts) to keep SSR and CSR aligned when switching locales.
-- Server API handlers (e.g. [`server/api/blog/articles.ts`](../server/api/blog/articles.ts)) to forward the resolved `domainLanguage` to backend services such as `BlogApi` and `ContentApi`.
-
-The i18n module keeps the `no_prefix` routing strategy. Hostnames remain the single source of truth: users navigate unprefixed paths (for example `/produits`) and the helper ensures that the locale matches the expected language for the current domain on every request.
+The services of `shared/api-client/services` take the edition and send it to front-api as is. The routing strategy is
+`no_prefix`: the path never carries the edition. The browser cannot choose it either: only the host does.
 
 ## Localised route slugs
 
-Top-level routes now expose translated slugs per locale through [`shared/utils/localized-routes.ts`](../shared/utils/localized-routes.ts). The helper centralises the mapping between route names and locale-specific paths so that:
+The slugs of the pages are translated (ADR 0025, D16). `LOCALIZED_ROUTE_PATHS` in
+[`shared/utils/localized-routes.ts`](../shared/utils/localized-routes.ts) gives the path of each such page per edition;
+everything else is derived from it:
 
-- Navigation components (`The-hero-menu.vue`, `The-mobile-menu.vue`, etc.) can render the correct links for the active host.
-- Programmatic navigations (for instance, blog article cards) reuse the same mapping to avoid hard-coded `/blog/...` URLs.
-- `nuxt.config.ts` derives the `@nuxtjs/i18n` `pages` configuration from the shared table, ensuring that `/notre-blog` resolves to the blog index on the French hostname while `/our-blog` serves the English version. Because the module runs with `customRoutes: 'config'`, those slugs are now registered as real route aliases so visiting the translated path no longer results in a 404.
+- `nuxt.config.ts` gives the table to `@nuxtjs/i18n` (`buildI18nPagesConfig()`, `customRoutes: 'config'`), which
+  registers one route per page and locale (`search___fr-FR`, `search___de-AT`).
+- `app/router.options.ts` keeps the routes of the edition of the host. So `/suche` is a 404 on nudger.fr and
+  `/rechercher` is a 404 on nudger.at: no page has two addresses.
+- The links, the canonical URLs, the `noindex` prefixes, `robots.txt`, the redirects of the trailing slash, the
+  sitemaps and the page types of the analytics read the same table.
 
-### Defining new localized routes
+Rules:
 
-1. Pick a stable route name for the page (e.g. the `team` page). Nuxt will use the file-based name (`pages/team.vue` → `team`).
-2. Update `LOCALIZED_ROUTE_PATHS` so each locale maps to the desired slug. Slugs must start with `/` and may include dynamic parameters using the Nuxt syntax (`/blog/[slug]`).
-3. Consume `resolveLocalizedRoutePath(routeName, locale, params?)` wherever a link is generated. The helper accepts optional params for dynamic segments-`resolveLocalizedRoutePath('blog-slug', 'fr-FR', { slug })` renders `/blog/${slug}` with URL encoding applied automatically.
-4. Import `normalizeLocale(locale)` when dealing with untrusted input. It coerces unknown locales back to the default (`DEFAULT_NUXT_LOCALE`) so navigation never breaks.
+- **A French path never changes**: it is indexed (D15).
+- A page that is not in the table (`/blog`, `/guides`, `/opendata`, `/impact-score`) has the same path in every edition.
+- Never write a path of the table in a component. Use `resolveLocalizedRoutePath(routeName, locale, params?)`; it encodes
+  the parameters. The ecoscore page of a category has its own helper, `resolveEcoscorePath(verticalHomeUrl, locale)`,
+  and the questions have `buildQuestionPagePath` and `buildQuestionHubPath`.
+- The slug of a category can hold any letter (`/kühlschränke`): use `CATEGORY_SLUG_PATTERN` of
+  [`shared/utils/slug-patterns.ts`](../shared/utils/slug-patterns.ts), not `[a-z-]+`.
 
-### Sharing the configuration with Nuxt i18n
-
-`buildI18nPagesConfig()` exports the same mapping as a structure that Nuxt i18n understands. `nuxt.config.ts` feeds this output to the `pages` option, ensuring the module registers translated route aliases. Keeping the data in one place guarantees SSR, CSR, and server routes all agree on which slug belongs to which locale.
+To translate the slug of a page, add its route name (`pages/team.vue` → `team`) to `LOCALIZED_ROUTE_PATHS` with one path
+per edition; TypeScript refuses a missing one.
 
 ## Editions (ADR 0025, GOU-4363)
 
 SEO decision D4 (GOU-2696), which retired the English locale, is **abolished** (decision of 2026-12-17): English is
 a public target again, on its own national domain. The target model is [ADR 0025](../../docs/adr/0025-market-and-edition.md):
 an **edition** is a market plus a language (`fr-FR`, `de-AT`, later `en-IE`), one national domain per edition, one
-language per domain. Until the migration lands, the code below still describes the French-only site.
+language per domain. Only `fr-FR` is open today.
 
 - D4 removed the `en-US` locale, the English domains in `site.config.ts`, the `default/*.xml` local sitemaps and
   every `hreflang` alternate. That hreflang was wrong (alternates built on the request origin, pointing at French
   pages or 404s): it is redone as ADR 0025 section 7 says, not restored.
 - A page emits an `hreflang` alternate only if the page exists and is indexable in the other edition; alternates
-  are reciprocal, `x-default` points to `fr-FR`. Pages emit none until a second edition is live.
+  are reciprocal, `x-default` points to `fr-FR`. Pages emit none until a second edition is live: see
+  [hreflang](#hreflang).
 - No silent fallback to another language: a page untranslated in an edition is `noindex`, out of the sitemap and
-  without hreflang; a key-parity test of the catalogues blocks the merge.
+  without hreflang; a key-parity test of the catalogues blocks the merge (see [Catalogues](#catalogues)).
 - `i18n/locales/en-US.*` is kept for the English edition. nudger.com is not owned: it is not an edition.
 
 ## Indexing rules (GOU-2696)
 
-- Internal tools and developer docs (`NOINDEX_PATH_PREFIXES` in `shared/utils/sitemap-config.ts`) and `/rechercher` with any query carry `noindex, follow` (plugin `app/plugins/noindex-routes.ts`) and are filtered out of `main-pages.xml`.
-- Product pages: invalid GTIN (all zeros, wrong check digit) answers 404; no vertical, or neither active offer nor current ImpactScore (`base.indexable` false, GOU-2705), means `noindex, follow`.
+- Internal tools and developer docs (`NOINDEX_PATH_PREFIXES` in `shared/utils/sitemap-config.ts`) and the search page (`/rechercher`, `/suche`) with any query carry `noindex, follow` (plugin `app/plugins/noindex-routes.ts`) and are filtered out of `main-pages.xml`.
+- Product pages: invalid GTIN (all zeros, wrong check digit) answers 404; no vertical, or `base.indexable` false, means
+  `noindex, follow`. The rule depends on the edition (GOU-2705, GOU-4382): `fr-FR` needs an active offer **or** a current
+  ImpactScore, another edition an active offer **in its market and** a current ImpactScore.
+- Outside `fr-FR`, a page written in French only (`FRENCH_ONLY_ROUTES` in `shared/utils/edition-indexing.ts`: blog,
+  guides, brands, questions, legal texts, releases) and a category or sub-category without its texts in the language of
+  the edition are `noindex, follow`, out of the sitemap and without hreflang.
 - A backend failure during SSR (product, category, vertical detail) answers 503 with `Retry-After`, never a 200 banner nor a noindex.
 - A client-side failure never replaces a server-rendered page by `error.vue`: a toast is shown (`app/plugins/client-error-toast.client.ts`).
 - `/api/*` answers `X-Robots-Tag: noindex`.
 
-## Current hostname mapping
+## hreflang
 
-| Hostname     | Domain language | Nuxt locale | Notes                                                     |
-| ------------ | --------------- | ----------- | --------------------------------------------------------- |
-| `nudger.fr`  | `fr`            | `fr-FR`     | Default production site and canonical locale.             |
-| `nudger.com` | `fr`            | `fr-FR`     | Static Apache page; redirect to nudger.fr handled by Ops. |
-| `localhost`  | `fr`            | `fr-FR`     | Development override for local browsers.                  |
-| `127.0.0.1`  | `fr`            | `fr-FR`     | Development override.                                     |
+`buildHreflangLinks` ([`shared/utils/hreflang.ts`](../shared/utils/hreflang.ts)) is the only place that builds the links.
+It takes the path of the page in each edition and leaves out an edition that is closed or has no host; the domains come
+from the [host map](#host-map). Each edition computes the same list, so the links are reciprocal.
 
-_IPv6 loopback (`::1`) is intentionally ignored so that dual-stack machines fall back to the default French locale._
+| Page                                        | Source of the paths                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------- |
+| Static page                                 | the table of the slugs, by `app/plugins/hreflang.server.ts`: nothing to write |
+| Product, category, methodology page         | `alternates` of front-api, by `useHreflang` in the page                       |
+| Sub-category, `?page=N`, other dynamic page | none                                                                          |
 
-## How the helper works
+`tests/ci/edition-indexing.spec.ts` renders the pages of both editions on the production build and gives them to
+`tests/ci/hreflang-validator.ts`: links in return, codes of the editions, absolute URLs, canonical, `x-default`. Add there
+a page whose links come from a new source.
 
-1. **Hostname normalisation** - `normalizeHost` extracts the first value from incoming headers (supporting comma-separated `x-forwarded-host` values), strips the port, and lowercases it so that `LOCALHOST:3000` resolves to `localhost`.
-2. **Domain language resolution** - the hostname is matched against `HOST_DOMAIN_LANGUAGE_MAP`. When no match is found the helper falls back to French (`domainLanguage: 'fr'`, `locale: 'fr-FR'`).
-3. **Locale derivation** - `DOMAIN_LANGUAGE_TO_LOCALE_MAP` provides the Nuxt locale string associated with each domain language.
-4. **Observability** - server callers can enable logging (default behaviour) to warn about unknown hostnames. Client-side consumers typically disable it to avoid console noise.
-5. **Application** - the i18n plugin uses `setLocale` only when the resolved locale differs from the current one. Server routes pass the `domainLanguage` to service factories so outbound API calls carry the correct locale context.
+## Open or close an edition
 
-## Updating or extending the mapping
+Every edition but `fr-FR` is **closed** until its environment opens it. A closed edition is served, but:
 
-The mapping lives in [`shared/utils/domain-language.ts`](../shared/utils/domain-language.ts) across two constants: `HOST_DOMAIN_LANGUAGE_MAP` and `DOMAIN_LANGUAGE_TO_LOCALE_MAP`. To add or change domains:
+- every answer has `X-Robots-Tag: noindex, follow` and every page the same robots meta;
+- its sitemaps answer 404 and `robots.txt` announces none, but does not forbid the crawl: a crawler must read the
+  `noindex`;
+- no other edition links to it.
 
-1. Update `HOST_DOMAIN_LANGUAGE_MAP` so that each hostname points to the appropriate domain language (`'en' | 'fr'`).
-2. When introducing a new language, also extend `DOMAIN_LANGUAGE_TO_LOCALE_MAP` with the Nuxt locale string.
-3. Keep hostnames lowercase and without protocol or trailing slash; ports are removed automatically during normalisation.
-4. Restart the Nuxt server if it is already running so the updated map is picked up.
+Two switches, both read at start, without a new build. As long as one is closed, no link goes to a product or a category
+of the edition:
 
-When introducing a new locale, also register it in `nuxt.config.ts` under the `i18n.locales` array so translations can load correctly.
+| Module    | Setting                                                                            |
+| --------- | ---------------------------------------------------------------------------------- |
+| front-api | `front.editions.de-AT.*` ([README](../../front-api/README.md))                     |
+| Nuxt      | `NUXT_PUBLIC_EDITION_STATUSES=de-AT=live` (`noindex` closes; pairs, comma between) |
 
-## Behaviour on unknown domains
+To open: front-api, then the sitemap files of `ui` (`namings.base-urls.de`,
+[Sitemap generation](./sitemap-generation.md)), then Nuxt. To close: Nuxt first. A wrong value stops the start.
 
-If the application receives a hostname that is not present in `HOST_DOMAIN_LANGUAGE_MAP`, the request falls back to French (`domainLanguage: 'fr'`, `locale: 'fr-FR'`). Server-side callers log a warning describing the unknown hostname so operators can adjust the mapping. Client-side navigation continues without additional logging to avoid noise in the browser console.
+## Host map
+
+`NUXT_PUBLIC_EDITION_HOSTS` lists `host=edition` pairs separated by commas, without protocol nor port:
+
+```
+NUXT_PUBLIC_EDITION_HOSTS=beta.nudger.fr=fr-FR,localhost=fr-FR,127.0.0.1=fr-FR
+```
+
+- It is read **when the server starts** (plugins `server/plugins/edition-hosts.ts` and `app/plugins/edition-hosts.ts`):
+  one build serves every environment. Without it, the map of `nuxt.config.ts` applies: `nudger.fr` and the local hosts.
+- It replaces the whole default map. The **first host of an edition is its main domain**: `getEditionOrigin` gives it to
+  the JSON-LD of the product pages.
+- A wrong pair (unknown edition, missing `=`) stops the start with an error.
+- An unknown host is served as `fr-FR`, with one warning per host in the server log. This is a routing default: a text
+  missing in the language of an edition is returned as missing, never replaced by the French one.
+- To try another edition on your computer: `NUXT_PUBLIC_EDITION_HOSTS=nudger.fr=fr-FR,localhost=de-AT pnpm dev`.
+
+The locale of a page comes from the same map. `@nuxtjs/i18n` only knows neutral domains from the build
+(`fr-fr.edition.invalid`); for each request, `server/plugins/edition-hosts.ts` writes the edition of the host in the
+runtime config of the module, which the browser then reads in the page.
+
+`de-AT` has its routes and its catalogue is at parity, but its content (step 6 of [Add an edition](#add-an-edition)) is
+not ready: do not map a public host to it yet. A missing text shows its key, never French nor English.
+
+## Per-host settings
+
+Everything below follows the host of the request; nothing depends on the build. A setting with texts is typed
+`Record<Edition, ...>`: TypeScript refuses an edition without its texts.
+
+| Setting                                          | Source                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `<html lang>` (`fr-FR`), `og:locale` (`fr_FR`)   | `app/plugins/edition-head.server.ts`, error pages too                   |
+| `inLanguage` of the JSON-LD                      | the locale of the page                                                  |
+| `robots.txt`: closed paths, `Sitemap:`           | `server/routes/robots.txt.get.ts`                                       |
+| Sitemaps: origin, pages, local files             | [Sitemap generation](./sitemap-generation.md#hosts-and-editions)        |
+| `llms.txt`                                       | `server/routes/llms.txt.ts`: French file, 404 outside `fr-FR`           |
+| PWA manifest                                     | `app/public/site*.webmanifest`, `getEditionManifestPath`                |
+| Offline page                                     | `shared/utils/offline-page.ts`                                          |
+| `/search`, former English address                | `server/routes/search.ts`: 301 to the search page of the edition        |
+| Plausible site                                   | `applyEditionToPlausibleConfig`, see below                              |
+| Bot guard of Plausible: language of a visitor    | `app/plugins/plausible-guard.client.ts`                                 |
+| Amazon store: referrer policy, recorded merchant | `shared/utils/amazon-marketplaces.ts`                                   |
+| Refusal and gateway page of `/contrib/`          | `server/utils/affiliation-redirect.ts`, `contrib-navigation-gateway.ts` |
+| Blog posts: pages, tags, RSS, sitemap            | `language` of the post (`server/utils/blog-content.ts`)                 |
+
+**Plausible**: one site per domain. `fr-FR` keeps the site of the configuration, on beta too; another edition is counted
+under its main domain, so its site must exist in Plausible before the opening.
+
+`tests/ci/edition-hosts.spec.ts` checks these settings on the production build, with `nudger.at` mapped to `de-AT`.
+
+## Add an edition
+
+Example: `de-AT` on nudger.at. The order matters: the public host comes last.
+
+1. **Edition**: add it to `Edition` in front-api and to `EDITIONS` in `shared/utils/editions.ts` (language,
+   currency).
+2. **Texts typed per edition**: `pnpm typecheck` then lists what is missing: slugs (`LOCALIZED_ROUTE_PATHS`), offline
+   page, `/contrib/` refusal and gateway, Amazon store. The refusal is a status message: ASCII only.
+3. **Catalogue**: follow [Relationship with content bundles](#relationship-with-content-bundles), with the locale under
+   `frontend_in_translation`.
+4. **Manifest**: add `app/public/site.<edition>.webmanifest`, in the language of the edition only, and its cache rule in
+   `app/public/_headers`.
+5. **Test edition**: start it on a local host, `NUXT_PUBLIC_EDITION_HOSTS=nudger.fr=fr-FR,localhost=de-AT pnpm dev`, and
+   add its host to `playwright.ci.config.ts` and its settings to `tests/ci/edition-hosts.spec.ts`. A key shown in place
+   of a text is normal at this step; a French or English text is a defect.
+6. **Content**: blog posts, guides, category hubs and legal texts in the language of the edition. What does not exist
+   stays absent.
+7. **Parity**: translate the catalogue, then move the locale to `frontend` in `managed-locales.yml`: its parity blocks
+   the merge from then on.
+8. **Outside the code**: Plausible site, Amazon account of the store, DNS, TLS certificate, reverse proxy, Search
+   Console.
+9. **Opening**: map the beta host, check it, then map the public host in `NUXT_PUBLIC_EDITION_HOSTS` of the environment,
+   main domain first, and restart. The edition is online, `noindex`. To go back, remove the pair: the host is served as
+   `fr-FR` again.
+10. **Indexing**: [open the edition](#open-or-close-an-edition).
+
+## Catalogues
+
+`fr-FR.json` is the reference. Two checks block the merge:
+
+- the parity check of [`scripts/translation`](../../scripts/translation/README.md): every catalogue that the app can load
+  (it has a `<code>.ts` wrapper) is listed in `managed-locales.yml` and has the keys and the placeholders of `fr-FR`. A
+  catalogue in translation is under `frontend_in_translation`: it is counted but does not block;
+- [`called-keys.spec.ts`](../i18n/locales/called-keys.spec.ts): the code calls no literal key (`t('a.b')`, `tm('a.b')`,
+  `keypath="a.b"`) that `fr-FR` does not have.
+
+So a text never has a default in the code, and a new key is written in every blocking catalogue in the same PR. The
+currency fallback is the currency of the market; `/metriks` stays in euros, the currency of Nudger's own accounts.
 
 ## Relationship with content bundles
 
@@ -102,10 +215,12 @@ When adding or updating a locale:
 1. Modify the JSON file to adjust application messages.
 2. Ensure a sibling `.ts` wrapper imports both the JSON bundle and the relevant
    Vuetify pack from `vuetify/locale`, then spreads them into the default export.
-3. Register the locale in `nuxt.config.ts` (file points to the `.ts` wrapper) and
-   extend `i18n.config.ts` if the locale should be available at runtime.
+3. List it in `scripts/translation/managed-locales.yml`: its parity with `fr-FR` then blocks the merge
+   (`frontend_in_translation` while it is being translated).
+4. Register the locale in `nuxt.config.ts` (file points to the `.ts` wrapper) and
+   give its slugs in `LOCALIZED_ROUTE_PATHS`.
 
-Each domain listed above automatically loads the matching bundle; there is no
+Each host automatically loads the bundle of its edition; there is no
 need for query parameters or path prefixes. Manual language switching widgets
 should respect the hostname contract-if a different behaviour is needed, adjust
 the shared helper first so SSR, CSR, and server-to-server calls remain aligned.

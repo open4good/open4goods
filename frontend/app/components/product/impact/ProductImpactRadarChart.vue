@@ -270,7 +270,10 @@ const option = computed<EChartsOption | null>(() => {
       left: 'center',
       // The legend takes the whole width and its labels wrap (25 px icon, 5 px gap).
       padding: 0,
+      // The worst product is off at first, but its label is still read: only its icon loses its colour.
+      inactiveColor: chartColor('chart-label'),
       textStyle: {
+        color: chartColor('chart-label'),
         width: width.value - 32,
         overflow: 'break',
         lineHeight: 16,
@@ -290,8 +293,11 @@ const option = computed<EChartsOption | null>(() => {
       indicator,
       radius: radius.value,
       axisName: {
+        color: chartColor('chart-label'),
         fontSize: 13,
       },
+      axisLine: { lineStyle: { color: chartColor('chart-neutral', 0.35) } },
+      splitLine: { lineStyle: { color: chartColor('chart-neutral', 0.35) } },
       splitArea: {
         areaStyle: {
           color: [

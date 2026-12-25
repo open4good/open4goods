@@ -22,12 +22,17 @@ vi.mock('vue-router', () => ({
 describe('CategoryFiltersSidebar', () => {
   const vuetify = createVuetify()
 
-  const i18n = createI18n({
+  const i18n = createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: {
       'fr-FR': {
         category: {
+          refine: {
+            title: 'Affiner votre choix',
+            close: 'Fermer',
+            showProducts: 'Voir les produits',
+          },
           filters: {
             mobileApply: 'Appliquer',
             mobileClear: 'Effacer',
@@ -73,6 +78,13 @@ describe('CategoryFiltersSidebar', () => {
             name: 'CategoryFiltersPanelStub',
             setup() {
               return () => h('div', { 'data-test': 'filters-panel-stub' })
+            },
+          }),
+          CategoryRefineColumn: defineComponent({
+            name: 'CategoryRefineColumnStub',
+            emits: ['open', 'toggle', 'update:filters'],
+            setup() {
+              return () => h('div', { 'data-test': 'refine-column-stub' })
             },
           }),
           CategoryDocumentationRail: defineComponent({
@@ -174,5 +186,37 @@ describe('CategoryFiltersSidebar', () => {
       source.match(/defineLazyHydratedComponent\(/g)?.length
     ).toBeGreaterThanOrEqual(3)
     expect(wrapper.find('[data-test="filters-panel-stub"]').exists()).toBe(true)
+  })
+
+  it('replaces the advanced filters by « Affiner votre choix » (GOU-5128)', async () => {
+    const wrapper = mountComponent({
+      showHeader: true,
+      showFilterSearch: true,
+      showMobileActions: true,
+      activeFiltersCount: 1,
+      refine: {
+        category: {},
+        activeSubCategoryId: null,
+        state: { filters: [], subsetIds: [] },
+        fields: [],
+        visible: true,
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.get('h2').text()).toBe('Affiner votre choix')
+    expect(wrapper.find('[data-test="refine-column-stub"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="filters-panel-stub"]').exists()).toBe(
+      false
+    )
+    expect(
+      wrapper.find('[data-testid="category-filters-search"]').exists()
+    ).toBe(false)
+
+    const column = wrapper.findComponent({ name: 'CategoryRefineColumnStub' })
+    column.vm.$emit('update:filters', [])
+    expect(wrapper.emitted('update:filters')).toEqual([[{}]])
+    await wrapper.get('[data-testid="category-filters-close"]').trigger('click')
+    expect(wrapper.emitted('apply-mobile')).toHaveLength(1)
   })
 })

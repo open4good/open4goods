@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Factual summary of the product page, built by rules from the product data. Absent when the "
         + "vertical flag is off or too few facts are known.")
 public record ProductFactualSummaryDto(
-        @Schema(description = "Paragraphs in plain text, in display order and in the requested language: ranking and "
+        @Schema(description = "Paragraphs in plain text, in display order and in the language of the edition: ranking and "
                 + "strong or weak points; consumption and lifespan; best price and usage advice. A paragraph without "
                 + "any known fact is left out",
                 example = "[\"Avec 14/20 à l'ImpactScore, ce téléviseur est deuxième sur 2 112 modèles notés.\"]")

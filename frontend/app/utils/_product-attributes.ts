@@ -3,6 +3,7 @@ import type {
   ProductCardDto,
   ProductDto,
 } from '~~/shared/api-client'
+import { endsWithUnit, resolveOptionalPlural } from './_optional-plural-unit'
 
 type TranslateFn = (key: string, params?: Record<string, unknown>) => string
 type NumberFormatFn = (
@@ -359,32 +360,35 @@ const PLAIN_NUMBER_PATTERN = /^-?\d+(?:[.,]\d+)?$/
 /**
  * Appends the unit of an attribute to a formatted value, after a no-break space ("60\u00a0cm"). A number
  * written as plain text ("0.6", as indexed) is formatted with the locale ("0,6" in French). A value that
- * already ends with the unit, or an attribute without unit, is returned unchanged.
+ * already ends with the unit, or an attribute without unit, is returned unchanged. An optional plural is
+ * agreed with the number: "2 ans", not "2 an(s)".
  *
- * @param value formatted or raw value of the attribute
+ * @param value formatted or raw value of the attribute; a number is formatted with the locale
  * @param unit unit or suffix configured for the attribute, if any
  * @param n locale number formatter
+ * @param locale page locale, for the plural of the unit
  */
 export const appendAttributeUnit = (
-  value: string,
+  value: string | number,
   unit: string | null | undefined,
-  n: NumberFormatFn
+  n: NumberFormatFn,
+  locale: string
 ): string => {
   const trimmedUnit = unit?.trim()
   if (!trimmedUnit) {
-    return value
+    return typeof value === 'number' ? n(value) : value
   }
 
-  const trimmedValue = value.trim()
+  const trimmedValue = String(value).trim()
   const text = PLAIN_NUMBER_PATTERN.test(trimmedValue)
     ? n(Number(trimmedValue.replace(',', '.')))
     : trimmedValue
 
-  if (text.toLocaleLowerCase().endsWith(trimmedUnit.toLocaleLowerCase())) {
+  if (endsWithUnit(text, trimmedUnit)) {
     return text
   }
 
-  return `${text}\u00a0${trimmedUnit}`
+  return `${text}\u00a0${resolveOptionalPlural(trimmedUnit, trimmedValue, locale)}`
 }
 
 /**
@@ -399,19 +403,42 @@ export const resolveAttributeUnit = (
   return unit || null
 }
 
-export const formatAttributeValue = (
+/**
+ * Value of an attribute in the page language, without its unit.
+ */
+export const formatAttributeBaseValue = (
   attribute: ResolvedProductAttribute,
   t: TranslateFn,
   n: NumberFormatFn
+): string | null =>
+  attribute.valueLabel?.trim() ||
+  formatRawValue(
+    attribute.rawValue,
+    t,
+    n,
+    normalizeMappings(attribute.mappings)
+  )
+
+/**
+ * Value of an attribute in the page language, followed by its unit.
+ */
+export const formatAttributeValue = (
+  attribute: ResolvedProductAttribute,
+  t: TranslateFn,
+  n: NumberFormatFn,
+  locale: string
 ): string | null => {
-  const mappings = normalizeMappings(attribute.mappings)
-  const base =
-    attribute.valueLabel?.trim() ||
-    formatRawValue(attribute.rawValue, t, n, mappings)
+  const base = formatAttributeBaseValue(attribute, t, n)
 
   if (!base) {
     return null
   }
 
-  return appendAttributeUnit(base, resolveAttributeUnit(attribute), n)
+  // The raw number, not its text: "1 000" is no longer read as a number.
+  const value =
+    typeof attribute.rawValue === 'number' && !attribute.valueLabel?.trim()
+      ? attribute.rawValue
+      : base
+
+  return appendAttributeUnit(value, resolveAttributeUnit(attribute), n, locale)
 }

@@ -122,16 +122,19 @@ i18n:
         HIGH: "||Avec {score}/20 à l'ImpactScore, ce smartphone fait mieux que {percent} des {count} modèles notés | Ce smartphone se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
         MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce smartphone se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce smartphone obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, ce smartphone est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce smartphone obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
-        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce smartphone figure parmi les {last} moins bien notés sur {count} modèles | Ce smartphone fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
+        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce smartphone figure parmi les {last} modèles les moins bien notés sur {count} | Ce smartphone fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, ce smartphone arrive dernier[[ {tied}]] sur {count} modèles notés | Ce smartphone occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
-      strengths: "||Ce smartphone se distingue des autres modèles sur | Côté points forts, ce smartphone se distingue sur | À l'avantage de ce smartphone face aux autres smartphones : | Ce smartphone se démarque des autres smartphones sur|| {criteria}."
-      weakness: "||Son point faible face aux autres smartphones : | Point à surveiller avant de choisir ce smartphone : | Ce smartphone reste en retrait des autres modèles sur | Point faible relevé pour ce smartphone :|| {criteria}."
-      mainWeakness: "||Point faible relevé pour ce smartphone : {label}, à {value}[[ contre {average} en moyenne]] | Ce smartphone pèche d'abord sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      asset: "||Ce smartphone a tout de même un atout : {label}, à {value}[[ contre {average} en moyenne]] | Côté positif, ce smartphone se distingue sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des smartphones étant de {average}||"
-      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
-      softwareUpdates: "||Durée minimale de mises à jour logicielles déclarée pour ce smartphone : {years} | Les mises à jour logicielles de ce smartphone sont annoncées pour au moins {years} | Côté logiciel, ce smartphone a des mises à jour annoncées pour au moins {years} | Mises à jour logicielles prévues pour ce modèle : {years} au minimum||."
-      warranty: "||La garantie annoncée pour ce smartphone est de {years} | Ce smartphone est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour ce smartphone : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      # One sentence per criterion, in everyday words, whole and naming the product (GOU-5108).
+      criteria:
+        EU_REPAIRABILITY_INDEX:
+          strong: "||ce smartphone est plus facile à réparer que la moyenne : {value} à l'indice européen de réparabilité, contre {average} | côté réparation, ce smartphone obtient {value} à l'indice européen, contre {average} en moyenne||"
+          weak: "||ce smartphone est plus difficile à réparer que la moyenne : {value} à l'indice européen de réparabilité, contre {average} | côté réparation, ce smartphone n'obtient que {value} à l'indice européen, contre {average} en moyenne||"
+        WEIGHT:
+          strong: "||ce smartphone est plus léger que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, ce smartphone fait partie des plus légers||"
+          weak: "||ce smartphone est plus lourd que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, ce smartphone pèse plus que les autres||"
+      contrast: "||En revanche, | À l'inverse,|| {fact}"
+      softwareUpdates: "||Les mises à jour logicielles de ce smartphone sont annoncées pour au moins {years} | Côté logiciel, ce smartphone doit recevoir des mises à jour pendant au moins {years} | Ce smartphone a des mises à jour logicielles annoncées pour au moins {years}||."
+      warranty: "||Ce smartphone est garanti {years} | La garantie annoncée pour ce smartphone est de {years} | Côté garantie, ce smartphone est couvert pendant {years}||."
       price: "||Ce smartphone se trouve neuf à partir de {price}, chez {merchants} marchands | {merchants} marchands proposent ce smartphone neuf, à partir de {price}||."
       priceSingle: "||Ce smartphone se trouve neuf à {price}, chez un seul marchand | Un seul marchand propose ce smartphone neuf, à {price}||."
       priceUsed: "||Ce smartphone se trouve d'occasion à {price}[[ ; neuf, à partir de {newPrice}]] | D'occasion, ce smartphone se trouve à {price}[[ ; neuf, comptez au moins {newPrice}]]||."
@@ -140,6 +143,67 @@ i18n:
         - text: "Conseil d'usage : évitez les décharges complètes et la chaleur, comme une recharge en plein soleil, qui usent la batterie plus vite."
         - text: "Conseil d'usage : installez les mises à jour du système, qui corrigent les failles de sécurité et prolongent la durée d'usage du téléphone."
         - text: "Conseil d'usage : quand l'autonomie baisse, remplacer la batterie coûte bien moins cher qu'un nouveau smartphone."
+  de:
+    url:
+      prefix: "|| smartphone | handy | mobiltelefon ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+        - "STORAGE_CAPACITY"
+    designation:
+      - "des Smartphones"
+      - "dieses Smartphones"
+      - "des Handys"
+      - "dieses Mobiltelefons"
+      - "dieses Geräts"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "smartphones"
+    verticalHomeTitle: "Smartphones"
+    verticalMetaTitle: "Smartphones im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Smartphones nach Preis, Reparierbarkeit, Haltbarkeit und ImpactScore (Note von 20), um ein
+      langlebiges Telefon zu wählen.
+    verticalHomeDescription: >-
+      Entdecken Sie unsere Auswahl an Smartphones. Herstellung, kritische Metalle, Lebensdauer und Reparierbarkeit
+      machen das Smartphone zu einem der elektronischen Geräte mit der größten Umweltwirkung. Nudger zeigt den
+      ImpactScore an, damit Sie Modelle vergleichen können, ohne Abstriche bei Ihrer Nutzung.
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieses Smartphone an erster Stelle von {count} bewerteten Modellen | Dieses Smartphone liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieses Smartphone teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieses Smartphone dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieses Smartphone teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Smartphone belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieses Smartphone besser ab als {percent} der {count} bewerteten Modelle | Dieses Smartphone liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieses Smartphone erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieses Smartphone erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieses Smartphone zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieses Smartphone gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Smartphone belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        EU_REPAIRABILITY_INDEX:
+          strong: "||dieses Smartphone lässt sich leichter reparieren als der Durchschnitt: {value} beim europäischen Reparierbarkeitsindex, gegenüber {average} | bei der Reparierbarkeit erreicht dieses Smartphone {value} beim europäischen Index, im Durchschnitt sind es {average}||"
+          weak: "||dieses Smartphone lässt sich schwerer reparieren als der Durchschnitt: {value} beim europäischen Reparierbarkeitsindex, gegenüber {average} | bei der Reparierbarkeit erreicht dieses Smartphone nur {value} beim europäischen Index, im Durchschnitt sind es {average}||"
+        WEIGHT:
+          strong: "||dieses Smartphone ist leichter als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} gehört dieses Smartphone zu den leichteren||"
+          weak: "||dieses Smartphone ist schwerer als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} wiegt dieses Smartphone mehr als die anderen||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      softwareUpdates: "||Die Software-Updates für dieses Smartphone sind für mindestens {years} angekündigt | Bei der Software soll dieses Smartphone mindestens {years} lang Updates erhalten | Für dieses Smartphone sind Software-Updates für mindestens {years} angekündigt||."
+      warranty: "||Dieses Smartphone hat {years} Garantie | Die angegebene Garantie für dieses Smartphone beträgt {years} | Die Garantie für dieses Smartphone gilt {years} lang||."
+      price: "||Dieses Smartphone gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten dieses Smartphone neu an, ab {price}||."
+      priceSingle: "||Dieses Smartphone gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet dieses Smartphone neu an, für {price}||."
+      priceUsed: "||Dieses Smartphone gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es dieses Smartphone für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: >-
+            Nutzungstipp: Eine Hülle und ein gehärtetes Schutzglas verringern das Risiko eines Displaybruchs, einer der
+            häufigsten Reparaturen.
+        - text: >-
+            Nutzungstipp: Vermeiden Sie vollständiges Entladen und Hitze, etwa Laden in der prallen Sonne, denn sie nutzen
+            den Akku schneller ab.
+        - text: >-
+            Nutzungstipp: Installieren Sie die Systemupdates, sie schließen Sicherheitslücken und verlängern die
+            Nutzungsdauer des Telefons.
+        - text: >-
+            Nutzungstipp: Wenn die Akkulaufzeit nachlässt, kostet ein neuer Akku deutlich weniger als ein neues
+            Smartphone.
 
   en:
     url:
@@ -172,16 +236,19 @@ i18n:
         HIGH: "||With {score}/20 on the ImpactScore, this smartphone does better than {percent} of the {count} rated models | This smartphone ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
         MIDDLE: "||With {score}/20 on the ImpactScore, this smartphone sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This smartphone scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this smartphone is in the lower part of the ranking: {percent} of the {count} rated models do better | This smartphone scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
-        BOTTOM: "||With {score}/20 on the ImpactScore, this smartphone is among the {last} worst rated out of {count} models | This smartphone is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
+        BOTTOM: "||With {score}/20 on the ImpactScore, this smartphone is among the {last} worst rated models out of {count} | This smartphone is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this smartphone comes[[ {tied}]] last out of {count} rated models | This smartphone takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."
-      strengths: "||This smartphone stands out from other models on | On the plus side, this smartphone stands out on | In favour of this smartphone against other smartphones: | This smartphone stands apart from other smartphones on|| {criteria}."
-      weakness: "||Its weak point against other smartphones: | Point to check before choosing this smartphone: | This smartphone lags behind other models on | Weak point noted for this smartphone:|| {criteria}."
-      mainWeakness: "||Weak point found for this smartphone: {label}, at {value}[[ against {average} on average]] | This smartphone falls short on one point first: {label}, at {value}[[ against {average} on average]]||."
-      asset: "||This smartphone still has one asset: {label}, at {value}[[ against {average} on average]] | On the plus side, this smartphone stands out on one point: {label}, at {value}[[ against {average} on average]]||."
-      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the smartphone average being {average}||"
-      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
-      softwareUpdates: "||Minimum declared period of software updates for this smartphone: {years} | Software updates for this smartphone are announced for at least {years} | On the software side, this smartphone has updates announced for at least {years} | Planned software updates for this model: {years} at least||."
-      warranty: "||The warranty announced for this smartphone runs for {years} | This smartphone is covered by a declared warranty of {years} | The declared warranty period for this smartphone is {years} | The warranty announced for this model runs for {years}||."
+      # Sentences of the criteria, see the fr block.
+      criteria:
+        EU_REPAIRABILITY_INDEX:
+          strong: "||this smartphone is easier to repair than average: {value} on the European repairability index, against {average} | for repairs, this smartphone scores {value} on the European index, against {average} on average||"
+          weak: "||this smartphone is harder to repair than average: {value} on the European repairability index, against {average} | for repairs, this smartphone scores only {value} on the European index, against {average} on average||"
+        WEIGHT:
+          strong: "||this smartphone is lighter than average: {value} against {average} | at {value} against {average} on average, this smartphone is one of the lighter ones||"
+          weak: "||this smartphone is heavier than average: {value} against {average} | at {value} against {average} on average, this smartphone weighs more than the others||"
+      contrast: "||On the other hand, | Conversely,|| {fact}"
+      softwareUpdates: "||Software updates for this smartphone are announced for at least {years} | On the software side, this smartphone should receive updates for at least {years} | This smartphone has software updates announced for at least {years}||."
+      warranty: "||This smartphone comes with a warranty of {years} | The warranty announced for this smartphone runs for {years} | For the warranty, this smartphone is covered for {years}||."
       price: "||This smartphone sells new from {price}, at {merchants} merchants | {merchants} merchants sell this smartphone new, from {price}||."
       priceSingle: "||This smartphone sells new for {price}, at a single merchant | A single merchant sells this smartphone new, for {price}||."
       priceUsed: "||This smartphone sells second-hand for {price}[[; new, from {newPrice}]] | Second-hand, this smartphone sells for {price}[[; new, expect at least {newPrice}]]||."
@@ -206,24 +273,30 @@ nudgeToolConfig:
       title:
         en: "Budget"
         fr: "Budget"
+        de: "Budget"
       description:
         en: "Choose the price range that fits your budget."
         fr: "Choisissez la tranche de prix adaptée à votre budget."
+        de: "Wählen Sie die Preisspanne, die zu Ihrem Budget passt."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
     - id: "storage"
       mdiIcon: "mdi-harddisk"
       layout: "grid"
       title:
         en: "Storage"
         fr: "Stockage"
+        de: "Speicher"
       description:
         en: "Pick the internal storage capacity you need."
         fr: "Choisissez la capacité de stockage dont vous avez besoin."
+        de: "Wählen Sie die Speicherkapazität, die Sie brauchen."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
   scores:
     - scoreName: ENERGY_CONSUMPTION
       fromPercent: 50
@@ -231,27 +304,33 @@ nudgeToolConfig:
       title:
         en: "Energy consumption"
         fr: "Consommation d'énergie"
+        de: "Energieverbrauch"
       description:
         en: "Lowest energy consumption"
         fr: "Produits avec faible consommation énergétique"
+        de: "Produkte mit geringem Energieverbrauch"
     - scoreName: DURABILITY
       fromPercent: 50
       mdiIcon: "mdi-archive-outline"
       title:
         en: "Durability"
         fr: "Durabilité"
+        de: "Haltbarkeit"
       description:
         en: "Durability (index and warranty)"
         fr: "Durabilité (indice et garanties)"
+        de: "Haltbarkeit (Index und Garantien)"
     - scoreName: REPARABILITY
       fromPercent: 50
       mdiIcon: "mdi-tools"
       title:
         en: "Repairability"
         fr: "Réparabilité"
+        de: "Reparierbarkeit"
       description:
         en: "Products that are easier to repair"
         fr: "Produits plus faciles à réparer"
+        de: "Leichter zu reparierende Produkte"
     - scoreName: ESG
       fromPercent: 50
       mdiIcon: "mdi-scale-balance"
@@ -259,9 +338,11 @@ nudgeToolConfig:
       title:
         en: "ESG criteria"
         fr: "Critères ESG"
+        de: "ESG-Kriterien"
       description:
         en: "Models from brands with stronger ESG ratings"
         fr: "Modèles dont la marque dispose d'un meilleur indice ESG"
+        de: "Modelle, deren Marke einen besseren ESG-Index hat"
   subsets:
     - id: "impact_high"
       group: "impactscore"
@@ -273,15 +354,19 @@ nudgeToolConfig:
       url:
         en: "lower-ranked"
         fr: "moins-bien-classes"
+        de: "schlechter-bewertet"
       caption:
         en: "Lower "
         fr: "Moins bien "
+        de: "Schlechter "
       title:
         en: "Lower ranked"
         fr: "Moins bien classés"
+        de: "Schlechter bewertet"
       description:
         en: "Products in the bottom third of their category on the Impact Score"
         fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
     - id: "impact_medium"
       group: "impactscore"
       criterias:
@@ -295,15 +380,19 @@ nudgeToolConfig:
       url:
         en: "mid-ranked"
         fr: "milieu-de-classement"
+        de: "mittelfeld"
       caption:
         en: "Mid "
         fr: "Milieu "
+        de: "Mittelfeld "
       title:
         en: "Mid-ranked"
         fr: "Milieu de classement"
+        de: "Mittelfeld"
       description:
         en: "Products in the middle third of their category on the Impact Score"
         fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
     - id: "impact_low"
       group: "impactscore"
       criterias:
@@ -314,15 +403,19 @@ nudgeToolConfig:
       url:
         en: "best-ranked"
         fr: "mieux-classes"
+        de: "besser-bewertet"
       caption:
         en: "Best "
         fr: "Mieux "
+        de: "Besser "
       title:
         en: "Best ranked (top third by Impact Score)"
         fr: "Mieux classés (premier tiers Impact Score)"
+        de: "Besser bewertet (bestes Drittel beim ImpactScore)"
       description:
         en: "Products in the top third of their category on the Impact Score"
         fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
     - id: "price_entry"
       group: "price"
       criterias:
@@ -333,15 +426,19 @@ nudgeToolConfig:
       url:
         en: "smartphones-under-150-euros"
         fr: "smartphones-moins-150-euros"
+        de: "smartphones-bis-150-euro"
       caption:
         en: "<= 150 EUR"
         fr: "<= 150 EUR"
+        de: "<= 150 EUR"
       title:
         en: "Entry smartphones"
         fr: "Smartphones accessibles"
+        de: "Günstige Smartphones"
       description:
         en: "Smartphones priced at 150 EUR or less."
         fr: "Smartphones dont le prix est inférieur ou égal à 150 EUR."
+        de: "Smartphones mit einem Preis bis 150 EUR."
     - id: "price_mid"
       group: "price"
       criterias:
@@ -355,15 +452,19 @@ nudgeToolConfig:
       url:
         en: "smartphones-150-300-euros"
         fr: "smartphones-150-300-euros"
+        de: "smartphones-150-300-euro"
       caption:
         en: "150 - 300 EUR"
         fr: "150 - 300 EUR"
+        de: "150 - 300 EUR"
       title:
         en: "Mid-range smartphones"
         fr: "Smartphones milieu de gamme"
+        de: "Smartphones der Mittelklasse"
       description:
         en: "Smartphones priced between 150 EUR and 300 EUR."
         fr: "Smartphones dont le prix est compris entre 150 EUR et 300 EUR."
+        de: "Smartphones mit einem Preis zwischen 150 EUR und 300 EUR."
     - id: "price_premium"
       group: "price"
       criterias:
@@ -374,15 +475,19 @@ nudgeToolConfig:
       url:
         en: "premium-smartphones"
         fr: "smartphones-premium"
+        de: "premium-smartphones"
       caption:
         en: "> 300 EUR"
         fr: "> 300 EUR"
+        de: "> 300 EUR"
       title:
         en: "Premium smartphones"
         fr: "Smartphones premium"
+        de: "Premium-Smartphones"
       description:
         en: "Smartphones priced above 300 EUR."
         fr: "Smartphones dont le prix est supérieur à 300 EUR."
+        de: "Smartphones mit einem Preis über 300 EUR."
     - id: "storage_basic"
       group: "storage"
       criterias:
@@ -393,15 +498,19 @@ nudgeToolConfig:
       url:
         en: "smartphones-up-to-128gb"
         fr: "smartphones-jusqu-a-128go"
+        de: "smartphones-bis-128gb"
       caption:
         en: "<= 128 GB"
         fr: "<= 128 Go"
+        de: "<= 128 GB"
       title:
         en: "Essential storage"
         fr: "Stockage essentiel"
+        de: "Wenig Speicher"
       description:
         en: "Smartphones with up to 128 GB of internal storage."
         fr: "Smartphones avec une capacité de stockage jusqu'à 128 Go."
+        de: "Smartphones mit einer Speicherkapazität von bis zu 128 GB."
     - id: "storage_large"
       group: "storage"
       criterias:
@@ -415,15 +524,19 @@ nudgeToolConfig:
       url:
         en: "smartphones-128-256gb"
         fr: "smartphones-128-256go"
+        de: "smartphones-128-256gb"
       caption:
         en: "128 - 256 GB"
         fr: "128 - 256 Go"
+        de: "128 - 256 GB"
       title:
         en: "Large storage"
         fr: "Stockage confortable"
+        de: "Viel Speicher"
       description:
         en: "Smartphones with more than 128 GB and up to 256 GB of internal storage."
         fr: "Smartphones avec plus de 128 Go et jusqu'à 256 Go de stockage."
+        de: "Smartphones mit mehr als 128 GB und bis zu 256 GB Speicher."
     - id: "storage_xl"
       group: "storage"
       criterias:
@@ -434,15 +547,19 @@ nudgeToolConfig:
       url:
         en: "smartphones-over-256gb"
         fr: "smartphones-plus-256go"
+        de: "smartphones-ueber-256gb"
       caption:
         en: "> 256 GB"
         fr: "> 256 Go"
+        de: "> 256 GB"
       title:
         en: "Very large storage"
         fr: "Très grand stockage"
+        de: "Sehr viel Speicher"
       description:
         en: "Smartphones with more than 256 GB of internal storage."
         fr: "Smartphones avec plus de 256 Go de stockage."
+        de: "Smartphones mit mehr als 256 GB Speicher."
 
 subsets:
   - id: "impact_high"
@@ -455,15 +572,19 @@ subsets:
     url:
       en: "lower-ranked"
       fr: "moins-bien-classes"
+      de: "schlechter-bewertet"
     caption:
       en: "Lower "
       fr: "Moins bien "
+      de: "Schlechter "
     title:
       en: "Lower ranked"
       fr: "Moins bien classés"
+      de: "Schlechter bewertet"
     description:
       en: "Products in the bottom third of their category on the Impact Score"
       fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
   - id: "impact_medium"
     group: "impactscore"
     criterias:
@@ -477,15 +598,19 @@ subsets:
     url:
       en: "mid-ranked"
       fr: "milieu-de-classement"
+      de: "mittelfeld"
     caption:
       en: "Mid "
       fr: "Milieu "
+      de: "Mittelfeld "
     title:
       en: "Mid-ranked"
       fr: "Milieu de classement"
+      de: "Mittelfeld"
     description:
       en: "Products in the middle third of their category on the Impact Score"
       fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
   - id: "impact_low"
     group: "impactscore"
     criterias:
@@ -496,15 +621,19 @@ subsets:
     url:
       en: "best-ranked"
       fr: "mieux-classes"
+      de: "besser-bewertet"
     caption:
       en: "Best "
       fr: "Mieux "
+      de: "Besser "
     title:
       en: "Best ranked (top third by Impact Score)"
       fr: "Mieux classés (premier tiers Impact Score)"
+      de: "Besser bewertet (bestes Drittel beim ImpactScore)"
     description:
       en: "Products in the top third of their category on the Impact Score"
       fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
   - id: "price_entry"
     group: "price"
     criterias:
@@ -515,15 +644,19 @@ subsets:
     url:
       en: "smartphones-under-150-euros"
       fr: "smartphones-moins-150-euros"
+      de: "smartphones-bis-150-euro"
     caption:
       en: "<= 150 EUR"
       fr: "<= 150 EUR"
+      de: "<= 150 EUR"
     title:
       en: "Entry smartphones"
       fr: "Smartphones accessibles"
+      de: "Günstige Smartphones"
     description:
       en: "Smartphones priced at 150 EUR or less."
       fr: "Smartphones dont le prix est inférieur ou égal à 150 EUR."
+      de: "Smartphones mit einem Preis bis 150 EUR."
   - id: "price_mid"
     group: "price"
     criterias:
@@ -537,15 +670,19 @@ subsets:
     url:
       en: "smartphones-150-300-euros"
       fr: "smartphones-150-300-euros"
+      de: "smartphones-150-300-euro"
     caption:
       en: "150 - 300 EUR"
       fr: "150 - 300 EUR"
+      de: "150 - 300 EUR"
     title:
       en: "Mid-range smartphones"
       fr: "Smartphones milieu de gamme"
+      de: "Smartphones der Mittelklasse"
     description:
       en: "Smartphones priced between 150 EUR and 300 EUR."
       fr: "Smartphones dont le prix est compris entre 150 EUR et 300 EUR."
+      de: "Smartphones mit einem Preis zwischen 150 EUR und 300 EUR."
   - id: "price_premium"
     group: "price"
     criterias:
@@ -556,15 +693,19 @@ subsets:
     url:
       en: "premium-smartphones"
       fr: "smartphones-premium"
+      de: "premium-smartphones"
     caption:
       en: "> 300 EUR"
       fr: "> 300 EUR"
+      de: "> 300 EUR"
     title:
       en: "Premium smartphones"
       fr: "Smartphones premium"
+      de: "Premium-Smartphones"
     description:
       en: "Smartphones priced above 300 EUR."
       fr: "Smartphones dont le prix est supérieur à 300 EUR."
+      de: "Smartphones mit einem Preis über 300 EUR."
   - id: "storage_basic"
     group: "storage"
     criterias:
@@ -575,15 +716,19 @@ subsets:
     url:
       en: "smartphones-up-to-128gb"
       fr: "smartphones-jusqu-a-128go"
+      de: "smartphones-bis-128gb"
     caption:
       en: "<= 128 GB"
       fr: "<= 128 Go"
+      de: "<= 128 GB"
     title:
       en: "Essential storage"
       fr: "Stockage essentiel"
+      de: "Wenig Speicher"
     description:
       en: "Smartphones with up to 128 GB of internal storage."
       fr: "Smartphones avec une capacité de stockage jusqu'à 128 Go."
+      de: "Smartphones mit einer Speicherkapazität von bis zu 128 GB."
   - id: "storage_large"
     group: "storage"
     criterias:
@@ -597,15 +742,19 @@ subsets:
     url:
       en: "smartphones-128-256gb"
       fr: "smartphones-128-256go"
+      de: "smartphones-128-256gb"
     caption:
       en: "128 - 256 GB"
       fr: "128 - 256 Go"
+      de: "128 - 256 GB"
     title:
       en: "Large storage"
       fr: "Stockage confortable"
+      de: "Viel Speicher"
     description:
       en: "Smartphones with more than 128 GB and up to 256 GB of internal storage."
       fr: "Smartphones avec plus de 128 Go et jusqu'à 256 Go de stockage."
+      de: "Smartphones mit mehr als 128 GB und bis zu 256 GB Speicher."
   - id: "storage_xl"
     group: "storage"
     criterias:
@@ -616,15 +765,114 @@ subsets:
     url:
       en: "smartphones-over-256gb"
       fr: "smartphones-plus-256go"
+      de: "smartphones-ueber-256gb"
     caption:
       en: "> 256 GB"
       fr: "> 256 Go"
+      de: "> 256 GB"
     title:
       en: "Very large storage"
       fr: "Très grand stockage"
+      de: "Sehr viel Speicher"
     description:
       en: "Smartphones with more than 256 GB of internal storage."
       fr: "Smartphones avec plus de 256 Go de stockage."
+      de: "Smartphones mit mehr als 256 GB Speicher."
+
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "storage"
+    title:
+      en: "Storage"
+      fr: "Stockage"
+      de: "Speicher"
+    layout: "tiles"
+    options:
+      - subCategory: "smartphones_128gb"
+        label:
+          en: "128 GB"
+          fr: "128 Go"
+          de: "128 GB"
+      - subCategory: "smartphones_256gb"
+        label:
+          en: "256 GB"
+          fr: "256 Go"
+          de: "256 GB"
+      - subCategory: "smartphones_512gb"
+        label:
+          en: "512 GB"
+          fr: "512 Go"
+          de: "512 GB"
+    other:
+      label:
+        en: "Other storage"
+        fr: "Autre stockage"
+        de: "Anderer Speicher"
+      field: "STORAGE_CAPACITY"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+      de: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_entry"
+        label:
+          en: "≤ €150"
+          fr: "≤ 150 €"
+          de: "≤ 150 €"
+      - subset: "price_mid"
+        label:
+          en: "€150 to €300"
+          fr: "150 à 300 €"
+          de: "150 bis 300 €"
+      - subset: "price_premium"
+        label:
+          en: "> €300"
+          fr: "> 300 €"
+          de: "> 300 €"
+
+  - id: "condition"
+
+  - id: "impactscore"
+
+  - id: "water-resistance"
+    title:
+      en: "Dust and water resistance"
+      fr: "Résistance à l'eau"
+      de: "Wasserschutz"
+    layout: "tiles"
+    options:
+      - subCategory: "smartphones_ip54"
+        label:
+          en: "IP54"
+          fr: "IP54"
+          de: "IP54"
+        hint:
+          en: "splashes"
+          fr: "éclaboussures"
+          de: "Spritzwasser"
+      - subCategory: "smartphones_ip68"
+        label:
+          en: "IP68"
+          fr: "IP68"
+          de: "IP68"
+        hint:
+          en: "immersion"
+          fr: "immersion"
+          de: "Untertauchen"
+
+refineFilters:
+  - "BRAND"
+  - "RAM_CAPACITY"
+  - "MOBILE_NETWORK_GENERATION"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, repairability index and Impact Score"
+  fr: "le prix, l'indice de réparabilité et l'Impact Score"
+  de: "den Preis, den Reparierbarkeitsindex und den ImpactScore"
 
 aggregationConfiguration:
   "scores.REPAIRABILITY_INDEX.value":
@@ -739,6 +987,16 @@ excludingPatternsFromTitles:
   - '^(?!.*(SMARTPHONE|\+|\bAVEC\b|\bPACK\b)).*\b(IPAD|TABLETTE|SMARTWATCH|MONTRE)\b'
 
 matchingCategories:
+  Darty FR:
+    # Current format of the feed, one line per category: matchingKey opens the other formats (GOU-5179)
+    - "TELEPHONIE ET MOBILITE / TELEPHONE MOBILE / SMARTPHONE | TELEPHONE MOBILE | SMARTPHONE"
+    - "TELEPHONIE ET MOBILITE / TELEPHONE MOBILE / IPHONE | TELEPHONE MOBILE | IPHONE"
+    - "TELEPHONIE ET MOBILITE / TELEPHONE MOBILE / TELEPHONE PORTABLE | TELEPHONE MOBILE | TELEPHONE PORTABLE"
+  # With and without the prefix of the feed, last segment repeated or not (GOU-5179). The variant without either is under "all".
+  Fnac FR:
+    - "348 | MOBILE PHONES | GPS & EBOOK & TELEPHONES TELEPHONE MOBILE | APPAREILS ELECTRONIQUES > COMMUNICATIONS > TELEPHONIE > TELEPHONES MOBILES > SMARTPHONES"
+    - "348 | MOBILE PHONES | GPS & EBOOK & TELEPHONES TELEPHONE MOBILE | APPAREILS ELECTRONIQUES > COMMUNICATIONS > TELEPHONIE > TELEPHONES MOBILES > SMARTPHONES | APPAREILS ELECTRONIQUES > COMMUNICATIONS > TELEPHONIE > TELEPHONES MOBILES > SMARTPHONES"
+    - "GPS & EBOOK & TELEPHONES TELEPHONE MOBILE | APPAREILS ELECTRONIQUES > COMMUNICATIONS > TELEPHONIE > TELEPHONES MOBILES > SMARTPHONES | APPAREILS ELECTRONIQUES > COMMUNICATIONS > TELEPHONIE > TELEPHONES MOBILES > SMARTPHONES"
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:
     - "SMARTPHONE - TELEPHONIE>SMARTPHONE"

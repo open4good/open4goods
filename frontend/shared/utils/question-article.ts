@@ -4,6 +4,8 @@
  * a malformed entry is dropped instead of breaking the page, and nothing it returns is HTML.
  */
 
+import { resolveLocalizedRoutePath } from './localized-routes'
+
 export interface QuestionArticleSection {
   heading: string
   paragraphs: string[]
@@ -45,13 +47,27 @@ export const QUESTION_CONTENT_PATH_PREFIX = '/questions/'
 export const buildQuestionContentPath = (slug: string): string =>
   `${QUESTION_CONTENT_PATH_PREFIX}${slug}`
 
-/** Public path of a question page. */
-export const buildQuestionPagePath = (vertical: string, slug: string): string =>
-  `/${encodeURIComponent(vertical)}/questions/${encodeURIComponent(slug)}`
+/** Public path of a question page, in the edition of `locale`. */
+export const buildQuestionPagePath = (
+  locale: string,
+  vertical: string,
+  slug: string
+): string =>
+  resolveLocalizedRoutePath('question-page', locale, {
+    categorySlug: vertical,
+    slug,
+  })
 
-/** Public path of a vertical hub, or of the global hub without a vertical. */
-export const buildQuestionHubPath = (vertical?: string | null): string =>
-  vertical ? `/${encodeURIComponent(vertical)}/questions` : '/questions'
+/** Public path of a vertical hub, or of the global hub without a vertical, in the edition of `locale`. */
+export const buildQuestionHubPath = (
+  locale: string,
+  vertical?: string | null
+): string =>
+  vertical
+    ? resolveLocalizedRoutePath('questions-vertical-hub', locale, {
+        categorySlug: vertical,
+      })
+    : resolveLocalizedRoutePath('questions-hub', locale)
 
 const GTIN_PATTERN = /^\d{8,14}$/
 
@@ -190,6 +206,7 @@ export interface QuestionJsonLdInput {
   /** Validation instant, epoch milliseconds. */
   publishedAt: number
   origin: string
+  locale: string
 }
 
 /** schema.org `Article`, with Nudger as author and publisher. */
@@ -210,7 +227,7 @@ export const buildQuestionArticleJsonLd = (input: QuestionJsonLdInput) => {
     url: input.url,
     headline: input.headline.slice(0, 110),
     description: input.description,
-    inLanguage: 'fr',
+    inLanguage: input.locale,
     ...(iso ? { datePublished: iso, dateModified: iso } : {}),
     author: organization,
     publisher: organization,

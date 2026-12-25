@@ -112,8 +112,9 @@ const imageSrc = computed(
     null
 )
 
+const marketCurrency = useMarketCurrency()
 const currency = computed(
-  () => card.value.offers?.bestNewOffer?.currency ?? 'EUR'
+  () => card.value.offers?.bestNewOffer?.currency ?? marketCurrency
 )
 
 const priceLabel = computed(() =>

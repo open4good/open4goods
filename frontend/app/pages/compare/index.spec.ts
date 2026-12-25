@@ -1434,6 +1434,20 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
       loadVerticalMock.mockImplementation(async id => CONFIGS[id ?? ''] ?? null)
     })
 
+    it('agrees the unit with each value (GOU-5220)', async () => {
+      hasMixedVerticalsMock.mockReturnValue(false)
+      loadVerticalMock.mockResolvedValue({
+        attributesConfig: {
+          configs: [{ key: 'WARRANTY', name: 'Garantie', suffix: 'an(s)' }],
+        },
+      })
+      const wrapper = await run([
+        inCategory('A', 'tv', { WARRANTY: { value: '1' } }),
+        inCategory('B', 'tv', { WARRANTY: { value: '2' } }),
+      ])
+      expect(valuesOf(wrapper, 'Garantie')).toEqual(['1\u00a0an', '2\u00a0ans'])
+    })
+
     it.each([
       ['washing machine first', () => [washer('A'), tv()], 0],
       ['television first', () => [tv(), washer('A')], 1],
@@ -1828,7 +1842,7 @@ describe('Comparator texts', () => {
   ])(
     'agrees the number of unavailable products (%#)',
     ({ compare }, one, two) => {
-      const { t } = createI18n({
+      const { t } = createI18n<object, string>({
         legacy: false,
         locale: 'fr-FR',
         messages: { 'fr-FR': { incomplete: compare.errors.incomplete } },

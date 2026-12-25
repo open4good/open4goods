@@ -3,7 +3,7 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import org.open4goods.commons.model.IpQuotaCategory;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.nudgerfrontapi.dto.quota.IpQuotaStatusDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.QuotaService;
 import org.open4goods.nudgerfrontapi.utils.IpUtils;
 import org.slf4j.Logger;
@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -56,7 +55,7 @@ public class QuotaController
      * Return the current quota status for the requested category.
      *
      * @param category quota category to resolve
-     * @param domainLanguage locale hint for response headers
+     * @param edition locale hint for response headers
      * @param httpRequest HTTP request used to resolve the client IP
      * @return quota status response
      */
@@ -68,20 +67,18 @@ public class QuotaController
                     @Parameter(name = "category", in = ParameterIn.PATH, required = true,
                             description = "Quota category identifier.",
                             schema = @Schema(implementation = IpQuotaCategory.class)),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Quota status returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = IpQuotaStatusDto.class)))
             }
     )
     public ResponseEntity<IpQuotaStatusDto> getQuotaStatus(@PathVariable("category") IpQuotaCategory category,
-                                                           @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
+                                                           @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
                                                            HttpServletRequest httpRequest)
     {
         String clientIp = IpUtils.getIp(httpRequest);
@@ -89,7 +86,6 @@ public class QuotaController
         IpQuotaStatusDto body = quotaService.getQuotaStatus(category, clientIp);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache())
-                .header("X-Locale", domainLanguage.languageTag())
                 .body(body);
     }
 }

@@ -21,45 +21,60 @@ id: "smartphones_128gb"
 slug:
   en: "128gb-smartphone"
   fr: "smartphone-128-go"
+  de: "smartphone-128-gb"
 h1Title:
   en: "128 GB smartphones"
   fr: "Smartphones 128 Go"
+  de: "Smartphones mit 128 GB"
 description:
   en: |-
     Compare **smartphones with 128 GB of storage**, with warranty, repairability and Impact Score data to compare models.
   fr: |-
     Comparez les **smartphones de 128 Go de stockage**, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.
+  de: "Vergleichen Sie **Smartphones mit 128 GB Speicher** nach Garantie, Reparierbarkeit und ImpactScore."
 metaTitle:
   en: "128 GB smartphones: compare models | Nudger"
   fr: "Smartphones 128 Go : comparer | Nudger"
+  de: "Smartphones mit 128 GB: Vergleich | Nudger"
 metaDescription:
   en: "Compare smartphones with 128 GB of storage by warranty, repairability and Impact Score before choosing the right capacity."
   fr: "Comparez les smartphones de 128 Go selon la garantie, la réparabilité et l'Impact Score avant de choisir la bonne capacité."
+  de: >-
+    Vergleichen Sie Smartphones mit 128 GB nach Garantie, Reparierbarkeit und ImpactScore, bevor Sie die passende
+    Kapazität wählen.
 metaOpenGraphTitle:
   en: "Compare 128 GB smartphones"
   fr: "Comparer les smartphones 128 Go"
+  de: "Smartphones mit 128 GB vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of 128 GB smartphones with practical comparison data."
   fr: "Une sélection ciblée de smartphones 128 Go avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Smartphones mit 128 GB und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-cellphone"
   title:
     en: "Everyday storage"
     fr: "Le stockage du quotidien"
+    de: "Der Speicher für den Alltag"
   body:
     en: |-
       This page lists smartphones with 128 GB of internal storage.
     fr: |-
       Cette page ne liste que des smartphones de 128 Go de stockage interne.
+    de: "Diese Seite listet nur Smartphones mit 128 GB internem Speicher auf."
 readMore:
   title:
     en: "Is 128 GB the right storage for a smartphone?"
     fr: "128 Go, est-ce la bonne capacité pour un smartphone ?"
+    de: "Sind 128 GB die richtige Kapazität für ein Smartphone?"
   shortText:
     en: |-
       128 GB is enough for light use with the cloud. This page lists only 128 GB models so you compare like for like.
     fr: |-
       128 Go suffisent pour un usage léger avec le cloud. Cette page ne liste que des modèles de 128 Go, pour comparer à capacité égale.
+    de: >-
+      128 GB genügen für eine leichte Nutzung mit der Cloud. Diese Seite listet nur Modelle mit 128 GB auf, damit
+      Sie bei gleicher Kapazität vergleichen.
   longText:
     en: |-
       Storage is rarely expandable, so choose the capacity at purchase. Then compare
@@ -76,6 +91,14 @@ readMore:
       Nudger garde cette page sur une plage de stockage bornée. Chaque produit
       reste comparable sur l'Impact Score, les offres et les caractéristiques
       techniques.
+    de: >-
+      Der Speicher lässt sich selten erweitern: Wählen Sie die Kapazität beim Kauf. Vergleichen Sie danach Garantie,
+      Reparierbarkeit und ImpactScore, die sich stärker auf die Lebensdauer des Telefons auswirken als die
+      Kapazität.
+
+
+      Nudger beschränkt diese Seite auf eine feste Speicherspanne. Jedes Produkt bleibt vergleichbar beim
+      ImpactScore, bei den Angeboten und bei den technischen Eigenschaften.
 activatedFilters:
   - field: "attributes.indexed.STORAGE_CAPACITY.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"

@@ -60,7 +60,9 @@ import type { CategoryNavigationDto } from '~~/shared/api-client'
 import CategoryNavigationGrid from '~/components/category/navigation/CategoryNavigationGrid.vue'
 import CategoryNavigationHero from '~/components/category/navigation/CategoryNavigationHero.vue'
 import CategoryNavigationVerticalHighlights from '~/components/category/navigation/CategoryNavigationVerticalHighlights.vue'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { normalizeCategoryPath } from '~/utils/normalizeCategoryPath'
+import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 const { t, locale } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
@@ -126,13 +128,16 @@ const heroDescription = computed(() => {
 
   const rawCategoryTitle = navigationData.value?.category?.title?.trim()
   const localizedCategory = rawCategoryTitle
-    ? rawCategoryTitle.toLocaleLowerCase(locale.value)
+    ? nameInSentence(rawCategoryTitle, locale.value)
     : null
 
   return t('categories.navigation.hero.childDescription', {
     category: localizedCategory ?? t('categories.navigation.hero.title'),
   })
 })
+
+const categoryPath = (slug: string) =>
+  resolveLocalizedRoutePath('categories-slug', locale.value, { slug })
 
 const breadcrumbs = computed(() => {
   const items = navigationData.value?.breadcrumbs ?? []
@@ -144,7 +149,7 @@ const breadcrumbs = computed(() => {
         title: breadcrumb.title ?? '',
         link:
           index < items.length - 1 && normalizedPath
-            ? `/categories/${normalizedPath}`
+            ? categoryPath(normalizedPath)
             : undefined,
       }
     })
@@ -153,7 +158,7 @@ const breadcrumbs = computed(() => {
   const trail: { title: string; link?: string }[] = [
     {
       title: t('categories.navigation.hero.rootBreadcrumb'),
-      link: '/categories',
+      link: resolveLocalizedRoutePath('categories', locale.value),
     },
     ...normalized,
   ]
@@ -260,7 +265,7 @@ const itemListJsonLd = computed(() => ({
       position: index + 1,
       name: category.title ?? '',
       url: buildAbsoluteUrl(
-        normalizedPath ? `/categories/${normalizedPath}` : undefined
+        normalizedPath ? categoryPath(normalizedPath) : undefined
       ),
     }
   }),

@@ -34,6 +34,7 @@ const cloneBucket = (
   bucket: AggregationBucketDto
 ): AggregationBucketDto => ({
   key: resolveBucketKey(field, bucket),
+  label: bucket.label,
   to: bucket.to,
   count: bucket.count,
   missing: bucket.missing,
@@ -77,6 +78,7 @@ export const sanitizeFacetAggregations = (
 
       deduplicated.set(normalizedKey, {
         ...current,
+        label: current.label?.trim() ? current.label : bucket.label,
         count: (current.count ?? 0) + (bucket.count ?? 0),
       })
     })

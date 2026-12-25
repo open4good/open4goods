@@ -19,46 +19,63 @@ id: "tv_qled"
 slug:
   en: "qled-tv"
   fr: "televiseur-qled"
+  de: "fernseher-qled"
 h1Title:
   en: "QLED TVs"
   fr: "Téléviseurs QLED"
+  de: "QLED-Fernseher"
 description:
   en: |-
     Compare QLED TVs by size, energy use, repairability and Impact Score before choosing the right model.
   fr: |-
     Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie QLED-Fernseher nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor Sie das passende
+    Modell wählen.
 metaTitle:
   en: "QLED TVs: compare models | Nudger"
   fr: "Téléviseurs QLED : comparer | Nudger"
+  de: "QLED-Fernseher: Vergleich | Nudger"
 metaDescription:
   en: "Compare QLED TVs by size, energy use, repairability and Impact Score before choosing the right model."
   fr: >-
     Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie QLED-Fernseher nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor Sie das passende
+    Modell wählen.
 metaOpenGraphTitle:
   en: "Compare QLED TVs"
   fr: "Comparer les téléviseurs QLED"
+  de: "QLED-Fernseher vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of QLED TVs with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs QLED avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an QLED-Fernsehern mit den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "Brightness for the living room"
     fr: "La luminosité pour le salon"
+    de: "Helligkeit für das Wohnzimmer"
   body:
     en: |-
       An LED panel improved with quantum dots: bright, suited to well-lit rooms.
     fr: |-
       Une dalle LED améliorée par des points quantiques : lumineuse, adaptée aux pièces claires.
+    de: "Ein LED-Panel, durch Quantenpunkte verbessert: hell, geeignet für helle Räume."
 readMore:
   title:
     en: "QLED: what does it change, and is it right for you?"
     fr: "QLED : qu'est-ce que ça change, et est-ce fait pour vous ?"
+    de: "QLED: was ändert sich, und ist das etwas für Sie?"
   shortText:
     en: |-
       A QLED TV suits bright living rooms. This page lists only QLED models so you compare like for like.
     fr: |-
       Un téléviseur QLED convient aux salons lumineux. Cette page ne liste que des modèles QLED, pour comparer à technologie égale.
+    de: >-
+      Ein QLED-Fernseher passt zu hellen Wohnzimmern. Diese Seite listet nur QLED-Modelle auf, damit Sie bei
+      gleicher Technologie vergleichen.
   longText:
     en: |-
       A QLED is still an LED TV whose quantum-dot layer improves colour and brightness. Blacks are less deep than OLED, at a lower median price.
@@ -66,6 +83,9 @@ readMore:
     fr: |-
       Un QLED reste un téléviseur LED dont une couche de points quantiques améliore les couleurs et la luminosité. Ses noirs sont moins profonds qu'en OLED, pour un prix médian plus doux.
       Un doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir).
+    de: >-
+      Ein QLED bleibt ein LED-Fernseher, dessen Schicht aus Quantenpunkten Farben und Helligkeit verbessert. Das
+      Schwarz ist weniger tief als beim OLED, dafür ist der Medianpreis niedriger.
 activatedFilters:
   - field: "attributes.indexed.DISPLAY_TECHNOLOGY.value"
     operator: "EQUALS"

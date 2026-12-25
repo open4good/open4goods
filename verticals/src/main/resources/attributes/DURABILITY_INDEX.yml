@@ -21,6 +21,7 @@ faIcon: "mdi-shield-check"
 name:
   default: "Durability index"
   fr: "Indice de durabilité"
+  de: "Haltbarkeitsindex"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -36,11 +37,16 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Indice de durabilité"
+  de: "Haltbarkeitsindex"
   en: "Durability index"
 scoreDescription:
   fr: "L'indice de durabilité de l'objet, note officielle sur 10"
+  de: "Der Haltbarkeitsindex des Produkts, amtliche Note von 10"
 scoreUtility:
   fr: "Un indice élevé indique un produit plus durable : moins de remplacements, donc moins d'impacts de fabrication et de fin de vie."
+  de: >-
+    Ein hoher Index steht für ein haltbareres Produkt: weniger Ersatz, also weniger Auswirkungen durch Herstellung
+    und Entsorgung.
   en: "A higher index means a more durable product: fewer replacements, so lower manufacturing and end-of-life impacts."
 
 attributeValuesOrdering: "MAPPED"

@@ -375,9 +375,9 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/tv.yml", "bbdba2edeb9181c1bd88409781eb55909d1446905868d70014071c11ee98593e"),
         Map.entry("verticals/impactscores/washing-machine.yml", "fce834f625e3c5d321ece0adb37a949ae48671f899a482b4657d3ff82564fbe0"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
-        // GOU-4402: German synonym GEWICHT
-        Map.entry("attributes/WEIGHT.yml", "bf9193d52c30475ddcc71d581c151f56d0835b8a887c8502270ecccd5277f787"),
-        Map.entry("attributes/REPAIRABILITY_INDEX.yml", "ecfd81498e245aa8be265234b9d5c15462ff5d1acddd06aade36c0470ca5cd27"));
+        // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files
+        Map.entry("attributes/WEIGHT.yml", "75a60a6f72f0bc254fda1e3c48c8247a9edc5c9ed7fdb426b673c372117d72d8"),
+        Map.entry("attributes/REPAIRABILITY_INDEX.yml", "53a351069183bf0d96fd46d26a4c5122df241248bcc4004b58e6f50850fb933a"));
 
     @Test
     void theLaptopScoringLayerLeavesTheOtherVerticalsAndTheSharedAttributesUnchanged() throws Exception {
@@ -643,6 +643,23 @@ class VerticalYamlValidationTest {
         }
 
         assertThat(refused).as("popularAttributes must be known and readable without their name").isEmpty();
+    }
+
+    /**
+     * The "read more" block of a sub-category shows its short text: languages indented beside {@code shortText} instead
+     * of under it load as an empty text, without error (GOU-5217).
+     */
+    @Test
+    void everyReadMoreBlockHasAShortText() {
+        assertThat(verticalsConfigService.getConfigsWithoutDefault().stream()
+                .flatMap(config -> config.getSubCategories().stream())
+                .filter(subCategory -> subCategory.getReadMore() != null))
+            .isNotEmpty()
+            .allSatisfy(subCategory -> assertThat(subCategory.getReadMore().getShortText())
+                .as("readMore.shortText of %s", subCategory.getId())
+                .isNotNull()
+                .containsKey("fr")
+                .allSatisfy((language, text) -> assertThat(text).as(language).isNotBlank()));
     }
 
     @Test

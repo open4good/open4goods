@@ -4,7 +4,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -25,7 +24,7 @@ import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.Filter;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterField;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.CategoryMappingService;
 import org.open4goods.nudgerfrontapi.service.ImpactScoreStatsService;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreStatsDto;
@@ -98,9 +97,9 @@ public class CategoriesController {
             summary = "List categories",
             description = "Return vertical configurations. The enabled flag is exposed but not filtered server-side.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class)),
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG)),
                     @Parameter(name = "onlyEnabled", in = ParameterIn.QUERY, required = false,
                             description = "When true, disabled verticals are excluded.",
                             schema = @Schema(type = "boolean", defaultValue = "false"))
@@ -115,10 +114,10 @@ public class CategoriesController {
     )
     @Cacheable(cacheNames = CacheConstants.FOREVER_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
     public ResponseEntity<List<VerticalConfigDto>> categories(
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
             @RequestParam(name = "onlyEnabled", defaultValue = "false") boolean onlyEnabled) {
         List<VerticalConfigDto> body = verticalsConfigService.getConfigsWithoutDefault(onlyEnabled).stream()
-                .map(config -> categoryMappingService.toVerticalConfigDto(config, domainLanguage))
+                .map(config -> categoryMappingService.toVerticalConfigDto(config, edition))
                 .filter(Objects::nonNull)
                 .toList();
 
@@ -135,9 +134,9 @@ public class CategoriesController {
                     @Parameter(name = "categoryId", in = ParameterIn.PATH, required = true,
                             description = "Identifier of the vertical to retrieve.",
                             schema = @Schema(type = "string", example = "tv")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Category returned",
@@ -150,13 +149,13 @@ public class CategoriesController {
     )
     @Cacheable(cacheNames = CacheConstants.FOREVER_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
     public ResponseEntity<VerticalConfigFullDto> category(@PathVariable("categoryId") String categoryId,
-                                                          @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
+                                                          @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
         VerticalConfig config = verticalsConfigService.getConfigById(categoryId);
         if (config == null) {
             return ResponseEntity.notFound().build();
         }
 
-        VerticalConfigFullDto body = categoryMappingService.toVerticalConfigFullDto(config, domainLanguage);
+        VerticalConfigFullDto body = categoryMappingService.toVerticalConfigFullDto(config, edition);
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIFTEEN_MINUTES_PUBLIC_CACHE)
                 .body(body);
@@ -172,9 +171,9 @@ public class CategoriesController {
                     @Parameter(name = "categoryId", in = ParameterIn.PATH, required = true,
                             description = "Identifier of the vertical.",
                             schema = @Schema(type = "string", example = "tv")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Figures returned",
@@ -185,7 +184,7 @@ public class CategoriesController {
             }
     )
     public ResponseEntity<ImpactScoreStatsDto> impactScoreStats(@PathVariable("categoryId") String categoryId,
-                                                                @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
+                                                                @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
         return impactScoreStatsService.stats(categoryId)
                 .map(body -> ResponseEntity.ok()
                         .cacheControl(CacheControlConstants.FIFTEEN_MINUTES_PUBLIC_CACHE)
@@ -198,9 +197,9 @@ public class CategoriesController {
             summary = "Get category navigation",
             description = "Return the Google taxonomy navigation data required to display deep category navigation.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class)),
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG)),
                     @Parameter(name = "googleCategoryId", in = ParameterIn.QUERY,
                             description = "Google taxonomy identifier of the category to retrieve.",
                             schema = @Schema(type = "integer", example = "500001")),
@@ -219,21 +218,21 @@ public class CategoriesController {
     )
     @Cacheable(cacheNames = CacheConstants.FOREVER_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
     public ResponseEntity<CategoryNavigationDto> navigation(
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
             @RequestParam(name = "googleCategoryId", required = false) Integer googleCategoryId,
             @RequestParam(name = "path", required = false) String path) {
 
-        ProductCategory category = resolveCategory(domainLanguage, googleCategoryId, path);
+        ProductCategory category = resolveCategory(edition, googleCategoryId, path);
         if (category == null) {
             return ResponseEntity.notFound().build();
         }
 
         // Synchronous on purpose: a blocking Elasticsearch search must not hold a common pool worker
         // (GOU-3631); the response is cached forever, so only the first call pays both searches.
-        List<ProductDto> topNewProducts = resolveTopProducts(category, domainLanguage, CONDITION_NEW);
-        List<ProductDto> topOccasionProducts = resolveTopProducts(category, domainLanguage, CONDITION_OCCASION);
+        List<ProductDto> topNewProducts = resolveTopProducts(category, edition, CONDITION_NEW);
+        List<ProductDto> topOccasionProducts = resolveTopProducts(category, edition, CONDITION_OCCASION);
 
-        CategoryNavigationDto body = categoryMappingService.toCategoryNavigationDto(category, domainLanguage, true,
+        CategoryNavigationDto body = categoryMappingService.toCategoryNavigationDto(category, edition, true,
                 topNewProducts,
                 topOccasionProducts);
         if (body == null) {
@@ -246,7 +245,7 @@ public class CategoriesController {
     }
 
     private List<ProductDto> resolveTopProducts(ProductCategory category,
-                                                DomainLanguage domainLanguage,
+                                                Edition edition,
                                                 String condition) {
         List<String> verticalIds = collectVerticalIds(category);
         if (verticalIds.isEmpty()) {
@@ -263,12 +262,11 @@ public class CategoriesController {
                 Sort.by(Sort.Order.desc(SORT_FIELD_IMPACT_SCORE)));
 
         SearchService.SearchResult result = searchService.search(pageable, null, null, null, filters);
-        Locale locale = resolveLocale(domainLanguage);
 
         Map<Long, ProductDto> uniqueProducts = new LinkedHashMap<>();
         Set<String> includes = Set.of(ProductDtoComponent.base.name());
         for (SearchHit<Product> hit : result.hits().getSearchHits()) {
-            ProductDto dto = productMappingService.mapProduct(hit.getContent(), locale, includes, domainLanguage, false);
+            ProductDto dto = productMappingService.mapProduct(hit.getContent(), includes, edition, false);
             if (dto != null && !uniqueProducts.containsKey(dto.gtin())) {
                 uniqueProducts.put(dto.gtin(), dto);
             }
@@ -305,14 +303,7 @@ public class CategoriesController {
         return identifiers.stream().toList();
     }
 
-    private Locale resolveLocale(DomainLanguage domainLanguage) {
-        if (domainLanguage != null && StringUtils.hasText(domainLanguage.languageTag())) {
-            return Locale.forLanguageTag(domainLanguage.languageTag());
-        }
-        return Locale.getDefault();
-    }
-
-    private ProductCategory resolveCategory(DomainLanguage domainLanguage,
+    private ProductCategory resolveCategory(Edition edition,
                                             Integer googleCategoryId,
                                             String path) {
         if (googleCategoryId != null) {
@@ -321,8 +312,7 @@ public class CategoriesController {
 
         String normalisedPath = normalisePath(path);
         if (StringUtils.hasText(normalisedPath)) {
-            Map<String, ProductCategory> paths = googleTaxonomyService.getCategories()
-                    .paths(languageKey(domainLanguage));
+            Map<String, ProductCategory> paths = googleTaxonomyService.getCategories().paths(edition.language());
             return paths.get(normalisedPath);
         }
 
@@ -343,7 +333,4 @@ public class CategoriesController {
         return normalised;
     }
 
-    private String languageKey(DomainLanguage domainLanguage) {
-        return domainLanguage == null ? "default" : domainLanguage.name();
-    }
 }

@@ -1,12 +1,12 @@
-import { ContactApi, SubmitDomainLanguageEnum } from '..'
+import { ContactApi } from '..'
 import type { ContactRequestDto, ContactResponseDto } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
  * Service wrapper responsible for submitting contact form messages to the backend API.
  */
-export const useContactService = (domainLanguage: DomainLanguage) => {
+export const useContactService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -29,14 +29,9 @@ export const useContactService = (domainLanguage: DomainLanguage) => {
   const submitMessage = async (
     payload: ContactRequestDto
   ): Promise<ContactResponseDto> => {
-    const language =
-      domainLanguage === 'fr'
-        ? SubmitDomainLanguageEnum.Fr
-        : SubmitDomainLanguageEnum.En
-
     try {
       return await resolveApi().submit({
-        domainLanguage: language,
+        edition,
         contactRequestDto: payload,
       })
     } catch (error) {

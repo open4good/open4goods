@@ -7,6 +7,7 @@ faIcon: "mdi-pot-steam"
 name:
   default: "Steam cooking"
   fr: "Cuisson vapeur"
+  de: "Dampfgaren"
 filteringType: "TEXT"
 asScore: false
 synonyms:

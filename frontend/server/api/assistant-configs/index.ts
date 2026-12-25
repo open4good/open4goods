@@ -3,15 +3,12 @@ import type { H3Event } from 'h3'
 import { useAssistantConfigsService } from '~~/shared/api-client/services/assistant-configs.services'
 import type { AssistantConfigDto } from '~~/shared/api-client'
 import { AssistantConfigDtoToJSON } from '~~/shared/api-client'
-import {
-  resolveDomainLanguage,
-  type DomainLanguage,
-} from '~~/shared/utils/domain-language'
+import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 
 type AssistantConfigsCacheContext = {
-  domainLanguage: DomainLanguage
+  edition: Edition
 }
 
 declare module 'h3' {
@@ -29,10 +26,10 @@ const resolveAssistantConfigsCacheContext = (
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
 
   const context: AssistantConfigsCacheContext = {
-    domainLanguage,
+    edition,
   }
 
   event.context.assistantConfigsCacheContext = context
@@ -45,10 +42,10 @@ const resolveAssistantConfigsCacheContext = (
  * Handles GET requests for assistant configs with caching
  */
 const handler = async (event: H3Event): Promise<AssistantConfigDto[]> => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=900, s-maxage=900')
+  setEditionCacheHeaders(event, 'public, max-age=900, s-maxage=900')
 
-  const { domainLanguage } = resolveAssistantConfigsCacheContext(event)
-  const assistantsService = useAssistantConfigsService(domainLanguage)
+  const { edition } = resolveAssistantConfigsCacheContext(event)
+  const assistantsService = useAssistantConfigsService(edition)
 
   try {
     const configs = await assistantsService.getAssistantConfigs()
@@ -73,8 +70,8 @@ export default cachedEventHandler(handler, {
   name: 'assistant-configs-list',
   maxAge: 900,
   getKey: event => {
-    const { domainLanguage } = resolveAssistantConfigsCacheContext(event)
+    const { edition } = resolveAssistantConfigsCacheContext(event)
 
-    return `${domainLanguage}:all`
+    return `${edition}:all`
   },
 })

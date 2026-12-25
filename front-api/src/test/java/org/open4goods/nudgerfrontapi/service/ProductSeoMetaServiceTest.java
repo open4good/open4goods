@@ -18,7 +18,7 @@ import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -64,12 +64,12 @@ class ProductSeoMetaServiceTest {
         Product crosscall = product("CROSSCALL", "SPX1.BO.NN000");
         crosscall.setOfferNames(Set.of("Crosscall Spider-X1"));
 
-        assertThat(service.regulatoryCommercialLabel(iphone, "APPLE A3094", DomainLanguage.fr))
+        assertThat(service.regulatoryCommercialLabel(iphone, "APPLE A3094", Edition.FR_FR))
                 .isEqualTo("Apple iPhone 15 Plus");
-        assertThat(service.regulatoryCommercialLabel(unnamed, "APPLE A3094", DomainLanguage.fr)).isNull();
-        assertThat(service.regulatoryCommercialLabel(reference, "APPLE MU123SX/A", DomainLanguage.fr)).isNull();
-        assertThat(service.regulatoryCommercialLabel(crosscall, "CROSSCALL SPX1.BO.NN000", DomainLanguage.fr)).isNull();
-        assertThat(service.regulatoryCommercialLabel(product(null, "A3094"), "iPhone 15", DomainLanguage.fr)).isNull();
+        assertThat(service.regulatoryCommercialLabel(unnamed, "APPLE A3094", Edition.FR_FR)).isNull();
+        assertThat(service.regulatoryCommercialLabel(reference, "APPLE MU123SX/A", Edition.FR_FR)).isNull();
+        assertThat(service.regulatoryCommercialLabel(crosscall, "CROSSCALL SPX1.BO.NN000", Edition.FR_FR)).isNull();
+        assertThat(service.regulatoryCommercialLabel(product(null, "A3094"), "iPhone 15", Edition.FR_FR)).isNull();
     }
 
     @Test
@@ -95,7 +95,7 @@ class ProductSeoMetaServiceTest {
 
         assertThat(service.resolveProductLabel(small, "iPhone 15")).isEqualTo("Apple iPhone 15 128 Go");
         assertThat(service.resolveProductLabel(large, "iPhone 15")).isEqualTo("Apple iPhone 15 256 Go");
-        assertThat(service.buildMetaTitle(small, "iPhone 15", null, DomainLanguage.fr))
+        assertThat(service.buildMetaTitle(small, "iPhone 15", null, Edition.FR_FR))
                 .startsWith("Apple iPhone 15 128 Go");
     }
 
@@ -109,10 +109,11 @@ class ProductSeoMetaServiceTest {
         VerticalConfig config = factualConfig();
 
         assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", config,
-                DomainLanguage.fr)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E. Nombre de couverts : 14. "
+                Edition.FR_FR)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E. Nombre de couverts : 14. "
                         + "Niveau sonore : 44,5 dB. Type de pose : Pose libre.");
+        // This configuration has no German label: the facts are left out, never written in French
         assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", config,
-                DomainLanguage.en)).startsWith("Dishwasher Bosch SMS4HVW33E. ").contains("Noise level: 44.5 dB");
+                Edition.DE_AT)).isEqualTo("Bosch SMS4HVW33E.");
     }
 
     @Test
@@ -126,22 +127,22 @@ class ProductSeoMetaServiceTest {
         config.setEcoFilters(List.of("WARRANTY", "PLACE_SETTINGS"));
 
         assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", config,
-                DomainLanguage.fr)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E.");
+                Edition.FR_FR)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E.");
     }
 
     @Test
     void factualDescriptionDoesNotRepeatATypeAlreadyInTheName() {
         Product product = product("BOSCH", "SMS4HVW33E");
         assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch LAVE-VAISSELLE SMS4HVW33E",
-                factualConfig(), DomainLanguage.fr)).isEqualTo("Bosch LAVE-VAISSELLE SMS4HVW33E.");
+                factualConfig(), Edition.FR_FR)).isEqualTo("Bosch LAVE-VAISSELLE SMS4HVW33E.");
     }
 
     @Test
     void factualDescriptionWithoutVerticalIsTheNameAndWithoutNameIsNull() {
         Product product = product("BOSCH", "SMS4HVW33E");
-        assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", null, DomainLanguage.fr))
+        assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", null, Edition.FR_FR))
                 .isEqualTo("Bosch SMS4HVW33E.");
-        assertThat(ProductSeoMetaService.buildFactualDescription(product, " ", factualConfig(), DomainLanguage.fr))
+        assertThat(ProductSeoMetaService.buildFactualDescription(product, " ", factualConfig(), Edition.FR_FR))
                 .isNull();
     }
 
@@ -157,7 +158,7 @@ class ProductSeoMetaServiceTest {
                 product.getAttributes().getIndexed().get(config.getKey()).setNumericValue(labelled ? null : 12.0);
             });
             String description = ProductSeoMetaService.buildFactualDescription(product, "Acme X100", vertical,
-                    DomainLanguage.fr);
+                    Edition.FR_FR);
             assertThat(description).as(vertical.getId()).contains(" Acme X100. ", " : ").endsWith(".")
                     .doesNotStartWith("Acme").doesNotContainIgnoringCase("nudger").doesNotContain("€", "null")
                     .hasSizeLessThan(1000);
@@ -172,23 +173,23 @@ class ProductSeoMetaServiceTest {
         number(product, "NOISE_LEVEL", 44.5);
         index(product, "INSTALLATION_TYPE", "PROMO -20% POSE OFFERTE");
 
-        assertThat(ProductSeoMetaService.governedAttributeFacts(product, factualConfig(), DomainLanguage.fr))
+        assertThat(ProductSeoMetaService.governedAttributeFacts(product, factualConfig(), Edition.FR_FR))
                 .containsExactly(new ProductSeoMetaService.AttributeFact("Nombre de couverts", "14"),
                         new ProductSeoMetaService.AttributeFact("Niveau sonore", "44,5 dB"));
-        assertThat(ProductSeoMetaService.governedAttributeFacts(product, null, DomainLanguage.fr)).isEmpty();
+        assertThat(ProductSeoMetaService.governedAttributeFacts(product, null, Edition.FR_FR)).isEmpty();
     }
 
     /** GOU-4566: product type, display brand and model, never capitals of emphasis; model codes keep their case. */
     @Test
     void channelTitleIsTypeBrandAndModelWithoutCapitalsOfEmphasis() {
         assertThat(service.channelTitle(product("BOSCH", "SMS4HVW33E"), "BOSCH SMS4HVW33E", factualConfig(),
-                DomainLanguage.fr)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E");
+                Edition.FR_FR)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E");
         assertThat(service.channelTitle(product("SONY", "BRAVIA KD-55X85L"), null, factualConfig(),
-                DomainLanguage.fr)).isEqualTo("Lave-vaisselle Sony Bravia KD-55X85L");
+                Edition.FR_FR)).isEqualTo("Lave-vaisselle Sony Bravia KD-55X85L");
         // Fallback name already holding the type: not repeated; short acronyms kept
         assertThat(service.channelTitle(product("BOSCH", null), "BOSCH LAVE-VAISSELLE SERIE 4 SILENCE OLED",
-                factualConfig(), DomainLanguage.fr)).isEqualTo("Bosch Lave-vaisselle Serie 4 Silence OLED");
-        assertThat(service.channelTitle(product(null, null), null, factualConfig(), DomainLanguage.fr)).isNull();
+                factualConfig(), Edition.FR_FR)).isEqualTo("Bosch Lave-vaisselle Serie 4 Silence OLED");
+        assertThat(service.channelTitle(product(null, null), null, factualConfig(), Edition.FR_FR)).isNull();
     }
 
     private static void number(Product product, String key, double value) {
@@ -230,7 +231,7 @@ class ProductSeoMetaServiceTest {
         index(product, "NOISE_LEVEL", "44");
         index(product, "INSTALLATION_TYPE", "ENCASTRABLE");
 
-        String title = service.buildMetaTitle(product, null, dishwasherConfig(), DomainLanguage.fr);
+        String title = service.buildMetaTitle(product, null, dishwasherConfig(), Edition.FR_FR);
 
         assertThat(title).isEqualTo("Electrolux E62LB200S : lave-vaisselle – avis, prix et impact");
         assertThat(title).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_TITLE_LENGTH);
@@ -243,7 +244,7 @@ class ProductSeoMetaServiceTest {
         index(product, "WASHING_CAPACITY", "8");
         index(product, "SPIN_SPEED", "1400");
 
-        String title = service.buildMetaTitle(product, null, washingMachineConfig(), DomainLanguage.fr);
+        String title = service.buildMetaTitle(product, null, washingMachineConfig(), Edition.FR_FR);
 
         // GOU-4775: "… lave-linge 8 kg – avis, prix et impact" would need 64 characters
         assertThat(title).isEqualTo("Hisense WD3I8043BBF2 : lave-linge – avis, prix et impact");
@@ -255,7 +256,7 @@ class ProductSeoMetaServiceTest {
         index(product, "PLACE_SETTINGS", "13");
         index(product, "NOISE_LEVEL", "44");
 
-        String title = service.buildMetaTitle(product, null, dishwasherConfig(), DomainLanguage.fr);
+        String title = service.buildMetaTitle(product, null, dishwasherConfig(), Edition.FR_FR);
 
         // Two features would need 66 characters: the second one is dropped first.
         assertThat(title).isEqualTo("AEG FS6 : lave-vaisselle 13 couverts – avis, prix et impact");
@@ -267,7 +268,7 @@ class ProductSeoMetaServiceTest {
         Product product = product("THOMSON", "THBI1444BFULL INTEGRABLE SILENCE PLUS EDITION LIMITEE 2026 NOIRE");
         index(product, "PLACE_SETTINGS", "14");
 
-        String title = service.buildMetaTitle(product, null, dishwasherConfig(), DomainLanguage.fr);
+        String title = service.buildMetaTitle(product, null, dishwasherConfig(), Edition.FR_FR);
 
         assertThat(title).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_TITLE_LENGTH);
         assertThat(title).startsWith("Thomson THBI1444BFULL").doesNotContain("…");
@@ -277,29 +278,31 @@ class ProductSeoMetaServiceTest {
     void titleFallsBackWithoutCategory() {
         Product product = product("LG", "OLED55C4 1234567");
 
-        String title = service.buildMetaTitle(product, null, null, DomainLanguage.fr);
+        String title = service.buildMetaTitle(product, null, null, Edition.FR_FR);
 
         assertThat(title).isEqualTo("LG OLED55C4 – avis, prix et impact");
+    }
+
+    /** ADR 0025: the German edition writes its own title and description, never the French copy (GOU-4381). */
+    @Test
+    void germanEditionGetsAGermanTitleAndDescription() {
+        Product product = product("ELECTROLUX", "E62LB200S");
+        product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
+        offers(product, 454.99, 699.99);
+
+        assertThat(service.buildMetaTitle(product, "Electrolux E62LB200S", dishwasherConfig(), Edition.DE_AT))
+                .contains("Electrolux E62LB200S").doesNotContain("avis", "prix");
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.DE_AT))
+                .contains("ImpactScore 13/20", "Nudger").doesNotContain("prix", "Comparez", "avis");
     }
 
     @Test
     void titleUsesFallbackNameWhenBrandOrModelIsMissing() {
         Product product = new Product(1L);
 
-        assertThat(service.buildMetaTitle(product, "Rouleau couvre livre", null, DomainLanguage.fr))
+        assertThat(service.buildMetaTitle(product, "Rouleau couvre livre", null, Edition.FR_FR))
                 .isEqualTo("Rouleau couvre livre – avis, prix et impact");
-        assertThat(service.buildMetaTitle(product, null, null, DomainLanguage.fr)).isNull();
-    }
-
-    @Test
-    void englishTitleUsesEnglishCopy() {
-        Product product = product("HISENSE", "WD3I8043BBF2");
-        index(product, "WASHING_CAPACITY", "8");
-
-        String title = service.buildMetaTitle(product, null, washingMachineConfig(), DomainLanguage.en);
-
-        // "… washing machine – reviews, prices and impact" would need 66 characters.
-        assertThat(title).isEqualTo("Hisense WD3I8043BBF2: washing machine – prices and impact");
+        assertThat(service.buildMetaTitle(product, null, null, Edition.FR_FR)).isNull();
     }
 
     /** GOU-4775, Thomson CTH337NFWH in production: the feature goes before « impact ». */
@@ -309,11 +312,8 @@ class ProductSeoMetaServiceTest {
         number(product, "TOTAL_VOLUME", 337);
 
         // "… réfrigérateur 337 L – avis, prix et impact" would need 63 characters
-        assertThat(service.buildMetaTitle(product, null, fridgeConfig(), DomainLanguage.fr))
+        assertThat(service.buildMetaTitle(product, null, fridgeConfig(), Edition.FR_FR))
                 .isEqualTo("Thomson CTH337NFWH : réfrigérateur – avis, prix et impact");
-        // "… refrigerator – reviews, prices and impact" would need 61 characters
-        assertThat(service.buildMetaTitle(product, null, fridgeConfig(), DomainLanguage.en))
-                .isEqualTo("Thomson CTH337NFWH: refrigerator – prices and impact");
     }
 
     /** GOU-4775, Samsung Galaxy A57 in production: the capacity of the label is not repeated. */
@@ -324,12 +324,10 @@ class ProductSeoMetaServiceTest {
         product.setOfferNames(new LinkedHashSet<>(List.of("Samsung Galaxy A57 - 128 Go - Bleu marine",
                 "Smartphone Samsung Galaxy A57 128 Go Bleu Marine naval", "Samsung Galaxy A57 Noir 128 Go")));
 
-        String fr = smartphoneService.buildMetaTitle(product, null, smartphoneConfig(), DomainLanguage.fr);
-        String en = smartphoneService.buildMetaTitle(product, null, smartphoneConfig(), DomainLanguage.en);
+        String fr = smartphoneService.buildMetaTitle(product, null, smartphoneConfig(), Edition.FR_FR);
 
         // "… smartphone – avis, prix et impact" would need 61 characters
         assertThat(fr).isEqualTo("Samsung Galaxy A57 128 Go : smartphone – prix et impact");
-        assertThat(en).isEqualTo("Samsung Galaxy A57 128 GB: smartphone – prices and impact");
     }
 
     @Test
@@ -339,7 +337,7 @@ class ProductSeoMetaServiceTest {
         number(product, "RAM_CAPACITY", 8);
 
         // "8 Go" is not the end of "128 Go"
-        assertThat(service.buildMetaTitle(product, "Fairphone 5 128 Go", smartphoneConfig(), DomainLanguage.fr))
+        assertThat(service.buildMetaTitle(product, "Fairphone 5 128 Go", smartphoneConfig(), Edition.FR_FR))
                 .isEqualTo("Fairphone 5 128 Go : smartphone 8 Go – avis, prix et impact");
     }
 
@@ -354,15 +352,15 @@ class ProductSeoMetaServiceTest {
         number(redmi, "STORAGE_CAPACITY", 128);
         Product xiaomi = coloured(product("XIAOMI", null), "NOIR", smartphones);
 
-        assertThat(smartphoneService.withColorSuffix(motorola, smartphones, DomainLanguage.fr,
+        assertThat(smartphoneService.withColorSuffix(motorola, smartphones, Edition.FR_FR,
                 "Motorola Edge 50 Neo 5G 256 Go")).isEqualTo("Motorola Edge 50 Neo 5G 256 Go Bleu");
         assertThat(smartphoneService.buildMetaTitle(motorola, "MOTOROLA Edge 50 Neo 5G 256 Go", smartphones,
-                DomainLanguage.fr)).isEqualTo("Motorola Edge 50 Neo 5G 256 Go : smartphone – prix et impact")
+                Edition.FR_FR)).isEqualTo("Motorola Edge 50 Neo 5G 256 Go : smartphone – prix et impact")
                 .hasSize(ProductSeoMetaService.MAX_TITLE_LENGTH);
         // "Xiaomi Redmi 15C Noir : smartphone 128 Go – avis, prix et impact" would need 64 characters
-        assertThat(smartphoneService.buildMetaTitle(redmi, "Xiaomi Redmi 15C", smartphones, DomainLanguage.fr))
+        assertThat(smartphoneService.buildMetaTitle(redmi, "Xiaomi Redmi 15C", smartphones, Edition.FR_FR))
                 .isEqualTo("Xiaomi Redmi 15C : smartphone 128 Go – avis, prix et impact");
-        assertThat(smartphoneService.buildMetaTitle(xiaomi, "Xiaomi 15", smartphones, DomainLanguage.fr))
+        assertThat(smartphoneService.buildMetaTitle(xiaomi, "Xiaomi 15", smartphones, Edition.FR_FR))
                 .isEqualTo("Xiaomi 15 Noir : smartphone – avis, prix et impact");
     }
 
@@ -376,8 +374,8 @@ class ProductSeoMetaServiceTest {
         number(blue, "STORAGE_CAPACITY", 256);
         String name = "Xiaomi Redmi Note 15 Pro 5G 256 Go";
 
-        String blackTitle = smartphoneService.buildMetaTitle(black, name, smartphones, DomainLanguage.fr);
-        String blueTitle = smartphoneService.buildMetaTitle(blue, name, smartphones, DomainLanguage.fr);
+        String blackTitle = smartphoneService.buildMetaTitle(black, name, smartphones, Edition.FR_FR);
+        String blueTitle = smartphoneService.buildMetaTitle(blue, name, smartphones, Edition.FR_FR);
 
         // "… 256 Go : smartphone – prix et impact" would need 65 characters
         assertThat(blackTitle).isEqualTo("Xiaomi Redmi Note 15 Pro 5G 256 Go Noir : smartphone")
@@ -395,17 +393,17 @@ class ProductSeoMetaServiceTest {
             number(product, "RAM_CAPACITY", 8);
             String name = "Fairphone 5 128" + space + "Go";
 
-            assertThat(service.buildMetaTitle(product, name, smartphoneConfig(), DomainLanguage.fr))
+            assertThat(service.buildMetaTitle(product, name, smartphoneConfig(), Edition.FR_FR))
                     .isEqualTo(name + " : smartphone 8 Go – avis, prix et impact");
         }
 
         Product washer = product("BEKO", null);
         number(washer, "WASHING_CAPACITY", 5);
-        assertThat(service.buildMetaTitle(washer, "Beko B3WFU 7,5 kg", washingMachineConfig(), DomainLanguage.fr))
+        assertThat(service.buildMetaTitle(washer, "Beko B3WFU 7,5 kg", washingMachineConfig(), Edition.FR_FR))
                 .isEqualTo("Beko B3WFU 7,5 kg : lave-linge 5 kg – avis, prix et impact");
         Product phone = product("ACME", null);
         number(phone, "RAM_CAPACITY", 8);
-        assertThat(service.buildMetaTitle(phone, "Acme Phone 0.8 Go", smartphoneConfig(), DomainLanguage.fr))
+        assertThat(service.buildMetaTitle(phone, "Acme Phone 0.8 Go", smartphoneConfig(), Edition.FR_FR))
                 .isEqualTo("Acme Phone 0.8 Go : smartphone 8 Go – avis, prix et impact");
     }
 
@@ -420,18 +418,14 @@ class ProductSeoMetaServiceTest {
             Product product = product("LG", model);
             number(product, "WASHING_CAPACITY", 8);
             number(product, "SPIN_SPEED", 1400);
-            for (DomainLanguage language : List.of(DomainLanguage.fr, DomainLanguage.en)) {
-                boolean fr = language == DomainLanguage.fr;
-                String typed = "LG " + model + (fr ? " : lave-linge" : ": washing machine");
-                String shortSuffix = fr ? " – prix et impact" : " – prices and impact";
+            String typed = "LG " + model + " : lave-linge";
 
-                String title = service.buildMetaTitle(product, null, washingMachineConfig(), language);
+            String title = service.buildMetaTitle(product, null, washingMachineConfig(), Edition.FR_FR);
 
-                assertThat(title).as(title).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_TITLE_LENGTH)
-                        .doesNotContain("avis et prix", "reviews and prices");
-                if ((typed + shortSuffix).length() <= ProductSeoMetaService.MAX_TITLE_LENGTH) {
-                    assertThat(title).as(title).startsWith(typed).endsWith(" impact");
-                }
+            assertThat(title).as(title).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_TITLE_LENGTH)
+                    .doesNotContain("avis et prix");
+            if ((typed + " – prix et impact").length() <= ProductSeoMetaService.MAX_TITLE_LENGTH) {
+                assertThat(title).as(title).startsWith(typed).endsWith(" impact");
             }
         }
     }
@@ -444,14 +438,12 @@ class ProductSeoMetaServiceTest {
         withOffers(product, offer(412.99, ProductCondition.OCCASION), offer(479, ProductCondition.REFURBISHED),
                 offer(454.99, ProductCondition.NEW), offer(723.69, ProductCondition.NEW));
 
-        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr))
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR))
                 .isEqualTo("Electrolux E62LB200S, lave-vaisselle : prix de 412,99 à 479 €. Comparez les offres sur Nudger.");
-        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.en))
-                .isEqualTo("Electrolux E62LB200S, dishwasher: prices from €412.99 to €479. Compare offers on Nudger.");
 
         // Without second-hand offer, the headline offer is new: the new offers only
         withOffers(product, offer(454.99, ProductCondition.NEW), offer(723.69, ProductCondition.NEW));
-        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr))
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR))
                 .contains("prix de 454,99 à 723,69 €");
     }
 
@@ -465,27 +457,25 @@ class ProductSeoMetaServiceTest {
         withOffers(product, outOfStock, withoutUrl, offer(412.99, ProductCondition.OCCASION),
                 offer(479, ProductCondition.REFURBISHED), offer(723.69, ProductCondition.NEW));
 
-        assertThat(service.buildMetaDescription(product, null, null, DomainLanguage.fr))
+        assertThat(service.buildMetaDescription(product, null, null, Edition.FR_FR))
                 .isEqualTo("Electrolux E62LB200S : prix de 412,99 à 479 €. Comparez les offres sur Nudger.");
 
         // The page lists no offer without condition: no price, as no AggregateOffer
         withOffers(product, offer(499, null));
-        assertThat(service.buildMetaDescription(product, null, null, DomainLanguage.fr))
+        assertThat(service.buildMetaDescription(product, null, null, Edition.FR_FR))
                 .isEqualTo("Electrolux E62LB200S : avis, prix et caractéristiques. Comparez les offres sur Nudger.");
     }
 
-    /** GOU-4775: « 13,8/20 » in French, « 13.8/20 » in English. */
+    /** GOU-4775: « 13,8/20 » in French. */
     @Test
     void descriptionScoreUsesTheDecimalSeparatorOfTheLanguage() {
         Product product = product("ELECTROLUX", "E62LB200S");
         product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.8)));
         offers(product, 499);
 
-        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr))
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR))
                 .isEqualTo("Electrolux E62LB200S, lave-vaisselle : score impact 13,8/20, prix : 499 €. "
                         + "Comparez les offres sur Nudger.");
-        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.en))
-                .isEqualTo("Electrolux E62LB200S, dishwasher: impact score 13.8/20, price: €499. Compare offers on Nudger.");
     }
 
     @Test
@@ -497,7 +487,7 @@ class ProductSeoMetaServiceTest {
         product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
         offers(product, 699.99, 454.99, 524.99);
 
-        String description = service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR);
 
         // GOU-4672: no longer capped at two features, the third one fits in 160 characters
         assertThat(description).isEqualTo("Electrolux E62LB200S, lave-vaisselle : score impact 13/20, 14 couverts, "
@@ -506,8 +496,8 @@ class ProductSeoMetaServiceTest {
     }
 
     @Test
-    void descriptionShowsTheLabelOfACodeInTheRequestedLanguageOnly() {
-        // ADR 0025 section 10: a code of the catalogue reads its label, without fallback to another language
+    void descriptionShowsTheLabelOfACodeInTheLanguageOfTheEdition() {
+        // ADR 0025 section 10: a code of the catalogue reads its label
         Product product = product("ELECTROLUX", "E62LB200S");
         index(product, "INSTALLATION_TYPE", "FREE_STANDING");
         VerticalConfig config = dishwasherConfig();
@@ -517,11 +507,12 @@ class ProductSeoMetaServiceTest {
         config.getAttributesConfig().getAttributeConfigByKey("INSTALLATION_TYPE")
                 .setValues(Map.of("FREE_STANDING", labels));
 
-        assertThat(service.buildMetaDescription(product, null, config, DomainLanguage.fr))
+        assertThat(service.buildMetaDescription(product, null, config, Edition.FR_FR))
                 .isEqualTo("Electrolux E62LB200S, lave-vaisselle : Pose libre.");
-        assertThat(service.buildMetaDescription(product, null, config, DomainLanguage.en))
-                .isEqualTo(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.en))
-                .doesNotContain("Pose libre");
+        labels.remove("fr");
+        assertThat(service.buildMetaDescription(product, null, config, Edition.FR_FR))
+                .isEqualTo(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR))
+                .doesNotContain("Freistehend");
     }
 
     @Test
@@ -529,7 +520,7 @@ class ProductSeoMetaServiceTest {
         Product product = product("HISENSE", "WD3I8043BBF2");
         index(product, "WASHING_CAPACITY", "8");
 
-        String description = service.buildMetaDescription(product, null, washingMachineConfig(), DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, washingMachineConfig(), Edition.FR_FR);
 
         assertThat(description).isEqualTo("Hisense WD3I8043BBF2, lave-linge : 8 kg.");
         assertThat(description).doesNotContain("prix de").doesNotContain("€").doesNotContain("/20");
@@ -548,14 +539,11 @@ class ProductSeoMetaServiceTest {
         meta.setMethodologyRevision(dishwasherConfig().getImpactScoreConfig().getMethodologyRevision());
         product.setImpactScoreMeta(meta);
 
-        String description = service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR);
 
         assertThat(description).isEqualTo("Electrolux E62LB200S, lave-vaisselle : score impact 13/20, 14 couverts. "
                 + "Historique de prix et Impact Score sur Nudger.");
         assertThat(description).doesNotContain("Comparez les offres");
-        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.en))
-                .endsWith(" Price history and Impact Score on Nudger.")
-                .doesNotContain("Compare offers");
     }
 
     @Test
@@ -564,7 +552,7 @@ class ProductSeoMetaServiceTest {
         offers(product);
         product.getPrice().getOffers().add(staleOffer(299.0));
 
-        String description = service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR);
 
         assertThat(description).doesNotContain("Comparez les offres").doesNotContain("Impact Score");
     }
@@ -575,7 +563,7 @@ class ProductSeoMetaServiceTest {
         offers(product, 700.0);
         product.getPrice().getOffers().add(staleOffer(299.0));
 
-        String description = service.buildMetaDescription(product, null, null, DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, null, Edition.FR_FR);
 
         assertThat(description).isEqualTo("Electrolux E62LB200S : prix : 700 €. Comparez les offres sur Nudger.");
     }
@@ -586,7 +574,7 @@ class ProductSeoMetaServiceTest {
         offers(product);
         product.getPrice().getOffers().add(staleOffer(299.0));
 
-        String description = service.buildMetaDescription(product, null, null, DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, null, Edition.FR_FR);
 
         assertThat(description).doesNotContain("prix :").doesNotContain("prix de").doesNotContain("€")
                 .doesNotContain("299");
@@ -597,21 +585,9 @@ class ProductSeoMetaServiceTest {
         Product product = product("ELECTROLUX", "E62LB200S");
         offers(product, 700.0);
 
-        String description = service.buildMetaDescription(product, null, null, DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, null, Edition.FR_FR);
 
         assertThat(description).isEqualTo("Electrolux E62LB200S : prix : 700 €. Comparez les offres sur Nudger.");
-    }
-
-    @Test
-    void descriptionInEnglish() {
-        Product product = product("ELECTROLUX", "E62LB200S");
-        product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
-        offers(product, 454.99, 699.99);
-
-        String description = service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.en);
-
-        assertThat(description).isEqualTo("Electrolux E62LB200S, dishwasher: impact score 13/20, "
-                + "prices from €454.99 to €699.99. Compare offers on Nudger.");
     }
 
     @Test
@@ -623,12 +599,12 @@ class ProductSeoMetaServiceTest {
         meta.setMethodologyRevision("0123abcd");
         product.setImpactScoreMeta(meta);
 
-        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr))
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR))
                 .doesNotContain("/20");
         // GOU-4666: the _default fallback of a vertical without configuration decides no methodology
         VerticalConfig defaultConfig = dishwasherConfig();
         defaultConfig.setId(null);
-        assertThat(service.buildMetaDescription(product, null, defaultConfig, DomainLanguage.fr))
+        assertThat(service.buildMetaDescription(product, null, defaultConfig, Edition.FR_FR))
                 .contains("score impact 13/20");
     }
 
@@ -641,7 +617,7 @@ class ProductSeoMetaServiceTest {
         product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
         offers(product, 454.99, 699.99);
 
-        String description = service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR);
 
         assertThat(description).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
         assertThat(description).contains("score impact 13/20");
@@ -657,7 +633,7 @@ class ProductSeoMetaServiceTest {
         index(product, "CLASSE_ENERGY", "G");
         offers(product, 899.0);
 
-        String description = service.buildMetaDescription(product, null, wineCoolerConfig(), DomainLanguage.fr);
+        String description = service.buildMetaDescription(product, null, wineCoolerConfig(), Edition.FR_FR);
 
         assertThat(description)
                 .startsWith("Liebherr WKT 4552, cave à vin : 465 L, Éclairage LED : Oui, Classe énergétique : G, prix : 899")
@@ -675,12 +651,12 @@ class ProductSeoMetaServiceTest {
         index(product, "CLASSE_ENERGY", "G");
         index(product, "CHILD_LOCK", "NO");
 
-        List<String> features = service.resolveFeatures(product, wineCoolerConfig(), DomainLanguage.fr, false, 10);
+        List<String> features = service.resolveFeatures(product, wineCoolerConfig(), Edition.FR_FR, false, 10);
 
         assertThat(features).containsExactly("465 L", "Éclairage LED : Oui", "Classe énergétique : G");
-        assertThat(service.resolveFeatures(product, wineCoolerConfig(), DomainLanguage.fr, true, 10))
+        assertThat(service.resolveFeatures(product, wineCoolerConfig(), Edition.FR_FR, true, 10))
                 .containsExactly("465 L");
-        assertNoBareBoolean(service.buildMetaDescription(product, null, wineCoolerConfig(), DomainLanguage.fr));
+        assertNoBareBoolean(service.buildMetaDescription(product, null, wineCoolerConfig(), Edition.FR_FR));
     }
 
     @Test
@@ -693,7 +669,7 @@ class ProductSeoMetaServiceTest {
         VerticalConfig config = wineCoolerConfig();
         config.setPopularAttributes(List.of("UNKNOWN_FLAG", "TOTAL_VOLUME", "OTHER_FLAG", "FINISH"));
 
-        assertThat(service.resolveFeatures(product, config, DomainLanguage.fr, false, 10))
+        assertThat(service.resolveFeatures(product, config, Edition.FR_FR, false, 10))
                 .containsExactly("465 L", "inox");
     }
 
@@ -711,16 +687,12 @@ class ProductSeoMetaServiceTest {
         attributes.add(attribute("UNNAMED", null, null));
         config.getAttributesConfig().setConfigs(attributes);
 
-        assertThat(service.resolveFeatures(product, config, DomainLanguage.fr, false, 10))
+        assertThat(service.resolveFeatures(product, config, Edition.FR_FR, false, 10))
                 .containsExactly("200 L", "Classe énergétique : G", "Froid statique");
-        assertThat(service.resolveFeatures(product, config, DomainLanguage.en, false, 10))
-                .containsExactly("200 L", "Energy class: G", "Froid statique");
         offers(product, 949.90);
-        for (DomainLanguage language : List.of(DomainLanguage.fr, DomainLanguage.en)) {
-            assertThat(service.buildMetaDescription(product, null, config, language))
-                    .doesNotContainPattern(", [A-Z],|, [A-Z]\\.")
-                    .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
-        }
+        assertThat(service.buildMetaDescription(product, null, config, Edition.FR_FR))
+                .doesNotContainPattern(", [A-Z],|, [A-Z]\\.")
+                .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
     }
 
     @Test
@@ -731,7 +703,7 @@ class ProductSeoMetaServiceTest {
         number(product, "TOTAL_VOLUME", 465);
 
         String description = ProductSeoMetaService.buildFactualDescription(product, "Liebherr WKT 4552",
-                wineCoolerConfig(), DomainLanguage.fr);
+                wineCoolerConfig(), Edition.FR_FR);
 
         assertThat(description).contains("Éclairage LED : Oui").doesNotContain("Cave à vin : Oui");
         assertNoBareBoolean(description);
@@ -754,10 +726,8 @@ class ProductSeoMetaServiceTest {
                 }
                 product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
                 offers(product, 454.99, 699.99);
-                for (DomainLanguage language : List.of(DomainLanguage.fr, DomainLanguage.en)) {
-                    assertThat(service.buildMetaDescription(product, null, config, language))
-                            .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
-                }
+                assertThat(service.buildMetaDescription(product, null, config, Edition.FR_FR))
+                        .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
             }
         }
     }
@@ -860,8 +830,8 @@ class ProductSeoMetaServiceTest {
             number(product, "TOTAL_VOLUME", volume);
             index(product, "CLASSE_ENERGY", "E");
             offers(product, 209.0);
-            String title = service.buildMetaTitle(product, null, wineCoolerConfig(), DomainLanguage.fr);
-            String description = service.buildMetaDescription(product, null, wineCoolerConfig(), DomainLanguage.fr);
+            String title = service.buildMetaTitle(product, null, wineCoolerConfig(), Edition.FR_FR);
+            String description = service.buildMetaDescription(product, null, wineCoolerConfig(), Edition.FR_FR);
 
             assertThat(title).startsWith("Cecotec " + model + " : cave à vin");
             assertThat(description).startsWith("Cecotec " + model + ", cave à vin : " + volume + " L");

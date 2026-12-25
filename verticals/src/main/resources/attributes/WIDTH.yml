@@ -3,12 +3,14 @@ filteringType: "NUMERIC"
 unit:
   default: "cm"
   fr: "cm"
+  de: "cm"
 asScore: false
 faIcon: "mdi-arrow-expand-horizontal"
 
 name:
   default: "Width"
   fr: "Largeur"
+  de: "Breite"
 
 synonyms:
   all:

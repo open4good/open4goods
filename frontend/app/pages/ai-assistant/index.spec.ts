@@ -249,7 +249,7 @@ describe('/assistant-ia page (ADR 0022)', () => {
   })
 
   it('compiles every message with vue-i18n', () => {
-    const { t } = createI18n({
+    const { t } = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: { 'fr-FR': frFR },

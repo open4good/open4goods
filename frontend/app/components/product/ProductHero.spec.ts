@@ -1,9 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
-import { HOST_DOMAIN_LANGUAGE_MAP } from '~~/shared/utils/domain-language'
 import ProductHero from './ProductHero.vue'
 
 type CompareListBlockReason =
@@ -28,7 +27,7 @@ vi.mock('~/stores/useProductCompareStore', () => {
 })
 
 const createI18nInstance = () =>
-  createI18n({
+  createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: {
@@ -246,10 +245,6 @@ describe('ProductHero', () => {
         global: { plugins: [createI18nInstance()], stubs },
       })
 
-    afterEach(() => {
-      HOST_DOMAIN_LANGUAGE_MAP.localhost = 'fr'
-    })
-
     it('links the brand through the slug of front-api', async () => {
       // Not the slug the name would give: it must come from the API as is.
       const wrapper = await mountWithSlug('edison-served-slug')
@@ -278,14 +273,6 @@ describe('ProductHero', () => {
         expect(wrapper.get('h1').text()).not.toBe('')
       }
     )
-
-    it('has no link to a brand page outside the French edition', async () => {
-      // No host is mapped to English since GOU-2696: the edition is simulated.
-      HOST_DOMAIN_LANGUAGE_MAP.localhost = 'en'
-      const wrapper = await mountWithSlug('continental-edison')
-
-      expect(wrapper.html()).not.toContain('/marques/')
-    })
   })
 
   it.each([

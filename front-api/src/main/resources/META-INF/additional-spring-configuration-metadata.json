@@ -120,6 +120,22 @@
       "defaultValue": false
     },
     {
+      "name": "front.affiliation-target.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Refuse a /contrib/ redirect whose target, or a URL nested in it, is not on a known domain (GOU-5221). Switched off, the redirect goes through and is only logged.",
+      "defaultValue": true
+    },
+    {
+      "name": "front.affiliation-target.allowed-domains",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Domains a /contrib/ redirect may reach, sub-domains included, in addition to the affiliation partners, front.merchant-domains and front.amazon-search-link."
+    },
+    {
+      "name": "front.affiliation-target.merchants",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Merchant names recorded with a click, in addition to the affiliation partners, front.merchant-domains and front.amazon-search-link. Any other name is recorded as unknown."
+    },
+    {
       "name": "front.affiliation-partners.api-base-url",
       "type": "java.lang.String",
       "description": "Base URL of the backend exposing affiliation partner data."
@@ -198,6 +214,11 @@
       "type": "java.lang.Boolean",
       "description": "Run once, asynchronously after startup, the idempotent purge of the historical ip and ua fields of the contribution-votes index.",
       "defaultValue": true
+    },
+    {
+      "name": "front.editions",
+      "type": "java.util.Map<org.open4goods.model.localization.Edition,org.open4goods.nudgerfrontapi.config.properties.EditionProperties>",
+      "description": "Settings of the site editions by tag (fr-FR, de-AT): base-url (absolute site URL, needed for hreflang), status (noindex or live) and index-rule (offer-or-score or offer-and-score). By default fr-FR is live with offer-or-score, the others are noindex with offer-and-score."
     },
     {
       "name": "front.google-taxonomy.english-taxonomy-url",

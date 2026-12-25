@@ -5,6 +5,10 @@ import {
   resolvePositionLevel,
 } from '~/utils/_impact-score-v2'
 import { formatAttributeText, isNumericValue } from '~/utils/_number-formatting'
+import {
+  endsWithUnit,
+  resolveOptionalPlural,
+} from '~/utils/_optional-plural-unit'
 
 /** Midpoint of the 0-5 relative scale, normalised on the category distribution. */
 export const RELATIVE_SCALE_MIDPOINT = 2.5
@@ -45,7 +49,9 @@ const formatValue = (
   )
   if (!text.length) return null
   const unit = suffix?.trim()
-  return unit && !text.endsWith(unit) ? `${text} ${unit}` : text
+  return unit && !endsWithUnit(text, unit)
+    ? `${text} ${resolveOptionalPlural(unit, value, locale)}`
+    : text
 }
 
 /**
@@ -60,7 +66,10 @@ const formatAverage = (score: ScoreView, locale: string): string | null => {
     maximumFractionDigits: 1,
   }).format(avg)
   const unit = score.attributeSuffix?.trim()
-  return unit ? `${text} ${unit}` : text
+  // The plural follows the number shown: 1.96 reads "2 ans".
+  return unit
+    ? `${text} ${resolveOptionalPlural(unit, Math.round(avg * 10) / 10, locale)}`
+    : text
 }
 
 const compareByDeviation =
@@ -81,8 +90,8 @@ const compareByDeviation =
  */
 export const computeWhyHighlights = (
   scores: readonly ScoreView[],
-  limit: number = WHY_CITED_CRITERIA,
-  locale: string = 'fr-FR'
+  locale: string,
+  limit: number = WHY_CITED_CRITERIA
 ): WhyHighlights => {
   const filled = scores
     .filter(

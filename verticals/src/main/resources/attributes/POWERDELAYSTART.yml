@@ -5,10 +5,12 @@ faIcon: "mdi-clock-start"
 name:
   default: "Power consumption (delay start)"
   fr: "Consommation en départ différé"
+  de: "Verbrauch bei Startzeitvorwahl"
 filteringType: "NUMERIC"
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 asScore: false
 referentials:
   eprel:
