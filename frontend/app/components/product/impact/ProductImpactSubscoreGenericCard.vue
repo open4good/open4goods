@@ -107,6 +107,7 @@ import ProductImpactSubscoreExplanation from './ProductImpactSubscoreExplanation
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import ImpactCoefficientBadge from '~/components/shared/ui/ImpactCoefficientBadge.vue'
 import type { ScoreView } from './impact-types'
+import { formatAttributeText } from '~/utils/_number-formatting'
 import { resolveOptionalPlural } from '~/utils/_optional-plural-unit'
 
 const props = defineProps<{
@@ -122,24 +123,27 @@ const { n, t, locale } = useI18n()
 
 const relativeScore = computed(() => (props.score.relativeValue ?? 0) || 0)
 
-const absoluteValue = computed(() => {
-  const value = props.score.absoluteValue
-  if (value == null || value === '') {
-    return null
+/**
+ * Value of the criterion, the one of the details table (`attributeValue`). The API sends `absoluteValue` as
+ * text rounded to one decimal: it is only the fallback, except for an energy class, where it holds the class.
+ */
+const rawValue = computed(() => {
+  const { absoluteValue, attributeValue, energyClassDisplay } = props.score
+  const absoluteText = absoluteValue?.toString().trim() || null
+  if (energyClassDisplay?.trim()) {
+    return absoluteText
   }
 
-  if (typeof value === 'number') {
-    return n(value, { maximumFractionDigits: 2, minimumFractionDigits: 0 })
-  }
-
-  return String(value)
+  return attributeValue?.toString().trim() || absoluteText
 })
+
+const absoluteValue = computed(() =>
+  rawValue.value == null ? null : formatAttributeText(rawValue.value, n)
+)
 
 const absoluteUnit = computed(() => {
   const unit = props.score.unit?.toString().trim()
-  return unit
-    ? resolveOptionalPlural(unit, props.score.absoluteValue, locale.value)
-    : null
+  return unit ? resolveOptionalPlural(unit, rawValue.value, locale.value) : null
 })
 
 const scoreIcon = computed(() => {

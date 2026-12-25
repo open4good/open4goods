@@ -6,7 +6,7 @@ import { crawlPage, validateHreflang } from './hreflang-validator'
  * hreflang and indexing of each edition (ADR 0025, GOU-4382) on the production build. The main server has the de-AT
  * and fr-BE editions open; the other one has no NUXT_PUBLIC_EDITION_STATUSES, so they are closed, as on nudger.fr today.
  */
-const CLOSED_URL = `http://127.0.0.1:${process.env.CI_REFINE_APP_PORT ?? 4103}`
+const CLOSED_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
 
 const get = (request: APIRequestContext, url: string, server = '') => {
   const { host, pathname, search } = new URL(url)

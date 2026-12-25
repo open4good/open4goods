@@ -17,6 +17,8 @@ const SUBCATEGORY = '/televiseurs/televiseur-32-pouces'
 const PRICE = 'price.minPrice.price'
 const IMPACT = 'scores.ECOSCORE.value'
 const SUBSET = 'price_lower_500'
+/** Server with the « Affiner votre choix » column off (playwright.ci.config.ts). Removed with the flag. */
+const FORMER_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
 /** A page loaded on demand, then its list: more than the 5 s of Playwright on a busy machine. */
 const SLOW = 15_000
 
@@ -42,8 +44,8 @@ const watchListRequests = async (page: Page) => {
     const body = route.request().postDataJSON() as ListRequest
     const response = await route.fetch()
     const json = await response.json()
-    // The first card leads to the product of the stub.
-    Object.assign(json.products.data[0], {
+    // A card under the first screen leads to the product of the stub.
+    Object.assign(json.products.data[4], {
       gtin: product.gtin,
       fullSlug: product.fullSlug,
     })
@@ -79,11 +81,19 @@ const isFiltered = (request?: ListRequest) =>
   )
 const activeCount = (page: Page) =>
   page.getByTestId('results-toolbar-active-count')
-const pickSubset = (page: Page) =>
-  page
-    .locator('.category-fast-filters__chip', { hasText: '500' })
-    .first()
-    .click()
+/** Opens the « Affiner votre choix » column, in the filters panel of a phone. */
+const openColumn = async (page: Page) => {
+  await page.getByTestId('results-toolbar-filter-button').click()
+  const drawer = page.locator('.category-page__filters-drawer')
+  await expect(drawer).toHaveClass(/v-navigation-drawer--active/)
+  return drawer
+}
+const pickSubset = async (page: Page) => {
+  const drawer = await openColumn(page)
+  await drawer.getByTestId(`refine-choice-budget:${SUBSET}`).click()
+  await drawer.getByRole('button', { name: 'Voir les produits' }).click()
+  await expect(drawer).not.toHaveClass(/v-navigation-drawer--active/)
+}
 const clickPage = async (page: Page, number: number, filtered: boolean) => {
   const link = page.locator(
     `.category-pagination a[href*="page=${number}"]:not([rel])`
@@ -142,9 +152,10 @@ test('home, category, subcategory: each one is a single entry, and "back" adds n
   expect(address(page)).toEqual({ path: CATEGORY, hash: '' })
   expect(await historyLength(page)).toBe(start + 1)
 
-  await list.after(() =>
-    page.locator(`a[href="${SUBCATEGORY}"]`).first().click()
-  )
+  await list.after(async () => {
+    const drawer = await openColumn(page)
+    await drawer.locator(`a[href="${SUBCATEGORY}"]`).click()
+  })
   expect(address(page)).toEqual({ path: SUBCATEGORY, hash: '' })
   expect(await historyLength(page)).toBe(start + 2)
 
@@ -241,8 +252,9 @@ test('a filter picked on page 3 is one entry, on page 1', async ({ page }) => {
 test('a fast filter removed before its address is written stays removed, without entry nor scroll', async ({
   page,
 }) => {
+  // The fast filters are on the former page only; category-refine-column.spec.ts does the same for the column.
   const list = await watchListRequests(page)
-  await list.after(() => page.goto(CATEGORY))
+  await list.after(() => page.goto(`${FORMER_URL}${CATEGORY}`))
   const length = await historyLength(page)
   const chip = page
     .locator('.category-fast-filters__chip', { hasText: '500' })

@@ -6,8 +6,8 @@ import { defineConfig, devices } from '@playwright/test'
 // `*.test.ts` are Vitest tests.
 const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
 const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
-// Same build with the « Affiner votre choix » column on (GOU-5128), for category-refine-column.spec.ts. Removed with the flag.
-const REFINE_APP_PORT = Number(process.env.CI_REFINE_APP_PORT ?? 4103)
+// Same build with the « Affiner votre choix » column off: the previous category page, until the flag goes (GOU-5272).
+const FORMER_APP_PORT = Number(process.env.CI_FORMER_APP_PORT ?? 4103)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
 
 const appServer = (
@@ -73,8 +73,8 @@ export default defineConfig({
       timeout: 30000,
     },
     appServer(APP_PORT, 'ci-app-server.log'),
-    appServer(REFINE_APP_PORT, 'ci-refine-app-server.log', {
-      NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED: 'true',
+    appServer(FORMER_APP_PORT, 'ci-former-app-server.log', {
+      NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED: 'false',
     }),
   ],
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

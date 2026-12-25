@@ -13,6 +13,8 @@ const MOBILE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 
 const PATH = '/televiseurs'
+/** Server with the « Affiner votre choix » column off: it keeps the quick filters. Removed with the flag (GOU-5272). */
+const FORMER_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
 const WATCHED = [
   'category-page__results',
   'category-fast-filters',
@@ -51,9 +53,11 @@ const readShifts = (page: Page) =>
     () => (window as unknown as { __shifts: Shift[] }).__shifts
   ) as Promise<Shift[]>
 
-for (const [label, userAgent] of [
-  ['desktop User-Agent', DESKTOP_UA],
-  ['mobile User-Agent', MOBILE_UA],
+for (const [label, userAgent, url] of [
+  ['desktop User-Agent', DESKTOP_UA, PATH],
+  ['mobile User-Agent', MOBILE_UA, PATH],
+  ['desktop User-Agent, former page', DESKTOP_UA, `${FORMER_URL}${PATH}`],
+  ['mobile User-Agent, former page', MOBILE_UA, `${FORMER_URL}${PATH}`],
 ] as const) {
   test.describe(`390 px screen, ${label}`, () => {
     test.use({ viewport: { width: 390, height: 844 }, userAgent })
@@ -67,7 +71,7 @@ for (const [label, userAgent] of [
       })
       await recordShifts(page)
 
-      const response = await page.goto(PATH)
+      const response = await page.goto(url)
       expect(response?.status()).toBe(200)
       // The drawer is client-only: once it is in the DOM, the page is hydrated.
       await expect(
