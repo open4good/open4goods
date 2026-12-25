@@ -58,11 +58,21 @@ const waitForHydration = (page: Page) =>
     return root?.__vue_app__?.$nuxt?.isHydrating === false
   })
 
-/** Paths of the entries of every cache of the site, by cache. */
-const readCaches = (page: Page) =>
-  page.evaluate(async () => {
-    const content: Record<string, string[]> = {}
+const precacheOf = (origin: string) => `workbox-precache-v2-${origin}/`
+
+/**
+ * Every cache of the site by name, with the paths of its entries for the precache and `null` for any other one.
+ * `caches.open` creates a missing cache: on a cache that the worker removes after `caches.keys()`, it would bring it back
+ * empty, for good (GOU-5172). Only the precache is opened: no worker removes it.
+ */
+const readCaches = (page: Page, precache: string) =>
+  page.evaluate(async precache => {
+    const content: Record<string, string[] | null> = {}
     for (const name of await caches.keys()) {
+      if (name !== precache) {
+        content[name] = null
+        continue
+      }
       const requests = await (await caches.open(name)).keys()
       content[name] = requests.map(({ url }) => {
         const { pathname, search } = new URL(url)
@@ -70,20 +80,17 @@ const readCaches = (page: Page) =>
       })
     }
     return content
-  })
+  }, precache)
 
 /** What the service worker keeps: the offline page, under the MD5 of the built file, and nothing else. */
 const expectOnlyOfflinePage = async (page: Page) => {
   const { origin } = new URL(page.url())
   const offlinePage = await (await page.request.get(`${origin}/offline`)).body()
   const revision = createHash('md5').update(offlinePage).digest('hex')
+  const precache = precacheOf(origin)
   await expect
-    .poll(() => readCaches(page), { timeout: 20000 })
-    .toEqual({
-      [`workbox-precache-v2-${origin}/`]: [
-        `/offline?__WB_REVISION__=${revision}`,
-      ],
-    })
+    .poll(() => readCaches(page, precache), { timeout: 20000 })
+    .toEqual({ [precache]: [`/offline?__WB_REVISION__=${revision}`] })
 }
 
 const expectOfflinePage = async (page: Page) => {
@@ -217,13 +224,14 @@ test('the update of an earlier service worker removes its caches without a reloa
   try {
     await page.goto(`${site.origin}/blog`, { waitUntil: 'load' })
     await waitForWorker(page)
-    expect(Object.keys(await readCaches(page)).sort()).toEqual([
+    const precache = precacheOf(site.origin)
+    expect(Object.keys(await readCaches(page, precache)).sort()).toEqual([
       'nudger-api',
       'nudger-font-files',
       'nudger-font-styles',
       'nudger-images',
       'nudger-static-cdn',
-      `workbox-precache-v2-${site.origin}/`,
+      precache,
     ])
 
     site.release()
