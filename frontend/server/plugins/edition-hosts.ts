@@ -1,13 +1,14 @@
 import {
   applyEditionToI18nConfig,
+  applyEditionToPlausibleConfig,
   configureEditionHosts,
   resolveEdition,
 } from '~~/shared/utils/editions'
 
 /**
  * Host map of the server (ADR 0025), read before the first request. Each request then gives its edition to the i18n
- * module through its own copy of the runtime config: the server render, the page and, by the payload, the browser use
- * the same locale and the same routes.
+ * module and its site to Plausible through its own copy of the runtime config: the server render, the page and, by the
+ * payload, the browser use the same locale, the same routes and the same site.
  */
 export default defineNitroPlugin(nitroApp => {
   configureEditionHosts(useRuntimeConfig().public.editionHosts)
@@ -23,6 +24,8 @@ export default defineNitroPlugin(nitroApp => {
       { logPrefix: '[i18n]' }
     )
 
-    applyEditionToI18nConfig(useRuntimeConfig(event).public.i18n, edition)
+    const { i18n, plausible } = useRuntimeConfig(event).public
+    applyEditionToI18nConfig(i18n, edition)
+    applyEditionToPlausibleConfig(plausible, edition)
   })
 })

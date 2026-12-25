@@ -21,7 +21,7 @@ for (const host of ['nudger.fr', 'beta.nudger.fr', 'unknown.example']) {
     const response = await get(request, host, '/')
 
     expect(response.status()).toBe(200)
-    expect(await response.text()).toMatch(/<html[^>]* lang="fr"/)
+    expect(await response.text()).toMatch(/<html[^>]* lang="fr-FR"/)
   })
 }
 
@@ -29,7 +29,7 @@ test('a host added at run time gets its edition', async ({ request }) => {
   const response = await get(request, 'nudger.at', '/')
 
   expect(response.status()).toBe(200)
-  expect(await response.text()).toMatch(/<html[^>]* lang="de"/)
+  expect(await response.text()).toMatch(/<html[^>]* lang="de-AT"/)
 })
 
 test('a text missing in the language of the edition is not served in French', async ({
@@ -80,6 +80,89 @@ test('the noindex rules follow the slugs of the edition', async ({
   expect(await isNoindex('nudger.fr', '/rechercher')).toBe(false)
 })
 
+/** Settings of each host, read at run time (docs/internationalisation.md, « Per-host settings »). */
+const SETTINGS = [
+  {
+    host: 'nudger.fr',
+    ogLocale: 'fr_FR',
+    manifest: '/site.webmanifest',
+    manifestLang: 'en',
+    search: '/rechercher',
+    offline: 'Vous êtes hors ligne',
+  },
+  {
+    host: 'nudger.at',
+    ogLocale: 'de_AT',
+    manifest: '/site.de-AT.webmanifest',
+    manifestLang: 'de-AT',
+    search: '/suche',
+    offline: 'Sie sind offline',
+  },
+]
+
+for (const settings of SETTINGS) {
+  const { host } = settings
+
+  test(`${host} has the settings of its edition`, async ({ request }) => {
+    const textOf = async (path: string) =>
+      (await get(request, host, path)).text()
+    const home = await textOf('/')
+
+    expect(home.match(/<meta property="og:locale"[^>]*>/g)).toEqual([
+      `<meta property="og:locale" content="${settings.ogLocale}">`,
+    ])
+    expect(home.match(/<link rel="manifest"[^>]*>/g)).toEqual([
+      `<link rel="manifest" href="${settings.manifest}">`,
+    ])
+    expect(JSON.parse(await textOf(settings.manifest)).lang).toBe(
+      settings.manifestLang
+    )
+    expect(await textOf('/robots.txt')).toContain(
+      `Sitemap: https://${host}/sitemap_index.xml`
+    )
+    expect(await textOf('/offline')).toContain(settings.offline)
+
+    const redirect = await get(request, host, '/search?q=t%C3%A9l%C3%A9&a=1')
+    expect(redirect.status()).toBe(301)
+    expect(redirect.headers().location).toBe(
+      `${settings.search}?q=t%C3%A9l%C3%A9&a=1`
+    )
+  })
+}
+
+test('the browser counts each edition in its own Plausible site', async ({
+  page,
+  baseURL,
+}) => {
+  const domainOf = async (host: string) => {
+    await page.goto(`http://${host}:${new URL(baseURL!).port}/`)
+    return page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            useNuxtApp: () => {
+              $config: { public: { plausible: { domain: string } } }
+            }
+          }
+        ).useNuxtApp().$config.public.plausible.domain
+    )
+  }
+
+  expect(await domainOf('127.0.0.1')).toBe('nudger.fr')
+  expect(await domainOf('nudger.at')).toBe('nudger.at')
+})
+
+test('the blog of an edition has no post in another language', async ({
+  request,
+}) => {
+  const posts = async (host: string) =>
+    (await (await get(request, host, '/api/blog/articles')).json()).page
+      .totalElements
+
+  expect(await posts('nudger.fr')).toBeGreaterThan(0)
+  expect(await posts('nudger.at')).toBe(0)
+})
+
 /** Data of front-api, in French in the recorded answers whatever the edition: category names, labels of the subsets. */
 const FRONT_API_DATA = ['category-list', 'category-navigation', 'category-tv']
   .map(name =>
@@ -113,6 +196,11 @@ for (const path of [
   '/suche',
   '/kategorien',
   '/televiseurs/umweltbewertung',
+  '/blog',
+  '/vergleich',
+  '/ranking-und-listung',
+  '/impressum',
+  '/kontakt',
 ]) {
   test(`${path} of the de-AT edition has no text of the French catalogue`, async ({
     request,
@@ -146,7 +234,7 @@ test('the client keeps the routes and the language of the edition', async ({
     waitUntil: 'networkidle',
   })
 
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT')
   // Navigation on the client only: the router of the browser knows the German table.
   await page.evaluate(() =>
     (
@@ -161,6 +249,6 @@ test('the client keeps the routes and the language of the edition', async ({
       .then(() => undefined)
   )
   await expect(page).toHaveURL(/\/vergleich$/)
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT')
   expect(errors).toEqual([])
 })

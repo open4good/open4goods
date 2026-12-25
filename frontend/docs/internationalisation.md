@@ -12,6 +12,7 @@ closed list of the editions, the same as `Edition` in front-api. The hosts are n
 | Edition in a page or a sitemap, no log | `getEditionFromHostname(hostname)` |
 | Language of the texts (`fr`, `de`)     | `getEditionLanguage(edition)`      |
 | Public origin (`https://nudger.fr`)    | `getEditionOrigin(edition)`        |
+| Amazon store of the market             | `getEditionAmazonMarketplace(...)` |
 | Currency of the market, on the server  | `getEditionCurrency(edition)`      |
 | Currency of the market, in a component | `useMarketCurrency()`              |
 | Day in the language of a locale        | `formatLocalizedDay(date, locale)` |
@@ -92,6 +93,56 @@ runtime config of the module, which the browser then reads in the page.
 
 `de-AT` has its routes and is loadable, but its catalogue is still in translation: do not map a public host to it before
 the catalogue is at parity. Until then, a missing text shows its key, never French nor English.
+
+## Per-host settings
+
+Everything below follows the host of the request; nothing depends on the build. A setting with texts is typed
+`Record<Edition, ...>`: TypeScript refuses an edition without its texts.
+
+| Setting                                          | Source                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `<html lang>` (`fr-FR`), `og:locale` (`fr_FR`)   | `app/app.vue`, for every page: a page does not set them                 |
+| `inLanguage` of the JSON-LD                      | the locale of the page                                                  |
+| `robots.txt`: closed paths, `Sitemap:`           | `server/routes/robots.txt.get.ts`                                       |
+| PWA manifest                                     | `app/public/site*.webmanifest`, `getEditionManifestPath`                |
+| Offline page                                     | `shared/utils/offline-page.ts`                                          |
+| `/search`, former English address                | `server/routes/search.ts`: 301 to the search page of the edition        |
+| Plausible site                                   | `applyEditionToPlausibleConfig`, see below                              |
+| Bot guard of Plausible: language of a visitor    | `app/plugins/plausible-guard.client.ts`                                 |
+| Amazon store: referrer policy, recorded merchant | `amazonMarketplace` in `EDITIONS`                                       |
+| Refusal and gateway page of `/contrib/`          | `server/utils/affiliation-redirect.ts`, `contrib-navigation-gateway.ts` |
+| Blog posts: pages, tags, RSS, sitemap            | `language` of the post (`server/utils/blog-content.ts`)                 |
+
+**Plausible**: one site per domain. `fr-FR` keeps the site of the configuration, on beta too; another edition is counted
+under its main domain, so its site must exist in Plausible before the opening.
+
+Not per edition yet: the sitemaps and `hreflang` (GOU-4382), `llms.txt`, which is a French file.
+
+`tests/ci/edition-hosts.spec.ts` checks these settings on the production build, with `nudger.at` mapped to `de-AT`.
+
+## Add an edition
+
+Example: `de-AT` on nudger.at. The order matters: the public host comes last.
+
+1. **Edition**: add it to `Edition` in front-api and to `EDITIONS` in `shared/utils/editions.ts` (language, currency,
+   Amazon store).
+2. **Texts typed per edition**: `pnpm typecheck` then lists what is missing: slugs (`LOCALIZED_ROUTE_PATHS`), offline
+   page, `/contrib/` refusal and gateway. The refusal is a status message: ASCII only.
+3. **Catalogue**: follow [Relationship with content bundles](#relationship-with-content-bundles), with the locale under
+   `frontend_in_translation`.
+4. **Manifest**: add `app/public/site.<edition>.webmanifest`, in the language of the edition only, and its cache rule in
+   `app/public/_headers`.
+5. **Test edition**: start it on a local host, `NUXT_PUBLIC_EDITION_HOSTS=nudger.fr=fr-FR,localhost=de-AT pnpm dev`, and
+   add its host to `playwright.ci.config.ts` and its settings to `tests/ci/edition-hosts.spec.ts`. A key shown in place
+   of a text is normal at this step; a French or English text is a defect.
+6. **Content**: blog posts, guides, category hubs and legal texts in the language of the edition. What does not exist
+   stays absent.
+7. **Parity**: translate the catalogue, then move the locale to `frontend` in `managed-locales.yml`: its parity blocks
+   the merge from then on.
+8. **Outside the code**: Plausible site, Amazon account of the store, DNS, TLS certificate, reverse proxy, Search
+   Console.
+9. **Opening**: map the beta host, check it, then map the public host in `NUXT_PUBLIC_EDITION_HOSTS` of the environment,
+   main domain first, and restart. To go back, remove the pair: the host is served as `fr-FR` again.
 
 ## Catalogues
 

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import {
   getEditionFromHostname,
-  getEditionLanguage,
+  getEditionManifestPath,
 } from '~~/shared/utils/editions'
 
 let requestURL: URL | null = null
@@ -13,11 +13,7 @@ try {
   requestURL = null
 }
 
-const documentLanguage = computed(() =>
-  getEditionLanguage(
-    getEditionFromHostname(requestURL?.hostname ?? null).edition
-  )
-)
+const { edition } = getEditionFromHostname(requestURL?.hostname ?? null)
 
 const clientErrorToast = useState<string | null>(
   'client-error-toast',
@@ -32,11 +28,11 @@ const isClientErrorToastOpen = computed({
   },
 })
 
-useHead(() => ({
-  htmlAttrs: {
-    lang: documentLanguage.value,
-  },
-}))
+useHead({
+  htmlAttrs: { lang: edition },
+  link: [{ rel: 'manifest', href: getEditionManifestPath(edition) }],
+})
+useSeoMeta({ ogLocale: edition.replace('-', '_') })
 </script>
 
 <template>

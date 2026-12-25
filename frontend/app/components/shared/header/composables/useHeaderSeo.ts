@@ -122,7 +122,6 @@ export function useHeaderSeo(options: UseHeaderSeoOptions) {
       ogType: () =>
         options.schemaType === 'Article' ? 'article' : ('website' as const),
       ogImage: () => options.ogImage,
-      ogLocale: () => locale.value.replace('-', '_'),
     },
     HEADER_SEO_HEAD_OPTIONS
   )

@@ -206,6 +206,7 @@ export interface QuestionJsonLdInput {
   /** Validation instant, epoch milliseconds. */
   publishedAt: number
   origin: string
+  locale: string
 }
 
 /** schema.org `Article`, with Nudger as author and publisher. */
@@ -226,7 +227,7 @@ export const buildQuestionArticleJsonLd = (input: QuestionJsonLdInput) => {
     url: input.url,
     headline: input.headline.slice(0, 110),
     description: input.description,
-    inLanguage: 'fr',
+    inLanguage: input.locale,
     ...(iso ? { datePublished: iso, dateModified: iso } : {}),
     author: organization,
     publisher: organization,

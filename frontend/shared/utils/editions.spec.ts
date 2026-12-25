@@ -1,14 +1,21 @@
+import { readFileSync } from 'node:fs'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  EDITIONS,
   applyEditionToI18nConfig,
+  applyEditionToPlausibleConfig,
   buildI18nLocaleDomain,
   configureEditionHosts,
   getEditionFromHostname,
+  getEditionManifestPath,
   getEditionOrigin,
   parseEditionHosts,
   resolveEdition,
+  type Edition,
 } from './editions'
+import { resolveLocalizedRoutePath } from './localized-routes'
 
 const HOSTS =
   'nudger.fr=fr-FR, beta.nudger.fr=fr-FR, NUDGER.at=de-AT, localhost=fr-FR'
@@ -86,4 +93,33 @@ describe('editions', () => {
       },
     })
   })
+
+  it('counts another edition under its main domain, and leaves the default one as configured', () => {
+    const domainOf = (edition: 'fr-FR' | 'de-AT') => {
+      const config = { domain: 'beta.nudger.fr' }
+      applyEditionToPlausibleConfig(config, edition)
+      return config.domain
+    }
+
+    expect(domainOf('fr-FR')).toBe('beta.nudger.fr')
+    expect(domainOf('de-AT')).toBe('nudger.at')
+  })
+
+  it.each(
+    (Object.keys(EDITIONS) as Edition[]).filter(edition => edition !== 'fr-FR')
+  )(
+    'has a PWA manifest for %s, in its language only and on its own pages',
+    edition => {
+      const path = `../../app/public${getEditionManifestPath(edition)}`
+      const manifest = JSON.parse(
+        readFileSync(new URL(path, import.meta.url), 'utf8')
+      )
+
+      expect(manifest.lang).toBe(edition)
+      expect(manifest.translations).toBeUndefined()
+      expect(manifest.shortcuts[0].url.split('?')[0]).toBe(
+        resolveLocalizedRoutePath('search', edition)
+      )
+    }
+  )
 })

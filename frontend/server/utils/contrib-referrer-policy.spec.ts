@@ -14,6 +14,12 @@ describe('resolveContribReferrerPolicy', () => {
     )
   })
 
+  it('sends the origin to the Amazon store of every market', () => {
+    expect(
+      resolveContribReferrerPolicy('https://www.amazon.de/s?k=4006381333931')
+    ).toBe('strict-origin-when-cross-origin')
+  })
+
   it.each([
     'https://www.awin1.com/cread.php?awinmid=1',
     'https://www.darty.com/p/1',

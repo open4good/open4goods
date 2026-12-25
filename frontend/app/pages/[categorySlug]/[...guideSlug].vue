@@ -77,7 +77,7 @@ definePageMeta({
 
 const route = useRoute()
 const requestURL = useRequestURL()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { selectCategoryBySlug } = useCategories()
 const { getDocByPath } = useDocsContent()
 
@@ -389,7 +389,7 @@ if (markdownGuide) {
                 datePublished:
                   markdownGuide.publishedAt ?? markdownGuide.updatedAt,
                 dateModified: markdownGuide.updatedAt,
-                inLanguage: 'fr',
+                inLanguage: locale.value,
                 origin: requestURL.origin,
               })
             ),

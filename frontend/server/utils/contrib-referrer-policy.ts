@@ -1,6 +1,8 @@
 import { setHeader } from 'h3'
 import type { H3Event } from 'h3'
 
+import { EDITIONS } from '~~/shared/utils/editions'
+
 /**
  * Referrer-Policy of the /contrib/ redirect, chosen by target host.
  *
@@ -12,8 +14,10 @@ import type { H3Event } from 'h3'
 export const CONTRIB_DEFAULT_REFERRER_POLICY = 'no-referrer'
 export const CONTRIB_AMAZON_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
-/** Hosts that receive the origin: amazon.fr and its sub-domains. */
-const ORIGIN_REFERRER_HOSTS = ['amazon.fr']
+/** Hosts that receive the origin: the Amazon store of each market and its sub-domains. */
+const ORIGIN_REFERRER_HOSTS = Object.values(EDITIONS).map(
+  ({ amazonMarketplace }) => amazonMarketplace
+)
 
 const isOriginReferrerHost = (host: string): boolean =>
   ORIGIN_REFERRER_HOSTS.some(
@@ -22,7 +26,7 @@ const isOriginReferrerHost = (host: string): boolean =>
 
 /**
  * @param location redirect target returned by front-api
- * @returns `strict-origin-when-cross-origin` for an https amazon.fr target,
+ * @returns `strict-origin-when-cross-origin` for an https target of an Amazon store,
  * `no-referrer` otherwise (including an unreadable URL)
  */
 export const resolveContribReferrerPolicy = (location: string): string => {

@@ -4,8 +4,9 @@ This document explains how the Nudger Nuxt frontend is configured as a PWA and w
 
 ## Manifest & metadata
 
-- The manifest lives at `app/public/site.webmanifest`. It contains the product name, categories, shortcuts, screenshots and the link to all generated icons.
-- Nuxt exposes it through `app.head.link` inside `nuxt.config.ts`. Update the `link` + `meta` entries whenever a new icon or theme color ships.
+- Each edition has its static manifest: `app/public/site.webmanifest` for `fr-FR`, `app/public/site.<edition>.webmanifest` for the others (`getEditionManifestPath`). It contains the product name, categories, shortcuts, screenshots and the link to all generated icons.
+- `app/app.vue` links the manifest of the edition of the host. Update the `link` + `meta` entries of `app.head` in `nuxt.config.ts` whenever a new icon or theme color ships.
+- A shortcut leads to a page of the edition (`/suche` for `de-AT`). `/search`, in the French manifest, redirects to the search page of the edition of the host (`server/routes/search.ts`).
 - `pwa.manifest` is `false` in `nuxt.config.ts`: the file is served as is. Given to `@vite-pwa/nuxt`, the manifest would also enter the precache.
 
 ## Icon & screenshot pipeline
@@ -28,10 +29,10 @@ The service worker does one thing: show the offline page when a navigation has n
 - No reload on activation: `usePwaPrompt.ts` passes a no-op `onNeedReload`, because navigations are `NetworkOnly`: the page on screen comes from the server, not from the old worker's cache. The module's own plugin is off (`client.registerPlugin: false`), as it registers the worker a second time and reloads the page. `$pwa` is therefore not available, and `workbox.skipWaiting` and `workbox.clientsClaim` are set by hand: the module only sets them when its plugin is on.
 - A tab left open on the previous release keeps working: the deployment keeps the `/_nuxt/` chunks of earlier builds: 14 days on beta, no limit in production (`docs/operations/frontend-asset-hardening.md`).
 - Registration after the `load` event (`immediate: false` in `usePwaPrompt.ts`).
-- A precache of one entry, `/offline`. `workbox.manifestTransforms` drops what the module adds on its own: `_nuxt/builds/*.json` and the payloads.
+- A precache of one entry, `/offline`. `workbox.manifestTransforms` drops every file of the build, with what the module adds on its own (`_nuxt/builds/*.json`, the payloads); `workbox.additionalManifestEntries` adds the page.
 - No runtime cache. `app/public/sw-retired-caches.js`, imported by the worker (`workbox.importScripts`), deletes at activation the five caches of the earlier workers: `nudger-images`, `nudger-api`, `nudger-font-styles`, `nudger-font-files` and `nudger-static-cdn`. Workbox removes the old precache entries itself; `cleanupOutdatedCaches` only handles the precaches of older Workbox versions. A runtime cache removed later goes on that list; one that comes back leaves it.
 - A `NetworkOnly` navigation runtime rule that serves `server/routes/offline.get.ts` only when a page navigation actually fails.
-- That offline page is prerendered, then precached in one version for every visitor: static French, without script, as `fr-FR` is the only edition online. Its precache revision is the MD5 of the built file, computed by Workbox (`globPatterns`): a change of text or style reaches the installed workers at their next update, without any constant to bump.
+- The server renders that offline page in the language of the edition of the host (`shared/utils/offline-page.ts`), without script; it is the same for every visitor of an edition. Its precache revision is the MD5 of the pages of every edition, computed in `nuxt.config.ts`: a change of text or style reaches the installed workers at their next update, without any constant to bump.
 - No visited page is kept: without network, a document navigation or a reload only shows the offline page. No text (offline page, `pwa.*` keys) may promise a content or a price offline.
 - Workbox's app-shell `navigateFallback` is disabled so the runtime navigation rule is not shadowed.
 

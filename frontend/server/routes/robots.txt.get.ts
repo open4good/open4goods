@@ -1,6 +1,10 @@
 import { defineEventHandler, setHeader } from 'h3'
 
-import { resolveEdition, type Edition } from '~~/shared/utils/editions'
+import {
+  getEditionOrigin,
+  resolveEdition,
+  type Edition,
+} from '~~/shared/utils/editions'
 import { getLocalizedPathPrefix } from '~~/shared/utils/localized-routes'
 
 import { resolveVerifiedCrawlers } from '../utils/google-crawler'
@@ -29,6 +33,7 @@ export const buildRobotsTxt = (
   edition: Edition
 ): string => {
   const disallowedPaths = getDisallowedPaths(edition)
+  const origin = getEditionOrigin(edition)
 
   return [
     ...group('*', disallowedPaths),
@@ -38,8 +43,7 @@ export const buildRobotsTxt = (
         disallowedPaths.filter(path => path !== '/contrib/')
       )
     ),
-    'Sitemap: https://nudger.fr/sitemap_index.xml',
-    '',
+    ...(origin ? [`Sitemap: ${origin}/sitemap_index.xml`, ''] : []),
   ].join('\n')
 }
 

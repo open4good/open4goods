@@ -1,6 +1,8 @@
 import { send, setResponseHeader, setResponseStatus } from 'h3'
 import type { H3Event } from 'h3'
 
+import { resolveEdition, type Edition } from '~~/shared/utils/editions'
+
 /**
  * Static script of the gateway page (`app/public/contrib-gateway.js`): writes
  * the navigation-signal cookie and reloads the same URL once. The page has no
@@ -18,33 +20,69 @@ const CONTRIB_GATEWAY_CSP = [
   "frame-ancestors 'none'",
 ].join('; ')
 
-const PRODUCT_FALLBACK_LINK = '<a href="/">nudger.fr</a>'
+const GATEWAY_TEXTS: Record<
+  Edition,
+  {
+    title: string
+    waiting: string
+    blocked: string
+    allow: string
+    noscript: string
+  }
+> = {
+  'fr-FR': {
+    title: "Ouverture de l'offre - Nudger",
+    waiting:
+      'Ouverture de l\'offre du marchand… Si rien ne se passe, retrouvez le produit sur <a href="/">nudger.fr</a>.',
+    blocked:
+      "Votre navigateur bloque les cookies de nudger.fr : l'offre ne peut pas s'ouvrir. Ce cookie technique, sans donnée personnelle, protège nos liens marchands contre la fraude.",
+    allow:
+      'Autorisez-les puis rechargez cette page, ou retrouvez le produit sur <a href="/">nudger.fr</a>.',
+    noscript:
+      'Pour ouvrir cette offre, activez JavaScript et les cookies pour nudger.fr puis rechargez cette page, ou retrouvez le produit sur <a href="/">nudger.fr</a>.',
+  },
+  'de-AT': {
+    title: 'Angebot wird geöffnet - Nudger',
+    waiting:
+      'Das Angebot des Händlers wird geöffnet. Falls nichts geschieht, finden Sie das Produkt auf <a href="/">Nudger</a>.',
+    blocked:
+      'Ihr Browser blockiert die Cookies von Nudger: Das Angebot kann nicht geöffnet werden. Dieses technische Cookie enthält keine personenbezogenen Daten und schützt unsere Händlerlinks vor Betrug.',
+    allow:
+      'Erlauben Sie die Cookies und laden Sie diese Seite neu, oder suchen Sie das Produkt auf <a href="/">Nudger</a>.',
+    noscript:
+      'Aktivieren Sie JavaScript und die Cookies von Nudger und laden Sie diese Seite neu, um das Angebot zu öffnen, oder suchen Sie das Produkt auf <a href="/">Nudger</a>.',
+  },
+}
 
 /**
- * Constant page: nothing from the request (token, query, merchant URL) is
+ * Constant page per edition: nothing from the request (token, query, merchant URL) is
  * echoed. The script reads `location` itself.
  */
-const CONTRIB_GATEWAY_HTML = `<!doctype html>
-<html lang="fr">
+const buildGatewayHtml = (edition: Edition): string => {
+  const texts = GATEWAY_TEXTS[edition]
+
+  return `<!doctype html>
+<html lang="${edition}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Ouverture de l'offre - Nudger</title>
+<title>${texts.title}</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;color:#101828}</style>
 <noscript><style>#contrib-gateway-waiting{display:none}</style></noscript>
 </head>
 <body>
-<p id="contrib-gateway-waiting">Ouverture de l'offre du marchand… Si rien ne se passe, retrouvez le produit sur ${PRODUCT_FALLBACK_LINK}.</p>
+<p id="contrib-gateway-waiting">${texts.waiting}</p>
 <div id="contrib-gateway-fallback" hidden>
-<p>Votre navigateur bloque les cookies de nudger.fr : l'offre ne peut pas s'ouvrir. Ce cookie technique, sans donnée personnelle, protège nos liens marchands contre la fraude.</p>
-<p>Autorisez-les puis rechargez cette page, ou retrouvez le produit sur ${PRODUCT_FALLBACK_LINK}.</p>
+<p>${texts.blocked}</p>
+<p>${texts.allow}</p>
 </div>
-<noscript><p>Pour ouvrir cette offre, activez JavaScript et les cookies pour nudger.fr puis rechargez cette page, ou retrouvez le produit sur ${PRODUCT_FALLBACK_LINK}.</p></noscript>
+<noscript><p>${texts.noscript}</p></noscript>
 <script src="${CONTRIB_GATEWAY_SCRIPT_PATH}"></script>
 </body>
 </html>
 `
+}
 
 /**
  * Gateway of an MCP link (`from=/mcp/<client>`, ADR 0022) opened without the
@@ -59,5 +97,10 @@ export const sendContribNavigationGateway = (event: H3Event): Promise<void> => {
   setResponseHeader(event, 'Referrer-Policy', 'no-referrer')
   setResponseHeader(event, 'Content-Security-Policy', CONTRIB_GATEWAY_CSP)
 
-  return send(event, CONTRIB_GATEWAY_HTML, 'text/html; charset=utf-8')
+  const { headers } = event.node.req
+  const { edition } = resolveEdition(
+    headers['x-forwarded-host'] ?? headers.host
+  )
+
+  return send(event, buildGatewayHtml(edition), 'text/html; charset=utf-8')
 }

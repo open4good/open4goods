@@ -1187,8 +1187,6 @@ const ogImage = computed(() => {
   }
 })
 
-const ogLocale = computed(() => locale.value.replace('-', '_'))
-
 useHead(() => ({
   script: [
     {
@@ -1231,7 +1229,6 @@ useSeoMeta({
   ogUrl: () => canonicalUrl.value,
   ogImage: () => ogImage.value,
   ogSiteName: () => siteName.value,
-  ogLocale: () => ogLocale.value,
   ogImageAlt: () => categorySeoTitle.value,
 })
 </script>
