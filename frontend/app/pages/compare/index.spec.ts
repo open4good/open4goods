@@ -464,7 +464,8 @@ describe('Ecological scores', () => {
             ecoscore: { value: 4.5, relativ: { value: 3.456 } },
             scores: {
               BRAND_SUSTAINABILITY: { value: 1.5, relativ: { value: 2.1 } },
-              DATA_QUALITY: { relativ: { value: 4.789 } },
+              // Only the text of the API: no numeric value to format.
+              DATA_QUALITY: { absoluteValue: '3.4' },
             },
           },
           attributes: {},
@@ -539,6 +540,16 @@ describe('Ecological scores', () => {
     expect(brandCells[0]!.text()).toContain('1,5')
     expect(brandCells[1]!.text()).toContain('4')
     expect(brandCells[1]!.classes()).toContain('compare-grid__value--highlight')
+
+    const dataQualityRow = rows.find(
+      row =>
+        row.find('.compare-grid__feature-label')?.text() ===
+        'Qualité des données'
+    )
+
+    const dataQualityCells = dataQualityRow!.findAll('.compare-grid__value')
+    expect(dataQualityCells[0]!.text()).toContain('3,4')
+    expect(dataQualityCells[1]!.text()).toContain('3,5')
   })
 })
 
