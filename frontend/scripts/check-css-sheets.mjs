@@ -29,11 +29,11 @@ const FAMILIES = [
     ],
   },
   // home and blog share the core and content sheets. 72 KB: 70.4 KB measured once the reading pages have their
-  // own sheet (GOU-4320). pages/index.vue has no `src` in the manifest: its chunk is the one that loads the home hero.
+  // own sheet (GOU-4320).
   {
     name: 'home',
     budget: 72 * KB,
-    chunks: [{ dynamicImport: 'components/home/sections/HomeHeroSection.vue' }],
+    chunks: [{ src: 'pages/index.vue' }],
   },
   {
     name: 'blog',
@@ -101,9 +101,7 @@ const findChunks = selector =>
     const meta = ownMeta(key)
     return selector.src
       ? key === selector.src || meta.src === selector.src
-      : selector.name
-        ? meta.name === selector.name
-        : (meta.dynamicImports ?? []).includes(selector.dynamicImport)
+      : meta.name === selector.name
   })
 const gzipSize = file => gzipSync(readFileSync(join(publicDir, file))).length
 

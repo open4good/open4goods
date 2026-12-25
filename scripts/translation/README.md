@@ -49,7 +49,7 @@ python3 scripts/translation/translate.py apply --batch work/batch-001.json --dra
    `--reviewer-agent`, whose name goes in the PR description with the verdicts.
 4. A final text keeps the shape of its French source: a string, or a list of strings of the same length, empty
    only where the French is. A list of objects is one text per field, keyed as in the parity check
-   (`home.hero.highlightsCompact[0].segments[0].text`); `apply` writes the list back with the French length and
+   (`impactScoreVersionsPage.entries.v2.changes[0].change`); `apply` writes the list back with the French length and
    order, and refuses a key absent from French. `prepare` clears the earlier `batch-*.json` of `--out`;
    `--batch-size` is at least 1.
 

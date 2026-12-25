@@ -25,7 +25,6 @@ const breakpoints: BreakpointConfig[] = [
 ]
 
 const criticalSectionSelectors = [
-  '.home-hero',
   '.home-banner',
   '#home-problems',
   '#home-solution',

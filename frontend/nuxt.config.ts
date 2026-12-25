@@ -789,10 +789,6 @@ export default defineNuxtConfig({
       // server render (6a, GOU-4977), values side by side on a phone (6b, GOU-4981). On by default;
       // NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=false brings the previous page back, until 6c removes both.
       compareHeaderV2Enabled: true,
-      // Home page of the DA phase 4, lot 7 (GOU-4594): 7a (GOU-4978) puts the slogan, the search and the grid of the
-      // rated categories in one banner, 7b (GOU-4982) gives the assistant its own section lower in the page. On by
-      // default, NUXT_PUBLIC_HOME_V2_ENABLED=false brings back the previous page; removed by 7c.
-      homeV2Enabled: true,
       // Category pages, lot 10 (GOU-5101): 10d (GOU-5128) puts the choices of the category at the top of the filters
       // column (« Affiner votre choix »), 10e uses the same flag. Off by default until the last lot, which removes it;
       // NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=true on beta.

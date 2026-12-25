@@ -1246,8 +1246,6 @@ const distance = (a: number[], b: number[]) =>
  * not in the DOM geometry.
  */
 const appBarCorners = async ({ page }: Visit) => {
-  // The server HTML of the home page holds a fallback without background, the hero comes at hydration.
-  await expect(page.locator('.home-hero-fallback')).toHaveCount(0)
   // The shadow of the bar darkens the surface by a varying amount, the reading progress of a
   // guide draws a line under the bar.
   const style = await page.addStyleTag({

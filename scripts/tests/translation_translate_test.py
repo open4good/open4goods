@@ -220,7 +220,7 @@ class AgentsPathTest(unittest.TestCase):
         self.assertIn("`QA`", open_pr.call_args.args[4])
 
 
-# A list of objects, as home.hero.highlightsCompact (GOU-4506).
+# A list of objects, as impactScoreVersionsPage.entries.v2.changes (GOU-4506).
 CARDS = {"hero": {"cards": [{"title": "Note {score}", "segments": [{"text": "Une note"}, {"text": "sur 20"}],
                              "rank": 1, "new": True},
                             {"title": "Prix", "segments": [{"text": "Les offres"}], "rank": 2, "new": None}],
@@ -274,7 +274,7 @@ class ListOfObjectsTest(unittest.TestCase):
         french = json.loads((parity.ROOT / parity.FRONTEND_LOCALES / "fr-FR.json").read_text(encoding="utf-8"))
         texts = translate.leaves(french)
         self.assertEqual({}, translate.template_issues(texts, texts))
-        self.assertIn("home.hero.highlightsCompact[0].segments[0].text", texts)
+        self.assertIn("impactScoreVersionsPage.entries.v2.changes[0].change", texts)
         self.assertEqual(french, translate.merge(french, {}, texts))
 
     def test_apply_writes_the_list_with_the_french_structure(self) -> None:

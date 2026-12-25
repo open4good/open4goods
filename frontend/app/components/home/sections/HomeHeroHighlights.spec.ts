@@ -17,9 +17,9 @@ const slotStub = defineComponent({
   },
 })
 
-const mountEthicsCard = async (v2: boolean, openDataMillions?: number) => {
+const mountEthicsCard = async (openDataMillions?: number) => {
   const wrapper = await mountSuspended(HomeHeroHighlights, {
-    props: { v2, openDataMillions },
+    props: { openDataMillions },
     global: {
       stubs: {
         VRow: slotStub,
@@ -42,37 +42,31 @@ const mountEthicsCard = async (v2: boolean, openDataMillions?: number) => {
 }
 
 describe('HomeHeroHighlights open data sentence', () => {
-  describe.each([
-    { v2: true, prefix: 'home.promises.ethics' },
-    { v2: false, prefix: 'home.hero.ethicsHighlight' },
-  ])('with v2 = $v2', ({ v2, prefix }) => {
-    it.each([undefined, 0, Number.NaN, Number.POSITIVE_INFINITY])(
-      'is left out when the count is %s',
-      async openDataMillions => {
-        const { text, links, unmount } = await mountEthicsCard(
-          v2,
-          openDataMillions
-        )
+  const prefix = 'home.promises.ethics'
 
-        expect(text).not.toMatch(/\d/)
-        expect(text).not.toContain(`${prefix}.millions`)
-        expect(text).not.toContain(`${prefix}.openData`)
-        expect(links).toEqual(['/opensource'])
-        expect(text).toContain(`${prefix}.origin`)
-        expect(text).toContain(`${prefix}.openSource`)
-        expect(text).toContain(`${prefix}.privacy`)
+  it.each([undefined, 0, Number.NaN, Number.POSITIVE_INFINITY])(
+    'is left out when the count is %s',
+    async openDataMillions => {
+      const { text, links, unmount } = await mountEthicsCard(openDataMillions)
 
-        unmount()
-      }
-    )
-
-    it('is complete when the count is known', async () => {
-      const { text, links, unmount } = await mountEthicsCard(v2, 134)
-
-      expect(text).toContain(`134 ${prefix}.millions ${prefix}.openData`)
-      expect(links).toEqual(['/opendata', '/opendata', '/opensource'])
+      expect(text).not.toMatch(/\d/)
+      expect(text).not.toContain(`${prefix}.millions`)
+      expect(text).not.toContain(`${prefix}.openData`)
+      expect(links).toEqual(['/opensource'])
+      expect(text).toContain(`${prefix}.origin`)
+      expect(text).toContain(`${prefix}.openSource`)
+      expect(text).toContain(`${prefix}.privacy`)
 
       unmount()
-    })
+    }
+  )
+
+  it('is complete when the count is known', async () => {
+    const { text, links, unmount } = await mountEthicsCard(134)
+
+    expect(text).toContain(`134 ${prefix}.millions ${prefix}.openData`)
+    expect(links).toEqual(['/opendata', '/opendata', '/opensource'])
+
+    unmount()
   })
 })

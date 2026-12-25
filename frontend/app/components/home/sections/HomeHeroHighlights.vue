@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 
 import RoundedCornerCard from '~/components/shared/cards/RoundedCornerCard.vue'
 import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
@@ -17,79 +17,18 @@ type HeroHighlightItem = {
   segments: HeroHighlightSegment[]
 }
 
-const props = withDefaults(
-  defineProps<{
-    partnersCount?: number
-    openDataMillions?: number
-    productsCount?: number
-    categoriesCount?: number
-    impactScoreProductsCount?: number
-    impactScoreCategoriesCount?: number
-    productsWithoutVerticalCount?: number
-    heroBackgroundI18nKey?: string
-    highlightsI18nKey?: string
-    highlightsFallbackKeys?: string[]
-    enableLinks?: boolean
-    scrollTargetId?: string
-    variant?: 'hero' | 'section'
-    // Titles without emoji and texts that go with them (home page v2, GOU-4978, GOU-4982).
-    v2?: boolean
-  }>(),
-  {
-    partnersCount: undefined,
-    openDataMillions: undefined,
-    productsCount: undefined,
-    categoriesCount: undefined,
-    impactScoreProductsCount: undefined,
-    impactScoreCategoriesCount: undefined,
-    productsWithoutVerticalCount: undefined,
-    heroBackgroundI18nKey: undefined,
-    highlightsI18nKey: 'hero.highlights',
-    highlightsFallbackKeys: undefined,
-    enableLinks: true,
-    scrollTargetId: '',
-    variant: 'section',
-    v2: false,
-  }
-)
+const props = defineProps<{
+  partnersCount?: number
+  openDataMillions?: number
+  productsCount?: number
+  impactScoreProductsCount?: number
+  impactScoreCategoriesCount?: number
+}>()
 
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 
-const shouldRenderLinks = computed(() => props.enableLinks)
-const scrollTargetId = computed(() => props.scrollTargetId?.trim() ?? '')
-const isScrollEnabled = computed(() => Boolean(scrollTargetId.value))
-const isHeroVariant = computed(() => props.variant === 'hero')
-
-const resolveTitle = (highlight: 'impact' | 'price' | 'ethics') =>
-  props.v2
-    ? t(`home.promises.titles.${highlight}`)
-    : t(`home.hero.highlights.${highlight}.title`)
-
 const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
-  if (isHeroVariant.value) {
-    return [
-      {
-        title: resolveTitle('impact'),
-        segments: [{ text: t('home.hero.highlights.impact.subtitle') }],
-      },
-      {
-        title: resolveTitle('price'),
-        segments: [{ text: t('home.hero.highlights.price.subtitle') }],
-      },
-      {
-        title: resolveTitle('ethics'),
-        segments: [
-          {
-            text: t('home.hero.highlights.ethics.subtitle'),
-            icon: 'breton-flag',
-            iconPosition: 'after',
-          },
-        ],
-      },
-    ]
-  }
-
   const impactProducts = formatCount(props.impactScoreProductsCount ?? 0) ?? '0'
   const impactCategories =
     formatCount(props.impactScoreCategoriesCount ?? 0) ?? '0'
@@ -103,70 +42,41 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
     ? [
         { text: openDataMillions, to: '/opendata' },
         {
-          text: props.v2
-            ? t('home.promises.ethics.millions')
-            : `${t('home.hero.ethicsHighlight.millions')} `,
+          text: t('home.promises.ethics.millions'),
         },
         {
-          text: props.v2
-            ? t('home.promises.ethics.openData')
-            : t('home.hero.ethicsHighlight.openData'),
+          text: t('home.promises.ethics.openData'),
           to: '/opendata',
         },
       ]
     : []
 
-  const priceSegments: HeroHighlightSegment[] = props.v2
-    ? [
-        { text: partnersCount, to: localePath({ name: 'partners' }) },
-        { text: t('home.promises.price.merchants') },
-        { text: productsCount, to: localePath({ name: 'categories' }) },
-        { text: t('home.promises.price.products') },
-      ]
-    : [
-        { text: `${t('home.hero.priceHighlight.lead')} ` },
-        { text: partnersCount, to: localePath({ name: 'partners' }) },
-        { text: ` ${t('home.hero.priceHighlight.merchants')} ` },
-        { text: productsCount, to: localePath({ name: 'categories' }) },
-        { text: ` ${t('home.hero.priceHighlight.products')}` },
-      ]
+  const priceSegments: HeroHighlightSegment[] = [
+    { text: partnersCount, to: localePath({ name: 'partners' }) },
+    { text: t('home.promises.price.merchants') },
+    { text: productsCount, to: localePath({ name: 'categories' }) },
+    { text: t('home.promises.price.products') },
+  ]
 
-  const ethicsSegments: HeroHighlightSegment[] = props.v2
-    ? [
-        ...openDataSegments,
-        { text: t('home.promises.ethics.code') },
-        { text: t('home.promises.ethics.openSource'), to: '/opensource' },
-        {
-          text: t('home.promises.ethics.origin'),
-          icon: 'breton-flag',
-          iconPosition: 'after',
-        },
-        { text: t('home.promises.ethics.privacy') },
-      ]
-    : [
-        { text: t('home.hero.ethicsHighlight.lead') },
-        {
-          text: t('home.hero.ethicsHighlight.origin'),
-          icon: 'breton-flag',
-          iconPosition: 'after',
-        },
-        ...openDataSegments,
-        { text: ` ${t('home.hero.ethicsHighlight.also')} ` },
-        { text: t('home.hero.ethicsHighlight.openSource'), to: '/opensource' },
-        { text: ` ${t('home.hero.ethicsHighlight.privacy')}` },
-      ]
+  const ethicsSegments: HeroHighlightSegment[] = [
+    ...openDataSegments,
+    { text: t('home.promises.ethics.code') },
+    { text: t('home.promises.ethics.openSource'), to: '/opensource' },
+    {
+      text: t('home.promises.ethics.origin'),
+      icon: 'breton-flag',
+      iconPosition: 'after',
+    },
+    { text: t('home.promises.ethics.privacy') },
+  ]
 
   return [
     {
-      title: resolveTitle('impact'),
+      title: t('home.promises.titles.impact'),
       icon: 'mdi-leaf',
       segments: [
         {
-          text: `${t(
-            props.v2
-              ? 'home.promises.impact.lead'
-              : 'home.hero.impactHighlight.lead'
-          )} `,
+          text: `${t('home.promises.impact.lead')} `,
         },
         { text: t('home.hero.impactHighlight.link'), to: '/impact-score' },
         { text: ` ${t('home.hero.impactHighlight.forProducts')} ` },
@@ -177,12 +87,12 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
       ],
     },
     {
-      title: resolveTitle('price'),
+      title: t('home.promises.titles.price'),
       icon: 'mdi-currency-eur',
       segments: priceSegments,
     },
     {
-      title: resolveTitle('ethics'),
+      title: t('home.promises.titles.ethics'),
       icon: 'mdi-shield-check',
       segments: ethicsSegments,
     },
@@ -213,58 +123,10 @@ const resolveSegmentIcon = (icon?: string) => {
       return null
   }
 }
-
-const scrollCtaLabel = (title: string) =>
-  t('home.hero.highlightsScrollCta', { title })
-
-const handleHighlightClick = () => {
-  if (!isScrollEnabled.value || !import.meta.client) {
-    return
-  }
-
-  const target = document.getElementById(scrollTargetId.value)
-  target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
-const resolveHighlightStyle = (index: number) => {
-  if (!isHeroVariant.value) {
-    return undefined
-  }
-
-  const tilt = index % 2 === 0 ? '-1.6deg' : '1.3deg'
-  const offset = '0px'
-
-  return {
-    '--tilt-default-angle': tilt,
-    '--tilt-default-offset': offset,
-  } as Record<string, string>
-}
-
-const unlockedHighlightIndexes = ref(new Set<number>())
-
-const unlockHighlight = (index: number) => {
-  if (unlockedHighlightIndexes.value.has(index)) {
-    return
-  }
-
-  const next = new Set(unlockedHighlightIndexes.value)
-  next.add(index)
-  unlockedHighlightIndexes.value = next
-}
-
-const isHighlightUnlocked = (index: number) =>
-  unlockedHighlightIndexes.value.has(index)
 </script>
 
 <template>
-  <div
-    class="home-hero-highlights"
-    :class="{
-      'home-hero-highlights--hero': isHeroVariant,
-      'home-hero-highlights--section': !isHeroVariant,
-    }"
-    role="list"
-  >
+  <div class="home-hero-highlights home-hero-highlights--section" role="list">
     <v-row align="stretch" class="mb-8" justify="center">
       <v-col
         v-for="(item, index) in heroHighlightItems"
@@ -280,26 +142,14 @@ const isHighlightUnlocked = (index: number) =>
         >
           <RoundedCornerCard
             class="home-hero-highlights__card"
-            :class="{
-              'home-tilt-lock': isHeroVariant,
-              'home-tilt-lock--unlocked':
-                isHeroVariant && isHighlightUnlocked(index),
-            }"
             surface="strong"
             accent-corner="bottom-right"
             corner-variant="none"
             corner-size="lg"
             rounded="lg"
-            :selectable="isScrollEnabled"
+            :selectable="false"
             :elevation="0"
             :hover-elevation="0"
-            :aria-label="
-              isScrollEnabled ? scrollCtaLabel(item.title) : undefined
-            "
-            :style="resolveHighlightStyle(index)"
-            @click="handleHighlightClick"
-            @pointerenter="unlockHighlight(index)"
-            @focusin="unlockHighlight(index)"
           >
             <div
               class="home-hero-highlights__card-content d-flex flex-column align-center text-center ga-2"
@@ -322,7 +172,7 @@ const isHighlightUnlocked = (index: number) =>
                   :key="`hero-highlight-${index}-segment-${segmentIndex}`"
                 >
                   <NuxtLink
-                    v-if="segment.to && shouldRenderLinks"
+                    v-if="segment.to"
                     class="home-hero-highlights__link"
                     :to="segment.to"
                   >
@@ -363,7 +213,6 @@ const isHighlightUnlocked = (index: number) =>
                   <span v-else>
                     <span
                       v-if="
-                        shouldRenderLinks &&
                         segment.icon &&
                         resolveSegmentIcon(segment.icon) &&
                         segment.iconPosition !== 'after'
@@ -383,7 +232,6 @@ const isHighlightUnlocked = (index: number) =>
                     }}
                     <span
                       v-if="
-                        shouldRenderLinks &&
                         segment.icon &&
                         resolveSegmentIcon(segment.icon) &&
                         segment.iconPosition === 'after'
@@ -485,12 +333,4 @@ const isHighlightUnlocked = (index: number) =>
 
 .home-hero-highlights--section
   margin-top: clamp(1rem, 3vw, 1.5rem)
-
-@media (min-width: 960px)
-  .home-hero-highlights--hero
-    .home-hero-highlights__col:nth-child(odd) .home-hero-highlights__card
-      /* --tilt-default-offset: -12px */
-
-    .home-hero-highlights__col:nth-child(even) .home-hero-highlights__card
-      /* --tilt-default-offset: 12px */
 </style>

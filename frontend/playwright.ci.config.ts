@@ -30,8 +30,6 @@ const appServer = (
     NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
     // As on beta (GOU-4086). The hubs are published since GOU-4605: no preview notice is left to render.
     NUXT_CATEGORY_HUBS_PREVIEW: 'true',
-    // Home page v2 (GOU-4982), whatever its default; lot 7c removes the switch.
-    NUXT_PUBLIC_HOME_V2_ENABLED: 'true',
     // Host map of tests/ci/edition-hosts.spec.ts (GOU-4379): read at run time, not in the build.
     NUXT_PUBLIC_EDITION_HOSTS:
       'nudger.fr=fr-FR,beta.nudger.fr=fr-FR,127.0.0.1=fr-FR,nudger.at=de-AT,nudger.be=fr-BE',

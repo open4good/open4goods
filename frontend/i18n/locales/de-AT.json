@@ -124,39 +124,13 @@
       "imageAlt": "Abbildung des Nudger-Dashboards mit ImpactScores und Preisen."
     },
     "hero": {
-      "eyebrow": "Preis und ImpactScore vergleichen",
       "title": "Besser kaufen. Ohne mehr auszugeben.",
-      "animatedSubtitle": "",
-      "titleSubtitle": [
-        "Das Vergleichsportal, das die Umweltauswirkungen von Haushaltsgeräten und Elektronik bewertet"
-      ],
-      "subtitles": [
-        "Sparen Sie Zeit. Entscheiden Sie frei.",
-        "Vergleichen Sie Preise und ImpactScore an einem Ort.",
-        "Finden Sie schnell Produkte, die zu Ihren Werten passen, dank transparenter Daten."
-      ],
       "impactHighlight": {
-        "lead": "Finden Sie die Produkte, die beim ImpactScore in ihrer Kategorie am besten abschneiden.",
         "link": "Umweltbewertung",
         "forProducts": "für",
         "inCategories": "Produkte in",
         "categories": "Kategorien"
       },
-      "priceHighlight": {
-        "lead": "Ohne bei den Preisen draufzuzahlen.",
-        "merchants": "Händler. Kaufen Sie zum richtigen Zeitpunkt mit dem Preisverlauf für Neu- und Gebrauchtware für",
-        "products": "Produkte."
-      },
-      "ethicsHighlight": {
-        "lead": "Unabhängig. Offen. Transparent",
-        "origin": "In Europa gehostet, Made in France",
-        "millions": "Mio. Produkte als",
-        "openData": "offene Daten.",
-        "also": "Nudger ist außerdem",
-        "openSource": "Open Source",
-        "privacy": "und verkauft keine personenbezogenen Daten."
-      },
-      "iconAlt": "Symbol des App-Starters von Nudger",
       "search": {
         "label": "Produkt suchen",
         "placeholders": [
@@ -166,67 +140,7 @@
           "4K-Fernseher"
         ],
         "placeholder": "Generalüberholtes Smartphone"
-      },
-      "imageAlt": "Illustration des Vergleichsportals Nudger mit Produktkarten und Diagrammen zur Umweltwirkung.",
-      "highlights": {
-        "impact": {
-          "title": "ImpactScore: Orientierung für Ihre Einkäufe",
-          "subtitle": "Finden Sie die Produkte, die beim ImpactScore in ihrer Kategorie am besten abschneiden"
-        },
-        "price": {
-          "title": "Preisvergleich",
-          "subtitle": "Preise vieler Händler im Vergleich"
-        },
-        "ethics": {
-          "title": "Offen & ethisch",
-          "subtitle": "Unabhängig. Offen. Transparent."
-        }
-      },
-      "highlightsCompact": [
-        {
-          "title": "ImpactScore",
-          "segments": [
-            {
-              "text": "Eine Note von 0 bis 20, veröffentlichte Methode."
-            }
-          ]
-        },
-        {
-          "title": "Angemessene Preise",
-          "segments": [
-            {
-              "text": "Die besten Angebote und der Preisverlauf zum richtigen Zeitpunkt."
-            }
-          ]
-        },
-        {
-          "title": "Offen und ethisch",
-          "segments": [
-            {
-              "text": "Unabhängig, Open Source und offene Daten."
-            }
-          ]
-        }
-      ],
-      "example": {
-        "title": "Ein Beispiel?",
-        "description": "Entdecken Sie ein zufällig gewähltes Produkt und erkunden Sie unseren Katalog.",
-        "cta": "Dieses Produkt ansehen"
-      },
-      "agent": {
-        "title": "Eine Frage?",
-        "subtitle": "Stellen Sie Ihre Frage an unseren KI-Agenten, den Nudger-Experten."
-      },
-      "context": {
-        "cornerLabel": "Wirkung im Überblick",
-        "cornerTooltip": "Die Stärken der Nudger-Methodik",
-        "ariaLabel": "Kontextkarte des Startbereichs mit dem Versprechen von Nudger"
-      },
-      "highlightsScrollCta": "Zu den Versprechen scrollen: {title}",
-      "categoryBadges": {
-        "viewAll": "Alle Kategorien"
-      },
-      "scrollToContent": "Zum Inhalt"
+      }
     },
     "banner": {
       "subtitle": "Das Vergleichsportal, das die Umweltwirkung von Haushaltsgeräten und Technik bewertet.",
@@ -288,24 +202,17 @@
       }
     },
     "solution": {
-      "title": "Besser kaufen, ohne mehr zu zahlen",
       "description": "Nudger analysiert technische Daten, veröffentlichte Wirkungsdaten und Preise, um Ihre Einkäufe zu vereinfachen.",
       "benefits": {
         "time": {
-          "title": "Zeit sparen",
-          "description": "Wir analysieren für Sie."
+          "title": "Zeit sparen"
         },
         "savings": {
           "title": "Geld sparen",
           "description": "Integrierter Preisvergleich."
         },
         "planet": {
-          "title": "Besser konsumieren",
-          "description": "Finden Sie die Produkte mit dem besten ImpactScore ihrer Kategorie."
-        },
-        "trust": {
-          "title": "Ethik",
-          "description": "Offene Daten, unabhängiges Vergleichsportal"
+          "title": "Besser konsumieren"
         }
       },
       "v2": {
@@ -1098,10 +1005,6 @@
     },
     "errors": {
       "clientToast": "Es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut oder laden Sie die Seite neu."
-    },
-    "navigation": {
-      "previous": "Zurück",
-      "next": "Weiter"
     },
     "count": {
       "years": "{count} Jahr | {count} Jahre",
@@ -3896,66 +3799,10 @@
       "dismiss": "Schließen"
     },
     "landing": {
-      "hero": {
-        "eyebrow": "PWA",
-        "title": "Ihr mobiler Begleiter für Wirkung und Preis",
-        "subtitle": "Scannen, vergleichen und Produkte finden, mit wenigen Handgriffen.",
-        "meta": {
-          "title": "Nudger - mobiler Begleiter für die Wirkung",
-          "description": "Entdecken Sie Nudger in der Mobile-first-Version: Strichcode-Scanner, KI-Assistent und Teilen von Ratgebern.",
-          "imageAlt": "Mobile Ansicht von Nudger mit Schnellaktionen und Strichcode-Scanner."
-        }
-      },
       "search": {
-        "title": "Schnellsuche",
         "label": "Ein Produkt suchen",
         "placeholder": "Marke oder Produkt eingeben",
-        "cta": "Suchen",
         "ariaLabel": "Ein Produkt in Nudger suchen"
-      },
-      "actions": {
-        "scan": {
-          "title": "Scannen",
-          "description": "Nutzen Sie Ihre Kamera, um sofort Wirkung und Preis zu erhalten.",
-          "helper": "Richten Sie den Strichcode im Rahmen aus, damit er sofort erkannt wird.",
-          "loading": "Scanner wird gestartet...",
-          "error": "Scanner nicht verfügbar. Versuchen Sie es erneut oder starten Sie eine Suche.",
-          "badge": "Live"
-        },
-        "wizard": {
-          "title": "Assistent",
-          "description": "Ein paar Fragen, um die Produkte zu finden, die zu Ihrem Bedarf passen.",
-          "badge": "Neu"
-        },
-        "search": {
-          "title": "Suchen",
-          "description": "Produkte in der gesamten Nudger-Datenbank durchsuchen.",
-          "badge": "Schnell"
-        },
-        "share": {
-          "title": "Mit Vorgesetzten teilen",
-          "description": "Zeigen Sie, wie Nudger auf Produktseiten sofort reagiert.",
-          "badge": "Demo"
-        }
-      },
-      "share": {
-        "title": "Nudger als Tipp teilen",
-        "description": "Senden Sie einen Screenshot oder einen Link von Ihrer Produktseite: Die Vorgesetzten sehen sofort die Rückmeldung von Nudger.",
-        "cta": "Darstellung ansehen",
-        "modalTitle": "Den Ratgeber in Aktion zeigen",
-        "preview": {
-          "title": "Nudger-Ratgeber",
-          "description": "Die Hinweise erscheinen in Echtzeit, wenn Sie eine Händlerseite teilen, bei der Nudger aktiviert ist.",
-          "tags": {
-            "impact": "ImpactScore",
-            "feedback": "Sofortige Rückmeldung",
-            "ecoGuide": "Ratgeber"
-          }
-        },
-        "note": "Ohne ausdrückliche Aktion werden keine Daten geteilt. Dies ist eine Vorschau, um die Nutzung zu erklären."
-      },
-      "actionBar": {
-        "ariaLabel": "Mobile Schnellaktionen"
       }
     }
   },
