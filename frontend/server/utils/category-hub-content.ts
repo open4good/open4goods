@@ -7,7 +7,8 @@ import {
   type CategoryHubDoc,
   type CategoryHubDto,
 } from '~~/shared/utils/category-hub'
-import type { EditionLanguage } from '~~/shared/utils/editions'
+import { unlinkPagesOutsideEdition } from '~~/shared/utils/editorial-links'
+import type { Edition, EditionLanguage } from '~~/shared/utils/editions'
 
 // Simple Markdown only: raw HTML in a hub file is escaped, not rendered.
 const markdown = new MarkdownIt({ html: false, linkify: true })
@@ -51,12 +52,17 @@ export async function findCategoryHubDoc(
   return doc
 }
 
-export const toCategoryHubDto = (doc: CategoryHubDoc): CategoryHubDto => ({
+export const toCategoryHubDto = (
+  doc: CategoryHubDoc,
+  edition: Edition
+): CategoryHubDto => ({
   verticalId: doc.verticalId,
   language: doc.language,
   published: doc.published,
   title: doc.title?.trim() || null,
-  introHtml: markdown.render(doc.intro.trim()),
+  introHtml: markdown.render(
+    unlinkPagesOutsideEdition(doc.intro.trim(), edition)
+  ),
   faq: doc.faq.map(item => ({
     question: item.question.trim(),
     answer: item.answer.trim(),

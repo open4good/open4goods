@@ -83,7 +83,8 @@ describe('category-hub-content', () => {
 
   it('renders the intro Markdown without raw HTML and trims the FAQ', () => {
     const dto = toCategoryHubDto(
-      doc({ intro: '**Bien** choisir <script>alert(1)</script>' })
+      doc({ intro: '**Bien** choisir <script>alert(1)</script>' }),
+      'fr-FR'
     )
 
     expect(dto.introHtml).toContain('<strong>Bien</strong>')
@@ -93,5 +94,20 @@ describe('category-hub-content', () => {
       answer: 'Réponse 1.',
     })
     expect(dto.title).toBeNull()
+  })
+
+  it('renders a link of the intro as text when the edition does not have the page', () => {
+    const hub = doc({
+      intro:
+        'Voir le [guide des tailles](/blog/taille-tv) et les [TV 55 pouces](/televiseurs/televiseur-55-pouces).',
+    })
+
+    const belgianIntro = toCategoryHubDto(hub, 'fr-BE').introHtml
+    expect(belgianIntro).toContain('Voir le guide des tailles et les <a')
+    expect(belgianIntro).toContain('href="/televiseurs/televiseur-55-pouces"')
+    expect(belgianIntro).not.toContain('/blog/')
+    expect(toCategoryHubDto(hub, 'fr-FR').introHtml).toContain(
+      '<a href="/blog/taille-tv">guide des tailles</a>'
+    )
   })
 })
