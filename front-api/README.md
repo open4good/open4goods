@@ -1158,9 +1158,9 @@ GOU-5238; `AT`: `amazon.de`, GOU-4380). A market without entry, or whose tag is 
 ## Electricity price by market
 
 `USAGE_COST_YEAR` is indexed once, at the French price (`averageKwhCost`). The front-api converts it for the other
-markets with `averageKwhCostByMarket` (`_default.yml`): value on the page, factual summary, and the values, bounds and
-statistics of its search filter (`UsageCostConversion`). A market without its own price has no usage cost, no energy
-sentence and no such filter, never the French figure.
+markets with `averageKwhCostByMarket` (`_default.yml`): value on the page (with its sourcing), factual summary, and the
+values, bounds and statistics of its search filter (`UsageCostConversion`). A market without its own price has no usage
+cost, no energy sentence and no such filter, never the French figure.
 
 ## Affiliation target control
 

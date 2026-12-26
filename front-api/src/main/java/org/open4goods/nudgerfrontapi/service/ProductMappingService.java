@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.math.NumberUtils;
 import org.open4goods.icecat.model.AttributesFeatureGroups;
 import org.open4goods.icecat.services.IcecatService;
 import org.open4goods.model.attribute.IndexedAttribute;
@@ -1359,7 +1360,8 @@ public class ProductMappingService {
     }
 
     /**
-     * Usage cost at the electricity price of the market: it is indexed once, at the French price (GOU-5238).
+     * Usage cost at the electricity price of the market: it is indexed once, at the French price (GOU-5238). The page
+     * shows the sourcing before the value, so its amounts are converted too (GOU-5345).
      *
      * @return the attribute of the edition, {@code null} when the price of the market is unknown
      */
@@ -1372,10 +1374,31 @@ public class ProductMappingService {
         if (factor == null || cost.numericValue() == null) {
             return null;
         }
-        BigDecimal value = BigDecimal.valueOf(cost.numericValue()).multiply(BigDecimal.valueOf(factor))
-                .setScale(2, RoundingMode.HALF_UP);
-        return new ProductIndexedAttributeDto(cost.name(), value.toPlainString(), value.doubleValue(), cost.sourcing(),
-                cost.provenance(), cost.unverified(), cost.label());
+        BigDecimal value = atMarketPrice(BigDecimal.valueOf(cost.numericValue()), factor);
+        return new ProductIndexedAttributeDto(cost.name(), value.toPlainString(), value.doubleValue(),
+                atMarketPrice(cost.sourcing(), value, factor), cost.provenance(), cost.unverified(), cost.label());
+    }
+
+    private static BigDecimal atMarketPrice(BigDecimal amount, double factor) {
+        return amount.multiply(BigDecimal.valueOf(factor)).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Sourcing of the usage cost at the price of the market. A source whose value is not a number cannot be converted:
+     * it is left out rather than shown at the French price.
+     */
+    private static ProductAttributeSourceDto atMarketPrice(ProductAttributeSourceDto sourcing, BigDecimal bestValue,
+            double factor) {
+        Set<ProductSourcedAttributeDto> sources = new LinkedHashSet<>();
+        for (ProductSourcedAttributeDto source : sourcing.sources()) {
+            String amount = source.value() == null ? "" : source.value().trim().replace(',', '.');
+            if (NumberUtils.isParsable(amount)) {
+                sources.add(new ProductSourcedAttributeDto(source.datasourceName(),
+                        atMarketPrice(new BigDecimal(amount), factor).toPlainString(), source.language(),
+                        source.icecatTaxonomyId(), source.name()));
+            }
+        }
+        return new ProductAttributeSourceDto(bestValue.toPlainString(), sources, sourcing.conflicts());
     }
 
     /**
