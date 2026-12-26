@@ -21,6 +21,9 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
 public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
 		Long settledAt, Long passStartedAt) {
 
+	/** Networks cut a file at a multiple of it, the header counted or not (GOU-5035). */
+	private static final long CAP_STEP = 10_000;
+
 	/**
 	 * A read not settled, queued outside a feed pass.
 	 */
@@ -33,6 +36,17 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	 */
 	public boolean running() {
 		return outcome == null;
+	}
+
+	/**
+	 * Whether the number of lines looks like a cap of the network, not the end of the catalogue (GOU-5035): a multiple of
+	 * 10 000, or one line less (999 999, 500 000). The offers after the cut are missing from the file, not from the
+	 * merchant. A full file ends there by chance about once in 5 000: its offers then only keep the 48 h rule.
+	 *
+	 * @return true when the file was probably cut
+	 */
+	public boolean capped() {
+		return linesRead >= CAP_STEP && (linesRead + 1) % CAP_STEP <= 1;
 	}
 
 	/**

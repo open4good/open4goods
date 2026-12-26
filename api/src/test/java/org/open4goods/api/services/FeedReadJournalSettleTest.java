@@ -14,6 +14,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.api.services.store.FragmentProgress;
@@ -297,6 +298,78 @@ class FeedReadJournalSettleTest {
 		startPass(journal);
 		assertThat(journal.incompletePasses("darty.yml")).isEqualTo(Map.of(PassIncompleteCause.READ_FAILED, 1L,
 				PassIncompleteCause.SETTLE_TIMEOUT, 1L, PassIncompleteCause.NOT_READ, 1L));
+	}
+
+	/** GOU-5035: a feed cut at a round number of lines keeps its pass incomplete, by its own cause, written in the file. */
+	@Test
+	void aPassWithACutFeedIsIncompleteByItsOwnCause() {
+		Path file = folder.resolve("journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+		journal.setFragmentProgress(progress);
+		okRead(journal, KEY, NOW - 2_000, null);
+		okRead(journal, OTHER_KEY, NOW - 2_000, null);
+		long pass = startPass(journal);
+		okRead(journal, KEY, pass + 1, pass);
+		journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass);
+		// Its volume also falls: the cut comes first
+		journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, 999_999, 50);
+		journal.settleReads();
+
+		new OfferExpiryByFeedRead(Mode.DRY_RUN, 0.7, journal).recordInvalidReads("darty.yml", Long.MIN_VALUE);
+
+		assertThat(journal.incompletePasses("darty.yml")).isEqualTo(Map.of(PassIncompleteCause.NOT_EXHAUSTIVE, 1L));
+		assertThat(new FeedReadJournalService(file, CLOCK).passes("darty.yml")).isEqualTo(journal.passes("darty.yml"));
+	}
+
+	/**
+	 * GOU-5035: the journal drops the cut read of the third night when the eighth one, also cut, ends. The passes in
+	 * between stay incomplete, and the expiry starts again at the fifth OK read after that cut.
+	 */
+	@Test
+	void aPassIncompleteByACutStaysSoOnceTheJournalDroppedTheCutRead() {
+		long[] now = { NOW };
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), new Clock() {
+			@Override
+			public Instant instant() {
+				return Instant.ofEpochMilli(now[0]);
+			}
+
+			@Override
+			public ZoneOffset getZone() {
+				return ZoneOffset.UTC;
+			}
+
+			@Override
+			public Clock withZone(java.time.ZoneId zone) {
+				return this;
+			}
+		});
+		journal.setFragmentProgress(progress);
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.ON, 0.7, journal);
+		long lastComplete = 0;
+		int night = 0;
+		for (long lines : new long[] { 499_800, 499_800, 500_000, 499_812, 499_812, 499_812, 499_812, 500_000,
+				499_812, 499_812, 499_812, 499_812, 499_812 }) {
+			night++;
+			long pass = startPass(journal);
+			okRead(journal, KEY, pass + 1, pass);
+			journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass);
+			journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, lines, 400_000);
+			journal.settleReads();
+			expiry.recordInvalidReads("darty.yml", lastComplete);
+			// The fifth OK read after the last cut one makes the feed count again
+			if (night == 2 || night == 13) {
+				lastComplete = pass;
+				assertThat(expiry.expiredBefore("darty.yml")).hasValue(pass);
+			}
+			assertThat(expiry.expiredBefore("darty.yml").orElse(0)).as("night %s", night).isLessThanOrEqualTo(lastComplete);
+			if (night == 8) {
+				assertThat(journal.okReads(OTHER_KEY)).filteredOn(FeedRead::capped).hasSize(1);
+				assertThat(expiry.expiredBefore("darty.yml")).isEmpty();
+			}
+			now[0] += Duration.ofDays(1).toMillis();
+		}
+		assertThat(night).isEqualTo(13);
 	}
 
 	/** A pass over the two feeds of darty.yml. */

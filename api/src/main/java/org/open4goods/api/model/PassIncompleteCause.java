@@ -27,6 +27,12 @@ public enum PassIncompleteCause {
 	/** A read has no {@code OK} read before it to judge its volume against. */
 	NO_REFERENCE,
 
+	/**
+	 * A feed does not give the whole catalogue: its read, or an {@code OK} read before it still in the journal, was cut at
+	 * a round number of lines ({@link FeedRead#capped()}, GOU-5035).
+	 */
+	NOT_EXHAUSTIVE,
+
 	/** A feed of the group is configured without URL. */
 	NO_URL,
 
