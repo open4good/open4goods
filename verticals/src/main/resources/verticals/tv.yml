@@ -237,6 +237,7 @@ availableImpactScoreCriterias:
 ######################################################################################################################################
 i18n:
   fr:
+    productType: "TV"
     # The layout a product url will have. Ex : 81234555-tv-led-samsung-QL659P 2023
     url:
       # We can add a custom prefix (with our conditional templating language if we want)
@@ -330,6 +331,7 @@ i18n:
         - text: "Conseil d'usage : gardez votre téléviseur longtemps et faites réparer les pannes plutôt que d'acheter un modèle neuf."
         - text: "Conseil d'usage : réglez la luminosité de l'image selon la lumière de la pièce."
   de:
+    productType: "Fernseher"
     url:
       prefix: "|| fernseher | tv | tv-geraet ||"
       attrs:

@@ -62,8 +62,8 @@ import org.springframework.util.StringUtils;
  * ImpactScore.</li>
  * </ul>
  * <p>
- * The product type is the first alternative of the vertical URL prefix
- * ({@code "|| lave-vaisselle | lave-vaisselles ||"} gives {@code lave-vaisselle}),
+ * The product type is the {@code productType} of the vertical in the language of the edition, else, in French, the
+ * first alternative of its URL prefix ({@code "|| lave-vaisselle | lave-vaisselles ||"} gives {@code lave-vaisselle}),
  * key features come from the vertical {@code popularAttributes}, formatted with
  * the attribute unit/suffix.
  * </p>
@@ -844,7 +844,8 @@ public class ProductSeoMetaService {
     }
 
     /**
-     * Resolve the singular product type from the vertical URL prefix.
+     * Resolve the singular product type: {@code productType} of the vertical, else the first alternative of its URL
+     * prefix in the French editions only. In another language the prefix is a slug ("kuehlschrank"), never shown.
      *
      * @param vConfig        vertical configuration
      * @param edition edition of the site
@@ -855,7 +856,11 @@ public class ProductSeoMetaService {
             return null;
         }
         ProductI18nElements i18n = vConfig.i18n(edition.language());
-        PrefixedAttrText url = i18n == null ? null : i18n.getUrl();
+        String shown = i18n == null ? null : trimToNull(i18n.getProductType());
+        if (shown != null) {
+            return shown;
+        }
+        PrefixedAttrText url = i18n == null || !edition.isInCatalogueLanguage() ? null : i18n.getUrl();
         if (url == null || !StringUtils.hasText(url.getPrefix())) {
             return null;
         }

@@ -126,6 +126,7 @@ availableImpactScoreCriterias:
 ######################################################################################################################################
 i18n:
   fr:
+    productType: "réfrigérateur"
     # Product URL & H1
     url:
       prefix: "|| réfrigérateur | refrigerateur | frigo ||"
@@ -187,6 +188,7 @@ i18n:
         - text: "Conseil d'usage : gardez les grilles d'aération dégagées et propres, pour que la chaleur s'évacue et que l'appareil consomme moins."
         - text: "Conseil d'usage : nettoyez les joints de porte et vérifiez leur étanchéité une fois par an, car un joint usé laisse entrer l'air chaud."
   de:
+    productType: "Kühlschrank"
     url:
       prefix: "|| kuehlschrank ||"
       attrs:

@@ -389,6 +389,29 @@ class ProductMappingServiceTest {
         assertThat(product.getDatasourceCodes()).containsKey("eprel.searchSignature");
     }
 
+    /** The merchants write in French: only the French editions get their descriptions (GOU-5356). */
+    @Test
+    void merchantDescriptionsAreGivenToTheFrenchEditionsOnly() throws Exception {
+        long gtin = 323L;
+        Product product = new Product(gtin);
+        product.getDatasourceCodes().put("fnac.com", 30L);
+        product.getDescriptionsByDatasource().put("fnac.com", "Four encastrable. Remise permanente de 5%");
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        for (Edition edition : Edition.values()) {
+            ProductDto dto = service.getProduct(gtin, Set.of("datasources"), edition);
+
+            assertThat(dto.datasources().datasourceCodes()).containsOnlyKeys("fnac.com");
+            if (edition == Edition.FR_FR || edition == Edition.FR_BE) {
+                assertThat(dto.datasources().descriptions())
+                        .containsExactly(Map.entry("fnac.com", "Four encastrable. Remise permanente de 5%"));
+            } else {
+                assertThat(dto.datasources().descriptions()).as(edition.tag()).isEmpty();
+                assertThat(dto.datasources().favicons()).as(edition.tag()).isEmpty();
+            }
+        }
+    }
+
     /**
      * GOU-2302: each source of the product is described once, with the licence and attribution its datasource
      * configuration states (read from the api {@code GET /datasources}, keyed there by file name); a source that

@@ -296,6 +296,51 @@ class ProductSeoMetaServiceTest {
                 .contains("ImpactScore 13/20", "Nudger").doesNotContain("prix", "Comparez", "avis");
     }
 
+    /**
+     * On the shipped verticals: the German title names the product as it is written, never as its URL (GOU-5356), and
+     * the French one is unchanged.
+     */
+    @ParameterizedTest
+    @CsvSource({ "air-conditioner, Klimagerät, climatiseur", "dishwasher, Geschirrspüler, lave-vaisselle",
+            "freezer, Gefriergerät, congélateur", "laptop, Laptop, ordinateur portable", "oven, Backofen, four",
+            "refrigerator, Kühlschrank, réfrigérateur", "smartphones, Smartphone, smartphone",
+            "tv, Fernseher, TV", "washing-machine, Waschmaschine, lave-linge",
+            "wine-cooler, Weinkühlschrank, cave à vin" })
+    void titleOfAShippedVerticalNamesTheProductAsItIsWritten(String verticalId, String german, String french) {
+        VerticalConfig config = shippedVerticals().getConfigById(verticalId);
+        Product product = product("BOSCH", "XY12");
+
+        assertThat(service.buildMetaTitle(product, null, config, Edition.DE_AT)).startsWith("Bosch XY12: " + german + " –");
+        for (Edition edition : List.of(Edition.FR_FR, Edition.FR_BE)) {
+            assertThat(service.buildMetaTitle(product, null, config, edition))
+                    .startsWith("Bosch XY12 : " + french + " –");
+        }
+        assertThat(config.i18n("de").getUrl().getPrefix()).matches("[a-z| -]+");
+    }
+
+    /** A vertical added without its name in another language than French shows none, not its URL. */
+    @Test
+    void everyShippedVerticalHasItsNameInEachLanguageOtherThanFrench() {
+        for (VerticalConfig config : shippedVerticals().getConfigsWithoutDefault()) {
+            for (Edition edition : Edition.values()) {
+                if (!edition.isInCatalogueLanguage()) {
+                    assertThat(ProductSeoMetaService.resolveProductType(config, edition))
+                            .as("%s in %s", config.getId(), edition).isNotBlank();
+                }
+            }
+        }
+        VerticalConfig unnamed = dishwasherConfig();
+        ProductI18nElements german = new ProductI18nElements();
+        german.getUrl().setPrefix("|| geschirrspueler ||");
+        unnamed.getI18n().put("de", german);
+        assertThat(ProductSeoMetaService.resolveProductType(unnamed, Edition.DE_AT)).isNull();
+    }
+
+    private static VerticalsConfigService shippedVerticals() {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver());
+    }
+
     @Test
     void titleUsesFallbackNameWhenBrandOrModelIsMissing() {
         Product product = new Product(1L);

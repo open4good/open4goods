@@ -82,6 +82,7 @@ averageHoursPerDay: 3.5
 
 i18n:
   fr:
+    productType: "smartphone"
     url:
       prefix: "|| smartphone | telephone-mobile | telephone-portable ||"
       attrs:
@@ -144,6 +145,7 @@ i18n:
         - text: "Conseil d'usage : installez les mises à jour du système, qui corrigent les failles de sécurité et prolongent la durée d'usage du téléphone."
         - text: "Conseil d'usage : quand l'autonomie baisse, remplacer la batterie coûte bien moins cher qu'un nouveau smartphone."
   de:
+    productType: "Smartphone"
     url:
       prefix: "|| smartphone | handy | mobiltelefon ||"
       attrs:

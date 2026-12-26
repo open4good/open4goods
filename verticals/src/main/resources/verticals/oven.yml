@@ -149,6 +149,7 @@ availableImpactScoreCriterias:
 ######################################################################################################################################
 i18n:
   fr:
+    productType: "four"
     # Product URL & H1
     url:
       prefix: "|| four | fours ||"
@@ -211,6 +212,7 @@ i18n:
           values: ["PYROLYSIS"]
         - text: "Conseil d'usage : réservez le préchauffage aux pâtisseries et aux cuissons courtes, car gratins, rôtis et plats mijotés peuvent démarrer four froid."
   de:
+    productType: "Backofen"
     url:
       prefix: "|| backofen ||"
       attrs:

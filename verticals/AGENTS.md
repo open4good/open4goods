@@ -105,6 +105,11 @@ The `verticals` module stores YAML configuration describing product verticals.
   `VerticalYamlValidationTest`. Moving a legacy matrix to governed is its own PR.
 - Increment `matrixVersion` on every change of a matrix.
 
+## Product name of a vertical (ADR 0025)
+
+- `i18n.{language}.productType` is the singular name shown in the product title, written as it is shown
+  (`réfrigérateur`, `Kühlschrank`). The German `url.prefix` is a slug (`kuehlschrank`) and is never shown. `ProductSeoMetaServiceTest` (front-api) refuses a vertical without it.
+
 ## Value codes and their labels (ADR 0025, section 10)
 
 - A canonical value of a text attribute is a language-neutral code, upper case English (`FREE_STANDING`, `YES`,
