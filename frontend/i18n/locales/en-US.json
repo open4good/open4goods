@@ -2856,7 +2856,10 @@
       "license": "License: {license}",
       "updatedAt": "Updated on {date}",
       "record": "View the record",
-      "recordAriaLabel": "View the record of the source {source}"
+      "recordAriaLabel": "View the record of the source {source}",
+      "attributions": {
+        "producersViaDataGouv": "Data from the producers, consolidated by data.gouv.fr"
+      }
     },
     "hero": {
       "aiSummary": {
@@ -4973,6 +4976,7 @@
       },
       "source": "Source:",
       "license": "license:",
+      "publishedByCompany": "Data published by the company",
       "retrievedAt": "read on"
     },
     "commitments": {

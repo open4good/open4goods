@@ -108,9 +108,23 @@ const props = withDefaults(
 
 const { t, locale } = useI18n()
 
+// The served attribution is in French: the known sources have a translated one
+// (GOU-5360). Any other source keeps the served text.
+const PRODUCERS_VIA_DATA_GOUV =
+  'product.sources.attributions.producersViaDataGouv'
+const ATTRIBUTION_KEYS: ReadonlyMap<string, string> = new Map([
+  ['fr-indice-durabilite', PRODUCERS_VIA_DATA_GOUV],
+  ['fr-indice-reparabilite', PRODUCERS_VIA_DATA_GOUV],
+])
+
 const text = (value: string | null | undefined) => {
   const trimmed = typeof value === 'string' ? value.trim() : ''
   return trimmed.length ? trimmed : null
+}
+
+const attributionOf = (name: string, served: string | null) => {
+  const key = ATTRIBUTION_KEYS.get(name.toLowerCase())
+  return served && key ? t(key) : served
 }
 
 // Only the sources declaring a licence or an attribution are credited: no
@@ -127,7 +141,7 @@ const displayedSources = computed<DisplayedSource[]>(() =>
         portalUrl: text(source.portalUrl),
         license: text(source.license),
         licenseUrl: text(source.licenseUrl),
-        attribution: text(source.attribution),
+        attribution: attributionOf(name, text(source.attribution)),
         // Record the product was enriched from (GOU-3302).
         recordUrl: text(source.recordUrl),
         updatedAt: formatSourceDate(source.sourceUpdatedAt, locale.value),

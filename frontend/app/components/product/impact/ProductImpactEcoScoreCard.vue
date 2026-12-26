@@ -40,6 +40,7 @@
             class="align-self-center w-100"
             :v2="impactStatus ?? null"
             :position-level="positionLevel"
+            :vertical-plural-name="verticalTitle"
           />
           <ProductImpactRadarChart
             class="impact-ecoscore__analysis-radar-chart"

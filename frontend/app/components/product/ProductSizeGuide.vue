@@ -10,7 +10,11 @@
     </v-card-item>
     <v-card-text>
       {{ sentence }}
-      <NuxtLink :to="postLink" class="product-size-guide__anchor">
+      <NuxtLink
+        v-if="hasArticle"
+        :to="postLink"
+        class="product-size-guide__anchor"
+      >
         {{ $t(`${guide.i18nPrefix}.productLink`) }}
       </NuxtLink>
     </v-card-text>
@@ -26,16 +30,22 @@ import {
   resolveVerticalSizeGuide,
 } from '~/constants/vertical-size-guide'
 import type { ProductIndexedAttributeDto } from '~~/shared/api-client'
+import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
   verticalId?: string | null
   indexedAttributes?: Record<string, ProductIndexedAttributeDto> | null
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
 
 const guide = computed(() => resolveVerticalSizeGuide(props.verticalId))
+// The article is a blog post: no link in an edition without blog (GOU-5360).
+const hasArticle = computed(() =>
+  isRouteInEdition('blog-slug', normalizeLocale(locale.value))
+)
 const postLink = computed(() =>
   guide.value ? (localePath(guide.value.postPath) ?? guide.value.postPath) : ''
 )

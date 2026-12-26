@@ -25,6 +25,8 @@ overlays:
           - opendata.mirrors.items.datagouv.name
           - opendata.mirrors.referenceLicense
           - opendata.reuse.subtitle
+      - reason: Credit of the French public datasets, as their source states it.
+        keys: [product.sources.attributions.producersViaDataGouv]
       - reason: Texts to copy, about the site and the open data of nudger.fr.
         keys:
           - relayNudger.copy.lines.l1
