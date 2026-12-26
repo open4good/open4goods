@@ -508,6 +508,26 @@ class FeedIndexingWorkerTest {
         });
     }
 
+    /** GOU-5095: the stock, condition and shipping cost labels of a German feed; an unknown stock label is no stock. */
+    @ParameterizedTest
+    @CsvSource({ "auf Lager,INSTOCK", "ausverkauft,OUTOFSTOCK", "auf Anfrage,UNKNOWN" })
+    void germanLabelsOfAnAustrianFeedAreRead(String availability, InStock expected) throws Exception {
+        DataSourceProperties ds = datasource("https://shop.example/feed.csv");
+        ds.setMarket(Market.AT);
+        ds.setLanguage("de");
+        Map<String, String> row = new LinkedHashMap<>(Map.of("name", "a", "price", "12,90 EUR", "productURL",
+                "https://shop.example/a", "availability", availability, "condition", "Gebraucht - sehr gut",
+                "delivery_cost", "versandkostenfrei"));
+
+        DataFragment fragment = newWorker().parseCsvLine(ds, row, "shop.yml",
+                (Logger) LoggerFactory.getLogger("feed-indexing-worker-test"), "feed");
+
+        assertThat(fragment.getMarket()).isEqualTo(Market.AT);
+        assertThat(fragment.getInStock()).isEqualTo(expected);
+        assertThat(fragment.getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(fragment.getShippingCost()).isEqualTo(0.0);
+    }
+
     /** GOU-4370: the currency of the price text is read, the number is not cut by it. */
     @ParameterizedTest
     @CsvSource({ "12.90,12.90", "12.99 EUR,12.99", "EUR 12.99,12.99", "12€99,12.99", "1 299 EUR,1299",

@@ -98,6 +98,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   default name column, so a feed that already names its offers keeps its names. A row where it is empty keeps a valid
   offer without name: neither `Handle` (the slug of the product page) nor `Metafield: title_tag [multi_line_text_field]`
   is read instead.
+- **German labels (GOU-5095).** Stock ("auf Lager", "ausverkauft"), condition ("neuwertig", "generalüberholt") and
+  shipping cost ("versandkostenfrei") labels are read in German as in French, whatever the market of the source. An
+  unknown stock label still leaves the stock `UNKNOWN`. `ShippingTimeParser` does not read German delays yet: no delay.
 - **Contradicted stock (GOU-5189).** When the first recognised stock column says in stock and another stock column of the
   same row says out of stock (Boulanger: `availability` 1, `in_stock` 0), the stock state is `UNKNOWN`: the offer is
   kept, as it may still be ordered, but not announced in stock. The quantity columns do not count in this rule.
@@ -116,13 +119,15 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   reconditionné, seconde main, refurbished, pre owned...) is matched, accent and case insensitive on whole words,
   against the campaign and feed names; a match sets the datasource default condition to OCCASION. The `utm_campaign`
   hint uses the default list.
-- **Awin region.** Only the programmes whose region (feed list column `datasource-region-attribute`, then the merchant
-  metadata `primaryRegion.countryCode`) is in `feed.providers.awin.awin.allowed-regions` (default `FR`) are indexed;
-  an unknown region is skipped (WARN). Each feed of a kept programme must then have its language (feed list column
-  `datasource-language-attribute`, Awin `Language` when not set; `fr_FR`, `French`, `Français` read as `fr`) in
-  `feed.providers.awin.awin.allowed-languages` (default `fr`); an unknown language is skipped (WARN). The datasource
-  language is the feed language. `filter-attributes` (prod: `Membership Status: active`) selects the feed list
-  lines; when empty, `Membership Status = Active` applies.
+- **Awin market (GOU-5095, ADR 0025).** A feed is kept when the region of its programme (feed list column
+  `datasource-region-attribute`, then the merchant metadata `primaryRegion.countryCode`) is a market of
+  `feed.providers.awin.awin.active-markets` (default `FR`) and its language (feed list column
+  `datasource-language-attribute`, Awin `Language` when not set; `fr_FR`, `French`, `Français` read as `fr`) is one of
+  the languages of that market (`Market`: `FR` + `fr`, `AT` + `de`, `BE` + `fr` or `nl`). An unknown region or language
+  is skipped (WARN). The datasource takes this market and the language of the feed. Do not activate `AT` or `BE` before
+  the prices are computed per market (GOU-4375): their offers would enter the French best price.
+  `filter-attributes` (prod: `Membership Status: active`) selects the feed list lines; when empty,
+  `Membership Status = Active` applies.
 - **Awin import date (GOU-5190).** The feed list column `Last Imported` (UTC) says when Awin last imported the file of the
   merchant. It is kept as `importedAt` with the read (feed read journal) and with each offer, beside the read date, and
   the product page dates the price by it. An absent, unreadable or future date is unknown and changes nothing. The feed

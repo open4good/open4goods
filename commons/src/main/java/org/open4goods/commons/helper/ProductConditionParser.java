@@ -34,7 +34,8 @@ public class ProductConditionParser {
 	/** Full labels (normalized) of new items. */
 	private static final Set<String> NEW_LABELS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW", "BRAND NEW",
 			"NEW ITEM", "PRODUIT NEUF", "NOUVEAU", "PRODUIT NEW", "ETAT NEUF", "NEWCONDITION", "NEU", "NUEVO", "NUOVO",
-			"NIEUW", "NEUWARE");
+			"NIEUW", "NEUWARE", "BRANDNEU", "FABRIKNEU", "NAGELNEU", "NEUES PRODUKT", "NEUER ARTIKEL", "NEU OVP", "NEU IN OVP",
+			"NEU MIT OVP", "NEU ORIGINALVERPACKT");
 
 	/** Full labels (normalized) of used, refurbished or open-box items. */
 	private static final Set<String> OCCASION_LABELS = Set.of("PRODUIT RECONDITIONNE", "RECONDITIONNE",
@@ -45,43 +46,43 @@ public class ProductConditionParser {
 			"PARFAIT ETAT", "LIKE NEW", "OPEN BOX", "USEDCONDITION", "REFURBISHEDCONDITION", "DAMAGEDCONDITION",
 			"GEBRAUCHT", "GENERALUBERHOLT", "B WARE", "USATO", "RICONDIZIONATO", "USADO", "REACONDICIONADO",
 			"TWEEDEHANDS", "GEBRUIKT", "COME NUOVO", "COMO NUEVO", "WIE NEU", "RENEWED", "VERY GOOD CONDITION",
-			"OCCASIONS", "SECONDE VIE");
+			"OCCASIONS", "SECONDE VIE", "NEUWERTIG", "AUS ZWEITER HAND", "ZWEITE HAND");
 
 	/** First words that make a composite label a used one ("Occasion - Bon etat"). */
 	private static final Set<String> OCCASION_FIRST_WORDS = Set.of("OCCASION", "REFURBISHED", "REFURB", "RECONDITIONED",
-			"USED");
+			"USED", "GEBRAUCHT", "GEBRAUCHTE", "GEBRAUCHTER", "GEBRAUCHTES", "GEBRAUCHTWARE", "GEBRAUCHTGERAT");
 
 	/** First words that make a composite label a new one ("Neuf sous blister"). */
 	private static final Set<String> NEW_FIRST_WORDS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW", "NEUWARE");
 
 	/** Whole-word occasion indicators of a composite label ("Neuf - reconditionne", "New (open box)"). */
 	private static final Pattern OCCASION_INDICATOR = Pattern.compile("(?iu)(?<!\\p{L})(?:RECONDITIONNE\\p{L}*|REFURB\\p{L}*"
-			+ "|RECONDITIONED|OCCASION|USED|USATO|USADO|GEBRAUCHT|OPEN BOX|DEBALLE\\p{L}*|DEFAUT\\p{L}*|B WARE|EXPOSITION"
+			+ "|RECONDITIONED|OCCASION|USED|USATO|USADO|GEBRAUCHT\\p{L}*|OPEN BOX|DEBALLE\\p{L}*|DEFAUT\\p{L}*|B WARE|EXPOSITION"
 			+ "|DEMO|SECONDE MAIN|SECOND HAND|PRE OWNED|PREOWNED|RICONDIZIONATO|REACONDICIONADO|TWEEDEHANDS"
-			+ "|GENERALUBERHOLT)(?!\\p{L})");
+			+ "|GENERALUE?BERHOLT\\p{L}*|(?:WIEDER)?AUFBEREITET\\p{L}*|AUSSTELLUNGSSTUCK|VORFUHR(?:GERAT|WARE))(?!\\p{L})");
 
 	/** Words before a refurbished indicator that deny it ("Occasion non reconditionnee"). */
-	private static final String NEGATIONS = "NON|PAS|NI|JAMAIS|SANS|NOT|NEVER";
+	private static final String NEGATIONS = "NON|PAS|NI|JAMAIS|SANS|NOT|NEVER|NICHT";
 
 	/**
 	 * Words that make a used label a refurbished one. The adjective only: "Reconditionnement" is not a condition. Only
 	 * read on a label already known as used, so it never changes what is new, absent or unknown.
 	 */
 	private static final Pattern REFURBISHED_LABEL = Pattern.compile("(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + ") )"
-			+ "(?:RECONDITIONNE(?:E|S|ES)?|REFURB|REFURBISHED|REFURBUSHED|REFURBISHEDCONDITION|RECONDITIONED|RENEWED"
-			+ "|REMIS A NEUF|GENERALUBERHOLT|RICONDIZIONATO|REACONDICIONADO)(?!\\p{L})");
+			+ "(?:RECONDITIONNE(?:E|S|ES)?|REFURB|REFURBED|REFURBISHED|REFURBUSHED|REFURBISHEDCONDITION|RECONDITIONED|RENEWED"
+			+ "|REMIS A NEUF|GENERALUE?BERHOLT(?:E[RNSM]?)?|(?:WIEDER)?AUFBEREITET(?:E[RNSM]?)?|RICONDIZIONATO|REACONDICIONADO)(?!\\p{L})");
 
 	/** Words for used goods that are not refurbished, the other half of "Occasion / Reconditionne". */
 	private static final Pattern SECOND_HAND_WORD = Pattern.compile("(?<!\\p{L})(?:OCCASIONS?|USED|SECONDE MAIN|SECOND HAND"
-			+ "|PRE OWNED|PREOWNED|GEBRAUCHT|USATO|USADO|TWEEDEHANDS|GEBRUIKT)(?!\\p{L})");
+			+ "|PRE OWNED|PREOWNED|GEBRAUCHT(?:E[RNSM]?)?|USATO|USADO|TWEEDEHANDS|GEBRUIKT)(?!\\p{L})");
 
 	/** Before a refurbished indicator in a name: neither denied, nor a noun ("le guide du ..."), nor "neuf ou ...". */
-	private static final String NAME_INDICATOR_START = "(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + "|DU|LE|AU|OU) )"
-			+ "(?<!(?<!\\b(?:COMME|QUASI|LIKE|BATTERIE|BATTERY) )\\b(?:NEUFS?|NEUVES?|NEW) ?(?:/|ET|OR|AND) ?)";
+	private static final String NAME_INDICATOR_START = "(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + "|DU|LE|AU|OU|ODER) )"
+			+ "(?<!(?<!\\b(?:COMME|QUASI|LIKE|WIE|BATTERIE|BATTERY) )\\b(?:NEUFS?|NEUVES?|NEW|NEU) ?(?:/|ET|OR|AND|UND) ?)";
 
 	/** After a refurbished indicator in a name: the end of the word, and no "... ou neuf". */
 	private static final String NAME_INDICATOR_END =
-			"(?!\\p{L})(?! ?(?:/|OU|ET|OR|AND) ?(?:NEUF|NEUVE|NEW)S?(?!\\p{L}))";
+			"(?!\\p{L})(?! ?(?:/|OU|ET|OR|AND|ODER|UND) ?(?:NEUF|NEUVE|NEW|NEU)S?(?!\\p{L}))";
 
 	/**
 	 * Refurbished indicator in an offer name, where the words around are free text: whole adjective only (neither
@@ -92,7 +93,7 @@ public class ProductConditionParser {
 	 * ("(Renewed)").
 	 */
 	private static final Pattern REFURBISHED_NAME = Pattern.compile(NAME_INDICATOR_START
-			+ "(?:RECONDITIONN?E(?:E|S|ES)?|RECONDIT\\.(?!\\.)|REFURBISHED|GENERALUBERHOLT(?:E[RNSM]?)?"
+			+ "(?:RECONDITIONN?E(?:E|S|ES)?|RECONDIT\\.(?!\\.)|REFURBISHED|GENERALUE?BERHOLT(?:E[RNSM]?)?"
 			+ "|RICONDIZIONAT[OAIE]|REACONDICIONAD[OA]S?)" + NAME_INDICATOR_END
 			+ "|[(\\[] ?(?:RENEWED(?: PREMIUM)?|RECONDITIONED) ?[)\\]]");
 
@@ -135,15 +136,15 @@ public class ProductConditionParser {
 
 	/** "Near new" phrases: used goods that contain the word "new" ("Comme neuf", "Like new", "Remis a neuf"). */
 	private static final Pattern NEAR_NEW_PHRASE = Pattern.compile(
-			"(?iu)(?<!\\p{L})(?:COMME NEUF|LIKE NEW|REMIS A NEUF|A NEUF|WIE NEU|COME NUOVO|COMO NUEVO)(?!\\p{L})");
+			"(?iu)(?<!\\p{L})(?:COMME NEUF|LIKE NEW|REMIS A NEUF|A NEUF|WIE NEU|NEUWERTIG|COME NUOVO|COMO NUEVO)(?!\\p{L})");
 
 	/** Same, plus "Etat neuf", which is genuinely new but is the other half of "Neuf ou etat neuf". */
 	private static final Pattern NEAR_NEW_OR_STATE = Pattern.compile(
-			"(?iu)(?<!\\p{L})(?:COMME NEUF|LIKE NEW|REMIS A NEUF|A NEUF|WIE NEU|COME NUOVO|COMO NUEVO|ETAT NEUF)(?!\\p{L})");
+			"(?iu)(?<!\\p{L})(?:COMME NEUF|LIKE NEW|REMIS A NEUF|A NEUF|WIE NEU|NEUWERTIG|COME NUOVO|COMO NUEVO|ETAT NEUF)(?!\\p{L})");
 
 	/** Grade words that can be the used half of an alternative ("Neuf ou tres bon etat"). */
 	private static final Pattern GRADE_WORD = Pattern.compile(
-			"(?iu)(?<!\\p{L})(?:TRES BON|BON ETAT|ETAT CORRECT|PARFAIT ETAT|EXCELLENT|VERY GOOD|GOOD|CORRECT)(?!\\p{L})");
+			"(?iu)(?<!\\p{L})(?:TRES BON|BON ETAT|ETAT CORRECT|PARFAIT ETAT|EXCELLENT|VERY GOOD|GOOD|CORRECT|SEHR GUT|GUT|GUTER ZUSTAND|AKZEPTABEL)(?!\\p{L})");
 
 	/** "Without defect": the word DEFAUT does not then announce a used item. */
 	private static final Pattern WITHOUT_DEFECT = Pattern.compile("(?iu)(?<!\\p{L})SANS DEFAUT\\p{L}*");
@@ -154,18 +155,19 @@ public class ProductConditionParser {
 	/** Words that say "new" in a composite label. */
 	private static final Pattern NEW_WORD = Pattern.compile("(?iu)(?<!\\p{L})(?:NEUF|NEUFS|NEUVE|NEUVES|NEW|NEU|NUEVO|NUOVO|NIEUW|NEUWARE)(?!\\p{L})");
 
-	/** Joins two alternatives: "Neuf ou occasion", "New or used", "Neuf/Occasion" (the French word "or" alone is gold). */
-	private static final Pattern ALTERNATIVE_JOINER = Pattern.compile("(?iu)(?<!\\p{L})(?:OU|OR)(?!\\p{L})|/");
+	/** Joins two alternatives: "Neuf ou occasion", "New or used", "Neu oder gebraucht", "Neuf/Occasion" (the French word "or" alone is gold). */
+	private static final Pattern ALTERNATIVE_JOINER = Pattern.compile("(?iu)(?<!\\p{L})(?:OU|OR|ODER)(?!\\p{L})|/");
 
 	/** Words that leave a "new" label uncertain ("New other (see details)"). */
 	private static final Pattern UNCERTAIN_NEW = Pattern.compile("(?iu)(?<!\\p{L})(?:OTHER|AUTRE|SEE DETAILS)(?!\\p{L})");
 
-	/** Leading "Etat", "Produit d'", "Article de" words, removed before reading the label. */
-	private static final Pattern LABEL_PREFIX = Pattern.compile("^(?:ETAT|PRODUIT|ARTICLE)(?: D| DE)? (?=\\S)");
+	/** Leading "Etat", "Produit d'", "Article de", "Zustand" words, removed before reading the label. */
+	private static final Pattern LABEL_PREFIX = Pattern.compile("^(?:ETAT|PRODUIT|ARTICLE|ZUSTAND)(?: D| DE)? (?=\\S)");
 
 	/** Prefixes of used-grade labels ("Tres bon etat - Grade A", "Comme neuf Grade A"). */
 	private static final Pattern USED_GRADE_LABEL = Pattern.compile(
-			"^(?:COMME NEUF|TRES BON ETAT|TRES BON|BON ETAT|ETAT CORRECT|PARFAIT ETAT|EXCELLENT|CORRECT)(?: GRADE [A-Z0-9+]{1,3})?$");
+			"^(?:COMME NEUF|TRES BON ETAT|TRES BON|BON ETAT|ETAT CORRECT|PARFAIT ETAT|EXCELLENT|CORRECT"
+			+ "|NEUWERTIG|WIE NEU|SEHR GUT|SEHR GUTER ZUSTAND|GUT|GUTER ZUSTAND|AKZEPTABEL)(?: GRADE [A-Z0-9+]{1,3})?$");
 
 	/** Known grade or state abbreviations: not a condition we understand, and not another column either. */
 	private static final Set<String> GRADE_ABBREVIATIONS = Set.of("BE", "TB", "TBE", "HS", "LN", "OB");
@@ -175,7 +177,9 @@ public class ProductConditionParser {
 			"EUR", "EURO", "NULL", "N A", "NA", "NC", "EN STOCK", "IN STOCK", "DISPONIBLE", "INDISPONIBLE", "RUPTURE",
 			"RUPTURE DE STOCK", "OUT OF STOCK", "AVAILABLE", "SUR COMMANDE", "PREORDER", "UNKNOWN", "INCONNU",
 			"NON SPECIFIE", "NON RENSEIGNE", "NONE", "AUCUN", "AUCUNE", "N C", "N D", "#N A", "NAN", "UNDEFINED",
-			"VIDE", "NON COMMUNIQUE", "NON APPLICABLE", "SANS");
+			"VIDE", "NON COMMUNIQUE", "NON APPLICABLE", "SANS", "NEIN", "AUF LAGER", "LIEFERBAR", "SOFORT LIEFERBAR",
+			"NICHT LIEFERBAR", "VERFUGBAR", "SOFORT VERFUGBAR", "NICHT VERFUGBAR", "AUSVERKAUFT", "UNBEKANNT", "KEINE ANGABE",
+			"K A");
 
 	/**
 	 * How a raw merchant condition value is understood.

@@ -19,7 +19,9 @@ class ProductConditionParserTest {
             "New - sealed", "https://www.schema.org/NewCondition",
             "Neuf, sous blister", "Neuf,", "Neuf;", "New,", "\"new\"", "'neuf'", "Article neuf", "Produit neuf sous blister",
             "Etat : Neuf", "Neuware", "Neuf couleur or", "Neuf - Grade A",
-            "Neuf - sans défaut");
+            "Neuf - sans défaut",
+            // GOU-5095
+            "NEU", "Brandneu", "fabrikneu", "Neues Produkt", "Zustand: Neu", "Neu, OVP", "Neu (originalverpackt)");
 
     private static final List<String> OCCASION_LABELS = List.of("VERY_GOOD", "Etat correct", "Très bon état", "used",
             "Occasion", "occasion", "Occasion - Bon état", "Seconde main", "Second hand", "second-hand phone", "Pre owned",
@@ -41,7 +43,12 @@ class ProductConditionParserTest {
             // GOU-4580: used, but not said to be refurbished: denied, not chosen, or another word
             "Non reconditionné", "Occasion non reconditionné", "Occasion (pas reconditionné)", "Used, not refurbished",
             "Occasion / Reconditionné", "Occasion ou reconditionné", "Reconditionné/Occasion", "Used or refurbished",
-            "Reconditionnement", "Reconditionneur");
+            "Reconditionnement", "Reconditionneur",
+            // GOU-5095
+            "Gebrauchtware", "Gebrauchtes Gerät", "Gebraucht - sehr guter Zustand", "Neuwertig", "Gebraucht, neuwertig",
+            "Sehr gut", "Gut", "guter Zustand", "Zustand: Sehr gut", "Akzeptabel", "Aus zweiter Hand",
+            "Neu - Ausstellungsstück", "Vorführgerät", "Gebraucht, nicht generalüberholt",
+            "Gebraucht oder generalüberholt");
 
     /** GOU-4580: refurbished goods, split from the used ones. */
     private static final List<String> REFURBISHED_LABELS = List.of("Reconditionné", "reconditionne", "Reconditionnée",
@@ -53,14 +60,19 @@ class ProductConditionParserTest {
             "Used - Refurbished", "Reconditionné - Très bon état", "Reconditionné - Bon état", "Grade A - Reconditionné",
             "Excellent - Refurbished", "Comme neuf - reconditionné", "Reconditionné à neuf", "Reconditionné(e)",
             "Certified Refurbished", "Smartphone reconditionné", "Refurbished/Like new", "Reconditionné / Comme neuf",
-            "Remis à neuf / Garantie", "Etat : Reconditionné", "Canon reconditionné");
+            "Remis à neuf / Garantie", "Etat : Reconditionné", "Canon reconditionné",
+            // GOU-5095
+            "generalüberholt", "Generalueberholt", "Generalüberholtes Gerät", "Gebraucht - generalüberholt",
+            "Neu - generalüberholt", "Wie neu, generalüberholt", "Wiederaufbereitet", "refurbed");
 
     private static final List<String> ABSENT_VALUES = java.util.Arrays.asList(null, "", "  ", "2500", "12,5", "NON",
             "oui", "EUR", "€", "N/A", "NA", "EN STOCK", "In stock", "Disponible", "Indisponible", "Rupture",
             "Rupture de stock", "Out of stock", "Available", "Sur commande", "PreOrder", "Unknown", "Inconnu",
             "Non spécifié", "Non renseigné", "?", "-", "CA", "TX", "fr",
             "None", "none", "Aucun", "aucune", "N/C", "n.c.", "N.D.", "#N/A", "nan", "NaN", "undefined", "vide",
-            "Non communiqué", "Non applicable", "sans");
+            "Non communiqué", "Non applicable", "sans",
+            // GOU-5095
+            "ja", "nein", "auf Lager", "nicht verfügbar", "ausverkauft", "unbekannt", "keine Angabe", "k. A.");
 
     private static final List<String> UNKNOWN_VALUES = List.of("A", "B", "Grade A+", "Excellent plus", "Zorglub",
             // present but ambiguous: the offer is skipped
@@ -77,7 +89,10 @@ class ProductConditionParserTest {
             "Can be used for indoor and outdoor", "Widely used in kitchens", "Idéal pour toute occasion",
             "Exposition au soleil déconseillée", "Neuf (pas d'occasion)", "Outlet",
             "Neuf - Comme neuf", "Neuf comme neuf", "New - Like new", "New (like new)", "Neuf - Très bon état",
-            "Neuf très bon état", "Neuf - Bon état", "Neuf - état correct");
+            "Neuf très bon état", "Neuf - Bon état", "Neuf - état correct",
+            // GOU-5095
+            "Neu oder gebraucht", "Neu/Gebraucht", "Neu oder generalüberholt", "Neu oder neuwertig", "Neu - neuwertig",
+            "Neu - sehr gut", "Neu: Sonstige", "Neu verpackt", "defekt");
 
     @Test
     void newLabelsAreNew() {
@@ -113,7 +128,8 @@ class ProductConditionParserTest {
                 "Galaxy S23 128 Go (Reconditionné)", "Galaxy S23 [reconditionné]", "Galaxy S23 reconditionné(e)",
                 "Dell Latitude 7490 Refurbished", "Dell Latitude 7490 refurbished_grade_A",
                 "Apple iPhone 12 64 Go Noir (Renewed)", "Apple iPhone 12 [renewed]", "Apple iPhone 12 (Renewed Premium)",
-                "Appareil photo (Reconditioned)", "iPhone 13 (Generalüberholt)", "Cellulare ricondizionato",
+                "Appareil photo (Reconditioned)", "iPhone 13 (Generalüberholt)", "iPhone 13 generalueberholt",
+                "Generalüberholtes iPhone 13", "iPhone 13 wie neu / generalüberholt", "Cellulare ricondizionato",
                 "iPhone 13 Reacondicionado", "iPhone 12 or reconditionné",
                 // last letters of a brand or a word that look like a denial or an article
                 "Appareil photo Canon reconditionné", "Ampli Denon reconditionné", "PC portable reconditionné")) {
@@ -132,7 +148,9 @@ class ProductConditionParserTest {
                 "iPhone 12 neuf, pas reconditionné", "iPhone 12 jamais reconditionné", "iPhone 12 not refurbished",
                 "iPhone 12 neuf ou reconditionné", "iPhone 12 reconditionné ou neuf",
                 "iPhone 12 neuf et reconditionné", "iPhone 12 - Neuf / Reconditionné", "iPhone 12 reconditionnés/neufs",
-                "iPhone 12 new or refurbished", "Le guide du reconditionné", "Le reconditionné pour les nuls",
+                "iPhone 12 new or refurbished", "iPhone 12 neu oder generalüberholt",
+                "iPhone 12 generalüberholt oder neu", "iPhone 12 neu / generalüberholt", "iPhone 12 nicht generalüberholt",
+                "iPhone 12 gebraucht", "Le guide du reconditionné", "Le reconditionné pour les nuls",
                 "Vows Renewed", "Renewed: Finding Your Inner Happy", "A Renewed Hope (Book 2)",
                 "Reconditioned hearts", "Refurbishment manual", "Joy-Con refurb kit",
                 "Kit de remise à neuf pour cuir", "Phares remis à neuf : polish")) {

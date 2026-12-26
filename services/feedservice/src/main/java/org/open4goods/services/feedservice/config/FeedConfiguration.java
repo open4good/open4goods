@@ -58,16 +58,12 @@ public class FeedConfiguration {
         private boolean enabled = true;
         private int cacheTtlDays = 1;
         /**
-         * Programme regions (ISO country codes) whose feeds are indexed, read from the feed list region column
-         * ({@code datasource-region-attribute}) then from the merchant metadata. Other and unknown regions are skipped.
+         * Markets whose feeds are indexed (ADR 0025): a feed is kept when the region of its programme is one of them
+         * and its language one of {@link Market#languages()}. The region comes from the feed list column
+         * {@code datasource-region-attribute}, then from the merchant metadata; the language from the column
+         * {@code datasource-language-attribute} (Awin {@code Language} by default). An unknown one skips the feed.
          */
-        private Set<String> allowedRegions = new LinkedHashSet<>(Set.of("FR"));
-        /**
-         * Feed languages (ISO 639-1 codes) that are indexed, read from the feed list language column
-         * ({@code datasource-language-attribute}, Awin {@code Language} by default). Other and unknown languages are
-         * skipped.
-         */
-        private Set<String> allowedLanguages = new LinkedHashSet<>(Set.of("fr"));
+        private Set<Market> activeMarkets = new LinkedHashSet<>(Set.of(Market.FR));
         /**
          * Age of the last import by Awin ({@code Last Imported} of the feed list) from which a feed is no longer read
          * (GOU-5190). Zero, the default, reads every feed. A feed without a readable date is always read.
@@ -80,10 +76,8 @@ public class FeedConfiguration {
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
         public int getCacheTtlDays() { return cacheTtlDays; }
         public void setCacheTtlDays(int cacheTtlDays) { this.cacheTtlDays = cacheTtlDays; }
-        public Set<String> getAllowedRegions() { return allowedRegions; }
-        public void setAllowedRegions(Set<String> allowedRegions) { this.allowedRegions = allowedRegions == null ? new LinkedHashSet<>() : allowedRegions; }
-        public Set<String> getAllowedLanguages() { return allowedLanguages; }
-        public void setAllowedLanguages(Set<String> allowedLanguages) { this.allowedLanguages = allowedLanguages == null ? new LinkedHashSet<>() : allowedLanguages; }
+        public Set<Market> getActiveMarkets() { return activeMarkets; }
+        public void setActiveMarkets(Set<Market> activeMarkets) { this.activeMarkets = activeMarkets == null ? new LinkedHashSet<>() : activeMarkets; }
         public Duration getMaxImportAge() { return maxImportAge; }
         public void setMaxImportAge(Duration maxImportAge) { this.maxImportAge = maxImportAge; }
     }
