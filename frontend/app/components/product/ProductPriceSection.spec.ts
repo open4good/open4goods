@@ -481,6 +481,46 @@ describe('ProductPriceSection', () => {
       await wrapper.unmount()
     })
 
+    // GOU-5353: read in the tooltip of the real ECharts, which wrote
+    // "2026-12-20 00:14:21" above the price.
+    it('heads the price tooltip with the day in French', async () => {
+      const container = document.createElement('div')
+      Object.defineProperties(container, {
+        clientWidth: { value: 800 },
+        clientHeight: { value: 400 },
+      })
+      document.body.append(container)
+      const timestamps = [
+        Date.UTC(2026, 9, 15),
+        // 1 December in Paris, still 30 November in UTC.
+        Date.UTC(2026, 10, 30, 23, 14, 21),
+        Date.UTC(2026, 11, 20, 0, 14, 21),
+      ]
+      const wrapper = await mountComponent({
+        newHistory: {
+          entries: timestamps.map(timestamp => ({ timestamp, price: 925.5 })),
+        },
+      })
+      const { newChartOption: option } = wrapper.vm as unknown as {
+        newChartOption: EChartsOption
+      }
+      const chart = init(container, null, { renderer: 'svg' })
+      chart.setOption({ ...option, animation: false })
+
+      const tooltips = timestamps.map((_, dataIndex) => {
+        chart.dispatchAction({ type: 'showTip', seriesIndex: 0, dataIndex })
+        return container.textContent!.replace(/\s/g, ' ')
+      })
+      const expected = ['15 oct.', '1er déc.', '20 déc.']
+      tooltips.forEach((tooltip, index) => {
+        expect(tooltip).toContain(`${expected[index]}925,50 €`)
+      })
+
+      chart.dispose()
+      container.remove()
+      await wrapper.unmount()
+    })
+
     it('leaves out the events outside the history', async () => {
       const { wrapper, series } = await mountBand([
         event('Before', '2025-11-27T23:00:00Z', '2025-11-27T23:00:00Z'),
