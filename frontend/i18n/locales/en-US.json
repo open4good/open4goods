@@ -129,7 +129,8 @@
         "link": "Environmental rating",
         "forProducts": "for",
         "inCategories": "products in",
-        "categories": "categories"
+        "categories": "categories",
+        "withoutCount": "for products in"
       },
       "search": {
         "label": "Search for a product",

@@ -4,8 +4,8 @@ import { resolveLocalizedRoutePath } from '../../shared/utils/localized-routes'
 import type { Edition } from '../../shared/utils/editions'
 
 /**
- * Content of the French market in the server HTML of each edition (GOU-5346): counts of the price card, blog, releases
- * and Breton flag are on nudger.fr only.
+ * Content of the French market in the server HTML of each edition (GOU-5346): counts of the home cards and of the search page
+ * without a query, blog, releases and Breton flag are on nudger.fr only.
  */
 const open = async (request: APIRequestContext, host: string, path: string) => {
   const response = await request.get(path, {
@@ -44,25 +44,31 @@ const OTHER_EDITIONS = [
   {
     host: 'nudger.be',
     edition: 'fr-BE',
+    impact: /Note environnementale pour des produits de \d+ catégories$/,
+    mission: 'Nudger est un comparateur de prix',
     price:
       "Comparez les prix des marchands partenaires. Repérez le bon moment pour acheter avec l'historique du meilleur prix, neuf et occasion.",
   },
   {
     host: 'nudger.at',
     edition: 'de-AT',
+    impact: /Umweltbewertung für Produkte in \d+ Kategorien$/,
+    mission: 'Nudger ist ein Preisvergleich',
     price:
       'Vergleichen Sie die Preise der Partnerhändler. Erkennen Sie den richtigen Kaufzeitpunkt mit dem Verlauf des besten Preises, neu und gebraucht.',
   },
 ] as const
 
-for (const { host, edition, price } of OTHER_EDITIONS) {
+for (const { host, edition, impact, mission, price } of OTHER_EDITIONS) {
   test(`${host} leaves out the content of the French market`, async ({
     request,
   }) => {
     const home = await open(request, host, '/')
 
     expect(highlightsOf(home)).toHaveLength(3)
+    expect(highlightsOf(home)[0]).toMatch(impact)
     expect(highlightsOf(home)[1]).toBe(price)
+    expect(home).toContain(mission)
     expect(home).not.toContain('id="home-knowledge-blog"')
     expect(home).not.toContain('breton-flag')
 
@@ -70,6 +76,14 @@ for (const { host, edition, price } of OTHER_EDITIONS) {
       expect(linksTo(html, 'blog', edition)).toEqual([])
       expect(linksTo(html, 'releases', edition)).toEqual([])
     }
+
+    const search = await open(
+      request,
+      host,
+      resolveLocalizedRoutePath('search', edition)
+    )
+    expect(search).toContain('page-banner')
+    expect(search).not.toContain('page-banner__meta')
   })
 }
 
@@ -79,12 +93,19 @@ test('nudger.fr keeps its counts, its articles, its links and the flag', async (
   const home = await open(request, 'nudger.fr', '/')
   const blogSection = home.slice(home.indexOf('id="home-knowledge-blog"'))
 
+  expect(highlightsOf(home)[0]).toMatch(
+    /Note environnementale pour \d.* produits dans \d+ catégories$/
+  )
   expect(highlightsOf(home)[1]).toMatch(
     /^\d.* marchands partenaires\. .* pour \d.* produits\.$/
   )
   expect(home).toContain('id="home-knowledge-blog"')
   expect(blogSection).toMatch(/href="\/blog\/[^"]+"/)
   expect(home).toContain('breton-flag')
+
+  expect(await open(request, 'nudger.fr', '/rechercher')).toMatch(
+    /page-banner__meta[^>]*>[^<]*\d[^<]* produits notés · \d[^<]* non notés/
+  )
 
   const openSource = await open(request, 'nudger.fr', '/opensource')
   expect(linksTo(openSource, 'blog', 'fr-FR').length).toBeGreaterThan(0)

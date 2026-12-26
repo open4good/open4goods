@@ -87,15 +87,23 @@ describe('HomeHeroHighlights by edition', () => {
     const wrapper = await mountHighlights({
       partnersCount: 321,
       productsCount: 654,
+      impactScoreProductsCount: 987,
+      impactScoreCategoriesCount: 9,
     })
-    const [, price, ethics] = wrapper.findAll(
+    const [impact, price, ethics] = wrapper.findAll(
       '.home-hero-highlights__description'
     )
-    return { price: price!, ethics: ethics!, wrapper }
+    return { impact: impact!, price: price!, ethics: ethics!, wrapper }
   }
 
   it('shows the counts and the Breton flag in fr-FR', async () => {
-    const { price, ethics, wrapper } = await mountCards('fr-FR')
+    const { impact, price, ethics, wrapper } = await mountCards('fr-FR')
+    const prefix = 'home.hero.impactHighlight'
+
+    expect(impact.text().replace(/\s+/g, ' ')).toBe(
+      `home.promises.impact.lead ${prefix}.link ${prefix}.forProducts 987 ${prefix}.inCategories 9 ${prefix}.categories`
+    )
+    expect(impact.findAll('a')).toHaveLength(3)
 
     expect(price.text()).toContain('321')
     expect(price.text()).toContain('654')
@@ -108,9 +116,17 @@ describe('HomeHeroHighlights by edition', () => {
   it.each(['fr-BE', 'de-AT'])(
     'shows neither count nor flag in %s',
     async edition => {
-      const { price, ethics, wrapper } = await mountCards(edition)
+      const { impact, price, ethics, wrapper } = await mountCards(edition)
+      const impactPrefix = 'home.hero.impactHighlight'
       const prefix = 'home.promises.price.withoutCounts'
 
+      expect(impact.text().replace(/\s+/g, ' ')).toBe(
+        `home.promises.impact.lead ${impactPrefix}.link ${impactPrefix}.withoutCount 9 ${impactPrefix}.categories`
+      )
+      expect(impact.findAll('a').map(link => link.text())).toEqual([
+        `${impactPrefix}.link`,
+        '9',
+      ])
       expect(price.text().replace(/\s+/g, ' ')).toBe(
         `${prefix}.lead ${prefix}.partners ${prefix}.timing`
       )
