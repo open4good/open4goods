@@ -20,6 +20,18 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 userBetterIs: "LOWER"
 impactBetterIs: "LOWER"
+scoreTitle:
+  fr: "Niveau sonore"
+  de: "Geräuschpegel"
+  en: "Noise level"
+scoreDescription:
+  fr: "Bruit émis par l'appareil en fonctionnement, en décibels."
+  de: "Geräusch des Geräts im Betrieb, in Dezibel."
+  en: "Noise made by the appliance in operation, in decibels."
+scoreUtility:
+  fr: "Un appareil moins bruyant réduit la nuisance sonore dans le logement."
+  de: "Ein leiseres Gerät verringert die Lärmbelastung in der Wohnung."
+  en: "A quieter appliance reduces noise nuisance in the home."
 
 synonyms:
   all:

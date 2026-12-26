@@ -558,7 +558,9 @@
           "title": "Impact Score generation audit",
           "auditTitle": "Structured data",
           "toggle": "AI audit: prompt and raw response",
-          "v1History": "This AI audit was used to configure the V1 matrix of the {category} Impact Score. It was not rerun for method v{version}, whose criteria and weights are shown above. The V1 prompt and raw response remain available in the configuration published on GitHub."
+          "v1History": "This AI audit was used to configure the V1 matrix of the {category} Impact Score. It was not rerun for method v{version}, whose criteria and weights are shown above. The V1 prompt and raw response remain available in the configuration published on GitHub.",
+          "weightsAndAuditCta": "View the weights and the V1 AI audit on GitHub",
+          "weightsCta": "View the weights on GitHub"
         },
         "criteria": {
           "empty": "Criteria will be published soon.",
@@ -600,7 +602,7 @@
         },
         "transparency": {
           "communityBody": "The {category} Impact Score definition is public on GitHub. Share your feedback or suggest adjustments.",
-          "communityCta": "View the configuration",
+          "communityCta": "View the criteria on GitHub",
           "communityIssues": "Open an issue",
           "communityTitle": "Join the discussion",
           "criticalReviewFallback": "The critical review will be shared soon.",
@@ -648,7 +650,7 @@
         "title": "Impact Score method for {category}",
         "meaning": {
           "title": "What the score means",
-          "fallback": "The Impact Score ranks {category} against each other using measurable environmental impact criteria."
+          "fallback": "The Impact Score ranks {category} against each other using measurable criteria of impact and useful life."
         },
         "limits": {
           "title": "What the score does not measure",
@@ -659,7 +661,7 @@
           "version": "Method version {version}, last calculation: {date}.",
           "dateUnknown": "date not available",
           "threshold": "A product is rated only if the criteria filled in make up at least {percent}% of the total weight.",
-          "redistribution": "When a criterion is not filled in, its weight is not invented: the score relies on the available criteria.",
+          "redistribution": "When a criterion is not filled in, its weight is spread over the criteria that are, in proportion to their weights.",
           "tableCaption": "Criteria, weights, direction and rationale",
           "criterion": "Criterion",
           "weight": "Weight",
@@ -696,7 +698,8 @@
           "data": "Data comes from EPREL (European energy label), manufacturers, partner merchants and, for some characteristics, AI extraction.",
           "brands": "{count} brands covered among the rated products.",
           "partners": "See our partners and merchants",
-          "auditV1": "Sources consulted by the AI audit of the V1 matrix (historical, not rerun for the current method):"
+          "auditV1": "Sources consulted by the AI audit of the V1 matrix (historical, not rerun for the current method):",
+          "inEnglish": "{title} (in English)"
         },
         "update": {
           "title": "Update",
@@ -706,7 +709,7 @@
         },
         "independence": {
           "title": "Independence",
-          "body": "The Impact Score calculation does not use affiliate commissions: no merchant can influence a score."
+          "body": "The Impact Score calculation does not use affiliate commissions: no merchant can pay to change a score. Some technical data comes from the product listings of partner merchants."
         }
       },
       "brands": {
