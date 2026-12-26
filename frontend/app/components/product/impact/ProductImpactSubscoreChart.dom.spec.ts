@@ -171,4 +171,86 @@ describe('ProductImpactSubscoreChart', () => {
       ])
     }
   )
+
+  // GOU-5296: next to two markers of 90 %, the distribution had about 1 px left.
+  it.each([
+    ['in two buckets', 3, 2],
+    ['in the same bucket', 2, 2],
+    ['with the product only', 2, null],
+    ['with the average only', null, 2],
+    ['without a marker', null, null],
+  ])(
+    'draws wide, centred bars and no label for the maximum, %s',
+    (_, currentValue, averageValue) => {
+      const wrapper = mount(ProductImpactSubscoreChart, {
+        props: {
+          label: 'Garantie',
+          distribution: [
+            { label: '1.0', value: 40 },
+            { label: '2.0', value: 1787 },
+            { label: '3.0', value: 134 },
+          ],
+          currentValue,
+          averageValue,
+        },
+        global: {
+          plugins: [
+            createI18n({ legacy: false, locale: 'fr-FR', missingWarn: false }),
+            createVuetify({
+              theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+            }),
+          ],
+        },
+      })
+      const { chartOption } = wrapper.vm as unknown as {
+        chartOption: EChartsOption & { series: { name: string }[] }
+      }
+      const markers = [averageValue, currentValue].filter(v => v != null)
+      expect(chartOption.series).toHaveLength(1 + markers.length)
+
+      const element = document.createElement('div')
+      const chart = init(element, null, {
+        renderer: 'svg',
+        width: 600,
+        height: 220,
+      })
+      try {
+        chart.setOption({ ...chartOption, animation: false })
+
+        // Layout computed by ECharts itself: its model is not in the public types.
+        const { getModel } = chart as unknown as {
+          getModel: () => {
+            getSeriesByIndex: (index: number) => {
+              getData: () => {
+                getItemLayout: (index: number) => { x: number; width: number }
+              }
+            }
+          }
+        }
+        const model = getModel.call(chart)
+        const bucketWidth =
+          chart.convertToPixel({ xAxisIndex: 0 }, 1) -
+          chart.convertToPixel({ xAxisIndex: 0 }, 0)
+        chartOption.series.forEach((series, seriesIndex) => {
+          const data = model.getSeriesByIndex(seriesIndex).getData()
+          for (const bucket of [0, 1, 2]) {
+            const { x, width } = data.getItemLayout(bucket)
+            const centre = chart.convertToPixel({ xAxisIndex: 0 }, bucket)
+            expect(width, series.name).toBeGreaterThan(bucketWidth * 0.8)
+            expect(Math.abs(x + width / 2 - centre), series.name).toBeLessThan(
+              1
+            )
+          }
+        })
+
+        const texts = Array.from(element.querySelectorAll('text'), node =>
+          (node.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ')
+        )
+        expect(texts).toContain('2 000')
+        expect(texts).not.toContain('2 145')
+      } finally {
+        chart.dispose()
+      }
+    }
+  )
 })
