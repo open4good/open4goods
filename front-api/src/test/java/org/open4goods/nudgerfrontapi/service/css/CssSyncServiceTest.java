@@ -731,12 +731,12 @@ class CssSyncServiceTest {
 
         assertThat(off.inserted()).isEqualTo(4);
         assertThat(on.offerDeleted()).isEqualTo(3);
-        assertThat(off.headlineStock()).isEqualTo(new CssHeadlineStock(1, 1, 1, 1)).isEqualTo(on.headlineStock());
+        assertThat(off.headlineStock()).isEqualTo(new CssHeadlineStock(1, 1, 1, 1, 0)).isEqualTo(on.headlineStock());
         assertThat(CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read())
                 .extracting(CssSyncHistoryStore.Run::report).containsExactly(off, on);
 
         properties.getSync().getGtins().clear();
-        assertThat(service().run().headlineStock()).isEqualTo(new CssHeadlineStock(1, 2, 1, 1));
+        assertThat(service().run().headlineStock()).isEqualTo(new CssHeadlineStock(1, 2, 1, 1, 0));
     }
 
     /** A product of two merchants whose headline offer, the cheapest, comes from {@code source} in this many days. */
@@ -813,7 +813,7 @@ class CssSyncServiceTest {
         assertThat(on.offerDeleted()).isEqualTo(2);
         assertThat(off.deliveryBySource()).isEqualTo(Map.of("shop-a.fr", new CssHeadlineDelivery(0, 1, 0, 0, 1),
                 "shop-b.fr", new CssHeadlineDelivery(1, 0, 0, 0, 0))).isEqualTo(on.deliveryBySource());
-        assertThat(off.headlineStock()).isEqualTo(new CssHeadlineStock(0, 0, 0, 3)).isEqualTo(on.headlineStock());
+        assertThat(off.headlineStock()).isEqualTo(new CssHeadlineStock(0, 0, 0, 3, 0)).isEqualTo(on.headlineStock());
         assertThat(CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read())
                 .extracting(CssSyncHistoryStore.Run::report).containsExactly(off, on);
 

@@ -1,6 +1,7 @@
 package org.open4goods.services.feedservice.service;
 
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.FeedStockValues;
 
 /**
  * Told when the read of a feed URL starts and ends, so that the owning application can keep a journal of the reads
@@ -20,7 +21,8 @@ public interface FeedReadListener {
 		}
 
 		@Override
-		public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+		public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
+				FeedStockValues stockValues) {
 		}
 	};
 
@@ -46,6 +48,20 @@ public interface FeedReadListener {
 	 * @param outcome       outcome of the read
 	 * @param linesRead     lines read from the file
 	 * @param offersIndexed offers sent to indexation
+	 * @param stockValues   summary of the raw stock values of the lines (GOU-5306), {@code null} when the api stops during
+	 *                      the read
 	 */
-	void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed);
+	void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
+			FeedStockValues stockValues);
+
+	/**
+	 * Gives the stock values of the last {@link FeedReadOutcome#OK} read of a feed, which say whether its "in stock" is a
+	 * proof (GOU-5306). A failed or interrupted read is never used.
+	 *
+	 * @param feedKey key of the feed ({@link FeedKeys})
+	 * @return the summary, {@code null} without such a read or when it was made before GOU-5306
+	 */
+	default FeedStockValues lastOkStockValues(String feedKey) {
+		return null;
+	}
 }

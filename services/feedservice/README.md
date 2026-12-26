@@ -106,6 +106,8 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   Its quantity is kept too, and the JSON-LD of the product page reads only the quantity: with one, such an offer is still
   `InStock` there. A shortage (`in_stock` or quantity at 0) stays `OUTOFSTOCK`. An availability `PREORDER` is still read
   `OUTOFSTOCK`. The `pre_order` column never becomes a product attribute.
+- **Presumed stock (GOU-5306).** A stock column with the same value on every line of a feed proves nothing: see
+  "Presumed stock" below.
 - **Delay (GOU-4950).** `ShippingTimeParser` gives days from the unit of the number: hours (rounded up to a day), days
   (`j`), weeks (`sem.`) or months (30 days). A range gives its upper bound ("3 à 6 semaines": 42). A number without any
   unit in a sentence gives no delay, nor do opening days ("7j/7") and hours ("9h-18h") or the time to return an item: an
@@ -175,6 +177,38 @@ The queue is served by `FeedIndexingService.queuedFeeds()` (`QueuedFeedSummary`:
 and queue date, GOU-4819), never by the queued `DataSourceProperties`, whose URLs carry API keys. The service never
 gives the queued datasources; `isQueueEmpty()` tells whether feeds are waiting. It keeps no statistics of the reads: the
 read journal above does (`GET /feeds/reads` of the api).
+
+## Presumed stock (GOU-5306)
+
+Some feeds say in stock on all their lines (`in_stock` = 1 everywhere, no quantity). Their offers can be given the stock
+state `PRESUMED` instead of `INSTOCK`: the feed says in stock, without proof.
+
+- **Reference**: the previous `OK` read of the same feed, never the read in progress, nor a failed or interrupted one.
+  Each read gives the journal a summary of its raw stock values (`FeedStockValues`, `stockValues` in the journal), in
+  every mode: lines with a stock value, number of different values (counted up to 100), share of the most frequent. The
+  value of a line is its availability and quantity columns together, so a quantity that varies remains a proof.
+- **Constant**: one single value over at least 1 000 filled lines. Fewer lines, or no previous `OK` read with a summary:
+  the offers stay `INSTOCK`.
+- **Effect**: only an offer in stock becomes `PRESUMED`. It is kept and ranked as before; only
+  `front.css.require-confirmed-stock` of front-api leaves it out. A feed cannot give this state itself: the text
+  `PRESUMED` in a stock column is not recognised (`UNKNOWN`).
+- **Setting**: `feed.indexation.presumed-stock`, `off` by default, `dry-run` in beta.
+  - `off`: nothing changes.
+  - `dry-run`: the offers do not change. Each read logs one WARN line in the api log:
+    `Presumed stock (DRY_RUN) of <feed key>: <n> offers would be presumed; read OK: <n> filled lines, <n> distinct values,
+    most frequent <n>%, constant <true|false>; previous OK read: <constant|not constant|unknown>`. The first read after
+    the deployment has no reference (`unknown`, 0 offers): the number of offers comes with the second one.
+  - `on`: the offers are written `PRESUMED`, with the same log line.
+
+**Deploy order before `on`.** A front-api or ui built before GOU-5306 cannot read `PRESUMED`: the read of the whole
+product fails. Every front-api and ui of the environment, and any other service that reads the product index, must run a
+version with GOU-5306 before the api writes the first `PRESUMED` offer. `off` and `dry-run` write none.
+
+**Rollback once `on` ran.** Keep front-api and ui on a version with GOU-5306. First set `off` (or `dry-run`) and restart
+the api: each offer is `INSTOCK` again at the next read of its feed, and an offer no longer in its feed expires after 2
+days. An older front-api, ui or api may come back only when no product holds the value, in any offer: `price.offers` and
+`price.feedOffers` are not all searchable, a count on `price.minPrice.stockStatus` at 0 is needed but not sufficient, so
+also wait for a complete pass of the feeds and for these 2 days.
 
 ## Build & Test
 

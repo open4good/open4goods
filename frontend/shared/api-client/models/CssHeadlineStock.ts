@@ -35,6 +35,10 @@ export interface CssHeadlineStock {
    *
    */
   neverRead?: number
+  /**
+   *
+   */
+  presumed?: number
 }
 
 /**
@@ -62,6 +66,7 @@ export function CssHeadlineStockFromJSONTyped(
     unknown: json['unknown'] == null ? undefined : json['unknown'],
     outOfStock: json['outOfStock'] == null ? undefined : json['outOfStock'],
     neverRead: json['neverRead'] == null ? undefined : json['neverRead'],
+    presumed: json['presumed'] == null ? undefined : json['presumed'],
   }
 }
 
@@ -82,5 +87,6 @@ export function CssHeadlineStockToJSONTyped(
     unknown: value['unknown'],
     outOfStock: value['outOfStock'],
     neverRead: value['neverRead'],
+    presumed: value['presumed'],
   }
 }

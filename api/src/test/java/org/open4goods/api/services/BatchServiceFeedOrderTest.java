@@ -225,7 +225,7 @@ class BatchServiceFeedOrderTest {
 	private static void ok(FeedReadJournalService journal, DataSourceProperties ds, long startedAt) {
 		String key = FeedKeys.of(ds.getDatasourceConfigName(), ds.getCsvDatasource().getDatasourceUrls().iterator().next());
 		journal.readStarted(key, ds.getDatasourceConfigName(), startedAt, null, null);
-		journal.readEnded(key, startedAt, FeedReadOutcome.OK, 10, 10);
+		journal.readEnded(key, startedAt, FeedReadOutcome.OK, 10, 10, null);
 	}
 
 	private static DataSourceProperties datasource(String configName) {

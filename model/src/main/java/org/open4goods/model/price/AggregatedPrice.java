@@ -67,8 +67,8 @@ public class AggregatedPrice extends Price {
 	/**
 	 * Stock state read for the offer (GOU-4896): {@code UNKNOWN} when its source says nothing of the stock, or gives a
 	 * back order. {@code null} for an offer read before GOU-4896, to be read as {@code UNKNOWN}. An offer can be
-	 * {@code OUTOFSTOCK}: its row says in stock, with a quantity of 0. Searchable on the best offer only
-	 * ({@code price.minPrice.stockStatus}).
+	 * {@code OUTOFSTOCK}: its row says in stock, with a quantity of 0. {@code PRESUMED}: its feed says in stock on every
+	 * line (GOU-5306). Searchable on the best offer only ({@code price.minPrice.stockStatus}).
 	 */
 	private InStock stockStatus;
 

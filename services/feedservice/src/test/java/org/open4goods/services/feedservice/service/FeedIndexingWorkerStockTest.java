@@ -85,6 +85,9 @@ class FeedIndexingWorkerStockTest {
             "null, -1, UNKNOWN",
             "in stock, -1, INSTOCK",
             "disponible, null, INSTOCK",
+            // GOU-5306: a feed cannot announce the presumed stock itself
+            "PRESUMED, null, UNKNOWN",
+            "presumed, -1, UNKNOWN",
             "rupture, -1, OUTOFSTOCK",
             "backorder, 10, UNKNOWN",
             "https://schema.org/OutOfStock, 10, OUTOFSTOCK" })

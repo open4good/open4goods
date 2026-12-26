@@ -180,7 +180,8 @@ sa ligne (même datasource et même URL, vue au plus tard à sa date), dans `off
 historiques (GOU-4896) ; jamais par titre, que deux vendeurs d'une place de marché peuvent partager. L'état du stock de
 l'offre est dans `AggregatedPrice.stockStatus` (`null` = lue avant GOU-4896, à lire comme inconnu) : un flux qui ne dit
 rien du stock donne `UNKNOWN`, offre gardée ; de même une quantité négative (`-1`), refusée par `StockQuantityParser`
-(GOU-4907). Une offre expire
+(GOU-4907). `PRESUMED` (GOU-5306, seulement avec `feed.indexation.presumed-stock` à `on`) : son flux dit `en stock` sur
+toutes ses lignes ; l'offre est gardée et classée comme `INSTOCK`. Une offre expire
 `ProductRepository.VALID_UNTIL_DURATION` (2 jours) après l'indexation de son fragment, ou plus tôt par lecture de son
 flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Par couple (datasource, état),
 on garde une offre, prise dans le dernier passage de flux du couple (en `dry-run` et `on`, l'offre courante de chaque
@@ -813,7 +814,10 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   suite : une entrée par URL. Ne pas confondre avec `DataSourceProperties.getFeedKey()` (clé catalogue d'un réseau).
 - **Par flux** : `lastRead` (début, fin, issue, lignes lues, offres indexées ; issue `null` pendant la lecture) et
   `okReads`, les 5 dernières lectures `OK`, la plus récente d'abord : chacune des deux dernières a ainsi les 3
-  lectures `OK` d'avant, dont la médiane juge son volume (GOU-4803), même quand le balayage est reporté.
+  lectures `OK` d'avant, dont la médiane juge son volume (GOU-4803), même quand le balayage est reporté. Chaque lecture
+  terminée porte aussi `stockValues` (GOU-5306), le résumé de ses valeurs brutes de stock (`filledLines`,
+  `distinctValues`, `topShare`), `null` pour une lecture interrompue ou antérieure. `lastOkStockValues(clé)` donne celui
+  de la dernière lecture `OK` : la référence du stock présumé (`services/feedservice/README.md`).
 - **Issues** (`FeedReadOutcome`) :
   - `OK` : fichier téléchargé et lu jusqu'au bout sans erreur du lecteur, avec au moins une offre.
   - `FAILED` : téléchargement en échec ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
@@ -854,7 +858,7 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   maxOkGapFeedKey, maxLastOkAgeMs, maxLastOkAgeFeedKey, feeds: [{ feedKey, datasourceConfigName, lastRead, okReads,
   okGapMs, maxOkGapMs, lastOkAgeMs }] }`, dates et durées en ms. Chaque lecture (`lastRead`, `okReads`) porte
   `startedAt`, `endedAt`, `outcome`, `linesRead`, `offersIndexed`, `settledAt` (GOU-4803, `null` tant qu'elle n'est
-  pas réglée) et `passStartedAt` (GOU-4952, `null` hors passe). `passes` liste les dernières passes de chaque
+  pas réglée), `passStartedAt` (GOU-4952, `null` hors passe) et `stockValues` (GOU-5306). `passes` liste les dernières passes de chaque
   configuration de datasource : `[{ datasourceConfigName, startedAt, feedKeys, incompleteBy }]`, `incompleteBy` étant
   la première cause qui rend la passe incomplète (`PassIncompleteCause`, GOU-4953). Par flux : `okGapMs`, l'écart
   entre les débuts des deux dernières lectures `OK` ; `maxOkGapMs`, le plus grand écart entre deux lectures `OK` gardées successives ;

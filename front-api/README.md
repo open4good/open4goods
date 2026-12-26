@@ -838,7 +838,8 @@ page read it.
   offers. `CssEligibilityService#sentOffers` gives both this count and the `numberOfOffers` of the mapping, so they
   never diverge; the headline offer and the count stay those of the page. With
   `front.css.require-confirmed-stock` (GOU-4907, `false` by default), the headline offer must also be announced in
-  stock (`stockStatus` = `INSTOCK`): unknown, out of stock or never read (offer indexed before GOU-4896) gives
+  stock (`stockStatus` = `INSTOCK`): presumed (`PRESUMED`, a feed that says in stock on every line, GOU-5306, see
+  `services/feedservice/README.md`), unknown, out of stock or never read (offer indexed before GOU-4896) gives
   `UNCONFIRMED_HEADLINE_STOCK`. The rule is about the headline offer only, `sentOffers` does not change, and a known
   quantity of 0 stays `UNUSABLE_HEADLINE_OFFER`. Two more rules on the headline offer only, both off by default
   (GOU-4949): `front.css.excluded-headline-merchants` (empty) lists sources by `datasourceName`, trimmed and case
@@ -896,7 +897,7 @@ page read it.
   rules counts once per reason; for the eligible products, covers with added text, images removed and images not
   analysed yet: the first two are partial until the third reaches 0).
 - Stock of the headline offers (GOU-4907): among the products that pass every other rule, the report counts per
-  vertical those whose headline offer is announced in stock, of unknown stock, out of stock or never read
+  vertical those whose headline offer is announced in stock, presumed (GOU-5306), of unknown stock, out of stock or never read
   (`headlineStock`), and by source (`datasourceName`) those not announced in stock (`unconfirmedBySource`). The counts
   are the same with `front.css.require-confirmed-stock` on or off: `inStock` is the number of products left with it on,
   as long as the two rules below are off, since these counts ignore them too. Both are `null` (`-` in `report.md`) in a
@@ -1015,7 +1016,9 @@ page read it.
   message, which may name a GTIN), counters reached before the failure; `lastRuns` also counts the `aborted` and
   `capped` runs and the failures by cause.
   `headlineStock` (GOU-4907) and `deliveryBySource` (GOU-4949) give the counts of the dry run for the products read by
-  the run: the closed list only when `gtins` is set. A run written before these fields has `null`, never zeros.
+  the run: the closed list only when `gtins` is set. A run written before these fields has `null`, never zeros; one
+  written before `headlineStock.presumed` (GOU-5306) has 0 there. A front-api rolled back before GOU-5306 cannot read the
+  history nor the dry run report that hold this field: copy the history file first, the next run replaces it.
   With `max-products-per-run`, a capped run does not read every vertical: compare its counts with `examined`.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope

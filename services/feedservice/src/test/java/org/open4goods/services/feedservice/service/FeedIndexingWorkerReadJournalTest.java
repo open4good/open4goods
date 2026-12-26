@@ -19,27 +19,42 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntFunction;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.InStock;
+import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.FeedStockValues;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.LoggerFactory;
 
 import com.sun.net.httpserver.HttpServer;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.dataformat.csv.CsvSchema;
 
 /**
@@ -50,12 +65,17 @@ class FeedIndexingWorkerReadJournalTest {
 
     private static final String SECRET = "secret-key";
 
+    /** Summary of an earlier read where every line says in stock. */
+    private static final FeedStockValues CONSTANT = new FeedStockValues(1_000, 1, 1);
+
     @TempDir
     Path tempDir;
 
     private HttpServer server;
 
     private FeedIndexingService csvService;
+
+    private final AtomicInteger stockFeeds = new AtomicInteger();
 
     /** Download of {@code /slow/} requested. */
     private final CountDownLatch slowRequested = new CountDownLatch(1);
@@ -119,7 +139,8 @@ class FeedIndexingWorkerReadJournalTest {
         assertThat(key).doesNotContain(SECRET);
         ArgumentCaptor<Long> started = ArgumentCaptor.forClass(Long.class);
         verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture(), isNull(), isNull());
-        verify(csvService).feedReadEnded(key, started.getValue(), FeedReadOutcome.OK, 2, 2);
+        verify(csvService).feedReadEnded(key, started.getValue(), FeedReadOutcome.OK, 2, 2,
+                new FeedStockValues(0, 0, 0));
     }
 
     /** GOU-5190: the import date of the feed goes with the read and with its offers. */
@@ -145,7 +166,7 @@ class FeedIndexingWorkerReadJournalTest {
         newWorker().fetch(datasource(url));
 
         verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED), eq(0L),
-                eq(0L));
+                eq(0L), any());
     }
 
     @Test
@@ -155,7 +176,7 @@ class FeedIndexingWorkerReadJournalTest {
         newWorker().fetch(datasource(url));
 
         verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED), eq(0L),
-                eq(0L));
+                eq(0L), any());
     }
 
     /**
@@ -170,7 +191,7 @@ class FeedIndexingWorkerReadJournalTest {
 
         ArgumentCaptor<Long> lines = ArgumentCaptor.forClass(Long.class);
         verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED),
-                lines.capture(), eq(2L));
+                lines.capture(), eq(2L), any());
         assertThat(lines.getValue()).isEqualTo(2L);
     }
 
@@ -185,7 +206,7 @@ class FeedIndexingWorkerReadJournalTest {
         newWorker().fetch(datasource(url));
 
         verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED), eq(2L),
-                eq(0L));
+                eq(0L), any());
     }
 
     @Test
@@ -196,7 +217,7 @@ class FeedIndexingWorkerReadJournalTest {
         newWorker().fetch(datasource(url));
 
         verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED), eq(0L),
-                eq(0L));
+                eq(0L), any());
     }
 
     @Test
@@ -208,9 +229,9 @@ class FeedIndexingWorkerReadJournalTest {
 
         newWorker().fetch(ds);
 
-        verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", ok)), anyLong(), eq(FeedReadOutcome.OK), eq(2L), eq(2L));
+        verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", ok)), anyLong(), eq(FeedReadOutcome.OK), eq(2L), eq(2L), any());
         verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", header)), anyLong(), eq(FeedReadOutcome.FAILED), eq(0L),
-                eq(0L));
+                eq(0L), any());
     }
 
     /**
@@ -223,7 +244,7 @@ class FeedIndexingWorkerReadJournalTest {
         String key = FeedKeys.of("shop.yml", url);
         FeedIndexingWorker worker = newWorker();
         worker.logImportInterruptedByShutdown();
-        verify(csvService, times(0)).feedReadEnded(anyString(), anyLong(), any(), anyLong(), anyLong());
+        verify(csvService, times(0)).feedReadEnded(anyString(), anyLong(), any(), anyLong(), anyLong(), any());
 
         Thread fetch = new Thread(() -> worker.fetch(datasource(url)));
         fetch.start();
@@ -233,12 +254,12 @@ class FeedIndexingWorkerReadJournalTest {
 
         ArgumentCaptor<Long> started = ArgumentCaptor.forClass(Long.class);
         verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture(), isNull(), isNull());
-        verify(csvService).feedReadEnded(key, started.getValue(), FeedReadOutcome.INTERRUPTED, 0, 0);
+        verify(csvService).feedReadEnded(key, started.getValue(), FeedReadOutcome.INTERRUPTED, 0, 0, null);
 
         slowReleased.countDown();
         fetch.join(10_000);
         assertThat(fetch.isAlive()).isFalse();
-        verify(csvService, times(1)).feedReadEnded(anyString(), anyLong(), any(), anyLong(), anyLong());
+        verify(csvService, times(1)).feedReadEnded(anyString(), anyLong(), any(), anyLong(), anyLong(), any());
     }
 
     /**
@@ -269,11 +290,117 @@ class FeedIndexingWorkerReadJournalTest {
             worker.logImportInterruptedByShutdown();
 
             verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.INTERRUPTED),
-                    eq(2L), eq(1L));
+                    eq(2L), eq(1L), any());
         } finally {
             released.countDown();
             fetch.join(10_000);
         }
+    }
+
+    /** GOU-5306: only the mode on writes the presumed stock, and only on an offer in stock. */
+    @ParameterizedTest
+    @EnumSource(PresumedStock.class)
+    void aConstantStockColumnMakesTheInStockOffersPresumedInOnOnly(PresumedStock mode) {
+        when(csvService.presumedStock()).thenReturn(mode);
+        when(csvService.lastOkStockValues(anyString())).thenReturn(CONSTANT);
+
+        // In stock, no stock, out of stock by the quantity, unreadable, out of stock
+        List<InStock> stocks = stocksOf("1;", ";", "1;0", "sur devis;", "0;");
+
+        assertThat(stocks).containsExactly(mode == PresumedStock.ON ? InStock.PRESUMED : InStock.INSTOCK,
+                InStock.UNKNOWN, InStock.OUTOFSTOCK, InStock.UNKNOWN, InStock.OUTOFSTOCK);
+    }
+
+    static List<FeedStockValues> earlierReadsThatProveTheStock() {
+        return Arrays.asList(
+                // No earlier OK read, or one written before the summary existed
+                null,
+                new FeedStockValues(0, 0, 0),
+                // One line below the threshold
+                new FeedStockValues(999, 1, 1),
+                // A 0/1 mix, then a quantity that varies
+                new FeedStockValues(500_000, 2, 0.99),
+                new FeedStockValues(500_000, FeedStockValues.MAX_DISTINCT_VALUES, 0.1));
+    }
+
+    @ParameterizedTest
+    @MethodSource("earlierReadsThatProveTheStock")
+    void anEarlierReadThatIsNotConstantLeavesTheStock(FeedStockValues earlier) {
+        when(csvService.presumedStock()).thenReturn(PresumedStock.ON);
+        when(csvService.lastOkStockValues(anyString())).thenReturn(earlier);
+
+        assertThat(stocksOf("1;", "1;")).containsExactly(InStock.INSTOCK, InStock.INSTOCK);
+    }
+
+    /** The read gives its own summary to the journal, in off too: it is the reference of the next read. */
+    @Test
+    void theReadSummarisesItsStockValues() {
+        assertThat(summaryOf(1_000, i -> "1;")).isEqualTo(new FeedStockValues(1_000, 1, 1))
+                .extracting(FeedStockValues::constant).isEqualTo(true);
+        assertThat(summaryOf(999, i -> "1;").constant()).isFalse();
+        // Lines without any stock value are not counted
+        assertThat(summaryOf(1_001, i -> i == 0 ? ";" : "1;")).isEqualTo(new FeedStockValues(1_000, 1, 1));
+        assertThat(summaryOf(1_000, i -> i < 250 ? "0;" : "1;")).isEqualTo(new FeedStockValues(1_000, 2, 0.75));
+        // A constant availability beside a quantity that varies; the number of values is capped
+        FeedStockValues quantities = summaryOf(1_000, i -> "1;" + (i + 1));
+        assertThat(quantities.filledLines()).isEqualTo(1_000);
+        assertThat(quantities.distinctValues()).isEqualTo(FeedStockValues.MAX_DISTINCT_VALUES);
+        assertThat(quantities.constant()).isFalse();
+    }
+
+    /** The count of the dry run is in the log in WARN, the only level written in prod, without the feed URL. */
+    @Test
+    void theDryRunLogsTheOffersThatWouldBePresumed() {
+        when(csvService.lastOkStockValues(anyString())).thenReturn(CONSTANT);
+        Logger logger = (Logger) LoggerFactory.getLogger(FeedIndexingWorker.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            when(csvService.presumedStock()).thenReturn(PresumedStock.OFF);
+            stocksOf("1;", "1;", "1;", "0;");
+            assertThat(appender.list).noneMatch(event -> event.getMessage().startsWith("Presumed stock"));
+
+            when(csvService.presumedStock()).thenReturn(PresumedStock.DRY_RUN);
+            stocksOf("1;", "1;", "1;", "0;");
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        assertThat(appender.list).filteredOn(event -> event.getMessage().startsWith("Presumed stock")).singleElement()
+                .satisfies(event -> {
+                    assertThat(event.getLevel()).isEqualTo(Level.WARN);
+                    assertThat(event.getFormattedMessage()).contains("DRY_RUN", "shop.yml", "3 offers would be presumed",
+                            "read OK: 4 filled lines", "2 distinct values", "most frequent 75.00%", "constant false",
+                            "previous OK read: constant").doesNotContain(SECRET);
+                });
+    }
+
+    /** @return the stock written in the offer of each line, given as {@code in_stock;stock_quantity} */
+    private List<InStock> stocksOf(String... stocks) {
+        List<InStock> written = new ArrayList<>();
+        newWorker((fragment, name) -> written.add(new AggregatedPrice(fragment).getStockStatus()))
+                .fetch(datasource(stockFeed(stocks.length, i -> stocks[i])));
+        return written;
+    }
+
+    private FeedStockValues summaryOf(int lines, IntFunction<String> stock) {
+        String url = stockFeed(lines, stock);
+        newWorker().fetch(datasource(url));
+        ArgumentCaptor<FeedStockValues> summary = ArgumentCaptor.forClass(FeedStockValues.class);
+        verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.OK),
+                eq((long) lines), eq((long) lines), summary.capture());
+        return summary.getValue();
+    }
+
+    /** Serves a feed of its own at each call. */
+    private String stockFeed(int lines, IntFunction<String> stock) {
+        String path = "/stock-" + stockFeeds.incrementAndGet() + "/";
+        String content = IntStream.range(0, lines)
+                .mapToObj(i -> "p" + i + ";10;https://shop.example/" + i + ";" + stock.apply(i) + "\n")
+                .collect(Collectors.joining("", "name;price;productURL;in_stock;stock_quantity\n", ""));
+        server.createContext(path, exchange -> answer(exchange, content));
+        return baseUrl() + path + SECRET + "/feed.csv";
     }
 
     private static void answer(com.sun.net.httpserver.HttpExchange exchange, String content) throws IOException {

@@ -98,7 +98,7 @@ class FeedReadJournalSettleTest {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
 		journal.setFragmentProgress(progress);
 		journal.readStarted(KEY, "darty.yml", 1_000L, null, 500L);
-		journal.readEnded(KEY, 1_000L, FeedReadOutcome.OK, 100, 100);
+		journal.readEnded(KEY, 1_000L, FeedReadOutcome.OK, 100, 100, null);
 		journal.settleReads();
 
 		FeedReadJournalService reloaded = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
@@ -141,7 +141,7 @@ class FeedReadJournalSettleTest {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
 		journal.setFragmentProgress(progress);
 		journal.readStarted(KEY, "darty.yml", 1_000L, null, null);
-		journal.readEnded(KEY, 1_000L, FeedReadOutcome.FAILED, 0, 0);
+		journal.readEnded(KEY, 1_000L, FeedReadOutcome.FAILED, 0, 0, null);
 
 		journal.settleReads();
 
@@ -297,9 +297,9 @@ class FeedReadJournalSettleTest {
 		journal.setSettleTimeout(Duration.ofHours(1));
 		long failed = startPass(journal);
 		journal.readStarted(KEY, "darty.yml", failed + 1, failed, null);
-		journal.readEnded(KEY, failed + 1, FeedReadOutcome.FAILED, 0, 0);
+		journal.readEnded(KEY, failed + 1, FeedReadOutcome.FAILED, 0, 0, null);
 		journal.readStarted(OTHER_KEY, "darty.yml", failed + 1, failed, null);
-		journal.readEnded(OTHER_KEY, failed + 1, FeedReadOutcome.INTERRUPTED, 0, 0);
+		journal.readEnded(OTHER_KEY, failed + 1, FeedReadOutcome.INTERRUPTED, 0, 0, null);
 		now[0] += Duration.ofDays(1).toMillis();
 		long late = startPass(journal);
 		queued = 10;
@@ -330,7 +330,7 @@ class FeedReadJournalSettleTest {
 		okRead(journal, KEY, pass + 1, pass);
 		journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass, null);
 		// Its volume also falls: the cut comes first
-		journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, 999_999, 50);
+		journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, 999_999, 50, null);
 		journal.settleReads();
 
 		new OfferExpiryByFeedRead(Mode.DRY_RUN, 0.7, journal).recordInvalidReads("darty.yml", Long.MIN_VALUE);
@@ -372,7 +372,7 @@ class FeedReadJournalSettleTest {
 			long pass = startPass(journal);
 			okRead(journal, KEY, pass + 1, pass);
 			journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass, null);
-			journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, lines, 400_000);
+			journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, lines, 400_000, null);
 			journal.settleReads();
 			expiry.recordInvalidReads("darty.yml", lastComplete);
 			// The fifth OK read after the last cut one makes the feed count again
@@ -405,6 +405,6 @@ class FeedReadJournalSettleTest {
 
 	private static void okRead(FeedReadJournalService journal, String feedKey, long startedAt, Long pass) {
 		journal.readStarted(feedKey, "darty.yml", startedAt, pass, null);
-		journal.readEnded(feedKey, startedAt, FeedReadOutcome.OK, 100, 100);
+		journal.readEnded(feedKey, startedAt, FeedReadOutcome.OK, 100, 100, null);
 	}
 }

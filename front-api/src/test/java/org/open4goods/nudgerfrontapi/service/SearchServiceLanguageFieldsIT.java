@@ -15,7 +15,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -122,6 +124,14 @@ class SearchServiceLanguageFieldsIT {
         assertThat(verticals("fridge freezer", Edition.FR_FR)).containsExactly("refrigerator");
     }
 
+    /** GOU-5306: a presumed offer written by the api is read back; one written before has no stock state. */
+    @Test
+    void aPresumedOfferIsReadBack() {
+        List<AggregatedPrice> offers = List.copyOf(operations.get(Long.toString(FRIDGE), Product.class).getPrice().getOffers());
+
+        assertThat(offers).extracting(AggregatedPrice::getStockStatus).containsExactlyInAnyOrder(InStock.PRESUMED, null);
+    }
+
     private List<String> verticals(String query, Edition edition) {
         return searchService.globalSearch(query, edition, null, Sort.unsorted(), null).verticalGroups().stream()
                 .map(SearchService.GlobalSearchVerticalGroup::verticalId).toList();
@@ -142,6 +152,7 @@ class SearchServiceLanguageFieldsIT {
         AggregatedPrices prices = new AggregatedPrices();
         prices.getOffers().add(OfferFreshnessServiceTest.offer("fnac", 499.0, ProductCondition.NEW, fresh));
         prices.getOffers().add(OfferFreshnessServiceTest.offer("darty", 529.0, ProductCondition.NEW, fresh));
+        prices.getOffers().iterator().next().setStockStatus(InStock.PRESUMED);
         prices.setMinPrice(OfferFreshnessServiceTest.offer("fnac", 499.0, ProductCondition.NEW, fresh));
         product.setPrice(prices);
         product.setOffersCount(2);

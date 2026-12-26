@@ -26,6 +26,7 @@ import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.FeedStockValues;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.feedservice.service.FeedReadListener;
 import org.slf4j.Logger;
@@ -281,7 +282,7 @@ public class FeedReadJournalService implements FeedReadListener {
 					previous.lastRead().startedAt(), startedAt);
 		}
 		histories.put(feedKey, new FeedReadHistory(feedKey, datasourceConfigName,
-				new FeedRead(startedAt, null, null, 0, 0, null, passStartedAt, importedAt),
+				new FeedRead(startedAt, null, null, 0, 0, null, passStartedAt, importedAt, null),
 				previous == null ? List.of() : previous.okReads()));
 		persist();
 	}
@@ -292,7 +293,7 @@ public class FeedReadJournalService implements FeedReadListener {
 	 */
 	@Override
 	public synchronized void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead,
-			long offersIndexed) {
+			long offersIndexed, FeedStockValues stockValues) {
 		FeedReadHistory history = feedKey == null ? null : histories.get(feedKey);
 		if (history == null || !history.lastRead().running() || history.lastRead().startedAt() != startedAt) {
 			logger.info("Ignored the end ({}) of the feed read of {} started at {}: not its running read", outcome, feedKey,
@@ -301,7 +302,7 @@ public class FeedReadJournalService implements FeedReadListener {
 		}
 		FeedReadOutcome ending = outcome == null ? FeedReadOutcome.FAILED : outcome;
 		FeedRead ended = new FeedRead(startedAt, clock.millis(), ending, linesRead, offersIndexed, null,
-				history.lastRead().passStartedAt(), history.lastRead().importedAt());
+				history.lastRead().passStartedAt(), history.lastRead().importedAt(), stockValues);
 		List<FeedRead> okReads = history.okReads();
 		if (ending == FeedReadOutcome.OK) {
 			// Its fragments may still wait in the aggregation queue: settled once they are aggregated (GOU-4803)
@@ -434,6 +435,12 @@ public class FeedReadJournalService implements FeedReadListener {
 	public synchronized List<FeedRead> okReads(String feedKey) {
 		FeedReadHistory history = feedKey == null ? null : histories.get(feedKey);
 		return history == null ? List.of() : history.okReads();
+	}
+
+	@Override
+	public FeedStockValues lastOkStockValues(String feedKey) {
+		List<FeedRead> reads = okReads(feedKey);
+		return reads.isEmpty() ? null : reads.getFirst().stockValues();
 	}
 
 	/**
@@ -591,7 +598,7 @@ public class FeedReadJournalService implements FeedReadListener {
 			if (last.running()) {
 				// The JVM stopped during the read without reporting it (killed, out of memory)
 				last = new FeedRead(last.startedAt(), null, FeedReadOutcome.INTERRUPTED, last.linesRead(), last.offersIndexed(),
-						null, last.passStartedAt(), last.importedAt());
+						null, last.passStartedAt(), last.importedAt(), last.stockValues());
 				interrupted++;
 			}
 			histories.put(history.feedKey(),

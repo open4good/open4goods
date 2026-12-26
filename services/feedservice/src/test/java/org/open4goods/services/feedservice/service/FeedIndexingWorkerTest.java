@@ -261,7 +261,7 @@ class FeedIndexingWorkerTest {
         });
         assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage()).startsWith("Done:"));
         verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED), eq(0L),
-                eq(0L));
+                eq(0L), any());
         assertThat(tempDir.resolve("feeds")).isEmptyDirectory();
     }
 
@@ -581,7 +581,7 @@ class FeedIndexingWorkerTest {
     private void assertNoSecretInFeedRead() {
         ArgumentCaptor<String> feedKeys = ArgumentCaptor.forClass(String.class);
         verify(csvService).feedReadStarted(feedKeys.capture(), anyString(), anyLong(), any(), any());
-        verify(csvService).feedReadEnded(feedKeys.capture(), anyLong(), any(), anyLong(), anyLong());
+        verify(csvService).feedReadEnded(feedKeys.capture(), anyLong(), any(), anyLong(), anyLong(), any());
         assertThat(feedKeys.getAllValues()).hasSize(2).allSatisfy(key -> assertThat(key).doesNotContain(SECRET));
     }
 }
