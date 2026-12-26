@@ -28,6 +28,7 @@
     >
       <NudgeToolWizard
         v-if="category"
+        placement="category"
         :initial-category-id="category.id"
         :initial-filters="manualFilters"
         :initial-subsets="activeSubsetIds"

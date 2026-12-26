@@ -53,6 +53,7 @@ const resolvedConfig = computed(() => assistantConfig.value ?? null)
 <template>
   <div v-if="resolvedConfig" class="nudge-assistant">
     <NudgeToolWizard
+      placement="article"
       :assistant-config="resolvedConfig"
       :assistant-category-id="assistantCategoryId"
       :compact="compact"

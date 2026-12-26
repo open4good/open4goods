@@ -623,7 +623,7 @@
       scrollable
       transition="dialog-bottom-transition"
     >
-      <NudgeToolWizard @navigate="isNudgeWizardOpen = false" />
+      <NudgeToolWizard placement="menu" @navigate="isNudgeWizardOpen = false" />
     </v-dialog>
   </div>
 </template>

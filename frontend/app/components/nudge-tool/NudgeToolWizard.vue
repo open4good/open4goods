@@ -136,12 +136,13 @@
           <div
             :ref="element => setStepRef(element, step.key)"
             class="nudge-wizard__step-content"
+            @click="onStepClick"
           >
             <component
               :is="step.component"
               v-bind="step.props"
               @select="selectCategory"
-              @update:model-value="(value: unknown) => step.onUpdate?.(value)"
+              @update:model-value="(value: unknown) => updateStep(step, value)"
               @continue="goToNext"
               @return-to-category="resetForCategorySelection"
               @retry="retryCategory"
@@ -222,6 +223,7 @@
               :to="categoryNavigationTarget"
               :aria-label="cornerSummaryLabel"
               class="nudge-wizard__reco-count"
+              @click="trackInteraction"
             >
               {{
                 $t('nudge-tool.steps.recommendations.total', {
@@ -273,6 +275,11 @@ import {
 } from '@vueuse/core'
 import { useCategories } from '~/composables/categories/useCategories'
 import { useAuth } from '~/composables/useAuth'
+import {
+  useAssistantTracking,
+  type AssistantPlacement,
+} from '~/composables/useAssistantTracking'
+import { resolveListProductPosition } from '~/composables/useListProductClick'
 import NudgeWizardHeader from '~/components/nudge-tool/NudgeWizardHeader.vue'
 import NudgeToolAnimatedIcon from '~/components/nudge-tool/NudgeToolAnimatedIcon.vue'
 import NudgeToolStepLoading from '~/components/nudge-tool/NudgeToolStepLoading.vue'
@@ -313,6 +320,8 @@ import type { ProductConditionSelection } from '~/utils/_nudge-tool-filters'
 import { buildFilterRequestFromSubsets } from '~/utils/_subset-to-filters'
 
 const props = defineProps<{
+  // Where the wizard is shown, for the usage events (GOU-5268).
+  placement: AssistantPlacement
   verticals?: readonly DeepReadonly<VerticalConfigDto>[]
   initialFilters?: FilterRequestDto
   initialCategoryId?: string | null
@@ -362,6 +371,14 @@ const hasZeroMatches = computed(
 const activeStepKey = ref('category')
 const previousStepKey = ref<string | null>(null)
 const visitedStepKeys = ref<string[]>([])
+
+const { trackAssistantStart, trackAssistantStep, trackAssistantResultClick } =
+  useAssistantTracking(() => props.placement)
+const trackingContext = () => ({
+  step: activeStepKey.value,
+  vertical: selectedCategoryId.value,
+})
+const trackInteraction = () => trackAssistantStart(trackingContext())
 
 const isAssistantMode = computed(() => Boolean(props.assistantConfig))
 
@@ -731,6 +748,17 @@ const steps = computed<WizardStep[]>(() => {
   return sequence
 })
 
+const updateStep = (step: WizardStep, value: unknown) => {
+  trackInteraction()
+  step.onUpdate?.(value)
+}
+
+const onStepClick = (event: MouseEvent) => {
+  if (resolveListProductPosition(event)) {
+    trackAssistantResultClick(trackingContext())
+  }
+}
+
 const currentStep = computed(() =>
   steps.value.find(step => step.key === activeStepKey.value)
 )
@@ -815,6 +843,7 @@ const goToNext = () => {
   const index = steps.value.findIndex(step => step.key === activeStepKey.value)
   const nextStep = steps.value[index + 1]
   if (nextStep) {
+    trackAssistantStep(trackingContext())
     activeStepKey.value = nextStep.key
     void showStepTitle()
   }
@@ -824,6 +853,7 @@ const goToPrevious = () => {
   const index = steps.value.findIndex(step => step.key === activeStepKey.value)
   const previousStep = steps.value[index - 1]
   if (previousStep) {
+    trackInteraction()
     if (previousStep.key === 'category') {
       resetForCategorySelection()
     } else {
@@ -838,6 +868,7 @@ const navigateToCategoryResults = () => {
     return
   }
 
+  trackInteraction()
   emit('navigate', categoryNavigationTarget.value)
   void router.push(categoryNavigationTarget.value)
 }
@@ -910,6 +941,10 @@ const onCategorySelect = async (categoryId: string) => {
 }
 
 const selectCategory = (categoryId: string) => {
+  // The step also emits the category it is mounted with (category page): not a choice of the visitor.
+  if (categoryId !== selectedCategoryId.value) {
+    trackAssistantStep({ step: 'category', vertical: categoryId })
+  }
   void onCategorySelect(categoryId)
   void showStepTitle()
 }
@@ -930,6 +965,7 @@ const ignoreDoubleClickOnCategory = (event: MouseEvent) => {
 
 const retryCategory = () => {
   if (selectedCategoryId.value) {
+    trackInteraction()
     // The button leaves with the error: the focus stays in the wizard, on the frame that holds every step.
     windowWrapperRef.value?.focus({ preventScroll: true })
     void onCategorySelect(selectedCategoryId.value)
@@ -1067,6 +1103,7 @@ const handleProgressClick = (stepKey: string) => {
     return
   }
 
+  trackInteraction()
   activeStepKey.value = stepKey
   void showStepTitle()
 }
