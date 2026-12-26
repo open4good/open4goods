@@ -50,7 +50,11 @@ public final class AffiliationTargetTestSupport {
         Binder binder = binder();
         return new AffiliationTargetService(properties,
                 binder.bindOrCreate("front.merchant-domains", MerchantDomainsProperties.class),
-                binder.bindOrCreate("front.amazon-search-link", AmazonSearchLinkProperties.class), provider);
+                shippedAmazonSearchLink(), provider);
+    }
+
+    static AmazonSearchLinkProperties shippedAmazonSearchLink() {
+        return binder().bindOrCreate("front.amazon-search-link", AmazonSearchLinkProperties.class);
     }
 
     private static Binder binder() {

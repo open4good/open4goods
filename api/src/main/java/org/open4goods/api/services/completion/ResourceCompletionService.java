@@ -437,6 +437,7 @@ public class ResourceCompletionService extends AbstractCompletionService
             {
                 existing.setDatasourceName(resource.getDatasourceName());
                 existing.setHardTags(resource.getHardTags());
+                existing.setLanguage(resource.getLanguage());
             }
         }
     }
@@ -461,7 +462,7 @@ public class ResourceCompletionService extends AbstractCompletionService
         resource.setUrl(url);
         resource.setDatasourceName(template.getDatasourceName());
         resource.getHardTags().addAll(template.getHardTags());
-        // TODO(p3, i18n): Resource has no language field; map template language once the model supports localized resources.
+        resource.setLanguage(template.getLanguage());
         return resource;
     }
 

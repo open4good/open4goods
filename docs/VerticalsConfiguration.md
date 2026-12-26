@@ -30,7 +30,9 @@ A vertical without this file rates nothing, and the tests list it in `VerticalYa
 - **AI Metadata**: Prompts and raw responses used to generate the configuration (useful for debugging and re-generation).
 - **Audit texts by edition** (`auditTextsByEdition`): the texts of `aiResult` that name a market, rewritten for another
   French edition (`fr-BE`): geographic scope, meaning for users, usefulness, rationales by criterion. Same method, same
-  weights. An edition without its own block shows no audit, it never falls back on `fr-FR`.
+  weights. An edition in another language (`de-AT`) writes all of them, with `whatIsMissingVsFullLca`, `mitigations` and
+  one rationale per criterion: one missing text hides its audit, French never shows (GOU-4380). An
+  edition without its own block shows no audit, it never falls back on `fr-FR`.
 
 ### 3. Attribute Matrices (`/matrices/*.yml`)
 

@@ -34,6 +34,8 @@ averageKwhCostByMarket:
   # Belgium, first half of 2026, read on 2026-12-25 (GOU-5238).
   # https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_204/default/table
   BE: 0.3575
+  # Same table and same band, Austria, first half of 2026, read on 2026-12-26 (GOU-4380).
+  AT: 0.326
 
 # Markets of the ImpactScore cohort (ADR 0025, section 9): a product with an offer on one of them is scored and ranked,
 # with the same score and rank in every edition. France alone at first. Adding a market moves the ranks of the existing

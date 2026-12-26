@@ -50,6 +50,8 @@ class AffiliationNetworkTest {
             "https://www.ldlc.com/fiche/PB0001.html?a_aid=1, other",
             "https://amazon.fr/dp/B000, amazon",
             "https://www.amazon.fr/s?k=3700000000000&tag=nudger-21, amazon",
+            "https://www.amazon.de/s?k=3700000000000&tag=x-21, amazon",
+            "https://www.amazon.com.be/s?k=3700000000000&tag=x-21, amazon",
             "https://amzn.to/3abc, amazon",
             "https://amzn.eu/d/abc, amazon",
             "https://amazon.fr.evil.com/s?k=1, other",

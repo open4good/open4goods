@@ -220,7 +220,7 @@ class CategoryMappingServiceFullDtoTest {
         // GOU-5238: another edition has its own texts for what names a market, and no audit without them
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig().audit()).isNull();
         ImpactScoreAuditTexts belgian = new ImpactScoreAuditTexts("UE/Belgique", "Comparer en Belgique.", null,
-                Map.of("ENERGY", "Texte belge."));
+                null, null, Map.of("ENERGY", "Texte belge."));
         impactScoreConfig.setAuditTextsByEdition(Map.of("fr-BE", belgian, "de-AT", belgian));
         ImpactScoreAuditDto belgium = service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig()
                 .audit();
@@ -233,7 +233,21 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(belgium.sources()).isEqualTo(audit.sources());
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit())
                 .isEqualTo(audit);
-        assertThat(service.toVerticalConfigFullDto(config, Edition.DE_AT).impactScoreConfig().audit()).isNull();
+        assertThat(service.toVerticalConfigFullDto(config, Edition.DE_AT).impactScoreConfig().audit())
+                .as("GOU-4380: a text is missing, the French one never shows").isNull();
+        impactScoreConfig.setAuditTextsByEdition(Map.of("de-AT", new ImpactScoreAuditTexts("EU/Österreich", "Bedeutung.",
+                "Nutzen.", "Lücken.", List.of("Abhilfe."), Map.of("ENERGY", "Begründung."))));
+        ImpactScoreAuditDto austria = service.toVerticalConfigFullDto(config, Edition.DE_AT).impactScoreConfig()
+                .audit();
+        assertThat(austria.whatItMeansForUsers()).isEqualTo("Bedeutung.");
+        assertThat(austria.whyRelativeIsStillUseful()).isEqualTo("Nutzen.");
+        assertThat(austria.whatIsMissingVsFullLca()).isEqualTo("Lücken.");
+        assertThat(austria.mitigations()).containsExactly("Abhilfe.");
+        assertThat(austria.criteria()).singleElement().satisfies(c -> {
+            assertThat(c.weight()).isEqualTo(0.8);
+            assertThat(c.rationale()).isEqualTo("Begründung.");
+        });
+        assertThat(austria.sources()).isEqualTo(audit.sources());
 
         impactScoreConfig.setAiResult(null);
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit()).isNull();

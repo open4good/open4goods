@@ -1153,7 +1153,7 @@ sales can be joined to clicks
 
 A product without any offer gets an Amazon search link on the store of its market. `front.amazon-search-link` holds
 the French one; `front.amazon-search-link.markets.<MARKET>` holds the others (`BE`: `amazon.com.be`,
-GOU-5238). A market without entry, or whose tag is empty, has **no Amazon link**: it never falls back to amazon.fr.
+GOU-5238; `AT`: `amazon.de`, GOU-4380). A market without entry, or whose tag is empty, has **no Amazon link**: it never falls back to amazon.fr.
 
 ## Electricity price by market
 

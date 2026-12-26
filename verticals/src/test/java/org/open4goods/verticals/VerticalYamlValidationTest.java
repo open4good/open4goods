@@ -20,7 +20,10 @@ import java.util.function.Consumer;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -365,20 +368,20 @@ class VerticalYamlValidationTest {
         // Last change of every ImpactScore file below: GOU-4773, v2.criteriaChecks read by the post-batch guard only (no
         // score, no methodologyRevision change). Earlier changes are noted on their file.
         // GOU-5238: dishwasher, oven, refrigerator, tv and washing-machine take auditTextsByEdition, the published audit
-        // texts of fr-BE (ADR 0025, D5: same method, same scores).
+        // texts of fr-BE (ADR 0025, D5: same method, same scores), then those of de-AT (GOU-4380).
         // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
         Map.entry("verticals/impactscores/air-conditioner.yml", "5823ca5c16b3969c5204ddebe831df04537b51c86c27f045653745b07cce5b50"),
         // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/dishwasher.yml", "7330734febe98c6e97955da6da599243627174b2b4b06ae0621714fce267574b"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "9e73a30223558de18916318f68370604a9e30a2076c6d981572443c108f0339a"),
         Map.entry("verticals/impactscores/freezer.yml", "72aa9c0bd4e55a8057651ff5c60386b2e569695d4de5860ea0eda16595037737"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/oven.yml", "8ebb1ff93b2636dfa17a463f31644ca27c5e6f23049141d1d66147fc3d10e2f9"),
-        Map.entry("verticals/impactscores/refrigerator.yml", "219697855b49035a0fc0cf0a766fced58244294971ba89e5f06a6bad980ca9a2"),
+        Map.entry("verticals/impactscores/oven.yml", "c9da976e851d640ed58332263f000608a6271c558d6a6a7dd2c6b0a868527e54"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "5e601cf07b8950a5e6d2ff4df875bb2accb0fd3301e456f18daee64a9a5a9816"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
-        Map.entry("verticals/impactscores/tv.yml", "abea1b05ed249d3e55346cb3cceba3868a00bf7a39088cf3fcee344fb06000c5"),
-        Map.entry("verticals/impactscores/washing-machine.yml", "554bf6d118149289d153045401f72402a4c76114b102cb48b490d2fbc2662456"),
+        Map.entry("verticals/impactscores/tv.yml", "1d77d86d7c5aed61aee12df1c62cb9cb90088d4181277ca8db8b4a2ef6defa47"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "bb551275b026e9abc02004a86a347f17564cb76e4c2d828c356448dd06932803"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files
         Map.entry("attributes/WEIGHT.yml", "75a60a6f72f0bc254fda1e3c48c8247a9edc5c9ed7fdb426b673c372117d72d8"),
@@ -1432,7 +1435,7 @@ class VerticalYamlValidationTest {
             .isEmpty();
     }
 
-    /** GOU-5238: the Belgian price comes from the default configuration, the French one stays as it was. */
+    /** GOU-5238, GOU-4380: the Belgian and Austrian prices come from the default configuration, the French one stays as it was. */
     @Test
     void electricityPriceIsSetByMarket() {
         VerticalConfig tv = verticalsConfigService.getConfigById("tv");
@@ -1441,7 +1444,8 @@ class VerticalYamlValidationTest {
         assertThat(tv.usageCostFactor(Market.FR)).isEqualTo(1.0);
         assertThat(tv.kwhCost(Market.BE)).isEqualTo(0.3575);
         assertThat(tv.usageCostFactor(Market.BE)).isCloseTo(0.3575 / 0.194, within(1e-9));
-        assertThat(tv.usageCostFactor(Market.AT)).as("no price yet (GOU-4380)").isNull();
+        assertThat(tv.kwhCost(Market.AT)).isEqualTo(0.326);
+        assertThat(tv.usageCostFactor(Market.AT)).isCloseTo(0.326 / 0.194, within(1e-9));
     }
 
     /**
@@ -1475,5 +1479,37 @@ class VerticalYamlValidationTest {
             shown.addAll(Objects.requireNonNullElse(audit.getGapAnalysis().mitigations, List.of()));
             assertThat(shown).as(config.getId()).noneMatch(text -> text.contains("France"));
         }
+    }
+
+    /**
+     * GOU-4380: every audit has all its texts in German, with the sources cited by the shared text, and none presents
+     * France as the market.
+     */
+    @Test
+    void everyAuditIsCompleteInGerman() {
+        for (VerticalConfig config : scoredVerticals()) {
+            ImpactScoreAiResult audit = config.getImpactScoreConfig().getAiResult();
+            if (audit == null) {
+                continue;
+            }
+            ImpactScoreAuditTexts german = config.getImpactScoreConfig().getAuditTextsByEdition().get("de-AT");
+            assertThat(german).as(config.getId()).isNotNull();
+            assertThat(german.geoScope()).as(config.getId()).isEqualTo("EU/Österreich");
+            assertThat(german.isComplete(audit.getCriteriaWeights().stream().map(c -> c.criterion).toList()))
+                .as(config.getId()).isTrue();
+            assertThat(german.rationales()).as(config.getId()).hasSameSizeAs(audit.getCriteriaWeights());
+            assertThat(german.mitigations()).as(config.getId()).hasSameSizeAs(audit.getGapAnalysis().mitigations);
+
+            audit.getCriteriaWeights().forEach(c -> assertThat(citedSources(german.rationales().get(c.criterion)))
+                .as("%s %s", config.getId(), c.criterion).isEqualTo(citedSources(c.rationale)));
+            assertThat(Stream.concat(german.rationales().values().stream(),
+                    Stream.of(german.whatItMeansForUsers(), german.whyRelativeIsStillUseful())))
+                .as(config.getId()).noneMatch(text -> text.contains("France") || text.contains("Frankreich"));
+        }
+    }
+
+    private static Set<String> citedSources(String text) {
+        return Pattern.compile("\\[S\\d+]").matcher(text).results().map(MatchResult::group)
+            .collect(Collectors.toSet());
     }
 }

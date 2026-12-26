@@ -120,4 +120,18 @@ class AmazonSearchLinkServiceTest {
         assertThat(vote.getUrl()).isEqualTo("https://www.amazon.com.be/s?k=4006381333931&tag=belgian-21");
         assertThat(vote.getDatasourceName()).isEqualTo("amazon.com.be");
     }
+
+    /** GOU-4380: as shipped, Austria waits for its tag (GOU-4385), then its link leads to Amazon.de. */
+    @Test
+    void theShippedAustrianStoreIsAmazonDeOnceItsTagIsSet() {
+        AmazonSearchLinkProperties shipped = AffiliationTargetTestSupport.shippedAmazonSearchLink();
+        AmazonSearchLinkService shippedService = new AmazonSearchLinkService(shipped, affiliationService);
+        assertThat(shippedService.buildContribLink(VALID_EAN, false, Market.AT)).isNull();
+
+        Marketplace store = shipped.getMarkets().get(Market.AT);
+        shipped.getMarkets().put(Market.AT, new Marketplace("austrian-21", store.urlTemplate(), store.merchant()));
+        String target = affiliationService.trackRedirect(shippedService.buildContribLink(VALID_EAN, false, Market.AT)
+                .substring(AffiliationPartnerService.CONTRIB_ENDPOINT.length()), "/fernseher/tv-x", null);
+        assertThat(target).isEqualTo("https://www.amazon.de/s?k=4006381333931&tag=austrian-21");
+    }
 }
