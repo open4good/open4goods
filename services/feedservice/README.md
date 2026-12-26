@@ -124,8 +124,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   `feed.providers.awin.awin.active-markets` (default `FR`) and its language (feed list column
   `datasource-language-attribute`, Awin `Language` when not set; `fr_FR`, `French`, `Français` read as `fr`) is one of
   the languages of that market (`Market`: `FR` + `fr`, `AT` + `de`, `BE` + `fr` or `nl`). An unknown region or language
-  is skipped (WARN). The datasource takes this market and the language of the feed. Do not activate `AT` or `BE` before
-  the prices are computed per market (GOU-4375): their offers would enter the French best price.
+  is skipped (WARN). The datasource takes this market and the language of the feed. No market
+  other than `FR` is active before the prices per market (GOU-4375) are in production (ADR 0025): its offers would
+  enter the French best price.
   `filter-attributes` (prod: `Membership Status: active`) selects the feed list lines; when empty,
   `Membership Status = Active` applies.
 - **Awin import date (GOU-5190).** The feed list column `Last Imported` (UTC) says when Awin last imported the file of the
