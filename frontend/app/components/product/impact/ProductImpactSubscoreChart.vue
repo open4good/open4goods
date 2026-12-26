@@ -308,6 +308,10 @@ const resolveProductColor = (
 const AVERAGE_LABEL_DISTANCE = 5
 const PRODUCT_LABEL_DISTANCE = 20
 
+// Shared by the three series: they are drawn on top of each other. `-100%` aligns
+// the left edges, so a series with its own width would be off centre (GOU-5296).
+const BAR_LAYOUT = { barWidth: '90%', barGap: '-100%' } as const
+
 const chartOption = computed<EChartsOption | null>(() => {
   if (!hasData.value) {
     return null
@@ -339,8 +343,7 @@ const chartOption = computed<EChartsOption | null>(() => {
     return {
       type: 'bar',
       name,
-      barGap: '-100%',
-      barWidth: '90%',
+      ...BAR_LAYOUT,
       data: filteredDistribution.value.map((_, bucketIndex) =>
         bucketIndex === index ? yAxisMax : 0
       ),
@@ -435,6 +438,8 @@ const chartOption = computed<EChartsOption | null>(() => {
       max: yAxisMax,
       axisLabel: {
         color: chartColor('chart-label'),
+        // `yAxisMax` is not a round number: its label would cover the last tick.
+        showMaxLabel: false,
         formatter: (value: number) => n(value),
       },
       splitLine: { lineStyle: { color: chartColor('chart-neutral', 0.35) } },
@@ -443,6 +448,7 @@ const chartOption = computed<EChartsOption | null>(() => {
       {
         type: 'bar',
         name: props.label,
+        ...BAR_LAYOUT,
         data: dataValues,
         itemStyle: {
           color: chartColor('chart-distribution-bar', 0.75),
