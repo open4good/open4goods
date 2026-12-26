@@ -22,6 +22,13 @@ const PAGES: ReadonlyArray<{
     sheets: ['styles-core'],
     inlineSheets: ['styles-reading'],
   },
+  // No sheet of their own: a scoped style in the sign-in page would link `styles-content` (GOU-5341).
+  { path: '/auth/login', sheets: ['styles-core'] },
+  {
+    path: '/mentions-legales',
+    sheets: ['styles-core'],
+    inlineSheets: ['styles-reading'],
+  },
   { path: '/', sheets: ['styles-core', 'styles-content'] },
   {
     path: '/televiseurs',

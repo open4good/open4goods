@@ -69,6 +69,7 @@ const COVERAGE: Array<{
       ARTICLE_PATH,
       GUIDE_PATH,
       '/mentions-legales',
+      '/auth/login',
       '/docs/ui/nudger-card',
       '/impact-score/versions',
       // Error page (GOU-4007): a 404, its search as the action of the banner.
@@ -87,9 +88,23 @@ const COVERAGE: Array<{
       '/blog',
       '/contact',
       '/categories',
+      '/mentions-legales',
+      '/auth/login',
     ],
     viewports: [wide(360), wide(960), DESKTOP],
     states: ['light cookie'],
+  },
+  {
+    checks: ['legalText'],
+    paths: ['/mentions-legales'],
+    viewports: [PHONE, DESKTOP],
+    states: ['light cookie', 'dark cookie'],
+  },
+  {
+    checks: ['signIn'],
+    paths: ['/auth/login?redirect=/categories'],
+    viewports: [PHONE, DESKTOP],
+    states: ['light cookie', 'dark cookie'],
   },
   {
     // The stub serves the root navigation for any slug: only the layout is read.

@@ -1,5 +1,8 @@
 <template>
-  <div class="cms-page" :class="{ 'cms-page--wide': isWideLayout }">
+  <div
+    class="cms-page"
+    :class="{ 'cms-page--wide': isWideLayout, 'cms-page--flat': flat }"
+  >
     <PageBanner
       :title="effectivePageTitle"
       :heading-id="headingId"
@@ -83,6 +86,8 @@ const props = defineProps<{
   fallbackDescription?: string | null
   breadcrumbs?: BreadcrumbInput[] | null
   layoutVariant?: 'default' | 'wide'
+  // Text on the page background, without the card, in the page column of the banner (legal notice, GOU-5341).
+  flat?: boolean
 }>()
 
 const { t } = useI18n()
@@ -151,14 +156,18 @@ const isWideLayout = computed(
 
 const canonicalUrl = useCanonicalUrl()
 
-const containerClass = computed(() => [
-  'cms-page__container',
-  `cms-page__container--${width.value}`,
-  { 'cms-page__container--wide': isWideLayout.value },
-])
+const containerClass = computed(() =>
+  props.flat
+    ? ['cms-page__container', 'page-column']
+    : [
+        'cms-page__container',
+        `cms-page__container--${width.value}`,
+        { 'cms-page__container--wide': isWideLayout.value },
+      ]
+)
 
 const containerMaxWidth = computed(() => {
-  if (isWideLayout.value) {
+  if (isWideLayout.value || props.flat) {
     return undefined
   }
 
@@ -173,7 +182,7 @@ const containerMaxWidth = computed(() => {
 })
 
 const isFluidContainer = computed(
-  () => isWideLayout.value || width.value === 'container-fluid'
+  () => isWideLayout.value || props.flat || width.value === 'container-fluid'
 )
 
 useSeoMeta({
@@ -225,6 +234,45 @@ useHead(() => ({
   max-width: min(1560px, 100%)
   margin-inline: auto
 
+// `flat`: no card, the text on the edge of the banner above it.
+.cms-page--flat
+  gap: 0
+
+  .cms-page__container
+    padding: var(--space-24) var(--space-16)
+
+  .cms-page__content
+    padding: 0
+    background: transparent
+    border-radius: 0
+
+  .cms-sandbox
+    // About 72 characters of this text: `ch` is the width of a "0", wider than its average letter (as GOU-4817).
+    :deep(:is(p, ul, ol))
+      max-width: 52ch
+      margin: 0 0 var(--space-16)
+
+    :deep(:is(ul, ol))
+      padding-inline-start: var(--space-24)
+
+    :deep(li + li)
+      margin-top: var(--space-8)
+
+    :deep(h2)
+      margin: var(--space-32) 0 var(--space-8)
+      font-size: var(--font-size-title-2)
+      font-weight: 700
+      line-height: 1.25
+
+    :deep(h3)
+      margin: var(--space-24) 0 var(--space-8)
+      font-size: var(--font-size-title-3)
+      font-weight: 600
+      line-height: 1.35
+
+    :deep(> :first-child)
+      margin-top: 0
+
 .cms-page__layout
   display: grid
   // Without a sidebar, an implicit column grew to the longest word of the content (431 px on a 390 px screen, GOU-3580)
@@ -260,6 +308,9 @@ useHead(() => ({
 @media (min-width: 960px)
   .cms-page__layout
     gap: var(--space-32)
+
+  .cms-page--flat .cms-page__container
+    padding-block: var(--space-32)
 
   .cms-page__layout--with-sidebar
     grid-template-columns: clamp(220px, 26vw, 320px) minmax(0, 1fr)
