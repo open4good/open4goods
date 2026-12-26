@@ -177,9 +177,8 @@
   "N catégories notées" without search; during a search it counts the categories found, rated or not, each once
   ("N résultats", "Aucun résultat"). `CategoryNavigationHero` remains on
   `/categories/<slug>` only, its content on the page column too (GOU-4955, `categoryHeroColumn` of the page sweep).
-- Comparator (DA phase 4, lot 6, 6a GOU-4977 and 6b GOU-4981), behind `compareHeaderV2Enabled`
-  (on by default, `NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=false` for the previous page, removed by 6c):
-  `components/compare/CompareProductsHeader.vue` replaces the first section of `/comparer`. One column per product at
+- Comparator (DA phase 4, lot 6, GOU-4977 and GOU-4981): `components/compare/CompareProductsHeader.vue` is the first
+  section of `/comparer`. One column per product at
   every width (score with its criteria count and update date, brand, model, best new price, merchant link, used price
   as a merchant link, "Retirer"), then the landmarks (best
   score, lowest new price), the "different criteria" warning and the affiliation notice. A landmark needs two values,
@@ -201,7 +200,7 @@
   The crown of a table row (frame, icon, text read) follows the landmarks (`resolveBestColumns`): two values at least,
   ties on the displayed value, and none when all the values are equal. No crown on the ImpactScore when the criteria
   differ, nor on any score or attribute row across categories: their scale and their better direction belong to a
-  category. Prices and the number of offers keep theirs (`computeCategoryHighlightSet`, `computeHighlightSet`).
+  category. Prices and the number of offers keep theirs (`computeCategoryHighlightSet`).
 - Moving a component from an old key to a role (GOU-3957): an old key renders the value of the role it maps to in `config/theme/palettes.ts` (`primary` → `action.bg`, `surface-muted` and `surface-ice-050` → `surface.page`, `surface-primary-050/080/100/120` → `surface.band`), so replacing it with that role changes nothing. Any other role is a visible change (`secondary` as text → `text-link`, tonal buttons → `outlined` in `action-secondary`, since `#00785F` on its own 12 % tint is 4.2:1): measure it with `docs/design/outils/contraste-textes.mjs`.
 - Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search and the category pages, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
 

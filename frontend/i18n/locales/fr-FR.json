@@ -2453,15 +2453,8 @@
   },
   "compare": {
     "title": "Comparateur de produits",
-    "subtitle": "Analysez les fiches techniques, les prix et les Impact Score des produits sélectionnés.",
     "hero": {
-      "eyebrow": "Comparaison",
-      "title": "Comparateur de {verticalTitle}",
-      "subtitle": "Analysez les fiches techniques, les prix et les Impact Score des {verticalTitle} sélectionnés.",
-      "backToCategory": "Retour aux {verticalTitle}",
-      "backAria": "Retourner à la catégorie {verticalTitle}",
-      "backFallback": "Retour à la catégorie",
-      "backAriaFallback": "Revenir à la catégorie précédente"
+      "eyebrow": "Comparaison"
     },
     "header": {
       "landmarks": "Repères",
@@ -2490,7 +2483,6 @@
       "description": "Depuis les pages produits ou catégories, utilisez le bouton comparer pour bâtir votre tableau."
     },
     "sections": {
-      "overview": "Vue d'ensemble",
       "pricing": "Tarifs",
       "ecological": "Impact Score",
       "technical": "Caractéristiques techniques",
@@ -2498,7 +2490,6 @@
       "explicitTitle": "Comparaison de {count} produits sélectionnés"
     },
     "a11y": {
-      "featureColumn": "Critères de comparaison",
       "viewProduct": "Voir la fiche produit de {name}",
       "bestValue": "Meilleure valeur pour ce critère"
     },
@@ -2525,9 +2516,7 @@
       "incomplete": "{count} produit est indisponible. Retirez-le ou modifiez votre sélection. | {count} produits sont indisponibles. Retirez-les ou modifiez votre sélection."
     },
     "provenance": {
-      "sourceLabel": "Source",
-      "updatedLabel": "Dernière mise à jour",
-      "unknown": "Source non disponible"
+      "updatedLabel": "Dernière mise à jour"
     }
   },
   "product": {

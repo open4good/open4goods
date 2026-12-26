@@ -2453,15 +2453,8 @@
   },
   "compare": {
     "title": "Product comparison",
-    "subtitle": "Contrast specifications, pricing and Impact Score across the products you selected.",
     "hero": {
-      "eyebrow": "Comparison",
-      "title": "Comparing {verticalTitle}",
-      "subtitle": "Contrast specifications, pricing and Impact Score across the selected {verticalTitle}.",
-      "backToCategory": "Back to {verticalTitle}",
-      "backAria": "Go back to the {verticalTitle} category",
-      "backFallback": "Back to the category",
-      "backAriaFallback": "Return to the previous category"
+      "eyebrow": "Comparison"
     },
     "header": {
       "landmarks": "Key points",
@@ -2490,7 +2483,6 @@
       "description": "Use the compare buttons on product or category pages to build your comparison table."
     },
     "sections": {
-      "overview": "Overview",
       "pricing": "Pricing",
       "ecological": "Impact Score",
       "technical": "Technical attributes",
@@ -2498,7 +2490,6 @@
       "explicitTitle": "Comparing {count} selected products"
     },
     "a11y": {
-      "featureColumn": "Comparison criteria",
       "viewProduct": "View {name} product page",
       "bestValue": "Best value for this criterion"
     },
@@ -2525,9 +2516,7 @@
       "incomplete": "{count} product is unavailable. Remove it or adjust your selection. | {count} products are unavailable. Remove them or adjust your selection."
     },
     "provenance": {
-      "sourceLabel": "Source",
-      "updatedLabel": "Last update",
-      "unknown": "Source unavailable"
+      "updatedLabel": "Last update"
     }
   },
   "product": {
