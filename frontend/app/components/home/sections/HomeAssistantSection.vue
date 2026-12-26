@@ -46,6 +46,7 @@ const handleIntersect = (isIntersecting: boolean) => {
       <div v-intersect.once="handleIntersect" class="home-assistant__slot">
         <NudgeToolWizard
           v-if="isWizardReached"
+          placement="home"
           :verticals="verticals"
           in-page
         />

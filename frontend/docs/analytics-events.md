@@ -203,6 +203,32 @@ link `data-list-product-link`. The guide and article widgets keep sending
 entry chunk loads. A Plausible goal named `list-product-click` must exist for it
 to show in the dashboard.
 
+### `assistant-start`, `assistant-step`, `assistant-result-click` (GOU-5268)
+
+Use of the shopping assistant (`NudgeToolWizard.vue`), sent by
+`useAssistantTracking` (`app/composables/useAssistantTracking.ts`). Nothing is
+sent when the section scrolls into view or when the dialog opens.
+
+- `assistant-start`: first interaction (category, answer, button or link of the
+  wizard), once per display of the wizard.
+- `assistant-step`: step completed (category chosen, or "Suivant"), once per
+  category and step: coming back to a step sends nothing more, another category
+  starts a new path.
+- `assistant-result-click`: click on a recommended product, towards its page.
+  The compare button and the "N résultats" link to the category do not send it.
+
+Props, all strings:
+
+- `placement`: `home`, `menu`, `category` (dialog of the category page) or
+  `article` (assistant inside a blog article)
+- `step`: step of the interaction, or step completed: `category`,
+  `group-<subset group id>`, `scores`, `condition`, `recommendations`;
+  `loading` while the category loads or fails
+- `vertical`: vertical id, left out while no category is known
+
+A Plausible goal must exist for each of the three names for it to show in the
+dashboard, with the custom property `step`.
+
 ### `tab-click`
 
 Tracks UI tab selection.
@@ -394,6 +420,7 @@ goal useful in the self-hosted UI:
 - `pageType`, `position` (`list-product-click` goal; `placement` above)
 - `guide` (`guide-click` goal; `pageType` and `vertical` above)
 - `theme` (`theme-change` goal)
+- `step` (`assistant-*` goals; `placement` and `vertical` above)
 
 Use `affiliate-click` as the canonical affiliation conversion goal. Keep
 `product-redirect` only for historical comparisons while dashboards migrate.

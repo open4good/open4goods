@@ -60,6 +60,16 @@ vi.mock('~/utils/_nudge-tool-filters', () => ({
   buildNudgeFilterRequest: vi.fn().mockReturnValue({}),
   buildScoreFilters: vi.fn(),
 }))
+const trackEvent = vi.hoisted(() => vi.fn())
+vi.mock('~/composables/useAnalytics', async importOriginal => {
+  const original =
+    await importOriginal<typeof import('~/composables/useAnalytics')>()
+  return {
+    ...original,
+    useAnalytics: () => ({ ...original.useAnalytics(), trackEvent }),
+  }
+})
+
 const zoomedState = ref(false)
 
 vi.mock('@vueuse/core', async importOriginal => ({
@@ -112,6 +122,7 @@ describe('NudgeToolWizard', () => {
           },
         },
         props: {
+          placement: inPage ? 'home' : 'menu',
           inPage,
           verticals: [{ id: 'v1' }, { id: 'v2' }] as VerticalConfigDto[],
         },
@@ -179,6 +190,7 @@ describe('NudgeToolWizard', () => {
         },
       },
       props: {
+        placement: 'menu',
         verticals: [
           { id: 'v1', nudgeToolConfig: { scores: ['s1'], subsets: [] } },
         ] as unknown as VerticalConfigDto[],
@@ -254,6 +266,7 @@ describe('NudgeToolWizard', () => {
         },
       },
       props: {
+        placement: 'category',
         initialCategoryId: 'cat-1',
         verticals: [
           { id: 'v1', nudgeToolConfig: { scores: ['s1'], subsets: [] } },
@@ -312,6 +325,7 @@ describe('NudgeToolWizard', () => {
         },
       },
       props: {
+        placement: 'article',
         assistantCategoryId: 'tv',
         assistantConfig: {
           scores: [],
@@ -352,7 +366,10 @@ describe('NudgeToolWizard', () => {
       return { promise, resolve, reject }
     }
 
-    const mountWizard = async (options: { attachTo?: HTMLElement } = {}) => {
+    const mountWizard = async (
+      options: { attachTo?: HTMLElement } = {},
+      props: Partial<InstanceType<typeof NudgeToolWizard>['$props']> = {}
+    ) => {
       const wrapper = await mountSuspended(NudgeToolWizard, {
         ...options,
         shallow: true,
@@ -372,19 +389,37 @@ describe('NudgeToolWizard', () => {
               template: '<div :data-active="modelValue"><slot /></div>',
             },
             VWindowItem: { template: '<div><slot /></div>' },
+            NudgeToolStepSubsetGroup: {
+              emits: ['update:modelValue'],
+              template:
+                '<button data-answer @click="$emit(`update:modelValue`, [`tv-budget`])" />',
+            },
+            NudgeToolStepRecommendations: {
+              template:
+                '<div><div data-list-position="1"><a data-list-product-link /><button data-compare /></div></div>',
+            },
             NudgeToolStepLoading: {
               emits: ['retry'],
               template: '<button data-retry @click="$emit(`retry`)" />',
             },
             NudgeToolStepCategory: {
-              props: ['categories'],
+              props: ['categories', 'selectedCategoryId'],
               emits: ['select'],
+              // As the real step: it emits the category it is mounted with.
+              mounted(this: {
+                selectedCategoryId?: string
+                $emit: (event: string, id: string) => void
+              }) {
+                if (this.selectedCategoryId) {
+                  this.$emit('select', this.selectedCategoryId)
+                }
+              },
               template:
                 '<div><button v-for="c in categories" :key="c.id" :data-category="c.id" @click="$emit(`select`, c.id)" /></div>',
             },
           },
         },
-        props: { inPage: true },
+        props: { placement: 'home', inPage: true, ...props },
       })
       return {
         wrapper,
@@ -400,6 +435,7 @@ describe('NudgeToolWizard', () => {
       currentCategory.value = null
       isLoggedIn.value = false
       fetchCategoryById.mockReset()
+      trackEvent.mockClear()
       useState<unknown>('nudge-categories').value = [
         { id: 'tv', verticalHomeUrl: 'televiseurs', enabled: true },
         { id: 'oven', verticalHomeUrl: 'fours', enabled: true },
@@ -539,6 +575,115 @@ describe('NudgeToolWizard', () => {
       await flushPromises()
       expect(activeStep()).toBe('condition')
       wrapper.unmount()
+    })
+
+    // Usage events (GOU-5268).
+    describe('usage events', () => {
+      const sent = () =>
+        trackEvent.mock.calls.map(([name, { props }]) => [name, props])
+      const event = (name: string, step: string, vertical = 'tv') => [
+        name,
+        { placement: 'home', step, vertical },
+      ]
+      const next = (
+        wrapper: Awaited<ReturnType<typeof mountWizard>>['wrapper']
+      ) => wrapper.find('.nudge-wizard__footer-right button').trigger('click')
+
+      beforeEach(() => {
+        fetchCategoryById.mockImplementation(async (id: string) => detailOf(id))
+        vi.mocked($fetch as unknown as () => unknown).mockResolvedValue({
+          products: { data: [], page: { totalElements: 3 } },
+        })
+      })
+
+      it('sends nothing on display, then the start and the step at the choice of a category', async () => {
+        const { wrapper, choose } = await mountWizard()
+        await flushPromises()
+        expect(sent()).toEqual([])
+
+        await choose('tv')
+        await flushPromises()
+        expect(sent()).toEqual([
+          event('assistant-start', 'category'),
+          event('assistant-step', 'category'),
+        ])
+        wrapper.unmount()
+      })
+
+      it('sends each completed step once, even when the visitor comes back to it', async () => {
+        const { wrapper, choose, activeStep } = await mountWizard()
+        await choose('tv')
+        await flushPromises()
+        await next(wrapper)
+        expect(activeStep()).toBe('condition')
+        await wrapper.find('.nudge-wizard__footer-left button').trigger('click')
+        expect(activeStep()).toBe('group-price')
+        await next(wrapper)
+        await next(wrapper)
+        expect(activeStep()).toBe('recommendations')
+
+        const expected = [
+          event('assistant-start', 'category'),
+          event('assistant-step', 'category'),
+          event('assistant-step', 'group-price'),
+          event('assistant-step', 'condition'),
+        ]
+        expect(sent()).toEqual(expected)
+
+        // Back to the categories: the same one sends nothing more, another one is a new path.
+        await wrapper.find('.nudge-wizard__progress-bubble').trigger('click')
+        await vi.waitFor(() =>
+          expect(
+            wrapper.findAll('.nudge-wizard__progress-bubble')
+          ).toHaveLength(0)
+        )
+        await choose('tv')
+        await flushPromises()
+        expect(sent()).toEqual(expected)
+        await choose('oven')
+        await flushPromises()
+        expect(sent()).toEqual([
+          ...expected,
+          event('assistant-step', 'category', 'oven'),
+        ])
+        wrapper.unmount()
+      })
+
+      it('sends the click on a product, not on its compare button', async () => {
+        const { wrapper, choose } = await mountWizard()
+        await choose('tv')
+        await flushPromises()
+        await next(wrapper)
+        await next(wrapper)
+        trackEvent.mockClear()
+
+        await wrapper.find('[data-compare]').trigger('click')
+        expect(sent()).toEqual([])
+        await wrapper.find('[data-list-product-link]').trigger('click')
+        expect(sent()).toEqual([
+          event('assistant-result-click', 'recommendations'),
+        ])
+        wrapper.unmount()
+      })
+
+      it('does not take the category of the page for a choice; the first answer starts', async () => {
+        const { wrapper, activeStep } = await mountWizard(
+          {},
+          { placement: 'category', initialCategoryId: 'tv' }
+        )
+        await vi.waitFor(() => expect(activeStep()).toBe('group-price'))
+        expect(sent()).toEqual([])
+
+        await wrapper.find('[data-answer]').trigger('click')
+        await wrapper.find('[data-answer]').trigger('click')
+        expect(sent()).toEqual([
+          [
+            'assistant-start',
+            { placement: 'category', step: 'group-price', vertical: 'tv' },
+          ],
+        ])
+        wrapper.unmount()
+      })
     })
 
     it.each([
