@@ -613,7 +613,10 @@ import {
 } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatLocalizedDay } from '~~/shared/utils/localized-day'
+import {
+  formatLocalizedDay,
+  startOfParisDay,
+} from '~~/shared/utils/localized-day'
 import {
   mdiAccountMultipleCheckOutline,
   mdiAlertOutline,
@@ -792,8 +795,12 @@ const showOccasionSection = computed(
 type ResolvedCommercialEvent = {
   id: string
   label: string
+  /** Bounds of the drawn band, `end` excluded. */
   start: number
   end: number
+  /** Days written in the texts, both included. */
+  firstDay: number
+  lastDay: number
   colorKey: ChartColorKey
 }
 
@@ -849,28 +856,60 @@ const formatAxisLabel = (value: number) => {
 const resolvedEvents = computed<ResolvedCommercialEvent[]>(() =>
   props.commercialEvents
     .map((event, index) => {
-      const start = event.startDate
+      const startDate = event.startDate
         ? new Date(event.startDate).getTime()
         : Number.NaN
-      const end = event.endDate ? new Date(event.endDate).getTime() : Number.NaN
+      const endDate = event.endDate
+        ? new Date(event.endDate).getTime()
+        : Number.NaN
       const label = event.label?.trim() || t('product.price.events.untitled')
 
-      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
+      if (
+        !Number.isFinite(startDate) ||
+        !Number.isFinite(endDate) ||
+        startDate > endDate
+      ) {
         return null
       }
 
+      const firstDay = startOfParisDay(startDate)
+      const lastDay = startOfParisDay(endDate)
+
       return {
-        id: `${label}-${start}-${end}-${index}`,
+        id: `${label}-${firstDay}-${lastDay}-${index}`,
         label,
-        start,
-        end,
+        start: firstDay,
+        end: startOfParisDay(endDate, 1),
+        firstDay,
+        lastDay,
         colorKey: resolveEventColorKey(label, index),
       }
     })
     .filter((event): event is ResolvedCommercialEvent => event !== null)
 )
 
-const hasCommercialEvents = computed(() => resolvedEvents.value.length > 0)
+const resolvePeriod = (entries: HistoryEntry[]) => {
+  const timestamps = entries.map(entry => entry.timestamp)
+  return { min: Math.min(...timestamps), max: Math.max(...timestamps) }
+}
+
+// Only the events of the price history, cut at its first and last points.
+const periodEvents = computed<ResolvedCommercialEvent[]>(() => {
+  if (!hasNewHistory.value) {
+    return []
+  }
+
+  const { min, max } = resolvePeriod(newHistory.value)
+  return resolvedEvents.value
+    .map(event => ({
+      ...event,
+      start: Math.max(event.start, min),
+      end: Math.min(event.end, max),
+    }))
+    .filter(event => event.start < event.end)
+})
+
+const hasCommercialEvents = computed(() => periodEvents.value.length > 0)
 const showCommercialEvents = ref(true)
 const displayCommercialEvents = computed(
   () => showCommercialEvents.value && hasCommercialEvents.value
@@ -878,9 +917,7 @@ const displayCommercialEvents = computed(
 
 const selectedCommercialEventId = ref<string | null>(null)
 const selectedCommercialEvent = computed(() =>
-  resolvedEvents.value.find(
-    event => event.id === selectedCommercialEventId.value
-  )
+  periodEvents.value.find(event => event.id === selectedCommercialEventId.value)
 )
 
 const displaySelectedCommercialEvent = computed(() =>
@@ -896,17 +933,17 @@ watch(showCommercialEvents, isEnabled => {
 const formatEventDate = formatDay
 
 const formatEventDateRange = (
-  event: Pick<ResolvedCommercialEvent, 'start' | 'end'>
+  event: Pick<ResolvedCommercialEvent, 'firstDay' | 'lastDay'>
 ) => {
-  if (event.start === event.end) {
+  if (event.firstDay === event.lastDay) {
     return t('product.price.events.singleDay', {
-      date: formatEventDate(event.start),
+      date: formatEventDate(event.firstDay),
     })
   }
 
   return t('product.price.events.dateRange', {
-    start: formatEventDate(event.start),
-    end: formatEventDate(event.end),
+    start: formatEventDate(event.firstDay),
+    end: formatEventDate(event.lastDay),
   })
 }
 
@@ -918,7 +955,7 @@ const newChartOption = computed(() =>
   hasNewHistory.value
     ? buildChartOption(
         newHistory.value,
-        displayCommercialEvents.value ? resolvedEvents.value : [],
+        displayCommercialEvents.value ? periodEvents.value : [],
         {
           enableEventBand: displayCommercialEvents.value,
           selectedEventId: selectedCommercialEventId.value,
@@ -1384,14 +1421,15 @@ const isCartesianCoordSys = (
   'width' in coordSys &&
   typeof coordSys.width === 'number'
 
-const buildDataZoom = (xAxisIndex?: number[]) => {
-  const target = xAxisIndex ? { xAxisIndex } : {}
+const buildDataZoom = () => {
+  // Keeps an event that is only partly in the zoom window.
+  const filterMode = 'weakFilter'
 
   return [
-    { type: 'inside', ...target },
+    { type: 'inside', filterMode },
     {
       type: 'slider',
-      ...target,
+      filterMode,
       height: ZOOM_SLIDER_HEIGHT,
       bottom: ZOOM_SLIDER_BOTTOM,
       left: ZOOM_SLIDER_SIDE_MARGIN,
@@ -1472,31 +1510,33 @@ const buildChartOption = (
     emphasis: { focus: 'series' },
   }
 
+  const buildOption = (top: number, eventSeries: object[] = []) => ({
+    ...baseOption,
+    grid: { left: 40, right: 24, top, bottom: CHART_GRID_BOTTOM },
+    xAxis: {
+      type: 'time',
+      axisLine,
+      axisLabel: dateAxisLabel,
+    },
+    yAxis: {
+      type: 'value',
+      axisLine,
+      splitLine,
+      axisLabel: {
+        color: labelColor,
+        formatter: (value: number) =>
+          n(Number(value), {
+            style: 'currency',
+            currency,
+            maximumFractionDigits: 0,
+          }),
+      },
+    },
+    series: [lineSeries, ...eventSeries],
+  })
+
   if (!config.enableEventBand || events.length === 0) {
-    return {
-      ...baseOption,
-      grid: { left: 40, right: 24, top: 48, bottom: CHART_GRID_BOTTOM },
-      xAxis: {
-        type: 'time',
-        axisLine,
-        axisLabel: dateAxisLabel,
-      },
-      yAxis: {
-        type: 'value',
-        axisLine,
-        splitLine,
-        axisLabel: {
-          color: labelColor,
-          formatter: (value: number) =>
-            n(Number(value), {
-              style: 'currency',
-              currency,
-              maximumFractionDigits: 0,
-            }),
-        },
-      },
-      series: [lineSeries],
-    }
+    return buildOption(48)
   }
 
   const { packed, rowCount } = packCommercialEvents(events)
@@ -1504,6 +1544,8 @@ const buildChartOption = (
     Math.max(rowCount, 1) * EVENT_LABEL_ROW_HEIGHT + EVENT_BAND_PADDING * 2
   const eventBandTop = 18
   const mainChartTop = eventBandTop + eventBandHeight + EVENT_BAND_GAP
+  const eventRowSpan = eventBandHeight / Math.max(rowCount, 1)
+  const eventRowHeight = Math.max(EVENT_LABEL_ROW_HEIGHT - 6, eventRowSpan - 6)
 
   const eventSeriesData = packed.map(event => ({
     value: [
@@ -1513,141 +1555,85 @@ const buildChartOption = (
       event.label,
       event.colorKey,
       event.id,
+      event.firstDay,
+      event.lastDay,
     ],
   }))
 
-  return {
-    ...baseOption,
-    grid: [
-      { left: 40, right: 24, top: eventBandTop, height: eventBandHeight },
-      { left: 40, right: 24, top: mainChartTop, bottom: CHART_GRID_BOTTOM },
-    ],
-    xAxis: [
-      {
-        type: 'time',
-        gridIndex: 1,
-        axisLine,
-        axisLabel: dateAxisLabel,
-      },
-      {
-        type: 'time',
-        gridIndex: 0,
-        axisLabel: { show: false },
-        axisTick: { show: false },
-        axisLine: { show: false },
-        splitLine: { show: false },
-      },
-    ],
-    yAxis: [
-      {
-        type: 'value',
-        gridIndex: 1,
-        axisLine,
-        splitLine,
-        axisLabel: {
-          color: labelColor,
-          formatter: (value: number) =>
-            n(Number(value), {
-              style: 'currency',
-              currency,
-              maximumFractionDigits: 0,
-            }),
-        },
-      },
-      {
-        type: 'value',
-        gridIndex: 0,
-        min: 0,
-        max: rowCount,
-        inverse: true,
-        axisLabel: { show: false },
-        axisTick: { show: false },
-        axisLine: { show: false },
-        splitLine: { show: false },
-      },
-    ],
-    dataZoom: buildDataZoom([0, 1]),
-    series: [
-      {
-        ...lineSeries,
-        xAxisIndex: 0,
-        yAxisIndex: 0,
-      },
-      {
-        type: 'custom',
-        name: 'commercial-events-blocks',
-        renderItem: (
-          params: CustomSeriesRenderItemParams,
-          api: CustomSeriesRenderItemAPI
-        ) => {
-          const start = Number(api.value(0))
-          const end = Number(api.value(1))
-          const rowIndex = Number(api.value(2))
-          const colorKey = String(api.value(4)) as ChartColorKey
-          const eventId = String(api.value(5))
-          const isSelected = eventId === config.selectedEventId
+  // The band is drawn above the grid of the prices, on their own date axis: a
+  // second grid drifts, as ECharts narrows this one to fit the price labels.
+  return buildOption(mainChartTop, [
+    {
+      type: 'custom',
+      name: 'commercial-events-blocks',
+      renderItem: (
+        params: CustomSeriesRenderItemParams,
+        api: CustomSeriesRenderItemAPI
+      ) => {
+        const start = Number(api.value(0))
+        const end = Number(api.value(1))
+        const rowIndex = Number(api.value(2))
+        const colorKey = String(api.value(4)) as ChartColorKey
+        const eventId = String(api.value(5))
+        const isSelected = eventId === config.selectedEventId
 
-          if (!isCartesianCoordSys(params.coordSys)) {
-            return null
-          }
+        if (!isCartesianCoordSys(params.coordSys)) {
+          return null
+        }
 
-          const [rectX = 0, startY = 0] = api.coord([start, rowIndex + 0.5])
-          const [endX = 0] = api.coord([end, rowIndex + 0.5])
-          const bandSize = api.size?.([0, 1])
-          const bandHeight = Array.isArray(bandSize) ? (bandSize[1] ?? 0) : 0
-          const rowHeight = Math.max(EVENT_LABEL_ROW_HEIGHT - 6, bandHeight - 6)
-          const rectWidth = Math.max(endX - rectX, EVENT_MIN_WIDTH)
-          const rectY = startY - rowHeight / 2
+        const [rectX = 0] = api.coord([start, 0])
+        const [endX = 0] = api.coord([end, 0])
+        const rectWidth = Math.max(endX - rectX, EVENT_MIN_WIDTH)
+        const rectY =
+          eventBandTop + (rowIndex + 0.5) * eventRowSpan - eventRowHeight / 2
 
-          const clipX = Math.max(rectX, params.coordSys.x)
-          const clipRight = Math.min(
-            rectX + rectWidth,
-            params.coordSys.x + params.coordSys.width
-          )
-          const clipWidth = clipRight - clipX
+        const clipX = Math.max(rectX, params.coordSys.x)
+        const clipRight = Math.min(
+          rectX + rectWidth,
+          params.coordSys.x + params.coordSys.width
+        )
+        const clipWidth = clipRight - clipX
 
-          if (clipWidth <= 0) {
-            return null
-          }
+        if (clipWidth <= 0) {
+          return null
+        }
 
-          const fillOpacity = isSelected ? 0.32 : 0.22
-          const borderOpacity = isSelected ? 0.95 : 0.6
+        const fillOpacity = isSelected ? 0.32 : 0.22
+        const borderOpacity = isSelected ? 0.95 : 0.6
 
-          return {
-            type: 'rect',
-            shape: {
-              x: clipX,
-              y: rectY,
-              width: clipWidth,
-              height: rowHeight,
-              r: 4,
-            },
-            style: {
-              fill: chartColor(colorKey, fillOpacity),
-              stroke: chartColor(colorKey, borderOpacity),
-              lineWidth: isSelected ? 2 : 1,
-            },
-          }
-        },
-        data: eventSeriesData,
-        xAxisIndex: 1,
-        yAxisIndex: 1,
-        tooltip: {
-          trigger: 'item',
-          formatter: (params: { value: Array<string | number> }) => {
-            const label = String(params.value?.[3] ?? '')
-            const start = Number(params.value?.[0])
-            const end = Number(params.value?.[1])
-            const dateRange =
-              Number.isFinite(start) && Number.isFinite(end)
-                ? formatEventDateRange({ start, end })
-                : ''
-            return `<strong>${label}</strong><br/>${dateRange}`
+        return {
+          type: 'rect',
+          shape: {
+            x: clipX,
+            y: rectY,
+            width: clipWidth,
+            height: eventRowHeight,
+            r: 4,
           },
+          style: {
+            fill: chartColor(colorKey, fillOpacity),
+            stroke: chartColor(colorKey, borderOpacity),
+            lineWidth: isSelected ? 2 : 1,
+          },
+        }
+      },
+      data: eventSeriesData,
+      encode: { x: [0, 1], y: [] },
+      tooltip: {
+        trigger: 'item',
+        formatter: (params: { value: Array<string | number> }) => {
+          const label = String(params.value?.[3] ?? '')
+          const firstDay = Number(params.value?.[6])
+          const lastDay = Number(params.value?.[7])
+          const dateRange =
+            Number.isFinite(firstDay) && Number.isFinite(lastDay)
+              ? formatEventDateRange({ firstDay, lastDay })
+              : ''
+          return `<strong>${label}</strong><br/>${dateRange}`
         },
       },
-    ],
-  }
+    },
+  ])
 }
 
 const handleNewChartClick = (params: ECElementEvent) => {

@@ -1,4 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { init, type EChartsOption } from 'echarts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -107,15 +108,13 @@ const i18nMessages = {
   },
 }
 
-type DateAxis = { axisLabel: { hideOverlap?: boolean } }
-
 type ZoomedChartOption = {
-  xAxis: DateAxis | DateAxis[]
-  grid: { bottom: number } | { bottom: number }[]
+  xAxis: { axisLabel: { hideOverlap?: boolean } }
+  grid: { bottom: number }
+  series: { type: string }[]
   dataZoom: [
-    { xAxisIndex?: number[] },
+    unknown,
     {
-      xAxisIndex?: number[]
       bottom: number
       height: number
       left: number
@@ -215,9 +214,9 @@ describe('ProductPriceSection', () => {
 
   const commercialEvents: CommercialEvent[] = [
     {
-      label: 'Summer sales',
-      startDate: new Date(Date.UTC(2024, 5, 5)),
-      endDate: new Date(Date.UTC(2024, 5, 12)),
+      label: 'Spring sales',
+      startDate: new Date(Date.UTC(2024, 4, 5)),
+      endDate: new Date(Date.UTC(2024, 4, 12)),
     },
   ]
 
@@ -321,14 +320,180 @@ describe('ProductPriceSection', () => {
     const eventSeries = option?.series?.find(
       (series: { type?: string }) => series.type === 'custom'
     )
-    expect(option?.grid?.length).toBe(2)
-    expect(option?.xAxis?.length).toBe(2)
-    expect(eventSeries?.data?.[0]?.value?.[3]).toBe('Summer sales')
+    expect(eventSeries?.data?.[0]?.value?.[3]).toBe('Spring sales')
     expect(lineSeries?.type).toBe('line')
     expect(lineSeries?.showSymbol).toBe(false)
     expect(lineSeries?.smooth).toBe(true)
 
     await wrapper.unmount()
+  })
+
+  describe('places the commercial events on the axis of the prices (GOU-5291)', () => {
+    type EventValue = [
+      start: number,
+      end: number,
+      row: number,
+      label: string,
+      color: string,
+      id: string,
+      firstDay: number,
+      lastDay: number,
+    ]
+    type BandOption = {
+      series: {
+        type: string
+        data: { value: EventValue }[]
+        tooltip?: { formatter: (params: { value: EventValue }) => string }
+      }[]
+    }
+
+    const first = Date.UTC(2026, 8, 29, 10)
+    const last = Date.UTC(2026, 11, 15, 8)
+    // Out of order: the period is not read from the position of the points.
+    const newHistory = {
+      entries: [
+        { timestamp: last, price: 899 },
+        { timestamp: first, price: 999 },
+        { timestamp: Date.UTC(2026, 10, 2), price: 949 },
+      ],
+    }
+
+    const event = (label: string, startDate: string, endDate: string) => ({
+      label,
+      // The page receives the JSON of the Nuxt route, not `Date` objects.
+      startDate: startDate as unknown as Date,
+      endDate: endDate as unknown as Date,
+    })
+
+    const mountBand = async (commercialEvents: CommercialEvent[]) => {
+      const wrapper = await mountComponent({ newHistory }, { commercialEvents })
+      const { newChartOption: option } = wrapper.vm as unknown as {
+        newChartOption: BandOption
+      }
+      const series = option.series.find(({ type }) => type === 'custom')
+
+      return { wrapper, option, series }
+    }
+
+    // Drawn by the real ECharts: the options alone do not show that a band
+    // drifts when the library narrows the grid to fit the price labels.
+    it('draws a band in front of its dates on the price axis, also while zooming', async () => {
+      const { wrapper, option } = await mountBand([
+        event('Early', '2026-09-23T22:00:00Z', '2026-09-30T22:00:00Z'),
+        event('Late', '2026-11-08T23:00:00Z', '2026-11-19T23:00:00Z'),
+      ])
+      const chart = init(null, null, {
+        renderer: 'svg',
+        ssr: true,
+        width: 800,
+        height: 400,
+      })
+      chart.setOption({ ...option, animation: false } as EChartsOption)
+
+      const toPixel = (timestamp: number) =>
+        Number(chart.convertToPixel({ xAxisIndex: 0 }, timestamp))
+      const drawnBands = () => {
+        chart.renderToSVGString()
+        return chart
+          .getZr()
+          .storage.getDisplayList(true)
+          .map(element => (element as { shape?: Record<string, number> }).shape)
+          .filter(shape => shape?.r === 4)
+          .map(shape => [shape!.x!, shape!.x! + shape!.width!])
+      }
+      const expectBands = (expected: [number, number][]) => {
+        const bands = drawnBands()
+        expect(bands).toHaveLength(expected.length)
+        expected.forEach(([start, end], index) => {
+          expect(bands[index]![0]).toBeCloseTo(toPixel(start), 0)
+          expect(bands[index]![1]).toBeCloseTo(toPixel(end), 0)
+        })
+      }
+
+      const lateEnd = Date.UTC(2026, 10, 20, 23)
+      expectBands([
+        [first, Date.UTC(2026, 9, 1, 22)],
+        [Date.UTC(2026, 10, 8, 23), lateEnd],
+      ])
+
+      // The late event starts before the zoom window: its end stays drawn.
+      const zoomStart = Date.UTC(2026, 10, 15)
+      chart.dispatchAction({
+        type: 'dataZoom',
+        startValue: zoomStart,
+        endValue: last,
+      })
+      expectBands([[zoomStart, lateEnd]])
+
+      chart.dispose()
+      await wrapper.unmount()
+    })
+
+    it('leaves out the events outside the history', async () => {
+      const { wrapper, series } = await mountBand([
+        event('Before', '2025-11-27T23:00:00Z', '2025-11-27T23:00:00Z'),
+        event('Inside', '2026-11-10T23:00:00Z', '2026-11-10T23:00:00Z'),
+        event('After', '2026-12-24T23:00:00Z', '2026-12-24T23:00:00Z'),
+      ])
+
+      expect(series!.data.map(({ value }) => value[3])).toEqual(['Inside'])
+      // One row only: the events left out take no room.
+      expect(series!.data[0]!.value[2]).toBe(0)
+
+      await wrapper.unmount()
+    })
+
+    it('cuts an event at the bounds of the history and still writes its real dates', async () => {
+      const { wrapper, series } = await mountBand([
+        event('Early', '2026-09-23T22:00:00Z', '2026-09-30T22:00:00Z'),
+        event('Late', '2026-12-09T23:00:00Z', '2026-12-19T23:00:00Z'),
+      ])
+      const [early, late] = series!.data.map(({ value }) => value)
+
+      expect(early!.slice(0, 2)).toEqual([first, Date.UTC(2026, 9, 1, 22)])
+      expect(late!.slice(0, 2)).toEqual([Date.UTC(2026, 11, 9, 23), last])
+      expect(series!.tooltip!.formatter({ value: early! })).toContain(
+        '24 sept. au 01 oct.'
+      )
+      expect(series!.tooltip!.formatter({ value: late! })).toContain(
+        '10 déc. au 20 déc.'
+      )
+
+      await wrapper.unmount()
+    })
+
+    it.each([
+      ['Europe/Paris', '2026-11-26T23:00:00.000Z'],
+      ['UTC', '2026-11-27T00:00:00.000Z'],
+    ])(
+      'draws the whole Paris day of a one-day event dated by a server in %s',
+      async (_, day) => {
+        const { wrapper, series } = await mountBand([
+          event('Black Friday', day, day),
+        ])
+        const { value } = series!.data[0]!
+
+        expect(value.slice(0, 2)).toEqual([
+          Date.UTC(2026, 10, 26, 23),
+          Date.UTC(2026, 10, 27, 23),
+        ])
+        expect(series!.tooltip!.formatter({ value })).toBe(
+          '<strong>Black Friday</strong><br/>27 nov.'
+        )
+
+        await wrapper.unmount()
+      }
+    )
+
+    it('draws no band when no event falls in the history', async () => {
+      const { wrapper, series } = await mountBand([
+        event('Before', '2025-11-27T23:00:00Z', '2025-11-27T23:00:00Z'),
+      ])
+
+      expect(series).toBeUndefined()
+
+      await wrapper.unmount()
+    })
   })
 
   // GOU-5149: the default grey of ECharts is unreadable on the dark theme.
@@ -357,8 +522,7 @@ describe('ProductPriceSection', () => {
         expect(charts).toHaveLength(2)
         for (const chart of charts) {
           const option = JSON.parse(chart.attributes('data-option') ?? '{}')
-          const [xAxis] = [option.xAxis].flat()
-          const [yAxis] = [option.yAxis].flat()
+          const { xAxis, yAxis } = option
           expect(xAxis.axisLabel.color, theme).toBe(label)
           expect(yAxis.axisLabel.color, theme).toBe(label)
           expect(yAxis.splitLine.lineStyle.color, theme).toBe(grid)
@@ -388,18 +552,17 @@ describe('ProductPriceSection', () => {
         wrapper.vm as unknown as Record<string, ZoomedChartOption>
 
       // The second-hand chart never has an event band.
-      expect(Array.isArray(newChartOption!.grid)).toBe(hasEventBand)
+      expect(newChartOption!.series.some(({ type }) => type === 'custom')).toBe(
+        hasEventBand
+      )
 
       for (const option of [newChartOption!, occasionChartOption!]) {
-        const xAxisIndex = Array.isArray(option.grid) ? [0, 1] : undefined
-        const mainGrid = [option.grid].flat().at(-1)!
-        const [inside, slider] = option.dataZoom
-        const [dateAxis] = [option.xAxis].flat()
-        expect(dateAxis!.axisLabel.hideOverlap).toBe(true)
+        const [, slider] = option.dataZoom
+        expect(option.xAxis.axisLabel.hideOverlap).toBe(true)
         const moveBarHeight = 7
         const axisDatesHeight = 8 + 12 // ECharts label margin and font size
         expect(
-          mainGrid.bottom - axisDatesHeight,
+          option.grid.bottom - axisDatesHeight,
           'the slider and its move bar start below the axis dates'
         ).toBeGreaterThan(slider.bottom + slider.height)
         expect(
@@ -410,9 +573,6 @@ describe('ProductPriceSection', () => {
         expect(slider.left).toBeGreaterThanOrEqual(60)
         expect(slider.right).toBeGreaterThanOrEqual(60)
         expect(slider.labelFormatter(Date.UTC(2026, 4, 28, 12))).toBe('28 mai')
-
-        expect(inside.xAxisIndex).toEqual(xAxisIndex)
-        expect(slider.xAxisIndex).toEqual(xAxisIndex)
       }
 
       await wrapper.unmount()
