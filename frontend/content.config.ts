@@ -5,6 +5,11 @@ const DOCS_DIR = fileURLToPath(new URL('../docs', import.meta.url))
 const GUIDES_DIR = fileURLToPath(
   new URL('../verticals/src/main/resources/guides', import.meta.url)
 )
+// Guides of the browser checks (tests/ci/edition-guides.spec.ts), in the build of frontend-pr.yml only: never set
+// CI_TEST_GUIDES on a build that is deployed.
+const TEST_GUIDES_DIR = fileURLToPath(
+  new URL('./tests/ci/fixtures/guides', import.meta.url)
+)
 const BLOG_DIR = fileURLToPath(new URL('./content/blog', import.meta.url))
 const CATEGORY_HUBS_DIR = fileURLToPath(
   new URL('./content/category-hubs', import.meta.url)
@@ -78,6 +83,9 @@ export default defineContentConfig({
       source: [
         { include: '**/*.md', cwd: DOCS_DIR, prefix: 'docs' },
         { include: '**/*.md', cwd: GUIDES_DIR, prefix: 'guides' },
+        ...(process.env.CI_TEST_GUIDES === 'true'
+          ? [{ include: '**/*.md', cwd: TEST_GUIDES_DIR, prefix: 'guides' }]
+          : []),
       ],
       schema: z.object({
         title: z.string().optional(),

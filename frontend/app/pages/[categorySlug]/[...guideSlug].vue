@@ -9,6 +9,7 @@ import GuideStickySidebar from '~/components/category/guides/GuideStickySidebar.
 import BuyingGuideRenderer from '~/components/docs/BuyingGuideRenderer.vue'
 import { useCategories } from '~/composables/categories/useCategories'
 import {
+  getGuideEdition,
   resolveGuideDocPath,
   resolvePublicGuidePath,
   useDocsContent,
@@ -19,7 +20,7 @@ import type {
   WikiPageConfig,
 } from '~~/shared/api-client'
 import { matchProductRouteFromSegments } from '~~/shared/utils/_product-route'
-import { DEFAULT_EDITION } from '~~/shared/utils/editions'
+import { DEFAULT_EDITION, getEditionLanguage } from '~~/shared/utils/editions'
 import {
   RESERVED_CATEGORY_SEGMENTS,
   normalizeLocale,
@@ -148,11 +149,14 @@ const matchedSubCategory =
     subCategory => normaliseSlug(subCategory.slug) === normalisedSlug
   ) ?? null
 
+const edition = normalizeLocale(locale.value)
+
 // useAsyncData carries the server result to the browser: a bare `await` would run again at
 // hydration and turn the rendered guide into a 404. A sub-category slug has no guide to load.
 const guideDocPath = resolveGuideDocPath({
   verticalId: categoryDetail.id?.trim() || categorySlug.value,
   guideSlug: normalisedSlug,
+  language: getEditionLanguage(edition),
 })
 const { data: markdownGuideDoc } = await useAsyncData(
   `guide-doc:${guideDocPath}`,
@@ -352,10 +356,14 @@ const guideImageUrl = computed(() => {
 
 // A sub-category slug renders CategoryPage, which has its own BreadcrumbList.
 if (!matchedSubCategory) {
+  // A guide is indexable in its own edition only (ADR 0025, section 5); the CMS pages are written for nudger.fr.
+  const publishingEdition = markdownGuide
+    ? getGuideEdition(markdownGuide.path)
+    : DEFAULT_EDITION
+
   useHead(() => ({
-    // The guides are written in French: another edition does not publish them (ADR 0025, section 5).
     meta:
-      normalizeLocale(locale.value) === DEFAULT_EDITION
+      publishingEdition === edition
         ? []
         : [{ name: 'robots', content: NOINDEX_ROBOTS }],
     script: [

@@ -20,11 +20,22 @@ This module is part of the open4goods multi-module Maven project.
 - `src/main/resources/eprel-model-aliases/{vertical-id}/*.yml` - brand tables mapping commercial names and part
   numbers to the model registered in EPREL (for example Apple iPhone numbers), loaded into
   `VerticalConfig.eprelModelAliases`
+- `src/main/resources/guides/{vertical-id}/{slug}.md` - buying guides of nudger.fr;
+  `guides/{vertical-id}/{language}/{slug}.md` - those of another edition (below)
 - `src/test/java` - unit tests
 
 ## Purpose
 
 The `verticals` module stores YAML configuration describing product verticals.
+
+## Buying guides (ADR 0025)
+
+- The folder of a guide gives its edition: `guides/tv/x.md` is on `fr-FR`, `guides/tv/de/x.md` on `de-AT`. No other
+  edition lists it or has it in its sitemap. A `fr/` folder, a language without edition or a deeper folder is skipped
+  with a warning. The `language:` tag of the front matter decides nothing.
+- The file name is the slug: `/{verticalHomeUrl of the edition}/{slug}`. It starts with a letter and is not the slug of
+  a sub-category of the vertical in the same language, which would answer in its place.
+  `VerticalsConfigServiceGuidesTest` refuses both.
 
 ## Attribute matrices (ADR 0024)
 

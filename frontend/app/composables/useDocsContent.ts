@@ -4,7 +4,9 @@ import { computed } from 'vue'
 import { isContentDraftsFlagEnabled } from '~~/shared/utils/content-drafts'
 import {
   GUIDES_BASE_PATH,
+  buildGuideDocPath,
   buildNormalizedDoc,
+  getGuideEdition,
   isAllowedPath,
   isDocVisibleForLocale,
   normalizeBasePath,
@@ -19,10 +21,13 @@ import {
   DEFAULT_EDITION,
   getEditionFromHostname,
   getEditionLanguage,
+  type Edition,
+  type EditionLanguage,
 } from '~~/shared/utils/editions'
 
 // Pure helpers of the collection, kept importable from here for the components and pages.
 export {
+  getGuideEdition,
   getLanguageTags,
   isAllowedPath,
   isDocVisibleForLocale,
@@ -89,12 +94,11 @@ const useSafeRequestURL = (): URL | null => {
   }
 }
 
-export const resolveLocaleFromRequest = (): DocsLocale => {
-  const requestURL = useSafeRequestURL()
-  const edition = getEditionFromHostname(requestURL?.hostname ?? null).edition
+const resolveEditionFromRequest = (): Edition =>
+  getEditionFromHostname(useSafeRequestURL()?.hostname ?? null).edition
 
-  return normalizeDocsLocale(getEditionLanguage(edition))
-}
+export const resolveLocaleFromRequest = (): DocsLocale =>
+  normalizeDocsLocale(getEditionLanguage(resolveEditionFromRequest()))
 
 export const normalizeSlugOrPath = (slugOrPath?: string | null): string =>
   normalizePathSegment(slugOrPath)
@@ -143,9 +147,11 @@ export const resolveDocPath = ({
 export const resolveGuideDocPath = ({
   verticalId,
   guideSlug,
+  language,
 }: {
   verticalId: string
   guideSlug: string
+  language: EditionLanguage
 }): string => {
   const normalizedVerticalId = normalizeSlugOrPath(verticalId)
   const normalizedGuideSlug = normalizeSlugOrPath(guideSlug)
@@ -154,7 +160,7 @@ export const resolveGuideDocPath = ({
     return ''
   }
 
-  return `${GUIDES_BASE_PATH}/${normalizedVerticalId}/${normalizedGuideSlug}`
+  return buildGuideDocPath(normalizedVerticalId, language, normalizedGuideSlug)
 }
 
 export const resolvePublicGuidePath = ({
@@ -272,7 +278,10 @@ export const useDocsContent = () => {
   const requestURL = useSafeRequestURL()
   const showDrafts = useShowContentDrafts()
 
-  const defaultLocale = computed(() => resolveLocaleFromRequest())
+  // Read at setup: after an `await` there is no Nuxt context left, and the edition would be the default one.
+  const edition = resolveEditionFromRequest()
+  const language = normalizeDocsLocale(getEditionLanguage(edition))
+  const defaultLocale = computed(() => language)
 
   const buildCanonicalUrl = ({
     baseUrl,
@@ -431,16 +440,12 @@ export const useDocsContent = () => {
     return selectDocsForLocale(docs, resolvedLocale)
   }
 
-  const listGuides = async ({
-    locale,
-  }: {
-    locale?: DocsLocale | null
-  } = {}) => {
+  /** The guides that the edition of the request publishes: nudger.be does not list the guides of nudger.fr. */
+  const listGuides = async () => {
     if (import.meta.client) {
       return []
     }
 
-    const resolvedLocale = normalizeDocsLocale(locale ?? defaultLocale.value)
     const docs = await withDocsQueryFallback(
       () =>
         queryCollection('docs')
@@ -449,7 +454,10 @@ export const useDocsContent = () => {
       []
     )
 
-    return selectDocsForLocale(docs, resolvedLocale)
+    return selectDocsForLocale(
+      docs.filter(doc => getGuideEdition(doc.path) === edition),
+      language
+    )
   }
 
   const getNavigationTree = async ({

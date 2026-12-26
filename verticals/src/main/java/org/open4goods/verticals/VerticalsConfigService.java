@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Date;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -30,10 +32,12 @@ import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.ProductNature;
 
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
@@ -96,7 +100,7 @@ public class VerticalsConfigService {
 	/** Fields of the vertical YAML replaced by the attribute matrix (ADR 0024): the loader refuses them. */
 	private static final List<String> RETIRED_VERTICAL_FIELDS = List.of("attributesConfig", "icecatTaxonomyId");
 	private static final String CLASSPATH_CATEGORIES = "classpath*:categories/*/*.yml";
-	private static final String CLASSPATH_GUIDES = "classpath*:guides/*/*.md";
+	private static final String CLASSPATH_GUIDES = "classpath*:guides/*/**/*.md";
 	private static final String CLASSPATH_EPREL_MODEL_ALIASES = "classpath*:eprel-model-aliases/*/*.yml";
 	private static final String CLASSPATH_IMPACT_SCORES_DEFAULT = "classpath:/verticals/impactscores/_default.yml";
 	private static final String CLASSPATH_ASSISTANTS = "classpath:/assistant/*.yml";
@@ -106,11 +110,8 @@ public class VerticalsConfigService {
 	private final Map<String, VerticalConfig> configs = new ConcurrentHashMap<>(100);
 	private final Map<String, NudgeToolConfig> assistantConfigs = new ConcurrentHashMap<>(50);
 
-	/** Guide slugs stored under {@code guides/default/} — served at {@code /guides/{slug}}. */
-	private final List<String> defaultGuides = new ArrayList<>();
-
-	/** Last change date of each listed guide, keyed by {@code {vertical-id}/{slug}} (GOU-4453). */
-	private final Map<String, LocalDate> guideLastModified = new ConcurrentHashMap<>();
+	/** French guides stored under {@code guides/default/}, served at {@code /guides/{slug}}. */
+	private final List<BuyingGuide> defaultGuides = new CopyOnWriteArrayList<>();
 
 	// The cache of categories to verticalconfig association. datasource (or all) ->
 	// category -> VerticalConfig
@@ -587,14 +588,16 @@ public class VerticalsConfigService {
 	}
 
 	/**
-	 * Scans {@code classpath*:guides/{vertical-id}/*.md} and appends each guide
-	 * slug, with its front-matter {@code title}, to the matching {@link VerticalConfig}
-	 * ({@code guides/default/} to {@link #getDefaultGuides()}). A guide whose front-matter says
-	 * {@code draft: true} or {@code published: false} is left out: it stays off
+	 * Lists the buying guides of the classpath in their {@link VerticalConfig}, for the edition of their folder:
+	 * <ul>
+	 * <li>{@code guides/{vertical-id}/{slug}.md}: French guide, for nudger.fr;</li>
+	 * <li>{@code guides/{vertical-id}/{language}/{slug}.md}: guide of the first edition of this language
+	 * ({@code de}: {@code de-AT});</li>
+	 * <li>{@code guides/default/{slug}.md}: French guide without vertical, see {@link #getDefaultGuides()}.</li>
+	 * </ul>
+	 * A guide whose front-matter says {@code draft: true} or {@code published: false} is left out: it stays off
 	 * the sitemap and the category listings, while the frontend still serves a
-	 * draft at its URL for review on beta (see {@link #isListedGuide(Map)}). The
-	 * {@code updatedAt} (or {@code date}) of a listed guide is kept for its sitemap
-	 * {@code lastmod} (see {@link #getGuideLastModified(String, String)}).
+	 * draft at its URL for review on beta (see {@link #isListedGuide(Map)}).
 	 */
 	private void mergeGuides(List<VerticalConfig> verticalConfigs) {
 		Map<String, VerticalConfig> verticalsById = verticalConfigs.stream()
@@ -614,52 +617,54 @@ public class VerticalsConfigService {
 		}
 
 		for (Resource resource : resources) {
-			String filename = resource.getFilename();
-			if (filename == null || !filename.endsWith(".md")) {
+			String relativePath = pathAfterSegment(resource, "/guides/");
+			String[] segments = relativePath == null ? new String[0] : relativePath.split("/");
+			Edition edition = guideEdition(segments);
+			if (edition == null) {
+				logger.warn("Skipping guide {}: expected {vertical-id}/{slug}.md or {vertical-id}/{language}/{slug}.md", resource);
 				continue;
 			}
 
-			String verticalId = verticalIdFromPathSegment(resource, "/guides/");
-			if (verticalId == null || verticalId.isBlank()) {
-				logger.warn("Skipping guide resource without vertical directory: {}", resource);
-				continue;
-			}
-
+			String verticalId = segments[0];
+			String filename = segments[segments.length - 1];
 			Map<?, ?> frontMatter = readGuideFrontMatter(resource);
 			if (!isListedGuide(frontMatter)) {
 				logger.info("Skipping guide {} of {}: draft or unpublished", filename, verticalId);
 				continue;
 			}
-			String slug = filename.substring(0, filename.length() - ".md".length());
-			LocalDate lastModified = guideLastModified(frontMatter, resource);
-			if (lastModified != null) {
-				guideLastModified.put(verticalId + "/" + slug, lastModified);
-			} else {
-				guideLastModified.remove(verticalId + "/" + slug);
-			}
+			Object title = frontMatter.get("title");
+			BuyingGuide guide = new BuyingGuide(filename.substring(0, filename.length() - ".md".length()),
+					title == null || String.valueOf(title).isBlank() ? null : String.valueOf(title).strip(),
+					guideLastModified(frontMatter, resource));
 
 			VerticalConfig target = verticalsById.get(verticalId);
-			if (target == null) {
-				if ("default".equals(verticalId)) {
-					if (!defaultGuides.contains(slug)) {
-						defaultGuides.add(slug);
-						logger.info("Loaded default guide '{}'", slug);
-					}
-				} else {
-					logger.warn("Guide file {} targets unknown vertical id {}. Skipping.", filename, verticalId);
-				}
-				continue;
-			}
-
-			if (!target.getGuides().contains(slug)) {
-				target.getGuides().add(slug);
-				logger.info("Loaded guide '{}' for vertical '{}'", slug, verticalId);
-			}
-			Object title = frontMatter.get("title");
-			if (title != null && !String.valueOf(title).isBlank()) {
-				target.getGuideTitles().put(slug, String.valueOf(title).strip());
+			if (target != null) {
+				target.addGuide(edition, guide);
+				logger.info("Loaded guide '{}' for vertical '{}' ({})", guide.slug(), verticalId, edition.tag());
+			} else if ("default".equals(verticalId) && edition == Edition.DEFAULT) {
+				defaultGuides.removeIf(other -> other.slug().equals(guide.slug()));
+				defaultGuides.add(guide);
+				logger.info("Loaded default guide '{}'", guide.slug());
+			} else {
+				logger.warn("Guide {} targets no vertical open to guides in {}. Skipping.", relativePath, edition.tag());
 			}
 		}
+	}
+
+	/**
+	 * The edition a guide is written for, from its place under {@code guides/}. The French guides have no language
+	 * folder, so a {@code fr} folder is refused.
+	 *
+	 * @param segments path of the file under {@code guides/}, split
+	 * @return the edition, or null when the file is not where a guide is expected
+	 */
+	private static Edition guideEdition(String[] segments) {
+		if (segments.length == 2) {
+			return Edition.DEFAULT;
+		}
+		return segments.length != 3 ? null : Arrays.stream(Edition.values())
+				.filter(edition -> !edition.isInCatalogueLanguage() && edition.language().equals(segments[1]))
+				.findFirst().orElse(null);
 	}
 
 	/**
@@ -738,18 +743,6 @@ public class VerticalsConfigService {
 	}
 
 	/**
-	 * The last change date of a listed guide, read from its front-matter
-	 * {@code updatedAt} (or {@code date}).
-	 *
-	 * @param verticalId vertical id, or {@code default} for a non-vertical guide
-	 * @param slug       guide slug, its file name without {@code .md}
-	 * @return the date, or null when the guide has none
-	 */
-	public LocalDate getGuideLastModified(String verticalId, String slug) {
-		return guideLastModified.get(verticalId + "/" + slug);
-	}
-
-	/**
 	 * The YAML front-matter of a Markdown document, without its {@code ---}
 	 * delimiters, or null when the document does not start with one.
 	 */
@@ -781,20 +774,17 @@ public class VerticalsConfigService {
 	}
 
 	private String verticalIdFromPathSegment(Resource resource, String segment) {
+		String relativePath = pathAfterSegment(resource, segment);
+		int separatorIndex = relativePath == null ? -1 : relativePath.indexOf('/');
+		return separatorIndex <= 0 ? null : relativePath.substring(0, separatorIndex);
+	}
+
+	/** The path of a resource after the last {@code segment}, or null when it does not have it. */
+	private String pathAfterSegment(Resource resource, String segment) {
 		try {
 			String uri = resource.getURI().toString().replace('\\', '/');
 			int segmentIndex = uri.lastIndexOf(segment);
-			if (segmentIndex < 0) {
-				return null;
-			}
-
-			String relativePath = uri.substring(segmentIndex + segment.length());
-			int separatorIndex = relativePath.indexOf('/');
-			if (separatorIndex <= 0) {
-				return null;
-			}
-
-			return relativePath.substring(0, separatorIndex);
+			return segmentIndex < 0 ? null : uri.substring(segmentIndex + segment.length());
 		} catch (IOException e) {
 			logger.warn("Cannot resolve resource path for {}", resource, e);
 			return null;
@@ -2154,7 +2144,7 @@ public class VerticalsConfigService {
 		return key == null ? null : attributeCatalog.get(key);
 	}
 
-	public List<String> getDefaultGuides() {
+	public List<BuyingGuide> getDefaultGuides() {
 		return defaultGuides;
 	}
 

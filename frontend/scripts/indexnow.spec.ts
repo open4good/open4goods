@@ -42,6 +42,7 @@ const FILES = {
   [`${BLOG_DIR}/cover.webp`]: '',
   [`${GUIDES_DIR}/tv/guide.md`]: post('updatedAt: 2026-12-02'),
   [`${GUIDES_DIR}/tv/hidden.md`]: post('noindex: true'),
+  [`${GUIDES_DIR}/tv/de/ratgeber.md`]: post('updatedAt: 2026-12-02'),
   [`${GUIDES_DIR}/default/general.md`]: post('date: 2026-12-02'),
   [`${CATEGORIES_DIR}/tv/tv_oled.yml`]:
     'id: "tv_oled"\nslug:\n  en: "oled-tv"\n  fr: "televiseur-oled"\n',

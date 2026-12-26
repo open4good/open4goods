@@ -47,8 +47,22 @@ const alternates = (french, german = french) => ({
   'de-AT': `https://nudger.at/${german}`,
   'fr-BE': `https://nudger.be/${french}`,
 })
+/** Guides of an edition other than fr-FR: the trial one of fixtures/guides in de-AT, none in fr-BE. */
+const editionGuides = search =>
+  search.includes('de-AT')
+    ? {
+        guides: ['oled-oder-qled-testratgeber'],
+        guideTitles: {
+          'oled-oder-qled-testratgeber': 'OLED oder QLED: Testratgeber',
+        },
+      }
+    : { guides: [], guideTitles: {} }
 const EDITION_DATA = {
-  '/category/tv': body => ({ ...body, alternates: alternates('televiseurs') }),
+  '/category/tv': (body, isFrance, search) => ({
+    ...body,
+    ...(!isFrance && editionGuides(search)),
+    alternates: alternates('televiseurs'),
+  }),
   '/products/8718863041000': body => ({
     ...body,
     base: {
@@ -62,7 +76,11 @@ const EDITION_DATA = {
   }),
 }
 const withEditionData = (url, body) =>
-  EDITION_DATA[url.pathname]?.(body, !/de-AT|fr-BE/.test(url.search)) ?? body
+  EDITION_DATA[url.pathname]?.(
+    body,
+    !/de-AT|fr-BE/.test(url.search),
+    url.search
+  ) ?? body
 
 const send = (res, status, body) => {
   res.writeHead(status, { 'content-type': 'application/json' })
