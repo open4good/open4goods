@@ -75,12 +75,30 @@ const EDITION_DATA = {
     base: { ...body.base, indexable: isFrance },
   }),
 }
-const withEditionData = (url, body) =>
+/** No source is open for Belgium: no product has an offer there, whatever the route (GOU-5344). */
+const NO_OFFERS = {
+  offersCount: 0,
+  hasOccasions: false,
+  offersByCondition: {},
+}
+const withoutOffers = body =>
+  JSON.parse(JSON.stringify(body), (key, value) =>
+    key === 'offers' && value ? NO_OFFERS : value
+  )
+const addEditionData = (url, body) =>
   EDITION_DATA[url.pathname]?.(
     body,
     !/de-AT|fr-BE/.test(url.search),
     url.search
   ) ?? body
+
+const withEditionData = (url, body) => {
+  const answer = addEditionData(url, body)
+  return url.searchParams.get('edition') === 'fr-BE' &&
+    url.pathname.startsWith('/products')
+    ? withoutOffers(answer)
+    : answer
+}
 
 const send = (res, status, body) => {
   res.writeHead(status, { 'content-type': 'application/json' })

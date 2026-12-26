@@ -87,6 +87,7 @@ describe('CSRF token on demand', () => {
         browserCookie = token
       },
       getServerContext: () => undefined,
+      getServerHost: () => undefined,
     })
     // The browser sends back the cookie it has just written.
     fetchMock.mockImplementation((input, init) => {
@@ -116,6 +117,7 @@ describe('CSRF token on demand', () => {
       readCookie: () => undefined,
       writeCookie: vi.fn(),
       getServerContext: () => pageContext,
+      getServerHost: () => 'nudger.be',
     })
 
     await expect(

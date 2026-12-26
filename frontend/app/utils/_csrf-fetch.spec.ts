@@ -22,6 +22,7 @@ const build = (overrides: Partial<CsrfFetchDependencies> = {}) =>
     readCookie: () => undefined,
     writeCookie: vi.fn(),
     getServerContext: () => ({ csrfToken: 'server-token' }),
+    getServerHost: () => 'nudger.be',
     ...overrides,
   })
 
@@ -116,6 +117,88 @@ describe('createCsrfFetch', () => {
 
     expect(lastRequestHeaders().get('x-csrf-token')).toBe('browser-token')
     expect(writeCookie).not.toHaveBeenCalled()
+  })
+})
+
+describe('host of the page during SSR (GOU-5344)', () => {
+  beforeEach(() => {
+    fetchMock.mockImplementation(async () => new Response('{}'))
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    fetchMock.mockReset()
+  })
+
+  it.each(['GET', 'POST'] as const)(
+    'is sent on a %s issued after an await',
+    async method => {
+      const csrfFetch = build()
+
+      await new Promise(resolve => setTimeout(resolve, 0))
+      await csrfFetch('/api/products/cards', { method })
+
+      const headers = lastRequestHeaders()
+      expect(headers.get('x-forwarded-host')).toBe('nudger.be')
+      // `assertSameOrigin` compares them to the host.
+      for (const name of ['host', 'origin', 'referer']) {
+        expect(headers.has(name)).toBe(false)
+      }
+    }
+  )
+
+  it('is sent on an unsafe call without a CSRF token', async () => {
+    await build({ getServerContext: () => undefined })('/api/contact', {
+      method: 'POST',
+    })
+
+    expect(lastRequestHeaders().get('x-forwarded-host')).toBe('nudger.be')
+  })
+
+  it('keeps the header and the options of the caller', async () => {
+    const options = { headers: { 'x-forwarded-host': 'nudger.at', a: 'b' } }
+    await build()('/api/categories', options)
+
+    const headers = lastRequestHeaders()
+    expect(headers.get('x-forwarded-host')).toBe('nudger.at')
+    expect(headers.get('a')).toBe('b')
+
+    const shared = { headers: { a: 'b' } }
+    await build()('/api/categories', shared)
+    expect(shared.headers).toEqual({ a: 'b' })
+  })
+
+  it.each([
+    'https://example.org/api/products',
+    new URL('https://example.org/api/products'),
+    new Request('https://example.org/api/products'),
+    '/other',
+  ])('is not sent to %s', async request => {
+    await build()(request as string)
+
+    expect(lastRequestHeaders().has('x-forwarded-host')).toBe(false)
+  })
+
+  it('is absent when the host is unknown', async () => {
+    await build({ getServerHost: () => undefined })('/api/categories')
+
+    expect(lastRequestHeaders().has('x-forwarded-host')).toBe(false)
+  })
+
+  it('is neither read nor sent by the browser', async () => {
+    const getServerHost = vi.fn(() => 'nudger.be')
+    const csrfFetch = build({
+      isServer: false,
+      readCookie: () => 'browser-token',
+      getServerHost,
+    })
+
+    await csrfFetch('/api/categories')
+    expect(lastRequestHeaders().has('x-forwarded-host')).toBe(false)
+    await csrfFetch('/api/contact', { method: 'POST' })
+    expect(lastRequestHeaders().has('x-forwarded-host')).toBe(false)
+    expect(getServerHost).not.toHaveBeenCalled()
   })
 })
 

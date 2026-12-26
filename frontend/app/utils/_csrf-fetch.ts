@@ -9,6 +9,7 @@ import {
 import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
 
 const API_PREFIX = '/api'
+const FORWARDED_HOST_HEADER = 'x-forwarded-host'
 const CSRF_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24
 
 /** Reads one cookie from a `document.cookie` string. */
@@ -49,6 +50,8 @@ export interface CsrfFetchDependencies {
   // from the plugin's nuxtApp, never from the ambient Nuxt context: that
   // context is gone once an async caller has awaited (GOU-1226).
   getServerContext: () => Record<string, unknown> | undefined
+  /** Host of the page being rendered, read from the plugin's nuxtApp too. */
+  getServerHost: () => string | undefined
 }
 
 const createClientCsrfToken = () => {
@@ -60,6 +63,10 @@ const createClientCsrfToken = () => {
   globalThis.crypto?.getRandomValues(bytes)
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
 }
+
+/** A path of this site: an absolute URL may name another host, which must not get ours. */
+const isOwnApiPath = (request: RequestInfo | URL) =>
+  typeof request === 'string' && request.startsWith(API_PREFIX)
 
 const isApiRequest = (request: RequestInfo | URL) => {
   if (typeof request === 'string') {
@@ -86,6 +93,7 @@ export const createCsrfFetch = ({
   readCookie,
   writeCookie,
   getServerContext,
+  getServerHost,
 }: CsrfFetchDependencies): $Fetch => {
   const markRenderDegraded = () => {
     const context = isServer ? getServerContext() : undefined
@@ -96,6 +104,15 @@ export const createCsrfFetch = ({
 
   return $fetch.create({
     onRequest({ request, options }) {
+      // The server routes read the edition from the host, reads included. A call made during the render carries none:
+      // without this header, every edition got the prices and merchants of the default one (GOU-5344).
+      if (isServer && isOwnApiPath(request)) {
+        const host = getServerHost()
+        if (host && !options.headers.has(FORWARDED_HOST_HEADER)) {
+          options.headers.set(FORWARDED_HOST_HEADER, host)
+        }
+      }
+
       const method = (options.method ?? 'GET').toString().toUpperCase()
 
       if (isSafeMethod(method) || !isApiRequest(request)) {

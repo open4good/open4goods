@@ -817,6 +817,7 @@ describe('Category ecosystem Impact Score page', () => {
           readCookie: () => null,
           writeCookie: () => {},
           getServerContext: () => context,
+          getServerHost: () => undefined,
         }) as typeof globalThis.$fetch
         globalThis.$fetch = renderFetch
         return renderFetch
