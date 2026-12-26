@@ -17,6 +17,8 @@ const PRODUCT_PATH =
   '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
 const PRODUCT_CALL = '/products/8718863041000'
 const STATS_CALL = '/category/tv/impact-score-stats'
+// Its server route is cached (GOU-5160), failures excepted: the stub has no fixture for it and answers 404, so that every
+// render calls front-api. With a fixture, only the first render of the process would.
 const EVENTS_CALL = '/commercial-events'
 const AGGREGATIONS_CALL = '/products'
 const CARDS_CALL = '/products/cards'
