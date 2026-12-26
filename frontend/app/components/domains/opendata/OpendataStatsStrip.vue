@@ -46,10 +46,9 @@ defineProps<{ stats: StatItem[] }>()
   padding: 3rem 0
 
 .opendata-stats__surface
-  border-radius: 24px
-  background: rgba(var(--v-theme-surface-default), 0.88)
-  box-shadow: 0 20px 60px rgba(var(--v-theme-shadow-primary-600), 0.08)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
   padding: clamp(1.5rem, 4vw, 2.75rem)
 
 .opendata-stats__list
@@ -96,11 +95,6 @@ defineProps<{ stats: StatItem[] }>()
 .opendata-stats__description
   margin: 0
   font-size: 0.875rem
-  color: rgba(var(--v-theme-text-neutral-soft), 0.9)
-
-// DA v1 (GOU-4091): text.tertiary reaches 4.5:1 on white only (4.15 on the page); text.secondary, opaque.
-.v-theme--nudger-v1 .opendata-stats__description,
-.v-theme--dark-v1 .opendata-stats__description
   color: rgb(var(--v-theme-text-neutral-secondary))
 
 .visually-hidden

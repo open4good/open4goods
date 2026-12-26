@@ -74,8 +74,7 @@ const { t } = useI18n()
 
 .opendata-dictionary__header
   max-width: 720px
-  margin: 0 auto 2rem
-  text-align: center
+  margin-bottom: var(--space-32)
 
 .opendata-dictionary__header h2
   margin: 0
@@ -87,7 +86,7 @@ const { t } = useI18n()
   color: rgba(var(--v-theme-text-neutral-secondary), 0.95)
 
 .opendata-dictionary__table
-  border-radius: 20px
   overflow: hidden
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.25)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
 </style>

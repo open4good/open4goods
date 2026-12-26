@@ -253,6 +253,8 @@ for (const path of [
   '/',
   '/suche',
   '/kategorien',
+  '/opendata',
+  '/team',
   '/televiseurs/umweltbewertung',
   '/blog',
   '/vergleich',
@@ -295,6 +297,8 @@ for (const path of [
   '/',
   '/rechercher',
   '/categories',
+  '/opendata',
+  '/equipe',
   '/televiseurs',
   '/televiseurs/ecoscore',
   '/impact-score',
@@ -315,7 +319,12 @@ for (const path of [
     expect(
       text.match(new RegExp(`\\b(?:${groups})(?:\\.[a-zA-Z_]\\w*){2,}`, 'g'))
     ).toBeNull()
-    expect(text.match(/.{0,40}(?:nudger\.fr|en France).{0,40}/gi)).toBeNull()
+    // Only the sentence on the mirrors names nudger.fr: the reference files of the open data are there.
+    expect(
+      text
+        .replace('La version de référence, sur nudger.fr, est sous ODbL.', '')
+        .match(/.{0,40}(?:nudger\.fr|en France).{0,40}/gi)
+    ).toBeNull()
     // The French code is named as such: Belgium has its own.
     expect(text).not.toMatch(/Code de la consommation(?! français)/)
   })

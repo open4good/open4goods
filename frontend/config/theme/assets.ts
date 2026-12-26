@@ -28,7 +28,6 @@ export const THEME_ASSET_KEYS = [
   'blogBackground',
   'categoriesBackground',
   'openSourceBackground',
-  'openDataBackground',
   'parallaxAplat',
 ] as const
 
@@ -83,7 +82,6 @@ export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
     blogBackground: 'blog-background.svg',
     categoriesBackground: 'categories-background.svg',
     openSourceBackground: 'open-source-background.svg',
-    openDataBackground: 'open-data-background.svg',
     parallaxAplat: 'parallax/parallax-aplats.svg',
   },
   dark: {
@@ -96,7 +94,6 @@ export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
     blogBackground: 'blog-background.svg',
     categoriesBackground: 'categories-background.svg',
     openSourceBackground: 'open-source-background.svg',
-    openDataBackground: 'open-data-background.svg',
     parallaxAplat: 'parallax/parallax-aplats.svg',
   },
   common: {
@@ -109,7 +106,6 @@ export const themeAssets: Record<ThemeName | 'common', ThemeAssetConfig> = {
     blogBackground: 'placeholders/asset-missing.svg',
     categoriesBackground: 'placeholders/asset-missing.svg',
     openSourceBackground: 'placeholders/asset-missing.svg',
-    openDataBackground: 'placeholders/asset-missing.svg',
     parallaxAplat: 'parallax/parallax-aplats.svg',
   },
 }

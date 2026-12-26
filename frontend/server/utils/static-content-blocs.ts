@@ -56,8 +56,8 @@ export const STATIC_CONTENT_BLOCS: Record<
     de: 'Projektmanagement und Projektleitung',
   },
   'pages:team:louis-marie-toudoire:': {
-    fr: "Louis est notre Padawan, qui profite de son envie de bien commun pour prendre de l'XP en développant sur Nudger. Que ce soit sur les intégrations IA génératives ou sur les sujets open-data, il est fort probable que vous utilisiez son travail quand vous nudgez vos articles !",
-    de: 'Louis lernt bei uns und nutzt sein Interesse an digitalen Gemeingütern, um bei der Entwicklung von Nudger Erfahrung zu sammeln. Ob bei generativer KI oder bei Open-Data-Themen: Sehr wahrscheinlich nutzen Sie seine Arbeit, wenn Sie Ihre Artikel nudgen.',
+    fr: "Louis développe Nudger, sur les intégrations d'IA générative et sur l'open data. Son travail se retrouve dans les outils que vous utilisez pour chercher un produit.",
+    de: 'Louis entwickelt Nudger mit, bei der Einbindung generativer KI und bei Open Data. Diese Arbeit steckt in den Werkzeugen, mit denen Sie ein Produkt suchen.',
   },
   'pages:team:louis-marie-toudoire-title:': {
     fr: 'Développeur Backend',

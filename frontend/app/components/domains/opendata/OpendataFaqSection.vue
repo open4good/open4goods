@@ -29,7 +29,12 @@ defineProps<{
       </div>
 
       <v-expansion-panels variant="accordion" class="opendata-faq__panels">
-        <v-expansion-panel v-for="item in items" :key="item.id" eager>
+        <v-expansion-panel
+          v-for="item in items"
+          :key="item.id"
+          eager
+          elevation="0"
+        >
           <v-expansion-panel-title expand-icon="mdi-chevron-down">
             <h3 class="opendata-faq__question">{{ item.question }}</h3>
           </v-expansion-panel-title>
@@ -65,10 +70,10 @@ defineProps<{
   --subtitle-size: 1.05rem
 
 .opendata-faq__panels
-  border-radius: 20px
   overflow: hidden
-  background: rgba(var(--v-theme-surface-default), 1)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
 
 .opendata-faq__question
   font-size: 1.05rem
@@ -95,7 +100,4 @@ defineProps<{
 
 .opendata-faq__answer :deep(li:last-child)
   margin-bottom: 0
-
-.v-expansion-panel-text
-  background: rgba(var(--v-theme-surface-default), 1)
 </style>

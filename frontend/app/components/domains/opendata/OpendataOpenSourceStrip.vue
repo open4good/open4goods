@@ -44,11 +44,10 @@ defineProps<{
   gap: 1.5rem
   align-items: center
   justify-content: space-between
-  background: rgba(var(--v-theme-surface-glass), 0.9)
-  border-radius: 24px
   padding: clamp(1.75rem, 4vw, 2.75rem)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35)
-  box-shadow: 0 12px 40px rgba(var(--v-theme-shadow-primary-600), 0.08)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
 
 .opendata-oss__text
   display: flex

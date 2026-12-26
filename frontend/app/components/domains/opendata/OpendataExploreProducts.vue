@@ -70,8 +70,7 @@ const categories = computed(() =>
         >
           <v-card
             class="opendata-explore__card"
-            variant="tonal"
-            rounded="xl"
+            variant="flat"
             :data-category="category.id"
           >
             <v-card-item>
@@ -149,19 +148,17 @@ const categories = computed(() =>
 
 .opendata-explore__card
   height: 100%
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
 
 .opendata-explore__category
   margin: 0
   font-size: 1.25rem
 
 .opendata-explore__category-link
-  color: rgb(var(--v-theme-primary))
-  font-weight: 700
-
-// DA v1 (GOU-4091): the brand green is a fill, never text (1.6:1 on the page); the link reads text.link, underlined.
-.v-theme--nudger-v1 .opendata-explore__category-link,
-.v-theme--dark-v1 .opendata-explore__category-link
   color: rgb(var(--v-theme-text-link))
+  font-weight: 700
   text-decoration: underline
 
 .opendata-explore__products

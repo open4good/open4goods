@@ -2026,16 +2026,11 @@
       "title": "Questions fréquentes"
     },
     "hero": {
-      "eyebrow": "Libérez les données !",
       "primaryCta": {
         "ariaLabel": "Faire défiler jusqu'à la section des jeux de données Open Data",
-        "label": "nos jeux de données"
+        "label": "Voir les jeux de données"
       },
-      "educationCard": {
-        "description": "L'open data, - ou données ouvertes- , désigne des informations rendues disponibles librement par des organismes pour que chacun puisse les consulter, les utiliser et les réutiliser. L'objectif est de favoriser la transparence et la connaissance, de mieux comprendre le monde qui nous entoure et de permettre à des citoyens, associations ou entreprises de créer de nouvelles idées et services utiles.",
-        "title": "L'open data Nudger : de quoi s'agit-il ?"
-      },
-      "subtitle": "Nous sommes des geeks généreux et partageurs. Pas de secrets chez nous.\n Nos données produits ? Open bar. Nos bases ? Téléchargeables.",
+      "subtitle": "Les données produits de Nudger sont ouvertes : trois jeux, mis à jour chaque semaine, sous licence ODbL. Téléchargez-les librement.",
       "title": "Open Data"
     },
     "license": {
@@ -2073,7 +2068,7 @@
         "millions": "plus de {value} millions"
       },
       "totalSize": {
-        "description": "On est pas des petits joueurs.",
+        "description": "Archives CSV compressées.",
         "label": "Taille cumulée des fichiers"
       }
     },
@@ -3766,7 +3761,7 @@
     "callouts": {
       "contact": {
         "cta": "Nous contacter",
-        "description": "Vous souhaitez en savoir plus sur le projet ou rejoindre l'aventure ? Parlons-en.",
+        "description": "Une question sur le projet, ou l'envie de contribuer ? Écrivez-nous.",
         "title": "Envie d'échanger ?"
       },
       "partners": {
@@ -3786,7 +3781,7 @@
     },
     "hero": {
       "eyebrow": "Notre collectif",
-      "subtitle": "Une équipe engagée qui mêle tech, environnement et impact social.",
+      "subtitle": "Des personnes du produit, de la donnée et de l'environnement construisent Nudger.",
       "title": "Les femmes et les hommes derrière Nudger"
     },
     "loading": "Chargement des membres...",
@@ -3797,7 +3792,7 @@
       },
       "core": {
         "eyebrow": "Pilotage",
-        "title": "La core-team"
+        "title": "L'équipe"
       },
       "empty": "Les profils seront bientôt disponibles."
     },

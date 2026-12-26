@@ -14,13 +14,12 @@ defineProps<{
 <template>
   <section class="dataset-summary" aria-labelledby="dataset-summary-heading">
     <v-container max-width="lg">
-      <v-card class="dataset-summary__card" rounded="xl" elevation="2">
+      <v-card class="dataset-summary__card" variant="flat">
         <div class="dataset-summary__header">
           <h2 id="dataset-summary-heading" class="dataset-summary__title">
             {{ title }}
           </h2>
         </div>
-        <v-divider class="my-4" />
         <div class="dataset-summary__grid">
           <div
             v-for="item in items"
@@ -50,8 +49,9 @@ defineProps<{
 
 .dataset-summary__card
   padding: clamp(1.75rem, 4vw, 2.75rem)
-  background: rgba(var(--v-theme-surface-default), 1)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
 
 .dataset-summary__title
   margin: 0
@@ -60,16 +60,17 @@ defineProps<{
 
 .dataset-summary__grid
   display: grid
-  gap: clamp(1rem, 2vw, 1.5rem)
+  gap: var(--space-24)
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))
+  margin-top: var(--space-24)
 
+// Inside the card, an item is held by its top rule, never by a second card.
 .dataset-summary__item
   display: flex
   gap: 1rem
   align-items: center
-  padding: 1rem
-  border-radius: 16px
-  background: rgba(var(--v-theme-surface-primary-080), 0.65)
+  padding-top: var(--space-16)
+  border-top: 1px solid rgb(var(--v-theme-border-subtle))
 
 .dataset-summary__item-icon
   width: 48px

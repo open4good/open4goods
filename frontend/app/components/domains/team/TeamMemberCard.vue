@@ -59,8 +59,7 @@ const hasLinkedIn = computed(() => Boolean(props.member.linkedInUrl))
 <template>
   <v-card
     class="team-member-card"
-    elevation="4"
-    rounded="xl"
+    variant="flat"
     role="article"
     :aria-labelledby="titleId"
     :aria-describedby="descriptionId"
@@ -80,22 +79,21 @@ const hasLinkedIn = computed(() => Boolean(props.member.linkedInUrl))
       <v-card-title :id="titleId" class="team-member-card__name">
         {{ displayName }}
       </v-card-title>
-      <v-card-subtitle class="team-member-card__title">
+      <div class="team-member-card__title">
         <TextContent :bloc-id="titleBlocId" :ipsum-length="8" />
-      </v-card-subtitle>
+      </div>
     </v-card-item>
 
     <v-card-text :id="descriptionId" class="team-member-card__bio">
       <TextContent :bloc-id="baseBlocId" :ipsum-length="60" />
     </v-card-text>
 
-    <v-card-actions class="team-member-card__actions">
+    <v-card-actions v-if="hasLinkedIn" class="team-member-card__actions">
       <v-btn
-        v-if="hasLinkedIn"
         :href="props.member.linkedInUrl"
         target="_blank"
         rel="noopener noreferrer"
-        color="primary"
+        color="text-text-link"
         variant="tonal"
         prepend-icon="mdi-linkedin"
         :aria-label="linkedInLabel"
@@ -110,59 +108,42 @@ const hasLinkedIn = computed(() => Boolean(props.member.linkedInUrl))
 .team-member-card
   display: flex
   flex-direction: column
-  align-items: center
-  text-align: center
-  padding-top: 2.5rem
-  background: rgb(var(--v-theme-surface))
   height: 100%
-  position: relative
-  overflow: visible
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
 
   &__avatar
-    position: absolute
-    top: -3.5rem
-    left: 50%
-    transform: translateX(-50%)
-    width: 112px
-    height: 112px
-    border-radius: 50%
-    border: 6px solid rgb(var(--v-theme-surface))
-    box-shadow: 0 12px 28px rgba(var(--v-theme-accent-primary-highlight), 0.25)
-    background: linear-gradient(135deg, rgba(var(--v-theme-accent-primary-highlight), 0.15), rgba(var(--v-theme-accent-supporting), 0.15))
-    display: flex
-    align-items: center
-    justify-content: center
+    width: 72px
+    height: 72px
+    margin: var(--space-16) var(--space-16) 0
 
   &__image
+    display: block
     border-radius: 50%
     width: 100%
     height: 100%
     object-fit: cover
 
   &__name
-    margin-top: 3.75rem
     font-weight: 700
-    font-size: 1.25rem
+    font-size: var(--font-size-title-3)
+    white-space: normal
 
-  &__title :deep(.text-content)
-    padding: 0
-    margin-top: 0.25rem
-    color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity))
+  // Not a `v-card-subtitle`: its own opacity took the role under 4.5:1 (GOU-5340).
+  &__title
+    color: rgb(var(--v-theme-text-neutral-secondary))
+    font-size: var(--font-size-small)
 
-  &__title :deep(.cms-sandbox)
-    font-size: 0.95rem
-
-  &__bio
-    margin-top: 0.75rem
-
+  &__title :deep(.text-content),
   &__bio :deep(.text-content)
     padding: 0
 
-  &__bio :deep(.cms-sandbox)
-    font-size: 0.95rem
-    line-height: 1.6
+  &__bio
+    font-size: var(--font-size-body)
 
+  // The buttons of a row of cards are on one line, under biographies of any length.
   &__actions
-    justify-content: center
-    padding-bottom: 1.5rem
+    margin-top: auto
+    padding: 0 var(--space-16) var(--space-16)
 </style>

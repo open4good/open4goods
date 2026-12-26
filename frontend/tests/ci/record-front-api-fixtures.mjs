@@ -115,6 +115,21 @@ const ROUTES = [
     route: '/opendata/isbn',
     siteRoute: '/api/opendata/isbn',
   },
+  {
+    // The hub reads the facts of each dataset; two columns are enough for its JSON-LD (GOU-5340).
+    file: 'opendata-impact.json',
+    route: '/opendata/impact',
+    siteRoute: '/api/opendata/impact',
+    transform: datasets =>
+      datasets.map(dataset => ({
+        ...dataset,
+        headers: [],
+        sampleRows: [],
+        columns: dataset.columns.slice(0, 2),
+      })),
+  },
+  // Team page (tests/ci/opendata-contrast-v1.spec.ts, GOU-5340).
+  { file: 'team.json', route: '/team', siteRoute: '/api/team' },
   // Search page of tests/ci/search-page-v2.spec.ts (GOU-4710): `match` tells the stub which request of the route
   // each fixture answers. The products are cut to the card fields the page keeps (`slimGlobalSearchResponse`),
   // 1.6 MB to about 300 KB.

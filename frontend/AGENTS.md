@@ -126,6 +126,10 @@
   `CategoryImpactCriteriaTable` (criterion, description, weight) instead of the cards. With or without the flag, every
   weight shown goes through `roundImpactWeights` (`app/utils/_impact-score-weights.ts`), so that the page adds up to
   100 % and shows one value per criterion, and every name through `resolveImpactCriterionLabel` with its `scoreTitle`.
+- Open data and team pages (DA phase 4, lot 9a, GOU-5340): the cards of `components/domains/opendata/` and
+  `components/domains/team/` are flat (`surface-card`, one `border-subtle` rule, `--radius-card`, no shadow, no gradient),
+  text and buttons on the left. Inside a card, a top rule separates the items, never a second card. The style lives in
+  the component, not in the page. A biography is shown whole.
 - Home page (DA phase 4, lots 7a to 7c, GOU-4978, GOU-4982, GOU-5267).
   `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)
   is the same at every width: one server render, no display class, no reveal animation. The "Acheter mieux" section
@@ -446,9 +450,10 @@ never on a build that is deployed.
   link, the not-rated block, the breadcrumb, the affiliate disclosure, the offer mentions and
   the report link (GOU-5032) and the "no new offer" block, measured
   against the worst stop of a gradient background, and on that block left light in dark A.
-- `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091) runs on the default build: `/opendata` and
-  `/opendata/gtin` (fixtures `opendata*.json`), light and dark, 390 and 1440 px. It fails on a visible text
-  under WCAG AA (a text on a gradient is measured against each stop) and on a category link not underlined.
+- `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091, GOU-5340) runs on the default build: `/opendata`, its GTIN,
+  ISBN and impact pages, one category included (fixtures `opendata*.json`) and `/equipe` (`team.json`), light and dark, 390 and 1440 px. It
+  fails on a visible text under WCAG AA (a text on a gradient is measured against each stop), on a page that scrolls
+  sideways, on a category link not underlined, and on a team portrait or biography outside its card.
 - `tests/ci/docs-browser-aa-v1.spec.ts` (GOU-4210) runs on the default build: the tag filters of
   `/docs-browser`, light and dark, 390 and 1440 px. It fails on a text under WCAG AA, measured against the
   effective background, a tonal chip's underlay included (a selected filter reads `text.secondary`, never

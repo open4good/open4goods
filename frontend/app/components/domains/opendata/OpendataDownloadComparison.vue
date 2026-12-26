@@ -57,15 +57,15 @@ const handleDownloadClick = (option: DownloadOption) => {
         <p v-if="subtitle" class="dataset-download__subtitle">{{ subtitle }}</p>
       </div>
 
-      <v-row class="g-6" align="stretch" justify="center">
+      <v-row align="stretch">
         <v-col
           v-for="option in options"
           :key="option.id"
           cols="12"
           md="6"
-          class="d-flex justify-center"
+          class="d-flex"
         >
-          <v-card class="dataset-download__card" rounded="xl" elevation="4">
+          <v-card class="dataset-download__card" variant="flat">
             <div v-if="option.badge" class="dataset-download__badge">
               {{ option.badge }}
             </div>
@@ -114,9 +114,8 @@ const handleDownloadClick = (option: DownloadOption) => {
   background: rgba(var(--v-theme-surface-default), 1)
 
 .dataset-download__header
-  text-align: center
   max-width: 720px
-  margin: 0 auto clamp(2rem, 5vw, 3rem)
+  margin-bottom: var(--space-32)
 
 .dataset-download__title
   margin: 0
@@ -135,8 +134,9 @@ const handleDownloadClick = (option: DownloadOption) => {
   flex-direction: column
   gap: 1.25rem
   padding: clamp(1.75rem, 4vw, 2.75rem)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35)
-  background: rgba(var(--v-theme-surface-primary-050), 0.9)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
   width: 100%
 
 .dataset-download__badge
@@ -147,12 +147,6 @@ const handleDownloadClick = (option: DownloadOption) => {
   font-weight: 600
   letter-spacing: 0.05em
   text-transform: uppercase
-  background: rgba(var(--v-theme-primary), 0.12)
-  color: rgba(var(--v-theme-primary), 1)
-
-// DA v1 (GOU-4091): brand green text on its own tint was 1.5:1; text.accent on surface.band.
-.v-theme--nudger-v1 .dataset-download__badge,
-.v-theme--dark-v1 .dataset-download__badge
   background: rgb(var(--v-theme-surface-band))
   color: rgb(var(--v-theme-text-accent))
 

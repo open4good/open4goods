@@ -116,18 +116,21 @@ Les chiffres entre accolades viennent de la donnée au moment de la mise en lign
 | Cartes inclinées et photo d'un homme qui crie | Constat de l'audit | Cartes droites, sans émoji, une icône d'interface ; photo remplacée par une capture de fiche produit avec verdict et score. Décision visuelle à porter par le lot DA du CTO |
 
 ### Open data
-| Clé | Aujourd'hui | Proposition |
+Livré par GOU-5340 (26/12/2026), avec les textes de la colonne de droite. Le sur-titre " Libérez les données ! " et l'encart " de quoi s'agit-il ? " sont retirés.
+
+| Clé | Avant | Texte livré |
 |---|---|---|
-| `opendata.hero.eyebrow` | " Libérez les données ! " | " Données ouvertes " |
-| `opendata.hero.subtitle` | " Nous sommes des geeks généreux et partageurs. Pas de secrets chez nous. Nos données produits ? Open bar. Nos bases ? Téléchargeables. " | " Les données produits de Nudger sont publiques et téléchargeables. Vous pouvez les réutiliser, et vérifier nos scores à partir des critères bruts. " |
-| `opendata.stats.totalSize.description` | " On est pas des petits joueurs. " | " Taille cumulée des fichiers, mise à jour chaque semaine. " |
+| `opendata.hero.subtitle` | " Nous sommes des geeks généreux et partageurs. Pas de secrets chez nous. Nos données produits ? Open bar. Nos bases ? Téléchargeables. " | " Les données produits de Nudger sont ouvertes : trois jeux, mis à jour chaque semaine, sous licence ODbL. Téléchargez-les librement. " |
+| `opendata.stats.totalSize.description` | " On est pas des petits joueurs. " | " Archives CSV compressées. " |
 | `opendata.reuse.subtitle` | Conserver : " Le fichier est servi par data.nudger.fr... " | Modèle de ton pour la page |
 
 ### Équipe
-| Clé ou source | Aujourd'hui | Proposition |
+Livré par GOU-5340 (26/12/2026), sauf la dernière ligne (autres biographies, à venir).
+
+| Clé ou source | Avant | Texte livré |
 |---|---|---|
-| `static-content-blocs.ts` (Louis) | " Louis est notre Padawan, qui profite de son envie de bien commun pour prendre de l'XP en développant sur Nudger... quand vous nudgez vos articles ! " | " Louis développe Nudger, sur les intégrations d'IA générative et sur l'open data. Son travail se retrouve dans les outils que vous utilisez pour chercher un produit. " `[à confirmer : intitulé du rôle et statut]` |
-| `team.sections.core.title` | " La core-team " | " L'équipe " ; sur-titre " Pilotage " conservé |
+| `static-content-blocs.ts` (Louis) | " Louis est notre Padawan, qui profite de son envie de bien commun pour prendre de l'XP en développant sur Nudger... quand vous nudgez vos articles ! " | " Louis développe Nudger, sur les intégrations d'IA générative et sur l'open data. Son travail se retrouve dans les outils que vous utilisez pour chercher un produit. " |
+| `team.sections.core.title` | " La core-team " | " L'équipe " |
 | `team.hero.subtitle` | " Une équipe engagée qui mêle tech, environnement et impact social. " | " Des personnes du produit, de la donnée et de l'environnement construisent Nudger. " |
 | `team.callouts.contact.description` | " ...ou rejoindre l'aventure ? Parlons-en. " | " Une question sur le projet, ou l'envie de contribuer ? Écrivez-nous. " |
 | Autres phrases de la page | " commencer à jouer avec la bête ", " célébrez les apprentissages ", " ce beau projet ", " jouer le jeu de Nudger " | À réécrire une à une dans le lot équipe, sur le modèle ci-dessus ; leur texte exact est dans les contenus de la page, pas dans `fr-FR.json` |

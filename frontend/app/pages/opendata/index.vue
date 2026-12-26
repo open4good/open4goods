@@ -2,40 +2,16 @@
   <div class="opendata-page">
     <PageHeader
       variant="hero-standard"
-      :eyebrow="t('opendata.hero.eyebrow')"
       :title="t('opendata.hero.title')"
       :subtitle="t('opendata.hero.subtitle')"
-      layout="2-columns"
-      background="image"
-      background-image-asset-key="openDataBackground"
-      surface-variant="halo"
+      layout="single-column"
       container="lg"
-      show-media
-      media-type="card"
-      :hero-card="educationCard"
       :primary-cta="heroPrimaryCta"
       heading-level="h1"
       :heading-id="'opendata-hero-heading'"
       schema-type="DataCatalog"
       :og-image="ogImageUrl"
-    >
-      <template #media>
-        <div class="opendata-hero__visual">
-          <div class="opendata-hero__glow" aria-hidden="true">
-            <div class="opendata-hero__glow-ring" />
-            <div
-              class="opendata-hero__glow-ring opendata-hero__glow-ring--secondary"
-            />
-            <span v-for="index in 6" :key="index" />
-          </div>
-
-          <HeroEducationCard
-            class="opendata-hero__education-card"
-            v-bind="educationCard"
-          />
-        </div>
-      </template>
-    </PageHeader>
+    />
 
     <OpendataStatsStrip :stats="stats" />
 
@@ -130,7 +106,6 @@ import type {
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 import PageHeader from '~/components/shared/header/PageHeader.vue'
-import HeroEducationCard from '~/components/shared/ui/HeroEducationCard.vue'
 import OpendataStatsStrip from '~/components/domains/opendata/OpendataStatsStrip.vue'
 import OpendataDatasetSummary from '~/components/domains/opendata/OpendataDatasetSummary.vue'
 import OpendataDatasetHighlights from '~/components/domains/opendata/OpendataDatasetHighlights.vue'
@@ -359,12 +334,6 @@ const heroPrimaryCta = computed(() => ({
   appendIcon: 'mdi-arrow-down',
 }))
 
-const educationCard = computed(() => ({
-  icon: 'mdi-database-check-outline',
-  title: String(t('opendata.hero.educationCard.title')),
-  bodyHtml: String(t('opendata.hero.educationCard.description')),
-}))
-
 const canonicalUrl = computed(() =>
   new URL(
     resolveLocalizedRoutePath('opendata', locale.value),
@@ -432,46 +401,4 @@ useHead(() => ({
 
 .opendata-page__loader
   margin: 0
-
-.opendata-hero__visual
-  display: flex
-  justify-content: center
-  align-items: center
-  position: relative
-  width: 100%
-
-.opendata-hero__glow
-  position: relative
-  width: min(320px, 100%)
-  aspect-ratio: 1
-
-.opendata-hero__glow-ring
-  position: absolute
-  inset: 10%
-  border-radius: 50%
-  border: 1px solid rgba(var(--v-theme-hero-overlay-strong), 0.35)
-  box-shadow: 0 0 60px rgba(var(--v-theme-accent-primary-highlight), 0.25)
-
-.opendata-hero__glow-ring--secondary
-  inset: 20%
-  border-color: rgba(var(--v-theme-accent-supporting), 0.3)
-  box-shadow: 0 0 40px rgba(var(--v-theme-accent-supporting), 0.22)
-
-.opendata-hero__education-card
-  position: relative
-  z-index: 1
-  margin-top: clamp(1rem, 3vw, 2rem)
-  box-shadow: 0 20px 60px rgba(var(--v-theme-shadow-primary-600), 0.18)
-
-@media (max-width: 959px)
-  .opendata-hero__visual
-    margin-top: 2rem
-    align-items: stretch
-
-  .opendata-hero__glow
-    width: 240px
-    margin-inline: auto
-
-  .opendata-hero__education-card
-    max-width: none
 </style>

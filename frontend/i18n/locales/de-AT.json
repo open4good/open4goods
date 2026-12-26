@@ -2026,16 +2026,11 @@
       "title": "Häufig gestellte Fragen"
     },
     "hero": {
-      "eyebrow": "Befreien Sie die Daten",
       "primaryCta": {
         "ariaLabel": "Zum Abschnitt mit den Open-Data-Datensätzen scrollen",
-        "label": "unsere Datensätze"
+        "label": "Datensätze ansehen"
       },
-      "educationCard": {
-        "description": "Open Data, oder offene Daten, bezeichnet Informationen, die von Organisationen frei zur Verfügung gestellt werden, damit jede und jeder sie einsehen, nutzen und weiterverwenden kann. Ziel ist es, Transparenz und Wissen zu fördern, die Welt um uns besser zu verstehen und Bürgerinnen und Bürgern, Vereinen oder Unternehmen zu ermöglichen, neue Ideen und nützliche Dienste zu schaffen.",
-        "title": "Nudger Open Data: worum geht es?"
-      },
-      "subtitle": "Wir sind großzügige Technikbegeisterte und teilen gern. Bei uns gibt es keine Geheimnisse.\n Unsere Produktdaten? Frei zugänglich. Unsere Datenbanken? Zum Herunterladen.",
+      "subtitle": "Die Produktdaten von Nudger sind offen: drei Datensätze, wöchentlich aktualisiert, unter der ODbL-Lizenz. Laden Sie sie frei herunter.",
       "title": "Open Data"
     },
     "license": {
@@ -2073,7 +2068,7 @@
         "millions": "mehr als {value} Millionen"
       },
       "totalSize": {
-        "description": "Eine beachtliche Datenmenge.",
+        "description": "Komprimierte CSV-Archive.",
         "label": "Gesamtgröße der Dateien"
       }
     },
@@ -3766,7 +3761,7 @@
     "callouts": {
       "contact": {
         "cta": "Kontakt aufnehmen",
-        "description": "Möchten Sie mehr über das Projekt erfahren oder mitmachen? Sprechen wir darüber.",
+        "description": "Haben Sie eine Frage zum Projekt oder möchten Sie mitmachen? Schreiben Sie uns.",
         "title": "Lust auf einen Austausch?"
       },
       "partners": {
@@ -3786,7 +3781,7 @@
     },
     "hero": {
       "eyebrow": "Unser Kollektiv",
-      "subtitle": "Ein engagiertes Team, das Technik, Umwelt und soziale Wirkung verbindet.",
+      "subtitle": "Menschen aus Produkt, Daten und Umwelt entwickeln Nudger.",
       "title": "Die Menschen hinter Nudger"
     },
     "loading": "Mitglieder werden geladen...",
@@ -3797,7 +3792,7 @@
       },
       "core": {
         "eyebrow": "Steuerung",
-        "title": "Das Kernteam"
+        "title": "Das Team"
       },
       "empty": "Die Profile sind bald verfügbar."
     },
