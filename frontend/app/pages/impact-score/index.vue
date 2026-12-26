@@ -1,8 +1,13 @@
 <template>
-  <div class="impact-score-page">
+  <div class="impact-score-page" :class="{ 'impact-score-page--v2': isV2 }">
     <ImpactScoreHero />
 
-    <v-container class="impact-score-page__sections page-column py-12 py-md-16">
+    <v-container
+      class="impact-score-page__sections page-column"
+      :class="isV2 ? 'py-4 py-md-6' : 'py-12 py-md-16'"
+    >
+      <ImpactScoreToc v-if="isV2" :items="tocItems" />
+
       <section
         id="what"
         class="impact-score-page__section impact-score-page__block"
@@ -22,11 +27,41 @@
         <p class="text-body-large">{{ t('impactScorePage.what.rating') }}</p>
       </section>
 
-      <ImpactScoreMethodology
-        class="impact-score-page__section"
-        :verticals="verticals"
-      />
-      <ImpactScoreAvailableCriteria class="impact-score-page__section" />
+      <section
+        v-if="isV2"
+        id="methodology"
+        class="impact-score-page__section impact-score-page__block"
+        aria-labelledby="impact-score-methodology-title"
+      >
+        <h2
+          id="impact-score-methodology-title"
+          class="text-headline-small font-weight-bold"
+        >
+          {{ t('impactScorePage.sections.methodology.title') }}
+        </h2>
+        <p class="text-body-large">
+          {{ t('impactScorePage.sections.methodology.criteria') }}
+        </p>
+        <p class="text-body-large">
+          {{ t('impactScorePage.sections.methodology.intro') }}
+        </p>
+        <CategoryIllustratedGrid
+          v-if="verticals.some(isRatedVertical)"
+          :verticals="verticals"
+          :aria-label="t('impactScorePage.sections.methodology.gridAria')"
+          to-method-pages
+        />
+        <p v-else class="text-body-large">
+          {{ t('impactScorePage.sections.methodology.empty') }}
+        </p>
+      </section>
+      <template v-else>
+        <ImpactScoreMethodology
+          class="impact-score-page__section"
+          :verticals="verticals"
+        />
+        <ImpactScoreAvailableCriteria class="impact-score-page__section" />
+      </template>
 
       <section
         id="not"
@@ -187,11 +222,25 @@ import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import ImpactScoreAvailableCriteria from '~/components/impact-score/ImpactScoreAvailableCriteria.vue'
 import ImpactScoreHero from '~/components/impact-score/ImpactScoreHero.vue'
 import ImpactScoreMethodology from '~/components/impact-score/ImpactScoreMethodology.vue'
+import ImpactScoreToc from '~/components/impact-score/ImpactScoreToc.vue'
+import CategoryIllustratedGrid from '~/components/shared/navigation/CategoryIllustratedGrid.vue'
 
 import { IMPACT_SCORE_VERSIONS_LAST_MODIFIED } from '~~/shared/utils/impact-score-versions'
 import { buildImpactScoreMethodJsonLd } from '~/utils/impact-score-jsonld'
 import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
+import { pickMethodologyVerticalFields } from '~/utils/_impact-score-verticals'
+import { isRatedVertical } from '~/utils/rated-verticals'
 
+/** Sections of the page behind `methodPagesV2Enabled`, in order: one « Sur cette page » entry each. */
+const V2_SECTION_IDS = [
+  'what',
+  'methodology',
+  'not',
+  'read',
+  'colour',
+  'limits',
+  'history',
+]
 const NOT_ITEM_KEYS = ['lca', 'footprint', 'label', 'perfect', 'advice']
 const READ_ITEM_KEYS = ['score', 'position', 'criteria', 'version', 'notRated']
 const LIMIT_ITEM_KEYS = [
@@ -233,6 +282,14 @@ const { t, locale } = useI18n()
 const canonicalUrl = useCanonicalUrl()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
+const isV2 = useRuntimeConfig().public.methodPagesV2Enabled
+const tocItems = computed(() =>
+  V2_SECTION_IDS.map(id => ({
+    id,
+    label: t(`impactScorePage.toc.items.${id}`),
+  }))
+)
+
 const contactPath = computed(() =>
   resolveLocalizedRoutePath('contact', locale.value)
 )
@@ -245,7 +302,9 @@ const { data: verticalsData } = await useAsyncData<VerticalConfigDto[]>(
     $fetch<VerticalConfigDto[]>('/api/categories', {
       headers: requestHeaders,
       params: { onlyEnabled: true },
-    })
+    }),
+  // Serialized in the page: the whole configurations weighed about 150 kB (GOU-5335).
+  { transform: list => (list ?? []).map(pickMethodologyVerticalFields) }
 )
 
 const verticals = computed(() => verticalsData.value ?? [])
@@ -301,9 +360,9 @@ useHead(() => ({
 .impact-score-page__section {
   padding: clamp(1.8rem, 2vw + 1rem, 2.4rem);
   background: rgb(var(--v-theme-surface-default));
-  border-radius: var(--radius-card, 26px);
+  border-radius: var(--radius-card);
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.24);
-  box-shadow: var(--shadow-1, 0 24px 60px rgba(15, 23, 42, 0.08));
+  box-shadow: var(--shadow-1);
 }
 
 .impact-score-page__block {
@@ -332,5 +391,35 @@ useHead(() => ({
   display: grid;
   gap: var(--space-8);
   justify-items: start;
+}
+
+/* Behind `methodPagesV2Enabled` (GOU-5335): neutral background, sections set apart by a line. */
+.impact-score-page--v2 {
+  background: rgb(var(--v-theme-surface-page));
+}
+
+.impact-score-page--v2 .impact-score-page__sections {
+  gap: 0;
+}
+
+.impact-score-page--v2 .impact-score-page__section {
+  /* SECTION_SCROLL_OFFSET_PX: an anchor without JavaScript stops where the router scrolls to. */
+  scroll-margin-top: 96px;
+  padding: var(--space-32) 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.impact-score-page--v2
+  .impact-score-page__section
+  ~ .impact-score-page__section {
+  border-top: 1px solid rgb(var(--v-theme-border-subtle));
+}
+
+.impact-score-page--v2 :is(p, .impact-score-page__list) {
+  max-width: 72ch;
+  margin-block: 0;
 }
 </style>

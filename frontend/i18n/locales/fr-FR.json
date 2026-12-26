@@ -1616,8 +1616,22 @@
       "title": "Critères disponibles",
       "subtitle": "Explorez les critères utilisés selon chaque catégorie."
     },
+    "toc": {
+      "title": "Sur cette page",
+      "items": {
+        "what": "Ce que c'est",
+        "methodology": "Méthode",
+        "not": "Ce que ce n'est pas",
+        "read": "Lire la note",
+        "colour": "La couleur",
+        "limits": "Limites",
+        "history": "Historique"
+      }
+    },
     "sections": {
       "methodology": {
+        "criteria": "Les critères de chaque catégorie, avec leur poids, sont détaillés sur sa page méthode.",
+        "gridAria": "Pages méthode par catégorie",
         "empty": "Les catégories seront bientôt disponibles.",
         "eyebrow": "Méthodologie",
         "intro": "Les règles de calcul sont détaillées sur chaque fiche produit, dans la section Impact Score. Chaque catégorie de produits a ses propres critères et pondérations. Voici les catégories couvertes :",

@@ -242,10 +242,7 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__card:hover {
   transform: translateY(-2px);
-  box-shadow: var(
-    --shadow-2,
-    0 16px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.4)
-  );
+  box-shadow: var(--shadow-2);
 }
 
 .impact-score-methodology__card-media {
@@ -254,7 +251,7 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__card-image {
   height: 160px;
-  border-radius: var(--radius-card, 18px);
+  border-radius: var(--radius-card);
   background: rgba(var(--v-theme-surface-primary-080), 0.7);
 }
 
@@ -289,18 +286,8 @@ const navigateToEcoscore = (link: string) => {
 
 .impact-score-methodology__card-cta {
   display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-4);
-  font-weight: 600;
-  text-transform: none;
   padding-inline: var(--space-4);
   align-self: flex-start;
-  text-align: left;
-}
-
-.impact-score-methodology__card-cta :deep(.v-icon) {
-  margin-left: var(--space-4);
 }
 
 .impact-score-methodology__empty {

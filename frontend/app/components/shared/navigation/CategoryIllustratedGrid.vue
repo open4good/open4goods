@@ -32,6 +32,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { VerticalConfigDto } from '~~/shared/api-client'
+import { resolveEcoscorePath } from '~~/shared/utils/localized-routes'
 import { isRatedVertical } from '~/utils/rated-verticals'
 
 type CategoryIllustratedGridVertical = Pick<
@@ -48,9 +49,15 @@ type CategoryIllustratedGridVertical = Pick<
 const props = defineProps<{
   verticals: readonly CategoryIllustratedGridVertical[]
   ariaLabel?: string
+  /** Links to the method page of each category instead of the category itself (/impact-score, GOU-5335). */
+  toMethodPages?: boolean
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+
+const resolveUrl = (verticalHomeUrl: string | undefined): string =>
+  (props.toMethodPages && resolveEcoscorePath(verticalHomeUrl, locale.value)) ||
+  `/${verticalHomeUrl?.trim().replace(/^\/+/, '')}`
 
 // A vertical left out of the order goes last, as in the prototype (GOU-4593).
 const UNORDERED = Number.MAX_SAFE_INTEGER
@@ -63,7 +70,7 @@ const items = computed(() =>
     .map(vertical => ({
       id: vertical.id,
       order: vertical.order ?? UNORDERED,
-      url: `/${vertical.verticalHomeUrl?.trim().replace(/^\/+/, '')}`,
+      url: resolveUrl(vertical.verticalHomeUrl),
       title: vertical.verticalHomeTitle?.trim(),
       image: vertical.imageSmall,
       icon: vertical.mdiIcon || 'mdi-shape-outline',
