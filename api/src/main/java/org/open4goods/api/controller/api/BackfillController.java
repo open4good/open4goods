@@ -6,6 +6,7 @@ import org.open4goods.api.services.backfill.BackfillOptions;
 import org.open4goods.api.services.backfill.BackfillService;
 import org.open4goods.api.services.backfill.BackfillStatus;
 import org.open4goods.api.services.backfill.DecitrePurgeOperation;
+import org.open4goods.api.services.backfill.InventedBarcodePurgeOperation;
 import org.open4goods.api.services.backfill.NatureBackfillOperation;
 import org.open4goods.api.services.imagetext.AddedTextBackfillOperation;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
@@ -164,6 +165,40 @@ public class BackfillController {
 					batchSize, maxProductsPerSecond));
 		} catch (IllegalArgumentException e) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+		}
+	}
+
+	@PostMapping("/batch/backfill/invented-barcode-purge")
+	@Operation(summary = "Delete the products created by the invented barcodes of maxxess.fr and moto-axxe.fr",
+			description = "Scans the products of GS1 prefix 300 and deletes those known only by these two merchants "
+					+ "(datasourceCodes and offers), without vertical and excluded; the conditions are checked again on the "
+					+ "current document at deletion. Anything missing or unexpected keeps the product. dryRun=true (default) "
+					+ "writes nothing and gives the count: products to delete per creation month (labelCounts), 20 examples "
+					+ "(sampleIds), products kept per reason, MIXED being those shared with another merchant (details). "
+					+ "dryRun=false is IRREVERSIBLE and needs the owner's approval: the JSONL backup only holds the id, "
+					+ "creation date, SKU and offer URLs, there is no restore. Stop and resume as the other backfills. The "
+					+ "run is asynchronous: this call answers 202.")
+	@ApiResponses({
+			@ApiResponse(responseCode = "202", description = "Run started (or already running: current status returned)"),
+			@ApiResponse(responseCode = "400", description = "Invalid batch size or rate"),
+			@ApiResponse(responseCode = "409", description = "resume=true but nothing to resume")
+	})
+	public ResponseEntity<BackfillStatus> purgeInventedBarcodes(
+			@Parameter(description = "When true (default), nothing is deleted")
+			@RequestParam(defaultValue = "true") boolean dryRun,
+			@Parameter(description = "Products read per page and deleted per bulk (1 to 5000)")
+			@RequestParam(defaultValue = "1000") int batchSize,
+			@Parameter(description = "Reading rate cap, in scanned products per second; 0 means no cap")
+			@RequestParam(defaultValue = "2000") int maxProductsPerSecond,
+			@Parameter(description = "Continue the last stopped, interrupted or failed run of the same mode from its cursor")
+			@RequestParam(defaultValue = "false") boolean resume) {
+		try {
+			BackfillOptions options = new BackfillOptions(dryRun, batchSize, maxProductsPerSecond, resume);
+			return ResponseEntity.accepted().body(backfillService.start(new InventedBarcodePurgeOperation(), options));
+		} catch (IllegalArgumentException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+		} catch (IllegalStateException e) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
 		}
 	}
 

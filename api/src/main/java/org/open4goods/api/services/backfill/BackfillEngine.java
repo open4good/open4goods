@@ -117,8 +117,8 @@ public class BackfillEngine {
 	 *
 	 * @param operation  what to change
 	 * @param options    mode, batch size and rate cap
-	 * @param backupFile JSONL backup file, appended to; required outside dry run when the operation can be restored,
-	 *                   ignored otherwise
+	 * @param backupFile JSONL backup file, appended to; required outside dry run when the operation
+	 *                   {@link BackfillOperation#writesBackup() writes one}, ignored otherwise
 	 * @param resumeFrom cursor of a stopped run to continue, null to start from the beginning
 	 * @param stop       polled between two pages: true stops the run cleanly
 	 * @param onBatch    receives the counters after each page
@@ -127,7 +127,7 @@ public class BackfillEngine {
 	 */
 	public BackfillReport run(BackfillOperation operation, BackfillOptions options, Path backupFile,
 			BackfillCursor resumeFrom, BooleanSupplier stop, Consumer<BackfillReport> onBatch) throws IOException {
-		boolean backedUp = !options.dryRun() && operation.restoreScript() != null;
+		boolean backedUp = !options.dryRun() && operation.writesBackup();
 		if (backedUp) {
 			Objects.requireNonNull(backupFile, "backupFile is required outside dry run");
 		}

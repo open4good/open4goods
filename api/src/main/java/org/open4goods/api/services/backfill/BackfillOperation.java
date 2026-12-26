@@ -44,6 +44,14 @@ public interface BackfillOperation {
 	String restoreScript();
 
 	/**
+	 * @return true when a write run saves the {@link BackfillChange#backup()} of each product first; by default, only
+	 *         an operation that can be restored does
+	 */
+	default boolean writesBackup() {
+		return restoreScript() != null;
+	}
+
+	/**
 	 * @return the parameters that shape the scan and the changes (query window, keys...), kept in the status: a run
 	 *         is only resumed with the same ones
 	 */
