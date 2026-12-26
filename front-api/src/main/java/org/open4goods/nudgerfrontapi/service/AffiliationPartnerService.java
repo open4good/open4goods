@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.model.constants.UrlConstants;
+import org.open4goods.model.localization.Market;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
 import org.open4goods.nudgerfrontapi.dto.partner.AffiliationPartnerDto;
 import org.open4goods.nudgerfrontapi.utils.FaviconUrls;
@@ -53,7 +54,7 @@ public class AffiliationPartnerService {
     }
 
     /**
-     * Returns the latest affiliation partners snapshot.
+     * Returns the latest affiliation partners snapshot, every market included.
      *
      * @return immutable list of affiliation partners
      */
@@ -62,13 +63,16 @@ public class AffiliationPartnerService {
     }
 
     /**
-     * Returns affiliation partners mapped to DTOs enriched with asset URLs.
+     * Returns the affiliation partners of a market mapped to DTOs enriched with asset URLs. On a second market of the
+     * partner, the DTO has no affiliation link: the only one known is that of its home market (GOU-5367).
      *
-     * @return immutable list of partner DTOs
+     * @param market market of the edition
+     * @return immutable list of partner DTOs, empty when the market has no partner
      */
-    public List<AffiliationPartnerDto> getPartnerDtos() {
+    public List<AffiliationPartnerDto> getPartnerDtos(Market market) {
         return partners.get().stream()
-                .map(this::mapToDto)
+                .filter(partner -> partner.getMarkets().contains(market))
+                .map(partner -> mapToDto(partner, market))
                 .toList();
     }
 
@@ -103,9 +107,10 @@ public class AffiliationPartnerService {
      * Map a domain partner to its REST DTO representation while enriching it with asset URLs.
      *
      * @param partner partner as returned by the back-office API
+     * @param market  market the partner is shown on
      * @return immutable DTO ready to be serialised
      */
-    private AffiliationPartnerDto mapToDto(AffiliationPartner partner) {
+    private AffiliationPartnerDto mapToDto(AffiliationPartner partner, Market market) {
         String logoUrl = buildAssetUrl(LOGO_ENDPOINT, partner.getName());
         String faviconUrl = FaviconUrls.forUrl(partner.getPortalUrl());
         List<String> countryCodes = partner.getCountryCodes() == null
@@ -117,7 +122,7 @@ public class AffiliationPartnerService {
         return new AffiliationPartnerDto(
                 partner.getId(),
                 partner.getName(),
-                contribPath(partner),
+                partner.getMarkets().getFirst() == market ? contribPath(partner) : null,
                 partner.getPortalUrl(),
                 logoUrl,
                 faviconUrl,

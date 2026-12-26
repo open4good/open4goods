@@ -50,7 +50,7 @@ public class PartnerController {
     }
 
     /**
-     * List affiliation partners available for the frontend affiliation program.
+     * List the affiliation partners of the market of the edition.
      *
      * @param edition edition of the site
      * @return affiliation partner list enriched with computed assets
@@ -58,7 +58,8 @@ public class PartnerController {
     @GetMapping("/affiliation")
     @Operation(
             summary = "List affiliation partners",
-            description = "Return affiliation partners enriched with front-served logo and favicon URLs.",
+            description = "Return the affiliation partners of the market of the edition, enriched with front-served logo and "
+                    + "favicon URLs. Empty when the market has none.",
             parameters = {
                     @Parameter(name = "edition", in = ParameterIn.QUERY,
                             description = "Edition of the site: market and language. Without it, fr-FR.",
@@ -73,7 +74,7 @@ public class PartnerController {
     )
     public ResponseEntity<List<AffiliationPartnerDto>> affiliationPartners(
             @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
-        List<AffiliationPartnerDto> partnerDtos = affiliationPartnerService.getPartnerDtos();
+        List<AffiliationPartnerDto> partnerDtos = affiliationPartnerService.getPartnerDtos(edition.market());
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
                 .body(partnerDtos);

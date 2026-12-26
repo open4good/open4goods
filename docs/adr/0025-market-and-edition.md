@@ -144,6 +144,8 @@ of the market `BE`:
   the feed says out of stock. It carries the home market of its source, up to front-api: when that differs from the
   market of the edition, the page says that the merchant is in another country. The wording is a market-dependent text. It
   also carries the declared verticals, since sweeps and batch merge compute prices without the configuration.
+- **Partners page** (GOU-5367). A site lists the merchants of its market only, home market or second market. The
+  affiliation link of the merchant belongs to its home market: on a second market the card has none.
 - **Each market chooses on its own.** The offers of a market are separated **before** the choice of one offer per
   merchant and condition. Otherwise a cheaper marketplace offer, which wins in France, would erase the merchant's own
   offer in Belgium. Outliers, best price, counts and history are then computed on the offers of the market alone.
@@ -342,3 +344,5 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 - 2026-12-26 (GOU-5237): the offers of a second market in the code, no source declared. Section 4, where the declaration
   is and what an incomplete one does, and the declared verticals carried by the offer. The names of a feed in the second
   language of its market do not enter the names of the product, which every edition reads.
+- 2026-12-26 (GOU-5367): section 4, the partners page of a site lists the merchants of its market only. The feeds of a
+  programme give one partner, with the markets of all of them.

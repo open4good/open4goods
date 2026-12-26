@@ -16,7 +16,8 @@ public record AffiliationPartnerDto(
         @Schema(description = "Human readable partner name.", example = "Leroy Merlin")
         String name,
 
-        @Schema(description = "Affiliation redirect path of the partner; null when it has no affiliation link.",
+        @Schema(description = "Affiliation redirect path of the partner; null when it has no affiliation link for the market "
+                + "of the edition.",
                 example = "/contrib/<token>")
         String affiliationLink,
 

@@ -2333,6 +2333,7 @@
       "amazonDisclosure": "As an Amazon Associate I earn from qualifying purchases.",
       "carouselAriaLabel": "Affiliation partners carousel",
       "empty": "No partners match your search yet. Try another term.",
+      "noMerchants": "We do not have any partner merchants yet.",
       "linkLabel": "Visit this partner",
       "search": {
         "label": "Search partners",
@@ -2362,6 +2363,7 @@
       "description": "Browse affiliation partners you can support, discover the ecosystem backing Nudger and the mentors guiding our mission.",
       "eyebrow": "Collective impact",
       "subtitle": "A trusted network of retailers, ecosystem builders and mentors committed to fairer shopping.",
+      "subtitleNoMerchants": "Ecosystem builders and mentors committed to fairer shopping.",
       "title": "Partners who amplify Nudger"
     },
     "loading": "Loading partners...",

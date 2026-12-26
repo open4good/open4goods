@@ -1212,6 +1212,9 @@ from the `Accept-Language` header or from user preferences, and there is no `X-L
   the search requests and responses keep their name (`price.minPrice.price`, `offersCount`): `MarketFieldConversion`
   gives the index path. The lists and the search hold the products with a fresh offer in France or on the market of the
   edition (`OfferFreshnessService.listingMarkets`): a product offered in France only has no price on `de-AT`.
+- **Affiliation partners** (GOU-5367). `GET /partners/affiliation` lists the partners of `edition.market()`
+  (`AffiliationPartner.markets`: the home market of the feeds first, then their second markets). A partner without the
+  field is a partner of `FR`. `affiliationLink` belongs to the home market: on a second market it is `null`.
 - **Texts written by front-api** are in `texts/edition_<language>.properties` (`EditionTexts`), one file per
   language. No file: the text is `null`.
 - **Indexability.** `base.indexable` is the answer for the requested edition (`EditionIndexingService`): the edition

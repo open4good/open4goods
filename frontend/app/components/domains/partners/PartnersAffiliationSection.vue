@@ -10,13 +10,17 @@
             >
               {{ title }}
             </h2>
-            <p class="text-body-large text-text-neutral-secondary mb-0">
+            <p
+              v-if="hasPartners"
+              class="text-body-large text-text-neutral-secondary mb-0"
+            >
               {{ subtitle }}
             </p>
           </div>
         </div>
 
         <v-text-field
+          v-if="hasPartners"
           v-model="searchTerm"
           :label="searchLabel"
           :placeholder="searchPlaceholder"
@@ -132,7 +136,7 @@
         class="mt-8"
         :aria-live="'polite'"
       >
-        {{ emptyStateLabel }}
+        {{ hasPartners ? emptyStateLabel : noPartnersLabel }}
       </v-alert>
     </v-container>
   </section>
@@ -150,7 +154,10 @@ const props = withDefaults(
     partners: AffiliationPartnerDto[]
     searchLabel: string
     searchPlaceholder: string
+    /** Shown when the search matches no partner. */
     emptyStateLabel: string
+    /** Shown instead of the search and the list when there is no partner at all. */
+    noPartnersLabel: string
     carouselAriaLabel: string
     linkLabel: string
     compact?: boolean
@@ -166,6 +173,7 @@ const searchTerm = ref('')
 const activeSlide = ref(0)
 
 const normalizedPartners = computed(() => props.partners ?? [])
+const hasPartners = computed(() => normalizedPartners.value.length > 0)
 
 const filteredPartners = computed(() => {
   const query = searchTerm.value.trim().toLowerCase()

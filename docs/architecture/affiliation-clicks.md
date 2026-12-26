@@ -10,7 +10,8 @@ Metriks, without personal data (GOU-1188).
    since GOU-1188, the product `gtin` (tokens without `gtin` stay valid).
    The partners page links to it too, only for a partner with an affiliation
    link: without one, `affiliationLink` is null and the card opens `portalUrl`,
-   or is not a link when there is none (GOU-5265).
+   or is not a link when there is none (GOU-5265). The link belongs to the home
+   market of the merchant: on a second market it is null too (GOU-5367).
 2. The Nuxt route (`frontend/server/routes/contrib/[...token].ts`) refuses
    robots and requests without the `nudger_nav` navigation cookie (a site
    `Referer` alone is refused since GOU-1520), then calls front-api
