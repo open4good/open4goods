@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.DataSourceConfigService;
@@ -173,18 +174,81 @@ class BatchServiceFeedOrderTest {
 				"Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,Feed ID,Last Imported,URL\n"
 						+ "42,Shop,Active,FR,fr,1," + imported + ",https://awin.example/fid/1/feed.csv\n"
 						+ "42,Shop,Active,FR,fr,2," + frozen + ",https://awin.example/fid/2/feed.csv\n");
+		FeedConfiguration config = new FeedConfiguration();
+		config.getAwin().setMaxImportAge(Duration.ofDays(30));
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"),
+				Clock.fixed(Instant.ofEpochMilli(PASS), ZoneOffset.UTC));
+		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);
+		BatchService batchService = batchService(feedIndexingService, awinFeeds(config, list));
+		batchService.setFeedReadJournal(journal);
+
+		batchService.fetchFeeds(null);
+
+		verify(feedIndexingService).start(any(), eq("Shop"), eq(PASS));
+		assertThat(journal.passes("Shop")).singleElement().satisfies(pass -> assertThat(pass.feedKeys())
+				.containsExactly(FeedKeys.of("Shop", "https://awin.example/fid/1/feed.csv")));
+	}
+
+	/**
+	 * GOU-5257: once a feed read by the pass before is excluded by its {@code Feed ID}, the pass of its merchant
+	 * completes with the other feed alone.
+	 */
+	@Test
+	void thePassCompletesWithoutAnAwinFeedExcludedByItsFeedId() throws Exception {
+		Path list = Files.writeString(folder.resolve("feeds.csv"),
+				"Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,Feed ID,URL\n"
+						+ "42,Shop,Active,FR,fr,1,https://awin.example/fid/1/feed.csv\n"
+						+ "42,Shop,Active,FR,fr,2,https://awin.example/fid/2/feed.csv\n");
+		String kept = FeedKeys.of("Shop", "https://awin.example/fid/1/feed.csv");
+		String excluded = FeedKeys.of("Shop", "https://awin.example/fid/2/feed.csv");
+		Clock clock = mock(Clock.class);
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), clock);
+		journal.setFragmentProgress(mock(FragmentProgress.class));
+
+		FeedConfiguration config = new FeedConfiguration();
+		pass(journal, clock, PASS, config, list);
+		assertThat(journal.passes("Shop").getFirst().feedKeys()).containsExactlyInAnyOrder(kept, excluded);
+		settledRead(journal, kept, PASS);
+		settledRead(journal, excluded, PASS);
+
+		config.getAwin().setExcludeFeedIds(Set.of("2"));
+		long second = PASS + Duration.ofDays(1).toMillis();
+		pass(journal, clock, second, config, list);
+		assertThat(journal.passes("Shop").getFirst().feedKeys()).containsExactly(kept);
+		settledRead(journal, kept, second);
+
+		// A pass is judged once the next one starts
+		pass(journal, clock, second + Duration.ofDays(1).toMillis(), config, list);
+		assertThat(journal.lastRead(excluded)).isPresent();
+		assertThat(journal.incompletePasses("Shop")).isEmpty();
+	}
+
+	private void pass(FeedReadJournalService journal, Clock clock, long at, FeedConfiguration config, Path list)
+			throws Exception {
+		when(clock.millis()).thenReturn(at);
+		BatchService batchService = batchService(mock(FeedIndexingService.class), awinFeeds(config, list));
+		batchService.setFeedReadJournal(journal);
+		batchService.fetchFeeds(null);
+	}
+
+	private static void settledRead(FeedReadJournalService journal, String feedKey, long pass) {
+		journal.readStarted(feedKey, "Shop", pass + 1, pass, null);
+		journal.readEnded(feedKey, pass + 1, FeedReadOutcome.OK, 10, 10, null);
+		journal.settleReads();
+	}
+
+	/** The feeds of an Awin feed list, loaded by the real service; {@code config} is completed. */
+	private FeedService awinFeeds(FeedConfiguration config, Path list) throws Exception {
 		Path merchants = Files.writeString(folder.resolve("merchants.json"),
 				"[{\"id\":42,\"name\":\"Shop\",\"displayUrl\":\"https://www.shop.example\"}]");
 		RemoteFileCachingService cache = mock(RemoteFileCachingService.class);
 		when(cache.retrieve(any())).thenReturn(list.toFile());
 		when(cache.getResource(anyString(), anyInt())).thenReturn(merchants.toFile());
-		FeedConfiguration config = new FeedConfiguration();
 		config.setDefaultCsvProperties(new CsvDataSourceProperties());
 		config.setCatalogUrl("https://awin.example/list");
 		config.setDatasourceKeyAttribute("Advertiser Name");
 		config.setDatasourceUrlAttribute("URL");
 		config.setDatasourceRegionAttribute("Primary Region");
-		config.getAwin().setMaxImportAge(Duration.ofDays(30));
 		DataSourceConfigService configs = mock(DataSourceConfigService.class);
 		AwinFeedService awin = new AwinFeedService(config, cache, configs, new SerialisationService(), "123456", "key") {
 			@Override
@@ -197,17 +261,7 @@ class BatchServiceFeedOrderTest {
 				return List.of();
 			}
 		};
-		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"),
-				Clock.fixed(Instant.ofEpochMilli(PASS), ZoneOffset.UTC));
-		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);
-		BatchService batchService = batchService(feedIndexingService, new FeedService(List.of(awin), configs));
-		batchService.setFeedReadJournal(journal);
-
-		batchService.fetchFeeds(null);
-
-		verify(feedIndexingService).start(any(), eq("Shop"), eq(PASS));
-		assertThat(journal.passes("Shop")).singleElement().satisfies(pass -> assertThat(pass.feedKeys())
-				.containsExactly(FeedKeys.of("Shop", "https://awin.example/fid/1/feed.csv")));
+		return new FeedService(List.of(awin), configs);
 	}
 
 	private static BatchService batchService(FeedIndexingService feedIndexingService, Set<DataSourceProperties> datasources) {

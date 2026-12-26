@@ -16,6 +16,7 @@ Feed parameters are supplied via `FeedConfiguration` instances in your applicati
 - Each excluded feed gives one INFO line per load of its network, with its name and never its URL.
 - A name that excludes no feed of any network (misspelled, or feed renamed or removed by the network) is given in one
   WARN at startup and at each full feed pass. Nothing is said while a network has never been loaded.
+- To exclude one Awin feed and keep the others of its merchant, use its `Feed ID` (see "Awin excluded feeds" below).
 - The offers already stored are not removed: they expire 2 days after their last read, and the products stay.
 
 ## Secrets in feed URLs
@@ -140,6 +141,11 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   for example `30d`, leaves out the feeds imported before that age. The default `0` leaves out none. A feed left out is
   not read and not expected by the pass of its merchant. Its offers expire with the next complete pass of the merchant,
   at the latest after 48 hours. A feed without a known date is always read.
+- **Awin excluded feeds (GOU-5257).** `feed.providers.awin.awin.exclude-feed-ids` (or `feed.awin.exclude-feed-ids` when
+  `feed.providers.awin` is not defined) lists the `Feed ID` of feeds that are never read; it is empty by default. The
+  other feeds of the merchant are read, and the pass of the merchant does not expect the excluded one, as for a frozen
+  feed. Each excluded feed gives one INFO line per load of the list, without its URL. An id absent from the Awin list is
+  named in a WARN: remove it. Beta excludes `88329` (Cdiscount "Top 500K"), whose offers are all in the feed `38753`.
 
 ## Interrupted imports
 

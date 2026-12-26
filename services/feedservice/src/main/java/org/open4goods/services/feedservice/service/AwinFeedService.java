@@ -20,8 +20,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.affiliation.AffiliationCapability;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
@@ -58,6 +60,9 @@ import tools.jackson.dataformat.csv.CsvSchema;
 public class AwinFeedService extends AbstractFeedService {
 
     private final Logger logger = LoggerFactory.getLogger(AwinFeedService.class);
+
+    /** Feed list column: id of the feed at Awin. */
+    static final String FEED_ID = "Feed ID";
 
     /** Feed list filter applied when {@code filter-attributes} is not configured. */
     private static final Map<String, String> DEFAULT_FILTER_ATTRIBUTES = Map.of("Membership Status", "Active");
@@ -187,9 +192,14 @@ public class AwinFeedService extends AbstractFeedService {
         int skippedByLanguage = 0;
         int skippedUnknownLanguage = 0;
         AwinImportAges importAges = new AwinImportAges(Instant.now(), feedConfig.getAwin().getMaxImportAge());
+        // Ids not found in the feed list yet: what is left at the end is out of date
+        Set<String> excludedFeedIds = feedConfig.getAwin().getExcludeFeedIds();
+        Set<String> unknownFeedIds = new TreeSet<>(excludedFeedIds);
 
         while (it.hasNext()) {
             Map<String, String> line = it.next();
+            String feedId = StringUtils.trimToEmpty(line.get(FEED_ID));
+            unknownFeedIds.remove(feedId);
 
             if (!matchesFilterAttributes(line)) {
             	continue;
@@ -267,10 +277,16 @@ public class AwinFeedService extends AbstractFeedService {
 
             ds.setImportedAt(importAges.importedAt(line));
             // A feed excluded by name stays in the list: load() drops it, and checks that each excluded name matches a feed
-            if (!feedConfig.getExcludeFeedKeyContains().contains(ds.getFeedKey())
-                    && importAges.frozen(line, ds.getImportedAt())) {
-                // Left out here, it is not expected by the feed pass of its merchant either
-                continue;
+            if (!feedConfig.getExcludeFeedKeyContains().contains(ds.getFeedKey())) {
+                // Left out here, a feed is not expected by the feed pass of its merchant either
+                if (excludedFeedIds.contains(feedId)) {
+                    EXCLUSION_LOGGER.info("Awin feed {} of advertiser {} ({}) excluded by configuration", feedId,
+                            line.get("Advertiser ID"), feedKey);
+                    continue;
+                }
+                if (importAges.frozen(line, ds.getImportedAt())) {
+                    continue;
+                }
             }
 
             if (!merchants.isEmpty()) {
@@ -290,6 +306,9 @@ public class AwinFeedService extends AbstractFeedService {
             result.add(ds);
         }
         importAges.log();
+        if (!unknownFeedIds.isEmpty()) {
+            logger.warn("Feed IDs of exclude-feed-ids absent from the Awin feed list: {}", unknownFeedIds);
+        }
         if (result.isEmpty() && skippedByRegion + skippedUnknownRegion > 0) {
             logger.error("Awin region filter kept no programme (active markets {}, {} skipped by region, {} with unknown region): check the region column and active-markets",
                     activeMarkets, skippedByRegion, skippedUnknownRegion);

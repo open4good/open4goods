@@ -976,7 +976,8 @@ périmés (`PriceExpirySweepService`).
   colonne `Last Imported`, UTC) a importé le fichier. Seconde date, pour l'affichage et le diagnostic : aucune règle
   d'expiration ne la lit, `timeStamp` reste la date de lecture. La liste Awin est gardée un jour en cache, donc cette
   date peut être plus ancienne que celle du fichier lu. Un flux figé, écarté par `max-import-age` (éteint par défaut,
-  voir `services/feedservice/README.md`), n'est pas attendu par la passe de son marchand, comme un fichier retiré.
+  voir `services/feedservice/README.md`), ou un flux écarté par son `Feed ID` (`exclude-feed-ids`, GOU-5257), n'est
+  pas attendu par la passe de son marchand, comme un fichier retiré.
 - **Groupe d'un seul fichier** : pas de déplacement possible. Règle par fichier de GOU-4803 : toute lecture valide depuis
   le début de la passe, même lancée à la main, fait expirer les offres vues avant le début de cette lecture, sauf si
   la passe est marquée `NOT_EXHAUSTIVE`.
