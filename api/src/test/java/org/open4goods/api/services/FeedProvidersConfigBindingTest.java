@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
@@ -142,18 +144,19 @@ class FeedProvidersConfigBindingTest {
     }
 
     /**
-     * GOU-5257: no feed excluded by its id by default; application-beta.yml adds its own to the {@code feed.providers.awin}
-     * of the deployed configuration, without replacing it.
+     * GOU-5257, GOU-5258: no feed excluded by its id by default; application-beta.yml and application-prod.yml add theirs
+     * to the {@code feed.providers.awin} of the deployed configuration, without replacing it.
      */
-    @Test
-    void awinFeedIdsAreOnlyExcludedInBeta() throws IOException {
+    @ParameterizedTest
+    @ValueSource(strings = {"application-beta.yml", "application-prod.yml"})
+    void awinFeedIdsAreOnlyExcludedInBetaAndProd(String profileFile) throws IOException {
         StandardEnvironment environment = loadApplicationYml();
         environment.getPropertySources().addFirst(new MapPropertySource("deployed",
                 Map.of("feed.providers.awin.datasource-key-attribute", "Advertiser Name")));
         assertThat(Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin").getAwin()
                 .getExcludeFeedIds()).isEmpty();
         environment.getPropertySources().addAfter("deployed", new YamlPropertySourceLoader()
-                .load("application-beta.yml", new ClassPathResource("application-beta.yml")).getFirst());
+                .load(profileFile, new ClassPathResource(profileFile)).getFirst());
 
         FeedConfiguration awin = Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin");
 

@@ -184,7 +184,8 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   `feed.providers.awin` is not defined) lists the `Feed ID` of feeds that are never read; it is empty by default. The
   other feeds of the merchant are read, and the pass of the merchant does not expect the excluded one, as for a frozen
   feed. Each excluded feed gives one INFO line per load of the list, without its URL. An id absent from the Awin list is
-  named in a WARN: remove it. Beta excludes `88329` (Cdiscount "Top 500K"), whose offers are all in the feed `38753`.
+  named in a WARN: remove it. Beta and prod exclude `88329` (Cdiscount "Top 500K"), whose offers are all in the feed
+  `38753`: keep that one read.
 
 ## Interrupted imports
 
