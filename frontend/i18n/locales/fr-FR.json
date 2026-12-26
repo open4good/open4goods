@@ -2,6 +2,7 @@
   "auth": {
     "login": {
       "title": "Connexion",
+      "intro": "Connectez-vous avec votre compte Google.",
       "seoTitle": "Connexion à Nudger"
     },
     "google": {

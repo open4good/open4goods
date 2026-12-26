@@ -2,6 +2,7 @@
   "auth": {
     "login": {
       "title": "Sign in",
+      "intro": "Sign in with your Google account.",
       "seoTitle": "Sign in to Nudger"
     },
     "google": {

@@ -54,6 +54,23 @@ describe('auth/login page', () => {
     expect(button.exists()).toBe(true)
     expect(button.attributes('href')).toBe('/auth/google?redirect=%2F')
   })
+
+  it.each([
+    ['/categories', '%2Fcategories'],
+    ['https://example.com/', '%2F'],
+    ['//example.com', '%2F'],
+  ])('asks to come back to %s as %s', async (redirect, target) => {
+    runtimeConfigMock.public.googleSsoEnabled = true
+    const LoginPage = (await import('./login.vue')).default
+
+    const wrapper = await mountSuspended(LoginPage, {
+      route: `/auth/login?redirect=${encodeURIComponent(redirect)}`,
+    })
+
+    expect(
+      wrapper.get('[data-testid="google-sign-in"]').attributes('href')
+    ).toBe(`/auth/google?redirect=${target}`)
+  })
 })
 
 // GOU-3580: the page had neither a heading nor a document title
@@ -64,8 +81,24 @@ describe('auth/login page structure', () => {
 
     const wrapper = await mountSuspended(LoginPage)
 
-    expect(wrapper.find('h1').text()).toBe('Connexion')
+    expect(wrapper.findAll('h1').map(title => title.text())).toEqual([
+      'Connexion',
+    ])
   })
+
+  // GOU-5341: the sentence goes with the button
+  it.each([true, false])(
+    'says how to sign in when the flag is %s',
+    async enabled => {
+      runtimeConfigMock.public.googleSsoEnabled = enabled
+      const LoginPage = (await import('./login.vue')).default
+
+      const wrapper = await mountSuspended(LoginPage)
+
+      expect(wrapper.find('.page-banner__title').exists()).toBe(true)
+      expect(wrapper.find('.page-banner__intro').exists()).toBe(enabled)
+    }
+  )
 
   it('sets the document title', async () => {
     const LoginPage = (await import('./login.vue')).default

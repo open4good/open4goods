@@ -259,6 +259,7 @@ for (const path of [
   '/ranking-und-listung',
   '/impressum',
   '/kontakt',
+  '/auth/login',
 ]) {
   test(`${path} of the de-AT edition has no text of the French catalogue`, async ({
     request,
@@ -299,6 +300,7 @@ for (const path of [
   '/impact-score',
   '/classement-et-referencement',
   '/contact',
+  '/auth/login',
   PRODUCT,
 ]) {
   test(`${path} of the fr-BE edition is in French, without a missing text nor nudger.fr`, async ({

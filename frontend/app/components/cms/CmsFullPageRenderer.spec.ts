@@ -186,6 +186,21 @@ describe('CmsFullPageRenderer', () => {
     expect(layout.classes()).toContain('cms-page__layout--wide')
   })
 
+  // GOU-5341: `/politique-confidentialite` and the guides do not pass the prop.
+  it('keeps the card and the width of the page unless the text is flat', async () => {
+    const card = await mountComponent()
+    expect(card.classes()).not.toContain('cms-page--flat')
+    expect(card.get('.cms-page__container').classes()).toContain(
+      'cms-page__container--container'
+    )
+    expect(card.find('.page-column').exists()).toBe(false)
+
+    const flat = await mountComponent({ flat: true })
+    expect(flat.classes()).toContain('cms-page--flat')
+    expect(flat.get('.cms-page__container').classes()).toContain('page-column')
+    expect(flat.find('.cms-page__container--container').exists()).toBe(false)
+  })
+
   // DA v1 (bandeau-en-tete.md, GOU-4006)
   it('renders the white banner with a rule, without image', async () => {
     const wrapper = await mountComponent()

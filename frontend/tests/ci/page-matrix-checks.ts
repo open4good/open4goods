@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { scrollThrough } from './scroll-through'
+import { readContrastFailures } from './text-contrast'
 
 /**
  * Checks of page-matrix.spec.ts (GOU-4809): one function per check of the four specs it replaces (page banner,
@@ -981,6 +982,99 @@ const bannerColumn = async ({ page, path }: Visit) => {
 }
 
 /**
+ * Legal notice (GOU-5341): its text sits on the page without a card, 72 characters a line at most, titles 2 and 3 on
+ * the type scale, no text of the page under AA.
+ */
+const legalText = async ({ page }: Visit) => {
+  const text = await page.locator('.cms-page--flat').evaluate(root => {
+    const card = getComputedStyle(root.querySelector('.cms-page__content')!)
+    // Size of a token of the type scale, in px.
+    const probe = root.appendChild(document.createElement('span'))
+    const sizeOf = (token: string) => {
+      probe.style.fontSize = `var(${token})`
+      return getComputedStyle(probe).fontSize
+    }
+    const titles = (['h2', 'h3'] as const).map((tag, index) => ({
+      sizes: [
+        ...new Set(
+          [...root.querySelectorAll(`.cms-sandbox ${tag}`)].map(
+            title => getComputedStyle(title).fontSize
+          )
+        ),
+      ],
+      expected: [sizeOf(`--font-size-title-${index + 2}`)],
+    }))
+    probe.remove()
+
+    const lines = [
+      ...root.querySelectorAll('.cms-sandbox p, .cms-sandbox li'),
+    ].flatMap(block => {
+      const rows = new Map<number, string>()
+      const nodes = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+      while (nodes.nextNode()) {
+        const node = nodes.currentNode as Text
+        for (let index = 0; index < node.length; index++) {
+          const range = document.createRange()
+          range.setStart(node, index)
+          range.setEnd(node, index + 1)
+          const { bottom, width } = range.getBoundingClientRect()
+          const row = Math.round(bottom)
+          if (width > 0) rows.set(row, (rows.get(row) ?? '') + node.data[index])
+        }
+      }
+      return [...rows.values()].map(row => row.trim())
+    })
+    return {
+      background: card.backgroundColor,
+      padding: card.padding,
+      // Vuetify writes a shadow of 0 px for no elevation.
+      shadow: /[1-9]\d*px/.test(card.boxShadow),
+      titles,
+      lines: lines.length,
+      longest: lines.reduce((a, b) => (b.length > a.length ? b : a), ''),
+    }
+  })
+
+  expect(text).toMatchObject({
+    background: 'rgba(0, 0, 0, 0)',
+    padding: '0px',
+    shadow: false,
+  })
+  for (const { sizes, expected } of text.titles) {
+    expect(sizes).toEqual(expected)
+  }
+  expect(text.lines).toBeGreaterThan(50)
+  expect(text.longest.length, text.longest).toBeLessThanOrEqual(72)
+  await expectNoContrastFailure(page)
+}
+
+/**
+ * Sign-in page (GOU-5341): one sentence, and the Google button, 48 px high, on the edge of the banner column. It keeps
+ * the page to come back to. No text of the page under AA.
+ */
+const signIn = async ({ page, width }: Visit) => {
+  await expect(page.locator('.page-banner__intro')).toHaveText(
+    'Connectez-vous avec votre compte Google.'
+  )
+  const button = page.getByTestId('google-sign-in')
+  await expect(button).toHaveAttribute(
+    'href',
+    '/auth/google?redirect=%2Fcategories'
+  )
+  const box = (await button.boundingBox())!
+  expect(box.height).toBe(48)
+  expect(Math.abs(box.x - contentEdge(width, false))).toBeLessThanOrEqual(1)
+  await expectNoContrastFailure(page)
+}
+
+/** A page left in error would pass with nothing measured. */
+const expectNoContrastFailure = async (page: Page) => {
+  const { failures, measured } = await readContrastFailures(page)
+  expect(failures).toEqual([])
+  expect(measured).toBeGreaterThan(20)
+}
+
+/**
  * Banner of `/categories/<slug>` (`CategoryNavigationHero`) on the page column, like "Parcourir les catégories" under
  * it (GOU-4955). Fails when the trail, the title of the banner or the title of the block leaves the content edge, or
  * when the page scrolls sideways.
@@ -1476,6 +1570,14 @@ export const CHECKS = {
   compareColumns: {
     title: 'the values of the comparator side by side, no word cut',
     run: compareColumns,
+  },
+  legalText: {
+    title: 'legal text without a card, 72 characters a line, at AA',
+    run: legalText,
+  },
+  signIn: {
+    title: 'Google button on the column, back to the page, at AA',
+    run: signIn,
   },
   notFoundPlaceholder: {
     title: '404 search placeholder at AA',

@@ -9,5 +9,5 @@ const CmsFullPageRenderer = defineAsyncComponent(
 </script>
 
 <template>
-  <CmsFullPageRenderer page-id="webpages:default:legal-notice:WebHome" />
+  <CmsFullPageRenderer page-id="webpages:default:legal-notice:WebHome" flat />
 </template>
