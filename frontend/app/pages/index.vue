@@ -831,6 +831,12 @@ useHead(() => ({
   opacity: 1
   transform: translateY(0)
 
+@media (prefers-reduced-motion: reduce)
+  .home-page__promises-content
+    opacity: 1
+    transform: none
+    transition: none
+
 .home-contact-redirect__card
   border: 1px solid rgb(var(--v-theme-surface-primary-080))
   background: linear-gradient(135deg, rgba(var(--v-theme-surface-card), 0.35) 0%, rgb(var(--v-theme-surface-page)) 100%)

@@ -8,7 +8,7 @@
  * it down (CLS above 1 on the home page). Transforms do not count as layout
  * shifts, so this reveal is CLS-neutral.
  */
-import { computed, ref, watch, useAttrs } from 'vue'
+import { computed, onMounted, ref, watch, useAttrs } from 'vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
@@ -48,14 +48,16 @@ const shouldReduceMotion = computed(
     prefersReducedMotion.value === 'reduce'
 )
 
+// Both start as the server renders them: Vue does not patch classes at hydration.
 const isVisible = ref(props.transition === 'none')
+const isStatic = ref(false)
 
 const contentClasses = computed(() => [
   'section-reveal__content',
   `section-reveal__content--${props.transition}`,
   {
     'section-reveal__content--hidden': !isVisible.value,
-    'section-reveal__content--static': shouldReduceMotion.value,
+    'section-reveal__content--static': isStatic.value,
   },
 ])
 
@@ -63,15 +65,19 @@ const markVisible = () => {
   isVisible.value = true
 }
 
-watch(
-  shouldReduceMotion,
-  value => {
-    if (value) {
-      markVisible()
-    }
-  },
-  { immediate: true }
-)
+// Applied once mounted, so that the change reaches the hidden class of the server HTML (GOU-5284).
+onMounted(() => {
+  watch(
+    shouldReduceMotion,
+    value => {
+      isStatic.value = value
+      if (value) {
+        markVisible()
+      }
+    },
+    { immediate: true }
+  )
+})
 
 const handleIntersect = (
   isIntersecting: boolean,
@@ -125,4 +131,11 @@ const handleIntersect = (
 
 .section-reveal__content--static
   transition: none
+
+// Visible from the server HTML, before any script. `!important` also covers the transforms of the hidden variants.
+@media (prefers-reduced-motion: reduce)
+  .section-reveal__content
+    opacity: 1 !important
+    transform: none !important
+    transition: none !important
 </style>
