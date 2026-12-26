@@ -8,14 +8,12 @@ interface Props {
   title: string
   members?: Member[]
   descriptionBlocId?: string
-  variant?: 'light' | 'muted'
   id?: string
   memberVariant?: 'core' | 'contributor'
 }
 
 const props = withDefaults(defineProps<Props>(), {
   members: () => [],
-  variant: 'light',
   id: undefined,
   descriptionBlocId: undefined,
   memberVariant: 'core',
@@ -33,7 +31,6 @@ const { t } = useI18n()
   <section
     :id="props.id"
     class="team-members-section"
-    :class="[`team-members-section--${props.variant}`]"
     role="region"
     :aria-labelledby="regionLabelledBy"
   >
@@ -44,12 +41,7 @@ const { t } = useI18n()
         </h2>
       </div>
 
-      <v-row
-        v-if="hasMembers"
-        class="team-members-section__grid mt-2"
-        align="stretch"
-        justify="center"
-      >
+      <v-row v-if="hasMembers" class="mt-2" align="stretch">
         <v-col
           v-for="member in props.members"
           :key="member.name"
@@ -76,35 +68,11 @@ const { t } = useI18n()
 
 <style scoped lang="sass">
 .team-members-section
-  position: relative
-
-  &--light
-    background: linear-gradient(180deg, rgba(var(--v-theme-surface-alt), 1) 0%, rgba(var(--v-theme-surface-default), 0.9) 100%)
-
-  &--muted
-    background: linear-gradient(180deg, rgba(var(--v-theme-surface-muted), 0.95) 0%, rgba(var(--v-theme-surface-primary-050), 0.95) 100%)
-
   &__header
-    text-align: center
-    margin: 0 auto 3rem
-    display: flex
-    flex-direction: column
-    gap: 1rem
-
-
+    margin-bottom: var(--space-32)
 
   &__title
     font-size: clamp(1.8rem, 3vw, 2.5rem)
     font-weight: 700
     margin: 0
-
-  &__intro :deep(.text-content)
-    padding: 0
-
-  &__intro :deep(.cms-sandbox)
-    font-size: 1.05rem
-    line-height: 1.7
-
-  &__grid
-    gap: 2.5rem 1.5rem
 </style>

@@ -22,9 +22,9 @@ const props = defineProps<Props>()
     aria-labelledby="team-callouts-title"
   >
     <v-container class="py-12 px-4 mx-auto" max-width="xl">
-      <v-row class="g-6" align="stretch">
+      <v-row align="stretch">
         <v-col cols="12" lg="8">
-          <v-card class="team-callouts__card" elevation="6" rounded="xl">
+          <v-card class="team-callouts__card" variant="flat">
             <v-card-item>
               <h3 id="team-callouts-title" class="team-callouts__title">
                 {{ props.partnersTitle }}
@@ -36,11 +36,11 @@ const props = defineProps<Props>()
                 :ipsum-length="120"
               />
             </v-card-text>
-            <v-card-actions>
+            <v-card-actions class="px-4">
               <v-btn
                 :href="props.partnersLink"
                 color="primary"
-                variant="elevated"
+                variant="flat"
                 size="large"
               >
                 {{ props.partnersCta }}
@@ -50,23 +50,19 @@ const props = defineProps<Props>()
         </v-col>
 
         <v-col cols="12" lg="4">
-          <v-card
-            class="team-callouts__card team-callouts__card--accent"
-            elevation="4"
-            rounded="xl"
-          >
+          <v-card class="team-callouts__card" variant="flat">
             <v-card-item>
-              <h3 class="team-callouts__title team-callouts__title--accent">
+              <h3 class="team-callouts__title">
                 {{ props.contactTitle }}
               </h3>
             </v-card-item>
             <v-card-text class="team-callouts__description">
               {{ props.contactDescription }}
             </v-card-text>
-            <v-card-actions>
+            <v-card-actions class="px-4">
               <v-btn
                 :href="props.contactLink"
-                color="secondary"
+                color="text-text-link"
                 variant="tonal"
                 size="large"
               >
@@ -82,8 +78,6 @@ const props = defineProps<Props>()
 
 <style scoped lang="sass">
 .team-callouts
-  background: linear-gradient(135deg, rgba(var(--v-theme-surface-callout-start), 0.7), rgba(var(--v-theme-surface-callout-end), 0.75))
-
   &__card
     height: 100%
     display: flex
@@ -91,18 +85,14 @@ const props = defineProps<Props>()
     justify-content: space-between
     padding: clamp(1.5rem, 3vw, 2.5rem)
     gap: 1.5rem
-
-  &__card--accent
-    background: linear-gradient(135deg, rgba(var(--v-theme-accent-callout), 0.1), rgba(var(--v-theme-accent-callout), 0.2))
-    color: rgb(var(--v-theme-text-on-accent))
+    border: 1px solid rgb(var(--v-theme-border-subtle))
+    border-radius: var(--radius-card)
+    background: rgb(var(--v-theme-surface-card))
 
   &__title
     font-size: clamp(1.6rem, 2.3vw, 2rem)
     font-weight: 700
     margin: 0
-
-  &__title--accent
-    color: inherit
 
   &__text :deep(.text-content)
     padding: 0

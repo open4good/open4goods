@@ -1,0 +1,286 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/opendata/impact",
+  "source": "https://nudger.fr/api/opendata/impact",
+  "body": [
+    {
+      "type": "IMPACT",
+      "recordCount": "13 789",
+      "recordCountValue": 13789,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "1,1 MB",
+      "sha256": "f20509e542b42a78ba550beb5654c1a019b0f5d6390565162640ffaf7c03a8dc",
+      "downloadUrl": "https://data.nudger.fr/impact-tv.zip",
+      "headers": [],
+      "id": "impact-tv",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 1143367,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.7587,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    },
+    {
+      "type": "IMPACT",
+      "recordCount": "8 157",
+      "recordCountValue": 8157,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "542 kB",
+      "sha256": "048981db2e683c4b7728ef752e777c20891ec4fb1e924736a525ca1b665d3659",
+      "downloadUrl": "https://data.nudger.fr/impact-oven.zip",
+      "headers": [],
+      "id": "impact-oven",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 542068,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.958,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    },
+    {
+      "type": "IMPACT",
+      "recordCount": "74 329",
+      "recordCountValue": 74329,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "4,7 MB",
+      "sha256": "db8d6938a9f3d4f758dc1dfe15a6b808594fbfb58260e2d3852341a7207dec86",
+      "downloadUrl": "https://data.nudger.fr/impact-smartphones.zip",
+      "headers": [],
+      "id": "impact-smartphones",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 4665219,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.8576,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    },
+    {
+      "type": "IMPACT",
+      "recordCount": "4 570",
+      "recordCountValue": 4570,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "298 kB",
+      "sha256": "5284325f21fdae9fcd13309e08d56d104eb5eb492593fbf33b0d32020f413b06",
+      "downloadUrl": "https://data.nudger.fr/impact-dishwasher.zip",
+      "headers": [],
+      "id": "impact-dishwasher",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 297591,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.9814,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    },
+    {
+      "type": "IMPACT",
+      "recordCount": "10 147",
+      "recordCountValue": 10147,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "705 kB",
+      "sha256": "e6db513a816f30ff4d6e04713a81281f6412095a7b1b0982d3faba0258ccf170",
+      "downloadUrl": "https://data.nudger.fr/impact-washing-machine.zip",
+      "headers": [],
+      "id": "impact-washing-machine",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 704693,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.9853,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    },
+    {
+      "type": "IMPACT",
+      "recordCount": "11 157",
+      "recordCountValue": 11157,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "728 kB",
+      "sha256": "76aced8422611dfebcbcb4057de5018becfd6aecf6ccd60e916a5a542629ab15",
+      "downloadUrl": "https://data.nudger.fr/impact-refrigerator.zip",
+      "headers": [],
+      "id": "impact-refrigerator",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 728230,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.9719,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    },
+    {
+      "type": "IMPACT",
+      "recordCount": "1 981",
+      "recordCountValue": 1981,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "131 kB",
+      "sha256": "32a074892f6964016d3f8838e33f8db24737e6604ea79005fa5ea24720c3a0cb",
+      "downloadUrl": "https://data.nudger.fr/impact-wine-cooler.zip",
+      "headers": [],
+      "id": "impact-wine-cooler",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 130923,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.9879,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    },
+    {
+      "type": "IMPACT",
+      "recordCount": "1 204",
+      "recordCountValue": 1204,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "82 kB",
+      "sha256": "00ea5ed1def3e1ff5f9c1d2e9cb2bc83c208c3c4a02ad42d42ed7d3fd11a19ff",
+      "downloadUrl": "https://data.nudger.fr/impact-air-conditioner.zip",
+      "headers": [],
+      "id": "impact-air-conditioner",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 82429,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.9917,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    },
+    {
+      "type": "IMPACT",
+      "recordCount": "2 275",
+      "recordCountValue": 2275,
+      "lastUpdated": "20 déc. 2026, 14:08:50",
+      "fileSize": "161 kB",
+      "sha256": "e7238332a7b0a172ea546385a7aad7725c1dce503fa40c5b7454ed1441508cd9",
+      "downloadUrl": "https://data.nudger.fr/impact-freezer.zip",
+      "headers": [],
+      "id": "impact-freezer",
+      "generatedAt": "2026-12-20T13:08:50Z",
+      "sizeBytes": 161353,
+      "license": "ODbL-1.0",
+      "columns": [
+        {
+          "name": "gtin",
+          "fillRate": 1,
+          "unit": null,
+          "description": null,
+          "source": null
+        },
+        {
+          "name": "brand",
+          "fillRate": 0.9732,
+          "unit": null,
+          "description": null,
+          "source": null
+        }
+      ],
+      "sampleRows": []
+    }
+  ]
+}

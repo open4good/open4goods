@@ -60,15 +60,15 @@ const handleSubtitleClick = (event: MouseEvent) => {
         <!-- eslint-enable vue/no-v-html -->
       </div>
 
-      <v-row class="g-6" align="stretch" justify="center">
+      <v-row align="stretch">
         <v-col
           v-for="card in cards"
           :key="card.id"
           cols="12"
           md="6"
-          class="d-flex justify-center"
+          class="d-flex"
         >
-          <v-card class="opendata-dataset-card" rounded="xl" elevation="6">
+          <v-card class="opendata-dataset-card" variant="flat">
             <div class="opendata-dataset-card__icon" aria-hidden="true">
               <v-icon :icon="card.icon" size="40" />
             </div>
@@ -113,9 +113,8 @@ const handleSubtitleClick = (event: MouseEvent) => {
   background: rgba(var(--v-theme-surface-default), 1)
 
 .opendata-datasets__header
-  text-align: center
   max-width: 720px
-  margin: 0 auto clamp(2rem, 5vw, 3.5rem)
+  margin-bottom: var(--space-32)
 
 .opendata-datasets__title
   margin: 0
@@ -132,8 +131,9 @@ const handleSubtitleClick = (event: MouseEvent) => {
   flex-direction: column
   gap: 1.25rem
   padding: clamp(1.75rem, 4vw, 2.5rem)
-  background: linear-gradient(160deg, rgba(var(--v-theme-surface-primary-080), 0.8), rgba(var(--v-theme-surface-default), 1))
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
   width: 100%
 
 .opendata-dataset-card__icon

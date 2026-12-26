@@ -24,6 +24,8 @@ import {
   ProductSearchResponseDtoToJSON,
   StaticPartnerDtoFromJSON,
   StaticPartnerDtoToJSON,
+  TeamPropertiesFromJSON,
+  TeamPropertiesToJSON,
   VerticalConfigDtoFromJSON,
   VerticalConfigDtoToJSON,
   VerticalConfigFullDtoFromJSON,
@@ -114,6 +116,17 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
   {
     route: /^\/opendata\/(gtin|isbn)$/,
     decode: roundTrip(OpenDataDatasetDtoFromJSON, OpenDataDatasetDtoToJSON),
+  },
+  {
+    route: /^\/opendata\/impact$/,
+    decode: body =>
+      (body as unknown[]).map(
+        roundTrip(OpenDataDatasetDtoFromJSON, OpenDataDatasetDtoToJSON)
+      ),
+  },
+  {
+    route: /^\/team$/,
+    decode: roundTrip(TeamPropertiesFromJSON, TeamPropertiesToJSON),
   },
   {
     route: /^\/partners\/affiliation$/,

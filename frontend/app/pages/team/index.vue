@@ -46,7 +46,6 @@
       :description-bloc-id="HERO_CORE_BLOC_ID"
       :members="coreMembers"
       member-variant="core"
-      variant="light"
     />
 
     <TeamMembersSection
@@ -55,7 +54,6 @@
       :description-bloc-id="CONTRIBUTORS_HERO_BLOC_ID"
       :members="contributors"
       member-variant="contributor"
-      variant="muted"
     />
 
     <TeamCallouts

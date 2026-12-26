@@ -2024,16 +2024,11 @@
       "title": "Frequently asked questions"
     },
     "hero": {
-      "eyebrow": "Open data",
       "primaryCta": {
         "ariaLabel": "Scroll to the open data datasets section",
         "label": "Explore the datasets"
       },
-      "educationCard": {
-        "description": "Open data refers to information that organisations make freely available so anyone can consult, use or reuse it. The goal is to promote transparency and knowledge, better understand the world around us, and enable citizens, nonprofits or companies to create new ideas and useful services.",
-        "title": "Nudger open data: what is it about?"
-      },
-      "subtitle": "Download GTIN and ISBN datasets maintained by Nudger to build your own analyses, services and research.",
+      "subtitle": "Nudger's product data is open: three datasets, updated every week, under the ODbL license. Download them freely.",
       "title": "Transparent product data for responsible commerce"
     },
     "license": {
@@ -3764,7 +3759,7 @@
     "callouts": {
       "contact": {
         "cta": "Contact us",
-        "description": "Want to co-create the future of responsible shopping or ask us something specific? We would love to talk.",
+        "description": "A question about the project, or want to contribute? Write to us.",
         "title": "Curious to chat?"
       },
       "partners": {
@@ -3784,7 +3779,7 @@
     },
     "hero": {
       "eyebrow": "Our collective",
-      "subtitle": "A passionate crew blending tech, sustainability and social impact.",
+      "subtitle": "People from product, data and environmental work build Nudger.",
       "title": "The people behind Nudger"
     },
     "loading": "Loading team members...",
@@ -3795,7 +3790,7 @@
       },
       "core": {
         "eyebrow": "Leadership",
-        "title": "Core team"
+        "title": "The team"
       },
       "empty": "The team roster will be published soon."
     },

@@ -384,9 +384,9 @@ useHead(() => ({
   background: rgba(var(--v-theme-surface-muted), 1)
 
 .dataset-format__card
-  border-radius: 24px
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.35)
-  background: rgba(var(--v-theme-surface-default), 0.95)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
   padding: clamp(1.75rem, 4vw, 2.75rem)
   display: flex
   flex-direction: column

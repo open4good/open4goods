@@ -53,7 +53,7 @@
           v-if="categoryHref"
           :to="categoryHref"
           variant="tonal"
-          color="primary"
+          color="text-text-link"
           data-testid="impact-category-link"
         >
           {{ t('opendata.impact.category.categoryLink', { vertical: label }) }}

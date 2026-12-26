@@ -21,7 +21,7 @@ withDefaults(
     aria-labelledby="opendata-license-heading"
   >
     <v-container max-width="lg">
-      <v-card class="opendata-license__card" elevation="4" rounded="xl">
+      <v-card class="opendata-license__card" variant="flat">
         <div class="opendata-license__content">
           <div class="opendata-license__text">
             <h2 id="opendata-license-heading" class="opendata-license__title">
@@ -37,7 +37,7 @@ withDefaults(
               :aria-label="licenseAriaLabel"
               target="_blank"
               rel="noopener nofollow"
-              color="primary"
+              color="text-text-link"
               variant="tonal"
               size="large"
               append-icon="mdi-open-in-new"
@@ -56,8 +56,9 @@ withDefaults(
   padding: clamp(2.5rem, 5vw, 4rem) 0
 
 .opendata-license__card
-  background: linear-gradient(120deg, rgba(var(--v-theme-surface-callout-start), 0.92), rgba(var(--v-theme-surface-callout-end), 0.92))
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4)
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
   padding: clamp(1.75rem, 4vw, 2.75rem)
 
 .opendata-license__content
@@ -85,12 +86,6 @@ withDefaults(
 
 .opendata-license__cta
   flex-shrink: 0
-
-// DA v1 (GOU-4091): the tonal button text was the brand green (1.6:1 on the band); it reads text.link.
-// `!important` beats Vuetify's `.text-primary` utility class.
-.v-theme--nudger-v1 .opendata-license__cta .v-btn,
-.v-theme--dark-v1 .opendata-license__cta .v-btn
-  color: rgb(var(--v-theme-text-link)) !important
 
 @media (max-width: 959px)
   .opendata-license__content

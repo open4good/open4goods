@@ -56,11 +56,7 @@ const mirrors: {
           sm="6"
           md="3"
         >
-          <v-card
-            class="opendata-mirrors__card"
-            variant="outlined"
-            rounded="xl"
-          >
+          <v-card class="opendata-mirrors__card" variant="flat">
             <v-card-item>
               <h3 class="opendata-mirrors__name">
                 <a
@@ -116,19 +112,17 @@ const mirrors: {
 
 .opendata-mirrors__card
   height: 100%
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
 
 .opendata-mirrors__name
   margin: 0
   font-size: 1.15rem
 
 .opendata-mirrors__link
-  color: rgb(var(--v-theme-primary))
-  font-weight: 700
-
-// DA v1 (GOU-4091): the brand green is a fill, never text; the link reads text.link, underlined.
-.v-theme--nudger-v1 .opendata-mirrors__link,
-.v-theme--dark-v1 .opendata-mirrors__link
   color: rgb(var(--v-theme-text-link))
+  font-weight: 700
   text-decoration: underline
 
 .opendata-mirrors__license

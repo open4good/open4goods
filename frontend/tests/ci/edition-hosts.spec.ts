@@ -259,6 +259,8 @@ for (const path of [
   '/ranking-und-listung',
   '/impressum',
   '/kontakt',
+  '/opendata',
+  '/team',
 ]) {
   test(`${path} of the de-AT edition has no text of the French catalogue`, async ({
     request,
@@ -299,6 +301,8 @@ for (const path of [
   '/impact-score',
   '/classement-et-referencement',
   '/contact',
+  '/opendata',
+  '/equipe',
   PRODUCT,
 ]) {
   test(`${path} of the fr-BE edition is in French, without a missing text nor nudger.fr`, async ({
@@ -313,7 +317,12 @@ for (const path of [
     expect(
       text.match(new RegExp(`\\b(?:${groups})(?:\\.[a-zA-Z_]\\w*){2,}`, 'g'))
     ).toBeNull()
-    expect(text.match(/.{0,40}(?:nudger\.fr|en France).{0,40}/gi)).toBeNull()
+    // Only the sentence on the mirrors names nudger.fr: the reference files of the open data are there.
+    expect(
+      text
+        .replace('La version de référence, sur nudger.fr, est sous ODbL.', '')
+        .match(/.{0,40}(?:nudger\.fr|en France).{0,40}/gi)
+    ).toBeNull()
     // The French code is named as such: Belgium has its own.
     expect(text).not.toMatch(/Code de la consommation(?! français)/)
   })

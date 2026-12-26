@@ -65,8 +65,7 @@
           >
             <v-card
               class="impact-hub__card"
-              variant="outlined"
-              rounded="xl"
+              variant="flat"
               :to="datasetPath(dataset)"
               :aria-label="
                 t('opendata.impact.hub.open', {
@@ -225,6 +224,12 @@ useHead(() => ({
   font-size: clamp(1.75rem, 3vw, 2.25rem)
   color: rgba(var(--v-theme-text-neutral-strong), 1)
 
+.impact-hub__card
+  height: 100%
+  border: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: var(--radius-card)
+  background: rgb(var(--v-theme-surface-card))
+
 .impact-hub__card-title
   margin: 0
   font-size: 1.25rem
@@ -241,5 +246,4 @@ useHead(() => ({
 .impact-hub__facts dd
   margin: 0
   font-weight: 600
-  text-align: right
 </style>

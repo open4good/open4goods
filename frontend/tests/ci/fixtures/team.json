@@ -1,0 +1,89 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/team",
+  "source": "https://nudger.fr/api/team",
+  "body": {
+    "cores": [
+      {
+        "name": "Goulven Furet",
+        "linkedInUrl": "https://www.linkedin.com/in/goulven-furet/",
+        "imageUrl": "/images/team/Goulven.jpeg",
+        "blocId": "pages:team:goulven-furet:"
+      },
+      {
+        "name": "Bérangère Leven",
+        "linkedInUrl": "https://www.linkedin.com/in/b%C3%A9rang%C3%A8re-leven/",
+        "imageUrl": "/images/team/Berangere.jpeg",
+        "blocId": "pages:team:berangere-leven:"
+      },
+      {
+        "name": "Thomas Vandewalle",
+        "linkedInUrl": "https://www.linkedin.com/in/thomas-vandewalle-fr001/",
+        "imageUrl": "/images/team/Thomas.jpeg",
+        "blocId": "pages:team:thomas-vandewalle:"
+      },
+      {
+        "name": "Candide Chérel",
+        "linkedInUrl": "https://www.linkedin.com/in/candide-cherel/?originalSubdomain=fr",
+        "imageUrl": "/images/team/Candide.jpeg",
+        "blocId": "pages:team:candide-cherel:"
+      },
+      {
+        "name": "Louis-Marie Toudoire",
+        "linkedInUrl": "https://www.linkedin.com/in/scezen/?originalSubdomain=fr",
+        "imageUrl": "/images/team/Louis-Marie.jpeg",
+        "blocId": "pages:team:louis-marie-toudoire:"
+      },
+      {
+        "name": "Laurent Blondel",
+        "linkedInUrl": "https://www.linkedin.com/in/laurent-blondel-33543532/",
+        "imageUrl": "/images/team/Laurent.jpeg",
+        "blocId": "pages:team:laurent-blondel:"
+      },
+      {
+        "name": "Max Ziliani",
+        "linkedInUrl": "https://www.linkedin.com/in/maxziliani/",
+        "imageUrl": "/images/team/Max.jpeg",
+        "blocId": "pages:team:max-ziliani:"
+      }
+    ],
+    "contributors": [
+      {
+        "name": "Loïc Gourmelon",
+        "linkedInUrl": "https://www.linkedin.com/in/gourmelonloic/",
+        "imageUrl": "/images/team/Loic.jpeg",
+        "blocId": "pages:team:loic-gourmelon:"
+      },
+      {
+        "name": "Thierry Ledan",
+        "linkedInUrl": "https://www.linkedin.com/in/thierry-ledan-43650a183/",
+        "imageUrl": "/images/team/Thierry.jpeg",
+        "blocId": "pages:team:thierry-ledan:"
+      },
+      {
+        "name": "Nicolas Bonamy",
+        "linkedInUrl": "https://www.linkedin.com/in/nicolas-bonamy-827b63a3/",
+        "imageUrl": "/images/team/Nicolas.jpeg",
+        "blocId": "pages:team:nicolas-bonamy:"
+      },
+      {
+        "name": "Stephane Castrec",
+        "linkedInUrl": "https://www.linkedin.com/in/scastrec/",
+        "imageUrl": "/images/team/Stephane.jpeg",
+        "blocId": "pages:team:stephane-castrec:"
+      },
+      {
+        "name": "Yann Mingant",
+        "linkedInUrl": "https://www.linkedin.com/in/yann-mingant-5118b7177/",
+        "imageUrl": "/images/team/Yann.jpeg",
+        "blocId": "pages:team:yann-mingant:"
+      },
+      {
+        "name": "Albert Le Jeune Vasseur",
+        "linkedInUrl": "https://www.linkedin.com/in/albertljv/",
+        "imageUrl": "/images/team/Albert.png",
+        "blocId": "pages:team:albert-ljv:"
+      }
+    ]
+  }
+}
