@@ -74,6 +74,11 @@ public class FeedConfiguration {
          * advertiser. Empty, the default, excludes none.
          */
         private Set<String> excludeFeedIds = new LinkedHashSet<>();
+        /**
+         * Feeds whose offers are also given on a second market (GOU-5237), none by default. Independent of
+         * {@link #activeMarkets}, which opens the programmes of a region.
+         */
+        private List<SecondMarketDeclaration> secondMarkets = new ArrayList<>();
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -87,6 +92,8 @@ public class FeedConfiguration {
         public void setMaxImportAge(Duration maxImportAge) { this.maxImportAge = maxImportAge; }
         public Set<String> getExcludeFeedIds() { return excludeFeedIds; }
         public void setExcludeFeedIds(Set<String> excludeFeedIds) { this.excludeFeedIds = excludeFeedIds == null ? new LinkedHashSet<>() : excludeFeedIds; }
+        public List<SecondMarketDeclaration> getSecondMarkets() { return secondMarkets; }
+        public void setSecondMarkets(List<SecondMarketDeclaration> secondMarkets) { this.secondMarkets = secondMarkets == null ? new ArrayList<>() : secondMarkets; }
     }
 
     public static class EffiliationConfig {

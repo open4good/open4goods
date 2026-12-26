@@ -1,16 +1,19 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -111,6 +114,11 @@ class DatasourcePurgeServiceIT {
             }
         }
         product.setOffersCount(Market.AT, 2);
+        // GOU-5237: the French offers of both sources are also given in Belgium
+        for (AggregatedPrice offer : List.copyOf(product.getPrice().getOffers())) {
+            product.getPrice().addOffer(offer.forSecondMarket(new SecondMarket(Market.BE, Set.of("tv"))));
+        }
+        product.setOffersCount(Market.BE, 2);
         product.getPrice().refreshDatasources();
         return product;
     }
@@ -158,6 +166,10 @@ class DatasourcePurgeServiceIT {
         assertThat(austrian.getOffers()).extracting(AggregatedPrice::getDatasourceName).containsExactly("mediamarkt.at");
         assertThat(austrian.getMinPrice().getDatasourceName()).isEqualTo("mediamarkt.at");
         assertThat(product.offersCount(Market.AT)).isEqualTo(1);
+        assertThat(product.getPrice().forMarket(Market.BE).getOffers())
+                .extracting(AggregatedPrice::getDatasourceName, AggregatedPrice::getHomeMarket)
+                .containsExactly(tuple("darty.com", Market.FR));
+        assertThat(product.offersCount(Market.BE)).isEqualTo(1);
         assertThat(product.getPrice().getDatasources()).containsExactlyInAnyOrder("darty.com", "mediamarkt.at");
         assertThat(product.getEmbedding()).hasSize(512);
         assertThat(product.getResources()).singleElement()

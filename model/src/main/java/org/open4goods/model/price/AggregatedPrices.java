@@ -152,11 +152,12 @@ public class AggregatedPrices implements Standardisable {
 
 	/**
 	 * @return the offers of every market, France first: for what an offer says of the product itself (its title), never
-	 *         for a price
+	 *         for a price. An offer of a source of another market is left out: its row already counts on its home market
+	 *         (GOU-5237)
 	 */
 	public List<AggregatedPrice> offersOfEveryMarket() {
 		return everyMarket().stream().map(AggregatedPrices::getOffers).filter(Objects::nonNull).flatMap(Set::stream)
-				.toList();
+				.filter(offer -> offer.getHomeMarket() == null).toList();
 	}
 
 	/**

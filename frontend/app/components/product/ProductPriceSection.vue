@@ -66,7 +66,27 @@
               </template>
               <template #[`item.shipping`]="{ item }">
                 <div
-                  v-if="
+                  v-if="item.homeMarket"
+                  class="product-price__foreign-merchant"
+                >
+                  <span>{{ $t('product.price.foreignMerchant.label') }}</span>
+                  <v-btn
+                    :aria-label="$t('product.price.foreignMerchant.hint')"
+                    icon
+                    variant="text"
+                    size="x-small"
+                  >
+                    <v-icon :icon="mdiInformationOutline" size="small" />
+                    <v-tooltip
+                      activator="parent"
+                      location="top"
+                      max-width="320"
+                      :text="$t('product.price.foreignMerchant.hint')"
+                    />
+                  </v-btn>
+                </div>
+                <div
+                  v-else-if="
                     resolveShipping(item).cost || resolveShipping(item).delay
                   "
                   class="product-price__shipping"
@@ -621,6 +641,7 @@ import {
   mdiAccountMultipleCheckOutline,
   mdiAlertOutline,
   mdiChartLine,
+  mdiInformationOutline,
   mdiOpenInNew,
   mdiRecycle,
   mdiStore,
@@ -2075,6 +2096,13 @@ onBeforeUnmount(() => {
 }
 
 /* Wide enough for the time on one line; at 360 px the price stays in view beside it. */
+.product-price__foreign-merchant {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 10rem;
+}
+
 .product-price__merchant {
   min-width: 10.5rem;
   margin-inline-start: 0.5rem;

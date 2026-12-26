@@ -37,6 +37,12 @@ describe('resolveOfferShippingLabels', () => {
       { shippingCost: null, shippingTimeDays: null, currency: 'EUR' as const },
       { shippingCost: Number.NaN, shippingTimeDays: -1 },
       { shippingCost: 4.99 },
+      {
+        shippingCost: 0,
+        shippingTimeDays: 3,
+        currency: 'EUR' as const,
+        homeMarket: 'FR' as const,
+      },
       undefined,
     ]) {
       expect(resolveOfferShippingLabels(offer, t, n)).toEqual({

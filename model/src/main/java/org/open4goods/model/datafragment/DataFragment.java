@@ -25,6 +25,7 @@ import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.product.ExternalIds;
@@ -118,6 +119,16 @@ public class DataFragment implements Standardisable, Validable {
 	 * Market of the source of the fragment (ADR 0025): never guessed from the offer itself.
 	 */
 	private Market market = Market.FR;
+
+	/**
+	 * Other markets the source of the fragment is declared for (GOU-5237), none by default.
+	 */
+	private List<SecondMarket> secondMarkets = List.of();
+
+	/**
+	 * Language of the feed of the fragment (ISO 639-1, GOU-5237), {@code null} outside a feed.
+	 */
+	private String language;
 
 
 	/**
@@ -1289,6 +1300,35 @@ public class DataFragment implements Standardisable, Validable {
 		this.market = Market.orDefault(market);
 	}
 
+
+	/**
+	 * @return the other markets the fragment also gives an offer on, never {@code null}
+	 */
+	public List<SecondMarket> getSecondMarkets() {
+		return secondMarkets;
+	}
+
+	public void setSecondMarkets(final List<SecondMarket> secondMarkets) {
+		this.secondMarkets = secondMarkets == null ? List.of() : secondMarkets;
+	}
+
+	/**
+	 * @return the language of the feed of the fragment, {@code null} outside a feed
+	 */
+	public String getLanguage() {
+		return language;
+	}
+
+	public void setLanguage(final String language) {
+		this.language = language;
+	}
+
+	/**
+	 * @return true when the texts of the fragment are in the main language of its market, or their language is unknown
+	 */
+	public boolean inMainLanguage() {
+		return language == null || language.equals(market.languages().getFirst());
+	}
 
 	public Long getCreationDate() {
 		return creationDate;

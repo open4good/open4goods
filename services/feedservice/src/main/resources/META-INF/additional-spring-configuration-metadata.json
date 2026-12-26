@@ -59,6 +59,11 @@
       "defaultValue": []
     },
     {
+      "name": "feed.providers.awin.awin.second-markets",
+      "type": "java.util.List<org.open4goods.services.feedservice.config.SecondMarketDeclaration>",
+      "description": "Feeds whose merchant also delivers to a second market: program-id, market, feed-ids, verticals, evidence-url and evidence-date, all required. Feeds and verticals not listed give no offer there. Empty by default."
+    },
+    {
       "name": "feed.effiliation.cron",
       "type": "java.lang.String",
       "description": "Cron expression for Effiliation feed discovery."

@@ -28,6 +28,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.icecat.services.IcecatService;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
@@ -1078,6 +1079,39 @@ class ProductMappingServiceTest {
         assertThat(belgium.offersCount()).isZero();
         assertThat(belgium.bestPrice()).isNull();
         assertThat(belgium.offersByCondition()).isEmpty();
+    }
+
+    /**
+     * GOU-5237: the Belgian edition says that a merchant is in another country, and does not show an offer name of a
+     * Dutch feed; an offer of a merchant of the market has no home market to say.
+     */
+    @Test
+    void anOfferSaysWhenItsMerchantIsInAnotherCountry() throws Exception {
+        long gtin = 60L;
+        AggregatedPrice french = offer("cdiscount.com", 299, ProductCondition.NEW);
+        french.setOfferName("Batterie 3000 mAh");
+        Product product = productWithOffers(gtin, french);
+        AggregatedPrice belgian = french.forSecondMarket(new SecondMarket(Market.BE, Set.of("smartphones")));
+        AggregatedPrice dutch = offer("coolblue.be", 279, ProductCondition.NEW);
+        dutch.setMarket(Market.BE);
+        dutch.setLanguage("nl");
+        dutch.setOfferName("Batterij 3000 mAh");
+        AggregatedPrices prices = product.getPrice().forMarketToUpdate(Market.BE);
+        prices.getOffers().addAll(List.of(belgian, dutch));
+        prices.setMinPrice(dutch);
+        prices.getConditions().add(ProductCondition.NEW);
+        product.setOffersCount(Market.BE, 2);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        ProductDto belgium = service.getProduct(gtin, Set.of("offers", "names"), Edition.FR_BE);
+        assertThat(belgium.offers().offersByCondition().get(ProductCondition.NEW))
+                .extracting(ProductAggregatedPriceDto::datasourceName, ProductAggregatedPriceDto::homeMarket,
+                        ProductAggregatedPriceDto::offerName)
+                .containsExactlyInAnyOrder(tuple("cdiscount.com", Market.FR, "Batterie 3000 mAh"),
+                        tuple("coolblue.be", null, null));
+        assertThat(belgium.names().displayName()).isEqualTo("Batterie 3000 mAh");
+
+        assertThat(service.getProduct(gtin, Set.of("offers"), Edition.FR_FR).offers().bestPrice().homeMarket()).isNull();
     }
 
     @Test

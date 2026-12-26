@@ -66,8 +66,9 @@ public class NamesAggregationService extends AbstractAggregationService {
 	public void onDataFragment(final DataFragment df, final Product output, final VerticalConfig vConf)
 			throws AggregationSkipException {
 
-		// Adding raw offer names (not localized).
-		if (df != null && df.getNames() != null && output != null && output.getOfferNames() != null) {
+		// Adding raw offer names (not localized). They are read as text of the catalogue by every edition: a feed in the
+		// second language of its market (nl in Belgium, GOU-5237) gives none.
+		if (df != null && df.inMainLanguage() && df.getNames() != null && output != null && output.getOfferNames() != null) {
 			for (String raw : df.getNames()) {
 				String normalized = normalizeName(raw);
 				if (normalized != null) {

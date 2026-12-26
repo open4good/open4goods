@@ -130,6 +130,24 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   enter the French best price.
   `filter-attributes` (prod: `Membership Status: active`) selects the feed list lines; when empty,
   `Membership Status = Active` applies.
+- **Awin second market (GOU-5237, ADR 0025 section 4).** `feed.providers.awin.awin.second-markets` lists the feeds whose
+  merchant also delivers to another market. Their offers are given on both markets, with one read of the feed. Empty by
+  default: nothing in a feed or in the feed list gives a second market. Example (not active):
+
+  ```yaml
+  feed.providers.awin.awin.second-markets:
+    - program-id: "12345"         # Awin "Advertiser ID"
+      market: BE                  # never FR
+      feed-ids: ["67890"]         # Awin "Feed ID": the feeds not listed give no offer there
+      verticals: [smartphones]    # a product of another vertical, or without vertical, gets none
+      evidence-url: https://merchant.example/delivery
+      evidence-date: 2026-12-26   # day the page was read
+  ```
+
+  All keys are required: a declaration without one of them is ignored with an ERROR line, and the feed is read for its
+  home market only. The offer of the second market has no delivery cost or time, an unknown stock, and `homeMarket`.
+  A withdrawn declaration gives no new offer; those in place expire (48 hours) or leave with the feed. This list does
+  not depend on `active-markets`. Do not declare a source before the prices per market (GOU-4375) are in production.
 - **Awin import date (GOU-5190).** The feed list column `Last Imported` (UTC) says when Awin last imported the file of the
   merchant. It is kept as `importedAt` with the read (feed read journal) and with each offer, beside the read date, and
   the product page dates the price by it. An absent, unreadable or future date is unknown and changes nothing. The feed

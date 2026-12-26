@@ -29,10 +29,12 @@ import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
+import org.open4goods.services.feedservice.config.SecondMarketDeclaration;
 import org.open4goods.services.feedservice.model.AwinMerchant;
 import org.open4goods.services.remotefilecaching.config.CacheResourceConfig;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -191,6 +193,7 @@ public class AwinFeedService extends AbstractFeedService {
         String languageAttribute = languageAttribute();
         int skippedByLanguage = 0;
         int skippedUnknownLanguage = 0;
+        List<SecondMarketDeclaration> secondMarkets = completeSecondMarkets();
         AwinImportAges importAges = new AwinImportAges(Instant.now(), feedConfig.getAwin().getMaxImportAge());
         // Ids not found in the feed list yet: what is left at the end is out of date
         Set<String> excludedFeedIds = feedConfig.getAwin().getExcludeFeedIds();
@@ -274,6 +277,7 @@ public class AwinFeedService extends AbstractFeedService {
             // The datasource language is the feed language, not the programme region
             ds.setLanguage(language);
             ds.setMarket(market);
+            ds.setSecondMarkets(secondMarkets(secondMarkets, line, market));
 
             ds.setImportedAt(importAges.importedAt(line));
             // A feed excluded by name stays in the list: load() drops it, and checks that each excluded name matches a feed
@@ -381,6 +385,34 @@ public class AwinFeedService extends AbstractFeedService {
             return ISO_COUNTRY_CODES.contains(code) ? code : null;
         }
         return COUNTRY_CODES_BY_NAME.get(trimmed.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * @return the declarations of second markets that can be applied. An incomplete one is left out with an error, and
+     *         the other feeds are still read
+     */
+    private List<SecondMarketDeclaration> completeSecondMarkets() {
+        return feedConfig.getAwin().getSecondMarkets().stream().filter(declaration -> {
+            if (!declaration.isComplete()) {
+                logger.error("Awin second market ignored for programme {}: programme, market other than FR, feeds, "
+                        + "verticals, evidence URL and evidence date are all required", declaration.programId());
+            }
+            return declaration.isComplete();
+        }).toList();
+    }
+
+    /**
+     * @param declarations declarations to apply
+     * @param line         row of the feed list
+     * @param homeMarket   market of the programme
+     * @return the second markets declared for this very feed. Nothing in the list or in the feed gives one
+     */
+    private static List<SecondMarket> secondMarkets(List<SecondMarketDeclaration> declarations,
+            Map<String, String> line, Market homeMarket) {
+        return declarations.stream()
+                .filter(declaration -> declaration.covers(line.get("Advertiser ID"), line.get("Feed ID")))
+                .filter(declaration -> declaration.market() != homeMarket)
+                .map(SecondMarketDeclaration::secondMarket).toList();
     }
 
     /**
