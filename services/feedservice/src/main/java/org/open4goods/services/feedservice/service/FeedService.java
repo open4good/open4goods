@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.DataSourceConfigService;
@@ -64,6 +65,24 @@ public class FeedService {
         Set<DataSourceProperties> feeds = getFeedsUrl();
         for (DataSourceProperties ds : feeds) {
         	partners.add(toPartner(ds));
+        }
+        warnUnusedExclusions();
+    }
+
+    /**
+     * Logs one WARN with the names of {@code exclude-feed-key-contains} that excluded no feed of any network at the
+     * last load: a misspelled name, or a feed renamed or removed by its network. Nothing is logged while a network has
+     * never been loaded, as its feeds are unknown.
+     */
+    public void warnUnusedExclusions() {
+        if (feedServices.stream().anyMatch(service -> service.getLoadedDatasources() == null)) {
+            return;
+        }
+        Set<String> unused = new TreeSet<>();
+        feedServices.forEach(service -> unused.addAll(service.getConfiguredExclusions()));
+        feedServices.forEach(service -> unused.removeAll(service.getMatchedExclusions()));
+        if (!unused.isEmpty()) {
+            logger.warn("Names of exclude-feed-key-contains that exclude no feed of any network: {}", unused);
         }
     }
 

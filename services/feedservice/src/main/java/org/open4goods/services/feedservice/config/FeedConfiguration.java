@@ -37,9 +37,19 @@ public class FeedConfiguration {
     private WebgainsConfig webgains = new WebgainsConfig();
     private CjConfig cj = new CjConfig();
 
+    /**
+     * Configuration of a network: {@code feed.providers.<name>} when it is defined, otherwise the {@code feed} root.
+     * The feed names excluded at the root apply to every network, on top of those of the network (GOU-5308).
+     */
     public FeedConfiguration provider(String providerName) {
         FeedConfiguration provider = providers.get(providerName);
-        return provider == null ? this : provider;
+        if (provider == null) {
+            return this;
+        }
+        Set<String> excluded = new LinkedHashSet<>(provider.excludeFeedKeyContains);
+        excluded.addAll(excludeFeedKeyContains);
+        provider.excludeFeedKeyContains = excluded;
+        return provider;
     }
 
     public static class AwinConfig {

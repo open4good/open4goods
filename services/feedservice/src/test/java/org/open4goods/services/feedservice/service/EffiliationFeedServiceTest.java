@@ -40,6 +40,7 @@ import org.open4goods.services.remotefilecaching.service.RemoteFileCachingServic
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.LoggerFactory;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
@@ -313,6 +314,77 @@ class EffiliationFeedServiceTest {
         });
     }
 
+    @Test
+    void excludedFeedShouldBeSkippedAndTracedAndUnusedNameWarned() throws Exception {
+        String feedOfAnotherNetwork = "Feed of another network";
+        EffiliationFeedService effiliation = buildService(true, programsAndFeeds(),
+                Set.of("Active Merchant - Flux produits", "renamed.example", feedOfAnotherNetwork));
+        AbstractFeedService otherNetwork = mock(AbstractFeedService.class);
+        when(otherNetwork.getMatchedExclusions()).thenReturn(Set.of(feedOfAnotherNetwork));
+
+        List<ILoggingEvent> events = logsOf(() -> assertThat(feedKeys(effiliation, otherNetwork))
+                .containsExactly("Closing Merchant - Flux produits"));
+
+        assertThat(events).filteredOn(event -> event.getFormattedMessage().contains("excluded by configuration"))
+                .singleElement().satisfies(event -> {
+                    assertThat(event.getLevel()).isEqualTo(Level.INFO);
+                    assertThat(event.getLoggerName()).isEqualTo(AbstractFeedService.class.getName());
+                    assertThat(event.getFormattedMessage()).contains("Active Merchant - Flux produits", "Effiliation");
+                });
+        assertThat(events).filteredOn(event -> event.getFormattedMessage().contains("exclude no feed"))
+                .singleElement().satisfies(event -> {
+                    assertThat(event.getLevel()).isEqualTo(Level.WARN);
+                    assertThat(event.getFormattedMessage()).endsWith("[renamed.example]");
+                });
+        assertThat(events).extracting(ILoggingEvent::getFormattedMessage)
+                .noneMatch(message -> message.contains("active-feed.csv") || message.contains(API_KEY));
+    }
+
+    @Test
+    void emptyExclusionListShouldChangeNothing() throws Exception {
+        EffiliationFeedService effiliation = buildService(true, programsAndFeeds(), Set.of());
+
+        List<ILoggingEvent> events = logsOf(() -> assertThat(feedKeys(effiliation))
+                .containsExactlyInAnyOrder("Active Merchant - Flux produits", "Closing Merchant - Flux produits"));
+
+        assertThat(events).extracting(ILoggingEvent::getFormattedMessage)
+                .noneMatch(message -> message.contains("excluded by configuration") || message.contains("exclude no feed"));
+    }
+
+    @Test
+    void unusedNameShouldNotBeWarnedWhileANetworkIsNotLoaded() throws Exception {
+        EffiliationFeedService effiliation = buildService(true, programsAndFeeds(), Set.of("renamed.example"));
+        AbstractFeedService notLoaded = mock(AbstractFeedService.class);
+        when(notLoaded.getLoadedDatasources()).thenReturn(null);
+
+        List<ILoggingEvent> events = logsOf(() -> feedKeys(effiliation, notLoaded));
+
+        assertThat(events).extracting(ILoggingEvent::getFormattedMessage)
+                .noneMatch(message -> message.contains("exclude no feed"));
+    }
+
+    /** Feed keys given by a {@link FeedService} on these networks. */
+    private List<String> feedKeys(AbstractFeedService... networks) {
+        return new FeedService(List.of(networks), mock(DataSourceConfigService.class)).getFeedsUrl().stream()
+                .map(DataSourceProperties::getFeedKey).toList();
+    }
+
+    private List<ILoggingEvent> logsOf(Runnable action) {
+        Logger logger = (Logger) LoggerFactory.getLogger("org.open4goods.services.feedservice");
+        Level level = logger.getLevel();
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.setLevel(Level.INFO);
+        logger.addAppender(appender);
+        try {
+            action.run();
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(level);
+        }
+        return appender.list;
+    }
+
     private RemoteFileCachingService programsAndFeeds() throws Exception {
         RemoteFileCachingService cacheService = mock(RemoteFileCachingService.class);
         stubPage(cacheService, "publisher/programs", 1, "programs-page-1.json");
@@ -329,7 +401,12 @@ class EffiliationFeedServiceTest {
     }
 
     private EffiliationFeedService buildService(boolean enabled, RemoteFileCachingService cacheService) {
+        return buildService(enabled, cacheService, Set.of());
+    }
+
+    private EffiliationFeedService buildService(boolean enabled, RemoteFileCachingService cacheService, Set<String> excludedFeeds) {
         FeedConfiguration config = new FeedConfiguration();
+        config.setExcludeFeedKeyContains(excludedFeeds);
         FeedConfiguration.EffiliationConfig effiliation = new FeedConfiguration.EffiliationConfig();
         effiliation.setEnabled(enabled);
         effiliation.setCacheTtlDays(1);

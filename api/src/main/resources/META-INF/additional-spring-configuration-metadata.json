@@ -184,7 +184,7 @@
     {
       "name": "feed.providers.*.exclude-feed-key-contains",
       "type": "java.util.Set<java.lang.String>",
-      "description": "Case-insensitive fragments that exclude catalog feeds by key."
+      "description": "Exact feed names excluded from this network, on top of feed.exclude-feed-key-contains."
     },
     {
       "name": "feed.providers.*.default-csv-properties",
