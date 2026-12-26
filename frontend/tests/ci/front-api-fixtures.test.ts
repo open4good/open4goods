@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  AffiliationPartnerDtoFromJSON,
+  AffiliationPartnerDtoToJSON,
   CategoriesStatsDtoFromJSON,
   CategoriesStatsDtoToJSON,
   CategoryNavigationDtoFromJSON,
@@ -20,6 +22,8 @@ import {
   ProductFieldOptionsResponseToJSON,
   ProductSearchResponseDtoFromJSON,
   ProductSearchResponseDtoToJSON,
+  StaticPartnerDtoFromJSON,
+  StaticPartnerDtoToJSON,
   VerticalConfigDtoFromJSON,
   VerticalConfigDtoToJSON,
   VerticalConfigFullDtoFromJSON,
@@ -110,6 +114,20 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
   {
     route: /^\/opendata\/(gtin|isbn)$/,
     decode: roundTrip(OpenDataDatasetDtoFromJSON, OpenDataDatasetDtoToJSON),
+  },
+  {
+    route: /^\/partners\/affiliation$/,
+    decode: body =>
+      (body as unknown[]).map(
+        roundTrip(AffiliationPartnerDtoFromJSON, AffiliationPartnerDtoToJSON)
+      ),
+  },
+  {
+    route: /^\/partners\/(ecosystem|mentors)$/,
+    decode: body =>
+      (body as unknown[]).map(
+        roundTrip(StaticPartnerDtoFromJSON, StaticPartnerDtoToJSON)
+      ),
   },
 ]
 

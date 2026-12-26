@@ -344,6 +344,8 @@ never on a build that is deployed.
     is cut or leaves its cell, when a link or a button is under 24 px, or when the page overflows.
   - Radar tooltip (GOU-4918), on a product page at 390, 1024 and 1440 px: when it is cut by the window, covered by a
     sticky or fixed bar, or lacks the name of an axis.
+  - Partners carousel (GOU-5281), `/partenaires` from 390 to 1920 px: when, on any slide, a card leaves the frame or
+    cuts its content, or when the height of the frame changes between slides.
   - Page banner: see `docs/design/bandeau-en-tete.md` and the "Page banner" rule above.
 - `tests/ci/mobile-back-button.spec.ts` (GOU-5083), at 390 px: fails when back, with the mobile menu or a filter panel
   open, changes the page instead of closing it, when it drops a ticked filter, or when a closed menu still catches the

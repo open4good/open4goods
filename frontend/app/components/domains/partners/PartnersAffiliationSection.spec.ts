@@ -123,6 +123,23 @@ describe('PartnersAffiliationSection', () => {
     await wrapper.unmount()
   })
 
+  it('lets a domain name wrap before its extension, text unchanged (GOU-5281)', async () => {
+    const wrapper = await mountComponent({
+      partners: [
+        { id: 'domain', name: 'natureetdecouvertes.com' },
+        { id: 'plain', name: 'Carrefour - marketplace' },
+      ],
+    })
+
+    const [domain, plain] = wrapper.findAll('.partners-affiliation__card h3')
+    expect(domain!.element.textContent!.trim()).toBe('natureetdecouvertes.com')
+    expect(domain!.findAll('wbr')).toHaveLength(1)
+    expect(plain!.element.textContent!.trim()).toBe('Carrefour - marketplace')
+    expect(plain!.find('wbr').exists()).toBe(false)
+
+    await wrapper.unmount()
+  })
+
   it('links to the affiliation path, else the portal, else nothing (GOU-5265)', async () => {
     const wrapper = await mountComponent({
       partners: [
