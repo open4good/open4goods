@@ -429,6 +429,57 @@ describe('ProductPriceSection', () => {
       await wrapper.unmount()
     })
 
+    // GOU-5324: a window between two records showed no line and a price axis without amounts.
+    it('draws the price line across a zoom window without any record', async () => {
+      const { wrapper, option } = await mountBand([])
+      const { dataZoom } = option as unknown as {
+        dataZoom: { filterMode: string; preventDefaultMouseMove?: boolean }[]
+      }
+      expect(dataZoom.map(({ filterMode }) => filterMode)).toEqual([
+        'none',
+        'none',
+      ])
+      // The page still scrolls from a finger on the chart.
+      expect(dataZoom[0]!.preventDefaultMouseMove).toBe(false)
+
+      const chart = init(null, null, {
+        renderer: 'svg',
+        ssr: true,
+        width: 800,
+        height: 400,
+      })
+      chart.setOption({ ...option, animation: false } as EChartsOption)
+      const priceAxisLabels = () =>
+        chart.renderToSVGString().match(/>[\d\s\u202f]+\s?€</g)
+      const fullPeriodLabels = priceAxisLabels()
+      expect(fullPeriodLabels!.length).toBeGreaterThan(2)
+
+      const [start, end] = [Date.UTC(2026, 10, 10), Date.UTC(2026, 10, 20)]
+      chart.dispatchAction({
+        type: 'dataZoom',
+        startValue: start,
+        endValue: end,
+      })
+      expect(priceAxisLabels()).toEqual(fullPeriodLabels)
+
+      const line = chart
+        .getZr()
+        .storage.getDisplayList(true)
+        .find(({ type }) => type === 'ec-polyline') as unknown as {
+        shape: { points: ArrayLike<number> }
+      }
+      const xs = Array.from(line.shape.points).filter(
+        (_, index) => index % 2 === 0
+      )
+      const toPixel = (timestamp: number) =>
+        Number(chart.convertToPixel({ xAxisIndex: 0 }, timestamp))
+      expect(Math.min(...xs)).toBeLessThan(toPixel(start))
+      expect(Math.max(...xs)).toBeGreaterThan(toPixel(end))
+
+      chart.dispose()
+      await wrapper.unmount()
+    })
+
     it('leaves out the events outside the history', async () => {
       const { wrapper, series } = await mountBand([
         event('Before', '2025-11-27T23:00:00Z', '2025-11-27T23:00:00Z'),
@@ -453,7 +504,7 @@ describe('ProductPriceSection', () => {
       expect(early!.slice(0, 2)).toEqual([first, Date.UTC(2026, 9, 1, 22)])
       expect(late!.slice(0, 2)).toEqual([Date.UTC(2026, 11, 9, 23), last])
       expect(series!.tooltip!.formatter({ value: early! })).toContain(
-        '24 sept. au 01 oct.'
+        '24 sept. au 1er oct.'
       )
       expect(series!.tooltip!.formatter({ value: late! })).toContain(
         '10 déc. au 20 déc.'
@@ -573,6 +624,9 @@ describe('ProductPriceSection', () => {
         expect(slider.left).toBeGreaterThanOrEqual(60)
         expect(slider.right).toBeGreaterThanOrEqual(60)
         expect(slider.labelFormatter(Date.UTC(2026, 4, 28, 12))).toBe('28 mai')
+        expect(slider.labelFormatter(Date.UTC(2026, 8, 1, 12))).toBe(
+          '1er sept.'
+        )
       }
 
       await wrapper.unmount()
