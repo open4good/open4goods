@@ -10,6 +10,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.Product;
@@ -26,12 +27,12 @@ class ProductTimelineServiceTest {
     void mapTimelineReturnsNullWhenNoEvents() {
         Product product = new Product(1L);
 
-        assertThat(service.mapTimeline(product)).isNull();
+        assertThat(service.mapTimeline(product, Market.FR)).isNull();
     }
 
     @Test
     void mapTimelineReturnsNullWhenProductIsNull() {
-        assertThat(service.mapTimeline(null)).isNull();
+        assertThat(service.mapTimeline(null, Market.FR)).isNull();
     }
 
     @Test
@@ -44,7 +45,7 @@ class ProductTimelineServiceTest {
         prices.setOccasionPricehistory(List.of(new PriceHistory(1_702_000_000_000L, 320.0, null)));
         product.setPrice(prices);
 
-        ProductTimelineDto dto = service.mapTimeline(product);
+        ProductTimelineDto dto = service.mapTimeline(product, Market.FR);
 
         assertThat(dto).isNotNull();
         assertThat(dto.events())
@@ -76,7 +77,7 @@ class ProductTimelineServiceTest {
         prices.getLastOfferSeen().put(ProductCondition.NEW, lastOfferSeen);
         product.setPrice(prices);
 
-        ProductTimelineDto dto = service.mapTimeline(product);
+        ProductTimelineDto dto = service.mapTimeline(product, Market.FR);
 
         assertThat(dto.events())
                 .filteredOn(event -> ProductTimelineEventType.PRICE_LAST_SEEN_NEW.equals(event.type()))
@@ -102,7 +103,7 @@ class ProductTimelineServiceTest {
         eprel.setOrganisation(organisation);
         product.setEprelDatas(eprel);
 
-        ProductTimelineDto dto = service.mapTimeline(product);
+        ProductTimelineDto dto = service.mapTimeline(product, Market.FR);
 
         assertThat(dto).isNotNull();
         assertThat(dto.events())
@@ -123,7 +124,7 @@ class ProductTimelineServiceTest {
         eprel.setOnMarketStartDate(1_600_000_000L);
         product.setEprelDatas(eprel);
 
-        ProductTimelineDto dto = service.mapTimeline(product);
+        ProductTimelineDto dto = service.mapTimeline(product, Market.FR);
 
         assertThat(dto).isNotNull();
         assertThat(dto.events())
@@ -148,7 +149,7 @@ class ProductTimelineServiceTest {
                 "minGuaranteedSupportYears", 10));
         product.setEprelDatas(eprel);
 
-        ProductTimelineDto dto = service.mapTimeline(product);
+        ProductTimelineDto dto = service.mapTimeline(product, Market.FR);
 
         assertThat(dto).isNotNull();
         assertThat(dto.events())

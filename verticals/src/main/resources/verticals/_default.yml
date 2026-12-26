@@ -35,6 +35,12 @@ averageKwhCostByMarket:
   # https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_204/default/table
   BE: 0.3575
 
+# Markets of the ImpactScore cohort (ADR 0025, section 9): a product with an offer on one of them is scored and ranked,
+# with the same score and rank in every edition. France alone at first. Adding a market moves the ranks of the existing
+# products: measure it first, and publish a new version on /impact-score/versions.
+impactScoreCohortMarkets:
+  - FR
+
 # Factual product summary (SEO lot I.8, GOU-2802): two or three short paragraphs built by rules from the product data,
 # rendered under the product hero. Off everywhere; a vertical turns it on with its own templates in
 # i18n.<lang>.factualSummary (see front-api README, "Factual product summary").

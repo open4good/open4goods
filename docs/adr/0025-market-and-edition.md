@@ -331,3 +331,9 @@ The owner delegated these choices with defaults; this ADR keeps every default:
   of its site.
 - 2026-12-26 (GOU-5255): section 3, the buying guides of a category belong to one edition, given by their folder. Each
   edition lists, serves, indexes and puts in its sitemap its own guides only.
+- 2026-12-26 (GOU-4375): lot 1.2 in the code. Section 4, the resolver is `MarketPriceFields.path(Market, field)` and the
+  prices of a product on a market are `AggregatedPrices.forMarket(Market)`. The lists and the search of an edition hold
+  the products offered in France or on the market of the edition, with the prices, price filters and price sorts of that
+  market only: `de-AT` opens with the catalogue before its first offers (section 8). Section 9, the cohort setting is
+  `impactScoreCohortMarkets` in `verticals/_default.yml`, `FR` alone. Duplicate groups elect their master page on the
+  French offers (GOU-4382).

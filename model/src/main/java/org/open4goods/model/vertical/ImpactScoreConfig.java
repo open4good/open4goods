@@ -5,13 +5,16 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
@@ -65,6 +68,14 @@ public class ImpactScoreConfig {
 	 */
 	@JsonIgnore
 	private boolean brandCriteriaEnabled;
+
+	/**
+	 * Markets whose offers bring a product into the cohort, from {@link VerticalConfig#getImpactScoreCohortMarkets()},
+	 * set at load time. Never read from the file, and not part of {@link #getMethodologyRevision()}: a market entering
+	 * the cohort changes neither the criteria nor their weights (ADR 0025, section 9).
+	 */
+	@JsonIgnore
+	private Set<Market> cohortMarkets = EnumSet.of(Market.FR);
 
 	/** Fingerprint of the active matrix, see {@link #getMethodologyRevision()}. Computed, never read from the file. */
 	@JsonIgnore
@@ -131,10 +142,11 @@ public class ImpactScoreConfig {
 
 	/**
 	 * Whether the ImpactScore of a product may be shown: a score of the vertical's current version and, for a product
-	 * without offers, of its current revision too (GOU-4734). The batch only rescores the products with offers: one
-	 * without offers keeps the score of the matrix it was assessed with, so a revision change makes it stale. A
-	 * product with offers is rescored by the next batch and stays current meanwhile, so that a configuration deployed
-	 * before its batch does not hide a whole vertical.
+	 * without offers, of its current revision too (GOU-4734). "Offers" are those of a market of the cohort
+	 * ({@link #isInCohort}, GOU-4375). The batch only rescores the products with offers: one without offers keeps the
+	 * score of the matrix it was assessed with, so a revision change makes it stale. A product with offers is rescored
+	 * by the next batch and stays current meanwhile, so that a configuration deployed before its batch does not hide a
+	 * whole vertical.
 	 *
 	 * @param config  the vertical's configuration, {@code null} when unknown (no rule applied)
 	 * @param product the product, its methodology read from {@code impactScoreMeta}
@@ -144,11 +156,37 @@ public class ImpactScoreConfig {
 		if (!isCurrentMethodology(config, product.impactScoreMethodologyVersion())) {
 			return false;
 		}
-		if (config == null || (product.getOffersCount() != null && product.getOffersCount() > 0)) {
+		if (config == null || config.isInCohort(product)) {
 			return true;
 		}
 		ImpactScoreMeta meta = product.getImpactScoreMeta();
 		return meta != null && config.getMethodologyRevision().equals(meta.getMethodologyRevision());
+	}
+
+	/**
+	 * Whether a product is in the cohort the ImpactScore is computed on: offered on a market of the cohort (ADR 0025,
+	 * section 9). A product offered only on a market out of the cohort is treated as a product without offers.
+	 *
+	 * @param product the product
+	 * @return {@code true} when the batch scores it
+	 */
+	public boolean isInCohort(Product product) {
+		return product.isOfferedIn(cohortMarkets);
+	}
+
+	/**
+	 * @return the markets of the cohort, never empty
+	 */
+	public Set<Market> getCohortMarkets() {
+		return cohortMarkets;
+	}
+
+	/**
+	 * @param cohortMarkets the markets of the cohort; {@code null} or empty is France alone
+	 */
+	public void setCohortMarkets(Set<Market> cohortMarkets) {
+		this.cohortMarkets = cohortMarkets == null || cohortMarkets.isEmpty() ? EnumSet.of(Market.FR)
+				: EnumSet.copyOf(cohortMarkets);
 	}
 
 	/**

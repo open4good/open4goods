@@ -25,6 +25,7 @@ import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.PriceHistory;
@@ -80,6 +81,9 @@ import org.slf4j.Logger;
  *       ({@link MerchantPriceHistory}, GOU-3211): an entry per price change of
  *       each datasource, whether its offer is the best one or not.</li>
  * </ol>
+ *
+ * <p>All of it is done market by market (ADR 0025, section 4, GOU-4375): the offers are separated first, so that an
+ * offer is only ever compared with offers of its own market.
  *
  * <p>TODO(p3,conf): The price-history maximum size (currently 2 years) should
  * be driven by vertical configuration rather than hard-coded.
@@ -152,7 +156,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		if (isOffer(fragment)) {
 			AggregatedPrice aggPrice = new AggregatedPrice(fragment);
 			if (!dropOfferOfAnotherNature(fragment, aggPrice, aggregatedData, vConf)) {
-				aggregatedData.getPrice().getOffers().add(aggPrice);
+				aggregatedData.getPrice().addOffer(aggPrice);
 			}
 		} else {
 			dedicatedLogger.debug("Data fragment {} carries no offer (no price, price 0 or out of stock), skipping its price", fragment);
@@ -179,9 +183,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 	/**
 	 * Removes the stored offers of a row now explicitly out of stock (GOU-4896), from {@code price.offers} and
-	 * {@code price.feedOffers}: they would otherwise stay shown until they expire. Same row: same datasource and same
-	 * url as stored by {@link AggregatedPrice}, seen no later than the fragment. Never by title: two sellers of a
-	 * marketplace can share one. The price histories are kept, the price was real.
+	 * {@code price.feedOffers} of every market: they would otherwise stay shown until they expire. Same row: same
+	 * datasource and same url as stored by {@link AggregatedPrice}, seen no later than the fragment. Never by title:
+	 * two sellers of a marketplace can share one. The price histories are kept, the price was real.
 	 *
 	 * @param fragment the incoming data fragment, any stock state
 	 * @param data     the product, its offers updated in place
@@ -194,9 +198,12 @@ public class PriceAggregationService extends AbstractAggregationService {
 		long readAt = fragment.getLastIndexationDate() == null ? Long.MAX_VALUE : fragment.getLastIndexationDate();
 		Predicate<AggregatedPrice> sameRow = stored -> url.equals(stored.getUrl())
 				&& Objects.equals(stored.getDatasourceName(), fragment.getDatasourceName()) && seenAt(stored) <= readAt;
-		boolean removed = data.getPrice().getOffers().removeIf(sameRow);
-		if (data.getPrice().getFeedOffers() != null) {
-			removed |= data.getPrice().getFeedOffers().removeIf(sameRow);
+		boolean removed = false;
+		for (AggregatedPrices prices : data.getPrice().everyMarket()) {
+			removed |= prices.getOffers().removeIf(sameRow);
+			if (prices.getFeedOffers() != null) {
+				removed |= prices.getFeedOffers().removeIf(sameRow);
+			}
 		}
 		if (removed) {
 			dedicatedLogger.info("Offer of {} removed from {}: its row is now out of stock", fragment.getDatasourceName(),
@@ -212,8 +219,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * gives the best price. The category of the row decides, not those of the product. A product without vertical
 	 * keeps every offer: its nature already says whether it is a spare part or an accessory.
 	 *
-	 * <p>The offers already stored for the row (same datasource, and same url or same title) are removed as well, and
-	 * the history entries of the row are purged ({@link #purgeHistory}). The dropped offer is logged once, at INFO.
+	 * <p>The offers already stored for the row (same datasource, and same url or same title) are removed as well, in
+	 * every market, and the history entries of the row are purged ({@link #purgeHistory}). The dropped offer is logged
+	 * once, at INFO.
 	 *
 	 * @param fragment the incoming data fragment
 	 * @param offer    the offer built from the fragment
@@ -229,25 +237,27 @@ public class PriceAggregationService extends AbstractAggregationService {
 		if (nature == null) {
 			return false;
 		}
-		List<AggregatedPrice> dropped = new ArrayList<>();
-		dropped.add(offer);
 		Predicate<AggregatedPrice> sameRow = stored -> Objects.equals(stored.getDatasourceName(), offer.getDatasourceName())
 				&& (Objects.equals(stored.getUrl(), offer.getUrl())
 						|| Objects.equals(stored.getOfferName(), offer.getOfferName()));
-		data.getPrice().getOffers().removeIf(stored -> {
-			if (sameRow.test(stored)) {
-				dropped.add(stored);
-				return true;
+		for (AggregatedPrices prices : data.getPrice().everyMarket()) {
+			List<AggregatedPrice> dropped = new ArrayList<>();
+			dropped.add(offer);
+			prices.getOffers().removeIf(stored -> {
+				if (sameRow.test(stored)) {
+					dropped.add(stored);
+					return true;
+				}
+				return false;
+			});
+			// Its copies kept for the other feeds would come back (GOU-4803); never shown, their history is left alone
+			if (prices.getFeedOffers() != null) {
+				prices.getFeedOffers().removeIf(sameRow);
 			}
-			return false;
-		});
-		// Its copies kept for the other feeds would come back (GOU-4803); never shown, their history is left alone
-		if (data.getPrice().getFeedOffers() != null) {
-			data.getPrice().getFeedOffers().removeIf(sameRow);
+			purgeHistory(prices, dropped);
 		}
 		dedicatedLogger.info("Offer of {} dropped from {}: its category {} is a {} category ({})",
 				offer.getDatasourceName(), data.gtin(), fragment.getCategory(), nature, offer.getOfferName());
-		purgeHistory(data.getPrice(), dropped);
 		return true;
 	}
 
@@ -310,6 +320,10 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * {@code price.offerFeedKeys} (the feed keys of the kept offers, GOU-4802). It reads and writes
 	 * {@code price} and {@code offersCount} only.
 	 *
+	 * <p>The offers are first separated by market ({@link AggregatedPrices#separateMarkets()}, GOU-4375), then each
+	 * market is computed on its own, with its own offers count. Only {@code price.datasources} and
+	 * {@code price.offerFeedKeys} cover them all. Each market has one currency and nothing converts a price.
+	 *
 	 * <p>This is the whole of {@link #onProduct}, also replayed between two aggregations by the expired price sweep
 	 * ({@code PriceExpirySweepService}, GOU-3099) on products whose best offer has expired.
 	 *
@@ -318,11 +332,13 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * @param now   current time, epoch millis
 	 */
 	public void refreshPrices(Product data, VerticalConfig vConf, long now) {
+		AggregatedPrices prices = data.getPrice();
+		prices.separateMarkets();
 
 		// Mode on: the offers of the other feeds of a datasource name are candidates as well (GOU-4803). Off and dry run
 		// compute the shown offers from price.offers alone, as before
 		if (feedReadExpiry.expiresOffers()) {
-			poolFeedOffers(data.getPrice());
+			prices.everyMarket().forEach(PriceAggregationService::poolFeedOffers);
 		}
 
 		///////////////////
@@ -332,13 +348,26 @@ public class PriceAggregationService extends AbstractAggregationService {
 		// Offers of another model than the product, by their title (GOU-4045)
 		dropMismatchedOffers(data, vConf);
 
+		for (Market market : prices.knownMarkets()) {
+			refreshMarket(data, market, vConf, now);
+		}
+		prices.dropEmptyMarkets();
+		prices.refreshDatasources();
+	}
+
+	/**
+	 * {@link #refreshPrices(Product, VerticalConfig, long)} for the offers of one market.
+	 */
+	private void refreshMarket(Product data, Market market, VerticalConfig vConf, long now) {
+		AggregatedPrices aggPrices = data.getPrice().forMarketToUpdate(market);
+
 		// Remembering when an offer of each condition was last seen, before outdated offers are dropped
-		recordLastOfferSeen(data.getPrice());
+		recordLastOfferSeen(aggPrices);
 
 		// Offers still valid, grouped by (provider, condition) pair
 		final Map<String, List<AggregatedPrice>> offersByMerchant = new HashMap<>();
 
-		for (final AggregatedPrice df : data.getPrice().getOffers()) {
+		for (final AggregatedPrice df : aggPrices.getOffers()) {
 
 			// Filtering : removing outdated prices
 			if (now - ProductRepository.VALID_UNTIL_DURATION > df.getTimeStamp()) {
@@ -360,11 +389,11 @@ public class PriceAggregationService extends AbstractAggregationService {
 		// Dry run and on: the current offer of each other feed of a pair, kept apart (GOU-4803). Off: none, those of an
 		// earlier dry run dropped
 		Set<AggregatedPrice> feedOffers = feedReadExpiry.storesOfferPerFeed()
-				? otherFeedOffers(data.getPrice(), prices, now)
+				? otherFeedOffers(aggPrices, prices, now)
 				: new HashSet<>();
 
 		// Facade, high and low prices against the other offers of the same condition (GOU-4683)
-		dropOutlierOffers(data, prices, vConf);
+		dropOutlierOffers(data, aggPrices, prices, vConf);
 
 		////////////////////////////
 		// Set the contribution amount
@@ -372,8 +401,6 @@ public class PriceAggregationService extends AbstractAggregationService {
 		for (AggregatedPrice price : prices) {
 			price.setCompensation(computeEstimatedContribution(price.getPrice()));
 		}
-
-		AggregatedPrices aggPrices = data.getPrice();
 
 		/////////////////////////
 		// Prices computation
@@ -383,22 +410,21 @@ public class PriceAggregationService extends AbstractAggregationService {
 		computeMinPrice(prices, aggPrices);
 
 		// set Number of offers
-		data.setOffersCount(prices.size());
+		data.setOffersCount(market, prices.size());
 
 		// Reseting prices (reducing)
-		data.getPrice().setOffers(prices);
-		data.getPrice().setFeedOffers(feedOffers);
+		aggPrices.setOffers(prices);
+		aggPrices.setFeedOffers(feedOffers);
 
 		// Computing / incrementing history
 		computePriceHistory(aggPrices, ProductCondition.OCCASION);
 		computePriceHistory(aggPrices, ProductCondition.NEW);
-		computeMerchantPriceHistory(data, prices, now);
+		computeMerchantPriceHistory(data, aggPrices, prices, now);
 
 		// Setting the product state summary
 		aggPrices.getConditions().clear();
 		aggPrices.getOffers().stream().map(AggregatedPrice::getProductState).filter(Objects::nonNull)
 				.forEach(aggPrices.getConditions()::add);
-		aggPrices.refreshDatasources();
 	}
 
 
@@ -421,11 +447,13 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * comes back with its next feed row, and is checked again. Between two offers alone, the price does not say which
 	 * one is wrong: both are kept.
 	 *
-	 * @param data   the product, its history updated in place
-	 * @param offers the offers of the product, one per merchant and condition, updated in place
+	 * @param data   the product
+	 * @param prices the prices of the market of the offers, their history updated in place
+	 * @param offers the offers of the product on one market, one per merchant and condition, updated in place
 	 * @param vConf  configuration of the vertical of the product; {@code null} drops no offer
 	 */
-	void dropOutlierOffers(Product data, Collection<AggregatedPrice> offers, VerticalConfig vConf) {
+	private void dropOutlierOffers(Product data, AggregatedPrices prices, Collection<AggregatedPrice> offers,
+			VerticalConfig vConf) {
 		if (data.getVertical() == null || vConf == null || vConf.getPriceOutliers() == null) {
 			return;
 		}
@@ -442,7 +470,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 			dropped.addAll(dropOutliers(data, offers, offer -> true, offer -> true, conf.getLowRatio(),
 					Math.max(1, conf.getLowMinOtherOffers()), false, "a low price"));
 		}
-		purgeHistory(data.getPrice(), dropped);
+		purgeHistory(prices, dropped);
 	}
 
 	/**
@@ -522,7 +550,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 	void dropMismatchedOffers(Product data, VerticalConfig vConf) {
 		if (titleReader == null || vConf == null || vConf.getAttributesConfig() == null
 				|| vConf.getAttributesConfig().getConfigs() == null || data.getAttributes() == null
-				|| data.getPrice().getOffers().isEmpty()) {
+				|| data.getPrice().offersOfEveryMarket().isEmpty()) {
 			return;
 		}
 		for (AttributeConfig attrConf : vConf.getAttributesConfig().getConfigs()) {
@@ -536,21 +564,23 @@ public class PriceAggregationService extends AbstractAggregationService {
 				continue;
 			}
 			Set<String> carriers = carriers(data, indexed, productValue, attrConf, vConf);
-			List<AggregatedPrice> dropped = new ArrayList<>();
-			data.getPrice().getOffers().removeIf(offer -> {
-				String read = titleReader.titleValue(offer.getOfferName(), attrConf, vConf);
-				BigDecimal offerValue = number(read);
-				if (offerValue == null || offerValue.compareTo(productValue) == 0
-						|| carriers.stream().allMatch(carrier -> carrier.equals(offer.getDatasourceName()))) {
-					return false;
-				}
-				dedicatedLogger.info("Offer of {} dropped from {}: its title gives {} {}, the product {} ({})",
-						offer.getDatasourceName(), data.gtin(), attrConf.getKey(), read, indexed.getValue(),
-						offer.getOfferName());
-				dropped.add(offer);
-				return true;
-			});
-			purgeHistory(data.getPrice(), dropped);
+			for (AggregatedPrices prices : data.getPrice().everyMarket()) {
+				List<AggregatedPrice> dropped = new ArrayList<>();
+				prices.getOffers().removeIf(offer -> {
+					String read = titleReader.titleValue(offer.getOfferName(), attrConf, vConf);
+					BigDecimal offerValue = number(read);
+					if (offerValue == null || offerValue.compareTo(productValue) == 0
+							|| carriers.stream().allMatch(carrier -> carrier.equals(offer.getDatasourceName()))) {
+						return false;
+					}
+					dedicatedLogger.info("Offer of {} dropped from {}: its title gives {} {}, the product {} ({})",
+							offer.getDatasourceName(), data.gtin(), attrConf.getKey(), read, indexed.getValue(),
+							offer.getOfferName());
+					dropped.add(offer);
+					return true;
+				});
+				purgeHistory(prices, dropped);
+			}
 		}
 	}
 
@@ -563,7 +593,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		Set<String> carriers = new HashSet<>();
 		for (SourcedAttribute source : indexed.getSource()) {
 			if (AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE.equals(source.getDataSourcename())) {
-				titleReader.merchantValues(data.getPrice().getOffers(), attrConf, vConf).forEach((merchant, value) -> {
+				titleReader.merchantValues(data.getPrice().offersOfEveryMarket(), attrConf, vConf).forEach((merchant, value) -> {
 					if (sameNumber(value, productValue)) {
 						carriers.add(merchant);
 					}
@@ -796,12 +826,13 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * history it has as it is: the expired price sweep ({@code PriceExpirySweepService}) reads the product without
 	 * its vertical, and only drops offers, which adds no entry.
 	 *
-	 * @param data   the product, its prices updated in place
-	 * @param offers its current offers, one per (datasource, condition) pair
+	 * @param data   the product
+	 * @param prices its prices on a market, updated in place
+	 * @param offers its current offers on the market, one per (datasource, condition) pair
 	 * @param now    current time, epoch millis
 	 */
-	private void computeMerchantPriceHistory(Product data, Collection<AggregatedPrice> offers, long now) {
-		AggregatedPrices prices = data.getPrice();
+	private void computeMerchantPriceHistory(Product data, AggregatedPrices prices,
+			Collection<AggregatedPrice> offers, long now) {
 		if (data.getVertical() == null) {
 			return;
 		}

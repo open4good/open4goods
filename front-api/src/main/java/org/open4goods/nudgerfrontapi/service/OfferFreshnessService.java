@@ -114,15 +114,17 @@ public class OfferFreshnessService {
     }
 
     /**
-     * Copy the product prices keeping only the fresh offers of a market (ADR 0025), minimal price and conditions
-     * included. The histories and trends are those of the product: they are not split by market.
+     * Copy the prices of a product on a market (ADR 0025) keeping only the fresh offers: minimal price, conditions,
+     * histories, trends and last offer dates are those of the market. An offer whose market is not the one it is stored
+     * under, on a product not aggregated since its source changed market, is left out.
      *
      * @param product product to read, may be {@code null}
      * @param market  market of the offers to keep
      * @return filtered copy, or {@code null} when the product has no prices
      */
     public AggregatedPrices freshPrices(Product product, Market market) {
-        return product == null ? null : freshPrices(product.getPrice(), offer -> offer.getMarket() == market);
+        return product == null || product.getPrice() == null ? null
+                : freshPrices(product.getPrice().forMarket(market), offer -> offer.getMarket() == market);
     }
 
     private AggregatedPrices freshPrices(AggregatedPrices prices, Predicate<AggregatedPrice> kept) {
@@ -152,25 +154,15 @@ public class OfferFreshnessService {
     }
 
     /**
-     * Copy the product prices keeping only the fresh offers.
-     *
-     * @param product product to read, may be {@code null}
-     * @return filtered copy, or {@code null} when the product has no prices
-     * @see #freshPrices(AggregatedPrices)
-     */
-    public AggregatedPrices freshPrices(Product product) {
-        return product == null ? null : freshPrices(product.getPrice());
-    }
-
-    /**
-     * Cheapest fresh offer of a product, replacing {@link Product#bestPrice()} which reads the minimal price
+     * Cheapest fresh offer of a product on a market, replacing {@link Product#bestPrice()} which reads the minimal price
      * precomputed at aggregation time.
      *
      * @param product product to read, may be {@code null}
-     * @return cheapest fresh offer, or {@code null} when the product has no fresh offer
+     * @param market  market of the edition
+     * @return cheapest fresh offer, or {@code null} when the product has no fresh offer on the market
      */
-    public AggregatedPrice bestPrice(Product product) {
-        AggregatedPrices fresh = freshPrices(product);
+    public AggregatedPrice bestPrice(Product product, Market market) {
+        AggregatedPrices fresh = freshPrices(product, market);
         return fresh == null ? null : fresh.getMinPrice();
     }
 
@@ -184,7 +176,7 @@ public class OfferFreshnessService {
      * Never fall back to another offer when the headline offer is rejected somewhere: the page would show one offer and
      * the consumer describe another.
      *
-     * @param fresh fresh prices of the product ({@link #freshPrices(Product)}), may be {@code null}
+     * @param fresh fresh prices of the product ({@link #freshPrices(Product, Market)}), may be {@code null}
      * @return the headline offer, or {@code null} when no fresh offer has a price
      */
     public static AggregatedPrice headlineOffer(AggregatedPrices fresh) {
@@ -242,7 +234,7 @@ public class OfferFreshnessService {
      * method. The Google CSS input reads the same bucket without these fallbacks
      * ({@code CssEligibilityService#sentOffers}).
      *
-     * @param fresh fresh prices of the product ({@link #freshPrices(Product)}), may be {@code null}
+     * @param fresh fresh prices of the product ({@link #freshPrices(Product, Market)}), may be {@code null}
      * @return the offers of the range in {@link AggregatedPrice#DISPLAY_ORDER}, cheapest first; empty when the page
      *         lists no offer
      */
@@ -291,14 +283,38 @@ public class OfferFreshnessService {
     }
 
     /**
-     * Number of fresh offers of a product.
+     * Number of fresh offers of a product on a market.
      *
      * @param product product to read, may be {@code null}
-     * @return number of fresh offers, {@code 0} when the product has none
+     * @param market  market of the edition
+     * @return number of fresh offers, {@code 0} when the product has none on the market
      */
-    public int offersCount(Product product) {
-        AggregatedPrices fresh = freshPrices(product);
+    public int offersCount(Product product, Market market) {
+        AggregatedPrices fresh = freshPrices(product, market);
         return fresh == null ? 0 : fresh.getOffers().size();
+    }
+
+    /**
+     * Markets whose offers put a product in the lists of an edition (GOU-4375): the French one, where the catalogue
+     * lives, and the edition's own. An edition opens with the catalogue before its market has any offer
+     * (ADR 0025, section 8): a product offered in France only is listed there without price.
+     *
+     * @param market market of the edition
+     * @return France alone for a French edition, else France and the market
+     */
+    public static Set<Market> listingMarkets(Market market) {
+        return EnumSet.of(Market.FR, Market.orDefault(market));
+    }
+
+    /**
+     * Tell whether a product has a fresh offer that lists it in an edition ({@link #listingMarkets(Market)}).
+     *
+     * @param product product to read, may be {@code null}
+     * @param market  market of the edition
+     * @return {@code true} with a fresh offer on one of these markets
+     */
+    public boolean isListedIn(Product product, Market market) {
+        return listingMarkets(market).stream().anyMatch(listing -> offersCount(product, listing) > 0);
     }
 
     /**
@@ -309,14 +325,16 @@ public class OfferFreshnessService {
      * offers expire) and the timestamps of the indexed offers, stale ones included: products aggregated before
      * the api recorded that date still hold their expired offers until their next aggregation.
      *
-     * @param prices    indexed prices, may be {@code null}
+     * @param product   product to read, may be {@code null}
+     * @param market    market of the edition
      * @param condition product condition
-     * @return epoch millis, or {@code null} when no offer of that condition was ever recorded
+     * @return epoch millis, or {@code null} when no offer of that condition was ever recorded on the market
      */
-    public Long lastOfferSeen(AggregatedPrices prices, ProductCondition condition) {
-        if (prices == null || condition == null) {
+    public Long lastOfferSeen(Product product, Market market, ProductCondition condition) {
+        if (product == null || product.getPrice() == null || condition == null) {
             return null;
         }
+        AggregatedPrices prices = product.getPrice().forMarket(market);
         // second-hand and refurbished offers share one date (GOU-4578)
         Long recorded = prices.lastOfferSeenInBucket(condition);
         Long fromOffers = prices.getOffers() == null ? null

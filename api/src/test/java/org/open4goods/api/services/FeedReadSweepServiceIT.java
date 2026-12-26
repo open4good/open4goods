@@ -27,7 +27,9 @@ import org.open4goods.api.services.FeedReadSweepService.GroupSweep;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -327,6 +329,42 @@ class FeedReadSweepServiceIT {
 		assertThat(service.sweepSettledReads(() -> NOW)).isEmpty();
 	}
 
+	/** GOU-4375: the offer a feed no longer gives leaves the prices of its market, the French ones do not move. */
+	@Test
+	void theOffersOfAnotherMarketAreSweptInTheirMarket() throws Exception {
+		String group = "mediamarkt.at.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		long both = 3_000_000_000_046L;
+		long austrianOnly = 3_000_000_000_047L;
+		long fresh = 3_000_000_000_048L;
+		operations.save(List.of(
+				austrian(product(both, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null)),
+						offer("mediamarkt.at", 499.0, NOW - 20 * HOUR, feedKey),
+						offer("cyberport.at", 549.0, NOW - HOUR, null)),
+				austrian(new Product(austrianOnly), offer("mediamarkt.at", 499.0, NOW - 20 * HOUR, feedKey)),
+				austrian(new Product(fresh), offer("mediamarkt.at", 499.0, NOW - HOUR, feedKey))),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		refresh();
+
+		GroupSweep sweep = service(new ProductRepository(withoutWorkers(), operations), journal(group), Mode.ON)
+				.sweep(group, READ, NOW);
+
+		assertThat(List.of(sweep.products(), sweep.offers(), sweep.offersShown(), sweep.expired(), sweep.expiredShown()))
+				.containsExactly(3L, 3L, 3L, 2L, 2L);
+		assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed())).containsExactly(2L, 0L, 0L);
+		Product soldInBoth = get(both);
+		assertThat(soldInBoth.getPrice().getMinPrice().getDatasourceName()).isEqualTo("fnac.com");
+		assertThat(soldInBoth.getOffersCount()).isEqualTo(1);
+		assertThat(soldInBoth.getPrice().forMarket(Market.AT).getOffers())
+				.extracting(AggregatedPrice::getDatasourceName).containsExactly("cyberport.at");
+		assertThat(soldInBoth.getPrice().forMarket(Market.AT).getMinPrice().getPrice()).isEqualTo(549.0);
+		assertThat(soldInBoth.offersCount(Market.AT)).isEqualTo(1);
+		assertThat(soldInBoth.getPrice().getOfferFeedKeys()).isEmpty();
+		assertThat(get(austrianOnly).offersCount(Market.AT)).isZero();
+		assertThat(get(fresh).offersCount(Market.AT)).isEqualTo(1);
+		assertThat(get(fresh).getPrice().getOfferFeedKeys()).containsExactly(feedKey);
+	}
+
 	/**
 	 * GOU-4953: the pass was complete when the api stopped, before or during its sweep: nothing is recorded, and the
 	 * sweep runs after the restart.
@@ -557,6 +595,21 @@ class FeedReadSweepServiceIT {
 		product.getPrice().setMinPrice(offers[0]);
 		product.getPrice().refreshDatasources();
 		product.setOffersCount(offers.length);
+		return product;
+	}
+
+	/** The product with offers in Austria too, the first one the best. */
+	private static Product austrian(Product product, AggregatedPrice... offers) {
+		product.setLastChange(LAST_CHANGE);
+		product.getGtinInfos().setNormalizedGtin14(String.format("%014d", product.getId()));
+		AggregatedPrices prices = product.getPrice().forMarketToUpdate(Market.AT);
+		for (AggregatedPrice offer : offers) {
+			offer.setMarket(Market.AT);
+			prices.getOffers().add(offer);
+		}
+		prices.setMinPrice(offers[0]);
+		product.setOffersCount(Market.AT, offers.length);
+		product.getPrice().refreshDatasources();
 		return product;
 	}
 

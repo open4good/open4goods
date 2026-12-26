@@ -1072,7 +1072,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		}
 		TitleTally byDatasource = new TitleTally();
 		if (data.getPrice() != null) {
-			for (String[] vote : merchantVotes(data.getPrice().getOffers(), conf, attrConf, vConf).values()) {
+			for (String[] vote : merchantVotes(data.getPrice().offersOfEveryMarket(), conf, attrConf, vConf).values()) {
 				byDatasource.vote(vote[0], vote[1]);
 			}
 		}

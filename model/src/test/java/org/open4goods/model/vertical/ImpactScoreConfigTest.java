@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.price.MarketPrices;
+import org.open4goods.model.localization.Market;
+import java.util.Set;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 
 /**
@@ -237,5 +241,23 @@ class ImpactScoreConfigTest {
         ImpactScoreConfig config = new ImpactScoreConfig();
 
         assertThat(config.positionLevel(0.95, 2_151)).isNull();
+    }
+
+    @Test
+    void onlyTheOffersOfAMarketOfTheCohortKeepAScoreOfAnOlderRevision() {
+        ImpactScoreConfig config = new ImpactScoreConfig();
+        String revision = config.getMethodologyRevision();
+        Product austrian = new Product(1L);
+        ((MarketPrices) austrian.getPrice().forMarketToUpdate(Market.AT)).setOffersCount(2);
+        austrian.setOffersCount(0);
+
+        assertThat(config.getCohortMarkets()).containsExactly(Market.FR);
+        assertThat(config.isInCohort(austrian)).isFalse();
+        assertThat(ImpactScoreConfig.isCurrentMethodology(config, austrian)).isFalse();
+
+        config.setCohortMarkets(Set.of(Market.FR, Market.AT));
+        assertThat(config.isInCohort(austrian)).isTrue();
+        assertThat(ImpactScoreConfig.isCurrentMethodology(config, austrian)).isTrue();
+        assertThat(config.getMethodologyRevision()).as("the cohort is not part of the matrix").isEqualTo(revision);
     }
 }

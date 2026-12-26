@@ -324,6 +324,59 @@
                     "type": "object",
                     "enabled": false
                 },
+                "markets": {
+                    "dynamic": "false",
+                    "properties": {
+                        "AT": {
+                            "properties": {
+                                "conditions": {
+                                    "type": "keyword"
+                                },
+                                "minPrice": {
+                                    "properties": {
+                                        "price": {
+                                            "type": "double"
+                                        },
+                                        "productState": {
+                                            "type": "keyword"
+                                        },
+                                        "timeStamp": {
+                                            "type": "date",
+                                            "format": "epoch_millis"
+                                        }
+                                    }
+                                },
+                                "offersCount": {
+                                    "type": "integer"
+                                }
+                            }
+                        },
+                        "BE": {
+                            "properties": {
+                                "conditions": {
+                                    "type": "keyword"
+                                },
+                                "minPrice": {
+                                    "properties": {
+                                        "price": {
+                                            "type": "double"
+                                        },
+                                        "productState": {
+                                            "type": "keyword"
+                                        },
+                                        "timeStamp": {
+                                            "type": "date",
+                                            "format": "epoch_millis"
+                                        }
+                                    }
+                                },
+                                "offersCount": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                },
                 "minPrice": {
                     "properties": {
                         "compensation": {

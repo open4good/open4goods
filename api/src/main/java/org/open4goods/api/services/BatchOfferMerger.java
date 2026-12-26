@@ -5,12 +5,15 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.MarketPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.services.ProductRepository.OfferState;
@@ -31,7 +34,8 @@ import org.slf4j.LoggerFactory;
  *       (GOU-1709);</li>
  *   <li>with offers added by the batch (the Amazon completion), those offers join a copy of the realtime offers, and
  *       {@link PriceAggregationService#onProduct} recomputes the best offer per (datasource, condition) with its
- *       latest feed run rule, the minimal price, the count, the conditions and the history.</li>
+ *       latest feed run rule, the minimal price, the count, the conditions and the history. An offer joins its own
+ *       market, and every market is copied (GOU-4375).</li>
  * </ul>
  * <p>The written {@code lastChange} is the latest of the batch one (moved by a completion) and the realtime one.
  * An offer added by the batch is an offer of the product dated after its load: offers are dated by their fragment,
@@ -95,9 +99,9 @@ final class BatchOfferMerger {
 	private boolean mergeOffers(Product product, OfferState state, List<AggregatedPrice> batchOffers,
 			List<AggregatedPrice> batchFeedOffers) {
 		AggregatedPrices prices = copyOf(state.price());
-		prices.getOffers().addAll(batchOffers);
+		batchOffers.forEach(prices::addOffer);
 		// Kept apart as the batch kept them: candidates to the display in mode on only (GOU-4803)
-		prices.getFeedOffers().addAll(batchFeedOffers);
+		batchFeedOffers.forEach(offer -> prices.forMarketToUpdate(offer.getMarket()).getFeedOffers().add(offer));
 		product.setPrice(prices);
 		try {
 			priceAggregation.onProduct(product, null);
@@ -124,10 +128,10 @@ final class BatchOfferMerger {
 	/**
 	 * @param product a batch product
 	 * @param loaded  its {@code lastChange} at load time
-	 * @return its offers dated after its load: the offers the batch added
+	 * @return its offers of every market dated after its load: the offers the batch added
 	 */
 	static List<AggregatedPrice> offersAddedSince(Product product, long loaded) {
-		return product.getPrice() == null ? new ArrayList<>() : addedSince(product.getPrice().getOffers(), loaded);
+		return addedSince(product, AggregatedPrices::getOffers, loaded);
 	}
 
 	/**
@@ -137,31 +141,40 @@ final class BatchOfferMerger {
 	 *         load
 	 */
 	static List<AggregatedPrice> feedOffersAddedSince(Product product, long loaded) {
-		return product.getPrice() == null ? new ArrayList<>() : addedSince(product.getPrice().getFeedOffers(), loaded);
+		return addedSince(product, AggregatedPrices::getFeedOffers, loaded);
 	}
 
-	private static List<AggregatedPrice> addedSince(Set<AggregatedPrice> offers, long loaded) {
-		List<AggregatedPrice> added = new ArrayList<>();
-		if (offers == null) {
-			return added;
+	private static List<AggregatedPrice> addedSince(Product product,
+			Function<AggregatedPrices, Set<AggregatedPrice>> offers, long loaded) {
+		if (product.getPrice() == null) {
+			return List.of();
 		}
-		for (AggregatedPrice offer : offers) {
-			if (offer != null && offer.getTimeStamp() != null && offer.getTimeStamp() > loaded) {
-				added.add(offer);
-			}
-		}
-		return added;
+		return product.getPrice().everyMarket().stream().map(offers).filter(Objects::nonNull).flatMap(Set::stream)
+				.filter(offer -> offer != null && offer.getTimeStamp() != null && offer.getTimeStamp() > loaded)
+				.toList();
 	}
 
 	/**
-	 * Copies the collections the price aggregation changes in place: the realtime prices may be those of a product
-	 * still in the indexation queue.
+	 * Copies the collections the price aggregation changes in place, for every market: the realtime prices may be
+	 * those of a product still in the indexation queue.
 	 *
 	 * @param prices realtime prices
 	 * @return an independent copy (offers themselves are shared)
 	 */
 	static AggregatedPrices copyOf(AggregatedPrices prices) {
 		AggregatedPrices copy = new AggregatedPrices();
+		copyInto(copy, prices);
+		if (prices.getMarkets() != null) {
+			prices.getMarkets().forEach((market, source) -> {
+				MarketPrices target = (MarketPrices) copy.forMarketToUpdate(market);
+				copyInto(target, source);
+				target.setOffersCount(source.getOffersCount());
+			});
+		}
+		return copy;
+	}
+
+	private static void copyInto(AggregatedPrices copy, AggregatedPrices prices) {
 		if (prices.getOffers() != null) {
 			copy.setOffers(new HashSet<>(prices.getOffers()));
 		}
@@ -196,7 +209,6 @@ final class BatchOfferMerger {
 		if (prices.getLastOfferSeen() != null) {
 			copy.setLastOfferSeen(new HashMap<>(prices.getLastOfferSeen()));
 		}
-		return copy;
 	}
 
 	/**

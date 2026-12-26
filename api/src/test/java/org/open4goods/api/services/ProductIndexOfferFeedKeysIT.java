@@ -26,6 +26,8 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.MarketPriceFields;
+import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -76,6 +78,8 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * field at the next api startup.</li>
  * <li>GOU-4896: the stock state of the best offer ({@code price.minPrice.stockStatus}) is searchable; a product indexed
  * before is read with none, and an index made before gets the field at the next api startup.</li>
+ * <li>GOU-4375: the prices of a market other than France ({@code price.markets}) are searchable under that market only;
+ * an index made before gets the field at the next api startup.</li>
  * </ul>
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
  * {@code mvn -Pit verify -pl api -am -Dit.test=ProductIndexOfferFeedKeysIT -Dtest=NONE
@@ -424,6 +428,69 @@ class ProductIndexOfferFeedKeysIT {
         assertThat(readBefore.getOffers()).extracting(AggregatedPrice::getImportedAt).containsOnlyNulls();
     }
 
+    /** GOU-4375: the prices of another market are written under price.markets, searchable there only. */
+    @Test
+    void thePricesOfAnotherMarketAreSearchableUnderTheirMarket() throws IOException {
+        // Indexes as before GOU-4375: the production mappings without price.markets
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutMarkets(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutMarkets(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        // A product sold in France only has nothing new to write: accepted whatever the mapping
+        operations.save(product(1L, prices(offer("darty.com", 499.0, FEED_A))));
+        assertThatThrownBy(() -> operations.save(soldInAustria(2L)))
+                .hasMessageContaining("dynamic introduction of [markets] within [price]");
+
+        // Next api startup: the field is added to both live indexes
+        assertThat(runner().applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+
+        // Full write, then the partial price update of the aggregation
+        ProductRepository repository = new ProductRepository(operations, List.of(VERTICAL));
+        repository.store(List.of(product(1L, prices(offer("darty.com", 499.0, FEED_A))), soldInAustria(2L),
+                product(3L, prices())));
+        ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(3L, VERTICAL);
+        partial.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
+        partial.addChange(ProductPartialUpdateField.PRICE, soldInAustria(3L).getPrice());
+        partial.addChange(ProductPartialUpdateField.OFFERS_COUNT, 0);
+        repository.bulkUpdateDocument(List.of(partial));
+        String verticalAlias = VerticalIndexManager.alias(VERTICAL);
+        client.indices().refresh(r -> r.index(Product.DEFAULT_REPO, verticalAlias));
+
+        for (String index : List.of(Product.DEFAULT_REPO, verticalAlias)) {
+            for (Map.Entry<String, String> field : Map.of(MarketPriceFields.OFFERS_COUNT, "1",
+                    MarketPriceFields.CONDITIONS, "NEW", MarketPriceFields.MIN_PRICE, "459.0",
+                    MarketPriceFields.MIN_PRICE_CONDITION, "NEW").entrySet()) {
+                assertThat(idsWith(index, MarketPriceFields.path(Market.AT, field.getKey()), field.getValue()))
+                        .as(index + " " + field.getKey()).containsExactly("2", "3");
+            }
+            assertThat(client.search(s -> s.index(index).query(q -> q.exists(e -> e.field(
+                    MarketPriceFields.path(Market.AT, MarketPriceFields.MIN_PRICE_TIMESTAMP)))), Map.class).hits().hits()).hasSize(2);
+            // Never among the French prices
+            assertThat(idsWith(index, MarketPriceFields.path(Market.FR, MarketPriceFields.OFFERS_COUNT), "1")).as(index)
+                    .containsExactly("1");
+            assertThat(idsWithFeed(index, FEED_C)).as(index).containsExactly("2", "3");
+        }
+        for (String id : List.of("2", "3")) {
+            Product read = operations.get(id, Product.class);
+            assertThat(read.getPrice().getOffers()).as(id).isEmpty();
+            assertThat(read.offersCount(Market.FR)).as(id).isZero();
+            assertThat(read.offersCount(Market.AT)).as(id).isEqualTo(1);
+            AggregatedPrices austrian = read.getPrice().forMarket(Market.AT);
+            assertThat(austrian.getMinPrice().getDatasourceName()).as(id).isEqualTo("mediamarkt.at");
+            assertThat(austrian.getNewPricehistory()).as(id).extracting(PriceHistory::getPrice).containsExactly(459.0);
+        }
+        Map<?, ?> french = (Map<?, ?>) client.get(g -> g.index(Product.DEFAULT_REPO).id("1"), Map.class).source()
+                .get("price");
+        assertThat(french.containsKey("markets")).as("written only when the product has another market").isFalse();
+    }
+
     @Test
     void aRestartDuringACleanReindexPutsTheFieldsOnTheNewIndex() throws IOException {
         // The global index of this release, and the new index made by a startup before it (lean, without the fields)
@@ -531,6 +598,27 @@ class ProductIndexOfferFeedKeysIT {
         Map<String, Object> minPrice = (Map<String, Object>) priceProperties(mapping).get("minPrice");
         assertThat(((Map<String, Object>) minPrice.get("properties")).remove("importedAt")).isNotNull();
         return mapping;
+    }
+
+    /** The mapping without {@code price.markets}, as before GOU-4375. */
+    private static Document withoutMarkets(Document mapping) {
+        assertThat(priceProperties(mapping).remove("markets")).isNotNull();
+        return mapping;
+    }
+
+    /** A product offered in Austria only, as the aggregation leaves it. */
+    private static Product soldInAustria(long id) {
+        AggregatedPrice offer = offer("mediamarkt.at", 459.0, FEED_C);
+        offer.setMarket(Market.AT);
+        Product product = product(id, prices());
+        AggregatedPrices austrian = product.getPrice().forMarketToUpdate(Market.AT);
+        austrian.getOffers().add(offer);
+        austrian.setMinPrice(offer);
+        austrian.getConditions().add(ProductCondition.NEW);
+        austrian.getNewPricehistory().add(new PriceHistory(System.currentTimeMillis(), 459.0, "mediamarkt.at"));
+        product.setOffersCount(Market.AT, 1);
+        product.getPrice().refreshDatasources();
+        return product;
     }
 
     /** The mapping without {@code price.feedOffers}, as before GOU-4803. */

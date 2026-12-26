@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -105,7 +107,7 @@ class ProductFactualSummaryServiceTest {
         tv = verticals.getConfigById("tv");
         tv.getFactualSummary().setEnabled(true);
         repository = mock(ProductRepository.class);
-        when(repository.verticalMedianBestPrice(anyString())).thenReturn(870.0);
+        when(repository.verticalMedianBestPrice(anyString(), any())).thenReturn(870.0);
         service = new ProductFactualSummaryService(new OfferFreshnessService(new OfferFreshnessProperties()),
                 repository, new FactualSummaryProperties());
     }
@@ -170,8 +172,8 @@ class ProductFactualSummaryServiceTest {
         VerticalConfig vertical = verticals.getConfigById(verticalId);
         for (boolean rich : new boolean[] {false, true}) {
             for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
-                ProductFactualSummaryDto summary = service.build(appliance(gtin, verticalId, rich), vertical,
-                        Edition.DE_AT);
+                ProductFactualSummaryDto summary = service.build(offeredInAustria(appliance(gtin, verticalId, rich)),
+                        vertical, Edition.DE_AT);
 
                 assertThat(summary).as("%s %s rich=%s", verticalId, gtin, rich).isNotNull();
                 assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
@@ -373,7 +375,7 @@ class ProductFactualSummaryServiceTest {
     @Test
     void germanTextStatesTheFactsWithGermanFormats() {
         for (long gtin = 8806097120667L; gtin < 8806097120707L; gtin++) {
-            ProductFactualSummaryDto summary = service.build(fullTv(gtin), tv, Edition.DE_AT);
+            ProductFactualSummaryDto summary = service.build(offeredInAustria(fullTv(gtin)), tv, Edition.DE_AT);
             assertThat(summary).isNotNull();
             assertThat(text(summary))
                     .contains("768\u00A0€", "3\u00A0Jahre")
@@ -408,7 +410,7 @@ class ProductFactualSummaryServiceTest {
 
     @Test
     void priceSentenceIsDroppedWithoutVerticalMedian() {
-        when(repository.verticalMedianBestPrice(anyString())).thenReturn(null);
+        when(repository.verticalMedianBestPrice(anyString(), any())).thenReturn(null);
 
         String text = text(service.build(fullTv(8806097120667L), tv, Edition.FR_FR));
 
@@ -1005,6 +1007,25 @@ class ProductFactualSummaryServiceTest {
      * warranty and a fresh best price of 768 EUR seen an hour ago (median 870 EUR). Rated in V2, the TV methodology
      * since wave 3 (GOU-3799).
      */
+    /** Moves the offers and the history of a product to the Austrian market. */
+    private static Product offeredInAustria(Product product) {
+        AggregatedPrices french = product.getPrice();
+        french.getOffers().forEach(offer -> offer.setMarket(Market.AT));
+        AggregatedPrices prices = new AggregatedPrices();
+        french.getOffers().forEach(prices::addOffer);
+        prices.forMarketToUpdate(Market.AT).setNewPricehistory(french.getNewPricehistory());
+        product.setPrice(prices);
+        return product;
+    }
+
+    /** GOU-4375: each edition gives the price of its own market (D16), never the French one instead. */
+    @Test
+    void theTextGivesThePriceOfTheMarketOfTheEditionOnly() {
+        assertThat(text(service.build(fullTv(8806097120667L), tv, Edition.DE_AT))).doesNotContain("€");
+        assertThat(text(service.build(offeredInAustria(fullTv(8806097120667L)), tv, Edition.FR_FR)))
+                .doesNotContain("768");
+    }
+
     private static Product fullTv(long gtin) {
         Product product = new Product(gtin);
         product.setVertical("tv");

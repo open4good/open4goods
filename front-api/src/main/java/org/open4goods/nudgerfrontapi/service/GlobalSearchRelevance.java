@@ -10,6 +10,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.MarketPriceFields;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
@@ -39,7 +41,6 @@ final class GlobalSearchRelevance {
 	/** Keyword field marking accessories and spare parts (GOU-2235). */
 	static final String NATURE_FIELD = "nature";
 	private static final List<String> NATURES = List.of("ACCESSORY", "SPARE_PART");
-	private static final String OFFERS_COUNT_FIELD = "offersCount";
 	private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^\\p{IsAlphabetic}\\p{IsDigit}]+");
 	/** Minimum length of a single query word taken as an object term. */
 	private static final int MIN_QUERY_TERM_LENGTH = 4;
@@ -53,10 +54,10 @@ final class GlobalSearchRelevance {
 
 	/**
 	 * Source fields read to decide whether a long tail candidate is displayable: offer names, brand, images and
-	 * offers. The complete product is fetched afterwards for the displayed slice only.
+	 * offers of the listing markets. The complete product is fetched afterwards for the displayed slice only.
 	 */
 	private static final String[] CANDIDATE_SOURCE_FIELDS = { "id", OFFER_NAMES_FIELD, "coverImagePath",
-			"resources.url", "attributes.referentielAttributes.BRAND", "price.offers", OFFERS_COUNT_FIELD, "vertical",
+			"resources.url", "attributes.referentielAttributes.BRAND", "vertical",
 			"datasourceCategories" };
 
 	private final GlobalSearchProperties properties;
@@ -266,7 +267,7 @@ final class GlobalSearchRelevance {
 	 * when the query asks for an accessory.
 	 *
 	 * @param query   sanitized user query
-	 * @param product long tail candidate read with {@link #candidateSourceFilter()}
+	 * @param product long tail candidate read with {@link #candidateSourceFilter(Market)}
 	 * @return {@code true} when the product reads as a part or an accessory of the requested object
 	 */
 	boolean isForeignHeadProduct(String query, Product product) {
@@ -453,9 +454,10 @@ final class GlobalSearchRelevance {
 	 *
 	 * @param base  filtering and matching query
 	 * @param query sanitized user query, may be {@code null}
+	 * @param market market of the edition, whose offers are counted
 	 * @return the ranked query, or {@code base} when both signals are disabled
 	 */
-	Query rank(Query base, String query) {
+	Query rank(Query base, String query, Market market) {
 		Query scored = base;
 		if (StringUtils.hasText(query) && properties.getPhraseBoost() > 0) {
 			Query phrase = Query.of(q -> q.matchPhrase(mp -> mp.field(OFFER_NAMES_FIELD).query(query)
@@ -467,7 +469,7 @@ final class GlobalSearchRelevance {
 		}
 		Query matching = scored;
 		return Query.of(q -> q.functionScore(fs -> fs.query(matching)
-				.functions(f -> f.fieldValueFactor(v -> v.field(OFFERS_COUNT_FIELD)
+				.functions(f -> f.fieldValueFactor(v -> v.field(MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT))
 						.modifier(FieldValueFactorModifier.Log1p).missing(0.0))
 						.weight(properties.getOffersCountWeight()))
 				.scoreMode(FunctionScoreMode.Sum)
@@ -490,13 +492,15 @@ final class GlobalSearchRelevance {
 	}
 
 	/**
-	 * Long tail rule: a product is displayed only with a fresh offer, an image and a readable title.
+	 * Long tail rule: a product is displayed only with a fresh offer that lists it in the edition
+	 * ({@link OfferFreshnessService#isListedIn}), an image and a readable title.
 	 *
-	 * @param product candidate read with {@link #candidateSourceFilter()}
+	 * @param product candidate read with {@link #candidateSourceFilter(Market)}
+	 * @param market  market of the edition
 	 * @return {@code true} when the product may be displayed
 	 */
-	boolean isDisplayable(Product product) {
-		return product != null && offerFreshnessService.offersCount(product) > 0 && hasImage(product)
+	boolean isDisplayable(Product product, Market market) {
+		return product != null && offerFreshnessService.isListedIn(product, market) && hasImage(product)
 				&& hasReadableTitle(product);
 	}
 
@@ -579,12 +583,25 @@ final class GlobalSearchRelevance {
 	}
 
 	/**
-	 * Source filter of the candidate read: only the fields used by {@link #isDisplayable(Product)}.
+	 * Source filter of the candidate read: only the fields used by {@link #isDisplayable(Product, Market)}.
 	 *
+	 * @param market market of the edition
 	 * @return source filter
 	 */
-	static FetchSourceFilter candidateSourceFilter() {
-		return ProductRepository.customSourceFilter(CANDIDATE_SOURCE_FIELDS, null);
+	static FetchSourceFilter candidateSourceFilter(Market market) {
+		return ProductRepository.customSourceFilter(withOffers(CANDIDATE_SOURCE_FIELDS, market), null);
+	}
+
+	/**
+	 * Adds the offers of the listing markets of an edition to the source fields of a light read.
+	 *
+	 * @param fields source fields
+	 * @param market market of the edition
+	 * @return the fields and the offers read by {@link OfferFreshnessService#isListedIn} and the best price
+	 */
+	static String[] withOffers(String[] fields, Market market) {
+		return Stream.concat(Arrays.stream(fields), OfferFreshnessService.listingMarkets(market).stream()
+				.map(listing -> MarketPriceFields.path(listing, MarketPriceFields.OFFERS))).toArray(String[]::new);
 	}
 
 	private static String brand(Product product) {

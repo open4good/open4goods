@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -226,7 +227,7 @@ class BrandScoreServiceIT {
     private long ratedProductsShownByTheCategory(String verticalId, List<String> brandValues) {
         FilterRequestDto filters = new FilterRequestDto(List.of(new FilterRequestDto.Filter(
                 BrandScoreService.BRAND_FIELD, FilterOperator.term, brandValues, null, null, null, null)), List.of());
-        SearchHits<Product> hits = searchService.search(PageRequest.of(0, 50), verticalId, null, null, filters)
+        SearchHits<Product> hits = searchService.search(PageRequest.of(0, 50), verticalId, null, null, filters, Market.FR)
                 .hits();
         return hits.getSearchHits().stream()
                 .filter(hit -> hit.getContent().getScores().containsKey(Product.ECOSCORE_NAME))

@@ -29,6 +29,7 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.commons.helper.GenericFileLogger;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductDuplicateGroups;
@@ -289,8 +290,8 @@ public class SitemapGenerationService {
 			int verticalUrls = 0;
 			int canonicalisedDuplicates = 0;
 			try (Stream<Product> products = aggregatedDataRepository
-					.exportVerticalForSitemap(vertical.getId(), currentMethodologyVersion(vertical),
-							currentMethodologyRevision(vertical))) {
+					.exportVerticalForSitemap(vertical.getId(), edition.market(), currentMethodologyVersion(vertical),
+							currentMethodologyRevision(vertical), cohortMarkets(vertical))) {
 				for (Product product : (Iterable<Product>) products::iterator) {
 					// Single index rule: a duplicate page canonicalised to its master leaves the sitemap
 					// (GOU-2733), otherwise D2 decides (GOU-2705)
@@ -359,6 +360,15 @@ public class SitemapGenerationService {
 	static String currentMethodologyRevision(VerticalConfig vertical) {
 		ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
 		return impactScoreConfig == null ? null : impactScoreConfig.getMethodologyRevision();
+	}
+
+	/**
+	 * Markets whose offers keep the vertical's products in the ImpactScore cohort (GOU-4375), France alone without
+	 * ImpactScore configuration.
+	 */
+	private static Set<Market> cohortMarkets(VerticalConfig vertical) {
+		ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
+		return impactScoreConfig == null ? Set.of(Market.FR) : impactScoreConfig.getCohortMarkets();
 	}
 
 	/**

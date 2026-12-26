@@ -98,7 +98,8 @@ Offer freshness is configured via `front.offers.max-age` mapped by
 `OfferFreshnessProperties` (default: the api rule `ProductRepository.VALID_UNTIL_DURATION`).
 Any code exposing offers, prices or `/contrib/` links must read them through
 `OfferFreshnessService`, never `Product.bestPrice()`, `getOffersCount()` or
-`getPrice().getOffers()` directly (see README "Offer freshness").
+`getPrice().getOffers()` directly (see README "Offer freshness"). Pass it the market of the edition
+(`edition.market()`); a query takes the path of a price field from `MarketPriceFields.path(market, field)`, never by hand.
 A product query keeps `SearchService.singleStaleOfferQuery(offerFreshnessService.freshSince())` in its
 `must_not`: never compute the freshness cutoff from a constant.
 

@@ -16,6 +16,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -127,7 +128,7 @@ class SearchServiceExcludedAggregationIT {
                 new Agg("conditions", "price.conditions", AggType.terms, null, null, 10, null)));
 
         SearchService.SearchResult result = searchService.search(PageRequest.of(0, 10), "tv", null, aggregations,
-                null);
+                null, Market.FR);
 
         // The page keeps its listed products only, and its other aggregations
         assertThat(result.hits().getTotalHits()).isEqualTo(2);

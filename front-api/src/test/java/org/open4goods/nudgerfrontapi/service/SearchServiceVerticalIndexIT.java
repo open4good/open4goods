@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -29,6 +30,7 @@ import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -124,18 +126,30 @@ class SearchServiceVerticalIndexIT {
         save(tv, verticalIndex("tv"));
         verticalIndex("fridge");
         save(oven, verticalIndex("oven"));
+        List<Product> dryers = List.of(
+                product(20, "dryer", null, null, false, now),
+                // Its single French offer has expired, the Austrian one is alive
+                austrian(stale(product(21, "dryer", null, null, false, now)), 50.0, ProductCondition.NEW, now),
+                austrian(product(22, "dryer", null, null, false, now), 80.0, ProductCondition.OCCASION, now),
+                austrian(withoutFrenchOffer(product(23, "dryer", null, null, false, now)), 40.0, ProductCondition.NEW,
+                        now - Duration.ofDays(5).toMillis()),
+                austrian(withoutFrenchOffer(product(24, "dryer", null, null, false, now)), 60.0, ProductCondition.NEW,
+                        now));
+        save(dryers, Product.INDEX_ALIAS);
+        save(dryers, verticalIndex("dryer"));
     }
 
     @BeforeEach
     void setUp() {
         verticals = mock(VerticalsConfigService.class);
         List<VerticalConfig> configs = List.of(vertical("tv"), vertical("fridge"), vertical("laptop"),
-                vertical("oven"));
+                vertical("oven"), vertical("dryer"));
         when(verticals.getConfigsWithoutDefault()).thenReturn(configs);
         configs.forEach(config -> when(verticals.getConfigById(config.getId())).thenReturn(config));
         global = service(new ProductRepository(operations), verticals);
         // laptop is listed but its index is missing
-        vertical = service(new ProductRepository(operations, List.of("tv", "fridge", "laptop", "oven")), verticals);
+        vertical = service(new ProductRepository(operations, List.of("tv", "fridge", "laptop", "oven", "dryer")),
+                verticals);
     }
 
     @Test
@@ -156,8 +170,8 @@ class SearchServiceVerticalIndexIT {
             for (Sort.Direction direction : Sort.Direction.values()) {
                 for (String field : List.of(SCORE, WEIGHT + ".numericValue", "price.minPrice.price")) {
                     PageRequest page = PageRequest.of(0, 3, Sort.by(direction, field));
-                    SearchService.SearchResult expected = global.search(page, "tv", null, aggs, filter);
-                    SearchService.SearchResult actual = vertical.search(page, "tv", null, aggs, filter);
+                    SearchService.SearchResult expected = global.search(page, "tv", null, aggs, filter, Market.FR);
+                    SearchService.SearchResult actual = vertical.search(page, "tv", null, aggs, filter, Market.FR);
 
                     assertThat(ids(actual)).as("%s %s %s", filter, direction, field).isEqualTo(ids(expected))
                             .isNotEmpty();
@@ -170,12 +184,12 @@ class SearchServiceVerticalIndexIT {
 
     @Test
     void listedVerticalReadsItsIndex_missingIndexReadsTheGlobalIndex() {
-        assertThat(ids(vertical.search(PageRequest.of(0, 10), "fridge", null, null, null))).isEmpty();
-        assertThat(ids(global.search(PageRequest.of(0, 10), "fridge", null, null, null))).containsExactly(BASE + 6);
+        assertThat(ids(vertical.search(PageRequest.of(0, 10), "fridge", null, null, null, Market.FR))).isEmpty();
+        assertThat(ids(global.search(PageRequest.of(0, 10), "fridge", null, null, null, Market.FR))).containsExactly(BASE + 6);
         // The percentile is read on the vertical index too: no ranked fridge there, no product
-        assertThat(ids(vertical.search(PageRequest.of(0, 10), "fridge", null, null, percentile(0.0, 100.0)))).isEmpty();
+        assertThat(ids(vertical.search(PageRequest.of(0, 10), "fridge", null, null, percentile(0.0, 100.0), Market.FR))).isEmpty();
 
-        assertThat(ids(vertical.search(PageRequest.of(0, 10), "laptop", null, null, null))).containsExactly(BASE + 7);
+        assertThat(ids(vertical.search(PageRequest.of(0, 10), "laptop", null, null, null, Market.FR))).containsExactly(BASE + 7);
     }
 
     /**
@@ -194,19 +208,19 @@ class SearchServiceVerticalIndexIT {
         expected.forEach((bounds, ids) -> {
             FilterRequestDto filter = percentile(bounds.get(0), bounds.get(1));
             PageRequest page = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "price.minPrice.price"));
-            assertThat(ids(vertical.search(page, "tv", null, null, filter))).as("%s", bounds)
+            assertThat(ids(vertical.search(page, "tv", null, null, filter, Market.FR))).as("%s", bounds)
                     .containsExactlyElementsOf(ids);
-            assertThat(ids(global.search(page, "tv", null, null, filter))).as("%s", bounds)
+            assertThat(ids(global.search(page, "tv", null, null, filter, Market.FR))).as("%s", bounds)
                     .containsExactlyElementsOf(ids);
         });
         // A bound alone keeps its default for the other one; the vertical comes from the filter as well
         assertThat(ids(vertical.search(PageRequest.of(0, 10, Sort.by("price.minPrice.price")), null, null, null,
                 new FilterRequestDto(List.of(verticalFilter("tv"), new Filter(RANKING, FilterOperator.rankingPercentile,
-                        null, null, 50.0, null, null)), List.of())))).containsExactly(BASE + 2, BASE + 5);
+                        null, null, 50.0, null, null)), List.of()), Market.FR))).containsExactly(BASE + 2, BASE + 5);
         // Rankings are per vertical: across two verticals no product is in a percentile
         assertThat(ids(vertical.search(PageRequest.of(0, 10), null, null, null, new FilterRequestDto(
                 List.of(verticalFilter("tv", "oven"), new Filter(RANKING, FilterOperator.rankingPercentile, null, 0.0,
-                        100.0, null, null)), List.of())))).isEmpty();
+                        100.0, null, null)), List.of()), Market.FR))).isEmpty();
     }
 
     /**
@@ -217,17 +231,17 @@ class SearchServiceVerticalIndexIT {
     void severalVerticalsReadTheCommonAliasWhenEveryIndexExists() {
         PageRequest page = PageRequest.of(0, 10, Sort.by(Sort.Order.desc(SCORE)));
         FilterRequestDto tvAndOven = filters(verticalFilter("tv", "oven"));
-        SearchService.SearchResult expected = global.search(page, null, null, null, tvAndOven);
-        SearchService.SearchResult actual = vertical.search(page, null, null, null, tvAndOven);
+        SearchService.SearchResult expected = global.search(page, null, null, null, tvAndOven, Market.FR);
+        SearchService.SearchResult actual = vertical.search(page, null, null, null, tvAndOven, Market.FR);
         assertThat(ids(actual)).isEqualTo(ids(expected)).containsExactly(BASE + 8, BASE + 1, BASE + 2, BASE + 5,
                 BASE + 9, BASE + 4);
         assertThat(actual.hits().getTotalHits()).isEqualTo(expected.hits().getTotalHits());
 
         // products-v-fridge is empty: read on products-verticals, the fridge is missing
-        assertThat(ids(vertical.search(page, null, null, null, filters(verticalFilter("tv", "fridge")))))
+        assertThat(ids(vertical.search(page, null, null, null, filters(verticalFilter("tv", "fridge")), Market.FR)))
                 .doesNotContain(BASE + 6).contains(BASE + 1);
         // laptop has no index yet: the global index serves the read
-        assertThat(ids(vertical.search(page, null, null, null, filters(verticalFilter("tv", "laptop")))))
+        assertThat(ids(vertical.search(page, null, null, null, filters(verticalFilter("tv", "laptop")), Market.FR)))
                 .contains(BASE + 7, BASE + 1);
     }
 
@@ -274,7 +288,7 @@ class SearchServiceVerticalIndexIT {
             Map<String, Long> counts = service.countProducts("tv", Edition.FR_FR, filters);
             assertThat(counts).containsExactlyInAnyOrderEntriesOf(expected);
             assertThat(counts.keySet()).containsExactlyElementsOf(filters.keySet());
-            filters.forEach((key, filter) -> assertThat(service.search(PageRequest.of(0, 1), "tv", null, null, filter)
+            filters.forEach((key, filter) -> assertThat(service.search(PageRequest.of(0, 1), "tv", null, null, filter, Market.FR)
                     .hits().getTotalHits()).as(key).isEqualTo(counts.get(key)));
         }
     }
@@ -338,6 +352,56 @@ class SearchServiceVerticalIndexIT {
         assertThat(belgian.aggregations().getFirst().max()).isEqualTo(100.0);
         assertThat(belgian.aggregations().getFirst().buckets()).filteredOn(b -> !b.missing() && b.count() > 0)
                 .extracting(AggregationBucketDto::key).containsExactly("40.0", "80.0", "100.0");
+    }
+
+    /**
+     * GOU-4375: each edition lists the products living in France and those offered on its market, and sorts, filters,
+     * counts and aggregates the prices of its market only, under the public field names.
+     */
+    @Test
+    void pricesAreSearchedOnTheMarketOfTheEdition() {
+        PageRequest byPrice = PageRequest.of(0, 10, Sort.by("price.minPrice.price"));
+        AggregationRequestDto aggs = new AggregationRequestDto(List.of(
+                new Agg("price", "price.minPrice.price", AggType.range, 0.0, null, null, 100.0),
+                new Agg("condition", "price.conditions", AggType.terms, null, null, 10, null)));
+        FilterRequestDto atMost70 = filters(new Filter("price.minPrice.price", FilterOperator.range, null, null, 70.0,
+                null, null));
+        FilterRequestDto offered = filters(new Filter("offersCount", FilterOperator.range, null, 1.0, null, null, null));
+        for (SearchService service : List.of(global, vertical)) {
+            SearchService.SearchResult french = service.search(byPrice, "dryer", null, aggs, null, Market.FR);
+            assertThat(ids(french)).containsExactly(BASE + 20, BASE + 22);
+            assertThat(french.aggregations().getFirst().min()).isEqualTo(2099.0);
+
+            // The products without Austrian offer come last, without price
+            SearchService.SearchResult austrian = service.search(byPrice, "dryer", null, aggs, null, Market.AT);
+            assertThat(ids(austrian)).containsExactly(BASE + 21, BASE + 24, BASE + 22, BASE + 20);
+            assertThat(austrian.aggregations()).extracting(AggregationResponseDto::field)
+                    .containsExactly("price.minPrice.price", "price.conditions");
+            assertThat(austrian.aggregations().getFirst().min()).isEqualTo(50.0);
+            assertThat(austrian.aggregations().getFirst().max()).isEqualTo(80.0);
+            assertThat(austrian.aggregations().getLast().buckets()).filteredOn(b -> !b.missing())
+                    .extracting(AggregationBucketDto::key, AggregationBucketDto::count)
+                    .containsExactlyInAnyOrder(tuple("NEW", 2L), tuple("OCCASION", 1L));
+
+            assertThat(ids(service.search(byPrice, "dryer", null, null, atMost70, Market.AT)))
+                    .containsExactly(BASE + 21, BASE + 24);
+            assertThat(ids(service.search(byPrice, "dryer", null, null, atMost70, Market.FR))).isEmpty();
+            assertThat(ids(service.search(byPrice, "dryer", null, null, offered, Market.AT)))
+                    .containsExactly(BASE + 21, BASE + 24, BASE + 22);
+
+            // No Belgian offer at all: the French catalogue, and no product at any price
+            assertThat(ids(service.search(byPrice, "dryer", null, null, null, Market.BE)))
+                    .containsExactlyInAnyOrder(BASE + 20, BASE + 22);
+            assertThat(ids(service.search(byPrice, "dryer", null, null, offered, Market.BE))).isEmpty();
+
+            Map<String, FilterRequestDto> choices = new LinkedHashMap<>();
+            choices.put("all", null);
+            choices.put("cheap", atMost70);
+            assertThat(service.countProducts("dryer", Edition.DE_AT, choices))
+                    .containsExactlyInAnyOrderEntriesOf(Map.of("all", 4L, "cheap", 2L));
+            assertThat(service.countProducts("dryer", Edition.FR_FR, choices))
+                    .containsExactlyInAnyOrderEntriesOf(Map.of("all", 2L, "cheap", 0L));
+        }
     }
 
     private static FilterRequestDto percentile(Double from, Double to) {
@@ -405,6 +469,30 @@ class SearchServiceVerticalIndexIT {
         config.setId(id);
         config.setEnabled(true);
         return config;
+    }
+
+    private static Product austrian(Product product, double price, ProductCondition condition, long seen) {
+        AggregatedPrice offer = OfferFreshnessServiceTest.offer("shop.at", price, condition, seen);
+        offer.setMarket(Market.AT);
+        product.getPrice().addOffer(offer);
+        AggregatedPrices prices = product.getPrice().forMarketToUpdate(Market.AT);
+        prices.setMinPrice(offer);
+        prices.setConditions(Set.of(condition));
+        product.setOffersCount(Market.AT, 1);
+        return product;
+    }
+
+    private static Product stale(Product product) {
+        long expired = System.currentTimeMillis() - Duration.ofDays(5).toMillis();
+        product.getPrice().getOffers().forEach(offer -> offer.setTimeStamp(expired));
+        product.getPrice().getMinPrice().setTimeStamp(expired);
+        return product;
+    }
+
+    private static Product withoutFrenchOffer(Product product) {
+        product.setPrice(new AggregatedPrices());
+        product.setOffersCount(0);
+        return product;
     }
 
     private static Product product(long id, String vertical, Double impactScore, Double weight, boolean excluded,

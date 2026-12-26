@@ -456,6 +456,9 @@ public class VerticalsConfigService {
 								config.setAvailableImpactScoreCriterias(isConfig.getAiResult().getAvailableCriterias());
 							}
 						}
+						if (config.getImpactScoreConfig() != null) {
+							config.getImpactScoreConfig().setCohortMarkets(config.getImpactScoreCohortMarkets());
+						}
 
 						ret.add(config);
 					} catch (AttributeMatrixException e) {

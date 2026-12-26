@@ -239,7 +239,7 @@ public class ProductSeoMetaService {
                 .map(value -> EditionTexts.text(edition, "seo.description.score",
                         formatNumber(value, edition.locale())))
                 .orElse(null);
-        String closing = closing(offerFreshnessService.offersCount(product) > 0, score != null, edition);
+        String closing = closing(offerFreshnessService.offersCount(product, edition.market()) > 0, score != null, edition);
         List<String> features = resolveFeatures(product, vConfig, edition, false, MAX_DESCRIPTION_FEATURES);
         String prices = formatPriceRange(product, edition);
 
@@ -957,7 +957,7 @@ public class ProductSeoMetaService {
      */
     String formatPriceRange(Product product, Edition edition) {
         List<AggregatedPrice> offers = OfferFreshnessService
-                .priceRangeOffers(offerFreshnessService.freshPrices(product)).stream()
+                .priceRangeOffers(offerFreshnessService.freshPrices(product, edition.market())).stream()
                 .filter(offer -> offer.getPrice() > 0 && Double.isFinite(offer.getPrice()))
                 .toList();
         if (offers.isEmpty()) {

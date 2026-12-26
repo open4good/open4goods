@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ImpactScoreGuardProperties;
 import org.open4goods.commons.services.ResourceService;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -255,6 +257,36 @@ class BatchServiceScoringPersistenceTest {
 		assertThat(ids(captureCompleted(completion, vertical))).containsExactly(withOffers.getId());
 		assertThat(ids(captureScored(aggregation, vertical))).containsExactly(withOffers.getId());
 		assertThat(ids(captureIndexed(repository))).containsExactlyInAnyOrder(withOffers.getId(), unknownOffers.getId());
+	}
+
+	/**
+	 * GOU-4375: with France alone in the cohort, an offer in Austria neither brings a product into it nor changes who
+	 * is scored; the setting of the vertical opens it.
+	 */
+	@Test
+	void anOfferOfAMarketOutsideTheCohortDoesNotBringTheProductIntoIt() {
+		VerticalConfig vertical = vertical();
+		Product french = scoredProduct();
+		Product austrian = scoredProduct(9876543210987L);
+		austrian.setOffersCount(0);
+		austrian.setOffersCount(Market.AT, 2);
+		AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
+		ProductRepository repository = repository(vertical, french, austrian);
+
+		batchService(aggregation, mock(CompletionFacadeService.class), repository).batch(vertical);
+
+		assertThat(ids(captureScored(aggregation, vertical))).containsExactly(french.getId());
+		assertThat(ids(captureIndexed(repository))).containsExactlyInAnyOrder(french.getId(), austrian.getId());
+		assertThat(austrian.getRanking().getGlobalPosition()).as("no rank outside the cohort").isZero();
+		assertThat(french.getRanking().getGlobalPosition()).isEqualTo(3);
+
+		VerticalConfig withAustria = vertical();
+		withAustria.getImpactScoreConfig().setCohortMarkets(EnumSet.of(Market.FR, Market.AT));
+		AggregationFacadeService opened = mock(AggregationFacadeService.class);
+		batchService(opened, mock(CompletionFacadeService.class), repository(withAustria, french, austrian))
+				.batch(withAustria);
+
+		assertThat(ids(captureScored(opened, withAustria))).containsExactlyInAnyOrder(french.getId(), austrian.getId());
 	}
 
 	@Test

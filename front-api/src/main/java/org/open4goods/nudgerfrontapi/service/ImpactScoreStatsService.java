@@ -39,7 +39,8 @@ public class ImpactScoreStatsService {
         }
         ImpactScoreConfig config = vertical.getImpactScoreConfig();
         int version = config.effectiveMethodologyVersion();
-        ImpactScoreVerticalStats stats = productRepository.impactScoreVerticalStats(vertical.getId(), version);
+        ImpactScoreVerticalStats stats = productRepository.impactScoreVerticalStats(vertical.getId(), version,
+                config.getCohortMarkets());
         return Optional.of(new ImpactScoreStatsDto(
                 vertical.getId(),
                 version,

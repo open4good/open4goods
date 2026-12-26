@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -217,7 +218,7 @@ class ProductFactualSummaryCasesTest {
     private static ProductFactualSummaryDto build(long gtin) {
         JsonNode data = CASES.get(gtin);
         ProductRepository repository = mock(ProductRepository.class);
-        when(repository.verticalMedianBestPrice(anyString())).thenReturn(data.get("medianPrice").asDouble());
+        when(repository.verticalMedianBestPrice(anyString(), any())).thenReturn(data.get("medianPrice").asDouble());
         ProductFactualSummaryService service = new ProductFactualSummaryService(
                 new OfferFreshnessService(new OfferFreshnessProperties()), repository, new FactualSummaryProperties());
         return service.build(product(data), verticals.getConfigById(data.get("vertical").asString()), Edition.FR_FR);

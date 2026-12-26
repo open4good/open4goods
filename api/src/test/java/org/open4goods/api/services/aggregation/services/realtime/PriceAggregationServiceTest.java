@@ -10,7 +10,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.price.PriceHistory;
@@ -715,6 +717,95 @@ class PriceAggregationServiceTest {
 
         assertThat(product.getOffersCount()).isEqualTo(1);
         assertThat(product.getPrice().getMinPrice().getStockStatus()).isEqualTo(InStock.UNKNOWN);
+    }
+
+    /**
+     * GOU-4375: each market has its own best offer, count, history, trend and dates; the cheaper Austrian offer never
+     * becomes the French best price, and its out-of-stock row withdraws the Austrian offer only.
+     */
+    @Test
+    void eachMarketHasItsOwnPrices() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        VerticalConfig vertical = new VerticalConfig();
+        Product product = new Product(123L);
+        product.setVertical("tv");
+
+        service.onDataFragment(offer("darty.com", "https://darty.com/a", 599.0, 0.0, 2, 4), product, vertical);
+        service.onDataFragment(austrian(offer("mediamarkt.at", "https://mediamarkt.at/a", 499.0, 0.0, 2, 4)), product,
+                vertical);
+        service.onDataFragment(austrian(offer("cyberport.at", "https://cyberport.at/a", 519.0, 0.0, 2, 4)), product,
+                vertical);
+
+        AggregatedPrices french = product.getPrice();
+        AggregatedPrices austrian = french.forMarket(Market.AT);
+        assertThat(french.getOffers()).extracting(AggregatedPrice::getDatasourceName).containsExactly("darty.com");
+        assertThat(french.getMinPrice().getPrice()).isEqualTo(599.0);
+        assertThat(product.getOffersCount()).isEqualTo(1);
+        assertThat(french.getNewPricehistory()).extracting(PriceHistory::getPrice).containsExactly(599.0);
+        assertThat(french.getNewMerchantPricehistory()).extracting(PriceHistory::datasourceName)
+                .containsExactly("darty.com");
+        assertThat(austrian.getOffers()).extracting(AggregatedPrice::getDatasourceName)
+                .containsExactlyInAnyOrder("mediamarkt.at", "cyberport.at");
+        assertThat(austrian.getMinPrice().getDatasourceName()).isEqualTo("mediamarkt.at");
+        assertThat(austrian.getConditions()).containsExactly(ProductCondition.NEW);
+        assertThat(product.offersCount(Market.AT)).isEqualTo(2);
+        assertThat(austrian.getNewPricehistory()).extracting(PriceHistory::datasourceName)
+                .containsExactly("mediamarkt.at");
+        assertThat(austrian.getNewMerchantPricehistory()).extracting(PriceHistory::datasourceName)
+                .containsExactlyInAnyOrder("mediamarkt.at", "cyberport.at");
+        assertThat(austrian.getLastOfferSeen()).containsOnlyKeys(ProductCondition.NEW);
+        // The sweeps and the purge find the product by the datasources of every market
+        assertThat(french.getDatasources()).containsExactlyInAnyOrder("darty.com", "mediamarkt.at", "cyberport.at");
+
+        // Out of stock in Austria: the French prices do not move
+        service.onDataFragment(austrian(offer("mediamarkt.at", "https://mediamarkt.at/a", 499.0, 0.0, 2, 0,
+                ProductCondition.NEW, InStock.OUTOFSTOCK)), product, vertical);
+
+        assertThat(french.forMarket(Market.AT).getOffers()).extracting(AggregatedPrice::getDatasourceName)
+                .containsExactly("cyberport.at");
+        assertThat(french.forMarket(Market.AT).getMinPrice().getPrice()).isEqualTo(519.0);
+        assertThat(product.offersCount(Market.AT)).isEqualTo(1);
+        assertThat(french.getMinPrice().getPrice()).isEqualTo(599.0);
+        assertThat(product.getOffersCount()).isEqualTo(1);
+    }
+
+    /** GOU-4375: an offer of another market found among the French ones is moved to its market before any computation. */
+    @Test
+    void anAustrianOfferAmongTheFrenchOnesIsSeparatedBeforeTheComputation() {
+        long now = System.currentTimeMillis();
+        Product product = new Product(123L);
+        AggregatedPrice austrian = aggregated("mediamarkt.at", "https://mediamarkt.at/a", 499.0, now);
+        austrian.setMarket(Market.AT);
+        product.getPrice().getOffers().add(aggregated("darty.com", "https://darty.com/a", 599.0, now));
+        product.getPrice().getOffers().add(austrian);
+        product.getPrice().setMinPrice(austrian);
+        product.setOffersCount(2);
+
+        new PriceAggregationService(LOGGER).refreshPrices(product, now);
+
+        assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+                .containsExactly("darty.com");
+        assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(599.0);
+        assertThat(product.getOffersCount()).isEqualTo(1);
+        assertThat(product.getPrice().getNewPricehistory()).extracting(PriceHistory::getPrice).containsExactly(599.0);
+        assertThat(product.getPrice().forMarket(Market.AT).getMinPrice().getPrice()).isEqualTo(499.0);
+        assertThat(product.offersCount(Market.AT)).isEqualTo(1);
+    }
+
+    /** GOU-4375: a product sold in France only gets no entry for another market. */
+    @Test
+    void aFrenchProductHasNoOtherMarket() {
+        long now = System.currentTimeMillis();
+        Product product = mixedOffersProduct(now, now - Duration.ofDays(3).toMillis());
+
+        new PriceAggregationService(LOGGER).refreshPrices(product, now);
+
+        assertThat(product.getPrice().getMarkets()).isNull();
+    }
+
+    private static DataFragment austrian(DataFragment fragment) {
+        fragment.setMarket(Market.AT);
+        return fragment;
     }
 
     /** A product whose stored best offer has expired, with a fresh more expensive offer and a fresh occasion. */

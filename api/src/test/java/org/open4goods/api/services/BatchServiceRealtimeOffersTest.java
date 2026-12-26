@@ -29,6 +29,7 @@ import org.open4goods.commons.services.Gs1PrefixService;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
@@ -263,6 +264,41 @@ class BatchServiceRealtimeOffersTest {
 		});
 		// The realtime prices, possibly still queued, are not changed in place
 		assertThat(realtime.getPrice().getOffers()).hasSize(2);
+	}
+
+	/** GOU-4375: an Austrian offer written in realtime survives the French Amazon offer of the batch, in its market. */
+	@Test
+	@SuppressWarnings("unchecked")
+	void theOfferOfTheBatchJoinsItsMarketAndKeepsTheRealtimeOffersOfTheOthers() throws Exception {
+		long now = System.currentTimeMillis();
+		long loadedAt = now - Duration.ofHours(2).toMillis();
+		long realtimeAt = now - Duration.ofHours(1).toMillis();
+		Product loaded = recentProduct(loadedAt);
+		doAnswer(inv -> Stream.of(loaded)).when(repository).getProductsMatchingVerticalId(vertical);
+		Product realtime = recentProduct(loadedAt);
+		DataFragment austrian = merchantOffer("mediamarkt.at", 399.0, realtimeAt);
+		austrian.setMarket(Market.AT);
+		PRICES.onDataFragment(austrian, realtime, vertical);
+		realtime.setLastChange(realtimeAt);
+		doAnswer(inv -> {
+			indexed.put(GTIN, realtime);
+			for (Product product : (Set<Product>) inv.getArgument(0)) {
+				PRICES.onDataFragment(merchantOffer("amazon.fr", 489.0, now - Duration.ofMinutes(10).toMillis()),
+						product, vertical);
+			}
+			return null;
+		}).when(completionFacadeService).processAll(anySet(), eq(vertical));
+
+		batchService.batch(vertical);
+
+		assertThat(fullQueue()).singleElement().satisfies(written -> {
+			assertThat(written.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+					.containsExactlyInAnyOrder("fnac.com", "amazon.fr");
+			assertThat(written.getOffersCount()).isEqualTo(2);
+			assertThat(written.getPrice().getMinPrice().getDatasourceName()).isEqualTo("amazon.fr");
+			assertThat(written.getPrice().forMarket(Market.AT).getMinPrice().getPrice()).isEqualTo(399.0);
+			assertThat(written.offersCount(Market.AT)).isEqualTo(1);
+		});
 	}
 
 	/** Without realtime write during the batch, the batch product is written as computed, its Amazon offer included. */

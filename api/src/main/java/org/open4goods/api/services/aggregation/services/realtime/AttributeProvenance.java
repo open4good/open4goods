@@ -103,7 +103,7 @@ final class AttributeProvenance {
 		}
 		case EPREL, ICECAT, WIKIDATA -> datasource == null ? null : product.getDatasourceCodes().get(datasource);
 		case MERCHANT -> datasource == null || product.getPrice() == null ? null
-				: product.getPrice().getOffers().stream()
+				: product.getPrice().offersOfEveryMarket().stream()
 						.filter(offer -> datasource.equalsIgnoreCase(offer.getDatasourceName()))
 						.map(AggregatedPrice::getTimeStamp).filter(Objects::nonNull).max(Long::compare).orElse(null);
 		case TITLE_RULES, COMPUTED -> electedAt;

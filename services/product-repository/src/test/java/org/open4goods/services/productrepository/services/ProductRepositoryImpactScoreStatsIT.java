@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Market;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -90,7 +92,7 @@ class ProductRepositoryImpactScoreStatsIT {
                 IndexCoordinates.of(Product.INDEX_ALIAS));
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
-        ImpactScoreVerticalStats stats = repository.impactScoreVerticalStats("tv", 2);
+        ImpactScoreVerticalStats stats = repository.impactScoreVerticalStats("tv", 2, Set.of(Market.FR));
 
         assertThat(stats.ratedCount()).isEqualTo(3);
         // LOW_COVERAGE and FEW_CRITERIA (GOU-3467)
@@ -109,7 +111,7 @@ class ProductRepositoryImpactScoreStatsIT {
 
     @Test
     void reportsNoMeasureForAnEmptyVertical() {
-        ImpactScoreVerticalStats stats = repository.impactScoreVerticalStats("nothing", 2);
+        ImpactScoreVerticalStats stats = repository.impactScoreVerticalStats("nothing", 2, Set.of(Market.FR));
 
         assertThat(stats.ratedCount()).isZero();
         assertThat(stats.scoreHistogram()).isEmpty();

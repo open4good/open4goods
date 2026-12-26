@@ -59,6 +59,8 @@ import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterValueType;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.MarketPriceFields;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -143,7 +145,7 @@ public class SearchService {
 	 */
 	static final String[] SUGGEST_SOURCE_INCLUDES = { "attributes.referentielAttributes.MODEL",
 			"attributes.referentielAttributes.BRAND", "attributes.referentielAttributes.GTIN", "coverImagePath",
-			"vertical", "scores.ECOSCORE", "price.offers", "names.displayName" };
+			"vertical", "scores.ECOSCORE", "names.displayName" };
 	private static final String DEFAULT_LANGUAGE_KEY = "default";
 	private static final String OFFER_NAMES_DENSITY_SCRIPT = """
 			if (params.tokens == null || params.tokens.isEmpty()) { return _score; }
@@ -167,10 +169,7 @@ public class SearchService {
 	private static final String EXCLUDED_FIELD = "excluded";
 	private static final String EXCLUDED_CAUSES_FIELD = FilterField.excludedCauses.fieldPath();
 	private static final Set<String> BOOLEAN_AGGREGATION_FIELDS = Set.of();
-	private static final String SORT_FIELD_PRICE = "price.minPrice.price";
-	private static final String OFFERS_COUNT_FIELD = "offersCount";
-	/** Indexed timestamp of the cheapest offer, the only indexed offer date ({@code price.offers} is not indexed). */
-	private static final String MIN_PRICE_TIMESTAMP_FIELD = "price.minPrice.timeStamp";
+	private static final String SORT_FIELD_PRICE = MarketPriceFields.MIN_PRICE;
 	private static final String SORT_FIELD_BRAND = "attributes.referentielAttributes.BRAND";
 	private static final String SORT_FIELD_ECOSCORE = ProductRepository.IMPACT_SCORE_FIELD;
 	private static final String CURRENT_HISTOGRAM = "histogram";
@@ -691,7 +690,7 @@ public class SearchService {
         UsageCostConversion costs = UsageCostConversion.of(
                 StringUtils.hasText(verticalId) ? verticalsConfigService.getConfigById(verticalId) : null, edition);
         SearchResult result = search(pageable, verticalId, query, costs.toIndexed(aggregation),
-                costs.toIndexed(filters));
+                costs.toIndexed(filters), Edition.orDefault(edition).market());
         SearchHits<Product> hits = result.hits();
 
         List<ProductDto> items = hits.getSearchHits().stream()
@@ -768,27 +767,32 @@ public class SearchService {
 	 *                              Nuxt contract
 	 * @param filters               optional structured filters applied on the
 	 *                              search query
+	 * @param market                market of the edition: the price fields of the sort, the filters and the
+	 *                              aggregations are given under their public names and read on this market
+	 *                              ({@link MarketFieldConversion})
 	 * @return a {@link SearchResult} bundling {@link SearchHits} and aggregation
 	 *         metadata
 	 */
 	@io.micrometer.core.annotation.Timed(value = "search.internal", description = "Time taken to execute internal search", extraTags = {"service", "search"})
 	@Cacheable(cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
 	public SearchResult search(Pageable pageable, String verticalId, String query,
-			AggregationRequestDto aggregationQuery, FilterRequestDto filters) {
-		pageable = withStableTieBreak(boundPageable(pageable));
+			AggregationRequestDto requestedAggregations, FilterRequestDto filters, Market market) {
+		MarketFieldConversion fields = new MarketFieldConversion(Market.orDefault(market));
+		AggregationRequestDto aggregationQuery = fields.toIndexed(requestedAggregations);
+		pageable = withStableTieBreak(fields.toIndexed(boundPageable(pageable)));
 		String sanitizedQuery = sanitize(query);
 		String normalizedVerticalId = normalizeVerticalId(verticalId);
 
-		FilterRequestDto normalizedFilters = normalizeFilters(filters);
+		FilterRequestDto normalizedFilters = normalizeFilters(fields.toIndexed(filters));
 		boolean hasExcludedOverride = hasExcludedOverride(normalizedFilters);
 		boolean applyDefaultExclusion = !hasExcludedOverride;
 		Query searchQuery = buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, normalizedFilters,
-				applyDefaultExclusion);
+				applyDefaultExclusion, fields.market());
 
 		List<Agg> excludedAggregations = extractExcludedAggregations(aggregationQuery);
 		boolean requiresAdminExcludedAggregation = applyDefaultExclusion && !excludedAggregations.isEmpty();
 		Query adminAggregationQuery = requiresAdminExcludedAggregation
-				? buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, normalizedFilters, false)
+				? buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, normalizedFilters, false, fields.market())
 				: null;
 		String index = searchIndex(normalizedVerticalId, normalizedFilters);
 
@@ -845,7 +849,7 @@ public class SearchService {
 					excludedAggregations, index);
 			aggregations = mergeAggregationOverrides(aggregations, overrides);
 		}
-		return new SearchResult(hits, List.copyOf(aggregations));
+		return new SearchResult(hits, List.copyOf(fields.toPublic(aggregations, requestedAggregations)));
 	}
 
 	/**
@@ -857,7 +861,8 @@ public class SearchService {
 	 * ({@link #rankedCount}), kept in memory and shared with {@link #search}: the first use reads it apart.</p>
 	 *
 	 * @param verticalId   vertical of the products
-	 * @param edition      edition of the site: its market gives the electricity price of a usage cost filter
+	 * @param edition      edition of the site: its market gives the price fields and the electricity price of a usage
+	 *                     cost filter
 	 * @param filtersByKey filters of each count; a {@code null} value counts every product of the vertical
 	 * @return the number of products of each key, in the order of {@code filtersByKey}
 	 */
@@ -871,6 +876,7 @@ public class SearchService {
 		String vertical = normalizeVerticalId(verticalId);
 		// Same conversion as searchProducts, else a choice announces another number than its list (GOU-5238)
 		UsageCostConversion costs = UsageCostConversion.of(verticalsConfigService.getConfigById(verticalId), edition);
+		MarketFieldConversion fields = new MarketFieldConversion(Edition.orDefault(edition).market());
 		// The scope leaves the excluded products out unless a count asks for them; the others then do it themselves
 		boolean excludedInScope = filtersByKey.values().stream().anyMatch(this::hasExcludedOverride);
 		Map<String, Query> queries = new LinkedHashMap<>();
@@ -879,12 +885,12 @@ public class SearchService {
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 			}
 			if (filters != null) {
-				applyFilterRequest(normalizeFilters(costs.toIndexed(filters)), b, vertical);
+				applyFilterRequest(normalizeFilters(fields.toIndexed(costs.toIndexed(filters))), b, vertical);
 			}
 			return b;
 		}))));
 		NativeQuery query = new NativeQueryBuilder()
-				.withQuery(buildProductSearchQuery(vertical, null, null, !excludedInScope))
+				.withQuery(buildProductSearchQuery(vertical, null, null, !excludedInScope, fields.market()))
 				.withAggregation(COUNTS_AGGREGATION,
 						Aggregation.of(a -> a.filters(f -> f.filters(buckets -> buckets.keyed(queries)))))
 				.withMaxResults(0).build();
@@ -1046,52 +1052,45 @@ public class SearchService {
 	}
 
 	/**
-	 * Query of the products listed on the category page of a vertical, without text or filter: recent offers,
-	 * {@link #singleStaleOfferQuery(long)}, {@code excluded=false} and canonicalised duplicates left out. Used by
+	 * Query of the products listed on the French category page of a vertical, without text or filter: recent offers,
+	 * {@link #singleStaleOfferQuery(Market, long)}, {@code excluded=false} and canonicalised duplicates left out. Used by
 	 * aggregations that must count the same products as the category page ({@link BrandScoreService}).
 	 *
 	 * @param verticalId vertical identifier
 	 * @return the query of the vertical's listed products
 	 */
 	public Query verticalProductsQuery(String verticalId) {
-		return buildProductSearchQuery(normalizeVerticalId(verticalId), null, null, true);
+		return buildProductSearchQuery(normalizeVerticalId(verticalId), null, null, true, Market.FR);
 	}
 
 	Query buildProductSearchQuery(String normalizedVerticalId, String sanitizedQuery, FilterRequestDto filters,
-			boolean applyDefaultExclusion) {
-		if (!StringUtils.hasText(sanitizedQuery)) {
-			return buildBaseBoolQuery(normalizedVerticalId, sanitizedQuery, filters, applyDefaultExclusion, false, false);
-		}
-		return buildLexicalQuery(normalizedVerticalId, sanitizedQuery, filters, applyDefaultExclusion, false, false);
-	}
-
-	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
-			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical) {
-		return buildBaseBoolQuery(verticalId, query, filters, applyDefaultExclusion, mustHaveVertical,
-				mustNotHaveVertical, false, SearchLanguage.FR);
+			boolean applyDefaultExclusion, Market market) {
+		return buildBaseBoolQuery(normalizedVerticalId, sanitizedQuery, filters, applyDefaultExclusion, false, false,
+				false, SearchLanguage.FR, market);
 	}
 
 	/**
-	 * Builds the product query: freshness and offer filters (including {@link #singleStaleOfferQuery(long)}),
+	 * Builds the product query: freshness and offer filters (including {@link #singleStaleOfferQuery(Market, long)}),
 	 * vertical scope, text clause and request filters.
 	 *
 	 * @param fuzzy    whether the text clause tolerates typos ({@code fuzziness: AUTO}, first letter exact); only the
 	 *                 global search fallback sets it (see {@link #globalSearch})
 	 * @param language language of the query: the offer name fields of the text clause (GOU-4403)
+	 * @param market   market of the edition: the offers that list a product ({@link #listedQuery})
 	 */
 	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
 			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy,
-			SearchLanguage language) {
+			SearchLanguage language, Market market) {
 		List<String> textFields = Stream.concat(language.textFields().stream(),
 				Stream.of("attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword"))
 				.toList();
 		Long expiration = repository.expirationClause();
-		Query singleStaleOffer = singleStaleOfferQuery(offerFreshnessService.freshSince());
+		Query listed = listedQuery(market, offerFreshnessService.freshSince());
 		String rankedVertical = percentileVertical(verticalId, filters);
 
 		return Query.of(q -> q.bool(b -> {
 			b.filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(expiration.toString()))));
-			b.filter(f -> f.range(r -> r.number(n -> n.field("offersCount").gt(0.0))));
+			b.filter(listed);
 			if (applyDefaultExclusion) {
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 			}
@@ -1105,7 +1104,6 @@ public class SearchService {
 			if (!StringUtils.hasText(verticalId) && !mustNotHaveVertical) {
 				excludeDisabledVerticals(b);
 			}
-			b.mustNot(singleStaleOffer);
 			if (!mustNotHaveVertical) {
 				canonicalisedDuplicatesQuery(canonicalisingVerticals(verticalId),
 						StringUtils.hasText(query) ? gtinDocumentId(query) : null).ifPresent(b::mustNot);
@@ -1144,7 +1142,26 @@ public class SearchService {
 	}
 
 	/**
-	 * Products whose only indexed offer is stale, to exclude from every product query.
+	 * Products listed in an edition for their offers: on one of its listing markets
+	 * ({@link OfferFreshnessService#listingMarkets}), at least one indexed offer and not a single stale one
+	 * ({@link #singleStaleOfferQuery(Market, long)}). Java applies the same rule to the full offers
+	 * ({@link OfferFreshnessService#isListedIn}).
+	 *
+	 * @param market     market of the edition
+	 * @param freshSince oldest timestamp of a fresh offer
+	 * @return the query of the listed products
+	 */
+	static Query listedQuery(Market market, long freshSince) {
+		List<Query> living = OfferFreshnessService.listingMarkets(market).stream().map(listing -> Query.of(q -> q.bool(b -> b
+				.filter(f -> f.range(r -> r.number(n -> n
+						.field(MarketPriceFields.path(listing, MarketPriceFields.OFFERS_COUNT)).gt(0.0))))
+				.mustNot(singleStaleOfferQuery(listing, freshSince))))).toList();
+		return living.size() == 1 ? living.getFirst()
+				: Query.of(q -> q.bool(b -> b.should(living).minimumShouldMatch("1")));
+	}
+
+	/**
+	 * Products whose only indexed offer on a market is stale, to exclude from every product query.
 	 *
 	 * <p>The indexed {@code offersCount} and {@code price.minPrice} are computed when the api aggregates the
 	 * product, and the product stays searchable while its {@code lastChange} is recent: an offer that expired since
@@ -1152,16 +1169,20 @@ public class SearchService {
 	 * offer, that offer is {@code price.minPrice}, so a stale {@code price.minPrice.timeStamp} proves the product
 	 * has no fresh offer at all: excluding it never hides a product front-api would show with an offer. A missing
 	 * timestamp counts as stale, as in {@link OfferFreshnessService#isFresh}. A product with several indexed offers
-	 * is kept: one of the others may still be fresh, and {@code price.offers} is not indexed to tell.</p>
+	 * is kept: one of the others may still be fresh, and {@code price.offers} is not indexed to tell.
+	 * A product without offer on the market matches too: a market absent from the index means no offer.</p>
 	 *
+	 * @param market     market of the offers
 	 * @param freshSince oldest timestamp of a fresh offer, {@link OfferFreshnessService#freshSince()}
 	 * @return the query matching the products to exclude
 	 */
-	static Query singleStaleOfferQuery(long freshSince) {
+	static Query singleStaleOfferQuery(Market market, long freshSince) {
+		String offersCount = MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT);
+		String seen = MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_TIMESTAMP);
 		return Query.of(q -> q.bool(b -> b
-				.filter(f -> f.range(r -> r.number(n -> n.field(OFFERS_COUNT_FIELD).lte(1.0))))
-				.should(s -> s.range(r -> r.date(d -> d.field(MIN_PRICE_TIMESTAMP_FIELD).lt(String.valueOf(freshSince)))))
-				.should(s -> s.bool(missing -> missing.mustNot(m -> m.exists(e -> e.field(MIN_PRICE_TIMESTAMP_FIELD)))))
+				.mustNot(m -> m.range(r -> r.number(n -> n.field(offersCount).gt(1.0))))
+				.should(s -> s.range(r -> r.date(d -> d.field(seen).lt(String.valueOf(freshSince)))))
+				.should(s -> s.bool(missing -> missing.mustNot(m -> m.exists(e -> e.field(seen)))))
 				.minimumShouldMatch("1")));
 	}
 
@@ -1185,35 +1206,19 @@ public class SearchService {
 		return String.valueOf(Long.parseLong(candidate));
 	}
 
-	private Query buildLexicalQuery(String verticalId, String query, FilterRequestDto filters,
-			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical) {
-
-		return buildBaseBoolQuery(verticalId, query, filters, applyDefaultExclusion, mustHaveVertical,
-				mustNotHaveVertical);
-	}
-
-	private Query buildLexicalQuery(String verticalId, String query, FilterRequestDto filters,
-			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy,
-			SearchLanguage language) {
-
-		return buildBaseBoolQuery(verticalId, query, filters, applyDefaultExclusion, mustHaveVertical,
-				mustNotHaveVertical, fuzzy, language);
-	}
-
 	/**
 	 * Builds a lexical query targeting products without a vertical assignment.
 	 *
 	 * @param sanitizedQuery        sanitized query string
 	 * @param filters               optional filters to apply
 	 * @param applyDefaultExclusion whether to apply the default exclusion filter
+	 * @param market                market of the edition
 	 * @return a query limited to missing-vertical products
 	 */
 	private Query buildMissingVerticalSearchQuery(String sanitizedQuery, FilterRequestDto filters,
-			boolean applyDefaultExclusion, boolean fuzzy, SearchLanguage language) {
-		if (!StringUtils.hasText(sanitizedQuery)) {
-			return buildBaseBoolQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true);
-		}
-		return buildLexicalQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true, fuzzy, language);
+			boolean applyDefaultExclusion, boolean fuzzy, SearchLanguage language, Market market) {
+		return buildBaseBoolQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true, fuzzy, language,
+				market);
 	}
 
 	private String normalizeVerticalId(String verticalId) {
@@ -1250,7 +1255,8 @@ public class SearchService {
 			Sort sort, Pageable missingVerticalPageable) {
 
 		String sanitizedQuery = sanitize(query);
-		FilterRequestDto normalizedFilters = normalizeFilters(filters);
+		FilterRequestDto normalizedFilters = normalizeFilters(
+				new MarketFieldConversion(edition.market()).toIndexed(filters));
 		CategorySuggestion verticalCta = findExactVerticalMatch(sanitizedQuery, edition);
 
 		Pageable effectivePageable = missingVerticalPageable != null
@@ -1309,7 +1315,7 @@ public class SearchService {
 				: findCategoryMatches(categoryTokens, edition);
 
 		List<String> scriptTokens = tokenizeForScript(sanitizedQuery);
-		SearchHits<Product> productHits = executeSuggestProductSearch(sanitizedQuery, scriptTokens);
+		SearchHits<Product> productHits = executeSuggestProductSearch(sanitizedQuery, scriptTokens, edition.market());
 		List<ProductSuggestHit> productMatches = mapSuggestHits(productHits, edition);
 
 		LOGGER.info("Suggest for {} : {} categories match, {} product matched", query, categoryMatches.size(),
@@ -1352,7 +1358,7 @@ public class SearchService {
 		Score ecoscore = ProductIndexability.shownImpactScore(product,
 				product.getVertical() == null ? null : verticalsConfigService.getConfigById(product.getVertical()));
 		Double ecoscoreValue = ecoscore != null ? ecoscore.getValue() : null;
-		AggregatedPrice bestPrice = offerFreshnessService.bestPrice(product);
+		AggregatedPrice bestPrice = offerFreshnessService.bestPrice(product, edition.market());
 		Double bestPriceValue = bestPrice != null ? bestPrice.getPrice() : null;
 		Currency bestPriceCurrency = bestPrice != null ? bestPrice.getCurrency() : null;
 		String displayName = null;
@@ -1363,14 +1369,16 @@ public class SearchService {
 				ecoscoreValue, bestPriceValue, bestPriceCurrency, (double) hit.getScore(), displayName);
 	}
 
-	private SearchHits<Product> executeSuggestProductSearch(String sanitizedQuery, List<String> tokens) {
+	private SearchHits<Product> executeSuggestProductSearch(String sanitizedQuery, List<String> tokens,
+			Market market) {
 		if (!StringUtils.hasText(sanitizedQuery)) {
 			return null;
 		}
-		Query query = buildSuggestProductQuery(sanitizedQuery, tokens);
+		Query query = buildSuggestProductQuery(sanitizedQuery, tokens, market);
 		NativeQueryBuilder builder = new NativeQueryBuilder().withQuery(query)
 				.withPageable(PageRequest.of(0, SUGGEST_RESULT_LIMIT))
-				.withSourceFilter(ProductRepository.customSourceFilter(SUGGEST_SOURCE_INCLUDES, null));
+				.withSourceFilter(ProductRepository.customSourceFilter(
+						GlobalSearchRelevance.withOffers(SUGGEST_SOURCE_INCLUDES, market), null));
 		try {
 			return repository.search(builder.build());
 		} catch (Exception e) {
@@ -1379,17 +1387,16 @@ public class SearchService {
 		}
 	}
 
-	private Query buildSuggestProductQuery(String sanitizedQuery, List<String> tokens) {
+	private Query buildSuggestProductQuery(String sanitizedQuery, List<String> tokens, Market market) {
 		Long expiration = repository.expirationClause();
-		Query singleStaleOffer = singleStaleOfferQuery(offerFreshnessService.freshSince());
+		Query listed = listedQuery(market, offerFreshnessService.freshSince());
 
 		return Query.of(q -> q.functionScore(fs -> {
 			fs.scoreMode(FunctionScoreMode.Multiply);
 			fs.boostMode(FunctionBoostMode.Multiply);
 			fs.query(inner -> inner.bool(b -> {
 				b.filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(expiration.toString()))));
-				b.filter(f -> f.range(r -> r.number(n -> n.field("offersCount").gt(0.0))));
-				b.mustNot(singleStaleOffer);
+				b.filter(listed);
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 				b.filter(f -> f.exists(e -> e.field("vertical")));
 				excludeDisabledVerticals(b);
@@ -2168,15 +2175,16 @@ public class SearchService {
 			Query accessoryQuery, boolean fuzzy) {
 
 		SearchLanguage language = SearchLanguage.of(edition);
-		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false, fuzzy, language);
+		Market market = edition.market();
+		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false, fuzzy, language, market);
 		Query longTailQuery = accessoryQuery == null ? base
 				: Query.of(q -> q.bool(b -> b.must(base).mustNot(accessoryQuery)));
 		int pageSize = Math.max(1, pageable.getPageSize());
 		int pageNumber = Math.max(0, pageable.getPageNumber());
 		int candidatesToRead = globalSearchRelevance.longTailCandidates(pageNumber, pageSize);
-		SearchHits<Product> candidates = searchCandidates(globalSearchRelevance.rank(longTailQuery, sanitizedQuery),
-				candidatesToRead);
-		List<SearchHit<Product>> displayable = displayableCandidates(candidates);
+		SearchHits<Product> candidates = searchCandidates(
+				globalSearchRelevance.rank(longTailQuery, sanitizedQuery, market), candidatesToRead, market);
+		List<SearchHit<Product>> displayable = displayableCandidates(candidates, market);
 		List<SearchHit<Product>> foreignHeads = List.of();
 		if (accessoryQuery != null) {
 			// Names "<part> <query object>" that Elasticsearch cannot tell (GOU-2474): set apart in Java.
@@ -2195,8 +2203,8 @@ public class SearchService {
 		if (accessoryQuery != null && accessoryLimit > 0) {
 			Query accessories = Query.of(q -> q.bool(b -> b.must(base).filter(accessoryQuery)));
 			List<SearchHit<Product>> displayableAccessories = displayableCandidates(searchCandidates(
-					globalSearchRelevance.rank(accessories, sanitizedQuery),
-					accessoryLimit * globalSearchRelevance.overRead()));
+					globalSearchRelevance.rank(accessories, sanitizedQuery, market),
+					accessoryLimit * globalSearchRelevance.overRead(), market), market);
 			accessoryCandidates = Stream.concat(displayableAccessories.stream(), foreignHeads.stream())
 					.sorted(Comparator.comparing(SearchHit<Product>::getScore).reversed())
 					.limit(accessoryLimit)
@@ -2222,17 +2230,19 @@ public class SearchService {
 	}
 
 	/**
-	 * Reads global search candidates with the light source of {@link GlobalSearchRelevance#candidateSourceFilter()}.
+	 * Reads global search candidates with the light source of
+	 * {@link GlobalSearchRelevance#candidateSourceFilter(Market)}.
 	 *
 	 * @param query ranked query
 	 * @param size  number of candidates to read from the first one
+	 * @param market market of the edition
 	 * @return candidate hits, possibly {@code null} when the repository returns nothing
 	 */
-	private SearchHits<Product> searchCandidates(Query query, int size) {
+	private SearchHits<Product> searchCandidates(Query query, int size, Market market) {
 		NativeQueryBuilder builder = new NativeQueryBuilder()
 				.withQuery(query)
 				.withPageable(PageRequest.of(0, Math.max(1, size)))
-				.withSourceFilter(GlobalSearchRelevance.candidateSourceFilter());
+				.withSourceFilter(GlobalSearchRelevance.candidateSourceFilter(market));
 		try {
 			return repository.search(builder.build());
 		} catch (Exception e) {
@@ -2245,15 +2255,16 @@ public class SearchService {
 	 * Keeps the candidates that the long tail may display, in their ranking order.
 	 *
 	 * @param candidates candidate hits, may be {@code null}
+	 * @param market     market of the edition
 	 * @return displayable candidates
 	 */
-	private List<SearchHit<Product>> displayableCandidates(SearchHits<Product> candidates) {
+	private List<SearchHit<Product>> displayableCandidates(SearchHits<Product> candidates, Market market) {
 		if (candidates == null || candidates.isEmpty()) {
 			return List.of();
 		}
 		return candidates.getSearchHits().stream()
 				.filter(hit -> hit != null && hit.getId() != null
-						&& globalSearchRelevance.isDisplayable(hit.getContent()))
+						&& globalSearchRelevance.isDisplayable(hit.getContent(), market))
 				.toList();
 	}
 
@@ -2307,7 +2318,7 @@ public class SearchService {
 		List<SearchHit<Product>> complete = candidates.stream().map(candidate -> products.get(candidate.getId()))
 				.filter(Objects::nonNull).toList();
 		List<SearchHit<Product>> ordered = sort == null || sort.isUnsorted() ? complete
-				: sortGlobalHits(complete, sort);
+				: sortGlobalHits(complete, sort, edition.market());
 		return ordered.stream()
 				.map(hit -> mapHit(hit, edition, scores.get(hit.getId())))
 				.filter(Objects::nonNull)
@@ -2332,8 +2343,9 @@ public class SearchService {
 
 		// Build a query similar to buildProductSearchQuery but ensuring vertical exists, then rank it
 		Query query = globalSearchRelevance.demoteAccessories(globalSearchRelevance.rank(
-				buildLexicalQuery(null, sanitizedQuery, filters, true, true, false, fuzzy, SearchLanguage.of(edition)),
-				sanitizedQuery), accessoryQuery);
+				buildBaseBoolQuery(null, sanitizedQuery, filters, true, true, false, fuzzy, SearchLanguage.of(edition),
+						edition.market()),
+				sanitizedQuery, edition.market()), accessoryQuery);
 
 		NativeQueryBuilder builder = new NativeQueryBuilder()
 				.withQuery(query)
@@ -2355,10 +2367,11 @@ public class SearchService {
 		if (hits == null || hits.isEmpty()) {
 			return List.of();
 		}
-		List<SearchHit<Product>> sortedHits = sortGlobalHits(hits.getSearchHits(), sort);
-		// GOU-2590: the indexed offersCount keeps expired offers; a product without fresh offer shows no price
+		List<SearchHit<Product>> sortedHits = sortGlobalHits(hits.getSearchHits(), sort, edition.market());
+		// GOU-2590: the indexed offersCount keeps expired offers, a product whose offers all expired is not listed
 		return sortedHits.stream()
-				.filter(hit -> hit.getContent() != null && offerFreshnessService.offersCount(hit.getContent()) > 0)
+				.filter(hit -> hit.getContent() != null
+						&& offerFreshnessService.isListedIn(hit.getContent(), edition.market()))
 				.map(hit -> mapHit(hit, edition, hit.getScore()))
 				.filter(Objects::nonNull)
 				.toList();
@@ -2381,13 +2394,14 @@ public class SearchService {
 	 *
 	 * @param hits search hits to sort
 	 * @param sort optional sort definition
+	 * @param market market of the edition, whose prices are compared
 	 * @return sorted hits list
 	 */
-	private List<SearchHit<Product>> sortGlobalHits(List<SearchHit<Product>> hits, Sort sort) {
+	private List<SearchHit<Product>> sortGlobalHits(List<SearchHit<Product>> hits, Sort sort, Market market) {
 		if (hits == null || hits.isEmpty()) {
 			return List.of();
 		}
-		Comparator<SearchHit<Product>> comparator = buildGlobalSortComparator(sort);
+		Comparator<SearchHit<Product>> comparator = buildGlobalSortComparator(sort, market);
 		return hits.stream().sorted(comparator).toList();
 	}
 
@@ -2397,7 +2411,7 @@ public class SearchService {
 	 * @param sort optional sort definition
 	 * @return comparator used to order global search hits
 	 */
-	private Comparator<SearchHit<Product>> buildGlobalSortComparator(Sort sort) {
+	private Comparator<SearchHit<Product>> buildGlobalSortComparator(Sort sort, Market market) {
 		if (sort == null || sort.isUnsorted()) {
 			return Comparator.comparingDouble(SearchHit<Product>::getScore).reversed();
 		}
@@ -2409,7 +2423,7 @@ public class SearchService {
 					: Comparator.nullsLast(Comparator.naturalOrder());
 			Comparator<SearchHit<Product>> fieldComparator = Comparator.comparing(
 					hit -> (Comparable<Object>) resolveSortValue(hit != null ? hit.getContent() : null,
-							order.getProperty()),
+							order.getProperty(), market),
 					valueComparator);
 			comparator = comparator == null ? fieldComparator : comparator.thenComparing(fieldComparator);
 		}
@@ -2425,18 +2439,19 @@ public class SearchService {
 	 *
 	 * @param product product used for sorting
 	 * @param field   elastic field mapping requested by the client
+	 * @param market  market of the edition
 	 * @return comparable sort value or {@code null} when unavailable
 	 */
-	private Comparable<?> resolveSortValue(Product product, String field) {
+	private Comparable<?> resolveSortValue(Product product, String field, Market market) {
 		if (product == null || !StringUtils.hasText(field)) {
 			return null;
 		}
 		return switch (field) {
 		case SORT_FIELD_PRICE -> {
-			AggregatedPrice price = offerFreshnessService.bestPrice(product);
+			AggregatedPrice price = offerFreshnessService.bestPrice(product, market);
 			yield price != null ? price.getPrice() : null;
 		}
-		case "offersCount" -> offerFreshnessService.offersCount(product);
+		case MarketPriceFields.OFFERS_COUNT -> offerFreshnessService.offersCount(product, market);
 		case SORT_FIELD_BRAND -> normalizeSortText(resolveReferentielValue(product, ReferentielKey.BRAND));
 		case SORT_FIELD_ECOSCORE -> {
 			// Only a score of the vertical's current methodology counts, as on the page (GOU-4588)

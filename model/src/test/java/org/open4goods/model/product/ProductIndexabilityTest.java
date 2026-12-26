@@ -27,8 +27,8 @@ class ProductIndexabilityTest {
 		Product product = new Product(1L);
 		product.getPrice().getOffers().add(offer(NOW - Duration.ofHours(3).toMillis()));
 
-		assertThat(ProductIndexability.hasActiveOffer(product, NOW, MAX_AGE)).isTrue();
-		assertThat(ProductIndexability.isIndexable(product, v2Vertical(), NOW, MAX_AGE)).isTrue();
+		assertThat(ProductIndexability.hasActiveOffer(product, Market.FR, NOW, MAX_AGE)).isTrue();
+		assertThat(french(product, v2Vertical())).isTrue();
 	}
 
 	@Test
@@ -37,8 +37,8 @@ class ProductIndexabilityTest {
 		product.getPrice().getOffers().add(offer(NOW - Duration.ofDays(3).toMillis()));
 		product.getPrice().getOffers().add(offer(null));
 
-		assertThat(ProductIndexability.hasActiveOffer(product, NOW, MAX_AGE)).isFalse();
-		assertThat(ProductIndexability.isIndexable(product, v2Vertical(), NOW, MAX_AGE)).isFalse();
+		assertThat(ProductIndexability.hasActiveOffer(product, Market.FR, NOW, MAX_AGE)).isFalse();
+		assertThat(french(product, v2Vertical())).isFalse();
 	}
 
 	@Test
@@ -53,7 +53,7 @@ class ProductIndexabilityTest {
 		Product product = scored(2);
 
 		assertThat(ProductIndexability.shownImpactScore(product, v2Vertical())).isNotNull();
-		assertThat(ProductIndexability.isIndexable(product, v2Vertical(), NOW, MAX_AGE)).isTrue();
+		assertThat(french(product, v2Vertical())).isTrue();
 	}
 
 	@Test
@@ -61,8 +61,8 @@ class ProductIndexabilityTest {
 		Product legacy = scored(null);
 		Product v1 = scored(1);
 
-		assertThat(ProductIndexability.isIndexable(legacy, v2Vertical(), NOW, MAX_AGE)).isFalse();
-		assertThat(ProductIndexability.isIndexable(v1, v2Vertical(), NOW, MAX_AGE)).isFalse();
+		assertThat(french(legacy, v2Vertical())).isFalse();
+		assertThat(french(v1, v2Vertical())).isFalse();
 	}
 
 	@Test
@@ -71,11 +71,11 @@ class ProductIndexabilityTest {
 		Product legacyWithOffers = scored(null);
 		legacyWithOffers.setOffersCount(1);
 
-		assertThat(ProductIndexability.isIndexable(legacyWithOffers, v1Vertical, NOW, MAX_AGE)).isTrue();
+		assertThat(french(legacyWithOffers, v1Vertical)).isTrue();
 		// GOU-4734: without offers, a legacy score (no revision) is outdated
-		assertThat(ProductIndexability.isIndexable(scored(null), v1Vertical, NOW, MAX_AGE)).isFalse();
-		assertThat(ProductIndexability.isIndexable(scored(1), v1Vertical, NOW, MAX_AGE)).isTrue();
-		assertThat(ProductIndexability.isIndexable(scored(2), v1Vertical, NOW, MAX_AGE)).isFalse();
+		assertThat(french(scored(null), v1Vertical)).isFalse();
+		assertThat(french(scored(1), v1Vertical)).isTrue();
+		assertThat(french(scored(2), v1Vertical)).isFalse();
 	}
 
 	@Test
@@ -87,7 +87,7 @@ class ProductIndexabilityTest {
 
 		assertThat(ProductIndexability.shownImpactScore(oldRevision, v2Vertical())).isNull();
 		assertThat(ProductIndexability.shownImpactScore(noRevision, v2Vertical())).isNull();
-		assertThat(ProductIndexability.isIndexable(oldRevision, v2Vertical(), NOW, MAX_AGE)).isFalse();
+		assertThat(french(oldRevision, v2Vertical())).isFalse();
 		// with offers the next batch rescores it: shown meanwhile
 		oldRevision.setOffersCount(2);
 		assertThat(ProductIndexability.shownImpactScore(oldRevision, v2Vertical())).isNotNull();
@@ -103,7 +103,7 @@ class ProductIndexabilityTest {
 
 		AggregatedPrice austrian = offer(NOW - Duration.ofDays(3).toMillis());
 		austrian.setMarket(Market.AT);
-		product.getPrice().getOffers().add(austrian);
+		product.getPrice().addOffer(austrian);
 		assertThat(strict(product, v2Vertical())).as("stale Austrian offer").isFalse();
 
 		austrian.setTimeStamp(NOW);
@@ -118,7 +118,7 @@ class ProductIndexabilityTest {
 		Product product = scored(1);
 		AggregatedPrice austrian = offer(NOW);
 		austrian.setMarket(Market.AT);
-		product.getPrice().getOffers().add(austrian);
+		product.getPrice().addOffer(austrian);
 
 		assertThat(strict(product, vertical(null))).isFalse();
 		assertThat(strict(product, null)).isFalse();
@@ -129,7 +129,7 @@ class ProductIndexabilityTest {
 		Product product = new Product(1L);
 		AggregatedPrice austrian = offer(NOW);
 		austrian.setMarket(Market.AT);
-		product.getPrice().getOffers().add(austrian);
+		product.getPrice().addOffer(austrian);
 
 		assertThat(relaxed(product, Market.FR)).isFalse();
 		assertThat(relaxed(product, Market.AT)).isTrue();
@@ -137,6 +137,12 @@ class ProductIndexabilityTest {
 		assertThat(ProductIndexRule.defaultFor(Edition.FR_FR)).isEqualTo(ProductIndexRule.OFFER_OR_SCORE);
 		assertThat(ProductIndexRule.defaultFor(Edition.DE_AT)).isEqualTo(ProductIndexRule.OFFER_AND_SCORE);
 		assertThat(ProductIndexRule.defaultFor(Edition.FR_BE)).isEqualTo(ProductIndexRule.OFFER_AND_SCORE);
+	}
+
+	/** The rule of the French site. */
+	private static boolean french(Product product, VerticalConfig vertical) {
+		return ProductIndexability.isIndexable(product, vertical, ProductIndexRule.OFFER_OR_SCORE, Market.FR, NOW,
+				MAX_AGE);
 	}
 
 	private static boolean strict(Product product, VerticalConfig vertical) {
@@ -154,8 +160,8 @@ class ProductIndexabilityTest {
 		Product product = new Product(1L);
 		product.setScores(null);
 
-		assertThat(ProductIndexability.isIndexable(product, v2Vertical(), NOW, MAX_AGE)).isFalse();
-		assertThat(ProductIndexability.isIndexable(null, v2Vertical(), NOW, MAX_AGE)).isFalse();
+		assertThat(french(product, v2Vertical())).isFalse();
+		assertThat(french(null, v2Vertical())).isFalse();
 	}
 
 	private static AggregatedPrice offer(Long timeStamp) {

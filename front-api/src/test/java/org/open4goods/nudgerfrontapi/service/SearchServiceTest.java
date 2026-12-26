@@ -273,7 +273,7 @@ class SearchServiceTest {
         // The projection applies (GOU-2960) and covers what the mapping reads: fresh offers and display name
         FetchSourceFilter sourceFilter = (FetchSourceFilter) nativeQuery.getSourceFilter();
         assertThat(sourceFilter.fetchSource()).isNull();
-        assertThat(sourceFilter.getIncludes()).containsExactly(SearchService.SUGGEST_SOURCE_INCLUDES)
+        assertThat(sourceFilter.getIncludes()).contains(SearchService.SUGGEST_SOURCE_INCLUDES)
                 .contains("price.offers", "names.displayName", "scores.ECOSCORE", "coverImagePath");
     }
     @Test
@@ -284,7 +284,7 @@ class SearchServiceTest {
         when(repository.search(any())).thenReturn(emptyHits);
 
         // WHEN
-        searchService.search(org.springframework.data.domain.Pageable.unpaged(), null, null, null, null);
+        searchService.search(org.springframework.data.domain.Pageable.unpaged(), null, null, null, null, Market.FR);
 
         // THEN
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -310,7 +310,7 @@ class SearchServiceTest {
         when(repository.search(any())).thenReturn(emptyHits);
 
         // WHEN
-        searchService.search(org.springframework.data.domain.Pageable.unpaged(), null, "some query", null, null);
+        searchService.search(org.springframework.data.domain.Pageable.unpaged(), null, "some query", null, null, Market.FR);
 
         // THEN
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -643,7 +643,7 @@ class SearchServiceTest {
         }
 
         searchService.search(org.springframework.data.domain.PageRequest.of(2, 100000), null, null,
-                new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto(aggs), null);
+                new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto(aggs), null, Market.FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -670,7 +670,7 @@ class SearchServiceTest {
         }
 
         searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, null,
-                new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto(aggs), null);
+                new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto(aggs), null, Market.FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -687,7 +687,7 @@ class SearchServiceTest {
 
         org.junit.jupiter.api.Assertions.assertThrows(
                 org.open4goods.nudgerfrontapi.service.exception.SearchResponseTooLargeException.class,
-                () -> searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, null, null, null));
+                () -> searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, null, null, null, Market.FR));
     }
 
     /**
@@ -723,7 +723,7 @@ class SearchServiceTest {
 
         searchService.search(org.springframework.data.domain.PageRequest.of(0, 20,
                 org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Order.desc("scores.ECOSCORE.value"))),
-                "airconditioner", null, null, null);
+                "airconditioner", null, null, null, Market.FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -746,12 +746,13 @@ class SearchServiceTest {
         Product unrated = new Product(2L);
 
         java.lang.reflect.Method method = SearchService.class.getDeclaredMethod("buildGlobalSortComparator",
-                org.springframework.data.domain.Sort.class);
+                org.springframework.data.domain.Sort.class, Market.class);
         method.setAccessible(true);
         for (org.springframework.data.domain.Sort.Direction direction : org.springframework.data.domain.Sort.Direction.values()) {
             @SuppressWarnings("unchecked")
             java.util.Comparator<SearchHit<Product>> comparator = (java.util.Comparator<SearchHit<Product>>) method
-                    .invoke(searchService, org.springframework.data.domain.Sort.by(direction, "scores.ECOSCORE.value"));
+                    .invoke(searchService, org.springframework.data.domain.Sort.by(direction, "scores.ECOSCORE.value"),
+                            Market.FR);
             SearchHit<Product> ratedHit = org.mockito.Mockito.mock(SearchHit.class);
             when(ratedHit.getContent()).thenReturn(rated);
             SearchHit<Product> unratedHit = org.mockito.Mockito.mock(SearchHit.class);
@@ -767,13 +768,15 @@ class SearchServiceTest {
      * search relevance rules must never reach it.
      */
     private static final String SEARCH_QUERY_BEFORE_GOU_2029 = "Query: {\"bool\":{\"filter\":[{\"range\":{\"lastChange\":{\"gt\":\"0\"}}},"
-            + "{\"range\":{\"offersCount\":{\"gt\":0.0}}},{\"term\":{\"excluded\":{\"value\":false}}}],"
+            + "{\"bool\":{\"filter\":[{\"range\":{\"offersCount\":{\"gt\":0.0}}}],"
+            + "\"must_not\":[{\"bool\":{\"minimum_should_match\":\"1\","
+            + "\"must_not\":[{\"range\":{\"offersCount\":{\"gt\":1.0}}}],"
+            + "\"should\":[{\"range\":{\"price.minPrice.timeStamp\":{\"lt\":\"1000\"}}},"
+            + "{\"bool\":{\"must_not\":[{\"exists\":{\"field\":\"price.minPrice.timeStamp\"}}]}}]}}]}},"
+            + "{\"term\":{\"excluded\":{\"value\":false}}}],"
             + "\"must\":[{\"multi_match\":{\"fields\":[\"offerNames\",\"attributes.referentielAttributes.BRAND.keyword\","
             + "\"attributes.referentielAttributes.MODEL.keyword\"],\"operator\":\"and\",\"query\":\"machine a cafe\","
-            + "\"type\":\"best_fields\"}}],"
-            + "\"must_not\":[{\"bool\":{\"filter\":[{\"range\":{\"offersCount\":{\"lte\":1.0}}}],"
-            + "\"minimum_should_match\":\"1\",\"should\":[{\"range\":{\"price.minPrice.timeStamp\":{\"lt\":\"1000\"}}},"
-            + "{\"bool\":{\"must_not\":[{\"exists\":{\"field\":\"price.minPrice.timeStamp\"}}]}}]}}]}}";
+            + "\"type\":\"best_fields\"}}]}}";
 
     /** Instant used by the freshness-dependent query tests. */
     private static final Instant FIXED_NOW = Instant.parse("2026-11-29T09:00:00Z");
@@ -791,7 +794,7 @@ class SearchServiceTest {
         when(repository.search(any())).thenReturn(emptyHits);
 
         withAccessoryTerms.search(org.springframework.data.domain.PageRequest.of(0, 20), null, "machine a cafe", null,
-                null);
+                null, Market.FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -853,15 +856,15 @@ class SearchServiceTest {
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any())).thenReturn(emptyHits);
 
-        service.search(org.springframework.data.domain.Pageable.unpaged(), null, null, null, null);
+        service.search(org.springframework.data.domain.Pageable.unpaged(), null, null, null, null, Market.FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
         verify(repository).search(queryCaptor.capture());
         Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
         long freshSince = FIXED_NOW.toEpochMilli() - Duration.ofDays(3).toMillis();
-        assertThat(esQuery.bool().mustNot()).extracting(Query::toString)
-                .containsExactly(SearchService.singleStaleOfferQuery(freshSince).toString());
+        assertThat(esQuery.bool().filter()).extracting(Query::toString)
+                .contains(SearchService.listedQuery(Market.FR, freshSince).toString());
         assertThat(esQuery.toString()).contains("{\"lt\":\"" + freshSince + "\"}");
     }
 
@@ -880,8 +883,8 @@ class SearchServiceTest {
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
         verify(repository).search(queryCaptor.capture());
         Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
-        assertThat(esQuery.functionScore().query().bool().mustNot()).extracting(Query::toString)
-                .containsExactly(SearchService.singleStaleOfferQuery(freshness.freshSince()).toString());
+        assertThat(esQuery.functionScore().query().bool().filter()).extracting(Query::toString)
+                .contains(SearchService.listedQuery(Market.FR, freshness.freshSince()).toString());
     }
 
     @Test
@@ -889,12 +892,12 @@ class SearchServiceTest {
         OfferFreshnessService freshness = freshness(Duration.ofDays(2));
         long freshSince = freshness.freshSince();
 
-        Query query = SearchService.singleStaleOfferQuery(freshSince);
+        Query query = SearchService.singleStaleOfferQuery(Market.FR, freshSince);
 
-        // Only products with a single indexed offer: that offer is price.minPrice
-        assertThat(query.bool().filter()).hasSize(1);
-        assertThat(query.bool().filter().get(0).range().number().field()).isEqualTo("offersCount");
-        assertThat(query.bool().filter().get(0).range().number().lte()).isEqualTo(1.0);
+        // Only products with at most one indexed offer, no count at all included: that offer is price.minPrice
+        assertThat(query.bool().mustNot()).hasSize(1);
+        assertThat(query.bool().mustNot().get(0).range().number().field()).isEqualTo("offersCount");
+        assertThat(query.bool().mustNot().get(0).range().number().gt()).isEqualTo(1.0);
         assertThat(query.bool().minimumShouldMatch()).isEqualTo("1");
         assertThat(query.bool().should()).hasSize(2);
         // Strictly older than freshSince: an offer stamped exactly at freshSince is still served
@@ -1031,7 +1034,7 @@ class SearchServiceTest {
         when(repository.search(any())).thenReturn(emptyHits);
 
         searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, "lave linge hisence", null,
-                null);
+                null, Market.FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -1290,7 +1293,7 @@ class SearchServiceTest {
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any())).thenReturn(emptyHits);
 
-        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, text, null, null);
+        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, text, null, null, Market.FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -1306,7 +1309,7 @@ class SearchServiceTest {
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any())).thenReturn(emptyHits);
 
-        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, null, null, filters);
+        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, null, null, filters, Market.FR);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);

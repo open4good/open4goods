@@ -30,6 +30,7 @@ import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.PriceHistory;
@@ -124,6 +125,29 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(product.getOffersCount()).isEqualTo(2);
 		assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(399);
 		assertThat(product.getPrice().getOfferFeedKeys()).containsExactly(FEED_A);
+	}
+
+	/** GOU-4375: the offer of a feed is withdrawn from the prices of its market, whichever it is. */
+	@Test
+	void aValidReadExpiresTheOffersOfItsFeedInTheirMarket() {
+		validHistory(FEED_A);
+		okRead(FEED_A, NOW - 2 * HOUR, 100);
+		Product product = product(offer("fnac.com", ProductCondition.NEW, 509, NOW - HOUR, null));
+		AggregatedPrice gone = offer("darty.com", ProductCondition.NEW, 399, NOW - 30 * HOUR, FEED_A);
+		gone.setMarket(Market.AT);
+		AggregatedPrice kept = offer("mediamarkt.at", ProductCondition.NEW, 449, NOW - HOUR, null);
+		kept.setMarket(Market.AT);
+		product.getPrice().addOffer(gone);
+		product.getPrice().addOffer(kept);
+
+		aggregation(Mode.ON).refreshPrices(product, NOW);
+
+		assertThat(product.getPrice().forMarket(Market.AT).getOffers()).containsExactly(kept);
+		assertThat(product.getPrice().forMarket(Market.AT).getMinPrice()).isEqualTo(kept);
+		assertThat(product.offersCount(Market.AT)).isEqualTo(1);
+		assertThat(product.getPrice().getOfferFeedKeys()).isEmpty();
+		assertThat(product.getOffersCount()).isEqualTo(1);
+		assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(509);
 	}
 
 	@ParameterizedTest

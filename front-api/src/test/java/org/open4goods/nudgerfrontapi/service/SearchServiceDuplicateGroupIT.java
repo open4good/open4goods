@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -121,7 +122,7 @@ class SearchServiceDuplicateGroupIT {
 
     @Test
     void categoryPageListsTheMasterPageOnly_andCountsWithoutTheDuplicate() {
-        SearchHits<Product> hits = searchService.search(PageRequest.of(0, 10), "dishwasher", null, null, null).hits();
+        SearchHits<Product> hits = searchService.search(PageRequest.of(0, 10), "dishwasher", null, null, null, Market.FR).hits();
 
         assertThat(ids(hits)).containsExactlyInAnyOrder(MASTER, ALONE, STALE_GROUP);
         assertThat(hits.getTotalHits()).isEqualTo(3);
@@ -129,13 +130,13 @@ class SearchServiceDuplicateGroupIT {
 
     @Test
     void verticalWithoutMasterCanonicalKeepsEveryPage() {
-        assertThat(ids(searchService.search(PageRequest.of(0, 10), "oven", null, null, null).hits()))
+        assertThat(ids(searchService.search(PageRequest.of(0, 10), "oven", null, null, null, Market.FR).hits()))
                 .containsExactlyInAnyOrder(OVEN_MASTER, OVEN_DUPLICATE);
     }
 
     @Test
     void searchWithoutVerticalLeavesTheDuplicateOutOfAnEnabledVerticalOnly() {
-        assertThat(ids(searchService.search(PageRequest.of(0, 10), null, null, null, null).hits()))
+        assertThat(ids(searchService.search(PageRequest.of(0, 10), null, null, null, null, Market.FR).hits()))
                 .containsExactlyInAnyOrder(MASTER, ALONE, STALE_GROUP, OVEN_MASTER, OVEN_DUPLICATE);
     }
 
@@ -157,7 +158,7 @@ class SearchServiceDuplicateGroupIT {
     @Test
     void theGtinOfTheDuplicateTypedAsQueryStillFindsItsPage() {
         assertThat(ids(searchService.search(PageRequest.of(0, 10), "dishwasher", String.valueOf(DUPLICATE), null,
-                null).hits())).contains(DUPLICATE);
+                null, Market.FR).hits())).contains(DUPLICATE);
     }
 
     private static List<Long> ids(SearchHits<Product> hits) {

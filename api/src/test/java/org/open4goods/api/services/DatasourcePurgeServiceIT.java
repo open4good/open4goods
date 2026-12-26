@@ -10,7 +10,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.resource.ImageInfo;
@@ -99,6 +101,17 @@ class DatasourcePurgeServiceIT {
         product.getPrice().getOffers().add(offer("darty.com", 499.0));
         product.getPrice().setMinPrice(offer(purgedDatasource, 399.0));
         product.setOffersCount(2);
+        // GOU-4375: the purged source sells in Austria too, next to an Austrian merchant
+        AggregatedPrices austrian = product.getPrice().forMarketToUpdate(Market.AT);
+        for (AggregatedPrice offer : List.of(offer(purgedDatasource, 389.0), offer("mediamarkt.at", 479.0))) {
+            offer.setMarket(Market.AT);
+            austrian.getOffers().add(offer);
+            if (austrian.getMinPrice() == null) {
+                austrian.setMinPrice(offer);
+            }
+        }
+        product.setOffersCount(Market.AT, 2);
+        product.getPrice().refreshDatasources();
         return product;
     }
 
@@ -141,6 +154,11 @@ class DatasourcePurgeServiceIT {
                 .containsExactly("darty.com");
         assertThat(product.getPrice().getMinPrice().getDatasourceName()).isEqualTo("darty.com");
         assertThat(product.getOffersCount()).isEqualTo(1);
+        AggregatedPrices austrian = product.getPrice().forMarket(Market.AT);
+        assertThat(austrian.getOffers()).extracting(AggregatedPrice::getDatasourceName).containsExactly("mediamarkt.at");
+        assertThat(austrian.getMinPrice().getDatasourceName()).isEqualTo("mediamarkt.at");
+        assertThat(product.offersCount(Market.AT)).isEqualTo(1);
+        assertThat(product.getPrice().getDatasources()).containsExactlyInAnyOrder("darty.com", "mediamarkt.at");
         assertThat(product.getEmbedding()).hasSize(512);
         assertThat(product.getResources()).singleElement()
                 .satisfies(resource -> assertThat(resource.getImageInfo().getEmbedding()).hasSize(512));

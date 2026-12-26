@@ -23,6 +23,7 @@ import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
@@ -119,12 +120,12 @@ class SearchServiceDisabledVerticalIT {
 
     @Test
     void searchWithoutVerticalHidesDisabledVertical_scopedSearchKeepsIt() {
-        assertThat(searchService.search(PageRequest.of(0, 10), null, "cave à vin", null, null).hits()
+        assertThat(searchService.search(PageRequest.of(0, 10), null, "cave à vin", null, null, Market.FR).hits()
                 .getSearchHits()).extracting(SearchHit::getContent).extracting(Product::getId)
                 .containsExactly(FRIDGE);
 
         // Category page of the hidden vertical, served with noindex for QA until its opening
-        assertThat(searchService.search(PageRequest.of(0, 10), "wine-cooler", "cave à vin", null, null).hits()
+        assertThat(searchService.search(PageRequest.of(0, 10), "wine-cooler", "cave à vin", null, null, Market.FR).hits()
                 .getSearchHits()).extracting(SearchHit::getContent).extracting(Product::getId)
                 .containsExactly(WINE_COOLER);
     }

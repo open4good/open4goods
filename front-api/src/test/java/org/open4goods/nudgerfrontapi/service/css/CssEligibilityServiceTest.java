@@ -50,7 +50,8 @@ class CssEligibilityServiceTest {
     void offersOfAnotherMarketDoNotCount() {
         AggregatedPrice austrian = offer("mediamarkt.at", 90);
         austrian.setMarket(Market.AT);
-        Product p = product(offer("darty.com", 100), austrian);
+        Product p = product(offer("darty.com", 100));
+        p.getPrice().addOffer(austrian);
 
         assertThat(evaluate(p).reasons()).contains(CssExclusionReason.NOT_ENOUGH_MERCHANT_DOMAINS);
         assertThat(service.headlineOffer(p).getDatasourceName()).isEqualTo("darty.com");

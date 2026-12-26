@@ -680,7 +680,8 @@ public class ApiConfig {
 
 			@Override
 			public void standarise(final Price price, final Currency currency) {
-				// TODO(feature, 0.5, P3) : implements standardisation
+				// Nothing to convert: each market shows its own currency only (ADR 0025, D16), and every market of the
+				// enum is in euros. The prices of two markets are never compared nor mixed (GOU-4375)
 			}
 		};
 	}

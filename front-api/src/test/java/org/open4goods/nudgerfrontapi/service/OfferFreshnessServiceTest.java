@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -90,14 +91,14 @@ class OfferFreshnessServiceTest {
         product.getPrice().setMinPrice(staleOccasion);
         List<PriceHistory> history = product.getPrice().getNewPricehistory();
 
-        AggregatedPrices fresh = service.freshPrices(product);
+        AggregatedPrices fresh = service.freshPrices(product, Market.FR);
 
         assertThat(fresh.getOffers()).containsExactly(freshNew);
         assertThat(fresh.getMinPrice()).isSameAs(freshNew);
         assertThat(fresh.getConditions()).containsExactly(ProductCondition.NEW);
         assertThat(fresh.getNewPricehistory()).isSameAs(history);
-        assertThat(service.bestPrice(product)).isSameAs(freshNew);
-        assertThat(service.offersCount(product)).isEqualTo(1);
+        assertThat(service.bestPrice(product, Market.FR)).isSameAs(freshNew);
+        assertThat(service.offersCount(product, Market.FR)).isEqualTo(1);
         // The indexed product is left untouched.
         assertThat(product.getPrice().getOffers()).hasSize(3);
         assertThat(product.bestPrice()).isSameAs(staleOccasion);
@@ -110,13 +111,13 @@ class OfferFreshnessServiceTest {
         Product product = product(stale);
         product.getPrice().setMinPrice(stale);
 
-        AggregatedPrices fresh = service.freshPrices(product);
+        AggregatedPrices fresh = service.freshPrices(product, Market.FR);
 
         assertThat(fresh.getOffers()).isEmpty();
         assertThat(fresh.getMinPrice()).isNull();
         assertThat(fresh.getConditions()).isEmpty();
-        assertThat(service.bestPrice(product)).isNull();
-        assertThat(service.offersCount(product)).isZero();
+        assertThat(service.bestPrice(product, Market.FR)).isNull();
+        assertThat(service.offersCount(product, Market.FR)).isZero();
     }
 
     @Test
@@ -129,23 +130,79 @@ class OfferFreshnessServiceTest {
         product.getPrice().getLastOfferSeen().put(ProductCondition.NEW, now - THREE_DAYS - ONE_HOUR);
         product.getPrice().getLastOfferSeen().put(ProductCondition.OCCASION, now - ONE_HOUR);
 
-        assertThat(service.lastOfferSeen(product.getPrice(), ProductCondition.NEW)).isEqualTo(now - THREE_DAYS);
-        assertThat(service.lastOfferSeen(product.getPrice(), ProductCondition.OCCASION)).isEqualTo(now - ONE_HOUR);
-        assertThat(service.freshPrices(product).getLastOfferSeen())
+        assertThat(service.lastOfferSeen(product, Market.FR, ProductCondition.NEW)).isEqualTo(now - THREE_DAYS);
+        assertThat(service.lastOfferSeen(product, Market.FR, ProductCondition.OCCASION)).isEqualTo(now - ONE_HOUR);
+        assertThat(service.freshPrices(product, Market.FR).getLastOfferSeen())
                 .containsEntry(ProductCondition.OCCASION, now - ONE_HOUR);
     }
 
     @Test
     void lastOfferSeenAfterTheOffersWereDroppedComesFromTheRecordedDate() {
         long recorded = NOW.toEpochMilli() - THREE_DAYS;
-        AggregatedPrices prices = new AggregatedPrices();
+        Product product = product();
+        AggregatedPrices prices = product.getPrice();
         prices.getLastOfferSeen().put(ProductCondition.NEW, recorded);
 
-        assertThat(service.lastOfferSeen(prices, ProductCondition.NEW)).isEqualTo(recorded);
-        assertThat(service.lastOfferSeen(prices, ProductCondition.OCCASION)).isNull();
-        assertThat(service.lastOfferSeen(null, ProductCondition.NEW)).isNull();
+        assertThat(service.lastOfferSeen(product, Market.FR, ProductCondition.NEW)).isEqualTo(recorded);
+        assertThat(service.lastOfferSeen(product, Market.FR, ProductCondition.OCCASION)).isNull();
+        assertThat(service.lastOfferSeen(null, Market.FR, ProductCondition.NEW)).isNull();
         prices.setLastOfferSeen(null);
-        assertThat(service.lastOfferSeen(prices, ProductCondition.NEW)).isNull();
+        assertThat(service.lastOfferSeen(product, Market.FR, ProductCondition.NEW)).isNull();
+    }
+
+    /**
+     * GOU-4375: an Austrian offer never shows on the French page, nor the reverse, wherever it is stored: under its
+     * market, or still with the French ones on a product not aggregated since its source changed market.
+     */
+    @Test
+    void eachEditionReadsTheOffersHistoryAndDatesOfItsMarket() {
+        long now = NOW.toEpochMilli();
+        AggregatedPrice french = offer("fnac", 120.0, ProductCondition.NEW, now - ONE_HOUR);
+        AggregatedPrice austrian = offer("shop.at", 80.0, ProductCondition.OCCASION, now - ONE_HOUR);
+        austrian.setMarket(Market.AT);
+        AggregatedPrice misplaced = offer("other.at", 70.0, ProductCondition.NEW, now - ONE_HOUR);
+        misplaced.setMarket(Market.AT);
+        Product product = product(french, misplaced);
+        product.getPrice().addOffer(austrian);
+        List<PriceHistory> austrianHistory = List.of(new PriceHistory(now - THREE_DAYS, 90.0, "shop.at"));
+        product.getPrice().forMarketToUpdate(Market.AT).setOccasionPricehistory(austrianHistory);
+        product.getPrice().forMarketToUpdate(Market.AT).getLastOfferSeen()
+                .put(ProductCondition.OCCASION, now - THREE_DAYS);
+
+        assertThat(service.freshPrices(product, Market.FR).getOffers()).containsExactly(french);
+        assertThat(service.bestPrice(product, Market.FR)).isSameAs(french);
+        assertThat(service.offersCount(product, Market.FR)).isEqualTo(1);
+        assertThat(service.lastOfferSeen(product, Market.FR, ProductCondition.OCCASION)).isNull();
+        assertThat(service.freshPrices(product, Market.FR).getOccasionPricehistory()).isNullOrEmpty();
+
+        assertThat(service.freshPrices(product, Market.AT).getOffers()).containsExactly(austrian);
+        assertThat(service.bestPrice(product, Market.AT)).isSameAs(austrian);
+        assertThat(service.lastOfferSeen(product, Market.AT, ProductCondition.OCCASION)).isEqualTo(now - ONE_HOUR);
+        assertThat(service.freshPrices(product, Market.AT).getOccasionPricehistory()).isSameAs(austrianHistory);
+
+        assertThat(service.offersCount(product, Market.BE)).isZero();
+        assertThat(service.freshPrices(product, Market.BE).getMinPrice()).isNull();
+        assertThat(service.lastOfferSeen(product, Market.BE, ProductCondition.NEW)).isNull();
+    }
+
+    /** A French product is listed on every edition, one offered in Austria only on the Austrian edition alone. */
+    @Test
+    void anEditionListsTheFrenchCatalogueAndTheProductsOfItsMarket() {
+        long now = NOW.toEpochMilli();
+        AggregatedPrice austrian = offer("shop.at", 80.0, ProductCondition.NEW, now - ONE_HOUR);
+        austrian.setMarket(Market.AT);
+        Product austrianOnly = product();
+        austrianOnly.getPrice().addOffer(austrian);
+        Product french = product(offer("fnac", 120.0, ProductCondition.NEW, now - ONE_HOUR));
+        Product stale = product(offer("fnac", 120.0, ProductCondition.NEW, now - THREE_DAYS));
+
+        assertThat(service.isListedIn(austrianOnly, Market.FR)).isFalse();
+        assertThat(service.isListedIn(austrianOnly, Market.AT)).isTrue();
+        assertThat(service.isListedIn(austrianOnly, Market.BE)).isFalse();
+        for (Market market : Market.values()) {
+            assertThat(service.isListedIn(french, market)).isTrue();
+            assertThat(service.isListedIn(stale, market)).isFalse();
+        }
     }
 
     @Test
@@ -153,10 +210,10 @@ class OfferFreshnessServiceTest {
         Product product = new Product(1L);
         product.setPrice(null);
 
-        assertThat(service.freshPrices(product)).isNull();
-        assertThat(service.freshPrices((Product) null)).isNull();
-        assertThat(service.bestPrice(product)).isNull();
-        assertThat(service.offersCount(product)).isZero();
+        assertThat(service.freshPrices(product, Market.FR)).isNull();
+        assertThat(service.freshPrices(null, Market.FR)).isNull();
+        assertThat(service.bestPrice(product, Market.FR)).isNull();
+        assertThat(service.offersCount(product, Market.FR)).isZero();
     }
 
     /**
@@ -180,7 +237,7 @@ class OfferFreshnessServiceTest {
         AggregatedPrice cheapNew = offer("fnac", 454.99, ProductCondition.NEW, now);
         AggregatedPrice expensiveNew = offer("darty", 723.69, ProductCondition.NEW, now);
         AggregatedPrices fresh = service.freshPrices(product(outOfStock, occasion, refurbished, withoutUrl,
-                otherCurrency, stale, cheapNew, expensiveNew));
+                otherCurrency, stale, cheapNew, expensiveNew), Market.FR);
 
         assertThat(OfferFreshnessService.headlineOffer(fresh)).isSameAs(outOfStock);
         assertThat(OfferFreshnessService.priceRangeOffers(fresh)).containsExactly(occasion, refurbished);
@@ -192,7 +249,7 @@ class OfferFreshnessServiceTest {
         AggregatedPrice cheapNew = offer("fnac", 454.99, ProductCondition.NEW, now);
         AggregatedPrice expensiveNew = offer("darty", 723.69, ProductCondition.NEW, now);
 
-        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(product(expensiveNew, cheapNew))))
+        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(product(expensiveNew, cheapNew), Market.FR)))
                 .containsExactly(cheapNew, expensiveNew);
     }
 
@@ -206,7 +263,7 @@ class OfferFreshnessServiceTest {
         second.setQuantityInStock(-1);
         AggregatedPrice newOffer = offer("fnac", 454.99, ProductCondition.NEW, now);
 
-        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(product(first, second, newOffer))))
+        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(product(first, second, newOffer), Market.FR)))
                 .containsExactly(first, second);
     }
 
@@ -224,7 +281,7 @@ class OfferFreshnessServiceTest {
         AggregatedPrice outOfStockNew = offer("boulanger", 499.0, ProductCondition.NEW, now);
         outOfStockNew.setQuantityInStock(0);
 
-        AggregatedPrices fresh = service.freshPrices(product(unlisted, cheapNew, expensiveNew, outOfStockNew));
+        AggregatedPrices fresh = service.freshPrices(product(unlisted, cheapNew, expensiveNew, outOfStockNew), Market.FR);
         assertThat(OfferFreshnessService.headlineOffer(fresh)).isSameAs(unlisted);
         assertThat(OfferFreshnessService.priceRangeOffers(fresh)).containsExactly(cheapNew, expensiveNew);
 
@@ -234,7 +291,7 @@ class OfferFreshnessServiceTest {
         AggregatedPrice listedOutOfStockNew = offer("ldlc", 520.0, ProductCondition.NEW, now);
         listedOutOfStockNew.setQuantityInStock(0);
         assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(
-                product(unlisted, outOfStockUsed, listedOutOfStockNew)))).containsExactly(listedOutOfStockNew);
+                product(unlisted, outOfStockUsed, listedOutOfStockNew), Market.FR))).containsExactly(listedOutOfStockNew);
     }
 
     /** The page lists no offer without condition: no AggregateOffer, no range. */
@@ -243,10 +300,10 @@ class OfferFreshnessServiceTest {
         long now = NOW.toEpochMilli() - ONE_HOUR;
 
         assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(
-                product(offer("shop", 99.0, null, now))))).isEmpty();
+                product(offer("shop", 99.0, null, now)), Market.FR))).isEmpty();
         assertThat(OfferFreshnessService.priceRangeOffers(null)).isEmpty();
         assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(
-                product(offer("old-shop", 99.0, ProductCondition.NEW, NOW.toEpochMilli() - THREE_DAYS))))).isEmpty();
+                product(offer("old-shop", 99.0, ProductCondition.NEW, NOW.toEpochMilli() - THREE_DAYS)), Market.FR))).isEmpty();
     }
 
     static AggregatedPrice offer(String datasource, double price, ProductCondition condition, Long timeStamp) {

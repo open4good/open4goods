@@ -28,6 +28,7 @@ import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.service.AffiliationPartnerService;
@@ -207,7 +208,7 @@ class CssProductInputMapperTest {
         var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
 
         assertThat(OfferFreshnessService.headlineOffer(
-                new OfferFreshnessService(new OfferFreshnessProperties()).freshPrices(p))).isSameAs(occasion);
+                new OfferFreshnessService(new OfferFreshnessProperties()).freshPrices(p, Market.FR))).isSameAs(occasion);
         assertThat(a.getHeadlineOfferPrice().getAmountMicros()).isEqualTo(300_000_000L);
         assertThat(a.getHeadlineOfferCondition()).isEqualTo("used");
         assertThat(a.getHeadlineOfferShippingPrice().getAmountMicros()).isEqualTo(9_900_000L);
@@ -259,7 +260,7 @@ class CssProductInputMapperTest {
         var stale = offer("cheap-but-stale.com", 1);
         stale.setTimeStamp(1L);
         Product p = product(offer("darty.com", 100.1), offer("boulanger.com", 120), stale);
-        var displayed = new OfferFreshnessService(new OfferFreshnessProperties()).freshPrices(p);
+        var displayed = new OfferFreshnessService(new OfferFreshnessProperties()).freshPrices(p, Market.FR);
 
         var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
         assertThat(a.getLowPrice().getAmountMicros())
