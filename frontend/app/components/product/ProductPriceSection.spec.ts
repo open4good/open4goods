@@ -1100,6 +1100,12 @@ describe('ProductPriceSection', () => {
       frFR.product.price.foreignMerchant.hint
     )
     expect(row('foreign').text()).not.toMatch(/Livraison|Livrée/)
+    // Once per row: the mentions under the merchant do not repeat it (GOU-5348).
+    expect(
+      row('foreign')
+        .text()
+        .match(/Marchand situé dans un autre pays/g)
+    ).toHaveLength(1)
     await wrapper.unmount()
   })
 })

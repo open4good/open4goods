@@ -54,8 +54,11 @@
                     <span class="font-weight-semibold">{{
                       item.datasourceName
                     }}</span>
-                    <!-- The delivery delay has its own column. -->
-                    <ProductOfferMentions :offer="item" :show-delay="false" />
+                    <!-- The delivery has its own column. -->
+                    <ProductOfferMentions
+                      :offer="item"
+                      :show-delivery="false"
+                    />
                   </div>
                 </div>
               </template>
@@ -2095,7 +2098,6 @@ onBeforeUnmount(() => {
   margin-top: 0.5rem;
 }
 
-/* Wide enough for the time on one line; at 360 px the price stays in view beside it. */
 .product-price__foreign-merchant {
   display: flex;
   align-items: center;
@@ -2103,6 +2105,7 @@ onBeforeUnmount(() => {
   min-width: 10rem;
 }
 
+/* Wide enough for the time on one line; at 360 px the price stays in view beside it. */
 .product-price__merchant {
   min-width: 10.5rem;
   margin-inline-start: 0.5rem;
