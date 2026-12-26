@@ -1,6 +1,7 @@
 package org.open4goods.services.feedservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -13,9 +14,12 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.DataSourceConfigService;
+import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 
 /**
  * Tests for FeedService datasource matching.
@@ -129,6 +133,33 @@ class FeedServiceTest
         String link = feedService.buildTrackingLink("Effiliation", "123", "https://target", Map.of("sub1", "val1"));
         
         assertThat(link).isEqualTo("https://track-link");
+    }
+
+    @Test
+    void partnersCarryTheHomeMarketThenTheSecondMarketsOfTheirFeeds() {
+        // Two feeds of one French programme, the second one also declared for Belgium
+        DataSourceProperties marketplace = datasource("cdiscount.com", "Cdiscount");
+        DataSourceProperties ownOffers = datasource("cdiscount.com", "Cdiscount");
+        ownOffers.setFeedKey("own-offers");
+        ownOffers.setSecondMarkets(List.of(new SecondMarket(Market.BE, Set.of("smartphones"))));
+        DataSourceProperties austrian = datasource("haendler.at", "Haendler");
+        austrian.setMarket(Market.AT);
+        // Same merchant name on two home markets
+        DataSourceProperties french = datasource("shop.com", "Shop");
+        DataSourceProperties belgian = datasource("shop.com", "Shop");
+        belgian.setMarket(Market.BE);
+
+        FeedService feedService = buildFeedService(Set.of(marketplace, ownOffers, austrian, french, belgian));
+
+        assertThat(feedService.getPartners()).extracting(AffiliationPartner::getName, AffiliationPartner::getMarkets)
+                .containsExactlyInAnyOrder(
+                        tuple("cdiscount.com", List.of(Market.FR, Market.BE)),
+                        tuple("haendler.at", List.of(Market.AT)),
+                        tuple("shop.com", List.of(Market.FR)),
+                        tuple("shop.com", List.of(Market.BE)));
+        assertThat(feedService.getPartners()).allSatisfy(partner -> assertThat(partner.getCountryCodes()).isNull());
+        when(feedService.getProviders().getFirst().getProviderName()).thenReturn("Awin");
+        assertThat(feedService.getPartners("Awin")).isEqualTo(feedService.getPartners());
     }
 
     private FeedService buildFeedService(Set<DataSourceProperties> datasources)

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.open4goods.model.localization.Market;
 import org.open4goods.nudgerfrontapi.config.EditionConversion;
 import org.open4goods.nudgerfrontapi.config.properties.EcosystemPartnersProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MentorPartnersProperties;
@@ -69,12 +70,20 @@ class PartnerControllerTest {
                         "https://portal.example/p1", "https://cdn.example/logo/Partner",
                         "https://cdn.example/favicon?url=Partner", List.of("FR"))
         );
-        when(affiliationPartnerService.getPartnerDtos()).thenReturn(partnerDtos);
+        when(affiliationPartnerService.getPartnerDtos(Market.FR)).thenReturn(partnerDtos);
+        when(affiliationPartnerService.getPartnerDtos(Market.AT)).thenReturn(List.of());
 
         mockMvc.perform(get("/partners/affiliation").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("p1"))
                 .andExpect(jsonPath("$[0].faviconUrl").value("https://cdn.example/favicon?url=Partner"));
+        // Without edition, fr-FR
+        mockMvc.perform(get("/partners/affiliation"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("p1"));
+        mockMvc.perform(get("/partners/affiliation").param("edition", "de-AT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     @Test

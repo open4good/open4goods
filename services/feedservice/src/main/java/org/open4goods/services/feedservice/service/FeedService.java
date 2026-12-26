@@ -2,6 +2,7 @@ package org.open4goods.services.feedservice.service;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,6 +17,7 @@ import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Market;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,10 +64,7 @@ public class FeedService {
 
         // TODO : Forcing load, in order feeds to be availlable to other service (datasourceconfig)
         // TODO : Not scheduled
-        Set<DataSourceProperties> feeds = getFeedsUrl();
-        for (DataSourceProperties ds : feeds) {
-        	partners.add(toPartner(ds));
-        }
+        partners.addAll(toPartners(getFeedsUrl()));
         warnUnusedExclusions();
     }
 
@@ -202,7 +201,7 @@ public class FeedService {
         if (isBlank(providerName)) {
             return partners;
         }
-        return getFeedsUrl(providerName).stream().map(this::toPartner).collect(java.util.stream.Collectors.toSet());
+        return toPartners(getFeedsUrl(providerName));
     }
 
 
@@ -313,13 +312,37 @@ public class FeedService {
         return value == null || value.trim().isEmpty();
     }
 
-    private AffiliationPartner toPartner(DataSourceProperties ds) {
+    /**
+     * The feeds of a programme give one partner. A second market is declared for some of these feeds only: the partner
+     * has those of all its feeds.
+     *
+     * @param datasources datasources of the feeds
+     * @return one partner per merchant, affiliation link and home market
+     */
+    private static Set<AffiliationPartner> toPartners(Collection<DataSourceProperties> datasources) {
+        Map<AffiliationPartner, Set<Market>> marketsByPartner = new HashMap<>();
+        for (DataSourceProperties ds : datasources) {
+            Set<Market> markets = marketsByPartner.computeIfAbsent(toPartner(ds),
+                    partner -> new LinkedHashSet<>(partner.getMarkets()));
+            ds.getSecondMarkets().forEach(second -> markets.add(second.market()));
+        }
+        Set<AffiliationPartner> result = new HashSet<>();
+        marketsByPartner.forEach((partner, markets) -> {
+            partner.setMarkets(List.copyOf(markets));
+            result.add(partner);
+        });
+        return result;
+    }
+
+    /** @return the partner of a datasource, on its home market only */
+    private static AffiliationPartner toPartner(DataSourceProperties ds) {
         AffiliationPartner p = new AffiliationPartner();
         p.setId(ds.getName());
         p.setName(ds.getName());
         p.setLogoUrl(ds.getLogo());
         p.setAffiliationLink(ds.getAffiliatedPortalUrl());
         p.setPortalUrl(ds.getPortalUrl());
+        p.setMarkets(List.of(ds.getMarket()));
         return p;
     }
 }

@@ -2330,6 +2330,7 @@
       "amazonDisclosure": "Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.",
       "carouselAriaLabel": "Karussell der Affiliate-Partner",
       "empty": "Kein Partner entspricht Ihrer Suche.",
+      "noMerchants": "Für Österreich haben wir noch keine Partnerhändler.",
       "linkLabel": "Diesen Partner besuchen",
       "search": {
         "label": "Partner suchen",
@@ -2359,6 +2360,7 @@
       "description": "Nudger ist ein gemeinsames Abenteuer. Lernen Sie unsere Partner kennen.",
       "eyebrow": "Gemeinsame Wirkung",
       "subtitle": "Ein Netzwerk von Händlern und ein engagiertes Ökosystem für bewusstere Einkäufe.",
+      "subtitleNoMerchants": "Ein engagiertes Ökosystem für bewusstere Einkäufe.",
       "title": "Die Partner von Nudger"
     },
     "loading": "Partner werden geladen...",

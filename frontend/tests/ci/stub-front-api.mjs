@@ -72,6 +72,8 @@ const EDITION_DATA = {
     ...(!isFrance && editionGuides(search)),
     alternates: alternates('televiseurs'),
   }),
+  // Every recorded partner is of the French market (GOU-5367).
+  '/partners/affiliation': (body, isFrance) => (isFrance ? body : []),
   '/products/8718863041000': body => ({
     ...body,
     base: {

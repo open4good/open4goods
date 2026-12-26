@@ -19,6 +19,7 @@ describe('PartnersAffiliationSection', () => {
     searchLabel: 'Rechercher',
     searchPlaceholder: 'Nom du partenaire',
     emptyStateLabel: 'Aucun résultat',
+    noPartnersLabel: 'Pas encore de marchand',
     carouselAriaLabel: 'Carrousel',
     linkLabel: 'Visiter',
     partners: [
@@ -88,17 +89,21 @@ describe('PartnersAffiliationSection', () => {
 
     const alert = wrapper.find('.v-alert')
     expect(alert.exists()).toBe(true)
-    expect(alert.text()).toContain(baseProps.emptyStateLabel)
+    expect(alert.text()).toBe(baseProps.emptyStateLabel)
+    expect(wrapper.text()).toContain(baseProps.subtitle)
 
     await wrapper.unmount()
   })
 
-  it('displays the empty state when there are no partners', async () => {
+  it('replaces the subtitle, the search and the list by a sentence without partners (GOU-5367)', async () => {
     const wrapper = await mountComponent({ partners: [] })
 
-    const alert = wrapper.find('.v-alert')
-    expect(alert.exists()).toBe(true)
-    expect(alert.text()).toContain(baseProps.emptyStateLabel)
+    expect(wrapper.get('.v-alert').text()).toBe(baseProps.noPartnersLabel)
+    expect(wrapper.get('h2').text()).toBe(baseProps.title)
+    expect(wrapper.text()).not.toContain(baseProps.subtitle)
+    expect(wrapper.text()).not.toContain(baseProps.emptyStateLabel)
+    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.find('.v-carousel').exists()).toBe(false)
 
     await wrapper.unmount()
   })

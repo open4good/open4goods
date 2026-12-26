@@ -4,7 +4,7 @@
       variant="hero-standard"
       :eyebrow="t('partners.hero.eyebrow')"
       :title="t('partners.hero.title')"
-      :subtitle="t('partners.hero.subtitle')"
+      :subtitle="heroSubtitle"
       background="image"
       surface-variant="halo"
       layout="2-columns"
@@ -47,12 +47,14 @@
       color="transparent"
     >
       <PartnersAffiliationSection
+        v-if="data"
         :title="t('partners.affiliation.title')"
         :subtitle="t('partners.affiliation.subtitle')"
         :partners="affiliationPartners"
         :search-label="t('partners.affiliation.search.label')"
         :search-placeholder="t('partners.affiliation.search.placeholder')"
         :empty-state-label="t('partners.affiliation.empty')"
+        :no-partners-label="t('partners.affiliation.noMerchants')"
         :carousel-aria-label="t('partners.affiliation.carouselAriaLabel')"
         :link-label="t('partners.affiliation.linkLabel')"
         compact
@@ -172,6 +174,13 @@ const { data, pending, error, refresh } = await useAsyncData<PartnersPageData>(
 const affiliationPartners = computed(() => data.value?.affiliation ?? [])
 const ecosystemPartners = computed(() => data.value?.ecosystem ?? [])
 const mentorPartners = computed(() => data.value?.mentors ?? [])
+
+// An edition whose market has no partner merchant yet (GOU-5367): nothing on the page promises any.
+const heroSubtitle = computed(() =>
+  data.value?.affiliation.length === 0
+    ? t('partners.hero.subtitleNoMerchants')
+    : t('partners.hero.subtitle')
+)
 
 const contactLink = computed(() => localePath('contact'))
 

@@ -5,7 +5,7 @@ import type { Edition } from '../../shared/utils/editions'
 
 /**
  * Content of the French market in the server HTML of each edition (GOU-5346): counts of the home cards and of the search page
- * without a query, blog, releases and Breton flag are on nudger.fr only.
+ * without a query, blog, releases, Breton flag and partner merchants are on nudger.fr only.
  */
 const open = async (request: APIRequestContext, host: string, path: string) => {
   const response = await request.get(path, {
@@ -114,6 +114,50 @@ test('the links written in the German texts lead to a page (GOU-5360)', async ({
   const openData = await open(request, 'nudger.at', '/opendata')
   expect(openData).toContain('href="/kontakt"')
   expect(openData).not.toContain('href="/contact"')
+})
+
+const PARTNERS_TEXTS = {
+  'nudger.fr': {
+    hero: 'Un réseau de commerçants et un écosystème engagés',
+    amazon: 'En tant que Partenaire Amazon',
+  },
+  'nudger.be': {
+    hero: 'Un écosystème engagé pour des achats plus responsables.',
+    noMerchants: "Nous n'avons pas encore de marchand partenaire en Belgique.",
+    amazon: 'En tant que Partenaire Amazon',
+  },
+  'nudger.at': {
+    hero: 'Ein engagiertes Ökosystem für bewusstere Einkäufe.',
+    noMerchants: 'Für Österreich haben wir noch keine Partnerhändler.',
+    amazon: 'Als Amazon-Partner',
+  },
+}
+
+test('the partners page lists the merchants of the market only (GOU-5367)', async ({
+  request,
+}) => {
+  for (const [host, edition] of [
+    ['nudger.fr', 'fr-FR'],
+    ['nudger.be', 'fr-BE'],
+    ['nudger.at', 'de-AT'],
+  ] as const) {
+    const texts: { hero: string; noMerchants?: string; amazon: string } =
+      PARTNERS_TEXTS[host]
+    const html = (
+      await open(request, host, resolveLocalizedRoutePath('partners', edition))
+    ).replace(/&#39;/g, "'")
+
+    expect(html).toContain(texts.hero)
+    expect(html).toContain(texts.amazon)
+    expect(html.includes('href="/contrib/')).toBe(host === 'nudger.fr')
+    expect(html.includes('partners-affiliation__search')).toBe(
+      host === 'nudger.fr'
+    )
+    if (texts.noMerchants) {
+      expect(html).toContain(texts.noMerchants)
+      expect(html).not.toContain('partners-affiliation__card')
+    }
+  }
 })
 
 test('nudger.fr keeps its counts, its articles, its links and the flag', async ({
