@@ -145,6 +145,10 @@ const messages: Record<string, string> = {
     'Browse open data resources for the {category} Impact Score',
   'category.ecoscorePage.sections.transparency.tableTitle':
     'Coefficient summary',
+  'category.ecoscorePage.sections.transparency.tableHelperWithoutAudit':
+    'Coefficients applied by method v{version}.',
+  'category.ecoscorePage.sections.transparency.tableHelperV2':
+    'Coefficients applied by method v{version}. The AI proposal covered V1.',
   'category.ecoscorePage.sections.transparency.tableHelper':
     'Comparison between the AI-generated proposal and the coefficients currently applied.',
   'category.ecoscorePage.sections.transparency.tableFallback':
@@ -641,7 +645,7 @@ describe('Category ecosystem Impact Score page', () => {
     }
   )
 
-  it('promises only the weights when the category never had an AI audit', async () => {
+  it('never mentions an AI audit when the category has none', async () => {
     selectCategoryBySlugMock.mockResolvedValueOnce({
       ...categoryFixture,
       impactScoreConfig: {
@@ -654,10 +658,25 @@ describe('Category ecosystem Impact Score page', () => {
     const wrapper = await mountPage()
     await flushPromises()
 
-    const history = wrapper.get('[data-test="ai-audit-v1-history"]').text()
-    expect(history).toContain('View the weights on GitHub')
-    expect(history).not.toContain('View the weights and the V1 AI audit')
-    expect(wrapper.find('[data-test="ai-audit-v1-text"]').exists()).toBe(false)
+    expect(wrapper.find('#category-impact-ai-audit').exists()).toBe(false)
+    expect(
+      wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
+    ).toEqual(['Available criteria', 'Method', 'Transparency'])
+
+    const helper = wrapper.get('#category-impact-transparency-table-helper')
+    expect(helper.text()).toBe('Coefficients applied by method v2.')
+    expect(
+      wrapper
+        .get('[data-test="comparison-table"]')
+        .attributes('aria-describedby')
+    ).toBe(helper.attributes('id'))
+
+    const weightsLink = wrapper.get(
+      '#category-impact-transparency [data-test="weights-link"]'
+    )
+    expect(weightsLink.text()).toBe('View the weights on GitHub')
+    expect(weightsLink.attributes('href')).toMatch(/\/impactscores\/tv\.yml$/)
+    expect(wrapper.text()).not.toMatch(/\bAI\b/)
   })
 
   it('presents a V2 matrix without the stored V1 audit', async () => {
@@ -725,6 +744,14 @@ describe('Category ecosystem Impact Score page', () => {
     expect(wrapper.get('[data-test="ai-audit-v1-history"]').text()).toContain(
       'View the weights and the V1 AI audit on GitHub'
     )
+    expect(wrapper.find('#category-impact-ai-audit').exists()).toBe(true)
+    expect(
+      wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
+    ).toContain('AI audit')
+    expect(
+      wrapper.get('#category-impact-transparency-table-helper').text()
+    ).toBe('Coefficients applied by method v2. The AI proposal covered V1.')
+    expect(wrapper.find('[data-test="weights-link"]').exists()).toBe(false)
 
     const text = wrapper.text()
     for (const forbidden of ['POWER_DENSITY', 'DATA_QUALITY', 'imputed']) {

@@ -380,16 +380,7 @@
                     :id="`${sectionIds.transparency}-table-helper`"
                     class="category-ecoscore__table-helper"
                   >
-                    {{
-                      isV2
-                        ? t(
-                            'category.ecoscorePage.sections.transparency.tableHelperV2',
-                            { version: methodologyVersion }
-                          )
-                        : t(
-                            'category.ecoscorePage.sections.transparency.tableHelper'
-                          )
-                    }}
+                    {{ tableHelperText }}
                   </p>
 
                   <v-table
@@ -440,6 +431,19 @@
                       )
                     }}
                   </p>
+
+                  <v-btn
+                    v-if="!hasStoredAudit && githubImpactScoreUrl"
+                    class="category-ecoscore__link-btn mt-4"
+                    variant="tonal"
+                    :href="githubImpactScoreUrl"
+                    rel="noopener"
+                    target="_blank"
+                    data-test="weights-link"
+                  >
+                    <v-icon class="me-2" icon="mdi-github" size="18" />
+                    {{ t('category.ecoscorePage.sections.aiAudit.weightsCta') }}
+                  </v-btn>
                 </div>
 
                 <div class="category-ecoscore__transparency-cards">
@@ -508,6 +512,7 @@
             </section>
 
             <section
+              v-if="hasStoredAudit"
               :id="sectionIds.aiAudit"
               class="category-ecoscore__section"
               role="region"
@@ -529,7 +534,6 @@
 
                 <div v-if="isV2" data-test="ai-audit-v1-history">
                   <p
-                    v-if="hasStoredAudit"
                     class="category-ecoscore__ai-helper"
                     data-test="ai-audit-v1-text"
                   >
@@ -551,9 +555,7 @@
                     <v-icon class="me-2" icon="mdi-github" size="18" />
                     {{
                       t(
-                        hasStoredAudit
-                          ? 'category.ecoscorePage.sections.aiAudit.weightsAndAuditCta'
-                          : 'category.ecoscorePage.sections.aiAudit.weightsCta'
+                        'category.ecoscorePage.sections.aiAudit.weightsAndAuditCta'
                       )
                     }}
                   </v-btn>
@@ -748,6 +750,26 @@ const methodologyVersion = computed(
 // From V2 on, the stored AI audit (V1 matrix, not rerun) never describes the
 // current method: criteria come from the active matrix and their attributes.
 const isV2 = computed(() => methodologyVersion.value >= 2)
+
+// Only some categories had an AI audit: the file of the others holds the weights alone.
+const hasStoredAudit = computed(
+  () => (impactScoreConfig.value?.audit?.criteria?.length ?? 0) > 0
+)
+
+// Without a stored audit, the text never mentions an AI proposal.
+const tableHelperText = computed(() => {
+  if (!hasStoredAudit.value) {
+    return t(
+      'category.ecoscorePage.sections.transparency.tableHelperWithoutAudit',
+      { version: methodologyVersion.value }
+    )
+  }
+  return isV2.value
+    ? t('category.ecoscorePage.sections.transparency.tableHelperV2', {
+        version: methodologyVersion.value,
+      })
+    : t('category.ecoscorePage.sections.transparency.tableHelper')
+})
 
 // V2: version of the method, coverage threshold and "not filled in" rule.
 // The weights listed below already come from the active matrix.
@@ -1053,11 +1075,15 @@ const navigationSections = computed(() => [
     label: t('category.ecoscorePage.navigation.transparency'),
     icon: 'mdi-shield-check-outline',
   },
-  {
-    id: sectionIds.aiAudit as SectionId,
-    label: t('category.ecoscorePage.navigation.aiAudit'),
-    icon: 'mdi-robot-outline',
-  },
+  ...(hasStoredAudit.value
+    ? [
+        {
+          id: sectionIds.aiAudit as SectionId,
+          label: t('category.ecoscorePage.navigation.aiAudit'),
+          icon: 'mdi-robot-outline',
+        },
+      ]
+    : []),
 ])
 
 const orientation = computed<'vertical' | 'horizontal'>(() =>
@@ -1170,11 +1196,6 @@ const githubConfigUrl = computed(() =>
   category.value?.id
     ? `https://github.com/open4good/open4goods/blob/main/verticals/src/main/resources/verticals/${category.value.id}.yml`
     : null
-)
-
-// Only some categories had an AI audit: the file of the others holds the weights alone.
-const hasStoredAudit = computed(
-  () => (impactScoreConfig.value?.audit?.criteria?.length ?? 0) > 0
 )
 
 const githubImpactScoreUrl = computed(() =>

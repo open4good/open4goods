@@ -629,6 +629,7 @@
             "proposed": "Proposed coef."
           },
           "tableHelper": "Comparison between the AI-generated proposal and the coefficients currently applied.",
+          "tableHelperWithoutAudit": "Coefficients applied by method v{version}.",
           "tableHelperV2": "Coefficients applied by method v{version}. The AI proposal covered the V1 matrix (historical) and was not rerun for the current method.",
           "tableTitle": "Coefficient summary",
           "title": "Transparency and traceability",
