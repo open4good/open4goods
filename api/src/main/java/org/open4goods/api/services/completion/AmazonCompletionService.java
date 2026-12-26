@@ -23,6 +23,7 @@ import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.datafragment.ProviderSupportType;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -76,7 +77,6 @@ public class AmazonCompletionService extends AbstractCompletionService {
     private static final String AMAZON_PRODUCT_STATE_USED = "Used";
     private static final String AMAZON_PRODUCT_STATE_COLLECTIBLE = "Collectible";
     private static final String AMAZON_PRODUCT_STATE_REFURBISHED = "Refurbished";
-    private static final String LANGUAGE = "fr";
 
     private static final List<GetItemsResource> GET_ITEMS_RESOURCES = List.of(
             GetItemsResource.IMAGES_PRIMARY_LARGE,
@@ -105,7 +105,12 @@ public class AmazonCompletionService extends AbstractCompletionService {
             SearchItemsResource.OFFERS_LISTINGS_PRICE);
 
     private final AmazonCompletionConfig amazonConfig;
+    /** Name of the store, key of the refresh cache in {@code Product.datasourceCodes}. */
+    private final String datasourceName;
+    /** {@code null} when the configured store has no datasource: its market is then unknown and nothing is read. */
     private final DataSourceProperties amazonDatasource;
+    /** Language of the texts of the store. */
+    private final String language;
     private final StandardAggregator aggregator;
     private final AmazonPaapiClient paapiClient;
 
@@ -132,14 +137,20 @@ public class AmazonCompletionService extends AbstractCompletionService {
             AggregationFacadeService aggregationFacadeService, AmazonPaapiClient paapiClient) {
         super(dataRepository, verticalConfigService, apiProperties.logsFolder(), apiProperties.aggLogLevel());
         this.amazonConfig = apiProperties.getAmazonConfig();
-        this.amazonDatasource = resolveAmazonDatasource(dataSourceConfigService, amazonConfig);
+        this.datasourceName = StringUtils.removeEnd(amazonConfig.getDatasourceName(), ".yml");
+        this.amazonDatasource = resolveAmazonDatasource(dataSourceConfigService, amazonConfig, datasourceName);
+        this.language = Market.orDefault(amazonDatasource == null ? null : amazonDatasource.getMarket()).languages()
+                .getFirst();
+        if (amazonDatasource == null && amazonConfig.isConfigured()) {
+            logger.warn("Amazon completion is off: no datasource {}", amazonConfig.getDatasourceName());
+        }
         this.aggregator = aggregationFacadeService.getStandardAggregator();
         this.paapiClient = paapiClient;
     }
 
     @Override
     public boolean shouldProcess(VerticalConfig vertical, Product data) {
-        if (!amazonConfig.isConfigured()) {
+        if (!amazonConfig.isConfigured() || amazonDatasource == null) {
             return false;
         }
 
@@ -153,7 +164,7 @@ public class AmazonCompletionService extends AbstractCompletionService {
 
     @Override
     public String getDatasourceName() {
-        return DATASOURCE_NAME;
+        return datasourceName;
     }
 
     /**
@@ -205,8 +216,8 @@ public class AmazonCompletionService extends AbstractCompletionService {
      */
     @Override
     public void processProduct(VerticalConfig vertical, Product data) {
-        if (!amazonConfig.isConfigured() || paapiClient == null) {
-            logger.info("Amazon completion is disabled or missing PA-API credentials");
+        if (!amazonConfig.isConfigured() || paapiClient == null || amazonDatasource == null) {
+            logger.info("Amazon completion is disabled, or missing PA-API credentials or its datasource");
             return;
         }
 
@@ -517,7 +528,7 @@ public class AmazonCompletionService extends AbstractCompletionService {
 
     private void addAttribute(DataFragment fragment, String name, String value) {
         if (StringUtils.isNotBlank(value)) {
-            fragment.addAttribute(name, value, LANGUAGE, null);
+            fragment.addAttribute(name, value, language, null);
         }
     }
 
@@ -580,13 +591,14 @@ public class AmazonCompletionService extends AbstractCompletionService {
         return "https://" + amazonConfig.getMarketplace() + "/dp/" + asin + "?tag=" + amazonConfig.getPartnerTag();
     }
 
+    /** The datasource of the store. Only the French one has a default: another store never takes the French market. */
     private static DataSourceProperties resolveAmazonDatasource(DataSourceConfigService dataSourceConfigService,
-            AmazonCompletionConfig config) {
+            AmazonCompletionConfig config, String datasourceName) {
         DataSourceProperties datasource = dataSourceConfigService.getDatasourceConfig(config.getDatasourceName());
         if (datasource == null) {
-            datasource = dataSourceConfigService.getDatasourceConfig(DATASOURCE_NAME);
+            datasource = dataSourceConfigService.getDatasourceConfig(datasourceName);
         }
-        if (datasource != null) {
+        if (datasource != null || !DATASOURCE_NAME.equals(datasourceName)) {
             return datasource;
         }
 

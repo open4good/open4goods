@@ -608,3 +608,19 @@ auditTextsByEdition:
   fr-BE:
     geoScope: "UE/Belgique"
     whatItMeansForUsers: "Ce score classe les réfrigérateurs entre eux à partir d'indicateurs comparables disponibles sur le marché de l'Union européenne, Belgique comprise. Il ne fournit pas une empreinte absolue auditée, mais privilégie les signaux matériels comme l'efficacité énergétique, la durée de vie probable et la qualité des données. [S1] [S2] [S3]"
+  # Every text of the audit in German, for Austria (GOU-4380): one missing text hides the whole audit of de-AT.
+  de-AT:
+    geoScope: "EU/Österreich"
+    whatItMeansForUsers: "Dieser Score reiht Kühlschränke untereinander anhand vergleichbarer Angaben, die auf dem Markt der Europäischen Union einschließlich Österreich verfügbar sind. Er liefert keinen geprüften absoluten Fußabdruck, sondern stützt sich auf wesentliche Angaben wie Energieeffizienz, wahrscheinliche Lebensdauer und Datenqualität. [S1] [S2] [S3]"
+    whyRelativeIsStillUseful: "Der Vergleich bleibt nützlich, weil eine einheitliche EU-Verordnung die Energieeffizienzklassen von Kühlgeräten regelt und weil die Ökodesign-Anforderungen die Reparierbarkeit und die Produktinformationen bestimmen. [S1] [S2]"
+    whatIsMissingVsFullLca: "Eine vollständige Ökobilanz bräuchte die genaue Sachbilanz der Materialien, das Kältemittel, die Herstellungsverfahren, die Logistik, den tatsächlichen Strommix und Szenarien für das Lebensende. Der relative Score nutzt beobachtbare und vergleichbare Näherungswerte. [S3]"
+    mitigations:
+      - "Der Block Energie erhält das größte Gewicht, weil die Nutzung bei Kühlschränken ein Schwerpunkt der Auswirkungen ist. [S1] [S4]"
+      - "Doppelzählungen zwischen Gewicht, Volumen und Energie werden begrenzt: Das Gewicht des Geräts bleibt ein zweitrangiger Näherungswert für das Material. [S3] [S4]"
+      - "Die Datenqualität erhält mehr Gewicht, um den Ersatz fehlender Daten durch den Durchschnitt auszugleichen und Transparenz zu fördern. [S3]"
+    rationales:
+      CLASSE_ENERGY: "Größtes Gewicht, weil die Energie während der Nutzung bei Kühlschränken die wesentlichste und am stärksten vereinheitlichte Angabe ist. Die EU-Verordnung legt die Klassen und die Vergleichsgrößen fest. [S1] [S4]"
+      DATA_QUALITY: "Die Datenqualität erhält mehr Gewicht, weil fehlende Werte durch den Durchschnitt ersetzt werden. Ohne Abzug für mangelnde Transparenz könnten schlecht dokumentierte Produkte im Vorteil sein. [S3]"
+      WARRANTY: "Eine längere Garantie ist ein Hinweis auf Haltbarkeit und kann vorzeitigen Ersatz verringern. Sie ergänzt die gesetzliche Gewährleistung nach EU-Recht. [S5]"
+      NOISE_LEVEL: "Der Geräuschpegel ist ein Nutzungskriterium, das in den Angaben des Energielabels geregelt und für den Wohnkomfort wichtig ist. Seine direkte Auswirkung auf die Umwelt ist begrenzt, daher bleibt sein Gewicht mäßig. [S1]"
+      WEIGHT: "Das Gewicht des Geräts ist ein Näherungswert für die Materialmenge und die Auswirkungen von Herstellung und Lebensende. Es ist nützlich, aber unvollkommen, weil es auch vom Nutzvolumen abhängt. [S3] [S4]"

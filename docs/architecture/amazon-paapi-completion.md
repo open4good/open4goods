@@ -13,7 +13,7 @@ standard product completion service.
   - `GET /completion/amazon/?verticalConfig={id}&max={limit}`
   - `GET /completion/amazon/gtin/?gtin={gtin}`
 - Pipeline hook: `CompletionFacadeService.processAll(...)`
-- Product cache: `Product.datasourceCodes["amazon.fr"]`
+- Product cache: `Product.datasourceCodes["amazon.fr"]` (name of the configured store)
 - Default cache duration: 30 days
 
 The service is disabled by default. It becomes active only when
@@ -82,8 +82,18 @@ amazon-config:
   datasource-name: "amazon.fr.yml"
 ```
 
+### Another store
+
+The defaults are those of Amazon France. For Austria (GOU-4380), which buys on Amazon.de, set `host`
+(`webservices.amazon.de`), `marketplace` (`www.amazon.de`), `partner-tag` and `datasource-name` (`amazon.de.yml`).
+The datasource gives the market of the offers and the language of the attributes, and its name is the key in
+`Product.datasourceCodes`. Without that datasource the completion stays off: it never writes the offers of another
+store on the French market. One API instance reads one store.
+
 ## Known Gaps
 
+- A product has one ASIN, shared by all stores. An ASIN found on one store can be missing on another, and the product
+  then gets no offer from it.
 - ASIN matching still trusts the first PA-API search results for a GTIN query.
   A stricter GTIN or external-id validation step should be added if PA-API
   exposes enough evidence in the selected marketplace.

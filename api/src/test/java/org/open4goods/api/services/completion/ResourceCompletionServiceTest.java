@@ -128,9 +128,15 @@ class ResourceCompletionServiceTest {
         assertThat(resource.getUrl()).isEqualTo(url);
         assertThat(resource.getDatasourceName()).isEqualTo("template");
         assertThat(resource.getHardTags()).contains(ResourceTag.PRIMARY);
+        assertThat(resource.getLanguage()).isEqualTo("fr");
         assertThat(resource.isProcessed()).isTrue();
         assertThat(resource.getResourceType()).isEqualTo(ResourceType.IMAGE);
         assertThat(product.getCoverImagePath()).startsWith("/images/");
+
+        // GOU-4380: a resource stored before the language existed takes it at the next pass
+        resource.setLanguage(null);
+        service.processProduct(vertical, product);
+        assertThat(product.getResources()).singleElement().extracting(Resource::getLanguage).isEqualTo("fr");
     }
 
     @Test

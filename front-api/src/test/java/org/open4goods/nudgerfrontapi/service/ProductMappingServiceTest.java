@@ -36,6 +36,7 @@ import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
 import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductPdfDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductValueProvenanceDto;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.constants.CacheConstants;
@@ -882,6 +883,12 @@ class ProductMappingServiceTest {
         assertThat(dto.resources().pdfs().get(0).numberOfPages()).isEqualTo(42);
         assertThat(dto.resources().pdfs().get(0).language()).isEqualTo("en");
         assertThat(dto.resources().pdfs().get(0).languageConfidence()).isEqualTo(0.95);
+
+        // GOU-4380: the language declared by the source wins over the detected one
+        pdf.setLanguage("de");
+        ProductPdfDto declared = service.getProduct(gtin, Set.of("resources"), Edition.DE_AT).resources().pdfs().get(0);
+        assertThat(declared.language()).isEqualTo("de");
+        assertThat(declared.languageConfidence()).isNull();
 
         assertThat(dto.resources().videos().get(0).url()).isEqualTo("https://static.example/videos/teaser_vid789.mp4");
     }
