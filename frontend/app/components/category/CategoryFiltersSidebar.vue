@@ -159,6 +159,7 @@
         class="category-page__documentation-block"
         :wiki-pages="wikiPages"
         :guide-slugs="guideSlugs"
+        :guide-titles="props.guideTitles"
         :vertical-home-url="props.verticalHomeUrl"
       />
     </template>
@@ -213,6 +214,7 @@ const props = withDefaults(
     hasDocumentation: boolean
     wikiPages: WikiPageConfig[]
     guideSlugs?: string[]
+    guideTitles?: Record<string, string>
     verticalHomeUrl?: string | null
     showAdminPanel?: boolean
     adminFilterFields?: FieldMetadataDto[]
@@ -235,6 +237,7 @@ const props = withDefaults(
     showAdminPanel: false,
     adminFilterFields: () => [],
     guideSlugs: () => [],
+    guideTitles: () => ({}),
     verticalHomeUrl: null,
     activeFiltersCount: 0,
     showHeader: false,

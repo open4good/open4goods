@@ -136,6 +136,45 @@ test('each edition lists its own guides only', async ({ request }) => {
   }
 })
 
+for (const [host, titles] of [
+  [
+    '127.0.0.1',
+    [
+      'Combien de ports HDMI faut-il sur une TV ?',
+      'OLED, QLED ou LED : quelle dalle de TV choisir ?',
+    ],
+  ],
+  ['nudger.at', ['OLED oder QLED: Testratgeber']],
+] as const) {
+  test(`the category page of ${host} shows the titles of its guides, served then hydrated`, async ({
+    page,
+    request,
+  }) => {
+    const served = await (await get(request, host, '/televiseurs')).text()
+    const servedTitles = [
+      ...served.matchAll(/category-doc-rail__link[^>]*>([^<]*)</g),
+    ].map(([, title]) => title)
+    expect(servedTitles).toEqual(expect.arrayContaining([...titles]))
+
+    const listCalls: string[] = []
+    page.on('request', sent => {
+      if (new URL(sent.url()).pathname === '/api/categories') {
+        listCalls.push(sent.url())
+      }
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(
+      `http://${host}:${process.env.CI_APP_PORT ?? 4108}/televiseurs`
+    )
+    await page.waitForLoadState('networkidle')
+
+    await expect(page.locator('.category-doc-rail__link')).toHaveText(
+      servedTitles
+    )
+    expect(listCalls).toEqual([])
+  })
+}
+
 test('the German guide is noindex while de-AT is closed', async ({
   request,
 }) => {

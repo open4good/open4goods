@@ -35,6 +35,9 @@ vi.mock('~/composables/categories/useCategories', () => ({
     selectCategoryBySlug: vi.fn(),
   }),
 }))
+vi.mock('~/composables/categories/useVerticalsLinks', () => ({
+  useVerticalsLinks: async () => ref([]),
+}))
 // A hub without editorial file (GOU-2716) renders no block.
 const asyncData = (key: string) => {
   if (key.startsWith('category-products')) return ssrProducts

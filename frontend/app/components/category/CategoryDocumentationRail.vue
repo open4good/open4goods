@@ -38,6 +38,8 @@ import type { WikiPageConfig } from '~~/shared/api-client'
 const props = defineProps<{
   wikiPages: WikiPageConfig[]
   guideSlugs?: string[]
+  /** Real title of the guides by slug; a guide without one shows its slug. */
+  guideTitles?: Record<string, string>
   verticalHomeUrl?: string | null
 }>()
 
@@ -78,8 +80,11 @@ const guideLinks = computed(() => {
   const uniqueSlugs = new Set<string>()
 
   return guideSlugs.value
-    .map(slug => normalizePathSegment(slug.trim()))
-    .filter(slug => {
+    .map(rawSlug => ({
+      slug: normalizePathSegment(rawSlug.trim()),
+      title: props.guideTitles?.[rawSlug.trim()]?.trim(),
+    }))
+    .filter(({ slug }) => {
       if (!slug || wikiSlugs.has(slug) || uniqueSlugs.has(slug)) {
         return false
       }
@@ -87,8 +92,8 @@ const guideLinks = computed(() => {
       uniqueSlugs.add(slug)
       return true
     })
-    .map(slug => ({
-      title: prettifySlug(slug),
+    .map(({ slug, title }) => ({
+      title: title || prettifySlug(slug),
       to: `${basePath}/${slug}`,
     }))
 })
@@ -128,7 +133,6 @@ const resolveWikiLinkProps = (page: WikiPageConfig): WikiLinkProps => {
     rel: 'noopener',
   }
 }
-
 </script>
 
 <style scoped lang="sass">

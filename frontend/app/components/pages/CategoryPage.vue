@@ -140,6 +140,7 @@
               :has-documentation="hasDocumentation"
               :wiki-pages="category?.wikiPages ?? []"
               :guide-slugs="category?.guides ?? []"
+              :guide-titles="guideTitles"
               :vertical-home-url="category?.verticalHomeUrl"
               :show-admin-panel="showAdminFilters"
               :admin-filter-fields="adminFilterFields"
@@ -221,6 +222,7 @@
               :has-documentation="hasDocumentation"
               :wiki-pages="category?.wikiPages ?? []"
               :guide-slugs="category?.guides ?? []"
+              :guide-titles="guideTitles"
               :vertical-home-url="category?.verticalHomeUrl"
               :show-admin-panel="showAdminFilters"
               :admin-filter-fields="adminFilterFields"
@@ -620,6 +622,7 @@ import {
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import { KEEP_SCROLL_STATE } from '~/constants/scroll'
 import { useCategories } from '~/composables/categories/useCategories'
+import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
 import { useAuth } from '~/composables/useAuth'
 import { useAnalytics } from '~/composables/useAnalytics'
 import type { ListProductClickContext } from '~/composables/useListProductClick'
@@ -840,6 +843,18 @@ const category = computed<VerticalConfigFullDto | null>(() => {
   const fallback = currentCategory.value
   return fallback ? (toRaw(fallback) as VerticalConfigFullDto) : null
 })
+
+// Already loaded for the footer: no request of its own.
+const verticalsLinks = await useVerticalsLinks()
+const guideTitles = computed<Record<string, string>>(() =>
+  Object.fromEntries(
+    (
+      verticalsLinks.value.find(({ id }) => id === category.value?.id)
+        ?.guides ?? []
+    ).flatMap(({ slug, title }) => (title ? [[slug, title]] : []))
+  )
+)
+
 const errorMessage = computed(() => categoriesError.value)
 const activeSubCategory = computed(() => {
   if (!subCategorySlug) {
