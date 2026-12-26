@@ -66,7 +66,7 @@ for (const { host, lang, path, title } of [
 // The shipped German guides (GOU-5286), for the verticals recorded in tests/ci/fixtures. The stub keeps the French
 // address of a vertical in every edition.
 for (const [verticalId, address] of [
-  ['dishwasher', '/lave-vaisselle'],
+  ['dishwasher', '/lave-vaisselles'],
   ['refrigerator', '/frigos'],
   ['tv', '/televiseurs'],
 ] as const) {
