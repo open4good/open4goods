@@ -575,7 +575,9 @@ Une opération doit être idempotente : un produit déjà traité ne reçoit plu
   scanned, ... matched, ... written, ... failed, labels {...}`, puis le rapport final. Le paquet reste en `INFO` dans
   le `application.yml` du jar.
 - **Sauvegardes** : `backfill-backup-folder` (défaut `<root-folder>/batch-reports/backfill`), un fichier
-  `<opération>-<horodatage UTC>.jsonl` par run d'écriture. Son chemin est dans `report.backupFile`.
+  `<opération>-<horodatage UTC>.jsonl` par run d'écriture. Son chemin est dans `report.backupFile`. Une opération sans
+  script de restauration n'en écrit pas, sauf si elle le demande (`BackfillOperation.writesBackup()`, GOU-5309) : la
+  sauvegarde est alors une trace, sans retour arrière.
 - **Retour arrière** : `POST /batch/backfill/<opération>/restore?backupFile=<nom du fichier>`.
   - Le nom est relatif au dossier des sauvegardes et doit être une sauvegarde de cette opération
     (`<opération>-...jsonl`) ; aucun autre chemin n'est accepté.
@@ -673,6 +675,41 @@ curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/ba
 - le second passage, qui n'écrit rien ;
 - le seuil 0,5 ;
 - les gardes du script (verticale reçue, catégories changées).
+
+### Suppression des fiches aux codes-barres inventés (GOU-5309)
+
+`POST /batch/backfill/invented-barcode-purge` supprime les fiches créées par les flux maxxess.fr et moto-axxe.fr, qui
+ont donné un nouveau code-barres par article à chaque passe (GOU-5307).
+
+**Conditions, toutes requises :**
+- `gtinInfos.gs1Prefix` = `300` ;
+- `datasourceCodes` non vide, avec seulement ces deux marchands comme clés ;
+- aucune offre d'un autre marchand dans `price.offers` ni `price.feedOffers` ;
+- `vertical` absent et `excluded` = `true`.
+
+Un champ absent ou d'une forme inattendue garde la fiche (`UNEXPECTED_SHAPE`), sauf `price.feedOffers`, absent des
+fiches écrites avant GOU-4803. Le script de suppression revérifie ces conditions sur le document courant : une fiche
+modifiée depuis la lecture et qui ne les remplit plus est gardée (`unchangedProducts`).
+
+**Rapport.** `datasourceCodes` n'est pas interrogeable : le passage à blanc lit toutes les fiches du préfixe et donne le
+compte.
+- `matchedProducts` : fiches à supprimer ; `labelCounts` : les mêmes par mois de création (`created=2026-12`, UTC) ;
+  `sampleIds` : 20 GTIN.
+- `details.kept` : fiches gardées par motif. `MIXED` compte les fiches de l'un de ces marchands et d'une autre source,
+  jamais touchées ; `details.mixedExamples` en donne 20.
+- En suppression, `writtenProducts` compte les fiches supprimées.
+
+**La suppression est irréversible** : elle demande l'approbation de Goulven, avec le compte du passage à blanc, une fois
+les deux flux arrêtés. La sauvegarde JSONL ne garde que l'id, la date de création, les SKU et les URL des offres : il n'y
+a pas de restauration.
+
+```bash
+curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/batch/backfill/invented-barcode-purge"
+curl -H "Authorization: $O4G_INTERNAL_API_KEY" https://api.nudger.fr/batch/backfill
+```
+
+`InventedBarcodePurgeIT` (Testcontainers, job de PR "Integration tests") couvre le passage à blanc, la suppression, le
+second passage, l'arrêt suivi de la reprise et les gardes du script.
 
 ### Texte ajouté sur les images (GOU-4567)
 

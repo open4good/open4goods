@@ -92,6 +92,17 @@ class BackfillServiceTest {
 	}
 
 	@Test
+	void deletionWithoutRestoreStillGetsABackupFile() {
+		BackfillService service = service();
+
+		BackfillStatus started = service.start(new InventedBarcodePurgeOperation(),
+				new BackfillOptions(false, 10, 0, false));
+
+		assertThat(started.report().backupFile()).contains("invented-barcode-purge-").endsWith(".jsonl");
+		service.close();
+	}
+
+	@Test
 	void runningStatusIsReadBackInterrupted() throws IOException {
 		Files.writeString(tmp.resolve("status.json"), """
 				{"state":"RUNNING","operation":"decitre-purge","dryRun":false,"restore":false,
