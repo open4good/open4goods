@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
-import { createServer, type Server } from 'node:http'
+import { createServer, request as httpRequest, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
@@ -9,7 +9,8 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 // Every call that a server render makes to front-api carries the edition of the host (GOU-5344): one call that lost it
 // put French prices and merchants on the Belgian site. On the build, with an own app server of one worker, whose
 // front-api records the calls and relays the shared stub, where no product has an offer in fr-BE.
-const STUB_URL = `http://127.0.0.1:${process.env.STUB_FRONT_API_PORT ?? 4107}`
+const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
+const STUB_URL = `http://127.0.0.1:${STUB_PORT}`
 const APP_PORT = Number(process.env.CI_EDITION_CALLS_APP_PORT ?? 4102)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
 
@@ -101,23 +102,28 @@ const open = async (request: APIRequestContext, host: string, path: string) => {
 test.describe('edition of the calls of a server render', () => {
   test.beforeAll(async () => {
     test.setTimeout(60000)
-    frontApi = createServer(async (req, res) => {
-      const url = new URL(req.url ?? '/', STUB_URL)
+    frontApi = createServer((req, res) => {
+      const { pathname, searchParams } = new URL(req.url ?? '/', STUB_URL)
       calls.push({
-        call: `${req.method} ${url.pathname}`,
-        edition: url.searchParams.get('edition'),
+        call: `${req.method} ${pathname}`,
+        edition: searchParams.get('edition'),
       })
-      const body: Buffer[] = []
-      for await (const chunk of req) {
-        body.push(chunk)
-      }
-      const answer = await fetch(url, {
-        method: req.method,
-        headers: { 'content-type': 'application/json' },
-        body: body.length ? Buffer.concat(body) : undefined,
-      })
-      res.writeHead(answer.status, { 'content-type': 'application/json' })
-      res.end(await answer.text())
+      // The host is fixed: only the path comes from the call.
+      const relay = httpRequest(
+        {
+          host: '127.0.0.1',
+          port: STUB_PORT,
+          path: req.url,
+          method: req.method,
+          headers: req.headers,
+        },
+        answer => {
+          res.writeHead(answer.statusCode ?? 502, answer.headers)
+          answer.pipe(res)
+        }
+      )
+      relay.on('error', () => res.destroy())
+      req.pipe(relay)
     })
     await new Promise<void>(resolve =>
       frontApi.listen(0, '127.0.0.1', () => resolve())
