@@ -30,6 +30,26 @@ class OfferLogisticsParserTest {
         assertThat(ShippingCostParser.parse("Livraison offerte")).isEqualTo(0.0);
     }
 
+    /** GOU-5095: German labels. */
+    @ParameterizedTest
+    @ValueSource(strings = { "versandkostenfrei", "Versandkostenfrei!", "Kostenloser Versand", "kostenlose Lieferung",
+            "Gratisversand", "Gratis", "frei Haus", "portofrei", "AT:::0,00 EUR" })
+    void parsesFreeShippingInGerman(String value) throws InvalidParameterException {
+        assertThat(ShippingCostParser.parse(value)).isEqualTo(0.0);
+    }
+
+    @Test
+    void parsesAnAustrianShippingCost() throws InvalidParameterException {
+        assertThat(ShippingCostParser.parse("AT:::4,99 EUR")).isEqualTo(4.99);
+    }
+
+    /** GOU-5095: a free delivery under a condition is not free. */
+    @ParameterizedTest
+    @ValueSource(strings = { "versandkostenfrei ab 50 €", "zzgl. Versandkosten", "nicht versandkostenfrei" })
+    void refusesAnUnclearGermanShippingCost(String value) {
+        assertThatThrownBy(() -> ShippingCostParser.parse(value)).isInstanceOf(InvalidParameterException.class);
+    }
+
     /**
      * Verifies common shipping time formats.
      *
@@ -141,7 +161,10 @@ class OfferLogisticsParserTest {
     @ValueSource(strings = { "0", "http://schema.org/OutOfStock", "https://schema.org/OutOfStock",
             "http://schema.org/PreOrder", "https://schema.org/PreOrder", "http://schema.org/Discontinued",
             "https://schema.org/Discontinued", "non", "no", "Rupture", "Rupture de stock", "Indisponible",
-            "preorder", " NON " })
+            "preorder", " NON ",
+            // GOU-5095
+            "nicht auf Lager", "Nicht verfügbar", "nicht verfuegbar", "Derzeit nicht lieferbar", "ausverkauft",
+            "Vergriffen", "Nein", "Vorbestellung" })
     void parsesOutOfStock(String value) throws InvalidParameterException {
         assertThat(InStockParser.parse(value)).isEqualTo(InStock.OUTOFSTOCK);
     }
@@ -155,9 +178,18 @@ class OfferLogisticsParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "1", "12", "in stock", "Oui", "https://schema.org/InStock", "yes", "Disponible" })
+    @ValueSource(strings = { "1", "12", "in stock", "Oui", "https://schema.org/InStock", "yes", "Disponible", "En stock",
+            // GOU-5095
+            "auf Lager", " Auf Lager ", "Lagernd", "vorrätig", "vorraetig", "Verfügbar", "sofort lieferbar", "Ja" })
     void parsesInStock(String value) throws InvalidParameterException {
         assertThat(InStockParser.parse(value)).isEqualTo(InStock.INSTOCK);
+    }
+
+    /** GOU-5095: refused, so that the offer keeps an unknown stock. */
+    @ParameterizedTest
+    @ValueSource(strings = { "auf Anfrage", "auf Bestellung", "Lieferbar in 3 Wochen", "bald wieder verfügbar", "Lagerware?" })
+    void refusesAnUnknownGermanStockLabel(String value) {
+        assertThatThrownBy(() -> InStockParser.parse(value)).isInstanceOf(InvalidParameterException.class);
     }
 
     /**

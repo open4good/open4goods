@@ -26,6 +26,7 @@ import org.open4goods.model.affiliation.AffiliationCapability;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
+import org.open4goods.model.localization.Market;
 
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.DataSourceConfigService;
@@ -172,25 +173,16 @@ public class AwinFeedService extends AbstractFeedService {
 
         // TODO : Add a heavy error / healthchek if it.empty !
 
-        Set<String> allowedRegions = normalizedRegions(feedConfig.getAwin().getAllowedRegions());
-        if (allowedRegions.isEmpty())
+        Set<Market> activeMarkets = feedConfig.getAwin().getActiveMarkets();
+        if (activeMarkets.isEmpty())
         {
             // An empty list would silently drop every programme: France stays the default
-            logger.error("Awin allowed-regions {} holds no valid ISO country code, falling back to FR",
-                    feedConfig.getAwin().getAllowedRegions());
-            allowedRegions = Set.of("FR");
+            logger.error("Awin active-markets is empty, falling back to FR");
+            activeMarkets = Set.of(Market.FR);
         }
         int skippedByRegion = 0;
         int skippedUnknownRegion = 0;
 
-        Set<String> allowedLanguages = normalizedLanguages(feedConfig.getAwin().getAllowedLanguages());
-        if (allowedLanguages.isEmpty())
-        {
-            // An empty list would silently drop every feed: French stays the default
-            logger.error("Awin allowed-languages {} holds no valid ISO 639-1 language code, falling back to fr",
-                    feedConfig.getAwin().getAllowedLanguages());
-            allowedLanguages = Set.of("fr");
-        }
         String languageAttribute = languageAttribute();
         int skippedByLanguage = 0;
         int skippedUnknownLanguage = 0;
@@ -228,33 +220,34 @@ public class AwinFeedService extends AbstractFeedService {
                 }
             }
 
-            // Region guard: only the programmes of the allowed regions are indexed
+            // Market guard, region first: only the programmes of the active markets are indexed
             String region = programmeRegion(line, merchant);
             if (region == null) {
                 skippedUnknownRegion++;
-                logger.warn("Skipping Awin programme {} ({}): region unknown (column '{}' empty, no merchant metadata), allowed regions {}",
-                        line.get("Advertiser ID"), feedKey, feedConfig.getDatasourceRegionAttribute(), allowedRegions);
+                logger.warn("Skipping Awin programme {} ({}): region unknown (column '{}' empty, no merchant metadata), active markets {}",
+                        line.get("Advertiser ID"), feedKey, feedConfig.getDatasourceRegionAttribute(), activeMarkets);
                 continue;
             }
-            if (!allowedRegions.contains(region)) {
+            Market market = activeMarkets.stream().filter(active -> active.name().equals(region)).findFirst().orElse(null);
+            if (market == null) {
                 skippedByRegion++;
-                logger.info("Skipping Awin programme {} ({}): region {} not in allowed regions {}",
-                        line.get("Advertiser ID"), feedKey, region, allowedRegions);
+                logger.info("Skipping Awin programme {} ({}): region {} not in active markets {}",
+                        line.get("Advertiser ID"), feedKey, region, activeMarkets);
                 continue;
             }
 
-            // Language guard: a programme of an allowed region may publish feeds in other languages
+            // Then the language: a programme of an active market may publish feeds in other languages
             String language = toLanguageCode(line.get(languageAttribute));
             if (language == null) {
                 skippedUnknownLanguage++;
-                logger.warn("Skipping Awin feed of programme {} ({}): language unknown (column '{}' empty or unreadable), allowed languages {}",
-                        line.get("Advertiser ID"), feedKey, languageAttribute, allowedLanguages);
+                logger.warn("Skipping Awin feed of programme {} ({}): language unknown (column '{}' empty or unreadable), languages of market {}: {}",
+                        line.get("Advertiser ID"), feedKey, languageAttribute, market, market.languages());
                 continue;
             }
-            if (!allowedLanguages.contains(language)) {
+            if (!market.languages().contains(language)) {
                 skippedByLanguage++;
-                logger.info("Skipping Awin feed of programme {} ({}): language {} not in allowed languages {}",
-                        line.get("Advertiser ID"), feedKey, language, allowedLanguages);
+                logger.info("Skipping Awin feed of programme {} ({}): language {} not in languages of market {}: {}",
+                        line.get("Advertiser ID"), feedKey, language, market, market.languages());
                 continue;
             }
 
@@ -270,6 +263,7 @@ public class AwinFeedService extends AbstractFeedService {
 
             // The datasource language is the feed language, not the programme region
             ds.setLanguage(language);
+            ds.setMarket(market);
 
             ds.setImportedAt(importAges.importedAt(line));
             // A feed excluded by name stays in the list: load() drops it, and checks that each excluded name matches a feed
@@ -297,15 +291,15 @@ public class AwinFeedService extends AbstractFeedService {
         }
         importAges.log();
         if (result.isEmpty() && skippedByRegion + skippedUnknownRegion > 0) {
-            logger.error("Awin region filter kept no programme (allowed regions {}, {} skipped by region, {} with unknown region): check the region column and the allowlist",
-                    allowedRegions, skippedByRegion, skippedUnknownRegion);
+            logger.error("Awin region filter kept no programme (active markets {}, {} skipped by region, {} with unknown region): check the region column and active-markets",
+                    activeMarkets, skippedByRegion, skippedUnknownRegion);
         }
         if (result.isEmpty() && skippedByLanguage + skippedUnknownLanguage > 0) {
-            logger.error("Awin language filter kept no feed (allowed languages {}, {} skipped by language, {} with unknown language): check the language column '{}' and the allowlist",
-                    allowedLanguages, skippedByLanguage, skippedUnknownLanguage, languageAttribute);
+            logger.error("Awin language filter kept no feed (active markets {}, {} skipped by language, {} with unknown language): check the language column '{}' and active-markets",
+                    activeMarkets, skippedByLanguage, skippedUnknownLanguage, languageAttribute);
         }
-        logger.info("Awin programmes by region (allowed {}) and feeds by language (allowed {}): {} kept, {} skipped by region, {} skipped with unknown region, {} skipped by language, {} skipped with unknown language",
-                allowedRegions, allowedLanguages, result.size(), skippedByRegion, skippedUnknownRegion, skippedByLanguage, skippedUnknownLanguage);
+        logger.info("Awin feeds by region and language of the active markets {}: {} kept, {} skipped by region, {} skipped with unknown region, {} skipped by language, {} skipped with unknown language",
+                activeMarkets, result.size(), skippedByRegion, skippedUnknownRegion, skippedByLanguage, skippedUnknownLanguage);
         logger.info("Awin datasources loaded: {} entries", result.size());
         return result;
     }
@@ -370,19 +364,6 @@ public class AwinFeedService extends AbstractFeedService {
         return COUNTRY_CODES_BY_NAME.get(trimmed.toLowerCase(Locale.ROOT));
     }
 
-    private static Set<String> normalizedRegions(Set<String> regions) {
-        Set<String> normalized = new HashSet<>();
-        if (regions != null) {
-            for (String region : regions) {
-                String code = toCountryCode(region);
-                if (code != null) {
-                    normalized.add(code);
-                }
-            }
-        }
-        return normalized;
-    }
-
     /**
      * @return the feed list column holding the feed language: {@code datasource-language-attribute}, the Awin
      *         {@value #DEFAULT_LANGUAGE_ATTRIBUTE} column otherwise
@@ -407,19 +388,6 @@ public class AwinFeedService extends AbstractFeedService {
             return ISO_LANGUAGE_CODES.contains(code) ? code : null;
         }
         return LANGUAGE_CODES_BY_NAME.get(trimmed);
-    }
-
-    private static Set<String> normalizedLanguages(Set<String> languages) {
-        Set<String> normalized = new HashSet<>();
-        if (languages != null) {
-            for (String language : languages) {
-                String code = toLanguageCode(language);
-                if (code != null) {
-                    normalized.add(code);
-                }
-            }
-        }
-        return normalized;
     }
 
     /**
