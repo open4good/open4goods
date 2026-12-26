@@ -1,5 +1,13 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { defineComponent, h } from 'vue'
 import { useRuntimeConfig } from '#app'
 
@@ -68,17 +76,27 @@ const mountPage = async () => {
   })
 }
 
+const SECTION_IDS = [
+  'what',
+  'methodology',
+  'not',
+  'read',
+  'colour',
+  'limits',
+  'history',
+]
+
 describe.each([
   ['fr-FR', frFR, "Ce que c'est"],
   ['en-US', enUS, 'What it is'],
 ])('/impact-score page (%s)', (locale, messages, firstTitle) => {
-  it('renders the 6 blocks in order, with the example and the history link', async () => {
+  it('renders the 7 blocks in order, with the example and the history link', async () => {
     state.locale = locale
     const wrapper = await mountPage()
     const ids = wrapper
       .findAll('section[id]')
       .map(section => section.attributes('id'))
-    expect(ids).toEqual(['what', 'not', 'read', 'colour', 'limits', 'history'])
+    expect(ids).toEqual(SECTION_IDS)
 
     const titles = wrapper.findAll('h2').map(h2 => h2.text())
     expect(titles[0]).toBe(firstTitle)
@@ -100,7 +118,7 @@ describe.each([
     const ids = wrapper
       .findAll('section[id]')
       .map(section => section.attributes('id'))
-    expect(ids).toEqual(['what', 'not', 'read', 'colour', 'limits', 'history'])
+    expect(ids).toEqual(SECTION_IDS)
 
     const section = wrapper.find('#colour')
     const page = (messages as unknown as { impactScorePage: MessageTree })
@@ -129,19 +147,28 @@ describe.each([
 })
 
 describe('/impact-score page behind methodPagesV2Enabled (GOU-5335)', () => {
+  let flagByDefault: boolean | undefined
+  beforeAll(() => {
+    flagByDefault = useRuntimeConfig().public.methodPagesV2Enabled as boolean
+  })
   const setFlag = (isEnabled: boolean) => {
     const flags = useRuntimeConfig().public as { methodPagesV2Enabled: boolean }
     flags.methodPagesV2Enabled = isEnabled
   }
 
+  beforeEach(() => setFlag(false))
+
   afterEach(() => {
-    setFlag(false)
+    setFlag(true)
     state.locale = 'fr-FR'
     state.verticals = []
   })
 
-  it('is off by default', async () => {
-    expect(useRuntimeConfig().public.methodPagesV2Enabled).toBe(false)
+  it('is on by default', () => {
+    expect(flagByDefault).toBe(true)
+  })
+
+  it('keeps the former page with the flag off', async () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('.ImpactScoreMethodology').exists()).toBe(true)

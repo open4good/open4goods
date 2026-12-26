@@ -542,6 +542,15 @@
       "postsAria": "Related blog posts about {category}"
     },
     "ecoscorePage": {
+      "hero": {
+        "title": "Impact Score for {category}",
+        "sentence": "The criteria behind the score of {category}, their weights and the data sources."
+      },
+      "criteriaTable": {
+        "title": "Score criteria",
+        "caption": "Score criteria, description and weight",
+        "description": "Description"
+      },
       "breadcrumbLeaf": "Impact Score",
       "description": "We are crafting dedicated eco score insights for {category}. Check back soon!",
       "primaryScoreLabel": "Impact Score",
