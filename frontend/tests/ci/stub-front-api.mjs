@@ -58,6 +58,15 @@ const editionGuides = search =>
       }
     : { guides: [], guideTitles: {} }
 const EDITION_DATA = {
+  // The titles of the guides come from the list, the detail of a category has none (GOU-5359).
+  '/category': (body, isFrance, search) =>
+    isFrance
+      ? body
+      : body.map(vertical =>
+          vertical.id === 'tv'
+            ? { ...vertical, ...editionGuides(search) }
+            : vertical
+        ),
   '/category/tv': (body, isFrance, search) => ({
     ...body,
     ...(!isFrance && editionGuides(search)),

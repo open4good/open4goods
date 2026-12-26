@@ -17,6 +17,7 @@ const category = {
   verticalHomeUrl: 'televiseurs',
   verticalHomeTitle: 'Téléviseurs',
   verticalHomeDescription: 'Bienvenue dans notre rubrique téléviseurs.',
+  guides: ['quelle-dalle', 'ports-hdmi'],
   comparisonCriteria: "le prix, la consommation et l'Impact Score",
   subsets: [
     { id: 'price_lower_500', group: 'price', caption: '< 500 €' },
@@ -56,6 +57,25 @@ vi.mock('~/composables/categories/useCategories', () => ({
     error: ref(null),
     selectCategoryBySlug: vi.fn(),
   }),
+}))
+vi.mock('~/composables/categories/useVerticalsLinks', () => ({
+  useVerticalsLinks: async () =>
+    ref([
+      {
+        id: 'tv',
+        title: 'Téléviseurs',
+        href: '/televiseurs',
+        subCategories: [],
+        guides: [
+          {
+            slug: 'quelle-dalle',
+            title: 'Quelle dalle préférer ?',
+            href: '/televiseurs/quelle-dalle',
+          },
+          { slug: 'ports-hdmi', href: '/televiseurs/ports-hdmi' },
+        ],
+      },
+    ]),
 }))
 let initialProducts: object | null = products
 const asyncData = (key: string) => {
@@ -165,6 +185,42 @@ describe('CategoryPage (GOU-4714)', () => {
   )
 
   // GOU-4817: the page has no list search, the term of an older link is dropped; the rest of the hash still applies.
+  // One filters panel at a time: the drawer below the desktop breakpoint, the column above.
+  it.each([
+    ['le panneau mobile', 1024, false],
+    ['la colonne', 1440, true],
+  ])(
+    'titre les guides dans %s (GOU-5359)',
+    async (_, viewportWidth, hasColumn) => {
+      const initialWidth = window.innerWidth
+      const resizeTo = (width: number) => {
+        Object.defineProperty(window, 'innerWidth', {
+          value: width,
+          configurable: true,
+          writable: true,
+        })
+        window.dispatchEvent(new Event('resize'))
+      }
+      try {
+        resizeTo(viewportWidth)
+        const wrapper = await mountPage()
+
+        await vi.waitFor(() => {
+          expect(
+            wrapper.find('aside.category-page__filters-surface').exists()
+          ).toBe(hasColumn)
+          expect(
+            wrapper
+              .findAll('[data-testid="category-doc-rail"] a')
+              .map(link => link.text())
+          ).toEqual(['Quelle dalle préférer ?', 'Ports Hdmi'])
+        })
+      } finally {
+        resizeTo(initialWidth)
+      }
+    }
+  )
+
   describe('terme de recherche du hash', () => {
     // The products are refetched after a 250 ms debounce.
     const searchQueries = async () => {

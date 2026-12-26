@@ -1,9 +1,14 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { buildVerticalLinks, useVerticalsLinks } from './useVerticalsLinks'
 
-registerEndpoint('/api/categories', () => [
+const requests = vi.fn()
+registerEndpoint('/api/categories', () => {
+  requests()
+  return verticalsResponse
+})
+const verticalsResponse = [
   {
     id: 'refrigerator',
     verticalHomeUrl: 'frigos',
@@ -24,7 +29,7 @@ registerEndpoint('/api/categories', () => [
         'Quel volume de frigo choisir selon le nombre de personnes ?',
     },
   },
-])
+]
 
 describe('buildVerticalLinks', () => {
   it('keeps enabled verticals, ordered, with sub-category and guide links', () => {
@@ -107,14 +112,31 @@ describe('buildVerticalLinks', () => {
 
 // GOU-4454: the list state drops sub-categories and guides (GOU-2801); the links must not.
 describe('useVerticalsLinks', () => {
-  it('links the sub-categories and guides sent by the API', async () => {
-    const Probe = defineComponent({
-      async setup() {
-        const links = await useVerticalsLinks()
-        return () => h('pre', JSON.stringify(links.value))
-      },
-    })
+  const Probe = defineComponent({
+    async setup() {
+      const links = await useVerticalsLinks()
+      return () => h('pre', JSON.stringify(links.value))
+    },
+  })
 
+  it('sends no request when the footer already holds the links (GOU-5359)', async () => {
+    const footer = await mountSuspended(Probe)
+    const sentForFooter = requests.mock.calls.length
+    expect(footer.text()).toContain('Quel volume de frigo')
+
+    // Past the lifetime of the module caches: only the loaded key can avoid the request.
+    const later = Date.now() + 24 * 60 * 60 * 1000
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(later)
+    try {
+      const page = await mountSuspended(Probe)
+      expect(page.text()).toBe(footer.text())
+      expect(requests).toHaveBeenCalledTimes(sentForFooter)
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
+  it('links the sub-categories and guides sent by the API', async () => {
     const wrapper = await mountSuspended(Probe)
     const links = JSON.parse(wrapper.text())
 
