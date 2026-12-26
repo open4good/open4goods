@@ -3,8 +3,11 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -405,6 +408,69 @@ public class RemoteFileCachingService {
 			FileUtils.deleteQuietly(tmpFile);
 			throw e;
 		}
+		return tmpFile;
+	}
+
+    /**
+     * Same as {@link #downloadToTmpFile(String, String)}, for a download that another thread can stop (GOU-5247).
+     *
+     * @param url          The URL of the file to download.
+     * @param safeName     A safe name to use as part of the temporary file name.
+     * @param cancellation Stops the download and deletes its file.
+     * @return The temporary file, which {@code cancellation} deletes until it is handed over.
+     * @throws IOException If the download fails or is cancelled, without the URL; no file remains.
+     */
+    public File downloadToTmpFile(String url, String safeName, DownloadCancellation cancellation) throws IOException {
+        if (!url.startsWith("http")) {
+            return new File(url);
+        }
+        cancellation.check();
+        tmpFolder.mkdirs();
+        File destFile = File.createTempFile("csv", IdHelper.normalizeFileName(safeName) + ".csv", tmpFolder);
+        cancellation.track(destFile);
+
+        logger.info("Downloading CSV ahead for '{}' from '{}' to '{}'", safeName, loggableUrl(url), destFile.getAbsolutePath());
+
+        try {
+            URLConnection connection = new URL(url).openConnection();
+            connection.setConnectTimeout(connectionTimeout);
+            connection.setReadTimeout(readTimeout);
+            try (InputStream in = connection.getInputStream()) {
+                cancellation.copy(in, destFile);
+            } finally {
+                if (connection instanceof HttpURLConnection http) {
+                    http.disconnect();
+                }
+            }
+        } catch (Exception e) {
+            cancellation.delete(destFile);
+            // JDK messages quote the URL, which can carry the API key of the feed
+            throw redactedCause(e);
+        }
+        return destFile;
+    }
+
+	/**
+	 * Same as {@link #decompressGzipAndDeleteSource(File)}, for a file got by
+	 * {@link #downloadToTmpFile(String, String, DownloadCancellation)}.
+	 *
+	 * @param source       the downloaded gzip file
+	 * @param cancellation stops the decompression and deletes both files
+	 * @return the decompressed file, which {@code cancellation} deletes until it is handed over
+	 * @throws IOException if the decompression fails or is cancelled; only the source can then remain
+	 */
+	public File decompressGzipAndDeleteSource(File source, DownloadCancellation cancellation) throws IOException {
+		cancellation.check();
+		tmpFolder.mkdirs();
+		File tmpFile = File.createTempFile("gzip", ".csv", tmpFolder);
+		cancellation.track(tmpFile);
+		try (InputStream in = new GZIPInputStream(new FileInputStream(source))) {
+			cancellation.copy(in, tmpFile);
+		} catch (IOException e) {
+			cancellation.delete(tmpFile);
+			throw new IOException("Error while decompressing GZIP file " + source.getName(), e);
+		}
+		cancellation.delete(source);
 		return tmpFile;
 	}
 

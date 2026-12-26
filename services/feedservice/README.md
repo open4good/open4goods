@@ -6,6 +6,27 @@ Provides utilities to load product feed definitions from affiliation providers s
 
 Feed parameters are supplied via `FeedConfiguration` instances in your application properties.
 
+### Download of the next file (GOU-5247)
+
+`feed.indexation.download-ahead` (default `false`): while the worker processes the file of a feed, the file of the next
+URL is downloaded: the next URL of the datasource, then the first datasource of the queue, since networks give one
+datasource per feed. Feeds are still read in the order of the queue, by the single worker. With several workers
+(`concurrent-fetcher-task`), only the URLs of one datasource are covered.
+
+- One file ahead at most. A gzip file is also decompressed ahead, a zip file only downloaded; a local file is left out.
+- The read starts (`readStarted`, `startedAt`) for the listener when the worker takes the feed, but is dated from the
+  start of its download, even made ahead: this is the date of the picture of the feed. The offers are dated when they
+  are processed, so always later. A file can be older when it is processed, at most by the time the previous file took.
+- A failed download is not tried again: the read of that feed, and of no other, ends `FAILED`.
+- At the api shutdown the download stops and its file is deleted; its feed was never started for the listener. The file
+  is also deleted when its feed is not read.
+- With the setting on, once the api stops, the remaining URLs of the datasource are not started.
+
+Each feed URL logs, in the log of its feed and with the setting on or off,
+`Feed timings: download=...ms wait=...ms processing=...ms ahead=... - <feed label>` (WARN). `download` is the time
+taken by the download and the decompression made with it, `wait` the time the worker waited for the file, `processing`
+the rest. With the setting off, `wait` equals `download`.
+
 ### Excluded feeds (GOU-5308)
 
 `exclude-feed-key-contains` lists feeds that are never read. Despite its name, it compares the whole feed name

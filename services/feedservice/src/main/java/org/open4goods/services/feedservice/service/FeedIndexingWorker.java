@@ -12,7 +12,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.Normalizer;
 import java.text.ParseException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -57,6 +59,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import tools.jackson.databind.MappingIterator;
@@ -84,6 +87,9 @@ import tools.jackson.dataformat.csv.CsvSchema;
  * <p>An error, {@link Error} included, ends the import of the feed with a {@code Critical exception} line in the feed
  * log and never stops the worker. An import cut by the api shutdown is logged by
  * {@link #logImportInterruptedByShutdown()} (GOU-3118).
+ *
+ * <p>When enabled, the file of the next feed URL is downloaded while the current one is processed, one file ahead at
+ * most (GOU-5247, {@link NextFeedFile}). Files are still processed one at a time, in the same order.
  *
  * @author goulven
  */
@@ -469,6 +475,15 @@ public class FeedIndexingWorker implements Runnable {
 	/** Lines of the current feed url rejected because their url is untracked and no tracking link template applies. */
 	private int untrackedRejectedItems;
 
+	/** True to download the next file while the current one is processed (GOU-5247). */
+	private final boolean downloadAhead;
+
+	/**
+	 * The only file downloaded ahead, {@code null} when there is none. Written by the worker, read by the api shutdown.
+	 * It stays here until the worker has the file, so that the shutdown also stops a download the worker waits for.
+	 */
+	private volatile NextFeedFile nextFile;
+
 	/**
 	 * Global cache shared across all worker threads: raw CSV header → comparable (lower-case,
 	 * accent-stripped, alphanumeric-only) form.
@@ -496,6 +511,15 @@ public class FeedIndexingWorker implements Runnable {
 	 */
 	public FeedIndexingWorker(final FeedIndexingService csvService, DataFragmentCompletionService completionService, DataFragmentIndexer dataFragmentIndexer, final int pauseDuration,
 			String logsFolder, RemoteFileCachingService remoteFileCachingService) {
+		this(csvService, completionService, dataFragmentIndexer, pauseDuration, logsFolder, remoteFileCachingService, false);
+	}
+
+	/**
+	 * @param downloadAhead true to download the next file while the current one is processed (GOU-5247)
+	 */
+	FeedIndexingWorker(final FeedIndexingService csvService, DataFragmentCompletionService completionService, DataFragmentIndexer dataFragmentIndexer, final int pauseDuration,
+			String logsFolder, RemoteFileCachingService remoteFileCachingService, boolean downloadAhead) {
+		this.downloadAhead = downloadAhead;
 		this.csvService = csvService;
 		this.pauseDuration = pauseDuration;
 		this.completionService = completionService;
@@ -526,6 +550,7 @@ public class FeedIndexingWorker implements Runnable {
 						fetch(ds, feed.passStartedAt());
 						logger.info("indexed {}", ds.getDatasourceConfigName());
 					} finally {
+						discardNextFileOf(ds);
 						csvService.ended(feed);
 					}
 
@@ -554,7 +579,7 @@ public class FeedIndexingWorker implements Runnable {
 	 * @param passStartedAt start of the feed pass that queued it, {@code null} outside a pass (GOU-4952)
 	 */
 	void fetch(DataSourceProperties dsProperties, Long passStartedAt) {
-		String safeName = IdHelper.azCharAndDigitsPointsDash(dsProperties.getName()).toLowerCase();
+		String safeName = safeName(dsProperties);
 		Logger dedicatedLogger = csvService.createDatasourceLogger(safeName, dsProperties, logsFolder + "/feeds/");
 		String dsConfName = dsProperties.getDatasourceConfigName();
 		final CsvDataSourceProperties config = dsProperties.getCsvDatasource();
@@ -570,7 +595,13 @@ public class FeedIndexingWorker implements Runnable {
 			
 		}
 		
-		for (String url : urls) {
+		List<String> orderedUrls = new ArrayList<>(urls);
+		for (int urlIndex = 0; urlIndex < orderedUrls.size(); urlIndex++) {
+			if (downloadAhead && csvService.isStopping()) {
+				// The next URL is not read, so not reported to the read journal
+				break;
+			}
+			String url = orderedUrls.get(urlIndex);
 			resolvedKeysCache.clear();
 			trackingRewrittenItems = 0;
 			unknownConditionSamples.clear();
@@ -586,7 +617,12 @@ public class FeedIndexingWorker implements Runnable {
 			dedicatedLogger.warn("STARTING FEED URL {} - {}", feedLabel, dsProperties);
 			linesRead = 0;
 			offersIndexed = 0;
-			long startedAt = System.currentTimeMillis();
+			NextFeedFile ahead = nextFileFor(dsProperties, url);
+			// Start of the download, even made ahead: the read gives the picture of the feed at this date (GOU-5247)
+			long startedAt = ahead == null ? System.currentTimeMillis() : ahead.startedAt();
+			long fetchStart = System.nanoTime();
+			long fileReady = 0;
+			long aheadDownloadMs = 0;
 
 			int okItems = 0;
 			int validationFailedItems = 0;
@@ -612,22 +648,41 @@ public class FeedIndexingWorker implements Runnable {
 			// Exceptions of the reader itself (unclosed quote...): the rest of the file may be lost
 			int readerErrors = 0;
 			try {
+				NextFeedFile.Ready ready = null;
 				try {
-					destFile = remoteFileCachingService.downloadToTmpFile(url, safeName);
-					if (destFile ==null || !destFile.exists() || destFile.length() == 0) {
+					if (ahead == null) {
+						destFile = remoteFileCachingService.downloadToTmpFile(url, safeName);
+					} else {
+						ready = ahead.await();
+						destFile = ready.file();
+						aheadDownloadMs = ready.downloadMs();
+					}
+					boolean decompressed = ready != null && ready.decompressed();
+					if (!decompressed && (destFile ==null || !destFile.exists() || destFile.length() == 0)) {
 						dedicatedLogger.error("Non existing or empty downloaded file : {}", feedLabel);
 						continue;
 					}
 				} catch (Exception e) {
 					dedicatedLogger.error("Exception while downloading feed  {}", feedLabel, e);
 					continue;
+				} finally {
+					if (ahead != null) {
+						nextFile = null;
+					}
 				}
 
-				if (config.getGzip()) {
+				if (ready != null && ready.decompressionFailure() != null) {
+					throw ready.decompressionFailure();
+				}
+				if (ready != null && ready.decompressed()) {
+					dedicatedLogger.info("File decompressed ahead: {}", destFile);
+				} else if (config.getGzip()) {
 					destFile = remoteFileCachingService.decompressGzipAndDeleteSource(destFile);
 				} else if (config.getZiped()) {
 					destFile = remoteFileCachingService.unzipFileAndDeleteSource(destFile);
 				}
+				fileReady = System.nanoTime();
+				downloadNextFile(dsProperties, orderedUrls, urlIndex + 1);
 
 				rows = xmlFeed ? openXmlRows(config, destFile, dedicatedLogger) : openCsvRows(config, destFile, dedicatedLogger);
 
@@ -737,6 +792,11 @@ public class FeedIndexingWorker implements Runnable {
 				}
 				closeRows(rows, dedicatedLogger);
 				deleteTemporaryFile(url, destFile, dedicatedLogger);
+				long end = System.nanoTime();
+				long waitMs = TimeUnit.NANOSECONDS.toMillis((fileReady == 0 ? end : fileReady) - fetchStart);
+				dedicatedLogger.warn("Feed timings: download={}ms wait={}ms processing={}ms ahead={} - {}",
+						ahead == null ? waitMs : aheadDownloadMs, waitMs,
+						fileReady == 0 ? 0 : TimeUnit.NANOSECONDS.toMillis(end - fileReady), ahead != null, feedLabel);
 				currentFeed = null;
 				currentFeedLogger = null;
 			}
@@ -778,6 +838,77 @@ public class FeedIndexingWorker implements Runnable {
 	}
 
 	
+
+	/**
+	 * Starts the download of the file to read after the current one: the next URL of the datasource, otherwise the first
+	 * URL of the next queued datasource, which stays in the queue. Local files are not downloaded.
+	 *
+	 * @param index position of the next URL of the datasource
+	 */
+	private void downloadNextFile(DataSourceProperties current, List<String> urls, int index) {
+		if (!downloadAhead || csvService.isStopping()) {
+			return;
+		}
+		try {
+			DataSourceProperties datasource = index < urls.size() ? current : csvService.nextQueuedDatasource();
+			if (datasource == null || datasource.getCsvDatasource() == null) {
+				return;
+			}
+			Iterator<String> candidates = index < urls.size() ? urls.listIterator(index)
+					: datasource.getCsvDatasource().getDatasourceUrls().iterator();
+			String url = candidates.hasNext() ? candidates.next() : null;
+			if (url == null || !url.startsWith("http")) {
+				return;
+			}
+			NextFeedFile next = new NextFeedFile(datasource, url, safeName(datasource), remoteFileCachingService);
+			nextFile = next;
+			next.start();
+			if (csvService.isStopping()) {
+				// The shutdown may have looked for the file before it was set
+				next.discard();
+			}
+		} catch (RuntimeException | Error e) {
+			// Never fails the current read: the next file is downloaded when its turn comes
+			nextFile = null;
+			logger.warn("Cannot download the next feed file ahead", e);
+		}
+	}
+
+	/**
+	 * Returns the file downloaded ahead when it is the one of this URL, and discards any other one.
+	 *
+	 * @return {@code null} when the file is not downloaded ahead
+	 */
+	private NextFeedFile nextFileFor(DataSourceProperties datasource, String url) {
+		NextFeedFile next = nextFile;
+		if (next == null || next.isFor(datasource, url)) {
+			return next;
+		}
+		next.discard();
+		nextFile = null;
+		return null;
+	}
+
+	/** Discards the file downloaded ahead for a datasource whose import ended without reading it. */
+	private void discardNextFileOf(DataSourceProperties datasource) {
+		NextFeedFile next = nextFile;
+		if (next != null && next.isOf(datasource)) {
+			next.discard();
+			nextFile = null;
+		}
+	}
+
+	/** Stops the download made ahead when the api shuts down, and deletes its file, without waiting for its thread. */
+	void discardNextFileAtShutdown() {
+		NextFeedFile next = nextFile;
+		if (next != null) {
+			next.discard();
+		}
+	}
+
+	private static String safeName(DataSourceProperties datasource) {
+		return IdHelper.azCharAndDigitsPointsDash(datasource.getName()).toLowerCase();
+	}
 
 	/**
 	 * Logs, in the main log and in the feed log, the import this worker runs when the api shuts down. The JVM stops

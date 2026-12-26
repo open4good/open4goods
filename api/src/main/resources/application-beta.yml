@@ -47,3 +47,6 @@ image-text:
 feed:
   indexation:
     presumed-stock: dry-run
+    # GOU-5247: next feed file downloaded while the current one is processed, in beta first; prod by its own PR after a
+    # full feed pass compared with the one before.
+    download-ahead: true

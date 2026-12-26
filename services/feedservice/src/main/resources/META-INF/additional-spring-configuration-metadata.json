@@ -19,6 +19,12 @@
       "defaultValue": "off"
     },
     {
+      "name": "feed.indexation.download-ahead",
+      "type": "java.lang.Boolean",
+      "description": "Download the next feed file while the current one is processed, one file ahead at most.",
+      "defaultValue": false
+    },
+    {
       "name": "feed.exclude-feed-key-contains",
       "type": "java.util.Set<java.lang.String>",
       "description": "Exact feed names excluded from every network, on top of feed.providers.*.exclude-feed-key-contains."

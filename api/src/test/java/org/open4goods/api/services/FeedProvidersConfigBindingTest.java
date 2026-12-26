@@ -102,22 +102,38 @@ class FeedProvidersConfigBindingTest {
     void thePresumedStockIsOffByDefaultAndADryRunInBeta() throws IOException {
         assertThat(new FeedIndexingProperties().getPresumedStock()).isEqualTo(PresumedStock.OFF);
         StandardEnvironment environment = loadApplicationYml();
-        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.OFF);
+        assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.OFF);
         new YamlPropertySourceLoader().load("beta", new ClassPathResource("application-beta.yml"))
                 .forEach(environment.getPropertySources()::addFirst);
-        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.DRY_RUN);
+        assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.DRY_RUN);
         environment.getPropertySources().addFirst(new MapPropertySource("on",
                 Map.of("feed.indexation.presumed-stock", true)));
-        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.ON);
+        assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.ON);
     }
 
-    private static PresumedStock presumedStock(StandardEnvironment environment) {
-        AtomicReference<PresumedStock> bound = new AtomicReference<>();
-        new ApplicationContextRunner().withUserConfiguration(PropertiesBinding.class)
-                .withInitializer(context -> context.setEnvironment(environment))
-                // As ApiConfig declares it
+    /** GOU-5247: off in application.yml, on in beta, read by the {@code FeedIndexingProperties} bean of ApiConfig. */
+    @Test
+    void theNextFeedFileIsDownloadedAheadInBetaOnly() throws IOException {
+        StandardEnvironment environment = loadApplicationYml();
+        assertThat(boundIndexing(environment).isDownloadAhead()).isFalse();
+        assertThat(boundIndexing(environment).getConcurrentFetcherTask()).isEqualTo(1);
+
+        new YamlPropertySourceLoader().load("application-prod.yml", new ClassPathResource("application-prod.yml"))
+                .forEach(environment.getPropertySources()::addFirst);
+        assertThat(boundIndexing(environment).isDownloadAhead()).isFalse();
+
+        new YamlPropertySourceLoader().load("application-beta.yml", new ClassPathResource("application-beta.yml"))
+                .forEach(environment.getPropertySources()::addFirst);
+        assertThat(boundIndexing(environment).isDownloadAhead()).isTrue();
+    }
+
+    private static FeedIndexingProperties boundIndexing(StandardEnvironment environment) {
+        AtomicReference<FeedIndexingProperties> bound = new AtomicReference<>();
+        // As in ApiConfig: a bean created by hand, bound once a configuration enables the binding
+        new ApplicationContextRunner().withInitializer(context -> context.setEnvironment(environment))
+                .withUserConfiguration(PropertiesBinding.class)
                 .withBean(FeedIndexingProperties.class, FeedIndexingProperties::new)
-                .run(context -> bound.set(context.getBean(FeedIndexingProperties.class).getPresumedStock()));
+                .run(context -> bound.set(context.getBean(FeedIndexingProperties.class)));
         return bound.get();
     }
 
