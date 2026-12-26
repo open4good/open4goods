@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.containers.wait.strategy.WaitStrategy;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -29,6 +31,14 @@ public final class SharedElasticsearchContainer {
 
 	/** The longest startup timeout of the former per-class containers */
 	static final Duration STARTUP_TIMEOUT = Duration.ofMinutes(4);
+
+	/** Elasticsearch holds the answer up to 5 s until the cluster is ready, then answers 408 */
+	static final String READINESS_PATH = "/_cluster/health?wait_for_status=yellow&timeout=5s";
+
+	/** Longer than the time Elasticsearch may hold the answer of {@link #READINESS_PATH} */
+	private static final Duration READINESS_READ_TIMEOUT = Duration.ofSeconds(10);
+
+	private static final int HTTP_PORT = 9200;
 
 	/**
 	 * Longest list of index names in one DELETE: Elasticsearch refuses a request line over 4 KB
@@ -53,11 +63,21 @@ public final class SharedElasticsearchContainer {
 			ElasticsearchContainer started = new ElasticsearchContainer(IMAGE)
 					.withEnv("xpack.security.enabled", "false")
 					.withEnv("discovery.type", "single-node")
+					.waitingFor(clusterReady())
 					.withStartupTimeout(STARTUP_TIMEOUT);
 			started.start();
 			container = started;
 		}
 		return container;
+	}
+
+	/**
+	 * Replaces the default wait of Testcontainers for the "started" log line: right after it, Elasticsearch can still
+	 * answer 503 "state not recovered / initialized" (GOU-5313). Any other answer than 200 is tried again until the
+	 * startup timeout.
+	 */
+	static WaitStrategy clusterReady() {
+		return Wait.forHttp(READINESS_PATH).forPort(HTTP_PORT).forStatusCode(200).withReadTimeout(READINESS_READ_TIMEOUT);
 	}
 
 	/**

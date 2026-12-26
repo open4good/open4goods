@@ -11,7 +11,10 @@ compile dependency: consumers declare it with `<scope>test</scope>`.
   started on first use and removed by the Testcontainers Ryuk container when
   the JVM ends. Image `docker.elastic.co/elasticsearch/elasticsearch:9.5.1`,
   `xpack.security.enabled=false`, `discovery.type=single-node`, startup
-  timeout 4 min: the settings of the former per-class containers.
+  timeout 4 min: the settings of the former per-class containers. The start
+  waits for `GET /_cluster/health?wait_for_status=yellow` to answer 200, within
+  that timeout: the "started" log line comes before the cluster state is
+  recovered, when Elasticsearch still answers 503 (GOU-5313).
 - `@SharedElasticsearch` on a test class registers
   `SharedElasticsearchExtension`, which deletes every index whose name does
   not start with a dot (aliases go with them) before the class, before its
