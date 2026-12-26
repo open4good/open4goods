@@ -39,6 +39,7 @@ import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
+import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
@@ -241,7 +242,8 @@ class SitemapGenerationServiceTest {
 		impactScoreConfig.setMethodologyVersionOverride(2);
 		v2Tv.setImpactScoreConfig(impactScoreConfig);
 		v2Tv.getI18n().put("de", translatedTexts("fernseher"));
-		v2Tv.setGuides(new ArrayList<>(List.of("bien-choisir")));
+		v2Tv.addGuide(Edition.FR_FR, new BuyingGuide("bien-choisir", null, null));
+		v2Tv.addGuide(Edition.DE_AT, new BuyingGuide("welcher-fernseher", null, LocalDate.parse("2026-12-20")));
 		v2Tv.setSubCategories(List.of(subCategory("oled", "oled-fernseher"), subCategory("led", null)));
 		VerticalConfig frenchOnly = vertical("oven", "fours");
 		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(v2Tv, frenchOnly));
@@ -263,7 +265,9 @@ class SitemapGenerationServiceTest {
 				.containsExactly("https://nudger.at/fernseher/1-tv-zoll");
 		assertThat(texts(parse(rootFolder.resolve("sitemap/de/category-pages.xml")), "loc")).containsExactlyInAnyOrder(
 				"https://nudger.at/fernseher", "https://nudger.at/fernseher/umweltbewertung",
-				"https://nudger.at/fernseher/oled-fernseher");
+				"https://nudger.at/fernseher/oled-fernseher", "https://nudger.at/fernseher/welcher-fernseher");
+		assertThat(lastModsByLoc(parse(rootFolder.resolve("sitemap/de/category-pages.xml"))))
+				.containsEntry("https://nudger.at/fernseher/welcher-fernseher", "2026-12-20");
 		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/category-pages.xml")), "loc")).containsExactlyInAnyOrder(
 				"https://nudger.fr/televiseurs", "https://nudger.fr/televiseurs/ecoscore",
 				"https://nudger.fr/televiseurs/oled", "https://nudger.fr/televiseurs/led",
@@ -285,7 +289,7 @@ class SitemapGenerationServiceTest {
 		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
 		impactScoreConfig.setMethodologyVersionOverride(2);
 		v2Tv.setImpactScoreConfig(impactScoreConfig);
-		v2Tv.setGuides(new ArrayList<>(List.of("bien-choisir")));
+		v2Tv.addGuide(Edition.FR_FR, new BuyingGuide("bien-choisir", null, null));
 		WikiPageConfig wikiPage = new WikiPageConfig();
 		wikiPage.setVerticalUrl("indice-de-reparabilite");
 		ProductI18nElements texts = translatedTexts("televiseurs");
@@ -429,11 +433,11 @@ class SitemapGenerationServiceTest {
 
 	@Test
 	void categorySitemapDatesGuidesFromTheirFrontMatterOnly() throws Exception {
-		tv.setGuides(new ArrayList<>(List.of("guide-date", "guide-sans-date")));
+		tv.addGuide(Edition.FR_FR, new BuyingGuide("guide-date", null, LocalDate.parse("2026-09-15")));
+		tv.addGuide(Edition.FR_FR, new BuyingGuide("guide-sans-date", null, null));
 		WikiPageConfig wikiPage = new WikiPageConfig();
 		wikiPage.setVerticalUrl("comment-choisir");
 		tv.i18n("fr").getWikiPages().add(wikiPage);
-		when(verticalsConfigService.getGuideLastModified("tv", "guide-date")).thenReturn(LocalDate.parse("2026-09-15"));
 		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any())).thenReturn(Stream.of(product(1L, "tv", "1-oled-55")));
 
 		assertThat(service.generate()).isTrue();

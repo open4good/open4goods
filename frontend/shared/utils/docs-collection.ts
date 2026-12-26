@@ -4,6 +4,13 @@
  * Nuxt or request context: the server queries the collection with `queryCollection(event, 'docs')`,
  * the app with `queryCollection('docs')`.
  */
+import {
+  DEFAULT_EDITION,
+  EDITIONS,
+  getEditionLanguage,
+  type Edition,
+  type EditionLanguage,
+} from './editions'
 
 /** Languages of the docs tree (`/docs/<language>/...`). */
 export const DOCS_LOCALES = ['de', 'en', 'fr'] as const
@@ -45,6 +52,49 @@ const DEFAULT_DOCS_BASE_PATH = '/docs'
 export const GUIDES_BASE_PATH = '/guides'
 const INVALID_PATH_PATTERN = /(\.\.|\\|%00)/u
 const LANGUAGE_TAG_PREFIX = 'language:'
+
+/**
+ * Path of a buying guide in the collection: `/guides/<vertical>/<slug>` in French, `/guides/<vertical>/<language>/<slug>`
+ * in another language. Same folders as `VerticalsConfigService` on the Java side.
+ */
+export const buildGuideDocPath = (
+  verticalId: string,
+  language: EditionLanguage,
+  guideSlug: string
+): string =>
+  [
+    GUIDES_BASE_PATH,
+    verticalId,
+    ...(language === getEditionLanguage(DEFAULT_EDITION) ? [] : [language]),
+    guideSlug,
+  ].join('/')
+
+/**
+ * The one edition that publishes a guide, given by its folder: a guide is written for a market, not translated
+ * (ADR 0025). `null` for a folder that is not the language of an edition, or a deeper path: nobody publishes it.
+ */
+export const getGuideEdition = (path: string): Edition | null => {
+  const [verticalId, ...rest] = path
+    .slice(GUIDES_BASE_PATH.length)
+    .split('/')
+    .filter(Boolean)
+  const guideSlug = rest.at(-1)
+
+  if (!verticalId || !guideSlug) {
+    return null
+  }
+
+  return (
+    (Object.keys(EDITIONS) as Edition[]).find(
+      edition =>
+        buildGuideDocPath(
+          verticalId,
+          getEditionLanguage(edition),
+          guideSlug
+        ) === path
+    ) ?? null
+  )
+}
 
 const toPlainText = (value: unknown): string => {
   if (!value) {
@@ -171,7 +221,8 @@ export const getLanguageTags = (tags?: string[] | null): DocsLocale[] =>
 /**
  * Whether a document is shown for a locale. A `published: false` document never is; a `draft: true`
  * one only with `includeDrafts`, which defaults to the dev server (listings). `getDocByPath` also
- * includes drafts on beta, so that a draft guide can be reviewed at its URL.
+ * includes drafts on beta, so that a draft guide can be reviewed at its URL. The language of a guide is the one of its
+ * folder, the one of a docs page its `language:` tag.
  */
 export const isDocVisibleForLocale = (
   doc: DocsDoc,
@@ -184,6 +235,11 @@ export const isDocVisibleForLocale = (
 
   if (doc.draft && !includeDrafts) {
     return false
+  }
+
+  if (doc.path.startsWith(`${GUIDES_BASE_PATH}/`)) {
+    const edition = getGuideEdition(doc.path)
+    return edition !== null && getEditionLanguage(edition) === locale
   }
 
   const languageTags = getLanguageTags(doc.tags)

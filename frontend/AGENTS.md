@@ -304,6 +304,11 @@ paragraph, ancestors included). It also opens the home page without JavaScript a
 from `VerticalConfigDto.guideTitles`: they travel as `[slug, title?]` in the `verticals-links` payload key, never in the
 list state, and a guide without title falls back on `humanizeSlug`.
 
+The folder of a guide gives its edition (`getGuideEdition`, GOU-5255): `guides/tv/x.md` is on nudger.fr,
+`guides/tv/de/x.md` on the de-AT site. `tests/ci/edition-guides.spec.ts` proves it with a trial German guide,
+`tests/ci/fixtures/guides/`, which only a build with `CI_TEST_GUIDES=true` contains: set it to run this spec locally,
+never on a build that is deployed.
+
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
   category, the guides, `/impact-score` and `/docs/ui/nudger-card` at 390 and 360 px
   (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message

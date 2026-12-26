@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.FeatureGroup;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ProductCategory;
@@ -122,7 +123,7 @@ public class CategoryMappingService {
                 i18n == null ? null : i18n.getVerticalHomeDescription(),
                 i18n == null ? null : i18n.getVerticalHomeUrl(),
                 guides(verticalConfig, edition),
-                edition == Edition.DEFAULT ? defaultMap(verticalConfig.getGuideTitles()) : Map.of(),
+                guideTitles(verticalConfig, edition),
                 mapPopularAttributes(verticalConfig, edition),
                 defaultSet(verticalConfig.getAggregatedScores()),
                 mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, edition),
@@ -883,10 +884,23 @@ public class CategoryMappingService {
     }
 
     /**
-     * Buying guides of the vertical. They are written in French: another edition has none (GOU-4376).
+     * Slugs of the buying guides that the vertical has in this edition.
      */
     private List<String> guides(VerticalConfig verticalConfig, Edition edition) {
-        return edition == Edition.DEFAULT ? defaultList(verticalConfig.getGuides()) : List.of();
+        return verticalConfig.guides(edition).stream().map(BuyingGuide::slug).toList();
+    }
+
+    /**
+     * Titles of the buying guides that the vertical has in this edition, by slug.
+     */
+    private Map<String, String> guideTitles(VerticalConfig verticalConfig, Edition edition) {
+        Map<String, String> titles = new LinkedHashMap<>();
+        for (BuyingGuide guide : verticalConfig.guides(edition)) {
+            if (guide.title() != null) {
+                titles.put(guide.slug(), guide.title());
+            }
+        }
+        return titles;
     }
 
     /**

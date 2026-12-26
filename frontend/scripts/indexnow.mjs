@@ -101,13 +101,14 @@ export function livePages(paths, read) {
 
   for (const path of [...inDirectory(BLOG_DIR), ...inDirectory(GUIDES_DIR)]) {
     const { dir, name, ext } = posix.parse(path)
-    const folder = posix.basename(dir)
+    // `guides/<vertical>/<language>/` holds the guides of the other editions, which are not on this site.
+    const vertical = posix.dirname(dir) === GUIDES_DIR && posix.basename(dir)
     const base =
       dir === BLOG_DIR
         ? `${SITE}/blog`
-        : folder === 'default'
+        : vertical === 'default'
           ? `${SITE}/guides`
-          : homes.get(folder)
+          : homes.get(vertical)
     if (ext !== '.md' || !base) {
       continue
     }

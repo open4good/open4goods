@@ -96,6 +96,7 @@ derived from the edition only; the cookie, JWT claim and `Accept-Language` resol
   | Market-dependent texts, server side | read under the edition tag only. A missing one is missing: `fr-BE` never shows the `fr-FR` version |
   | Slugs | those of the language: same French paths on both domains |
   | Pages with French-market content (`PAGE_EDITIONS`: blog, guides, brands, questions, release notes, legal pages) | the list says **which editions** have the page, no longer "the default edition". `fr-BE` starts with none of them; the legal pages join when their Belgian text exists |
+  | Buying guides of a category | the folder says which edition has the guide: `guides/{vertical}/` for `fr-FR`, `guides/{vertical}/{language}/` for the first edition of that language (`de` is `de-AT`). A guide is adapted to its market, not translated: no hreflang between guides, and `fr-BE` has none |
 - **Slugs are translated** per language (D16). French slugs and URLs do not change (SEO decision D3 stays in force).
 
 ### 4. Offers belong to a market
@@ -328,3 +329,5 @@ The owner delegated these choices with defaults; this ADR keeps every default:
   `PAGE_EDITIONS`. Section 5, the key parity of a second edition of a language is checked on the loaded catalogue.
   Section 9 and Consequences, a published version comes with the entry of a market in the cohort, not with the opening
   of its site.
+- 2026-12-26 (GOU-5255): section 3, the buying guides of a category belong to one edition, given by their folder. Each
+  edition lists, serves, indexes and puts in its sitemap its own guides only.

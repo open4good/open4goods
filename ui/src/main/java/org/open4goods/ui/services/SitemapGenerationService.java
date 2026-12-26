@@ -34,6 +34,7 @@ import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -233,7 +234,7 @@ public class SitemapGenerationService {
 
 		boolean hasDefaultGuides = false;
 		try {
-			// The guides are written for France
+			// The guides without vertical are written for France
 			hasDefaultGuides = edition == Edition.DEFAULT && addDefaultGuidePages(baseUrl, lang);
 		} catch (IOException | RuntimeException e) {
 			LOGGER.error("Error while generating default guides sitemap for language {}", lang, e);
@@ -421,8 +422,8 @@ public class SitemapGenerationService {
 	 * {@link VerticalConfig#getSubCategories()}.</p>
 	 *
 	 * <p>An edition other than the default one lists the verticals and the
-	 * sub-categories translated in its language, and no guide nor editorial
-	 * page: they are written for France.</p>
+	 * sub-categories translated in its language, its own guides, and no
+	 * editorial page: they are written for France.</p>
 	 *
 	 * @param baseUrl  site base URL for the target language
 	 * @param edition  edition of the sitemap
@@ -455,11 +456,11 @@ public class SitemapGenerationService {
 				sitemap = sitemap.addPage(getWebPage(url, lastMod));
 			}
 
-			// Buying guide pages discovered from guides/{vertical-id}/*.md
-			for (String guideSlug : edition == Edition.DEFAULT ? v.getGuides() : List.<String>of()) {
-				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + guideSlug;
+			// Buying guide pages discovered from guides/{vertical-id}/
+			for (BuyingGuide guide : v.guides(edition)) {
+				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + guide.slug();
 				LOGGER.debug("Adding guide page to sitemap : {}", url);
-				sitemap = sitemap.addPage(getWebPage(url, toDate(verticalsConfigService.getGuideLastModified(v.getId(), guideSlug))));
+				sitemap = sitemap.addPage(getWebPage(url, toDate(guide.lastModified())));
 			}
 
 			// Vertical-specific editorial pages (rendered by CategoryPage.vue /
@@ -492,16 +493,16 @@ public class SitemapGenerationService {
 	 * @throws IOException when the file cannot be written
 	 */
 	private boolean addDefaultGuidePages(String baseUrl, String language) throws IOException {
-		List<String> guides = verticalsConfigService.getDefaultGuides();
+		List<BuyingGuide> guides = verticalsConfigService.getDefaultGuides();
 		if (guides.isEmpty()) {
 			return false;
 		}
 
 		SitemapGenerator sitemap = SitemapGenerator.of(baseUrl);
-		for (String guideSlug : guides) {
-			String url = baseUrl + "guides/" + guideSlug;
+		for (BuyingGuide guide : guides) {
+			String url = baseUrl + "guides/" + guide.slug();
 			LOGGER.debug("Adding default guide page to sitemap : {}", url);
-			sitemap = sitemap.addPage(getWebPage(url, toDate(verticalsConfigService.getGuideLastModified("default", guideSlug))));
+			sitemap = sitemap.addPage(getWebPage(url, toDate(guide.lastModified())));
 		}
 
 		writeSitemap(sitemap, SITEMAP_NAME_DEFAULT_GUIDES, language);

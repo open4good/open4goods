@@ -129,6 +129,9 @@ jobs:
       - name: Verify production build
         run: pnpm build
         working-directory: frontend
+        env:
+          # Adds the guides of tests/ci/fixtures/guides, read by tests/ci/edition-guides.spec.ts. This build is not deployed.
+          CI_TEST_GUIDES: "true"
       - name: Check the budget of the client entry chunk and its static imports (gzip)
         run: node scripts/check-entry-chunk-size.mjs
         working-directory: frontend

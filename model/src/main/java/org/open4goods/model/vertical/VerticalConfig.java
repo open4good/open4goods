@@ -2,7 +2,9 @@ package org.open4goods.model.vertical;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -486,14 +488,9 @@ public class VerticalConfig {
 	private Localisable<String, String> comparisonCriteria = new Localisable<>();
 
 	/**
-	 * Buying-guide slugs discovered from classpath guides/{vertical-id}/*.md files.
+	 * Buying guides of each edition, discovered in the classpath guides/{vertical-id}/ files. Not a YAML field.
 	 */
-	private List<String> guides = new ArrayList<>();
-
-	/**
-	 * Front-matter title of each listed guide, keyed by its slug (GOU-4601).
-	 */
-	private Map<String, String> guideTitles = new LinkedHashMap<>();
+	private final Map<Edition, List<BuyingGuide>> guides = new EnumMap<>(Edition.class);
 
 	/**
 	 * The nudge tool configuration displayed to guide user selection.
@@ -1474,20 +1471,28 @@ public class VerticalConfig {
 		this.comparisonCriteria = comparisonCriteria;
 	}
 
-	public List<String> getGuides() {
-		return guides;
+	/**
+	 * Buying guides of an edition. A guide is written for one market: an edition never gets the guides of another one,
+	 * even in the same language (ADR 0025, section 3).
+	 *
+	 * @param edition edition of the site
+	 * @return its guides, empty when it has none
+	 */
+	public List<BuyingGuide> guides(Edition edition) {
+		return Collections.unmodifiableList(guides.getOrDefault(edition, List.of()));
 	}
 
-	public void setGuides(List<String> guides) {
-		this.guides = guides;
-	}
-
-	public Map<String, String> getGuideTitles() {
-		return guideTitles;
-	}
-
-	public void setGuideTitles(Map<String, String> guideTitles) {
-		this.guideTitles = guideTitles;
+	/**
+	 * Add a buying guide to an edition. A slug it already has is ignored.
+	 *
+	 * @param edition edition the guide is written for
+	 * @param guide   guide to list
+	 */
+	public void addGuide(Edition edition, BuyingGuide guide) {
+		List<BuyingGuide> listed = guides.computeIfAbsent(edition, key -> new ArrayList<>());
+		if (listed.stream().noneMatch(other -> other.slug().equals(guide.slug()))) {
+			listed.add(guide);
+		}
 	}
 
 	public List<EprelModelAliasTable> getEprelModelAliases() {

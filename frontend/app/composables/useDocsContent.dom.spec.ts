@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  getGuideEdition,
   getLanguageTags,
   inferDocVisibilityLocale,
   isDocVisibleForLocale,
@@ -47,8 +48,16 @@ describe('useDocsContent helpers', () => {
       resolveGuideDocPath({
         verticalId: 'tv',
         guideSlug: 'meilleur-televiseur-caravane-camping-car',
+        language: 'fr',
       })
     ).toBe('/guides/tv/meilleur-televiseur-caravane-camping-car')
+    expect(
+      resolveGuideDocPath({
+        verticalId: 'tv',
+        guideSlug: 'oled-oder-qled',
+        language: 'de',
+      })
+    ).toBe('/guides/tv/de/oled-oder-qled')
 
     expect(
       resolvePublicGuidePath({
@@ -117,6 +126,26 @@ describe('useDocsContent helpers', () => {
       )
     ).toBe(false)
   })
+
+  it.each([
+    ['/guides/tv/oled-ou-qled', 'fr-FR', ['fr']],
+    ['/guides/tv/de/oled-oder-qled', 'de-AT', ['de']],
+    ['/guides/tv/fr/oled-ou-qled', null, []],
+    ['/guides/tv/es/oled-o-qled', null, []],
+    ['/guides/tv/de/oled/oder-qled', null, []],
+  ])(
+    'gives the guide %s to the edition %s, whatever its tag',
+    (path, edition, locales) => {
+      expect(getGuideEdition(path)).toBe(edition)
+      for (const tags of [[], ['language:fr'], ['language:de']]) {
+        expect(
+          (['de', 'en', 'fr'] as const).filter(locale =>
+            isDocVisibleForLocale({ path, tags }, locale)
+          )
+        ).toEqual(locales)
+      }
+    }
+  )
 
   it('hides drafts unless they are included, and unpublished documents always', () => {
     const draft = { path: '/guides/tv/a', draft: true }
