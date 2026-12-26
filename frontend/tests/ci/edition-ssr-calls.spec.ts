@@ -15,6 +15,8 @@ const APP_PORT = Number(process.env.CI_EDITION_CALLS_APP_PORT ?? 4102)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
 
 const PAGES = [
+  // First: its only call is the list of the categories, which the Nitro cache answers after any other page (GOU-5337).
+  ['impact score', '/impact-score'],
   ['home page', '/'],
   ['category', '/televiseurs'],
   ['subcategory', '/televiseurs/televiseur-120-hz'],
@@ -25,7 +27,6 @@ const PAGES = [
   ['guide', '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir'],
   ['method page', '/televiseurs/ecoscore'],
   ['search', '/rechercher?q=lave-linge'],
-  ['impact score', '/impact-score'],
   ['open data', '/opendata'],
 ] as const
 

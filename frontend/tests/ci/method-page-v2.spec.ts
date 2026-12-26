@@ -7,8 +7,8 @@ import { readContrastFailures } from './text-contrast'
  * Method page of a category (GOU-5337): the weights add up to 100 % and read the same in the three places of the page,
  * on both sides of `methodPagesV2Enabled`; behind the flag, titles, criteria table and phone layout.
  */
-const V2_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
-const V1_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
+const V2_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
+const V1_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
 const PATH = '/televiseurs/ecoscore'
 
 const readJson = (path: string) =>

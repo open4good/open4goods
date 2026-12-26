@@ -7,11 +7,11 @@ import {
 } from '@playwright/test'
 
 /**
- * /impact-score behind `methodPagesV2Enabled` (GOU-5335), on the second app server, which has the flag on: anchors,
- * links to the method pages in the server HTML, no list of criteria, and a payload without the category configurations
- * (190 658 bytes on beta before). The flag-off page, on the main server, gets the lighter payload too.
+ * /impact-score behind `methodPagesV2Enabled` (GOU-5335), on the main app server, which has the flag on: anchors, links to the method pages in the server HTML, no list of criteria, and a payload without the category configurations
+ * (190 658 bytes on beta before). The flag-off page, on the second server, gets the lighter payload too.
  */
-const V2_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
+const V2_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
+const FORMER_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
 const PATH = '/impact-score'
 const MAX_PAYLOAD_BYTES = 40_000
 
@@ -95,7 +95,7 @@ test('the server HTML links the sections and the method page of each open catego
 
 for (const [state, url] of [
   ['on', `${V2_URL}${PATH}`],
-  ['off', PATH],
+  ['off', `${FORMER_URL}${PATH}`],
 ] as const) {
   test(`the payload leaves the category configurations out, flag ${state}`, async ({
     request,
@@ -113,7 +113,7 @@ for (const [state, url] of [
 }
 
 test('the page is the former one with the flag off', async ({ request }) => {
-  const html = await getHtml(request, PATH)
+  const html = await getHtml(request, `${FORMER_URL}${PATH}`)
 
   expect(html).toContain('impact-score-methodology__card')
   expect(html).not.toContain('impact-score-toc')
