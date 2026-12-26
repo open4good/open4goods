@@ -463,6 +463,22 @@ if (!isValidGtin(gtin)) {
   })
 }
 
+// Sent along with the product, which it does not depend on, and awaited further down (GOU-5161).
+const commercialEventsRequest = useAsyncData<CommercialEvent[] | null>(
+  () => `commercial-events-${locale.value}`,
+  async () => {
+    try {
+      // Keep the async-data cache key aligned with the domain/language-aware
+      // server cache strategy (`Vary: Host, X-Forwarded-Host`).
+      return await $fetch<CommercialEvent[]>('/api/commercial-events')
+    } catch (eventError) {
+      console.error('Failed to load commercial events', eventError)
+      return []
+    }
+  },
+  { server: true }
+)
+
 const productLoadError = ref<Error | null>(null)
 
 const {
@@ -1572,23 +1588,7 @@ const radarData = computed<RadarDataset>(() => {
   }
 })
 
-const { data: commercialEventsData } = await useAsyncData<
-  CommercialEvent[] | null
->(
-  () => `commercial-events-${locale.value}`,
-  async () => {
-    try {
-      // Keep the async-data cache key aligned with the domain/language-aware
-      // server cache strategy (`Vary: Host, X-Forwarded-Host`).
-      return await $fetch<CommercialEvent[]>('/api/commercial-events')
-    } catch (eventError) {
-      console.error('Failed to load commercial events', eventError)
-      return []
-    }
-  },
-  { server: true }
-)
-
+const { data: commercialEventsData } = await commercialEventsRequest
 const commercialEvents = computed(() => commercialEventsData.value ?? [])
 
 const showAdminSection = computed(() => isLoggedIn.value)

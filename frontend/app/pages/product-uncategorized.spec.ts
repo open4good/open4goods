@@ -225,7 +225,7 @@ describe('Uncategorized Product Page', () => {
       fullSlug: 'climatiseurs/8431312260509-climatisation-midea-mmcs12hrn8qrd0',
     }
 
-    useAsyncDataMock.mockResolvedValueOnce({
+    useAsyncDataMock.mockResolvedValue({
       data: ref(categorizedProduct),
       pending: ref(false),
       error: ref(null),
@@ -268,7 +268,7 @@ describe('Uncategorized Product Page', () => {
       fullSlug: undefined,
     }
 
-    useAsyncDataMock.mockResolvedValueOnce({
+    useAsyncDataMock.mockResolvedValue({
       data: ref(categorizedProduct),
       pending: ref(false),
       error: ref(null),
