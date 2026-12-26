@@ -277,6 +277,13 @@ The records of that model must name no other GTIN; a split-system record is left
 them, the usual preference decides (latest version, version number, model core, freshness). The product model is
 not replaced: a title proves the record, not a product reference.
 
+The brand of the attached record counts as the catalogue brand here when an offer title names it (GOU-4964): the brand
+of a product sold by one merchant leaves no trace of its source, so it looked borrowed from EPREL once the record was
+attached, and the next search removed the record this rule had found. The smartphone references (GOU-4047) read the
+same brand. For the same reason, a search without safe result keeps a brand an offer title names when it removes the
+record, unless a curated match gave that record. `EprelCatalogueBrandStabilityTest` repeats the search on products lost in
+prod on 2026-12-25.
+
 The search signature gains a `title-references` marker for a product with a catalogue brand and offer titles: the
 products left without match are searched again once at the next batch after the deployment (and again if the switch
 is turned off). The titles themselves stay out of the signature, as they change with the offers.

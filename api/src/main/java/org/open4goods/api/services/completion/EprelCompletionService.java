@@ -337,12 +337,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 	}
 
 	/**
-	 * Title references input of the signature: a marker when the rule is on and the product has a catalogue brand
-	 * and offer titles. The titles themselves are left out: they change with the offers.
+	 * Title references input of the signature: a marker when the rule is on and the product has a brand for its titles
+	 * ({@link #titleRuleBrand}) and offer titles. The titles themselves are left out: they change with the offers.
 	 */
 	private List<String> titleReferenceInputs(Product product) {
-		if (!apiProperties.getEprelMatching().isTitleReferences() || product.isBrandOnlyFromEprel()
-				|| StringUtils.isBlank(product.brand()) || product.getOfferNames() == null
+		if (!apiProperties.getEprelMatching().isTitleReferences()
+				|| StringUtils.isBlank(titleRuleBrand(product)) || product.getOfferNames() == null
 				|| product.getOfferNames().isEmpty()) {
 			return List.of();
 		}
@@ -570,8 +570,13 @@ public class EprelCompletionService extends AbstractCompletionService {
 			}
 			data.getDatasourceCodes().remove(CURATED_MATCH_CODE);
 			data.getDatasourceCodes().remove(GTIN_REFERENCE_CODE);
-			// Removes the earlier match too, whatever rule gave it.
+			// Removes the earlier match too, whatever rule gave it. A brand an offer title names stays: the one of a product
+			// sold by one merchant looks borrowed from that match (GOU-4964). A curated match may have taught it.
+			String titledBrand = !curatedBefore && titlesName(data, data.brand()) ? data.brand() : null;
 			data.removeDatasourceData(getDatasourceName());
+			if (titledBrand != null && StringUtils.isBlank(data.brand())) {
+				data.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, titledBrand);
+			}
 			markCompletionAttempt(data);
 			return;
 		}
@@ -1570,7 +1575,7 @@ public class EprelCompletionService extends AbstractCompletionService {
      */
     private Optional<EprelProduct> selectTitleReference(Product product, String catalogueModel, VerticalConfig vertical)
     {
-        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        String brand = titleRuleBrand(product);
         String compactBrand = ProductModelCandidateHelper.compactModel(brand);
         if (compactBrand == null || vertical == null)
         {
@@ -1630,7 +1635,7 @@ public class EprelCompletionService extends AbstractCompletionService {
      */
     private Optional<EprelProduct> selectSmartphoneReference(Product product, VerticalConfig vertical)
     {
-        String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
+        String brand = titleRuleBrand(product);
         if (StringUtils.isBlank(brand))
         {
             return Optional.empty();
@@ -2127,6 +2132,17 @@ public class EprelCompletionService extends AbstractCompletionService {
                 .filter(title -> title != null && !title.contains(foundModel)).toList();
         return others.stream().filter(title -> title.contains(titledModel)).count()
                 > product.getOfferNames().size() - others.size();
+    }
+
+    /**
+     * Brand the title rules read: the catalogue brand, or the one of the attached record when a title names it
+     * (GOU-4964). The brand of a product sold by one merchant leaves no trace in {@code akaBrands}: once a record of
+     * that brand is attached, it looks borrowed from EPREL. Without this, the title rule that found the record no longer
+     * ran at the next search, and the product lost it.
+     */
+    private String titleRuleBrand(Product product)
+    {
+        return product.isBrandOnlyFromEprel() && !titlesName(product, product.brand()) ? null : product.brand();
     }
 
     private boolean titlesName(Product product, String brand)
