@@ -28,7 +28,7 @@ scoreTitle:
   fr: "Consommation électrique (SDR)"
   de: "Stromverbrauch (SDR)"
 scoreDescription:
-  fr: "La consommation électrique du téléviseur en mode SDR (basse définition)"
+  fr: "La consommation électrique du téléviseur en mode SDR (plage dynamique standard)"
   de: "Der Stromverbrauch des Fernsehers im SDR-Modus (Standard-Dynamikumfang)"
 scoreUtility:
   fr: "Reflète la dépense énergétique sur le mode SDR majoritaire, clé pour réduire l’impact d’usage quotidien."
@@ -43,7 +43,7 @@ participateInACV:
 faIcon: "mdi-power-plug-off"
 name:
   default: "Power consumption (SDR)"
-  fr: "Consommation électrique (basse définition)"
+  fr: "Consommation électrique (SDR)"
   de: "Stromverbrauch (SDR)"
 suffix:
   default: "W"
