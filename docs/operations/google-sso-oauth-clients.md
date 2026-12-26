@@ -23,6 +23,7 @@ etc.).
 | frontend  | `NUXT_PUBLIC_GOOGLE_SSO_ENABLED`       | Master switch for the login button and the `/auth/google*` routes.     |
 | frontend  | `NUXT_GOOGLE_OAUTH_CLIENT_ID`          | OAuth "Web" client id. Not a secret, but must match front-api's value. |
 | frontend  | `NUXT_GOOGLE_OAUTH_REDIRECT_URI`       | Redirect URI for this environment, must be registered on the client.  |
+| frontend  | `NUXT_GOOGLE_OAUTH_EXTRA_REDIRECT_URIS` | Redirect URIs of the other hosts of this environment (see [Several hosts](#several-hosts-in-one-environment)). Empty by default. |
 | frontend  | `NUXT_GOOGLE_OAUTH_CLIENT_SECRET`      | OAuth "Web" client secret. Server-only, never exposed to the browser.  |
 | front-api | `FRONT_SECURITY_GOOGLE_SSO_ENABLED`    | Enables the `/auth/google` ID-token verification endpoint.             |
 | front-api | `FRONT_SECURITY_GOOGLE_SSO_CLIENT_ID`  | Expected audience when verifying the Google ID token.                |
@@ -160,6 +161,10 @@ Register all of the following on the Google Cloud Console (project
 - `https://beta.api.nudger.fr/login/oauth2/code/google` (api, beta, GOU-1393)
 - `https://api.nudger.fr/login/oauth2/code/google` (api, prod, GOU-1393)
 
+Each URI of `NUXT_GOOGLE_OAUTH_EXTRA_REDIRECT_URIS` must be registered too,
+before the key is set: see
+[Several hosts](#several-hosts-in-one-environment).
+
 History: the former project `nudger-1711055953849` was suspended by Google on
 29/11 (credentials leak, GOU-3153); its client `93360794577-...` answers
 `disabled_client`. Reference: `runbook` document of GOU-3153.
@@ -182,6 +187,30 @@ URI behind these headers.
 
 A "Web" client also accepts `http://localhost` redirect URIs, so the existing
 local flow keeps working unchanged.
+
+## Several hosts in one environment
+
+Context: GOU-5327. The cookie of a login attempt belongs to the host that
+started it, so Google must send the browser back to that same host. When one
+frontend serves several hosts (beta hosts of the other editions), list their
+**complete** redirect URIs, separated by commas:
+
+```bash
+NUXT_GOOGLE_OAUTH_EXTRA_REDIRECT_URIS=https://beta-be.nudger.fr/auth/google/callback,https://beta-at.nudger.fr/auth/google/callback
+```
+
+- `/auth/google` and `/auth/google/callback` send the listed URI whose host is
+  the host of the request (`X-Forwarded-Host`, else `Host`). Any other host
+  uses `NUXT_GOOGLE_OAUTH_REDIRECT_URI`, which stays required.
+- The header only selects an entry of the list: it is never copied into a URI.
+  An entry that is not a complete URL is ignored.
+- Register each URI on the "Web" client first (Google Cloud Console, project
+  `nudger-fr`, client `nudger-sso-web`, "Authorized redirect URIs"), exactly
+  as in the key. Otherwise Google answers `redirect_uri_mismatch`.
+- Cookies stay on their host: one login per host. Do not add
+  `Domain=nudger.fr`, which would send the beta sessions to production.
+- The key is server-only and is set in `open4goods-config`
+  `configs/beta/frontend/.env`. Production has one host: leave it empty.
 
 ## Role allowlist (api)
 

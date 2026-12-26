@@ -12,6 +12,7 @@ const runtimeConfig = vi.hoisted(() => ({
   },
   googleOauthClientId: 'client-123',
   googleOauthRedirectUri: 'http://127.0.0.1:4100/auth/google/callback',
+  googleOauthExtraRedirectUris: '',
   googleOauthClientSecret: 'client-secret-xyz',
   apiUrl: 'http://localhost:8082',
 }))
@@ -51,6 +52,7 @@ describe('GET /auth/google', () => {
     runtimeConfig.googleOauthClientId = 'client-123'
     runtimeConfig.googleOauthRedirectUri =
       'http://127.0.0.1:4100/auth/google/callback'
+    runtimeConfig.googleOauthExtraRedirectUris = ''
     runtimeConfig.googleOauthClientSecret = 'client-secret-xyz'
     vi.stubGlobal('defineEventHandler', (fn: GoogleGetHandler) => fn)
     vi.stubGlobal('useRuntimeConfig', () => runtimeConfig)
@@ -60,7 +62,11 @@ describe('GET /auth/google', () => {
     handler = (await import('./google.get')).default
   })
 
-  const fakeEvent = {} as Parameters<GoogleGetHandler>[0]
+  const eventOn = (host: string) =>
+    ({
+      node: { req: { headers: { host } } },
+    }) as Parameters<GoogleGetHandler>[0]
+  const fakeEvent = eventOn('127.0.0.1:4100')
 
   it('returns 404 when the SSO flag is disabled', () => {
     runtimeConfig.public.googleSsoEnabled = false
@@ -149,5 +155,26 @@ describe('GET /auth/google', () => {
 
     const cookieValue = setCookieMock.mock.calls[0]![2]
     expect(JSON.parse(cookieValue).redirect).toBe('/')
+  })
+
+  it.each([
+    [
+      'the URI of a listed host',
+      'beta-be.nudger.fr',
+      'https://beta-be.nudger.fr/auth/google/callback',
+    ],
+    [
+      'the default URI for an unknown host',
+      'evil.example',
+      'http://127.0.0.1:4100/auth/google/callback',
+    ],
+  ])('sends %s in the authorization (%s)', async (_, host, redirectUri) => {
+    runtimeConfig.googleOauthExtraRedirectUris =
+      'https://beta-be.nudger.fr/auth/google/callback'
+
+    await handler(eventOn(host))
+
+    const url = new URL(sendRedirectMock.mock.calls[0]![1])
+    expect(url.searchParams.get('redirect_uri')).toBe(redirectUri)
   })
 })

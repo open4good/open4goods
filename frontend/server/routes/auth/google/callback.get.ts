@@ -7,6 +7,7 @@ import {
   GOOGLE_SSO_PENDING_COOKIE,
   GOOGLE_TOKEN_ENDPOINT,
   parsePendingState,
+  resolveGoogleRedirectUri,
 } from '../../../utils/google-sso'
 import { isOfetchError } from '../../../utils/ofetch-error'
 
@@ -87,7 +88,7 @@ export default defineEventHandler(async (event: H3Event) => {
       body: new URLSearchParams({
         client_id: config.googleOauthClientId,
         client_secret: config.googleOauthClientSecret,
-        redirect_uri: config.googleOauthRedirectUri,
+        redirect_uri: resolveGoogleRedirectUri(event, config),
         code,
         code_verifier: pending.codeVerifier,
         grant_type: 'authorization_code',

@@ -656,6 +656,10 @@ export default defineNuxtConfig({
     // Redirect URI registered with Google for the OAuth client. Must match
     // exactly what's configured on Google's side (e.g. http://127.0.0.1:4100/auth/google/callback).
     googleOauthRedirectUri: process.env.GOOGLE_OAUTH_REDIRECT_URI || '',
+    // Redirect URIs of the other hosts of this environment, complete and separated by commas
+    // (NUXT_GOOGLE_OAUTH_EXTRA_REDIRECT_URIS, GOU-5327). Server-only: a request whose host is not listed uses
+    // googleOauthRedirectUri.
+    googleOauthExtraRedirectUris: '',
     // Client secret for the confidential "Web" OAuth client (GOU-317). Server-only:
     // never expose this under `public`.
     googleOauthClientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET || '',

@@ -7,6 +7,7 @@ import {
   GOOGLE_SSO_PENDING_COOKIE_MAX_AGE_SECONDS,
   buildGoogleAuthorizationUrl,
   createGoogleSsoAttempt,
+  resolveGoogleRedirectUri,
   serializePendingState,
 } from '../../utils/google-sso'
 
@@ -61,7 +62,7 @@ export default defineEventHandler((event: H3Event) => {
 
   const authorizationUrl = buildGoogleAuthorizationUrl({
     clientId: config.googleOauthClientId,
-    redirectUri: config.googleOauthRedirectUri,
+    redirectUri: resolveGoogleRedirectUri(event, config),
     state: pending.state,
     nonce: pending.nonce,
     codeChallenge,
