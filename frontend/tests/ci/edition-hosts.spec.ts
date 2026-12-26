@@ -253,14 +253,14 @@ for (const path of [
   '/',
   '/suche',
   '/kategorien',
+  '/opendata',
+  '/team',
   '/televiseurs/umweltbewertung',
   '/blog',
   '/vergleich',
   '/ranking-und-listung',
   '/impressum',
   '/kontakt',
-  '/opendata',
-  '/team',
 ]) {
   test(`${path} of the de-AT edition has no text of the French catalogue`, async ({
     request,
@@ -296,13 +296,13 @@ for (const path of [
   '/',
   '/rechercher',
   '/categories',
+  '/opendata',
+  '/equipe',
   '/televiseurs',
   '/televiseurs/ecoscore',
   '/impact-score',
   '/classement-et-referencement',
   '/contact',
-  '/opendata',
-  '/equipe',
   PRODUCT,
 ]) {
   test(`${path} of the fr-BE edition is in French, without a missing text nor nudger.fr`, async ({
