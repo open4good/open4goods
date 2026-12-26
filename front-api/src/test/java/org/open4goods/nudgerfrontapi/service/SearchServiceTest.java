@@ -24,6 +24,8 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -1040,6 +1042,32 @@ class SearchServiceTest {
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
         verify(repository).search(queryCaptor.capture());
         assertThat(((NativeQuery) queryCaptor.getValue()).getQuery().toString()).doesNotContain("fuzziness");
+    }
+
+    /** GOU-5361: only the editions in another language than the offer names look for a category name. */
+    @ParameterizedTest
+    @EnumSource(value = Edition.class, names = { "FR_FR", "FR_BE" })
+    void frenchSearchOfACategoryNameKeepsItsQuery(Edition edition) {
+        VerticalConfig washer = verticalConfig("washing-machine", "Lave-linge", "lave-linge", true);
+        washer.getI18n().get("fr").setProductType("lave-linge");
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(washer));
+        searchService.initializeSuggestIndex();
+        List<NativeQuery> queries = stubTypoTolerantSearch(List.of());
+
+        searchService.globalSearch("lave-linge", edition, null, org.springframework.data.domain.Sort.unsorted(), null);
+        searchService.searchProducts(org.springframework.data.domain.PageRequest.of(0, 20), Set.of(), null, edition,
+                null, "lave-linge", null);
+
+        String names = "\"must\":[{\"multi_match\":{\"fields\":[\"offerNames\","
+                + "\"attributes.referentielAttributes.BRAND.keyword\",\"attributes.referentielAttributes.MODEL.keyword\"],"
+                + "\"operator\":\"and\",\"query\":\"lave linge\",\"type\":\"best_fields\"}}]";
+        assertThat(queries).anyMatch(SearchServiceTest::isVerticalQuery);
+        assertThat(queries).filteredOn(query -> !isFuzzy(query))
+                .allSatisfy(query -> assertThat(query.getQuery().toString()).contains(names));
+        assertThat(queries).allSatisfy(query -> {
+            assertThat(query.getQuery().toString()).doesNotContain("constant_score", "washing-machine");
+            assertThat(query.getSortOptions()).isEmpty();
+        });
     }
 
     /**

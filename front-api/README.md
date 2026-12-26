@@ -198,14 +198,23 @@ groups, this choice); the server knows nothing about the groups.
 `SearchService.globalSearch` (`POST /products/search/global`, page
 `/rechercher`) applies relevance rules held by `GlobalSearchRelevance` and
 configured under `front.global-search` (GOU-2029). They never reach
-`SearchService.search` (category pages, `/products/search`):
-`SearchServiceTest` pins the query it sends.
+`SearchService.search` (category pages, `/products/search`), except the category
+names below: `SearchServiceTest` pins the query it sends.
 
 - **Ranking** of both levels (category groups and long tail): text score, plus
   a `match_phrase` bonus on `offerNames` (`phrase-boost`, `phrase-slop`), plus
   `offers-count-weight` x `log1p(offersCount)` (`function_score`, `boost_mode`
   `sum`), so that at comparable relevance the product sold by more merchants
   comes first. Freshness stays a filter (`lastChange`), not a score.
+- **Category named in another language** (GOU-5361): offer names are French, so
+  in an edition whose language is not French, a query equal to the singular
+  (`productType`) or plural (`verticalHomeTitle`) name of an enabled vertical
+  in that language also matches every product of the vertical
+  (`SearchService.categoryNamedBy`; case, accents and hyphens ignored).
+  `Kühlschrank` does not name the `Weinkühlschränke`. Equal scores are ordered
+  by the root `offersCount` (all markets). The rule also applies to the filtered
+  search and its filter counts (`/products/search`). The French queries do not
+  change.
 - **Accessories**: a product is an accessory when one of `accessory-terms`
   (or its plural with `s`) starts its offer name, within
   `accessory-head-words` words. Elasticsearch checks it with an `intervals`
