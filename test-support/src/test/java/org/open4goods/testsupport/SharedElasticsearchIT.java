@@ -1,21 +1,32 @@
 package org.open4goods.testsupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.testcontainers.containers.ContainerLaunchException;
+import org.testcontainers.containers.wait.strategy.WaitStrategyTarget;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
+
+import com.sun.net.httpserver.HttpServer;
 
 /**
  * GOU-4811: the container shared by the JVM and the emptying of the cluster between test classes, on a real
@@ -36,6 +47,39 @@ class SharedElasticsearchIT {
 		assertThat(container.getDockerImageName()).isEqualTo("docker.elastic.co/elasticsearch/elasticsearch:9.5.1");
 		assertThat(container.getEnvMap()).containsEntry("xpack.security.enabled", "false")
 				.containsEntry("discovery.type", "single-node");
+	}
+
+	/** GOU-5313: the 503 of a cluster whose state is not recovered cannot be provoked on demand, a stub answers it */
+	@Test
+	void theStartWaitsWhileTheClusterStateIsNotRecovered() throws Exception {
+		AtomicInteger calls = new AtomicInteger();
+		HttpServer cluster = clusterNotRecoveredDuring(2, calls);
+		try {
+			SharedElasticsearchContainer.clusterReady().withStartupTimeout(Duration.ofSeconds(30))
+					.waitUntilReady(target(cluster));
+
+			assertThat(calls).hasValue(3);
+		} finally {
+			cluster.stop(0);
+		}
+	}
+
+	@Test
+	void aClusterNeverReadyFailsWithinTheStartupTimeout() throws Exception {
+		HttpServer cluster = clusterNotRecoveredDuring(Integer.MAX_VALUE, new AtomicInteger());
+		try {
+			long start = System.nanoTime();
+
+			assertThatThrownBy(() -> SharedElasticsearchContainer.clusterReady().withStartupTimeout(Duration.ofSeconds(3))
+					.waitUntilReady(target(cluster)))
+					.isInstanceOf(ContainerLaunchException.class)
+					.hasMessageContaining("Timed out waiting")
+					.hasMessageContaining(SharedElasticsearchContainer.READINESS_PATH);
+
+			assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(15));
+		} finally {
+			cluster.stop(0);
+		}
 	}
 
 	@Test
@@ -93,6 +137,29 @@ class SharedElasticsearchIT {
 	/** A nested class shares the data of its enclosing class: the cluster is not emptied before it */
 	@Nested
 	class NestedClass {
+	}
+
+	/** Answers 503 to the first {@code failures} health requests, then 200 */
+	private static HttpServer clusterNotRecoveredDuring(int failures, AtomicInteger calls) throws IOException {
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/_cluster/health", exchange -> {
+			boolean ready = calls.incrementAndGet() > failures;
+			byte[] body = (ready ? "{\"status\":\"green\"}"
+					: "{\"error\":{\"type\":\"cluster_block_exception\"},\"status\":503}").getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(ready ? 200 : 503, body.length);
+			exchange.getResponseBody().write(body);
+			exchange.close();
+		});
+		server.start();
+		return server;
+	}
+
+	private static WaitStrategyTarget target(HttpServer server) {
+		WaitStrategyTarget target = mock(WaitStrategyTarget.class, RETURNS_DEEP_STUBS);
+		when(target.getHost()).thenReturn(server.getAddress().getHostString());
+		when(target.getExposedPorts()).thenReturn(List.of(9200));
+		when(target.getMappedPort(9200)).thenReturn(server.getAddress().getPort());
+		return target;
 	}
 
 	private static ExtensionContext context(Class<?> testClass) {
