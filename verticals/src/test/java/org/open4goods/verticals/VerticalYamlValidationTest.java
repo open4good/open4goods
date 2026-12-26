@@ -1020,6 +1020,25 @@ class VerticalYamlValidationTest {
     }
 
     /**
+     * GOU-5285: a derived criterion has no indexed attribute of its key, so the score table of the product page reads
+     * the value of its score, and only with a unit: without suffix it shows no value for a rated criterion.
+     */
+    @Test
+    void everyDerivedNumericCriterionHasASuffix() {
+        List<AttributeConfig> derived = verticalsConfigService.getConfigsWithoutDefault().stream()
+            .flatMap(config -> config.getAttributesConfig().getConfigs().stream())
+            .filter(attribute -> !attribute.getScoreSources().isEmpty()
+                && attribute.getFilteringType() == AttributeType.NUMERIC)
+            .toList();
+
+        assertThat(derived).extracting(AttributeConfig::getKey).contains("REPAIRABILITY_OR_DURABILITY_INDEX");
+        assertThat(derived).allSatisfy(attribute -> {
+            assertThat(attribute.getSuffix()).as(attribute.getKey()).isNotNull();
+            assertThat(attribute.getSuffix().get("default")).as(attribute.getKey()).isNotBlank();
+        });
+    }
+
+    /**
      * GOU-4773: a post-batch check names a weighted criterion, checks something and has min up to max. Its errors are
      * never blocking: the checks feed the guard only, and a wrong one must not stop the api. They are not errors of a
      * dormant v2 block either, so the start-up log does not call an active V2 "not active".
