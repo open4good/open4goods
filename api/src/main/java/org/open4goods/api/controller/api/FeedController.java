@@ -106,7 +106,8 @@ public class FeedController {
                     + "have made disappear although another feed of the merchant gives them (movedShown), products "
                     + "written, unchanged and failed in mode on, and how many products left without offer at the previous "
                     + "sweep got one again (cameBack). incompletePasses counts, by cause, the last passes that made nothing "
-                    + "expire (RESTART, READ_FAILED, BATCH_FAILED, SETTLE_TIMEOUT, VOLUME_DROP, NO_REFERENCE, NO_URL, "
+                    + "expire (RESTART, READ_FAILED, BATCH_FAILED, SETTLE_TIMEOUT, VOLUME_DROP, NO_REFERENCE, "
+                    + "NOT_EXHAUSTIVE, NO_URL, "
                     + "NOT_READ); a merchant never swept only has them. Empty in off.")
     @ApiResponse(responseCode = "200", description = "Last sweep of each datasource configuration, sorted by name")
     public List<GroupExpiryReport> feedExpiry() {
