@@ -121,6 +121,17 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   `feed.providers.awin.awin.allowed-languages` (default `fr`); an unknown language is skipped (WARN). The datasource
   language is the feed language. `filter-attributes` (prod: `Membership Status: active`) selects the feed list
   lines; when empty, `Membership Status = Active` applies.
+- **Awin import date (GOU-5190).** The feed list column `Last Imported` (UTC) says when Awin last imported the file of the
+  merchant. It is kept as `importedAt` with the read (feed read journal) and with each offer, beside the read date, and
+  the product page dates the price by it. An absent, unreadable or future date is unknown and changes nothing. The feed
+  list is cached for a day, so the date can be older than the file that was read: use it to judge a feed over days,
+  never for the 48 hours of an offer.
+  Each load of the list logs (`AwinImportAges`, INFO) the feeds imported more than 48 hours, 7 days and 30 days ago with
+  their number of products, then one line per feed older than 48 hours.
+  `feed.providers.awin.awin.max-import-age` (or `feed.awin.max-import-age` when `feed.providers.awin` is not defined),
+  for example `30d`, leaves out the feeds imported before that age. The default `0` leaves out none. A feed left out is
+  not read and not expected by the pass of its merchant. Its offers expire with the next complete pass of the merchant,
+  at the latest after 48 hours. A feed without a known date is always read.
 
 ## Interrupted imports
 

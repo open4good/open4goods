@@ -366,6 +366,56 @@ class ProductIndexOfferFeedKeysIT {
         assertThat(readBefore.getOffers()).extracting(AggregatedPrice::getMarket).containsExactly(Market.FR);
     }
 
+    /** GOU-5190: the import date of the offers is stored, and a product indexed before has none. */
+    @Test
+    void theImportDateOfTheOffersIsStored() throws IOException {
+        // Indexes as before GOU-5190: the production mappings without price.minPrice.importedAt
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutImportedAt(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutImportedAt(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        ProductRepository repository = new ProductRepository(operations, List.of(VERTICAL));
+        repository.store(List.of(product(1L, prices(offer("fnac.com", 499.0, FEED_C)))));
+        long importedAt = 1_766_000_000_000L;
+        AggregatedPrice awin = offer("darty.com", 519.0, FEED_A);
+        awin.setImportedAt(importedAt);
+        // Deploy the api first: until it has put the mapping, every write of a best offer with an import date is refused
+        assertThatThrownBy(() -> operations.save(product(2L, prices(awin))))
+                .hasMessageContaining("dynamic introduction of [importedAt] within [price.minPrice]");
+
+        // Next api startup: the field is added to both live indexes
+        assertThat(runner().applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+
+        // Full write, then the partial price update of the aggregation
+        repository.store(List.of(product(2L, prices(awin)), product(3L, prices())));
+        ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(3L, VERTICAL);
+        partial.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
+        partial.addChange(ProductPartialUpdateField.PRICE, prices(awin));
+        repository.bulkUpdateDocument(List.of(partial));
+
+        for (String index : List.of(Product.DEFAULT_REPO, concreteIndex(VerticalIndexManager.alias(VERTICAL)))) {
+            Property field = client.indices().getMapping(m -> m.index(index)).get(index).mappings().properties()
+                    .get("price").object().properties().get("minPrice").object().properties().get("importedAt");
+            assertThat(field.date().index()).as(index).isFalse();
+        }
+        for (String id : List.of("2", "3")) {
+            AggregatedPrices read = operations.get(id, Product.class).getPrice();
+            assertThat(read.getMinPrice().getImportedAt()).as(id).isEqualTo(importedAt);
+            assertThat(read.getMinPrice().getTimeStamp()).as(id).isEqualTo(awin.getTimeStamp());
+            assertThat(read.getOffers()).as(id).extracting(AggregatedPrice::getImportedAt).containsExactly(importedAt);
+        }
+        AggregatedPrices readBefore = operations.get("1", Product.class).getPrice();
+        assertThat(readBefore.getMinPrice().getImportedAt()).isNull();
+        assertThat(readBefore.getOffers()).extracting(AggregatedPrice::getImportedAt).containsOnlyNulls();
+    }
+
     @Test
     void aRestartDuringACleanReindexPutsTheFieldsOnTheNewIndex() throws IOException {
         // The global index of this release, and the new index made by a startup before it (lean, without the fields)
@@ -464,6 +514,14 @@ class ProductIndexOfferFeedKeysIT {
     private static Document withoutMarket(Document mapping) {
         Map<String, Object> minPrice = (Map<String, Object>) priceProperties(mapping).get("minPrice");
         assertThat(((Map<String, Object>) minPrice.get("properties")).remove("market")).isNotNull();
+        return mapping;
+    }
+
+    /** The mapping without {@code price.minPrice.importedAt}, as before GOU-5190. */
+    @SuppressWarnings("unchecked")
+    private static Document withoutImportedAt(Document mapping) {
+        Map<String, Object> minPrice = (Map<String, Object>) priceProperties(mapping).get("minPrice");
+        assertThat(((Map<String, Object>) minPrice.get("properties")).remove("importedAt")).isNotNull();
         return mapping;
     }
 

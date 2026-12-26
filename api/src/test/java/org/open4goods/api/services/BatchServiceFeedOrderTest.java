@@ -2,18 +2,25 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -24,12 +31,18 @@ import org.mockito.InOrder;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.commons.services.ResourceService;
+import org.open4goods.model.affiliation.AffiliationProgram;
+import org.open4goods.model.affiliation.AffiliationPromotion;
+import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.service.AwinFeedService;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
 
@@ -148,6 +161,55 @@ class BatchServiceFeedOrderTest {
 				.satisfies(pass -> assertThat(pass.feedKeys()).hasSize(2));
 	}
 
+	/**
+	 * GOU-5190: with a maximum import age, a frozen feed of the Awin list is neither queued nor expected by the pass of
+	 * its merchant, which the other feed can then complete.
+	 */
+	@Test
+	void aFrozenAwinFeedIsNotExpectedByThePassOfItsMerchant() throws Exception {
+		String imported = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS).toString();
+		String frozen = LocalDateTime.now(ZoneOffset.UTC).minusDays(31).truncatedTo(ChronoUnit.SECONDS).toString();
+		Path list = Files.writeString(folder.resolve("feeds.csv"),
+				"Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,Feed ID,Last Imported,URL\n"
+						+ "42,Shop,Active,FR,fr,1," + imported + ",https://awin.example/fid/1/feed.csv\n"
+						+ "42,Shop,Active,FR,fr,2," + frozen + ",https://awin.example/fid/2/feed.csv\n");
+		Path merchants = Files.writeString(folder.resolve("merchants.json"),
+				"[{\"id\":42,\"name\":\"Shop\",\"displayUrl\":\"https://www.shop.example\"}]");
+		RemoteFileCachingService cache = mock(RemoteFileCachingService.class);
+		when(cache.retrieve(any())).thenReturn(list.toFile());
+		when(cache.getResource(anyString(), anyInt())).thenReturn(merchants.toFile());
+		FeedConfiguration config = new FeedConfiguration();
+		config.setDefaultCsvProperties(new CsvDataSourceProperties());
+		config.setCatalogUrl("https://awin.example/list");
+		config.setDatasourceKeyAttribute("Advertiser Name");
+		config.setDatasourceUrlAttribute("URL");
+		config.setDatasourceRegionAttribute("Primary Region");
+		config.getAwin().setMaxImportAge(Duration.ofDays(30));
+		DataSourceConfigService configs = mock(DataSourceConfigService.class);
+		AwinFeedService awin = new AwinFeedService(config, cache, configs, new SerialisationService(), "123456", "key") {
+			@Override
+			protected Collection<AffiliationProgram> loadProgramsInternal() {
+				return List.of();
+			}
+
+			@Override
+			protected Collection<AffiliationPromotion> loadPromotionsInternal() {
+				return List.of();
+			}
+		};
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"),
+				Clock.fixed(Instant.ofEpochMilli(PASS), ZoneOffset.UTC));
+		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);
+		BatchService batchService = batchService(feedIndexingService, new FeedService(List.of(awin), configs));
+		batchService.setFeedReadJournal(journal);
+
+		batchService.fetchFeeds(null);
+
+		verify(feedIndexingService).start(any(), eq("Shop"), eq(PASS));
+		assertThat(journal.passes("Shop")).singleElement().satisfies(pass -> assertThat(pass.feedKeys())
+				.containsExactly(FeedKeys.of("Shop", "https://awin.example/fid/1/feed.csv")));
+	}
+
 	private static BatchService batchService(FeedIndexingService feedIndexingService, Set<DataSourceProperties> datasources) {
 		FeedService feedService = mock(FeedService.class);
 		when(feedService.getFeedsUrl(null)).thenReturn(new HashSet<>(datasources));
@@ -162,7 +224,7 @@ class BatchServiceFeedOrderTest {
 
 	private static void ok(FeedReadJournalService journal, DataSourceProperties ds, long startedAt) {
 		String key = FeedKeys.of(ds.getDatasourceConfigName(), ds.getCsvDatasource().getDatasourceUrls().iterator().next());
-		journal.readStarted(key, ds.getDatasourceConfigName(), startedAt, null);
+		journal.readStarted(key, ds.getDatasourceConfigName(), startedAt, null, null);
 		journal.readEnded(key, startedAt, FeedReadOutcome.OK, 10, 10);
 	}
 

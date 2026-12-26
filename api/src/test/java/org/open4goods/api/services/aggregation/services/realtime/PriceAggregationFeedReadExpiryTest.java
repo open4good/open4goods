@@ -130,7 +130,7 @@ class PriceAggregationFeedReadExpiryTest {
 	@EnumSource(value = FeedReadOutcome.class, names = { "FAILED", "INTERRUPTED" })
 	void aFailedOrInterruptedReadExpiresNothing(FeedReadOutcome outcome) {
 		validHistory(FEED_A);
-		journal.readStarted(FEED_A, "darty.yml", NOW - 2 * HOUR, pass(NOW - 2 * HOUR, "darty.yml", URL_A));
+		journal.readStarted(FEED_A, "darty.yml", NOW - 2 * HOUR, pass(NOW - 2 * HOUR, "darty.yml", URL_A), null);
 		journal.readEnded(FEED_A, NOW - 2 * HOUR, outcome, 3, 2);
 		Product product = product(offer("darty.com", ProductCondition.NEW, 499, NOW - 30 * HOUR, FEED_A));
 
@@ -282,7 +282,7 @@ class PriceAggregationFeedReadExpiryTest {
 		if (read.equals("FALLING")) {
 			read(MANO_Z, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, 69);
 		} else if (!read.equals("NOT_READ")) {
-			journal.readStarted(MANO_Z, MANO, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT);
+			journal.readStarted(MANO_Z, MANO, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, null);
 			journal.readEnded(MANO_Z, NEXT_NIGHT + 2 * HOUR, FeedReadOutcome.valueOf(read), 100, 100);
 		}
 
@@ -444,7 +444,7 @@ class PriceAggregationFeedReadExpiryTest {
 		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
 		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
 		journal.settleReads();
-		journal.readStarted(MANO_Z, MANO, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT);
+		journal.readStarted(MANO_Z, MANO, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, null);
 
 		journal = startJournal();
 		assertThat(offersLeft(expiry(Mode.ON), product)).isEqualTo(1);
@@ -623,7 +623,7 @@ class PriceAggregationFeedReadExpiryTest {
 
 	/** A read ending OK, queued by the pass started at {@code pass}, {@code null} by hand. */
 	private void read(String feedKey, long startedAt, Long pass, long offersIndexed) {
-		journal.readStarted(feedKey, FeedKeys.datasourceConfigName(feedKey), startedAt, pass);
+		journal.readStarted(feedKey, FeedKeys.datasourceConfigName(feedKey), startedAt, pass, null);
 		journal.readEnded(feedKey, startedAt, FeedReadOutcome.OK, offersIndexed, offersIndexed);
 	}
 

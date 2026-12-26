@@ -17,9 +17,11 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
  *                      when one of their batches failed (GOU-4953)
  * @param passStartedAt start of the feed pass that queued the read ({@link FeedPass#startedAt()}, GOU-4952),
  *                      {@code null} for a read queued by hand ({@code POST /feeds/by-key}...)
+ * @param importedAt    last import of the feed by its network (epoch ms), as its feed list gave it (GOU-5190); {@code null}
+ *                      when unknown
  */
 public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
-		Long settledAt, Long passStartedAt) {
+		Long settledAt, Long passStartedAt, Long importedAt) {
 
 	/** Networks cut a file at a multiple of it, the header counted or not (GOU-5035). */
 	private static final long CAP_STEP = 10_000;
@@ -32,7 +34,7 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	 * A read not settled, queued outside a feed pass.
 	 */
 	public FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
-		this(startedAt, endedAt, outcome, linesRead, offersIndexed, null, null);
+		this(startedAt, endedAt, outcome, linesRead, offersIndexed, null, null, null);
 	}
 
 	/**
@@ -60,6 +62,6 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	 * @return this read, settled
 	 */
 	public FeedRead settled(long at) {
-		return new FeedRead(startedAt, endedAt, outcome, linesRead, offersIndexed, at, passStartedAt);
+		return new FeedRead(startedAt, endedAt, outcome, linesRead, offersIndexed, at, passStartedAt, importedAt);
 	}
 }

@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 
 /**
@@ -60,5 +61,19 @@ class DataFragmentPriceTest {
 
 		fragment.setMarket(null);
 		assertThat(fragment.getMarket()).isEqualTo(Market.FR);
+	}
+
+	/** GOU-5190: the offer keeps the import date of its feed as a second date; its own date stays the read. */
+	@Test
+	void theOfferKeepsTheImportDateBesideItsOwnDate() throws ParseException {
+		DataFragment fragment = new DataFragment();
+		fragment.setPriceAndCurrency("12.99 EUR", Locale.FRANCE);
+		fragment.setLastIndexationDate(2_000L);
+		assertThat(new AggregatedPrice(fragment).getImportedAt()).isNull();
+
+		fragment.setImportedAt(1_000L);
+
+		assertThat(new AggregatedPrice(fragment).getImportedAt()).isEqualTo(1_000L);
+		assertThat(new AggregatedPrice(fragment).getTimeStamp()).isEqualTo(2_000L);
 	}
 }

@@ -108,6 +108,13 @@ public class DataFragment implements Standardisable, Validable {
 	private String feedKey;
 
 	/**
+	 * Last import of the feed by its affiliation network (epoch ms), before the fragment was read from it (GOU-5190).
+	 * {@code null} when unknown: only Awin gives it. A second date beside {@link #lastIndexationDate}, which alone makes
+	 * an offer expire.
+	 */
+	private Long importedAt;
+
+	/**
 	 * Market of the source of the fragment (ADR 0025): never guessed from the offer itself.
 	 */
 	private Market market = Market.FR;
@@ -1258,6 +1265,17 @@ public class DataFragment implements Standardisable, Validable {
 
 	public void setFeedKey(final String feedKey) {
 		this.feedKey = feedKey;
+	}
+
+	/**
+	 * @return the last import of the feed by its network (epoch ms), {@code null} when unknown (see {@link #importedAt})
+	 */
+	public Long getImportedAt() {
+		return importedAt;
+	}
+
+	public void setImportedAt(final Long importedAt) {
+		this.importedAt = importedAt;
 	}
 
 	/**

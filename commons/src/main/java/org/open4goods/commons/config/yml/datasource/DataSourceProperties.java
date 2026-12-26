@@ -66,6 +66,12 @@ public class DataSourceProperties {
 	private String feedKey;
 
 	/**
+	 * Hot time populated: last import of the feed by its network (epoch ms), as the feed list of the network gave it
+	 * (Awin only, GOU-5190). {@code null} when unknown.
+	 */
+	private Long importedAt;
+
+	/**
 	 * Hot time populated
 	 */
 	private String datasourceConfigName;
@@ -643,6 +649,14 @@ public class DataSourceProperties {
 
 	public void setFeedKey(String feedKey) {
 		this.feedKey = feedKey;
+	}
+
+	public Long getImportedAt() {
+		return importedAt;
+	}
+
+	public void setImportedAt(Long importedAt) {
+		this.importedAt = importedAt;
 	}
 
 	public String getDatasourceConfigName() {

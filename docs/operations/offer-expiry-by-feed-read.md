@@ -121,7 +121,11 @@ api and move the file away.
   For the detail, look in `GET /feeds/reads` (admin role; a field without value is absent from the
   response): `passes` gives the start, the feeds and the cause
   (`incompleteBy`) of the last passes of the group. The feeds that block the last pass are those without a settled read
-  whose `passStartedAt` is this start. For each of them, check these causes:
+  whose `passStartedAt` is this start. A frozen Awin feed left out by
+  `max-import-age` (GOU-5190) is not among the feeds of the pass, as a feed taken
+  out of the configuration. The `importedAt` of a read, when its network gives
+  one, is the date the network imported the file: it is only information, no
+  expiry rule uses it. For each blocking feed, check these causes:
   - the mode is `off`: no sweep runs, for any feed;
   - it is not read yet: absent from `GET /feeds/reads`, or its last read is the
     one of the night before;

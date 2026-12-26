@@ -39,6 +39,8 @@ logging:
     org.open4goods.api.services.imagetext: INFO
     # GOU-5308: one line per feed excluded by feed.exclude-feed-key-contains, at each load of its network.
     org.open4goods.services.feedservice.service.AbstractFeedService: INFO
+    # GOU-5190: at each load of the Awin feed list, the feeds by age of their import, then one line per old feed.
+    org.open4goods.services.feedservice.service.AwinImportAges: INFO
   file:
     max-history: 5
     max-size: 200MB

@@ -75,6 +75,10 @@ export interface ProductAggregatedPriceDto {
    * Shipping delay reported by the merchant, in days
    */
   shippingTimeDays?: number | null
+  /**
+   * Last import of the merchant feed by its affiliation network, in epoch milliseconds: the price is not newer. Absent when the network does not give it
+   */
+  importedAt?: number | null
 }
 
 /**
@@ -159,6 +163,12 @@ export function ProductAggregatedPriceDtoFromJSONTyped(
         : json['shippingTimeDays'] === null
           ? null
           : json['shippingTimeDays'],
+    importedAt:
+      json['importedAt'] === undefined
+        ? undefined
+        : json['importedAt'] === null
+          ? null
+          : json['importedAt'],
   }
 }
 
@@ -191,5 +201,6 @@ export function ProductAggregatedPriceDtoToJSONTyped(
     quantityInStock: value['quantityInStock'],
     shippingCost: value['shippingCost'],
     shippingTimeDays: value['shippingTimeDays'],
+    importedAt: value['importedAt'],
   }
 }

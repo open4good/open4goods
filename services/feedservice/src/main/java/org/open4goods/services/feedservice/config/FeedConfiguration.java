@@ -1,5 +1,6 @@
 package org.open4goods.services.feedservice.config;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -67,6 +68,11 @@ public class FeedConfiguration {
          * skipped.
          */
         private Set<String> allowedLanguages = new LinkedHashSet<>(Set.of("fr"));
+        /**
+         * Age of the last import by Awin ({@code Last Imported} of the feed list) from which a feed is no longer read
+         * (GOU-5190). Zero, the default, reads every feed. A feed without a readable date is always read.
+         */
+        private Duration maxImportAge = Duration.ZERO;
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -78,6 +84,8 @@ public class FeedConfiguration {
         public void setAllowedRegions(Set<String> allowedRegions) { this.allowedRegions = allowedRegions == null ? new LinkedHashSet<>() : allowedRegions; }
         public Set<String> getAllowedLanguages() { return allowedLanguages; }
         public void setAllowedLanguages(Set<String> allowedLanguages) { this.allowedLanguages = allowedLanguages == null ? new LinkedHashSet<>() : allowedLanguages; }
+        public Duration getMaxImportAge() { return maxImportAge; }
+        public void setMaxImportAge(Duration maxImportAge) { this.maxImportAge = maxImportAge; }
     }
 
     public static class EffiliationConfig {

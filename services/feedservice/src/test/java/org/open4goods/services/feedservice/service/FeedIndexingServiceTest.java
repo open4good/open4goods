@@ -132,7 +132,7 @@ class FeedIndexingServiceTest {
         List<String> ended = new ArrayList<>();
         service.setReadListener(new FeedReadListener() {
             @Override
-            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt, Long importedAt) {
             }
 
             @Override
@@ -166,8 +166,8 @@ class FeedIndexingServiceTest {
         List<String> events = new ArrayList<>();
         service.setReadListener(new FeedReadListener() {
             @Override
-            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
-                events.add("started " + feedKey + " " + startedAt + " pass " + passStartedAt);
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt, Long importedAt) {
+                events.add("started " + feedKey + " " + startedAt + " pass " + passStartedAt + " imported " + importedAt);
                 throw new IllegalStateException("journal down");
             }
 
@@ -178,10 +178,10 @@ class FeedIndexingServiceTest {
             }
         });
 
-        service.feedReadStarted("shop.yml | https://shop.example #abc", "shop.yml", 12L, 10L);
+        service.feedReadStarted("shop.yml | https://shop.example #abc", "shop.yml", 12L, 10L, 5L);
         service.feedReadEnded("shop.yml | https://shop.example #abc", 12L, FeedReadOutcome.OK, 3, 2);
 
-        assertThat(events).containsExactly("started shop.yml | https://shop.example #abc 12 pass 10",
+        assertThat(events).containsExactly("started shop.yml | https://shop.example #abc 12 pass 10 imported 5",
                 "ended shop.yml | https://shop.example #abc OK 3 2");
     }
 
@@ -211,7 +211,7 @@ class FeedIndexingServiceTest {
         List<FeedReadOutcome> outcomes = new ArrayList<>();
         service.setReadListener(new FeedReadListener() {
             @Override
-            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt, Long importedAt) {
             }
 
             @Override
@@ -270,7 +270,7 @@ class FeedIndexingServiceTest {
         List<String> started = new ArrayList<>();
         service.setReadListener(new FeedReadListener() {
             @Override
-            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt, Long importedAt) {
                 started.add(datasourceConfigName + " pass " + passStartedAt);
             }
 

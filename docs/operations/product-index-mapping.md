@@ -160,7 +160,9 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    keyword, `.../_mapping/field/price.offerFeedKeys,price.minPrice.feedKey`
    for the two feed key keywords,
    `.../_mapping/field/price.minPrice.stockStatus` for the stock state of the
-   best offer, `.../_mapping/field/price.minPrice.market` for its market).
+   best offer, `.../_mapping/field/price.minPrice.market` for its market,
+   `.../_mapping/field/price.minPrice.importedAt` for the import date of its
+   feed).
    `_mapping/field` returns leaf fields only: for an object without
    properties it answers `{"<index>":{"mappings":{}}}`, as for a missing
    field, even when the object is mapped. Read these from the whole mapping;
@@ -202,6 +204,11 @@ expire after 2 days).
 with a best offer, realtime ingestion, price sweep and batch: same urgency, the
 `api` first. It is stored without being indexed (`index: false`) and needs no
 reindexing: a product indexed before has none, read as France (`FR`).
+`price.minPrice.importedAt` (GOU-5190) is carried by every product whose best
+offer comes from a feed with a known import date (Awin): the `api` first too.
+It is a stored date, neither indexed nor sortable (`index: false`,
+`doc_values: false`), and needs no reindexing: a product indexed before has
+none, and its page dates the price by the read, as before.
 
 ### New analyzers: language sub-fields of `offerNames` (GOU-4403)
 

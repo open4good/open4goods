@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.offset;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -70,6 +71,7 @@ import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
+import org.open4goods.nudgerfrontapi.dto.product.ProductAggregatedPriceDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
@@ -1286,6 +1288,27 @@ class ProductMappingServiceTest {
         assertThat(dto.offers().occasionHistory().entries()).extracting(entry -> entry.price()).containsExactly(300.0);
         assertThat(dto.offers().newHistory()).isNull();
         assertThat(dto.offers().occasionLastOfferSeen()).isEqualTo(now);
+    }
+
+    /** GOU-5190: an offer gives the import date of its feed when it has one; one indexed before has none. */
+    @Test
+    void anOfferGivesTheImportDateOfItsFeedBesideItsOwnDate() throws Exception {
+        long gtin = 9782070360031L;
+        long now = System.currentTimeMillis();
+        long importedAt = now - 86_400_000L;
+        String offer = "\"url\":\"https://shop.example/p\",\"price\":500.0,\"currency\":\"EUR\",\"productState\":\"NEW\","
+                + "\"timeStamp\":" + now;
+        Product product = ProductDtoFixtures.MAPPER.readValue("{\"id\":" + gtin + ",\"price\":{\"conditions\":[\"NEW\"],"
+                + "\"offers\":[{\"datasourceName\":\"awin\",\"importedAt\":" + importedAt + "," + offer + "},"
+                + "{\"datasourceName\":\"before\"," + offer + "}]}}", Product.class);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR);
+
+        assertThat(dto.offers().offersByCondition().get(ProductCondition.NEW))
+                .extracting(ProductAggregatedPriceDto::datasourceName, ProductAggregatedPriceDto::timeStamp,
+                        ProductAggregatedPriceDto::importedAt)
+                .containsExactlyInAnyOrder(tuple("awin", now, importedAt), tuple("before", now, null));
     }
 
     private static Product productWithOffers(long gtin, AggregatedPrice... offers) {

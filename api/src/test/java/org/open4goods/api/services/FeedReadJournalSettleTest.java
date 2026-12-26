@@ -92,6 +92,23 @@ class FeedReadJournalSettleTest {
 		assertThat(reloaded.okReads(KEY)).extracting(FeedRead::settledAt).containsExactly(NOW);
 	}
 
+	/** GOU-5190: the import date of the feed stays with its read once ended, settled and read back from the file. */
+	@Test
+	void theImportDateStaysWithTheRead() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		journal.setFragmentProgress(progress);
+		journal.readStarted(KEY, "darty.yml", 1_000L, null, 500L);
+		journal.readEnded(KEY, 1_000L, FeedReadOutcome.OK, 100, 100);
+		journal.settleReads();
+
+		FeedReadJournalService reloaded = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		assertThat(reloaded.okReads(KEY)).singleElement().satisfies(read -> {
+			assertThat(read.settledAt()).isEqualTo(NOW);
+			assertThat(read.importedAt()).isEqualTo(500L);
+		});
+		assertThat(reloaded.lastRead(KEY)).isEqualTo(journal.lastRead(KEY));
+	}
+
 	@Test
 	void aReadNotSettledBeforeARestartNeverSettles() {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
@@ -123,7 +140,7 @@ class FeedReadJournalSettleTest {
 	void failedReadsAreNeverSettled() {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
 		journal.setFragmentProgress(progress);
-		journal.readStarted(KEY, "darty.yml", 1_000L, null);
+		journal.readStarted(KEY, "darty.yml", 1_000L, null, null);
 		journal.readEnded(KEY, 1_000L, FeedReadOutcome.FAILED, 0, 0);
 
 		journal.settleReads();
@@ -132,8 +149,8 @@ class FeedReadJournalSettleTest {
 	}
 
 	/**
-	 * A journal file written before GOU-4803 and GOU-4952, without {@code settledAt} nor passes, is read back with
-	 * unsettled reads and no pass.
+	 * A journal file written before GOU-4803, GOU-4952 and GOU-5190, without {@code settledAt}, passes nor import dates,
+	 * is read back with unsettled reads, no pass and no import date.
 	 */
 	@Test
 	void aJournalFileWrittenBeforeIsReadBack() throws Exception {
@@ -146,6 +163,7 @@ class FeedReadJournalSettleTest {
 
 		assertThat(journal.lastRead(KEY)).contains(new FeedRead(1000, 2000L, FeedReadOutcome.OK, 120, 100));
 		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsExactly((Long) null);
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::importedAt).containsExactly((Long) null);
 		assertThat(journal.passes("darty.yml")).isEmpty();
 		assertThat(folder.toFile().list()).containsExactly("journal.json");
 	}
@@ -278,9 +296,9 @@ class FeedReadJournalSettleTest {
 		journal.setFragmentProgress(progress);
 		journal.setSettleTimeout(Duration.ofHours(1));
 		long failed = startPass(journal);
-		journal.readStarted(KEY, "darty.yml", failed + 1, failed);
+		journal.readStarted(KEY, "darty.yml", failed + 1, failed, null);
 		journal.readEnded(KEY, failed + 1, FeedReadOutcome.FAILED, 0, 0);
-		journal.readStarted(OTHER_KEY, "darty.yml", failed + 1, failed);
+		journal.readStarted(OTHER_KEY, "darty.yml", failed + 1, failed, null);
 		journal.readEnded(OTHER_KEY, failed + 1, FeedReadOutcome.INTERRUPTED, 0, 0);
 		now[0] += Duration.ofDays(1).toMillis();
 		long late = startPass(journal);
@@ -310,7 +328,7 @@ class FeedReadJournalSettleTest {
 		okRead(journal, OTHER_KEY, NOW - 2_000, null);
 		long pass = startPass(journal);
 		okRead(journal, KEY, pass + 1, pass);
-		journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass);
+		journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass, null);
 		// Its volume also falls: the cut comes first
 		journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, 999_999, 50);
 		journal.settleReads();
@@ -353,7 +371,7 @@ class FeedReadJournalSettleTest {
 			night++;
 			long pass = startPass(journal);
 			okRead(journal, KEY, pass + 1, pass);
-			journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass);
+			journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass, null);
 			journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, lines, 400_000);
 			journal.settleReads();
 			expiry.recordInvalidReads("darty.yml", lastComplete);
@@ -386,7 +404,7 @@ class FeedReadJournalSettleTest {
 	}
 
 	private static void okRead(FeedReadJournalService journal, String feedKey, long startedAt, Long pass) {
-		journal.readStarted(feedKey, "darty.yml", startedAt, pass);
+		journal.readStarted(feedKey, "darty.yml", startedAt, pass, null);
 		journal.readEnded(feedKey, startedAt, FeedReadOutcome.OK, 100, 100);
 	}
 }
