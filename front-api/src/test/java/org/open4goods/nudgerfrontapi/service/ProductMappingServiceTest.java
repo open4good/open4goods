@@ -31,11 +31,14 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.icecat.services.IcecatService;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
+import org.open4goods.nudgerfrontapi.dto.product.ProductAttributeSourceDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductSourcedAttributeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductValueProvenanceDto;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.constants.CacheConstants;
@@ -1479,6 +1482,8 @@ class ProductMappingServiceTest {
         cost.setName("USAGE_COST_YEAR");
         cost.setValue("15.19");
         cost.setNumericValue(15.19);
+        cost.setSource(new LinkedHashSet<>(List.of(sourcedCost("dot.example", "15.19"),
+                sourcedCost("comma.example", "10,00"), sourcedCost("text.example", "15.19 EUR"))));
         product.getAttributes().getIndexed().put("USAGE_COST_YEAR", cost);
         VerticalConfig tv = new VerticalConfig();
         tv.setId("tv");
@@ -1493,6 +1498,29 @@ class ProductMappingServiceTest {
         assertThat(usageCost(gtin, Edition.FR_BE).value()).isEqualTo("27.99");
         assertThat(usageCost(gtin, Edition.FR_BE).numericValue()).isEqualTo(27.99);
         assertThat(usageCost(gtin, Edition.DE_AT)).as("no price for this market").isNull();
+
+        // GOU-5345: the page and the comparator read the sourcing before the value
+        ProductAttributeSourceDto french = usageCost(gtin, Edition.FR_FR).sourcing();
+        assertThat(french.bestValue()).isEqualTo("15.19");
+        assertThat(french.sources())
+                .extracting(ProductSourcedAttributeDto::datasourceName, ProductSourcedAttributeDto::value)
+                .containsExactlyInAnyOrder(tuple("dot.example", "15.19"), tuple("comma.example", "10,00"),
+                        tuple("text.example", "15.19 EUR"));
+        ProductAttributeSourceDto belgian = usageCost(gtin, Edition.FR_BE).sourcing();
+        assertThat(belgian.bestValue()).isEqualTo("27.99");
+        assertThat(belgian.conflicts()).isEqualTo(french.conflicts());
+        assertThat(belgian.sources()).as("a value that is not a number is never shown at the French price")
+                .extracting(ProductSourcedAttributeDto::datasourceName, ProductSourcedAttributeDto::value,
+                        ProductSourcedAttributeDto::language)
+                .containsExactlyInAnyOrder(tuple("dot.example", "27.99", "fr"), tuple("comma.example", "18.43", "fr"));
+    }
+
+    private static SourcedAttribute sourcedCost(String datasource, String value) {
+        SourcedAttribute source = new SourcedAttribute();
+        source.setDataSourcename(datasource);
+        source.setValue(value);
+        source.setLanguage("fr");
+        return source;
     }
 
     private ProductIndexedAttributeDto usageCost(long gtin, Edition edition) throws Exception {
