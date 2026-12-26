@@ -598,7 +598,7 @@ public class FeedIndexingWorker implements Runnable {
 			// Read journal (GOU-4801): FAILED unless the file is read to its end
 			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), startedAt);
 			currentRead.set(read);
-			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt(), passStartedAt);
+			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt(), passStartedAt, dsProperties.getImportedAt());
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
 			// Exceptions of the reader itself (unclosed quote...): the rest of the file may be lost
 			int readerErrors = 0;
@@ -981,6 +981,7 @@ public class FeedIndexingWorker implements Runnable {
 	    // Feed of the offer (GOU-4802): configuration name and URL label, never the URL, which can carry an API key
 	    dataFragment.setFeedKey(FeedKeys.fromLabel(datasourceConfigName, feedLabel));
 	    dataFragment.setMarket(config.getMarket());
+	    dataFragment.setImportedAt(config.getImportedAt());
 	    
 	    setAffiliatedUrl(dataFragment, item, config, dedicatedLogger);
 	    setUrl(dataFragment, item, config, dedicatedLogger, feedLabel);

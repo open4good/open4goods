@@ -98,7 +98,7 @@ class FeedReadJournalServiceTest {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
 		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
 
-		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null);
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null, null);
 
 		assertThat(journal.lastRead(KEY)).contains(new FeedRead(2 * HOUR, null, null, 0, 0));
 		assertThat(journal.lastRead(KEY).orElseThrow().running()).isTrue();
@@ -128,7 +128,7 @@ class FeedReadJournalServiceTest {
 		Path file = folder.resolve("journal.json");
 		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
 		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
-		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null);
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null, null);
 
 		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.INTERRUPTED, 30, 25);
 		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.OK, 100, 100);
@@ -146,7 +146,7 @@ class FeedReadJournalServiceTest {
 		Path file = folder.resolve("journal.json");
 		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
 		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
-		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null);
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null, null);
 
 		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
 
@@ -334,7 +334,7 @@ class FeedReadJournalServiceTest {
 				.containsExactly(new FeedPass("nourl.com", start, List.of("nourl.com | no URL"),
 						PassIncompleteCause.NO_URL));
 		assertThat(journal.passes("fnac.com")).isEmpty();
-		journal.readStarted(key(first), "manomano.fr", start + 1, start);
+		journal.readStarted(key(first), "manomano.fr", start + 1, start, null);
 		journal.readEnded(key(first), start + 1, FeedReadOutcome.OK, 10, 10);
 
 		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
@@ -374,7 +374,7 @@ class FeedReadJournalServiceTest {
 	}
 
 	private static void read(FeedReadJournalService journal, String key, long startedAt, FeedReadOutcome outcome, long indexed) {
-		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt, null);
+		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt, null, null);
 		journal.readEnded(key, startedAt, outcome, indexed, indexed);
 	}
 }

@@ -32,7 +32,10 @@ const { t, n, locale } = useI18n()
 
 const mentions = computed(() => {
   const availability = resolveOfferAvailability(props.offer)
-  const checkedAt = formatOfferCheckedAt(props.offer.timeStamp, locale.value)
+  // The network may have imported the price long before we read it (GOU-5190)
+  const checkedAt =
+    formatOfferCheckedAt(props.offer.importedAt, locale.value) ??
+    formatOfferCheckedAt(props.offer.timeStamp, locale.value)
   const entries = [
     {
       key: 'availability',

@@ -476,7 +476,7 @@ class FeedReadSweepServiceIT {
 
 	/** An OK read of 100 offers. */
 	private static void read(FeedReadJournalService journal, String feedKey, long start, Long pass) {
-		journal.readStarted(feedKey, FeedKeys.datasourceConfigName(feedKey), start, pass);
+		journal.readStarted(feedKey, FeedKeys.datasourceConfigName(feedKey), start, pass, null);
 		journal.readEnded(feedKey, start, FeedReadOutcome.OK, 100, 100);
 	}
 

@@ -28,18 +28,20 @@ class IndexationControllerTest {
 	private DataFragmentStoreService storeService;
 
 	@Test
-	void aPushedFragmentLosesTheFeedKeyOfItsBody() throws Exception {
+	void aPushedFragmentLosesTheFeedKeyAndImportDateOfItsBody() throws Exception {
 		MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new IndexationController(storeService)).build();
 
 		mockMvc.perform(post(UrlConstants.API_INDEXATION_ENDPOINT).contentType(MediaType.APPLICATION_JSON)
 				.content("""
 						{"url": "https://shop.example.org/p/1", "datasourceName": "shop.example.org",
-						 "feedKey": "shop.yml | https://feeds.example.org #0123456789ab"}"""))
+						 "feedKey": "shop.yml | https://feeds.example.org #0123456789ab",
+						 "importedAt": 123}"""))
 				.andExpect(status().isOk());
 
 		ArgumentCaptor<DataFragment> queued = ArgumentCaptor.forClass(DataFragment.class);
 		verify(storeService).queueDataFragment(queued.capture());
 		assertThat(queued.getValue().getUrl()).as("the body is read").isEqualTo("https://shop.example.org/p/1");
 		assertThat(queued.getValue().getFeedKey()).isNull();
+		assertThat(queued.getValue().getImportedAt()).isNull();
 	}
 }

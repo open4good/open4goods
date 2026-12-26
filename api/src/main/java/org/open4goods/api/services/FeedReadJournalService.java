@@ -270,7 +270,8 @@ public class FeedReadJournalService implements FeedReadListener {
 	}
 
 	@Override
-	public synchronized void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
+	public synchronized void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt,
+			Long importedAt) {
 		if (StringUtils.isBlank(feedKey)) {
 			return;
 		}
@@ -280,7 +281,7 @@ public class FeedReadJournalService implements FeedReadListener {
 					previous.lastRead().startedAt(), startedAt);
 		}
 		histories.put(feedKey, new FeedReadHistory(feedKey, datasourceConfigName,
-				new FeedRead(startedAt, null, null, 0, 0, null, passStartedAt),
+				new FeedRead(startedAt, null, null, 0, 0, null, passStartedAt, importedAt),
 				previous == null ? List.of() : previous.okReads()));
 		persist();
 	}
@@ -300,7 +301,7 @@ public class FeedReadJournalService implements FeedReadListener {
 		}
 		FeedReadOutcome ending = outcome == null ? FeedReadOutcome.FAILED : outcome;
 		FeedRead ended = new FeedRead(startedAt, clock.millis(), ending, linesRead, offersIndexed, null,
-				history.lastRead().passStartedAt());
+				history.lastRead().passStartedAt(), history.lastRead().importedAt());
 		List<FeedRead> okReads = history.okReads();
 		if (ending == FeedReadOutcome.OK) {
 			// Its fragments may still wait in the aggregation queue: settled once they are aggregated (GOU-4803)
@@ -590,7 +591,7 @@ public class FeedReadJournalService implements FeedReadListener {
 			if (last.running()) {
 				// The JVM stopped during the read without reporting it (killed, out of memory)
 				last = new FeedRead(last.startedAt(), null, FeedReadOutcome.INTERRUPTED, last.linesRead(), last.offersIndexed(),
-						null, last.passStartedAt());
+						null, last.passStartedAt(), last.importedAt());
 				interrupted++;
 			}
 			histories.put(history.feedKey(),

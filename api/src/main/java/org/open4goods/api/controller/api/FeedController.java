@@ -87,7 +87,8 @@ public class FeedController {
                     + "reads (maxOkGapMs) and the time since the start of its last OK read (lastOkAgeMs); the journal "
                     + "gives the largest maxOkGapMs and lastOkAgeMs with their feed, and the last feed passes of each "
                     + "datasource configuration (passes: start and feeds to read; a read carries the start of its pass "
-                    + "in passStartedAt, absent for a feed read by hand; incompleteBy is the first cause that keeps a pass "
+                    + "in passStartedAt, absent for a feed read by hand; importedAt is the last import of the feed "
+                    + "by its network, absent when unknown (GOU-5190); incompleteBy is the first cause that keeps a pass "
                     + "incomplete). Dates and durations are in "
                     + "milliseconds. A feed is identified by its key: datasource configuration, then scheme, host and a "
                     + "hash of the URL, never the URL itself.")

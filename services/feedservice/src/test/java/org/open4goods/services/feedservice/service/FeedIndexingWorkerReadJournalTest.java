@@ -18,6 +18,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -116,8 +118,24 @@ class FeedIndexingWorkerReadJournalTest {
         String key = FeedKeys.of("shop.yml", url);
         assertThat(key).doesNotContain(SECRET);
         ArgumentCaptor<Long> started = ArgumentCaptor.forClass(Long.class);
-        verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture(), isNull());
+        verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture(), isNull(), isNull());
         verify(csvService).feedReadEnded(key, started.getValue(), FeedReadOutcome.OK, 2, 2);
+    }
+
+    /** GOU-5190: the import date of the feed goes with the read and with its offers. */
+    @Test
+    void theImportDateOfTheFeedGoesWithTheReadAndItsOffers() {
+        long importedAt = 1_766_000_000_000L;
+        String url = baseUrl() + "/ok/feed.csv";
+        DataSourceProperties datasource = datasource(url);
+        datasource.setImportedAt(importedAt);
+        List<DataFragment> offers = new ArrayList<>();
+
+        newWorker((fragment, name) -> offers.add(fragment)).fetch(datasource);
+
+        verify(csvService).feedReadStarted(eq(FeedKeys.of("shop.yml", url)), eq("shop.yml"), anyLong(), isNull(),
+                eq(importedAt));
+        assertThat(offers).extracting(DataFragment::getImportedAt).containsExactly(importedAt, importedAt);
     }
 
     @Test
@@ -214,7 +232,7 @@ class FeedIndexingWorkerReadJournalTest {
         worker.logImportInterruptedByShutdown();
 
         ArgumentCaptor<Long> started = ArgumentCaptor.forClass(Long.class);
-        verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture(), isNull());
+        verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture(), isNull(), isNull());
         verify(csvService).feedReadEnded(key, started.getValue(), FeedReadOutcome.INTERRUPTED, 0, 0);
 
         slowReleased.countDown();

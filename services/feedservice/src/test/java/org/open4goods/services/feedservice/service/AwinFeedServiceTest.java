@@ -11,7 +11,9 @@ import static org.mockito.Mockito.when;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +21,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
@@ -52,6 +56,10 @@ class AwinFeedServiceTest
             + "/fid/42/format/csv";
 
     private static final String CATALOG_HEADER = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,URL\n";
+
+    /** Feed list with the import date and the size of each feed (GOU-5190) */
+    private static final String IMPORTS_HEADER = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,"
+            + "Feed ID,Last Imported,No of products,URL\n";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -556,6 +564,84 @@ class AwinFeedServiceTest
                 return List.of();
             }
         };
+    }
+
+    /** The import date of the feed list, in UTC, is kept with the feed; a date unknown or unreadable changes nothing. */
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+            "2026-12-24 09:16:05, 2026-12-24T09:16:05Z",
+            "2026-12-24 09:16, 2026-12-24T09:16:00Z",
+            "2026-12-24T09:16:05Z, 2026-12-24T09:16:05Z",
+            "2026-12-24T10:16:05+01:00, 2026-12-24T09:16:05Z",
+            "'', null",
+            "N/A, null",
+            "2026-13-45 09:16:05, null",
+            "0000-00-00 00:00:00, null",
+            "9999-12-31 00:00:00, null" })
+    void theImportDateIsReadInUtcAndIgnoredWhenUnknown(String text, Instant expected) throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setMaxImportAge(Duration.ofDays(36500));
+        AwinFeedService service = offlineService(config,
+                catalogService(IMPORTS_HEADER + "42,Shop,Active,FR,fr,1," + text + ",10," + FEED_URL + "\n"));
+
+        assertThat(service.getDatasources()).singleElement().extracting(DataSourceProperties::getImportedAt)
+                .isEqualTo(expected == null ? null : expected.toEpochMilli());
+    }
+
+    /**
+     * GOU-5190: without a maximum age, every feed is read and the old ones are counted in the log; with one of 30 days,
+     * the feed imported 31 days ago is left out, neither the one of 29 days nor the one without a date.
+     */
+    @Test
+    void feedsNoLongerImportedAreCountedAndOnlyLeftOutPastTheMaximumAge() throws Exception
+    {
+        Instant now = Instant.now();
+        String catalog = IMPORTS_HEADER
+                + "42,Fresh,Active,FR,fr,1," + daysBefore(now, 1) + ",10," + FEED_URL + "\n"
+                + "43,Recent,Active,FR,fr,2," + daysBefore(now, 3) + ",20," + FEED_URL + "\n"
+                + "44,Month,Active,FR,fr,3," + daysBefore(now, 29) + ",300," + FEED_URL + "\n"
+                + "45,Frozen,Active,FR,fr,4," + daysBefore(now, 31) + ",4000," + FEED_URL + "\n"
+                + "46,Undated,Active,FR,fr,5,,50000," + FEED_URL + "\n";
+        String counts = "Awin feed imports: 5 feeds, 1 without a readable date; older than 48 h: 3 (4320 products), "
+                + "older than 7 days: 2 (4300 products), older than 30 days: 1 (4000 products); ";
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(buildOfflineService(catalogService(catalog)).getDatasources())
+                    .extracting(DataSourceProperties::getAffiliationProgramId)
+                    .containsExactlyInAnyOrder("42", "43", "44", "45", "46");
+            assertThat(importLogs(appender)).hasSize(4).first().isEqualTo(counts + "0 left out (maximum age: none)");
+            assertThat(importLogs(appender).get(1)).startsWith("Awin feed 4 of advertiser 45 (Frozen): imported ")
+                    .endsWith(", 31 days ago, 4000 products");
+            assertNoSecretLogged(appender);
+            appender.list.clear();
+
+            FeedConfiguration config = feedConfiguration();
+            config.getAwin().setMaxImportAge(Duration.ofDays(30));
+            assertThat(offlineService(config, catalogService(catalog)).getDatasources())
+                    .extracting(DataSourceProperties::getAffiliationProgramId)
+                    .containsExactlyInAnyOrder("42", "43", "44", "46");
+            assertThat(importLogs(appender)).hasSize(4).first().isEqualTo(counts + "1 left out (maximum age: 30 days)");
+            assertThat(importLogs(appender).get(1)).endsWith(", 31 days ago, 4000 products, left out");
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+    }
+
+    /** The date as the feed list writes it. */
+    private static String daysBefore(Instant now, int days)
+    {
+        return now.minus(Duration.ofDays(days)).truncatedTo(ChronoUnit.SECONDS).toString().replace('T', ' ').replace("Z", "");
+    }
+
+    private static List<String> importLogs(ListAppender<ILoggingEvent> appender)
+    {
+        return appender.list.stream().filter(event -> event.getLoggerName().equals(AwinImportAges.class.getName()))
+                .map(ILoggingEvent::getFormattedMessage).toList();
     }
 
     /**

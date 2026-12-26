@@ -194,6 +194,7 @@ public class AwinFeedService extends AbstractFeedService {
         String languageAttribute = languageAttribute();
         int skippedByLanguage = 0;
         int skippedUnknownLanguage = 0;
+        AwinImportAges importAges = new AwinImportAges(Instant.now(), feedConfig.getAwin().getMaxImportAge());
 
         while (it.hasNext()) {
             Map<String, String> line = it.next();
@@ -270,6 +271,14 @@ public class AwinFeedService extends AbstractFeedService {
             // The datasource language is the feed language, not the programme region
             ds.setLanguage(language);
 
+            ds.setImportedAt(importAges.importedAt(line));
+            // A feed excluded by name stays in the list: load() drops it, and checks that each excluded name matches a feed
+            if (!feedConfig.getExcludeFeedKeyContains().contains(ds.getFeedKey())
+                    && importAges.frozen(line, ds.getImportedAt())) {
+                // Left out here, it is not expected by the feed pass of its merchant either
+                continue;
+            }
+
             if (!merchants.isEmpty()) {
                 if (null != merchant ) {
                     ds.setDatasourceConfigName(merchant.getName());
@@ -286,6 +295,7 @@ public class AwinFeedService extends AbstractFeedService {
 
             result.add(ds);
         }
+        importAges.log();
         if (result.isEmpty() && skippedByRegion + skippedUnknownRegion > 0) {
             logger.error("Awin region filter kept no programme (allowed regions {}, {} skipped by region, {} with unknown region): check the region column and the allowlist",
                     allowedRegions, skippedByRegion, skippedUnknownRegion);

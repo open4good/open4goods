@@ -37,6 +37,9 @@ public record ProductAggregatedPriceDto(
         @Schema(description = "Shipping cost reported by the merchant, in the offer currency", example = "4.99", nullable = true)
         Double shippingCost,
         @Schema(description = "Shipping delay reported by the merchant, in days", example = "3", nullable = true)
-        Integer shippingTimeDays
+        Integer shippingTimeDays,
+        @Schema(description = "Last import of the merchant feed by its affiliation network, in epoch milliseconds: the price is not newer. Absent when the network does not give it",
+                example = "1796342804338", nullable = true)
+        Long importedAt
 ) {
 }

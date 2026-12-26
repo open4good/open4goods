@@ -351,6 +351,12 @@
                             "index": false,
                             "doc_values": false
                         },
+                        "importedAt": {
+                            "type": "date",
+                            "format": "epoch_millis",
+                            "index": false,
+                            "doc_values": false
+                        },
                         "market": {
                             "type": "keyword",
                             "index": false,

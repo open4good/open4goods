@@ -1598,7 +1598,8 @@ public class ProductMappingService {
                 safeCall(price::shortPrice),
                 price.getQuantityInStock(),
                 price.getShippingCost(),
-                price.getShippingTime());
+                price.getShippingTime(),
+                price.getImportedAt());
     }
 
     /**

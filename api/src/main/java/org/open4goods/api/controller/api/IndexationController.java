@@ -39,6 +39,8 @@ public class IndexationController {
 	public IndexationResponse index(@RequestBody final DataFragment data) throws ValidationException {
 		// The feed key is set by the feed worker only (GOU-4802): a pushed fragment does not come from a feed
 		data.setFeedKey(null);
+		// Same for the import date of the feed (GOU-5190)
+		data.setImportedAt(null);
 		storeService.queueDataFragment(data);
 		return new IndexationResponse();
 	}

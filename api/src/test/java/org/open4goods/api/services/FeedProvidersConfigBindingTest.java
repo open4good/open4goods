@@ -3,6 +3,7 @@ package org.open4goods.api.services;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -76,6 +77,19 @@ class FeedProvidersConfigBindingTest {
 
         assertThat(feed.provider("effiliation").getExcludeFeedKeyContains())
                 .containsExactlyInAnyOrder("standby", "maxxess.fr", "moto-axxe.fr");
+    }
+
+    /** GOU-5190: no maximum import age by default; beta and prod define {@code feed.providers.awin}, so set it there. */
+    @Test
+    void theMaximumImportAgeOfAwinFeedsIsOffUnlessDeployed() throws IOException {
+        StandardEnvironment environment = loadApplicationYml();
+        assertThat(Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin").getAwin()
+                .getMaxImportAge()).isZero();
+        environment.getPropertySources().addFirst(new MapPropertySource("deployed",
+                Map.of("feed.providers.awin.awin.max-import-age", "30d")));
+
+        assertThat(Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin").getAwin()
+                .getMaxImportAge()).isEqualTo(Duration.ofDays(30));
     }
 
     @Test

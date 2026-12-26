@@ -47,6 +47,12 @@
       "defaultValue": ["fr"]
     },
     {
+      "name": "feed.providers.awin.awin.max-import-age",
+      "type": "java.time.Duration",
+      "description": "Age of the last import by Awin ('Last Imported' of the feed list) from which a feed is no longer read, nor expected by the feed pass of its merchant (example: 30d). 0 reads every feed; a feed without a readable date is always read.",
+      "defaultValue": "0"
+    },
+    {
       "name": "feed.effiliation.cron",
       "type": "java.lang.String",
       "description": "Cron expression for Effiliation feed discovery."

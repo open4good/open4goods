@@ -46,6 +46,14 @@ public class AggregatedPrice extends Price {
 	private String feedKey;
 
 	/**
+	 * Last import of the feed of the offer by its affiliation network (epoch ms, GOU-5190), copied from
+	 * {@link DataFragment#getImportedAt()}: how old the price can be, when {@link #getTimeStamp()} is the date we read
+	 * it. {@code null} when unknown: a network other than Awin, or an offer read before GOU-5190. For display only: the
+	 * expiry of an offer never depends on it. Stored in {@code _source} only.
+	 */
+	private Long importedAt;
+
+	/**
 	 * Market of the offer (ADR 0025), copied from {@link DataFragment#getMarket()}: that of its source. An offer read
 	 * before the markets existed has none in the index and reads {@link Market#FR}. Stored in {@code _source} only.
 	 */
@@ -85,6 +93,7 @@ public class AggregatedPrice extends Price {
 	public AggregatedPrice(DataFragment df) {
 		datasourceName = df.getDatasourceName();
 		feedKey = df.getFeedKey();
+		importedAt = df.getImportedAt();
 		market = df.getMarket();
 		url = df.affiliatedUrlIfPossible();
 		offerName = df.longestName();
@@ -197,6 +206,17 @@ public class AggregatedPrice extends Price {
 
 	public void setFeedKey(String feedKey) {
 		this.feedKey = feedKey;
+	}
+
+	/**
+	 * @return the last import of the feed by its network (epoch ms), {@code null} when unknown (see {@link #importedAt})
+	 */
+	public Long getImportedAt() {
+		return importedAt;
+	}
+
+	public void setImportedAt(Long importedAt) {
+		this.importedAt = importedAt;
 	}
 
 	/**

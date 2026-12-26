@@ -96,9 +96,9 @@ public class FeedIndexingService implements HealthIndicator {
     /**
      * Tells the read listener that the read of a feed URL starts. The listener never stops an import.
      */
-    void feedReadStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
+    void feedReadStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt, Long importedAt) {
         try {
-            readListener.readStarted(feedKey, datasourceConfigName, startedAt, passStartedAt);
+            readListener.readStarted(feedKey, datasourceConfigName, startedAt, passStartedAt, importedAt);
         } catch (RuntimeException e) {
             LOGGER.error("Feed read listener failed at the start of {}", feedKey, e);
         }

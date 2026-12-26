@@ -800,6 +800,26 @@ describe('ProductHeroPricing', () => {
       'Offre en rupture de stock',
     ],
     ['stock and nothing else', { quantityInStock: 2 }, [], 'Meilleur prix'],
+    [
+      'import date of the network (GOU-5190)',
+      {
+        timeStamp: Date.UTC(2026, 11, 24, 10, 0),
+        importedAt: Date.UTC(2026, 11, 23, 23, 5),
+        quantityInStock: 2,
+      },
+      ['Prix relevé le 24 déc. à 00:05'],
+      'Meilleur prix',
+    ],
+    [
+      'unknown import date',
+      {
+        timeStamp: Date.UTC(2026, 11, 23, 23, 5),
+        importedAt: null,
+        quantityInStock: 2,
+      },
+      ['Prix relevé le 24 déc. à 00:05'],
+      'Meilleur prix',
+    ],
   ])(
     'writes what is known of the offer: %s (GOU-5032)',
     async (_, fields, expected, title) => {
