@@ -480,9 +480,15 @@ test.describe('reduced banner', () => {
   }) => {
     await answerCounts(page)
     await page.route('**/api/products/cards', async route => {
+      const { filters } = route.request().postDataJSON() as {
+        filters?: { filterGroups?: unknown[] }
+      }
       const response = await route.fetch()
       const json = await response.json()
-      json.products.page.totalElements = 12
+      // The list asked for on load keeps its total: "12 produits" then says that the filtered one is shown.
+      if (filters?.filterGroups?.length) {
+        json.products.page.totalElements = 12
+      }
       await route.fulfill({ response, json })
     })
     await open(page, CATEGORY)
@@ -491,6 +497,8 @@ test.describe('reduced banner', () => {
       page.locator('.category-results-toolbar').getByText('12 produits')
     ).toBeVisible({ timeout: SLOW })
     expect(plain(await sentence(page).textContent())).toBe(SENTENCE)
+    // A `route.fetch()` still running when a test ends fails the next one (GOU-5287).
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
   })
 
   test('the server HTML holds the sentence, and the former text under the list when no block replaces it', async ({
