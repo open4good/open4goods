@@ -137,6 +137,7 @@ class OfferExpiryConfigTest {
 			assertThat(context.getBean(OfferExpiryProperties.class).getMinVolumeRatio()).isEqualTo(0.7);
 			assertThat(context.getBean(OfferExpiryProperties.class).getSettleTimeout()).isEqualTo(Duration.ofHours(6));
 			assertThat(context.getBean(OfferExpiryProperties.class).getSweepInterval()).isEqualTo(Duration.ofMinutes(5));
+			assertThat(context.getBean(OfferExpiryProperties.class).getSweepDelay()).isEqualTo(Duration.ofMinutes(5));
 			assertThat(context.getBean(OfferExpiryProperties.class).getSweepPageSize()).isEqualTo(500);
 			assertThat(context.getBean(OfferExpiryByFeedRead.class).storesOfferPerFeed()).isFalse();
 		});

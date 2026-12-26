@@ -88,6 +88,7 @@ class FeedReadSweepServiceIT {
 	private static final long REPLACED = 3_000_000_000_038L;
 
 	private static final long HOUR = Duration.ofHours(1).toMillis();
+	private static final Duration SWEEP_DELAY = Duration.ofMinutes(5);
 	private static final long NOW = System.currentTimeMillis();
 	private static final long READ = NOW - 2 * HOUR;
 	private static final long LAST_CHANGE = NOW - HOUR;
@@ -388,6 +389,58 @@ class FeedReadSweepServiceIT {
 		assertThat(restarted.sweepSettledReads(() -> NOW)).isEmpty();
 	}
 
+	/**
+	 * GOU-5311: a pass whose last read was settled less than the sweep delay ago is not swept, and does not hold back the
+	 * group after it; it is swept once the delay has passed.
+	 */
+	@Test
+	void aGroupWaitsForTheSweepDelayWithoutHoldingBackTheOthers() throws Exception {
+		long[] clock = { READ };
+		FeedReadJournalService journal = journal(clock);
+		readByPass(journal, "electrodepot.yml");
+		journal.settleReads();
+		readByPass(journal, "boulanger.fr");
+		// Settled by the first sweep check
+		clock[0] = NOW;
+		assertThat(journal.groups()).containsExactlyInAnyOrder("boulanger.fr", "electrodepot.yml");
+		FeedReadSweepService service = service(new ProductRepository(withoutWorkers(), operations), journal, Mode.DRY_RUN);
+
+		assertThat(service.sweepSettledReads(() -> NOW)).extracting(GroupSweep::datasourceConfigName)
+				.containsExactly("electrodepot.yml");
+		assertThat(service.sweepSettledReads(() -> NOW + SWEEP_DELAY.toMillis() - 1)).isEmpty();
+		assertThat(service.sweepSettledReads(() -> NOW + SWEEP_DELAY.toMillis())).singleElement().satisfies(sweep -> {
+			assertThat(sweep.datasourceConfigName()).isEqualTo("boulanger.fr");
+			assertThat(sweep.expiredBefore()).isEqualTo(READ);
+		});
+		assertThat(service.sweepSettledReads(() -> NOW + 2 * SWEEP_DELAY.toMillis())).isEmpty();
+	}
+
+	/**
+	 * GOU-5311: the search still gives the version of a product from before the read, the fresh one is written but not
+	 * refreshed. The guard compares with the real document: {@code noop}, the fresh offer stays.
+	 */
+	@Test
+	void aFreshProductNotVisibleToTheSearchYetKeepsItsOffer() throws Exception {
+		long id = 3_000_000_000_071L;
+		String group = "brasero-artisan.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		FeedReadJournalService journal = journalOfExpiredProducts(group, List.of(id));
+		operations.save(product(id, CONCURRENT_LAST_CHANGE, offer("merchant.example", 589.0, NOW - HOUR, feedKey)),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+
+		List<GroupSweep> sweeps = service(new ProductRepository(withoutWorkers(), operations), journal, Mode.ON)
+				.sweepSettledReads(() -> NOW);
+
+		// Counted expired: the search gave the old version
+		assertThat(sweeps).singleElement().satisfies(sweep -> assertThat(
+				List.of(sweep.products(), sweep.expired(), sweep.updated(), sweep.noop(), sweep.failed()))
+				.containsExactly(1L, 1L, 0L, 1L, 0L));
+		refresh();
+		assertThat(get(id).getLastChange()).isEqualTo(CONCURRENT_LAST_CHANGE);
+		assertThat(get(id).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getTimeStamp()).isEqualTo(NOW - HOUR));
+	}
+
 	/** The client of the tests, whose bulks fail once the given action has run. */
 	private static ElasticsearchClient failingBulk(Runnable before) {
 		return new ElasticsearchClient(client._transport()) {
@@ -422,9 +475,14 @@ class FeedReadSweepServiceIT {
 	 * valid one started at {@link #READ} by a pass.
 	 */
 	private static FeedReadJournalService journal(String group) throws Exception {
+		FeedReadJournalService journal = journal(new long[] { READ });
+		readByPass(journal, group);
+		return journal;
+	}
+
+	/** The reads of {@link #journal(String)}, settled at the clock of the journal by its next check. */
+	private static void readByPass(FeedReadJournalService journal, String group) {
 		String feedKey = FeedKeys.of(group, URL_A);
-		long[] clock = { READ };
-		FeedReadJournalService journal = journal(clock);
 		DataSourceProperties datasource = new DataSourceProperties();
 		datasource.setDatasourceConfigName(group);
 		datasource.setCsvDatasource(new CsvDataSourceProperties());
@@ -433,7 +491,6 @@ class FeedReadSweepServiceIT {
 			read(journal, feedKey, start, null);
 		}
 		read(journal, feedKey, READ, journal.startPass(List.of(datasource), List.of(datasource)));
-		return journal;
 	}
 
 	/** An empty journal at the given time, whose fragments are aggregated as soon as queued. */
@@ -486,7 +543,7 @@ class FeedReadSweepServiceIT {
 
 	private static FeedReadSweepService service(ProductRepository repository, ElasticsearchClient writer,
 			FeedReadJournalService journal, Mode mode) {
-		return new FeedReadSweepService(repository, writer, Product.INDEX_ALIAS, 2, mode, journal,
+		return new FeedReadSweepService(repository, writer, Product.INDEX_ALIAS, 2, mode, SWEEP_DELAY, journal,
 				new OfferExpiryByFeedRead(mode, 0.7, journal));
 	}
 

@@ -987,6 +987,7 @@ Propriétés `api.offer-expiry.*` (`OfferExpiryProperties`) :
 | `min-volume-ratio` | `0.7` | part de la médiane des lectures `OK` d'avant qu'une lecture valide atteint |
 | `settle-timeout` | `PT6H` | attente maximale, après la fin d'une lecture `OK`, de l'agrégation de ses fragments ; au-delà, la lecture n'est jamais réglée (`WARN` `deferred to the next read`), sa passe reste incomplète et le balayage attend la passe suivante |
 | `sweep-interval` | `PT5M` | délai entre deux passages du balayage par lecture (et avant le premier) |
+| `sweep-delay` | `PT5M` | attente entre la dernière lecture réglée (`settledAt`) d'une passe complète et le balayage de son groupe ; à garder au-dessus du `refresh_interval` de l'index produits (80 s) (GOU-5311) |
 | `sweep-page-size` | `500` | fiches lues, et écrites en `on`, par page du balayage d'un groupe |
 
 ### Balayage par lecture et mesure (PR 2)
@@ -1003,7 +1004,9 @@ s'arrête à la page suivante, ou à son écriture si elle échoue, sans rien en
    balayage du groupe, quel que soit son nombre de fichiers. Le dernier balayage est lu dans le fichier de la mesure :
    une passe complétée, ou un balayage coupé, juste avant un redémarrage est donc balayé après. Un balayage en échec
    (Elasticsearch indisponible) est loggé en `ERROR` ; le groupe attend sa passe complète suivante, les autres groupes
-   passent.
+   passent. Un groupe dont la dernière lecture de la passe est réglée depuis moins de `sweep-delay` est laissé à un
+   contrôle suivant, sans retarder les autres (GOU-5311) : ses dernières fiches, sorties des files et écrites, ne sont
+   visibles à la recherche qu'après le `refresh_interval` (80 s), et leurs offres fraîches seraient comptées expirées.
 3. Balayage d'un groupe, à l'heure courante : `prefix` `<datasourceConfigName> | ` sur `price.offerFeedKeys` (fichiers
    retirés compris), pages `search_after` (tri `stableSortTieBreak`), mêmes champs lus que `PriceExpirySweepService`.
    Chaque page prend ensuite l'état d'offres plus récent encore dans les files d'indexation (`applyNewerOfferStates`,

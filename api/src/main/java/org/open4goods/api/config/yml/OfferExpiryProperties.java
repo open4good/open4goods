@@ -43,6 +43,12 @@ public class OfferExpiryProperties {
 	/** Delay between two checks of the settled reads: a group whose pass they complete is swept (dry run and on). */
 	private Duration sweepInterval = Duration.ofMinutes(5);
 
+	/**
+	 * Wait between the last settled read of a complete pass and the sweep of its group: above the {@code refresh_interval}
+	 * of the products index (80 s), for the products written last to be visible to the search (GOU-5311).
+	 */
+	private Duration sweepDelay = Duration.ofMinutes(5);
+
 	/** Products read, and updated in mode on, per page of the sweep of a group. */
 	private int sweepPageSize = 500;
 
@@ -76,6 +82,14 @@ public class OfferExpiryProperties {
 
 	public void setSweepInterval(Duration sweepInterval) {
 		this.sweepInterval = sweepInterval;
+	}
+
+	public Duration getSweepDelay() {
+		return sweepDelay;
+	}
+
+	public void setSweepDelay(Duration sweepDelay) {
+		this.sweepDelay = sweepDelay;
 	}
 
 	public int getSweepPageSize() {

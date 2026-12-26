@@ -74,6 +74,13 @@ api and move the file away.
   counted as expired nor changed; in `on`, a product whose queued state still
   has an expired offer gives a `noop`, because the update carries the queued
   `lastChange`, which the index only gets once the queue writes it.
+- A product already written but not yet visible to the search (`refresh_interval`
+  of the products index, 80 s) is in neither place. The sweep of a group
+  therefore waits `sweep-delay` (5 minutes by default) after the last read of
+  its pass was settled (GOU-5311). Before this wait, `expired` could count fresh
+  offers: do not compare with the measures of an api without it. In `on`, such a
+  product gives a `noop`: the guarded update compares `lastChange` with the real
+  document, not with the visible one.
 - `cameBack / previousExpired` is the share of the products whose offer would
   have expired, or did, that came back at the next read. It is an upper bound
   of wrong expiries and mixes these causes:
@@ -128,8 +135,10 @@ api and move the file away.
   - it is being read: `lastRead` has no `outcome`;
   - its read ended `OK` but waits for its fragments to be aggregated:
     the read has no `settledAt`. The wait lasts up to `settle-timeout` (6
-    hours by default) after the end of the read, and the sweep comes at the
-    next check (`sweep-interval`, 5 minutes by default);
+    hours by default) after the end of the read;
+  - every read is settled, the last one less than `sweep-delay` ago (5 minutes
+    by default): the sweep comes at the first check (`sweep-interval`, 5 minutes
+    by default) after this delay;
   - it was still queued or being read by the previous pass when this one
     started: its read carries the `passStartedAt` of the previous pass, which it
     completes;

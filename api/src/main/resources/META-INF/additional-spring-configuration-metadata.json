@@ -53,6 +53,12 @@
       "defaultValue": "PT5M"
     },
     {
+      "name": "api.offer-expiry.sweep-delay",
+      "type": "java.time.Duration",
+      "description": "GOU-5311. Wait between the last settled read of a complete feed pass and the sweep of its group, above the refresh_interval of the products index (80 s): the products written last must be visible to the search. A group still waiting is swept at a next check.",
+      "defaultValue": "PT5M"
+    },
+    {
       "name": "api.offer-expiry.sweep-page-size",
       "type": "java.lang.Integer",
       "description": "GOU-4803. Products read, and updated in mode on, per page of the sweep of a feed.",

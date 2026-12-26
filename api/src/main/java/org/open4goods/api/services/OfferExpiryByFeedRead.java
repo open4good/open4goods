@@ -122,20 +122,32 @@ public class OfferExpiryByFeedRead {
 	 * @return the date (epoch ms), empty when no kept pass of the group is complete
 	 */
 	public OptionalLong expiredBefore(String datasourceConfigName) {
+		Optional<CompletePass> pass = lastCompletePass(datasourceConfigName);
+		return pass.isPresent() ? OptionalLong.of(pass.get().expiredBefore()) : OptionalLong.empty();
+	}
+
+	/**
+	 * Returns what makes the offers of a group expire, with the date the sweep waits from (GOU-5311). Same cache as
+	 * {@link #expiredBefore}.
+	 *
+	 * @param datasourceConfigName datasource configuration of the group
+	 * @return its last complete pass, empty when no kept pass of the group is complete
+	 */
+	Optional<CompletePass> lastCompletePass(String datasourceConfigName) {
 		if (journal == null || datasourceConfigName == null) {
-			return OptionalLong.empty();
+			return Optional.empty();
 		}
 		// Read before the journal: a change meanwhile makes the next call compute it again
 		long version = journal.version();
 		GroupExpiry known = groupExpiries.get(datasourceConfigName);
 		if (known == null || known.version() != version) {
-			known = new GroupExpiry(version, computeExpiredBefore(datasourceConfigName));
+			known = new GroupExpiry(version, computeLastCompletePass(datasourceConfigName));
 			groupExpiries.put(datasourceConfigName, known);
 		}
-		return known.expiredBefore();
+		return known.lastCompletePass();
 	}
 
-	private OptionalLong computeExpiredBefore(String datasourceConfigName) {
+	private Optional<CompletePass> computeLastCompletePass(String datasourceConfigName) {
 		for (FeedPass pass : journal.passes(datasourceConfigName)) {
 			// Stays incomplete once the journal has dropped the cut read that made it so (GOU-5035)
 			if (pass.incompleteBy() == PassIncompleteCause.NOT_EXHAUSTIVE) {
@@ -145,29 +157,32 @@ public class OfferExpiryByFeedRead {
 				Optional<FeedRead> read = lastValidRead(pass.feedKeys().get(0))
 						.filter(valid -> valid.startedAt() >= pass.startedAt());
 				if (read.isPresent()) {
-					return OptionalLong.of(read.get().startedAt());
+					return Optional.of(new CompletePass(read.get().startedAt(), read.get().settledAt()));
 				}
 				continue;
 			}
 			// Every feed is judged, so that each read that keeps the pass incomplete is logged
 			boolean complete = !pass.feedKeys().isEmpty();
+			long settledAt = Long.MIN_VALUE;
 			for (String feedKey : pass.feedKeys()) {
-				complete &= validlyRead(feedKey, pass);
+				Optional<FeedRead> read = validRead(feedKey, pass);
+				complete &= read.isPresent();
+				settledAt = Math.max(settledAt, read.map(FeedRead::settledAt).orElse(Long.MIN_VALUE));
 			}
 			if (complete) {
-				return OptionalLong.of(pass.startedAt());
+				return Optional.of(new CompletePass(pass.startedAt(), settledAt));
 			}
 		}
-		return OptionalLong.empty();
+		return Optional.empty();
 	}
 
 	/**
-	 * @return true when the pass ended a valid read of the feed
+	 * @return the valid read of the feed queued by the pass, empty when it has none
 	 */
-	private boolean validlyRead(String feedKey, FeedPass pass) {
+	private Optional<FeedRead> validRead(String feedKey, FeedPass pass) {
 		warnFailedRead(feedKey);
 		return journal.okReads(feedKey).stream()
-				.anyMatch(read -> Objects.equals(read.passStartedAt(), pass.startedAt()) && isValid(feedKey, read));
+				.filter(read -> Objects.equals(read.passStartedAt(), pass.startedAt()) && isValid(feedKey, read)).findFirst();
 	}
 
 	/**
@@ -257,9 +272,16 @@ public class OfferExpiryByFeedRead {
 	}
 
 	/**
-	 * @param version       version of the journal it was computed from
-	 * @param expiredBefore date before which the offers of the group have expired
+	 * @param expiredBefore date before which the offers of the group have expired, epoch ms
+	 * @param settledAt     latest {@link FeedRead#settledAt()} of the reads that complete the pass, epoch ms
 	 */
-	private record GroupExpiry(long version, OptionalLong expiredBefore) {
+	record CompletePass(long expiredBefore, long settledAt) {
+	}
+
+	/**
+	 * @param version          version of the journal it was computed from
+	 * @param lastCompletePass last complete pass of the group, empty when it has none
+	 */
+	private record GroupExpiry(long version, Optional<CompletePass> lastCompletePass) {
 	}
 }
