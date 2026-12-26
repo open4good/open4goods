@@ -99,6 +99,14 @@ CAVSxx, PRIMO...); admitting them leaves their categories and titles in charge, 
 (`GLACIERE` category and titles) and the cigar humidor CIG260 (`CIGARE`) leave. Replayed by
 `WineCoolerEprelCompartmentTest` on the 29 products.
 
+`freezer` requires `FOUR_STAR`, `THREE_STAR` or `VARIABLE_TEMP` (GOU-5274). It comes before `refrigerator` by id, so a
+one-door refrigerator filed once as a freezer became a freezer as soon as its EPREL record was found. It now goes to
+`refrigerator`, which EPREL confirms, when a category matches it; otherwise the votes decide. `VARIABLE_TEMP` stays in
+the list: these products are sold as freezers (convertible chest and upright models). Measure of 26/12/2026 on every
+product stored in `freezer`: 7 of the 626 with compartment data in production, and 7 of 716 in beta, have none of the
+three compartments. 5 and 4 of them go to `refrigerator`; the others stay through their categories (two cool boxes,
+and in beta a mini freezer matched to the EPREL record of a wine cabinet). Replayed by `FreezerEprelCompartmentTest`.
+
 The vote reuses the markers of the nature (GOU-2233) without a second list, but not its
 `natureNeutralCategoryFragments`: for the nature, a PC component is not a spare part, whereas for the vote
 `INFORMATIQUE > COMPOSANT - PIECE DETACHEE > ...` is what says the product is not a phone or a fridge.
