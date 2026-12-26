@@ -2,6 +2,7 @@ package org.open4goods.api.services;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -12,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -24,6 +24,7 @@ import java.util.function.LongSupplier;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.dto.GroupExpiryReport;
 import org.open4goods.api.model.FeedRead;
+import org.open4goods.api.services.OfferExpiryByFeedRead.CompletePass;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
@@ -66,7 +67,9 @@ import co.elastic.clients.json.JsonData;
  * run nothing is written.
  *
  * <p>Each page read from the index takes the newer offer states still in the indexation queues: a settled read has
- * handed its products to these queues, which may not have written them yet.
+ * handed its products to these queues, which may not have written them yet. A product written but not visible to the
+ * search yet ({@code refresh_interval}, 80 s) is in neither: a group is swept only {@code sweep-delay} after the last read
+ * that completes its pass was settled (GOU-5311).
  *
  * <p>Measure, one INFO line and one {@link GroupSweep} per group ({@code GET /feeds/expiry}). {@code cameBack} counts
  * the products left without any offer of the group by its previous sweep and to which the pass gave one
@@ -93,6 +96,7 @@ public class FeedReadSweepService {
 	private final String index;
 	private final int pageSize;
 	private final Mode mode;
+	private final Duration sweepDelay;
 	private final FeedReadJournalService journal;
 	private final OfferExpiryByFeedRead offerExpiry;
 
@@ -144,11 +148,12 @@ public class FeedReadSweepService {
 	 * @param index             products index
 	 * @param pageSize          products per page, at least 1
 	 * @param mode              {@link Mode#DRY_RUN} or {@link Mode#ON}
+	 * @param sweepDelay        wait between the last settled read of a complete pass and its sweep
 	 * @param journal           feed read journal
 	 * @param offerExpiry       expiry of offers by feed read of the realtime aggregation
 	 */
 	public FeedReadSweepService(ProductRepository productRepository, ElasticsearchClient client, String index,
-			int pageSize, Mode mode, FeedReadJournalService journal, OfferExpiryByFeedRead offerExpiry) {
+			int pageSize, Mode mode, Duration sweepDelay, FeedReadJournalService journal, OfferExpiryByFeedRead offerExpiry) {
 		if (pageSize < 1 || mode == null || mode == Mode.OFF) {
 			throw new IllegalArgumentException("pageSize must be at least 1 and mode dry run or on");
 		}
@@ -157,6 +162,7 @@ public class FeedReadSweepService {
 		this.index = Objects.requireNonNull(index, "index");
 		this.pageSize = pageSize;
 		this.mode = mode;
+		this.sweepDelay = Objects.requireNonNull(sweepDelay, "sweepDelay");
 		this.journal = Objects.requireNonNull(journal, "journal");
 		this.offerExpiry = Objects.requireNonNull(offerExpiry, "offerExpiry");
 		this.priceAggregation = new PriceAggregationService(NOPLogger.NOP_LOGGER, null, offerExpiry);
@@ -193,7 +199,8 @@ public class FeedReadSweepService {
 
 	/**
 	 * Settles the reads whose fragments are aggregated, then sweeps once each group whose last complete pass was not
-	 * swept yet: the read that settles last completes the pass.
+	 * swept yet: the read that settles last completes the pass. A pass completed less than the sweep delay ago is left to
+	 * a next check, the other groups go on.
 	 *
 	 * @param clock current time, epoch millis, read for each group: a sweep can take a while
 	 * @return the sweeps run
@@ -204,22 +211,28 @@ public class FeedReadSweepService {
 		for (String group : journal.groups()) {
 			long swept = sweptBefore.getOrDefault(group, Long.MIN_VALUE);
 			offerExpiry.recordInvalidReads(group, swept);
-			OptionalLong expiredBefore = offerExpiry.expiredBefore(group);
-			if (expiredBefore.isEmpty() || expiredBefore.getAsLong() <= swept) {
+			Optional<CompletePass> pass = offerExpiry.lastCompletePass(group);
+			if (pass.isEmpty() || pass.get().expiredBefore() <= swept) {
+				continue;
+			}
+			long expiredBefore = pass.get().expiredBefore();
+			long now = clock.getAsLong();
+			if (now - pass.get().settledAt() < sweepDelay.toMillis()) {
+				// Its last products may not be visible to the search yet: not recorded as swept, taken by a next check
 				continue;
 			}
 			try {
-				sweeps.add(sweep(group, expiredBefore.getAsLong(), clock.getAsLong()));
+				sweeps.add(sweep(group, expiredBefore, now));
 			} catch (CancellationException e) {
 				logger.info("Sweep of group {} (offers before {}) stopped with the api: done again after the restart", group,
-						expiredBefore.getAsLong());
+						expiredBefore);
 				return sweeps;
 			} catch (RuntimeException e) {
 				// Elasticsearch unavailable: the next complete pass of the group sweeps it, the other groups go on
 				logger.error("Sweep of group {} (offers before {}) failed: deferred to its next pass", group,
-						expiredBefore.getAsLong(), e);
+						expiredBefore, e);
 			}
-			sweptBefore.put(group, expiredBefore.getAsLong());
+			sweptBefore.put(group, expiredBefore);
 		}
 		return sweeps;
 	}

@@ -41,7 +41,8 @@ public class OfferExpiryConfig {
 			OfferExpiryProperties properties, @Value(Product.INDEX_NAME) String productIndex,
 			FeedReadJournalService feedReadJournal, OfferExpiryByFeedRead offerExpiryByFeedRead) {
 		return new FeedReadSweepService(productRepository, elasticsearchClient, productIndex,
-				properties.getSweepPageSize(), properties.getByFeedRead(), feedReadJournal, offerExpiryByFeedRead);
+				properties.getSweepPageSize(), properties.getByFeedRead(), properties.getSweepDelay(),
+				feedReadJournal, offerExpiryByFeedRead);
 	}
 
 	/**
