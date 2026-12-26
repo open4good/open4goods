@@ -3,9 +3,11 @@ faIcon: "mdi-flash"
 name:
   default: "Annual energy consumption"
   fr: "Consommation d'énergie annuelle"
+  de: "Jährlicher Energieverbrauch"
 suffix:
   default: "kWh/year"
   fr: "kWh/an"
+  de: "kWh/Jahr"
 filteringType: "NUMERIC"
 asScore: true
 userBetterIs: "LOWER"
@@ -20,10 +22,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation annuelle d'énergie"
+  de: "Jährlicher Energieverbrauch"
 scoreDescription:
   fr: "Consommation d'énergie annuelle en kWh"
+  de: "Jährlicher Energieverbrauch in kWh"
 scoreUtility:
   fr: "La consommation annuelle mesure directement l'impact environnemental en phase d'usage, principal contributeur à l'empreinte carbone."
+  de: >-
+    Der Jahresverbrauch misst unmittelbar die Umweltwirkung in der Nutzungsphase, dem wichtigsten Beitrag zum
+    CO₂-Fußabdruck.
   en: "Annual consumption directly measures the use-phase environmental impact, the main contributor to the carbon footprint."
 synonyms:
   all:

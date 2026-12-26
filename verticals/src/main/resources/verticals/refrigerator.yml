@@ -186,6 +186,63 @@ i18n:
         - text: "Conseil d'usage : laissez refroidir les plats avant de les ranger et refermez vite la porte, pour garder le froid à l'intérieur et limiter le givre."
         - text: "Conseil d'usage : gardez les grilles d'aération dégagées et propres, pour que la chaleur s'évacue et que l'appareil consomme moins."
         - text: "Conseil d'usage : nettoyez les joints de porte et vérifiez leur étanchéité une fois par an, car un joint usé laisse entrer l'air chaud."
+  de:
+    url:
+      prefix: "|| kuehlschrank ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+        - "YEAR"
+    designation:
+      - "des Kühlschranks"
+      - "dieses Kühlschranks"
+      - "des Kühlschranks"
+      - "dieses Kühlschranks"
+      - "dieses Geräts"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "kuehlschraenke"
+    verticalHomeTitle: "Kühlschränke"
+    verticalMetaTitle: "Kühlschränke im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Kühlschränke nach Preis, Energieeffizienzklasse, kWh pro Jahr und ImpactScore (Note von 20):
+      das sparsame Modell, das in Ihr Budget passt.
+    verticalHomeDescription: >-
+      Vergleichen Sie Kühlschränke nach Umweltwirkung, Nutzinhalt, Energieeffizienzklasse und Preis. Erkennen Sie
+      die sparsamsten Modelle (kWh pro Jahr, Energielabel), um Ihre Lebensmittel zu lagern.
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieser Kühlschrank an erster Stelle von {count} bewerteten Modellen | Dieser Kühlschrank liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieser Kühlschrank gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieser Kühlschrank teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieser Kühlschrank dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieser Kühlschrank teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieser Kühlschrank auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Kühlschrank belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieser Kühlschrank besser ab als {percent} der {count} bewerteten Modelle | Dieser Kühlschrank liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieser Kühlschrank im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieser Kühlschrank erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieser Kühlschrank im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieser Kühlschrank erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieser Kühlschrank zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieser Kühlschrank gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieser Kühlschrank auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Kühlschrank belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        NOISE_LEVEL:
+          strong: "||dieser Kühlschrank ist leiser als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} ist dieser Kühlschrank leise||"
+          weak: "||dieser Kühlschrank ist lauter als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} ist dieser Kühlschrank lauter als die anderen||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      energyLabel: "||Dieser Kühlschrank ist auf dem Energielabel mit {energyClass} eingestuft[[, bei einem Verbrauch von {consumption}]] | Das Energielabel dieses Kühlschranks zeigt die Klasse {energyClass}[[ und einen Verbrauch von {consumption}]] | Auf dem Energielabel ist dieser Kühlschrank mit {energyClass} eingestuft[[ und verbraucht {consumption}]]||."
+      warranty: "||Dieser Kühlschrank hat {years} Garantie | Die angegebene Garantie für diesen Kühlschrank beträgt {years} | Die Garantie für diesen Kühlschrank gilt {years} lang||."
+      price: "||Diesen Kühlschrank gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten diesen Kühlschrank neu an, ab {price}||."
+      priceSingle: "||Diesen Kühlschrank gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet diesen Kühlschrank neu an, für {price}||."
+      priceUsed: "||Diesen Kühlschrank gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es diesen Kühlschrank für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: >-
+            Nutzungstipp: Stellen Sie den Kühlteil Ihres Kühlschranks auf etwa 4 °C ein, die empfohlene Temperatur für
+            frische Lebensmittel, denn jedes Grad kälter erhöht den Stromverbrauch.
+        - text: >-
+            Nutzungstipp: Lassen Sie Speisen abkühlen, bevor Sie sie einräumen, und schließen Sie die Tür schnell wieder,
+            damit die Kälte drinnen bleibt und sich weniger Reif bildet.
+        - text: >-
+            Nutzungstipp: Halten Sie die Lüftungsgitter frei und sauber, damit die Wärme abziehen kann und das Gerät
+            weniger verbraucht.
+        - text: >-
+            Nutzungstipp: Reinigen Sie die Türdichtungen und prüfen Sie ihre Dichtheit einmal im Jahr, denn eine
+            abgenutzte Dichtung lässt warme Luft eindringen.
 
     # A mapping beetween custom page names behind this vertical and wiki pages (sample)
   #    wikiPages:
@@ -256,12 +313,15 @@ nudgeToolConfig:
       title:
         en: "Budget"
         fr: "Budget"
+        de: "Budget"
       description:
         en: "Filter by price range"
         fr: "Votre budget"
+        de: "Ihr Budget"
       ctaLabel:
         en: "See products"
         fr: "Voir les produits"
+        de: "Produkte ansehen"
 
     - id: "volume"
       mdiIcon: "mdi-fridge-outline"
@@ -269,12 +329,15 @@ nudgeToolConfig:
       title:
         en: "Capacity"
         fr: "Capacité"
+        de: "Kapazität"
       description:
         en: "Filter by total volume (Fridge + Freezer)"
         fr: "Volume total (Réfrigérateur + Congélateur)"
+        de: "Gesamtvolumen (Kühl- und Gefrierteil)"
       ctaLabel:
         en: "See products"
         fr: "Voir les produits"
+        de: "Produkte ansehen"
 
   subsets:
     ################
@@ -290,15 +353,19 @@ nudgeToolConfig:
       url:
         en: "lower-ranked"
         fr: "moins-bien-classes"
+        de: "schlechter-bewertet"
       caption:
         en: "Lower "
         fr: "Moins bien "
+        de: "Schlechter "
       title:
         en: "Lower ranked"
         fr: "Moins bien classés"
+        de: "Schlechter bewertet"
       description:
         en: "Products in the bottom third of their category on the Impact Score"
         fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
     - id: "impact_medium" # Middle 34%
       group: "impactscore"
@@ -310,15 +377,19 @@ nudgeToolConfig:
       url:
         en: "mid-ranked"
         fr: "milieu-de-classement"
+        de: "mittelfeld"
       caption:
         en: "Mid "
         fr: "Milieu "
+        de: "Mittelfeld "
       title:
         en: "Mid-ranked"
         fr: "Milieu de classement"
+        de: "Mittelfeld"
       description:
         en: "Products in the middle third of their category on the Impact Score"
         fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
     - id: "impact_low" # Best 33% (see Impact Score ranking)
       group: "impactscore"
@@ -330,15 +401,19 @@ nudgeToolConfig:
       url:
         en: "best-ranked"
         fr: "mieux-classes"
+        de: "besser-bewertet"
       caption:
         en: "Best "
         fr: "Mieux "
+        de: "Besser "
       title:
         en: "Best ranked (top third by Impact Score)"
         fr: "Mieux classés (premier tiers Impact Score)"
+        de: "Besser bewertet (bestes Drittel beim ImpactScore)"
       description:
         en: "Products in the top third of their category on the Impact Score"
         fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
     # Price Subsets
     - id: "price_lower_500"
@@ -354,15 +429,19 @@ nudgeToolConfig:
       url:
         en: "low-price"
         fr: "petits-prix"
+        de: "guenstige-modelle"
       caption:
         en: "< 500 €"
         fr: "< 500 €"
+        de: "< 500 €"
       title:
         en: "Budget-friendly"
         fr: "Petits prix"
+        de: "Günstige Modelle"
       description:
         en: "Refrigerators under €500"
         fr: "Réfrigérateurs à moins de 500 €"
+        de: "Kühlschränke unter 500 €"
 
     - id: "price_500_1100"
       group: "price"
@@ -377,15 +456,19 @@ nudgeToolConfig:
       url:
         en: "mid-range-price"
         fr: "milieu-de-gamme"
+        de: "mittelklasse"
       caption:
         en: "500 - 1100 €"
         fr: "500 - 1100 €"
+        de: "500 - 1.100 €"
       title:
         en: "Standard range"
         fr: "Milieu de gamme"
+        de: "Mittelklasse"
       description:
         en: "Refrigerators between €500 and €1100"
         fr: "Réfrigérateurs entre 500 € et 1100 €"
+        de: "Kühlschränke zwischen 500 € und 1.100 €"
 
     - id: "price_greater_1100"
       group: "price"
@@ -397,15 +480,19 @@ nudgeToolConfig:
       url:
         en: "premium-price"
         fr: "haut-de-gamme"
+        de: "oberklasse"
       caption:
         en: "≥ 1100 €"
         fr: "≥ 1100 €"
+        de: "≥ 1.100 €"
       title:
         en: "Premium"
         fr: "Haut de gamme"
+        de: "Oberklasse"
       description:
         en: "Refrigerators from €1100"
         fr: "Réfrigérateurs à partir de 1100 €"
+        de: "Kühlschränke ab 1.100 €"
 
     # Volume Subsets
     - id: "volume_small"
@@ -418,15 +505,19 @@ nudgeToolConfig:
       url:
         en: "small-capacity"
         fr: "petite-capacite"
+        de: "kleine-kapazitaet"
       caption:
         en: "< 260 L"
         fr: "< 260 L"
+        de: "< 260 L"
       title:
         en: "Small capacity"
         fr: "Petite capacité"
+        de: "Kleine Kapazität"
       description:
         en: "Ideal for small spaces or couples"
         fr: "Idéal pour les petits espaces ou les couples"
+        de: "Ideal für wenig Platz oder Paare"
 
     - id: "volume_medium"
       group: "volume"
@@ -441,15 +532,19 @@ nudgeToolConfig:
       url:
         en: "medium-capacity"
         fr: "capacite-standard"
+        de: "standardvolumen"
       caption:
         en: "260 - 360 L"
         fr: "260 - 360 L"
+        de: "260 - 360 L"
       title:
         en: "Standard capacity"
         fr: "Capacité standard"
+        de: "Standardkapazität"
       description:
         en: "Standard size for families"
         fr: "Taille standard pour les familles"
+        de: "Standardgröße für Familien"
 
     - id: "volume_large"
       group: "volume"
@@ -461,15 +556,19 @@ nudgeToolConfig:
       url:
         en: "large-capacity"
         fr: "grande-capacite"
+        de: "grosse-kapazitaet"
       caption:
         en: "≥ 360 L"
         fr: "≥ 360 L"
+        de: "≥ 360 L"
       title:
         en: "Large capacity"
         fr: "Grande capacité"
+        de: "Großes Volumen"
       description:
         en: "Generous space for large families"
         fr: "Espace généreux pour les grandes familles"
+        de: "Viel Platz für große Familien"
 
 # Fast filters; with classical attributes range values for the product category page
 subsets:
@@ -486,15 +585,19 @@ subsets:
   url:
     en: "lower-ranked"
     fr: "moins-bien-classes"
+    de: "schlechter-bewertet"
   caption:
     en: "Lower "
     fr: "Moins bien "
+    de: "Schlechter "
   title:
     en: "Lower ranked"
     fr: "Moins bien classés"
+    de: "Schlechter bewertet"
   description:
     en: "Products in the bottom third of their category on the Impact Score"
     fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+    de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
 - id: "impact_medium" # Middle 34%
   group: "impactscore"
@@ -506,15 +609,19 @@ subsets:
   url:
     en: "mid-ranked"
     fr: "milieu-de-classement"
+    de: "mittelfeld"
   caption:
     en: "Mid "
     fr: "Milieu "
+    de: "Mittelfeld "
   title:
     en: "Mid-ranked"
     fr: "Milieu de classement"
+    de: "Mittelfeld"
   description:
     en: "Products in the middle third of their category on the Impact Score"
     fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+    de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
 - id: "impact_low" # Best 33% (see Impact Score ranking)
   group: "impactscore"
@@ -526,15 +633,19 @@ subsets:
   url:
     en: "best-ranked"
     fr: "mieux-classes"
+    de: "besser-bewertet"
   caption:
     en: "Best "
     fr: "Mieux "
+    de: "Besser "
   title:
     en: "Best ranked (top third by Impact Score)"
     fr: "Mieux classés (premier tiers Impact Score)"
+    de: "Besser bewertet (bestes Drittel beim ImpactScore)"
   description:
     en: "Products in the top third of their category on the Impact Score"
     fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+    de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
 # Price Subsets
 - id: "price_lower_500"
@@ -550,15 +661,19 @@ subsets:
   url:
     en: "low-price"
     fr: "petits-prix"
+    de: "guenstige-modelle"
   caption:
     en: "< 500 €"
     fr: "< 500 €"
+    de: "< 500 €"
   title:
     en: "Budget-friendly"
     fr: "Petits prix"
+    de: "Günstige Modelle"
   description:
     en: "Refrigerators under €500"
     fr: "Réfrigérateurs à moins de 500 €"
+    de: "Kühlschränke unter 500 €"
 
 - id: "price_500_1100"
   group: "price"
@@ -573,15 +688,19 @@ subsets:
   url:
     en: "mid-range-price"
     fr: "milieu-de-gamme"
+    de: "mittelklasse"
   caption:
     en: "500 - 1100 €"
     fr: "500 - 1100 €"
+    de: "500 - 1.100 €"
   title:
     en: "Standard range"
     fr: "Milieu de gamme"
+    de: "Mittelklasse"
   description:
     en: "Refrigerators between €500 and €1100"
     fr: "Réfrigérateurs entre 500 € et 1100 €"
+    de: "Kühlschränke zwischen 500 € und 1.100 €"
 
 - id: "price_greater_1100"
   group: "price"
@@ -593,15 +712,19 @@ subsets:
   url:
     en: "premium-price"
     fr: "haut-de-gamme"
+    de: "oberklasse"
   caption:
     en: "≥ 1100 €"
     fr: "≥ 1100 €"
+    de: "≥ 1.100 €"
   title:
     en: "Premium"
     fr: "Haut de gamme"
+    de: "Oberklasse"
   description:
     en: "Refrigerators from €1100"
     fr: "Réfrigérateurs à partir de 1100 €"
+    de: "Kühlschränke ab 1.100 €"
 
 # Volume Subsets
 - id: "volume_small"
@@ -614,15 +737,19 @@ subsets:
   url:
     en: "small-capacity"
     fr: "petite-capacite"
+    de: "kleine-kapazitaet"
   caption:
     en: "< 260 L"
     fr: "< 260 L"
+    de: "< 260 L"
   title:
     en: "Small capacity"
     fr: "Petite capacité"
+    de: "Kleine Kapazität"
   description:
     en: "Ideal for small spaces or couples"
     fr: "Idéal pour les petits espaces ou les couples"
+    de: "Ideal für wenig Platz oder Paare"
 
 - id: "volume_medium"
   group: "volume"
@@ -637,15 +764,19 @@ subsets:
   url:
     en: "medium-capacity"
     fr: "capacite-standard"
+    de: "standardvolumen"
   caption:
     en: "260 - 360 L"
     fr: "260 - 360 L"
+    de: "260 - 360 L"
   title:
     en: "Standard capacity"
     fr: "Capacité standard"
+    de: "Standardkapazität"
   description:
     en: "Standard size for families"
     fr: "Taille standard pour les familles"
+    de: "Standardgröße für Familien"
 
 - id: "volume_large"
   group: "volume"
@@ -657,15 +788,19 @@ subsets:
   url:
     en: "large-capacity"
     fr: "grande-capacite"
+    de: "grosse-kapazitaet"
   caption:
     en: "≥ 360 L"
     fr: "≥ 360 L"
+    de: "≥ 360 L"
   title:
     en: "Large capacity"
     fr: "Grande capacité"
+    de: "Großes Volumen"
   description:
     en: "Generous space for large families"
     fr: "Espace généreux pour les grandes familles"
+    de: "Viel Platz für große Familien"
 
 # "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
 refineGroups:
@@ -673,48 +808,58 @@ refineGroups:
     title:
       en: "Volume"
       fr: "Volume"
+      de: "Volumen"
     layout: "tiles"
     options:
       - subCategory: "refrigerator_100_150_l"
         label:
           en: "100 to 150 L"
           fr: "100 à 150 L"
+          de: "100 bis 150 L"
       - subCategory: "refrigerator_150_250_l"
         label:
           en: "150 to 250 L"
           fr: "150 à 250 L"
+          de: "150 bis 250 L"
       - subCategory: "refrigerator_250_350_l"
         label:
           en: "250 to 350 L"
           fr: "250 à 350 L"
+          de: "250 bis 350 L"
       - subCategory: "refrigerator_350_l_and_more"
         label:
           en: "350 L and more"
           fr: "350 L et plus"
+          de: "350 L und mehr"
     other:
       label:
         en: "Other volume"
         fr: "Autre volume"
+        de: "Anderer Nutzinhalt"
       field: "TOTAL_VOLUME"
 
   - id: "budget"
     title:
       en: "Budget"
       fr: "Budget"
+      de: "Budget"
     layout: "tiles"
     options:
       - subset: "price_lower_500"
         label:
           en: "< €500"
           fr: "< 500 €"
+          de: "< 500 €"
       - subset: "price_500_1100"
         label:
           en: "€500 to €1,100"
           fr: "500 à 1 100 €"
+          de: "500 bis 1.100 €"
       - subset: "price_greater_1100"
         label:
           en: "≥ €1,100"
           fr: "≥ 1 100 €"
+          de: "≥ 1.100 €"
 
   - id: "condition"
 
@@ -724,23 +869,28 @@ refineGroups:
     title:
       en: "Cooling"
       fr: "Froid"
+      de: "Kühlung"
     layout: "tiles"
     options:
       - subCategory: "refrigerator_fan_cooled"
         label:
           en: "Fan-cooled"
           fr: "Ventilé"
+          de: "Umluft"
         hint:
           en: "No Frost"
           fr: "No Frost"
+          de: "No Frost"
       - subCategory: "refrigerator_static_cold"
         label:
           en: "Static"
           fr: "Statique"
+          de: "Statisch"
     other:
       label:
         en: "Other cooling"
         fr: "Autre froid"
+        de: "Andere Kühlung"
       field: "COOLING_SYSTEM"
 
 refineFilters:
@@ -752,6 +902,7 @@ refineFilters:
 comparisonCriteria:
   en: "price, energy use and Impact Score"
   fr: "le prix, la consommation et l'Impact Score"
+  de: "den Preis, den Verbrauch und den ImpactScore"
 
 ##############################################################################
 # Custom search filters : the following filters
@@ -998,6 +1149,10 @@ matchingCategories:
   manomano.fr:
     - "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > REFRIGERATEUR | REFRIGERATEUR"
   Darty FR:
+    - "GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR BAR | GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR BAR"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR TOP | GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR TOP"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR AMERICAIN | GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR AMERICAIN"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR MULTI-PORTES | GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR MULTI-PORTES"
     - "GROS ELECTROMENAGER | GROS ELECTROMENAGER>REFRIGERATEUR CONGELATEUR>REFRIGERATEUR MULTI-PORTES | REFRIGERATEUR CONGELATEUR | GROS ELECTROMENAGER"
     - "GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR CONGELATEUR EN BAS | GROS ELECTROMENAGER>REFRIGERATEUR CONGELATEUR>REFRIGERATEUR CONGELATEUR EN BAS | REFRIGERATEUR CONGELATEUR | REFRIGERATEUR CONGELATEUR EN BAS"
     - "GROS ELECTROMENAGER / FROID CHR / ARMOIRE REFRIGEREE PRO | GROS ELECTROMENAGER>FROID CHR>ARMOIRE REFRIGEREE PRO | FROID CHR | ARMOIRE REFRIGEREE PRO"
@@ -1013,3 +1168,12 @@ matchingCategories:
     - "GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR CONGELATEUR EN BAS | GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR CONGELATEUR EN BAS"
     - "GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR 1 PORTE | GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR 1 PORTE"
     - "GROS ELECTROMENAGER | GROS ELECTROMENAGER>REFRIGERATEUR CONGELATEUR>REFRIGERATEUR CONGELATEUR EN HAUT | REFRIGERATEUR CONGELATEUR | GROS ELECTROMENAGER"
+    # Current format of the feed, one line per category: matchingKey opens the other formats (GOU-5179)
+    - "GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR 1 PORTE | REFRIGERATEUR | REFRIGERATEUR 1 PORTE"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR BAR | REFRIGERATEUR | REFRIGERATEUR BAR"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR TOP | REFRIGERATEUR | REFRIGERATEUR TOP"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR CONGELATEUR EN BAS | REFRIGERATEUR CONGELATEUR | REFRIGERATEUR CONGELATEUR EN BAS"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR CONGELATEUR EN HAUT | REFRIGERATEUR CONGELATEUR | REFRIGERATEUR CONGELATEUR EN HAUT"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR MULTI-PORTES | REFRIGERATEUR CONGELATEUR | REFRIGERATEUR MULTI-PORTES"
+    - "GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR AMERICAIN | REFRIGERATEUR CONGELATEUR | REFRIGERATEUR AMERICAIN"
+    - "GROS ELECTROMENAGER / FROID CHR / ARMOIRE REFRIGEREE PRO | FROID CHR | ARMOIRE REFRIGEREE PRO"

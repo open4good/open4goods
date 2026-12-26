@@ -3,6 +3,7 @@ faIcon: "mdi-fridge-outline"
 name:
   default: "Refrigerator type"
   fr: "Type de réfrigérateur"
+  de: "Kühlschranktyp"
 filteringType: "TEXT"
 asScore: false
 synonyms:

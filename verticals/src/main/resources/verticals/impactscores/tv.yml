@@ -1040,3 +1040,14 @@ aiResult:
   - query: durée de vie moyenne téléviseur France années ADEME étude durée d'usage
     date: '2026-03-01'
     notes: Confirmer des ordres de grandeur (plage) et identifier une valeur de référence robuste UE/France.
+
+# Texts of the audit that name a market, for the editions other than fr-FR (ADR 0025 section 3, GOU-5238). Written by
+# hand: keep this block when the file is generated again. Same method, same European comparison group; the index used is
+# the French one and is named as such.
+auditTextsByEdition:
+  fr-BE:
+    geoScope: "UE/Belgique"
+    whyRelativeIsStillUseful: "En marché grand public, la donnée complète ACV n'est généralement pas accessible pour tous les modèles ; un score relatif peut néanmoins améliorer la décision en favorisant les leviers les plus matérialisés et régulés (énergie, réparabilité/durabilité), tout en restant lisible. L'ADEME, l'agence française de la transition écologique, souligne que l'intérêt majeur d'un affichage est souvent relatif (différencier les produits) plutôt qu'absolu. [S5][S1]"
+    rationales:
+      WARRANTY: "Une garantie plus longue est un proxy d'engagement de fiabilité et réduit le risque de remplacement prématuré. L'indice de durabilité français, pris ici comme référence, intègre explicitement l'existence d'une garantie commerciale et des éléments de fiabilité/maintenance, ce qui confirme la pertinence du critère pour le grand public. [S6]"
+      REPAIRABILITY_INDEX: "La réparabilité est un levier central pour allonger la durée d'usage (réparation plutôt que remplacement), ce qui réduit des impacts de fabrication, identifiés comme très importants dans les bénéfices de l'allongement d'usage. L'indice utilisé ici est l'indice français, qui couvre la documentation, le démontage et les pièces. [S4][S6]"

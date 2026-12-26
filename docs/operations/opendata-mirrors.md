@@ -28,27 +28,44 @@ ou `all`). Il n'écrit sur aucun miroir et ne les bloque pas. `mirrors.py check`
 
 - le `generatedAt` du manifest ou d'un jeu a plus de 8 jours (`--max-age-days`, même seuil que
   `front.opendata.max-age`), ou manque ;
-- un jeu présent au dernier contrôle réussi a disparu (il est nommé) ; un jeu ajouté n'est qu'une ligne d'info ;
+- un fichier encore listé sur data.gouv.fr a disparu du manifest (il est nommé) ; un jeu ajouté n'est qu'une ligne
+  d'info ;
 - le manifest est illisible.
 
-La liste des `id` du dernier contrôle réussi est gardée dans le cache GitHub Actions (`opendata-manifest-ids-*`,
-dernière entrée restaurée). Elle n'est enregistrée qu'après un succès en planifié ou en `mode: apply`. Sans cache
-(premier passage, cache expiré après 7 jours sans run), le contrôle note `no previous pass` et passe.
+La référence est la liste des ressources du jeu data.gouv.fr servies par `data.nudger.fr` (GOU-5226), lue sur l'API
+publique. Le miroir data.gouv.fr y ajoute les nouveaux jeux et n'en retire jamais : un jeu perdu y reste, et le contrôle
+échoue chaque jour tant qu'il manque. `nudger-manifest.json` de Hugging Face ne convient pas : le miroir le réécrit dès
+qu'un jeu manque, et il ne liste pas `impact-all`.
 
-En échec planifié ou `apply`, l'étape `🚨 Alert Ops` envoie `{"message": "<problèmes>", "runUrl": "<run>"}` au webhook
+- **Retrait voulu d'un jeu** : supprimer sa ressource à la main sur data.gouv.fr, le contrôle repasse au vert.
+- **Référence illisible** (API en panne, aucune ressource `data.nudger.fr`) : un `::warning::` et une ligne ⚠️ dans le
+  résumé du job disent que la liste n'a pas été comparée. Le job n'échoue pas pour cela et n'alerte pas Ops ; le
+  passage du lendemain refait la comparaison.
+- Si le miroir data.gouv.fr est coupé, les jeux ajoutés ensuite ne sont pas surveillés.
+
+En échec planifié, `apply` ou `alert-test`, l'étape `🚨 Alert Ops` envoie `{"message": "<problèmes>", "runUrl": "<run>"}` au webhook
 d'une routine Paperclip assignée à Ops, signé comme l'attend son déclencheur en mode HMAC : en-têtes
 `X-Paperclip-Timestamp` (secondes Unix) et `X-Paperclip-Signature: sha256=<HMAC-SHA256 de "<timestamp>.<corps>">`.
 Sans les secrets `OPENDATA_ALERT_WEBHOOK_URL` et `OPENDATA_ALERT_WEBHOOK_SECRET`, l'étape écrit un `::warning::` et
 n'envoie rien. Elle seule reçoit ces secrets.
 
-Essai sans alerte (`mode: test` : ni alerte ni enregistrement de la liste) :
+Essai sans alerte (`mode: test`) :
 
 - manifest périmé : `mirror: freshness`, `mode: test`, `test_now: 2030-01-01T00:00:00Z`, ou `test_manifest_url` vers
   un manifest daté de plus de 8 jours → job rouge ;
+- jeu disparu : `test_manifest_url` vers une copie du manifest sans ce jeu → job rouge ;
 - manifest réel : `mirror: freshness`, `mode: test`, sans autre entrée → job vert.
 
+Essai avec alerte (`mode: alert-test`, depuis `main` seulement : l'environnement `opendata-mirrors` refuse les
+branches) : `mirror: freshness`, `mode: alert-test`. Le contrôle échoue exprès et l'alerte part vraiment chez Ops, avec
+un message préfixé `[ESSAI] ` → job rouge et une issue chez Ops, à fermer après l'essai.
+
+- `test_now` et `test_manifest_url` sont acceptés comme en `test`. Sans aucune des deux, `test_now` vaut
+  `2030-01-01T00:00:00Z`. Avec une valeur qui laisse le contrôle au vert, rien n'est envoyé.
+- Les autres miroirs traitent ce mode comme `test` : plan seul, sans jeton ni écriture.
+
 En local : `python3 scripts/opendata/mirrors.py --manifest-url file:///chemin/manifest.json check --now
-2026-12-30T00:00:00Z --previous ids.json`.
+2026-12-30T00:00:00Z`.
 
 ## data.gouv.fr
 

@@ -2,6 +2,10 @@ import { defineNuxtPlugin, useRuntimeConfig } from '#imports'
 import { detectAutomatedBrowser } from '~/utils/automated-browser'
 import { isDoNotTrackEnabled } from '~/utils/do-not-track'
 import { isLocalReferrer } from '~/utils/local-referrer'
+import {
+  getEditionFromHostname,
+  getEditionLanguage,
+} from '~~/shared/utils/editions'
 
 export default defineNuxtPlugin({
   name: 'plausible-privacy-guard',
@@ -27,7 +31,11 @@ export default defineNuxtPlugin({
       isDoNotTrackEnabled() ||
       window.location.pathname.startsWith('/contrib/') ||
       isLocalReferrer(document.referrer) ||
-      detectAutomatedBrowser()
+      detectAutomatedBrowser(
+        getEditionLanguage(
+          getEditionFromHostname(window.location.hostname).edition
+        )
+      )
     ) {
       plausibleConfig.enabled = false
     }

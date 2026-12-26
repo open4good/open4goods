@@ -44,7 +44,8 @@ describe('ProductImpactSubscoreRepairabilityIndexCard', () => {
     label: 'Repairability index',
     description: null,
     relativeValue: 6.4,
-    absoluteValue: 6.4,
+    attributeValue: '6.37',
+    absoluteValue: '6.4',
     absolute: { value: 6.37, min: 0.5, max: 9.5, avg: 5.5, count: 120 },
     coefficient: 0.2,
     ranking: 12,
@@ -143,5 +144,6 @@ describe('ProductImpactSubscoreRepairabilityIndexCard', () => {
     const image = wrapper.find('img.nuxt-img-stub')
     expect(image.exists()).toBe(true)
     expect(image.attributes('src')).toBe('/images/reparability/6.4.svg')
+    expect(wrapper.get('.impact-subscore__attribute-value').text()).toBe('6,37')
   })
 })

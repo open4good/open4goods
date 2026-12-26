@@ -1,136 +1,136 @@
 ---
-title: "L'impact environnemental d'un four "
-description: "Vous vous demandez quel est l'impact environnemental d'un four ? On se penche pour vous sur la question !"
+title: "Durée de vie d'un four : 13 ans en moyenne, et quand le remplacer"
+description: "Un four dure 13 ans en moyenne en France (Gifam, données 2019). Réparer ou remplacer selon son âge, et ce que chaque année gagnée change pour le climat."
 author: "l'équipe Nudger"
 language: fr
 tags:
-  - "Impact environnemental"
+  - "fours"
   - "oven"
+  - "Impact environnemental"
 date: 2026-01-11T05:43:25Z
-updatedAt: 2026-01-11T05:43:25Z
+updatedAt: 2026-12-25T09:00:00Z
 draft: false
 published: true
-image: /images/blog/l-impact-environnemental-d-un-four/Articles-49-.png
+image: /images/blog/l-impact-environnemental-d-un-four/cover.png
+cover:
+  kicker: 'Fours'
+  title: "Durée de vie d'un four : réparer ou remplacer ?"
+  figure: '13 ans'
+  caption: "de durée de vie moyenne pour un four en France"
+  source: 'Baromètre Gifam 2021, données 2019'
+  icon: oven
 ---
 
-Le four est l'un des appareils les plus courants dans nos cuisines. Qu'il soit électrique ou à gaz, il accompagne notre quotidien. Pourtant, derrière ce confort se cache un **impact environnemental bien réel**. Et dans cette optique, on pense spontanément à la consommation d'électricité lors de la cuisson. Mais l'empreinte d'un four va bien au-delà. Fabrication, transport, utilisation, fin de vie : chaque étape compte. Alors, **quel est réellement l'impact environnemental d'un four ?** Et comment le réduire sans renoncer à cuisiner ?
+Un four dure en moyenne 13 ans en France, selon le baromètre du Gifam, le groupement des fabricants (données 2019, publiées en novembre 2021). C'était 15 ans en 2009, et le faire durer reste le meilleur moyen de réduire son impact environnemental.
 
+::key-takeaways
+- Durée de vie moyenne d'un four : 13 ans en 2019, contre 15 ans en 2009.
+- Âge moyen d'un four encastrable réparé : 7 ans et 8 mois. Une panne à cet âge n'est pas la fin.
+- La fabrication pèse 218 kg de CO₂e sur les 273 kg d'un four électrique.
+- Four encastrable en panne et hors garantie : 25 € de bonus réparation.
+::
 
-## 🧭 Cet article en bref
+## Quelle est la durée de vie d'un four électrique ?
 
-Un four a un impact environnemental significatif sur l'ensemble de son cycle de vie. L'essentiel de cet impact provient :
+Le Gifam l'estimait à 15 ans en 2009 et 2010, à 14 ans de 2011 à 2016, puis à **13 ans** de 2017 à 2019 ([Planet.fr, 20/11/2021](https://www.planet.fr/conso-electromenager-10-12-ans-la-duree-de-vie-de-chaque-appareil.2378069.1404.html)). C'est le seul des huit appareils étudiés dont la durée de vie a baissé.
 
-- De la **fabrication** (métaux, électronique, énergie) ;
-- De la **consommation **sur plusieurs années ;
-- Et de la **durée de vie réelle** de l'appareil.
+Ce chiffre mesure le temps entre l'achat neuf et la mise au rebut, reventes comprises. Il ne dit donc pas quand la première panne arrive. Le Gifam explique une partie de la baisse par les cuisines équipées : on change le four en refaisant la cuisine, même s'il marche encore.
 
-Bonne nouvelle : des choix éclairés et de bons usages permettent de réduire sensiblement cet impact.
+Une enquête UFC-Que Choisir de 2026, sur près de 15 000 fours déclarés, donne une espérance d'utilisation de **13 ans et 7 mois** ([reprise par cuisine-encastrable.com](https://www.cuisine-encastrable.com/meilleures-marques-de-four/)). Sa mesure diffère de celle du Gifam, et l'original est réservé aux abonnés : nous ne l'avons pas lu.
 
+## Four en panne : réparer ou remplacer selon son âge ?
 
-## 🔍 D'où vient l'impact environnemental d'un four ?
+Les fours encastrables réparés ont en moyenne **7 ans et 8 mois**, d'après le baromètre du SAV Fnac Darty 2026 ([repris par cuisine-encastrable.com](https://www.cuisine-encastrable.com/meilleures-marques-de-four/)). Les pièces coûtent en moyenne 8 % du prix d'un four neuf, hors main-d'œuvre.
 
-Quand on parle d'empreinte carbone, il est essentiel de raisonner en **analyse de cycle de vie**. Un four pollue bien avant d'être branché... et même après avoir cessé de fonctionner.
+Le tableau donne nos repères par âge. Ce sont des conseils, pas une norme.
 
-### 🏭 La fabrication : le principal poste d'impact
+| Âge du four | Premier réflexe | Pourquoi |
+|---|---|---|
+| Moins de 2 ans | Contacter le vendeur | Garantie légale |
+| 2 à 8 ans | Réparer | Loin des 13 ans |
+| 8 à 13 ans | Demander un devis | Dépend du coût |
+| Plus de 13 ans | Vérifier les pièces | Moyenne dépassée |
 
-La fabrication d'un four est particulièrement énergivore. Elle mobilise de l'acier et de l'aluminium, des composants électroniques, du verre ainsi que, parfois, des plastiques techniques.
+Un four de 15 ans qui chauffe bien n'a pas à être changé : 13 ans est une moyenne, pas une date de péremption.
 
-L'extraction et la transformation de ces matières premières génèrent d'importantes émissions de gaz à effet de serre. À elles seules, elles représentent une **part majeure des 273 kg de CO₂e** estimés pour un four électrique.
+Hors garantie, le **bonus réparation** retire 25 € de la facture pour un four encastrable ou une cuisinière, et 15 € pour un four posable ([barème ecosystem 2026](https://pro.ecosystem.eco/profil/reparateur/qualirepar-equipements-concernes)). Il faut passer par un réparateur labellisé QualiRépar, et la panne doit empêcher l'appareil de fonctionner.
 
-C'est un point clé : **changer trop souvent de four est bien plus impactant que de continuer à utiliser un appareil existant**.
+### Exemple imaginaire : un devis de 150 €
 
+Imaginons un four neuf à 600 €. Sur 13 ans, il revient à 46 € par an. Un devis de réparation de 150 €, soit 125 € après bonus, est donc rentable si l'ancien four tient encore trois ans.
 
-### ⚡ L'utilisation : une consommation loin d'être anodine
+## Quel est l'impact environnemental d'un four ?
 
-Le four fait partie des appareils les plus énergivores de la cuisine. Un four électrique consomme en moyenne **entre 0,7 et 1 kWh par heure de cuisson**, selon sa puissance et son efficacité.
+Un four électrique émet **273 kg de CO₂e** sur 12 ans, selon [Impact CO2](https://impactco2.fr/outils/electromenager/fourelectrique), l'outil de l'ADEME. La fabrication et la distribution en représentent 218 kg, l'électricité des cuissons 76 kg. Le recyclage en retire 21 kg.
 
-Sur une année, cela peut représenter plusieurs centaines de kilowattheures, surtout si le préchauffage est systématique, les plats sont cuits longtemps et que l'appareil est ancien ou mal entretenu.
+L'essentiel est donc émis avant la première cuisson. Plus le four dure, plus ce poids se répartit. Le graphique montre l'effet de la durée de vie sur les émissions annuelles.
 
-Même dans un pays comme la France, où l'électricité est relativement peu carbonée, cette consommation contribue tout de même aux émissions globales et à la pression sur le réseau électrique.
+::bar-chart
+---
+title: Émissions d'un four électrique par année d'utilisation, selon sa durée de vie
+unit: 'kg CO₂e'
+label-header: Durée de vie
+source: Impact CO2 (ADEME), consulté le 25/12/2026 ; calcul Nudger à usage annuel constant
+date: '2026-12-25'
+data:
+  - label: 8 ans
+    value: 30.9
+  - label: 10 ans
+    value: 26
+  - label: 13 ans
+    value: 21.5
+  - label: 15 ans
+    value: 19.4
+  - label: 20 ans
+    value: 16.2
+---
+::
 
+Un four gardé 15 ans au lieu de 8 émet 37 % de moins par année d'utilisation.
 
-### 🚚 Transport, distribution et installation
+## Faut-il changer un four qui marche pour un A++ ?
 
-Avant d'arriver dans votre cuisine, un four parcourt souvent **des milliers de kilomètres**.
-La majorité des fours sont fabriqués à l'étranger, puis transportés par bateau, camion et parfois avion, avant d'être distribués en magasin ou livrés à domicile.
+Non, pas pour le climat. Dans le catalogue Nudger au 25/12/2026, un four A++ consomme en moyenne 0,52 kWh par cuisson, contre 0,85 kWh en classe A, soit 39 % de moins.
 
-Cet impact logistique, souvent invisible pour le consommateur, s'ajoute à l'empreinte globale de l'appareil.
+Appliquée aux chiffres d'Impact CO2, cette économie évite environ 2,5 kg de CO₂e par an. Il faudrait près de **80 ans** pour compenser la fabrication du four neuf. Côté facture, à 200 cuissons par an (notre hypothèse), le gain est d'environ 13 € par an, au tarif réglementé de 0,2001 €/kWh.
 
+La classe énergie compte en revanche le jour où l'ancien four est irréparable.
 
-## ♻️ La fin de vie : recyclage ou gaspillage ?
+## Comment choisir un four qui dure ?
 
-Un four en fin de vie peut être recyclé en partie (métaux, verre), démonté pour récupérer certains composants ou malheureusement mal traité, voire exporté comme déchet électronique.
+La garantie aide peu à trier. Sur 1 996 fours avec une offre à 50 € ou plus, 1 179 ont une durée de garantie renseignée. Elle est de 2 ans pour **98 % d'entre eux**, soit la durée de la garantie légale. Neuf modèles affichent 3 ans.
 
-Un recyclage efficace permet de **réduire l'impact environnemental**, mais il ne compense jamais totalement celui de la fabrication initiale. Encore une fois, la **durée de vie** est un facteur clé.
+La disponibilité des pièces détachées serait un meilleur critère, mais aucun four de notre catalogue n'a cette donnée. Avant de payer :
 
+- **Demandez la durée de disponibilité des pièces** : elle varie de 10 à 20 ans selon les marques, d'après la reprise de cuisine-encastrable.com.
+- **Lisez un silence comme un non** : pour un appareil électrique, une information absente vaut pièces indisponibles ([article L111-4](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032227346) du Code de la consommation).
+- Mesurez la niche et le [volume dont vous avez besoin](/blog/quel-volume-de-four-choisir).
 
-## 🧠 Pourquoi l'impact d'un four est souvent sous-estimé ?
+::our-pick
+Si votre four est irréparable, un modèle à pyrolyse classé A++, comme ceux en tête de la liste ci-dessous au 25/12/2026. Il consomme moins à chaque cuisson, et le classement suit l'Impact Score et les offres actives.
+::
 
-Contrairement à une voiture ou à un avion, un four ne donne pas l'impression de polluer. Il est discret, silencieux, intégré au quotidien. Pourtant, son impact cumulé sur 10 ou 15 ans est loin d'être négligeable.
+À éviter : un four dont le vendeur ne sait pas dire combien de temps les pièces seront disponibles.
 
-[Impact CO2](https://impactco2.fr/outils/electromenager/fourelectrique) estime ainsi à **273 kg de CO₂e l'empreinte carbone d'un four électrique**.
+Voici les fours à pyrolyse les mieux notés par l'Impact Score (le score environnemental de Nudger, calculé à partir de plusieurs critères propres à chaque catégorie), avec une offre en ligne :
 
-À titre de comparaison, cela correspond à plusieurs centaines de repas cuisinés ou à des milliers de kilomètres parcourus en voiture thermique.
+::guide-product-grid{vertical="oven" subcategory="oven_pyrolysis" top="3"}
+::
 
+Vous préférez un nettoyage sans cycle dédié ? Voyez les [fours à catalyse](/fours/four-catalyse), ou notre comparaison [pyrolyse ou catalyse](/blog/quel-systeme-choisir-entre-four-pyrolyse-et-catalyse).
 
-## 🌱 Comment réduire l'impact environnemental de son four ?
+## FAQ
 
-La bonne nouvelle, c'est qu'il existe plusieurs leviers concrets pour limiter cet impact, sans renoncer au plaisir de cuisiner.
+### Quelle est la durée de vie d'un four encastrable ?
 
-### 🔧 Allonger la durée de vie de l'appareil
+Le Gifam donne 13 ans pour les fours en général (données 2019), sans distinguer l'encastrable. L'enquête UFC-Que Choisir 2026, reprise par cuisine-encastrable.com, donne 13 ans et 7 mois pour des fours encastrables, avec une autre mesure. Les fours encastrables réparés ont en moyenne 7 ans et 8 mois (Fnac Darty, 2026).
 
-C'est le levier le plus puissant. Garder un four en bon état pendant 15 ans plutôt que le remplacer au bout de 8 permet d'**amortir son impact de fabrication** sur une plus longue période.
+### Quel four choisir quand on veut limiter son impact ?
 
-Cela passe par un entretien régulier, la réparation en cas de panne et le remplacement de pièces plutôt que de l'appareil entier.
+D'abord celui que vous avez, s'il marche ou se répare. Sinon, un four A+ ou A++ dont les pièces restent disponibles longtemps, à la taille de vos besoins. La page [fours](/fours) les classe par Impact Score.
 
-### ⚡ Choisir un four performant énergétiquement
+### Comment réduire la consommation de son four ?
 
-Si un remplacement est nécessaire, mieux vaut opter pour un modèle :
+Évitez le préchauffage quand la recette le permet, cuisez plusieurs plats à la suite et éteignez quelques minutes avant la fin. L'effet sur le climat reste plus faible que celui de quelques années de plus.
 
-- Bien classé sur l'étiquette énergétique ;
-- Doté d'une bonne isolation ;
-- Avec des fonctions de cuisson optimisées (chaleur tournante efficace, programmation).
-
-Un four plus efficace consommera moins d'électricité à chaque utilisation, ce qui réduit son impact sur la durée.
-
-### 🍲 Adapter ses usages
-
-De simples gestes permettent aussi de réduire la consommation :
-
-- Éviter le préchauffage quand ce n'est pas indispensable ;
-- Cuire plusieurs plats en même temps ;
-- Utiliser la chaleur tournante ;
-- Couper le four quelques minutes avant la fin de cuisson pour profiter de la chaleur résiduelle.
-
-Ces habitudes, cumulées sur des années, font une vraie différence.
-
-
-## 🔎 Le rôle de l'information dans les choix d'équipement
-
-L'impact environnemental d'un four ne se résume pas à sa consommation affichée. Il dépend aussi des pratiques globales de la marque : durabilité des produits, réparabilité, transparence, gestion des déchets.
-
-C'est pour cela que des outils comme **Nudger** s'appuient sur des **données ESG** pour évaluer les marques au-delà des simples caractéristiques techniques. Par ce biais, nous vous aidons à **choisir les options les moins impactantes à long terme**.
-
-
-Un four a un impact environnemental bien réel entre sa fabrication, sa consommation électrique sur plusieurs années et de sa durée de vie.
-
-👉 Le meilleur geste écologique n'est pas forcément de changer de four, mais de **faire durer celui que vous avez**, puis de choisir, le moment venu, un appareil performant, durable et bien utilisé. Parce que même dans la cuisine, chaque choix compte. 🍽
-
-
-## ❓ FAQ
-
-### Quel type de four est le plus écologique ?
-
-Cela dépend surtout de la durée de vie et de l'usage. Un four électrique bien utilisé et conservé longtemps peut avoir un impact inférieur à un remplacement fréquent, même pour un modèle plus récent.
-
-### Un four électrique est-il plus polluant qu'un four à gaz ?
-
-Le four électrique a un impact important à la fabrication, mais son impact à l'usage dépend fortement du mix électrique du pays. En France, l'électricité étant peu carbonée, l'usage est relativement moins émetteur que dans d'autres pays.
-
-### Le préchauffage consomme-t-il beaucoup d'énergie ?
-
-Oui. Le préchauffage représente une part significative de la consommation. Lorsqu'il n'est pas indispensable, l'éviter permet de réduire l'impact énergétique.
-
-### Comment savoir si une marque de fours est responsable ?
-
-Au-delà des performances énergétiques, il faut regarder la réparabilité, la durabilité, la transparence et les engagements environnementaux globaux de la marque, notamment via des évaluations ESG.
+Écrit par l'équipe Nudger, avec l'aide d'une IA, à partir des données Nudger au 25/12/2026.

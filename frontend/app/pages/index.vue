@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
-import { usePreferredReducedMotion } from '@vueuse/core'
-import { storeToRefs } from 'pinia'
-import { useDisplay } from 'vuetify'
+import { computed, ref } from 'vue'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 import type {
   AffiliationPartnerDto,
@@ -17,7 +14,6 @@ import HomeBlogSection from '~/components/home/sections/HomeBlogSection.vue'
 import HomeFaqSection from '~/components/home/sections/HomeFaqSection.vue'
 import HomeCrawlLinksSection from '~/components/home/sections/HomeCrawlLinksSection.vue'
 import HomeCtaSection from '~/components/home/sections/HomeCtaSection.vue'
-import HomeHeroFallback from '~/components/home/sections/HomeHeroFallback.vue'
 import ParallaxWidget from '~/components/shared/ui/ParallaxWidget.vue'
 import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
 import type {
@@ -33,21 +29,6 @@ import {
   type ParallaxLayerConfig,
   type ParallaxSectionKey,
 } from '~~/config/theme/assets'
-import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
-
-// The holder stays in place while the hero chunk loads (delay: 0), so the
-// page height never drops between the server fallback and the hero (CLS).
-// `suspensible: false`: inside the page <Suspense>, Vue would otherwise
-// ignore the loading component and render nothing until the chunk arrives.
-const HomeHeroSection = defineAsyncComponent({
-  loader: () => import('~/components/home/sections/HomeHeroSection.vue'),
-  loadingComponent: HomeHeroFallback,
-  delay: 0,
-  suspensible: false,
-})
-const PwaMobileLanding = defineAsyncComponent(
-  () => import('~/components/pwa/PwaMobileLanding.vue')
-)
 
 // No isr/swr route rule: on the node-server preset it caches no HTML but keeps
 // every rendered payload in the in-memory storage, without bound (GOU-2093).
@@ -61,34 +42,10 @@ const router = useRouter()
 const localePath = useLocalePath()
 const requestURL = useRequestURL()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
-const display = useDisplay()
-
-// Home page of the DA phase 4, lot 7 (GOU-4594): one banner for every width instead of the mobile landing and the
-// desktop hero, the assistant in its own section lower down, and the highlights shown once.
-const homeV2Enabled = Boolean(useRuntimeConfig().public.homeV2Enabled)
 
 const searchQuery = ref('')
 
 const MIN_SUGGESTION_QUERY_LENGTH = 2
-
-// The mobile landing and the desktop hero are both server-rendered and
-// switched by the Vuetify display classes (`d-md-none`, `d-none d-md-block`),
-// whose breakpoint matches `smAndDown`. Choosing the layout from the
-// User-Agent swapped the structure at hydration whenever the viewport
-// disagreed with it (desktop UA at 390 px: CLS 1.77, GOU-2458).
-const isHydrated = ref(false)
-
-onMounted(() => {
-  isHydrated.value = true
-})
-
-const isMobileLayout = computed(() => display.smAndDown.value)
-
-// Hidden by CSS until hydration, then dropped on desktop: the swap moves
-// nothing, as the landing is already `display: none` there.
-const shouldRenderMobileLanding = computed(
-  () => !isHydrated.value || isMobileLayout.value
-)
 
 type HomeBlogItem = BlogPost & { formattedDate?: string; slug?: string }
 type EnrichedBlogItem = HomeBlogItem & { link: string; hasImage: boolean }
@@ -182,16 +139,6 @@ const impactScoreCategoriesCount = computed(() => {
   return count
 })
 
-const productsWithoutVerticalCount = computed(() => {
-  const count = categoriesStats.value?.productsWithoutVerticalCount
-
-  if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) {
-    return undefined
-  }
-
-  return count
-})
-
 const productsCount = computed(() => {
   const count = categoriesStats.value?.productsCountSum
 
@@ -200,18 +147,6 @@ const productsCount = computed(() => {
   }
 
   return count
-})
-
-const categoriesCount = computed(() => {
-  const count = rawCategories.value?.length ?? 0
-
-  if (count > 0) {
-    return count
-  }
-
-  const fallbackCount = categoriesStats.value?.enabledVerticalConfigs ?? 0
-
-  return fallbackCount > 0 ? fallbackCount : undefined
 })
 
 const parallaxConfig = useParallaxConfig()
@@ -277,15 +212,6 @@ const parallaxAplatBlog = useThemedAsset(
   computed(() => resolveAplatCandidates(blogAplatSuffix.value))
 )
 
-const prefersReducedMotion = usePreferredReducedMotion()
-const accessibilityStore = useAccessibilityStore()
-const { prefersReducedMotionOverride } = storeToRefs(accessibilityStore)
-const shouldReduceMotion = computed(
-  () =>
-    prefersReducedMotionOverride.value ||
-    prefersReducedMotion.value === 'reduce'
-)
-
 const toSafeString = (value: unknown) => {
   if (typeof value === 'string') {
     return value
@@ -348,13 +274,7 @@ const solutionBenefits = computed(() => [
   {
     icon: 'mdi-clock-outline',
     label: String(t('home.solution.benefits.time.title')),
-    description: String(
-      t(
-        homeV2Enabled
-          ? 'home.solution.v2.timeDescription'
-          : 'home.solution.benefits.time.description'
-      )
-    ),
+    description: String(t('home.solution.v2.timeDescription')),
   },
   {
     icon: 'mdi-piggy-bank-outline',
@@ -364,30 +284,12 @@ const solutionBenefits = computed(() => [
   {
     icon: 'mdi-leaf',
     label: String(t('home.solution.benefits.planet.title')),
-    description: String(
-      t(
-        homeV2Enabled
-          ? 'home.solution.v2.planetDescription'
-          : 'home.solution.benefits.planet.description'
-      )
-    ),
+    description: String(t('home.solution.v2.planetDescription')),
   },
   {
     icon: 'mdi-shield-check-outline',
-    label: String(
-      t(
-        homeV2Enabled
-          ? 'home.solution.v2.trustTitle'
-          : 'home.solution.benefits.trust.title'
-      )
-    ),
-    description: String(
-      t(
-        homeV2Enabled
-          ? 'home.solution.v2.trustDescription'
-          : 'home.solution.benefits.trust.description'
-      )
-    ),
+    label: String(t('home.solution.v2.trustTitle')),
+    description: String(t('home.solution.v2.trustDescription')),
   },
 ])
 
@@ -694,7 +596,6 @@ useSeoMeta({
   ogType: () => 'website',
   ogImage: () => ogImageUrl.value,
   ogSiteName: () => siteName.value,
-  ogLocale: () => locale.value.replace('-', '_'),
   ogImageAlt: () => seoImageAlt.value,
 })
 
@@ -723,7 +624,6 @@ useHead(() => ({
 <template>
   <div>
     <HomeBannerSection
-      v-if="homeV2Enabled"
       v-model:search-query="searchQuery"
       :verticals="rawCategories"
       :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
@@ -731,44 +631,7 @@ useHead(() => ({
       @select-category="handleCategorySuggestion"
       @select-product="handleProductSuggestion"
     />
-    <PwaMobileLanding
-      v-else-if="shouldRenderMobileLanding"
-      v-model:search-query="searchQuery"
-      class="d-md-none"
-      :verticals="rawCategories"
-      :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
-      @submit="handleSearchSubmit"
-      @select-category="handleCategorySuggestion"
-      @select-product="handleProductSuggestion"
-    />
-    <div class="home-page" :class="{ 'home-page--v2': homeV2Enabled }">
-      <div
-        v-if="!homeV2Enabled"
-        class="home-page__desktop-hero d-none d-md-block"
-      >
-        <ClientOnly>
-          <HomeHeroSection
-            v-if="!isMobileLayout"
-            v-model:search-query="searchQuery"
-            :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
-            :verticals="rawCategories"
-            :partners-count="heroPartnersCount"
-            :open-data-millions="openDataMillions"
-            :products-count="productsCount"
-            :categories-count="categoriesCount"
-            :impact-score-products-count="impactScoreProductsCount"
-            :impact-score-categories-count="impactScoreCategoriesCount"
-            :products-without-vertical-count="productsWithoutVerticalCount"
-            :should-reduce-motion="shouldReduceMotion"
-            @submit="handleSearchSubmit"
-            @select-category="handleCategorySuggestion"
-            @select-product="handleProductSuggestion"
-          />
-          <template #fallback>
-            <HomeHeroFallback />
-          </template>
-        </ClientOnly>
-      </div>
+    <div class="home-page">
       <div class="home-page__sections">
         <ParallaxWidget
           class="home-page__parallax"
@@ -795,23 +658,19 @@ useHead(() => ({
           </SectionReveal>
           -->
 
-            <!-- v2: this section starts in the first screen at 1440 px, it shows from the server render. -->
-            <SectionReveal
-              class="home-page__section"
-              :transition="homeV2Enabled ? 'none' : 'slide-y-reverse'"
-            >
+            <!-- This section starts in the first screen at 1440 px, it shows from the server render. -->
+            <SectionReveal class="home-page__section" transition="none">
               <template #default="{ reveal }">
                 <HomeSolutionSection
                   :benefits="solutionBenefits"
                   :reveal="reveal"
-                  :v2="homeV2Enabled"
                 />
               </template>
             </SectionReveal>
           </section>
         </ParallaxWidget>
 
-        <HomeAssistantSection v-if="homeV2Enabled" :verticals="rawCategories" />
+        <HomeAssistantSection :verticals="rawCategories" />
 
         <section
           id="home-promises"
@@ -828,14 +687,8 @@ useHead(() => ({
                   :partners-count="heroPartnersCount"
                   :open-data-millions="openDataMillions"
                   :products-count="productsCount"
-                  :categories-count="categoriesCount"
                   :impact-score-products-count="impactScoreProductsCount"
                   :impact-score-categories-count="impactScoreCategoriesCount"
-                  :products-without-vertical-count="
-                    productsWithoutVerticalCount
-                  "
-                  variant="section"
-                  :v2="homeV2Enabled"
                 />
               </div>
             </template>
@@ -916,9 +769,6 @@ useHead(() => ({
 
 <style scoped lang="sass">
 .home-page
-  --cat-height: 150px
-  --cat-in-hero: calc(var(--cat-height) / 2)
-  --cat-overlap: calc(var(--cat-height) - var(--cat-in-hero))
   display: flex
   flex-direction: column
   gap: 0
@@ -928,12 +778,7 @@ useHead(() => ({
   display: flex
   flex-direction: column
   gap: 0
-  padding-top: var(--cat-overlap)
   background: transparent
-
-// No hero overlaps the sections any more.
-.home-page--v2 .home-page__sections
-  padding-top: 0
 
 .home-page__parallax
   border-radius: 0
@@ -985,6 +830,12 @@ useHead(() => ({
 .home-page__promises-content--visible
   opacity: 1
   transform: translateY(0)
+
+@media (prefers-reduced-motion: reduce)
+  .home-page__promises-content
+    opacity: 1
+    transform: none
+    transition: none
 
 .home-contact-redirect__card
   border: 1px solid rgb(var(--v-theme-surface-primary-080))

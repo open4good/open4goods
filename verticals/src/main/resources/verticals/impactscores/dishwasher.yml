@@ -975,3 +975,12 @@ aiResult:
     date: '2026-03-01'
     notes: Récupérer les références de méthode (PEF/EF, PEFCR Guidance) pour justifier l'approche " ACV inspirée " et la place
       de la qualité de données.
+
+# Texts of the audit that name a market, for the editions other than fr-FR (ADR 0025 section 3, GOU-5238). Written by
+# hand: keep this block when the file is generated again. Same method, same European comparison group; the index used is
+# the French one and is named as such.
+auditTextsByEdition:
+  fr-BE:
+    geoScope: "UE/Belgique"
+    rationales:
+      REPAIRABILITY_INDEX: "L'indice de réparabilité utilisé ici est l'indice français : un arrêté français en fixe les critères, les sous-critères et la notation pour les lave-vaisselle, afin d'informer et de favoriser la réparation. [S3] Il est cohérent avec les exigences UE d'éco-conception sur la disponibilité des pièces détachées et l'accès aux informations de réparation, qui valent aussi en Belgique. [S2] En ACV, prolonger l'usage réduit la fréquence de remplacement et répartit les impacts de fabrication/fin de vie sur davantage d'années/cycles. [S6]"

@@ -9,6 +9,7 @@ import GuideStickySidebar from '~/components/category/guides/GuideStickySidebar.
 import BuyingGuideRenderer from '~/components/docs/BuyingGuideRenderer.vue'
 import { useCategories } from '~/composables/categories/useCategories'
 import {
+  getGuideEdition,
   resolveGuideDocPath,
   resolvePublicGuidePath,
   useDocsContent,
@@ -19,7 +20,12 @@ import type {
   WikiPageConfig,
 } from '~~/shared/api-client'
 import { matchProductRouteFromSegments } from '~~/shared/utils/_product-route'
-import { RESERVED_CATEGORY_SEGMENTS } from '~~/shared/utils/localized-routes'
+import { DEFAULT_EDITION, getEditionLanguage } from '~~/shared/utils/editions'
+import {
+  RESERVED_CATEGORY_SEGMENTS,
+  normalizeLocale,
+} from '~~/shared/utils/localized-routes'
+import { NOINDEX_ROBOTS } from '~~/shared/utils/sitemap-config'
 
 const CmsFullPageRenderer = defineAsyncComponent(
   () => import('~/components/cms/CmsFullPageRenderer.vue')
@@ -77,7 +83,7 @@ definePageMeta({
 
 const route = useRoute()
 const requestURL = useRequestURL()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { selectCategoryBySlug } = useCategories()
 const { getDocByPath } = useDocsContent()
 
@@ -143,11 +149,14 @@ const matchedSubCategory =
     subCategory => normaliseSlug(subCategory.slug) === normalisedSlug
   ) ?? null
 
+const edition = normalizeLocale(locale.value)
+
 // useAsyncData carries the server result to the browser: a bare `await` would run again at
 // hydration and turn the rendered guide into a 404. A sub-category slug has no guide to load.
 const guideDocPath = resolveGuideDocPath({
   verticalId: categoryDetail.id?.trim() || categorySlug.value,
   guideSlug: normalisedSlug,
+  language: getEditionLanguage(edition),
 })
 const { data: markdownGuideDoc } = await useAsyncData(
   `guide-doc:${guideDocPath}`,
@@ -347,7 +356,16 @@ const guideImageUrl = computed(() => {
 
 // A sub-category slug renders CategoryPage, which has its own BreadcrumbList.
 if (!matchedSubCategory) {
+  // A guide is indexable in its own edition only (ADR 0025, section 5); the CMS pages are written for nudger.fr.
+  const publishingEdition = markdownGuide
+    ? getGuideEdition(markdownGuide.path)
+    : DEFAULT_EDITION
+
   useHead(() => ({
+    meta:
+      publishingEdition === edition
+        ? []
+        : [{ name: 'robots', content: NOINDEX_ROBOTS }],
     script: [
       {
         key: 'guide-breadcrumb-jsonld',
@@ -389,7 +407,7 @@ if (markdownGuide) {
                 datePublished:
                   markdownGuide.publishedAt ?? markdownGuide.updatedAt,
                 dateModified: markdownGuide.updatedAt,
-                inLanguage: 'fr',
+                inLanguage: locale.value,
                 origin: requestURL.origin,
               })
             ),

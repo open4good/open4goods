@@ -29,20 +29,26 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
+import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.WikiPageConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.ui.config.yml.UiConfig;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -63,14 +69,16 @@ class SitemapGenerationServiceTest {
 	private SimpleMeterRegistry meterRegistry;
 	private SitemapGenerationService service;
 	private VerticalConfig tv;
+	private UiConfig uiConfig;
+	private Localisable<String, String> baseUrls;
 
 	@BeforeEach
 	void setUp() {
-		UiConfig uiConfig = mock(UiConfig.class);
+		uiConfig = mock(UiConfig.class);
 		when(uiConfig.siteMapFolder()).thenReturn(rootFolder.resolve("sitemap").toFile());
 		when(uiConfig.logsFolder()).thenReturn(rootFolder.resolve("logs") + File.separator);
 		SiteNaming naming = new SiteNaming();
-		Localisable<String, String> baseUrls = new Localisable<>();
+		baseUrls = new Localisable<>();
 		baseUrls.put("fr", BASE_URL);
 		naming.setBaseUrls(baseUrls);
 		when(uiConfig.getNamings()).thenReturn(naming);
@@ -227,9 +235,146 @@ class SitemapGenerationServiceTest {
 	}
 
 	@Test
+	void anotherEditionListsOnlyItsTranslatedPagesThatMeetItsRule() throws Exception {
+		baseUrls.put("de", "https://nudger.at/");
+		VerticalConfig v2Tv = vertical("tv", "televiseurs");
+		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+		impactScoreConfig.setMethodologyVersionOverride(2);
+		v2Tv.setImpactScoreConfig(impactScoreConfig);
+		v2Tv.getI18n().put("de", translatedTexts("fernseher"));
+		v2Tv.addGuide(Edition.FR_FR, new BuyingGuide("bien-choisir", null, null));
+		v2Tv.addGuide(Edition.DE_AT, new BuyingGuide("welcher-fernseher", null, LocalDate.parse("2026-12-20")));
+		v2Tv.setSubCategories(List.of(subCategory("oled", "oled-fernseher"), subCategory("led", null)));
+		VerticalConfig frenchOnly = vertical("oven", "fours");
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(v2Tv, frenchOnly));
+
+		Product sold = translated(1L, Market.AT);
+		Product withoutAustrianOffer = translated(2L, Market.FR);
+		Product withoutGermanTitle = translated(3L, Market.AT);
+		withoutGermanTitle.getNames().getPageTitle().remove("de");
+		Product withoutV2Score = translated(4L, Market.AT);
+		withoutV2Score.getScores().clear();
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(2), any())).thenAnswer(
+				call -> Stream.of(sold, withoutAustrianOffer, withoutGermanTitle, withoutV2Score));
+		when(repository.exportVerticalForSitemap(eq("oven"), eq(1), any())).thenAnswer(
+				call -> Stream.of(product(5L, "oven", "5-four")));
+
+		assertThat(service.generate()).isTrue();
+
+		assertThat(texts(parse(rootFolder.resolve("sitemap/de/product-pages.xml")), "loc"))
+				.containsExactly("https://nudger.at/fernseher/1-tv-zoll");
+		assertThat(texts(parse(rootFolder.resolve("sitemap/de/category-pages.xml")), "loc")).containsExactlyInAnyOrder(
+				"https://nudger.at/fernseher", "https://nudger.at/fernseher/umweltbewertung",
+				"https://nudger.at/fernseher/oled-fernseher", "https://nudger.at/fernseher/welcher-fernseher");
+		assertThat(lastModsByLoc(parse(rootFolder.resolve("sitemap/de/category-pages.xml"))))
+				.containsEntry("https://nudger.at/fernseher/welcher-fernseher", "2026-12-20");
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/category-pages.xml")), "loc")).containsExactlyInAnyOrder(
+				"https://nudger.fr/televiseurs", "https://nudger.fr/televiseurs/ecoscore",
+				"https://nudger.fr/televiseurs/oled", "https://nudger.fr/televiseurs/led",
+				"https://nudger.fr/televiseurs/bien-choisir", "https://nudger.fr/fours",
+				"https://nudger.fr/fours/ecoscore");
+
+		// The rule is a setting of the edition: it can be relaxed without code
+		when(uiConfig.getSitemapIndexRules()).thenReturn(Map.of(Edition.DE_AT, ProductIndexRule.OFFER_OR_SCORE));
+		assertThat(service.generate()).isTrue();
+		assertThat(texts(parse(rootFolder.resolve("sitemap/de/product-pages.xml")), "loc")).containsExactly(
+				"https://nudger.at/fernseher/1-tv-zoll", "https://nudger.at/fernseher/2-tv-zoll",
+				"https://nudger.at/fernseher/4-tv-zoll");
+	}
+
+	@Test
+	void twoEditionsOfTheSameLanguageNeverShareAFile() throws Exception {
+		baseUrls.put("fr-BE", "https://nudger.be/");
+		VerticalConfig v2Tv = vertical("tv", "televiseurs");
+		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+		impactScoreConfig.setMethodologyVersionOverride(2);
+		v2Tv.setImpactScoreConfig(impactScoreConfig);
+		v2Tv.addGuide(Edition.FR_FR, new BuyingGuide("bien-choisir", null, null));
+		WikiPageConfig wikiPage = new WikiPageConfig();
+		wikiPage.setVerticalUrl("indice-de-reparabilite");
+		ProductI18nElements texts = translatedTexts("televiseurs");
+		texts.setWikiPages(List.of(wikiPage));
+		v2Tv.getI18n().put("fr", texts);
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(v2Tv));
+		Product french = translated(1L, Market.FR);
+		Product belgian = translated(2L, Market.BE);
+		for (Product product : List.of(french, belgian)) {
+			product.getNames().getPageTitle().put("fr", "TV " + product.getId());
+		}
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(2), any())).thenAnswer(
+				call -> Stream.of(french, belgian));
+
+		assertThat(service.generate()).isTrue();
+
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr-BE/product-pages.xml")), "loc"))
+				.containsExactly("https://nudger.be/televiseurs/2-tv-pouces");
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr-BE/category-pages.xml")), "loc"))
+				.containsExactlyInAnyOrder("https://nudger.be/televiseurs", "https://nudger.be/televiseurs/ecoscore");
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).containsExactly(
+				"https://nudger.fr/televiseurs/1-tv-pouces", "https://nudger.fr/televiseurs/2-tv-pouces");
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/category-pages.xml")), "loc")).contains(
+				"https://nudger.fr/televiseurs/bien-choisir", "https://nudger.fr/televiseurs/indice-de-reparabilite");
+	}
+
+	@Test
+	void aLanguageWithoutEditionWritesNoFileAndIsAFailure() {
+		baseUrls.put("en", "https://nudger.example/");
+		when(repository.exportVerticalForSitemap(any(), any(Integer.class), any())).thenAnswer(call -> Stream.of());
+
+		assertThat(service.generate()).isFalse();
+
+		assertThat(Files.exists(rootFolder.resolve("sitemap/en"))).isFalse();
+		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/product-pages.xml"))).isTrue();
+	}
+
+	@Test
+	void indexRulesAreBoundByEditionTag() {
+		UiConfig bound = new Binder(new MapConfigurationPropertySource(
+				Map.of("sitemap-index-rules.de-AT", "offer-or-score"))).bind("", UiConfig.class).get();
+
+		assertThat(bound.getSitemapIndexRules()).containsExactly(
+				Map.entry(Edition.DE_AT, ProductIndexRule.OFFER_OR_SCORE));
+	}
+
+	/** A product with an ImpactScore V2, an offer on the market and its page in French and German. */
+	private static Product translated(long gtin, Market market) {
+		Product product = product(gtin, "tv", gtin + "-tv-pouces");
+		product.getNames().getUrl().put("de", gtin + "-tv-zoll");
+		product.getNames().getPageTitle().put("de", "TV " + gtin);
+		product.setImpactScoreMeta(meta(2));
+		AggregatedPrice offer = offer(NOW);
+		offer.setMarket(market);
+		product.getPrice().getOffers().add(offer);
+		return product;
+	}
+
+	private static ProductI18nElements translatedTexts(String homeUrl) {
+		ProductI18nElements de = new ProductI18nElements();
+		de.setVerticalHomeUrl(homeUrl);
+		de.setVerticalHomeTitle("Fernseher");
+		de.setVerticalMetaTitle("Fernseher vergleichen");
+		de.setVerticalMetaDescription("Fernseher nach ihrer Umweltbilanz vergleichen");
+		return de;
+	}
+
+	/** A sub-category with a French slug, and its German page when it has a German slug. */
+	private static VerticalSubCategory subCategory(String frSlug, String deSlug) {
+		VerticalSubCategory subCategory = new VerticalSubCategory();
+		subCategory.getSlug().put("fr", frSlug);
+		if (deSlug != null) {
+			subCategory.getSlug().put("de", deSlug);
+			subCategory.getH1Title().put("de", deSlug);
+			subCategory.getMetaTitle().put("de", deSlug);
+			subCategory.getMetaDescription().put("de", deSlug);
+		}
+		return subCategory;
+	}
+
+	@Test
 	void languageKeysMapToEditions() {
 		assertThat(SitemapGenerationService.toEdition("fr")).isEqualTo(Edition.FR_FR);
 		assertThat(SitemapGenerationService.toEdition("de-AT")).isEqualTo(Edition.DE_AT);
+		assertThat(SitemapGenerationService.toEdition("fr-BE")).isEqualTo(Edition.FR_BE);
 		assertThat(SitemapGenerationService.toEdition("default")).isNull();
 		assertThat(SitemapGenerationService.toEdition(null)).isNull();
 	}
@@ -288,11 +433,11 @@ class SitemapGenerationServiceTest {
 
 	@Test
 	void categorySitemapDatesGuidesFromTheirFrontMatterOnly() throws Exception {
-		tv.setGuides(new ArrayList<>(List.of("guide-date", "guide-sans-date")));
+		tv.addGuide(Edition.FR_FR, new BuyingGuide("guide-date", null, LocalDate.parse("2026-09-15")));
+		tv.addGuide(Edition.FR_FR, new BuyingGuide("guide-sans-date", null, null));
 		WikiPageConfig wikiPage = new WikiPageConfig();
 		wikiPage.setVerticalUrl("comment-choisir");
 		tv.i18n("fr").getWikiPages().add(wikiPage);
-		when(verticalsConfigService.getGuideLastModified("tv", "guide-date")).thenReturn(LocalDate.parse("2026-09-15"));
 		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any())).thenReturn(Stream.of(product(1L, "tv", "1-oled-55")));
 
 		assertThat(service.generate()).isTrue();

@@ -168,6 +168,29 @@ i18n:
     verticalHomeDescription: "Découvrez notre sélection de machines à laver. Entre consommation d’eau, d’énergie et durabilité, ces appareils ont un vrai impact sur l’environnement. Nudger vous accompagne pour trouver le modèle le mieux classé à l’Impact Score, tout en répondant à vos besoins du quotidien."
 
     productMetaOpenGraphType: "product"
+  de:
+    url:
+      prefix: "|| waschmaschine ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+    designation:
+      - "der Waschmaschine"
+      - "dieser Waschmaschine"
+      - "der Waschmaschine"
+      - "dieser Maschine"
+      - "dieses Geräts"
+    verticalHomeUrl: "waschmaschinen"
+    verticalHomeTitle: "Waschmaschinen"
+    verticalMetaTitle: "Waschmaschinen im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Waschmaschinen nach Preis, Wasser- und Energieverbrauch pro Zyklus und ImpactScore (Note von
+      20), um eine sparsame Maschine zu wählen.
+    verticalHomeDescription: >-
+      Entdecken Sie unsere Auswahl an Waschmaschinen. Mit ihrem Wasser- und Energieverbrauch und ihrer Haltbarkeit
+      haben diese Geräte eine echte Wirkung auf die Umwelt. Nudger unterstützt Sie dabei, das beim ImpactScore am
+      besten bewertete Modell zu finden, das zugleich Ihren Alltagsbedarf erfüllt.
+    productMetaOpenGraphType: "product"
 
     # A mapping beetween custom page names behind this vertical and wiki pages
     # Copy and paste the wiki wiew url, without the "bin/view" prefix
@@ -220,39 +243,47 @@ refineGroups:
     title:
       en: "Capacity"
       fr: "Capacité"
+      de: "Kapazität"
     layout: "tiles"
     options:
       - subCategory: "washing_machine_under_8_kg"
         label:
           en: "< 8 kg"
           fr: "< 8 kg"
+          de: "< 8 kg"
       - subCategory: "washing_machine_8_9_kg"
         label:
           en: "8 to 9 kg"
           fr: "8 à 9 kg"
+          de: "8 bis 9 kg"
       - subCategory: "washing_machine_10_kg_and_more"
         label:
           en: "10 kg and more"
           fr: "10 kg et plus"
+          de: "10 kg und mehr"
 
   - id: "budget"
     title:
       en: "Budget"
       fr: "Budget"
+      de: "Budget"
     layout: "tiles"
     options:
       - subset: "price_budget"
         label:
           en: "< €400"
           fr: "< 400 €"
+          de: "< 400 €"
       - subset: "price_mid"
         label:
           en: "€400 to €550"
           fr: "400 à 550 €"
+          de: "400 bis 550 €"
       - subset: "price_premium"
         label:
           en: "≥ €550"
           fr: "≥ 550 €"
+          de: "≥ 550 €"
 
   - id: "condition"
 
@@ -265,6 +296,7 @@ refineFilters:
 comparisonCriteria:
   en: "price, energy use and Impact Score"
   fr: "le prix, la consommation et l'Impact Score"
+  de: "den Preis, den Verbrauch und den ImpactScore"
 
 ##############################################################################
 # Custom search filters : the following filters
@@ -392,9 +424,18 @@ matchingCategories:
   R&eacute;f&eacute;rentiel produits - Darty Pro:
     - "GROS ELECTROMENAGER | LAVE-LINGE"
   Darty FR:
+    - "GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT | GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT"
+    - "GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE SECHANT | GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE SECHANT"
+    - "GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE TOP | GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE TOP"
+    - "GROS ELECTROMENAGER | GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE SECHANT | LAVE-LINGE | GROS ELECTROMENAGER"
     - "GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT | GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT | LAVE-LINGE | LAVE-LINGE HUBLOT"
     - "GROS ELECTROMENAGER / LAVE-LINGE / MINI LAVE-LINGE | GROS ELECTROMENAGER>LAVE-LINGE>MINI LAVE-LINGE | LAVE-LINGE | MINI LAVE-LINGE"
     - "GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE TOP | GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE TOP | LAVE-LINGE | LAVE-LINGE TOP"
+    # Current format of the feed, one line per category: matchingKey opens the other formats (GOU-5179)
+    - "GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT | LAVE-LINGE | LAVE-LINGE HUBLOT"
+    - "GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE TOP | LAVE-LINGE | LAVE-LINGE TOP"
+    - "GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE SECHANT | LAVE-LINGE | LAVE-LINGE SECHANT"
+    - "GROS ELECTROMENAGER / LAVE-LINGE / MINI LAVE-LINGE | LAVE-LINGE | MINI LAVE-LINGE"
   manomano.fr:
     - "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-LINGE | LAVE-LINGE"
   e.leclerc:
@@ -417,24 +458,30 @@ nudgeToolConfig:
       title:
         en: "Budget"
         fr: "Budget"
+        de: "Budget"
       description:
         en: "Pick a price range."
         fr: "Votre budget"
+        de: "Ihr Budget"
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
     - id: "capacity"
       mdiIcon: "mdi-washing-machine"
       layout: "grid"
       title:
         en: "Capacity"
         fr: "Capacité"
+        de: "Kapazität"
       description:
         en: "Choose capacity based on your household."
         fr: "Choisissez la capacité adaptée à votre foyer."
+        de: "Wählen Sie die Kapazität, die zu Ihrem Haushalt passt."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
 
   subsets:
     ################
@@ -450,15 +497,19 @@ nudgeToolConfig:
       url:
         en: "lower-ranked"
         fr: "moins-bien-classes"
+        de: "schlechter-bewertet"
       caption:
         en: "Lower "
         fr: "Moins bien "
+        de: "Schlechter "
       title:
         en: "Lower ranked"
         fr: "Moins bien classés"
+        de: "Schlechter bewertet"
       description:
         en: "Products in the bottom third of their category on the Impact Score"
         fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
     - id: "impact_medium" # Middle 34%
       group: "impactscore"
@@ -470,15 +521,19 @@ nudgeToolConfig:
       url:
         en: "mid-ranked"
         fr: "milieu-de-classement"
+        de: "mittelfeld"
       caption:
         en: "Mid "
         fr: "Milieu "
+        de: "Mittelfeld "
       title:
         en: "Mid-ranked"
         fr: "Milieu de classement"
+        de: "Mittelfeld"
       description:
         en: "Products in the middle third of their category on the Impact Score"
         fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
     - id: "impact_low" # Best 33% (see Impact Score ranking)
       group: "impactscore"
@@ -490,15 +545,19 @@ nudgeToolConfig:
       url:
         en: "best-ranked"
         fr: "mieux-classes"
+        de: "besser-bewertet"
       caption:
         en: "Best "
         fr: "Mieux "
+        de: "Besser "
       title:
         en: "Best ranked (top third by Impact Score)"
         fr: "Mieux classés (premier tiers Impact Score)"
+        de: "Besser bewertet (bestes Drittel beim ImpactScore)"
       description:
         en: "Products in the top third of their category on the Impact Score"
         fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
     ################
     # Price
@@ -513,15 +572,19 @@ nudgeToolConfig:
       url:
         en: "budget"
         fr: "petit-budget"
+        de: "kleines-budget"
       caption:
         en: "< 400 €"
         fr: "< 400 €"
+        de: "< 400 €"
       title:
         en: "Budget Friendly"
         fr: "Petit Budget"
+        de: "Kleines Budget"
       description:
         en: "Washing machines under 400€."
         fr: "Lave-linges à moins de 400€."
+        de: "Waschmaschinen unter 400 €."
 
     - id: "price_mid"
       group: "price"
@@ -536,15 +599,19 @@ nudgeToolConfig:
       url:
         en: "mid-range"
         fr: "milieu-de-gamme"
+        de: "mittelklasse"
       caption:
         en: "400 - 550 €"
         fr: "400 - 550 €"
+        de: "400 - 550 €"
       title:
-        en: "Best Value"
-        fr: "Moyen de gamme"
+        en: "Mid-range"
+        fr: "Milieu de gamme"
+        de: "Mittelklasse"
       description:
-        en: "Great balance of features and price."
-        fr: "Bon équilibre entre fonctionnalités et prix."
+        en: "Washing machines between €400 and €550."
+        fr: "Lave-linge entre 400 et 550 €."
+        de: "Waschmaschinen zwischen 400 und 550 €."
 
     - id: "price_premium"
       group: "price"
@@ -556,15 +623,19 @@ nudgeToolConfig:
       url:
         en: "premium"
         fr: "premium"
+        de: "premium"
       caption:
         en: "≥ 550 €"
         fr: "≥ 550 €"
+        de: "≥ 550 €"
       title:
         en: "Premium"
         fr: "Haut de gamme"
+        de: "Oberklasse"
       description:
-        en: "Top of the line models."
-        fr: "Les modèles les plus performants."
+        en: "Washing machines from €550."
+        fr: "Lave-linge à partir de 550 €."
+        de: "Waschmaschinen ab 550 €."
 
     ################
     # Capacity
@@ -579,15 +650,19 @@ nudgeToolConfig:
       url:
         en: "small-capacity"
         fr: "petite-capacite"
+        de: "kleine-kapazitaet"
       caption:
         en: "< 8 kg"
         fr: "< 8 kg"
+        de: "< 8 kg"
       title:
         en: "Small Capacity"
         fr: "Petite Capacité"
+        de: "Kleine Kapazität"
       description:
         en: "Ideal for couples or small apartments."
         fr: "Idéal pour couples ou petits appartements."
+        de: "Ideal für Paare oder kleine Wohnungen."
 
     - id: "capacity_medium"
       group: "capacity"
@@ -602,15 +677,19 @@ nudgeToolConfig:
       url:
         en: "medium-capacity"
         fr: "capacite-moyenne"
+        de: "mittlere-kapazitaet"
       caption:
         en: "8 - 10 kg"
         fr: "8 - 10 kg"
+        de: "8 - 10 kg"
       title:
         en: "Standard Family"
         fr: "Famille Standard"
+        de: "Standardkapazität"
       description:
         en: "Perfect for families of 3-4."
         fr: "Parfait pour les familles de 3-4 personnes."
+        de: "Ideal für Familien mit 3 bis 4 Personen."
 
     - id: "capacity_large"
       group: "capacity"
@@ -622,15 +701,19 @@ nudgeToolConfig:
       url:
         en: "large-capacity"
         fr: "grande-capacite"
+        de: "grosse-kapazitaet"
       caption:
         en: "≥ 10 kg"
         fr: "≥ 10 kg"
+        de: "≥ 10 kg"
       title:
         en: "Large Capacity"
         fr: "Grande Capacité"
+        de: "Große Kapazität"
       description:
         en: "For large families."
         fr: "Pour les grandes familles."
+        de: "Für große Familien."
 
 # Fast filters; with classical attributes range values for the product category page
 # NOTE: declaring subsets: replaces the _default.yml list entirely (§5 overlay rule).
@@ -649,15 +732,19 @@ subsets:
     url:
       en: "lower-ranked"
       fr: "moins-bien-classes"
+      de: "schlechter-bewertet"
     caption:
       en: "Lower "
       fr: "Moins bien "
+      de: "Schlechter "
     title:
       en: "Lower ranked"
       fr: "Moins bien classés"
+      de: "Schlechter bewertet"
     description:
       en: "Products in the bottom third of their category on the Impact Score"
       fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
   - id: "impact_medium"
     group: "impactscore"
@@ -669,15 +756,19 @@ subsets:
     url:
       en: "mid-ranked"
       fr: "milieu-de-classement"
+      de: "mittelfeld"
     caption:
       en: "Mid "
       fr: "Milieu "
+      de: "Mittelfeld "
     title:
       en: "Mid-ranked"
       fr: "Milieu de classement"
+      de: "Mittelfeld"
     description:
       en: "Products in the middle third of their category on the Impact Score"
       fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
   - id: "impact_low"
     group: "impactscore"
@@ -689,15 +780,19 @@ subsets:
     url:
       en: "best-ranked"
       fr: "mieux-classes"
+      de: "besser-bewertet"
     caption:
       en: "Best "
       fr: "Mieux "
+      de: "Besser "
     title:
       en: "Best ranked (top third by Impact Score)"
       fr: "Mieux classés (premier tiers Impact Score)"
+      de: "Besser bewertet (bestes Drittel beim ImpactScore)"
     description:
       en: "Products in the top third of their category on the Impact Score"
       fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
   ################
   # Price
@@ -712,15 +807,19 @@ subsets:
     url:
       en: "budget"
       fr: "petit-budget"
+      de: "kleines-budget"
     caption:
       en: "< 400 €"
       fr: "< 400 €"
+      de: "< 400 €"
     title:
       en: "Budget Friendly"
       fr: "Entrée de gamme"
+      de: "Einstiegsklasse"
     description:
       en: "Washing machines under 400€."
       fr: "Lave-linges à moins de 400€."
+      de: "Waschmaschinen unter 400 €."
 
   - id: "price_mid"
     group: "price"
@@ -735,15 +834,19 @@ subsets:
     url:
       en: "mid-range"
       fr: "milieu-de-gamme"
+      de: "mittelklasse"
     caption:
       en: "400 - 550 €"
       fr: "400 - 550 €"
+      de: "400 - 550 €"
     title:
-      en: "Best Value"
-      fr: "Meilleur rapport qualité/prix"
+      en: "Mid-range"
+      fr: "Milieu de gamme"
+      de: "Mittelklasse"
     description:
-      en: "Great balance of features and price."
-      fr: "Bon équilibre entre fonctionnalités et prix."
+      en: "Washing machines between €400 and €550."
+      fr: "Lave-linge entre 400 et 550 €."
+      de: "Waschmaschinen zwischen 400 und 550 €."
 
   - id: "price_premium"
     group: "price"
@@ -755,15 +858,19 @@ subsets:
     url:
       en: "premium"
       fr: "premium"
+      de: "premium"
     caption:
       en: "≥ 550 €"
       fr: "≥ 550 €"
+      de: "≥ 550 €"
     title:
       en: "Premium"
       fr: "Haut de gamme"
+      de: "Oberklasse"
     description:
-      en: "Top of the line models."
-      fr: "Les modèles les plus performants."
+      en: "Washing machines from €550."
+      fr: "Lave-linge à partir de 550 €."
+      de: "Waschmaschinen ab 550 €."
 
   ################
   # Capacity
@@ -778,15 +885,19 @@ subsets:
     url:
       en: "small-capacity"
       fr: "petite-capacite"
+      de: "kleine-kapazitaet"
     caption:
       en: "< 8 kg"
       fr: "< 8 kg"
+      de: "< 8 kg"
     title:
       en: "Small Capacity"
       fr: "Petite Capacité"
+      de: "Kleine Kapazität"
     description:
       en: "Ideal for couples or small apartments."
       fr: "Idéal pour couples ou petits appartements."
+      de: "Ideal für Paare oder kleine Wohnungen."
 
   - id: "capacity_medium"
     group: "capacity"
@@ -801,15 +912,19 @@ subsets:
     url:
       en: "medium-capacity"
       fr: "capacite-moyenne"
+      de: "mittlere-kapazitaet"
     caption:
       en: "8 - 10 kg"
       fr: "8 - 10 kg"
+      de: "8 - 10 kg"
     title:
       en: "Standard Family"
       fr: "Famille Standard"
+      de: "Standardkapazität"
     description:
       en: "Perfect for families of 3-4."
       fr: "Parfait pour les familles de 3-4 personnes."
+      de: "Ideal für Familien mit 3 bis 4 Personen."
 
   - id: "capacity_large"
     group: "capacity"
@@ -821,12 +936,16 @@ subsets:
     url:
       en: "large-capacity"
       fr: "grande-capacite"
+      de: "grosse-kapazitaet"
     caption:
       en: "≥ 10 kg"
       fr: "≥ 10 kg"
+      de: "≥ 10 kg"
     title:
       en: "Large Capacity"
       fr: "Grande Capacité"
+      de: "Große Kapazität"
     description:
       en: "For large families."
       fr: "Pour les grandes familles."
+      de: "Für große Familien."

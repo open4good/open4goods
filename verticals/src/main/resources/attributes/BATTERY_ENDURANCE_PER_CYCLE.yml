@@ -9,9 +9,11 @@ faIcon: "mdi-battery-clock"
 name:
   default: "Battery endurance per cycle"
   fr: "Autonomie par cycle"
+  de: "Akkulaufzeit pro Ladung"
 suffix:
   default: "h"
   fr: "h"
+  de: "h"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

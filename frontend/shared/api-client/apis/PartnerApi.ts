@@ -290,6 +290,7 @@ export class PartnerApi extends runtime.BaseAPI {
 export const AffiliationPartnersEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type AffiliationPartnersEditionEnum =
   (typeof AffiliationPartnersEditionEnum)[keyof typeof AffiliationPartnersEditionEnum]
@@ -299,6 +300,7 @@ export type AffiliationPartnersEditionEnum =
 export const EcosystemPartnersEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type EcosystemPartnersEditionEnum =
   (typeof EcosystemPartnersEditionEnum)[keyof typeof EcosystemPartnersEditionEnum]
@@ -308,6 +310,7 @@ export type EcosystemPartnersEditionEnum =
 export const MentorPartnersEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type MentorPartnersEditionEnum =
   (typeof MentorPartnersEditionEnum)[keyof typeof MentorPartnersEditionEnum]

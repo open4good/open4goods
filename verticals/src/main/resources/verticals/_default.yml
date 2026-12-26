@@ -24,8 +24,16 @@ parsers:
 # generated and only changes with the product vertical (GOU-1708).
 forceNameGeneration: true
 
-# Average electricity cost per kilowatt-hour (EUR).
+# Average electricity cost per kilowatt-hour (EUR) on the French market. USAGE_COST_YEAR is indexed at this price.
 averageKwhCost: 0.194
+
+# The same price on the other markets, key = country code (ADR 0025). The usage cost of an edition is shown at the price
+# of its market; a market without a price here shows no usage cost. Each value cites its public source.
+averageKwhCostByMarket:
+  # Eurostat, table nrg_pc_204, household consumers, band 2 500 to 4 999 kWh a year, all taxes and levies included,
+  # Belgium, first half of 2026, read on 2026-12-25 (GOU-5238).
+  # https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_204/default/table
+  BE: 0.3575
 
 # Factual product summary (SEO lot I.8, GOU-2802): two or three short paragraphs built by rules from the product data,
 # rendered under the product hero. Off everywhere; a vertical turns it on with its own templates in
@@ -223,6 +231,12 @@ eprelRecordModelAsIs: false
 # the laptop family". Set true in a vertical whose brands have a rule in ModelFamilyRules.
 modelFamilyAsModelFallback: false
 
+# Brands that publish no model reference: the aggregation removes their model and alternate models, whatever the
+# source (offer titles, merchants, Icecat), and gives them only the model of the EPREL record or the laptop family,
+# GOU-5187. Compared case insensitively with the elected brand, after aliases. Empty here; list a brand in a vertical
+# only after a reading of its models. Rule: verticals/README.md, "Brands without model reference".
+brandsWithoutModelReference: []
+
 # The global scores that are available to build the impact score
 availableImpactScoreCriterias:
   #  - ESG
@@ -251,15 +265,19 @@ subsets:
     url:
       en: "lower-ranked"
       fr: "moins-bien-classes"
+      de: "schlechter-bewertet"
     caption:
       en: "Lower "
       fr: "Moins bien "
+      de: "Schlechter "
     title:
       en: "Lower ranked"
       fr: "Moins bien classés"
+      de: "Schlechter bewertet"
     description:
       en: "Products in the bottom third of their category on the Impact Score"
       fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
   - id: "impact_medium" # Middle 34%
     group: "impactscore"
@@ -271,15 +289,19 @@ subsets:
     url:
       en: "mid-ranked"
       fr: "milieu-de-classement"
+      de: "mittelfeld"
     caption:
       en: "Mid "
       fr: "Milieu "
+      de: "Mittelfeld "
     title:
       en: "Mid-ranked"
       fr: "Milieu de classement"
+      de: "Mittelfeld"
     description:
       en: "Products in the middle third of their category on the Impact Score"
       fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
   - id: "impact_low" # Best 33% (see Impact Score ranking)
     group: "impactscore"
@@ -291,15 +313,19 @@ subsets:
     url:
       en: "best-ranked"
       fr: "mieux-classes"
+      de: "besser-bewertet"
     caption:
       en: "Best "
       fr: "Mieux "
+      de: "Besser "
     title:
       en: "Best ranked (top third by Impact Score)"
       fr: "Mieux classés (premier tiers Impact Score)"
+      de: "Besser bewertet (bestes Drittel beim ImpactScore)"
     description:
       en: "Products in the top third of their category on the Impact Score"
       fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
 # "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
 refineGroups:
@@ -308,35 +334,43 @@ refineGroups:
     title:
       en: "Condition"
       fr: "État"
+      de: "Zustand"
     layout: "tiles"
 
   - id: "impactscore"
     title:
       en: "Impact Score"
       fr: "Impact Score"
+      de: "ImpactScore"
     layout: "rows"
     options:
       - subset: "impact_low"
         label:
           en: "Best ranked"
           fr: "Mieux classés"
+          de: "Besser bewertet"
         hint:
           en: "top third"
           fr: "1er tiers"
+          de: "1. Drittel"
       - subset: "impact_medium"
         label:
           en: "Mid-ranked"
           fr: "Milieu"
+          de: "Mittelfeld"
         hint:
           en: "middle third"
           fr: "2e tiers"
+          de: "2. Drittel"
       - subset: "impact_high"
         label:
           en: "Lower ranked"
           fr: "Moins bien classés"
+          de: "Schlechter bewertet"
         hint:
           en: "bottom third"
           fr: "3e tiers"
+          de: "3. Drittel"
 
 refineFilters:
   - "BRAND"
@@ -345,6 +379,7 @@ refineFilters:
 comparisonCriteria:
   en: "price and Impact Score"
   fr: "le prix et l'Impact Score"
+  de: "den Preis und den ImpactScore"
 
 #####################################################################################################################################
 # I18N CONFIGURATION
@@ -484,9 +519,11 @@ nudgeToolConfig:
       title:
         en: "Energy consumption"
         fr: "Consommation d'énergie"
+        de: "Energieverbrauch"
       description:
         en: "Lowest energy consumption"
         fr: "Consommation d'énergie la plus basse"
+        de: "Niedrigster Energieverbrauch"
 
     - scoreName: "DURABILITY"
       fromPercent: 50
@@ -494,18 +531,22 @@ nudgeToolConfig:
       title:
         en: "Durability"
         fr: "Durabilité"
+        de: "Haltbarkeit"
       description:
         en: "Durability (index and warranty)"
         fr: "Durabilité (indice et garanties)"
+        de: "Haltbarkeit (Index und Garantien)"
     - scoreName: "REPARABILITY"
       fromPercent: 50
       mdiIcon: "mdi-tools"
       title:
         en: "Reparability"
         fr: "Réparabilité"
+        de: "Reparierbarkeit"
       description:
         en: "Products with a good reparability"
         fr: "Produits réparables"
+        de: "Reparierbare Produkte"
 
     - scoreName: "ESG"
       disabled: true
@@ -514,6 +555,8 @@ nudgeToolConfig:
       title:
         en: "ESG criterias"
         fr: "Critères ESG"
+        de: "ESG-Kriterien"
       description:
         en: "Models from brands with good ESG ratings"
         fr: "Modèles dont la marque dispose d'un bon indice ESG"
+        de: "Modelle, deren Marke einen guten ESG-Index hat"

@@ -124,40 +124,13 @@
       "imageAlt": "Illustration of the Nudger dashboard showing impact scores and price comparisons."
     },
     "hero": {
-      "eyebrow": "Compare price and Impact Score",
       "title": "Buy better. Spend smarter.",
-      "animatedSubtitle": "",
-      "titleSubtitle": [
-        "The comparator that rates the environmental impact of appliances and tech"
-      ],
-      "subtitles": [
-        "Save time, stay true to your values. Compare effortlessly, choose freely.",
-        "Compare prices and Impact Scores in one place.",
-        "Find products that match your needs faster, with transparent data."
-      ],
       "impactHighlight": {
-        "lead": "Spot the best-ranked products in their category on the Impact Score.",
         "link": "Environmental rating",
         "forProducts": "for",
         "inCategories": "products in",
         "categories": "categories"
       },
-      "priceHighlight": {
-        "lead": "No price traps.",
-        "merchants": "merchants. Buy at the right time with the new and used price history of",
-        "products": "products."
-      },
-      "ethicsHighlight": {
-        "lead": "Independent. Open. Transparent",
-        "origin": "Hosted in Europe, made in France",
-        "millions": "M products in",
-        "openData": "open data.",
-        "also": "Nudger is also",
-        "openSource": "open source",
-        "privacy": "and collects no personal data."
-      },
-      "iconAlt": "Nudger PWA launcher icon",
-      "imageAlt": "Illustration of the Nudger comparison experience with product cards and impact charts.",
       "search": {
         "label": "Search for a product",
         "placeholder": "Search a product (e.g. television, smartphone...)",
@@ -167,66 +140,7 @@
           "Electric bike",
           "4K television"
         ]
-      },
-      "highlights": {
-        "impact": {
-          "title": "🌿 ImpactScore: guiding your purchases",
-          "subtitle": "Spot the products with the best Impact Score in their category"
-        },
-        "price": {
-          "title": "💰 Price comparison",
-          "subtitle": "One of the best price comparison tools"
-        },
-        "ethics": {
-          "title": "🇫🇷 Open & ethical",
-          "subtitle": "Independent. Open. Transparent."
-        }
-      },
-      "highlightsCompact": [
-        {
-          "title": "🌿 ImpactScore",
-          "segments": [
-            {
-              "text": "A score out of 20, published methodology."
-            }
-          ]
-        },
-        {
-          "title": "🫰 Fair prices",
-          "segments": [
-            {
-              "text": "Best offers and price history at the right time."
-            }
-          ]
-        },
-        {
-          "title": "🇫🇷 Open & ethical",
-          "segments": [
-            {
-              "text": "Independent, open source, open data."
-            }
-          ]
-        }
-      ],
-      "example": {
-        "title": "Example?",
-        "description": "Discover a random product to explore our catalog.",
-        "cta": "View this product"
-      },
-      "agent": {
-        "title": "Any questions?",
-        "subtitle": "Ask your question to our expert AI agent Nudger."
-      },
-      "context": {
-        "cornerLabel": "Impact digest",
-        "cornerTooltip": "Key highlights from Nudger's methodology",
-        "ariaLabel": "Hero context card summarising Nudger's promise"
-      },
-      "highlightsScrollCta": "Scroll to the promises: {title}",
-      "categoryBadges": {
-        "viewAll": "All categories"
-      },
-      "scrollToContent": "Scroll to content"
+      }
     },
     "banner": {
       "subtitle": "The comparator that rates the environmental impact of appliances and tech.",
@@ -256,7 +170,7 @@
         "code": "The code of Nudger is",
         "openSource": "open source.",
         "origin": "Independent comparator, hosted in Europe, made in France.",
-        "privacy": "No personal data collected."
+        "privacy": "No account needed. No personal data sold."
       },
       "ariaLabel": "Our promises and commitments to compare with full information"
     },
@@ -288,24 +202,17 @@
       }
     },
     "solution": {
-      "title": "Buy better, without paying more",
       "description": "Nudger combines published impact data, technical data and prices to simplify every decision.",
       "benefits": {
         "time": {
-          "title": "Save time",
-          "description": "We analyse the data for you."
+          "title": "Save time"
         },
         "savings": {
           "title": "Save money",
           "description": "Price comparison built in."
         },
         "planet": {
-          "title": "Shop better",
-          "description": "Spot the best-ranked products in their category on the Impact Score."
-        },
-        "trust": {
-          "title": "Trustworthy",
-          "description": "Open data, independent recommendations."
+          "title": "Shop better"
         }
       },
       "v2": {
@@ -337,10 +244,6 @@
         "noTracking": {
           "title": "Zero tracking",
           "description": "We track products, not you. Cookies are for eating 🍪."
-        },
-        "massiveBase": {
-          "title": "Massive dataset",
-          "description": "The largest open-data catalogue on the market: 50 million references."
         }
       }
     },
@@ -1107,10 +1010,6 @@
     "errors": {
       "clientToast": "Something went wrong. Please try again or reload the page."
     },
-    "navigation": {
-      "previous": "Previous",
-      "next": "Next"
-    },
     "imageUnavailable": "Image not available"
   },
   "components": {
@@ -1711,10 +1610,6 @@
       "intro": "The method is versioned. Each version has a date, a change and a reason.",
       "link": "Method version history",
       "why": "<em>Why V2?</em> With V1 a missing criterion received the category average: a product could be scored on data that did not exist. V2 scores what is known, says what is missing, and abstains otherwise."
-    },
-    "docs": {
-      "title": "Impact Score documentation",
-      "description": "Explore the reference docs, methodology notes, and data sources behind the Impact Score."
     },
     "availableCriteria": {
       "eyebrow": "Criteria",
@@ -2558,15 +2453,8 @@
   },
   "compare": {
     "title": "Product comparison",
-    "subtitle": "Contrast specifications, pricing and Impact Score across the products you selected.",
     "hero": {
-      "eyebrow": "Comparison",
-      "title": "Comparing {verticalTitle}",
-      "subtitle": "Contrast specifications, pricing and Impact Score across the selected {verticalTitle}.",
-      "backToCategory": "Back to {verticalTitle}",
-      "backAria": "Go back to the {verticalTitle} category",
-      "backFallback": "Back to the category",
-      "backAriaFallback": "Return to the previous category"
+      "eyebrow": "Comparison"
     },
     "header": {
       "landmarks": "Key points",
@@ -2595,7 +2483,6 @@
       "description": "Use the compare buttons on product or category pages to build your comparison table."
     },
     "sections": {
-      "overview": "Overview",
       "pricing": "Pricing",
       "ecological": "Impact Score",
       "technical": "Technical attributes",
@@ -2603,7 +2490,6 @@
       "explicitTitle": "Comparing {count} selected products"
     },
     "a11y": {
-      "featureColumn": "Comparison criteria",
       "viewProduct": "View {name} product page",
       "bestValue": "Best value for this criterion"
     },
@@ -2630,9 +2516,7 @@
       "incomplete": "{count} product is unavailable. Remove it or adjust your selection. | {count} products are unavailable. Remove them or adjust your selection."
     },
     "provenance": {
-      "sourceLabel": "Source",
-      "updatedLabel": "Last update",
-      "unknown": "Source unavailable"
+      "updatedLabel": "Last update"
     }
   },
   "product": {
@@ -3070,7 +2954,8 @@
     },
     "impact": {
       "title": "Environmental impact",
-      "subtitle": "Understand the impact {designation} to make a better choice.",
+      "subtitle": "{designation}: understand its impact to make a better choice.",
+      "subtitleWithoutModel": "Understand the impact of this product to make a better choice.",
       "endOfLifeTitle": "Product no longer marketed",
       "endOfLifeDescription": "This product is no longer officially marketed by {brand} since {onMarketEndDate}. The legal support period is {legalSupportDuration} and started on {onMarketEndDate}.",
       "endOfLifeDescriptionFallback": "This product is no longer officially marketed by {brand}.",
@@ -3612,7 +3497,7 @@
           "subtitle": "We keep Nudger transparent: you decide what stays on your device.",
           "hero": {
             "title": "We respect your data",
-            "subtitle": "Nudger collects no personal data."
+            "subtitle": "Nudger never sells personal data."
           },
           "sections": {
             "remote": "Remote data",
@@ -3620,7 +3505,7 @@
           },
           "ip": {
             "title": "Your IP address",
-            "description": "We only use it for technical and security needs on our servers.",
+            "description": "It is used for site security and maintenance, and to calculate the donation to charities.",
             "unavailable": "Unavailable"
           },
           "userAgent": {
@@ -3628,8 +3513,8 @@
             "unavailable": "Unavailable"
           },
           "technicalOnly": {
-            "label": "Only data collected",
-            "tooltip": "Only technical data, no personal data."
+            "label": "Technical data collected",
+            "tooltip": "IP address and browser, kept for 1 year at most."
           },
           "cookies": {
             "title": "Cookies on this device",
@@ -3903,66 +3788,10 @@
       "dismiss": "Dismiss"
     },
     "landing": {
-      "hero": {
-        "eyebrow": "PWA",
-        "title": "Your eco-companion, right on mobile",
-        "subtitle": "Scan, compare, and nudge in a few taps. Designed for quick, on-the-go decisions.",
-        "meta": {
-          "title": "Nudger - Mobile impact companion",
-          "description": "Experience Nudger as a mobile-first PWA: scan barcodes, launch the AI wizard, and share eco-guides instantly.",
-          "imageAlt": "Mobile view of Nudger with quick actions and barcode scanner."
-        }
-      },
       "search": {
-        "title": "Quick search",
         "label": "Search a product",
         "placeholder": "Type a brand or product name",
-        "cta": "Search now",
         "ariaLabel": "Search for a product on Nudger"
-      },
-      "actions": {
-        "scan": {
-          "title": "Scan barcode",
-          "description": "Use your camera to get instant impact and price insights.",
-          "helper": "Align the barcode inside the frame to decode instantly.",
-          "loading": "Starting scanner...",
-          "error": "Scanner unavailable. Try again or search manually.",
-          "badge": "Live"
-        },
-        "wizard": {
-          "title": "AI wizard",
-          "description": "Answer a few questions and get product picks that match your needs.",
-          "badge": "New"
-        },
-        "search": {
-          "title": "Search",
-          "description": "Browse products with the full Nudger database.",
-          "badge": "Quick"
-        },
-        "share": {
-          "title": "Share with your manager",
-          "description": "Show teammates how Nudger reacts instantly on product pages.",
-          "badge": "Demo"
-        }
-      },
-      "share": {
-        "title": "Share Nudger as a pro tip",
-        "description": "Send a screenshot or link from your product page: the manager sees the impact feedback instantly.",
-        "cta": "See how it looks",
-        "modalTitle": "Show the eco-guide in action",
-        "preview": {
-          "title": "Nudger eco-guide",
-          "description": "Real-time nudges appear when sharing a commercial page with Nudger enabled.",
-          "tags": {
-            "impact": "Impact score",
-            "feedback": "Instant feedback",
-            "ecoGuide": "Eco guide"
-          }
-        },
-        "note": "No data is shared without your action. It is a visual preview to explain the experience."
-      },
-      "actionBar": {
-        "ariaLabel": "Mobile quick actions"
       }
     }
   },
@@ -4112,12 +3941,7 @@
       "toc": "On this page",
       "updated": "Updated",
       "previous": "Previous",
-      "next": "Next",
-      "noDescription": "No description available yet.",
-      "metaTooltip": "Documentation metadata",
-      "path": "Path",
-      "unknown": "Unknown",
-      "untagged": "Untagged"
+      "next": "Next"
     },
     "errors": {
       "load": "Unable to load documentation right now.",
@@ -4235,6 +4059,8 @@
       "other": "other networks"
     },
     "unavailable": "Unavailable",
+    "excludedVisits": "Robots and other hosts left out: {visits} visit excluded | Robots and other hosts left out: {visits} visits excluded",
+    "excludedVisitsUnavailable": "Robots and other hosts left out: number of excluded visits unavailable",
     "unavailableSources": "Source in error: {sources}",
     "overview": {
       "cardsLabel": "Figures of the period",

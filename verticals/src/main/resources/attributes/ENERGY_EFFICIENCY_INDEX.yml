@@ -3,6 +3,7 @@ faIcon: "mdi-gauge"
 name:
   default: "Energy efficiency index"
   fr: "Indice d'efficacité énergétique"
+  de: "Energieeffizienzindex"
 suffix:
   default: ""
   fr: ""
@@ -20,10 +21,17 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Indice d'efficacité énergétique"
+  de: "Energieeffizienzindex"
 scoreDescription:
   fr: "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est."
+  de: >-
+    Energieeffizienzindex des EU-Labels: der Verbrauch des Geräts im Verhältnis zu dem eines Referenzgeräts
+    gleicher Kapazität, in %. Je niedriger, desto besser.
 scoreUtility:
   fr: "Compare l'efficacité énergétique à capacité égale : un petit appareil ne passe pas devant un grand du seul fait de sa taille."
+  de: >-
+    Vergleicht die Energieeffizienz bei gleicher Kapazität: Ein kleines Gerät liegt nicht allein wegen seiner
+    Größe vor einem großen.
   en: "Compares energy efficiency at equal capacity: a small appliance does not rank above a large one because of its size alone."
 synonyms:
   all:

@@ -472,7 +472,7 @@ describe('resolveAffiliationRedirect', () => {
     it('K1: refuses a browser user agent without referer nor cookie, before calling the service', async () => {
       await expect(handler(navigationEvent())).rejects.toMatchObject({
         statusCode: 403,
-        statusMessage: 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+        statusMessage: 'Dieser Link funktioniert nur von der Produktseite aus',
       })
 
       expect(useAffiliationServiceMock).not.toHaveBeenCalled()
@@ -511,7 +511,8 @@ describe('resolveAffiliationRedirect', () => {
           handler(navigationEvent({ referer }))
         ).rejects.toMatchObject({
           statusCode: 403,
-          statusMessage: 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+          statusMessage:
+            'Dieser Link funktioniert nur von der Produktseite aus',
         })
         expect(useAffiliationServiceMock).not.toHaveBeenCalled()
         expect(resolveRedirectMock).not.toHaveBeenCalled()
@@ -641,7 +642,7 @@ describe('resolveAffiliationRedirect', () => {
 
       expect(error).toMatchObject({
         statusCode: 403,
-        statusMessage: 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+        statusMessage: 'Dieser Link funktioniert nur von der Produktseite aus',
       })
       expect(gateway).toBe(true)
       expect(useAffiliationServiceMock).not.toHaveBeenCalled()
@@ -676,7 +677,7 @@ describe('resolveAffiliationRedirect', () => {
 
       expect(error).toMatchObject({
         statusCode: 403,
-        statusMessage: 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
+        statusMessage: 'Dieser Link funktioniert nur von der Produktseite aus',
       })
       expect(gateway).toBe(false)
       expect(resolveRedirectMock).not.toHaveBeenCalled()

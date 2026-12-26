@@ -313,4 +313,143 @@ describe('ProductImpactSubscoreGenericCard', () => {
     expect(header.text()).toContain('Use')
     expect(header.text()).toContain('end_of_life')
   })
+
+  describe('energy class', () => {
+    // The API still sends the EPREL file name, which no server hosts (GOU-5213).
+    const eprelImage = {
+      energyClassImage: 'C-Left-LightGreen-WithAGScale.svg',
+    }
+
+    const mountEnergyCard = (energyClassDisplay: string | null) =>
+      mount(ProductImpactSubscoreGenericCard, {
+        props: {
+          score: { ...score, ...eprelImage, energyClassDisplay },
+          productName: 'Demo Product',
+          productBrand: 'EcoCorp',
+          productModel: 'Air 2000',
+          productImage: null,
+          verticalTitle: 'televisions',
+        },
+        global: {
+          plugins: [i18n],
+          stubs: {
+            ProductImpactSubscoreHeader: true,
+            ProductImpactSubscoreChart: true,
+            ProductImpactSubscoreExplanation: true,
+            ImpactCoefficientBadge: true,
+          },
+        },
+      })
+
+    it('shows the letter without any label image', () => {
+      const wrapper = mountEnergyCard('C')
+
+      expect(wrapper.get('.impact-subscore__badge').text()).toBe('C')
+      expect(
+        wrapper.get('.impact-subscore__energy').attributes('aria-label')
+      ).toBeTruthy()
+      expect(wrapper.find('img, v-img, .v-img').exists()).toBe(false)
+      expect(wrapper.html()).not.toContain(eprelImage.energyClassImage)
+    })
+
+    it('renders no badge when only the image is known', () => {
+      const wrapper = mountEnergyCard(null)
+
+      expect(wrapper.find('.impact-subscore__badge').exists()).toBe(false)
+      expect(wrapper.html()).not.toContain(eprelImage.energyClassImage)
+    })
+  })
+
+  describe('criterion value', () => {
+    const mountCard = (overrides: Partial<ScoreView>, locale = 'fr-FR') =>
+      mount(ProductImpactSubscoreGenericCard, {
+        props: {
+          score: {
+            ...score,
+            energyClassDisplay: null,
+            absoluteValue: null,
+            ...overrides,
+          },
+          productName: 'Demo Product',
+          productBrand: 'EcoCorp',
+          productModel: 'Air 2000',
+          productImage: null,
+          verticalTitle: 'televisions',
+        },
+        global: {
+          plugins: [
+            createI18n<object, string>({
+              legacy: false,
+              // createI18n types the locale as the ones of the app's messages.
+              locale: locale as 'fr-FR',
+              messages: { [locale]: {} },
+              missingWarn: false,
+              fallbackWarn: false,
+            }),
+          ],
+          stubs: {
+            ProductImpactSubscoreHeader: true,
+            ProductImpactSubscoreChart: true,
+            ProductImpactSubscoreExplanation: true,
+            ProductAttributeSourcingLabel: true,
+            ImpactCoefficientBadge: true,
+          },
+        },
+      })
+
+    it.each<[string, Partial<ScoreView>, string, string, string]>([
+      [
+        'the attribute value, not the rounded score value',
+        { attributeValue: '2.42', absoluteValue: '2.4', unit: 'an(s)' },
+        'fr-FR',
+        '2,42',
+        'ans',
+      ],
+      [
+        'the attribute value in English',
+        { attributeValue: '2.42', absoluteValue: '2.4', unit: 'year(s)' },
+        'en-US',
+        '2.42',
+        'years',
+      ],
+      [
+        'the unit agreed with the attribute value',
+        { attributeValue: '1.96', absoluteValue: '2.0', unit: 'an(s)' },
+        'fr-FR',
+        '1,96',
+        'an',
+      ],
+      [
+        'the score value without attribute value',
+        { attributeValue: null, absoluteValue: '55.5', unit: 'kg' },
+        'fr-FR',
+        '55,5',
+        'kg',
+      ],
+      [
+        'a text that is not a number as is',
+        { attributeValue: 'Acier 2.0', absoluteValue: '3.1' },
+        'fr-FR',
+        'Acier 2.0',
+        '',
+      ],
+      [
+        'the energy class of the score',
+        { attributeValue: '5', absoluteValue: 'C', energyClassDisplay: 'C' },
+        'fr-FR',
+        'C',
+        '',
+      ],
+      ['a dash without any value', { attributeValue: ' ' }, 'fr-FR', '—', ''],
+    ])('shows %s', (_case, overrides, locale, value, unit) => {
+      const wrapper = mountCard(overrides, locale)
+
+      expect(wrapper.get('.impact-subscore__attribute-value').text()).toBe(
+        value
+      )
+      expect(wrapper.get('.impact-subscore__value-number').text()).toBe(
+        [value, unit].filter(Boolean).join(' ')
+      )
+    })
+  })
 })

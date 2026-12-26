@@ -53,7 +53,7 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(9_999);
             assertThat(matching.getTitleReferenceCacheHours()).isEqualTo(12);
             assertThat(matching.isCuratedMatches()).as("off until its prod PR (GOU-4063)").isFalse();
-            assertThat(matching.isGtinReferences()).as("off until its activation PR (GOU-5071)").isFalse();
+            assertThat(matching.isGtinReferences()).as("off by default, on in application.yml (GOU-5134)").isFalse();
             assertThat(matching.getGtinReferencePrefixes()).containsExactly(entry("Cecotec", List.of("8435484")));
             assertThat(matching.getBrandReferenceSuffixes())
                     .anySatisfy(entry -> {
@@ -122,10 +122,9 @@ class EprelMatchingPropertiesBindingTest {
     }
 
     @Test
-    void gtinReferencesAreOffInTheShippedConfigurationAndTurnedOnByTheirSwitch() throws IOException {
+    void gtinReferencePrefixesAreShippedAndReplacedPerBrand() throws IOException {
         List<PropertySource<?>> shipped = new YamlPropertySourceLoader().load("app",
                 new ClassPathResource("application.yml"));
-        assertThat(shipped.getFirst().getProperty("eprel-matching.gtin-references")).isEqualTo(false);
         assertThat(shipped.getFirst().getProperty("eprel-matching.gtin-reference-prefixes.Cecotec[0]"))
                 .isEqualTo("8435484");
         try (ConfigurableApplicationContext context = start("""
@@ -143,12 +142,28 @@ class EprelMatchingPropertiesBindingTest {
     }
 
     @Test
-    void gtinReferencesAreOnInBetaOnly() throws IOException {
+    void gtinReferencesAreOnInTheShippedConfigurationWithoutProfileOverride() throws IOException {
         YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
+        assertThat(loader.load("app", new ClassPathResource("application.yml")).getFirst()
+                .getProperty("eprel-matching.gtin-references")).as("on after the beta proof, GOU-5134").isEqualTo(true);
         assertThat(loader.load("beta", new ClassPathResource("application-beta.yml")).getFirst()
-                .getProperty("eprel-matching.gtin-references")).as("beta proof first, GOU-5134").isEqualTo(true);
+                .getProperty("eprel-matching.gtin-references")).as("beta keeps the application.yml value").isNull();
         assertThat(loader.load("prod", new ClassPathResource("application-prod.yml")).getFirst()
                 .getProperty("eprel-matching.gtin-references")).as("prod keeps the application.yml value").isNull();
+    }
+
+    @Test
+    void erasingABrandFromThePrefixesDoesNotRemoveIt() throws IOException {
+        try (ConfigurableApplicationContext context = start("""
+                admin-key: test-admin-key
+                eprel-matching:
+                  gtin-reference-prefixes:
+                    Other: ["1234567"]
+                """)) {
+            assertThat(context.getBean(ApiProperties.class).getEprelMatching().getGtinReferencePrefixes())
+                    .as("the Java default holds Cecotec too: turn the switch off, or remove it there")
+                    .containsOnlyKeys("Cecotec", "Other");
+        }
     }
 
     @Test

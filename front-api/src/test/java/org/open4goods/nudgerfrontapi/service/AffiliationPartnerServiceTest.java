@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
 import org.open4goods.nudgerfrontapi.dto.partner.AffiliationPartnerDto;
+import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -106,5 +107,33 @@ class AffiliationPartnerServiceTest {
         partner.setPortalUrl(null);
         dto = (AffiliationPartnerDto) mapToDto.invoke(service, partner);
         assertNull(dto.faviconUrl());
+    }
+
+    /** GOU-5265: a token without target URL answers 400 at the click, so none is built without affiliation link. */
+    @Test
+    void shouldLinkToContribOnlyWithAffiliationLink() throws Exception {
+        // Real token service: the link is proven by decoding it, as the redirect does.
+        AffiliationService tokenService = new AffiliationService(
+                new SerialisationService(), null, null, null, null);
+        AffiliationPartnerService partnerService = new AffiliationPartnerService(
+                RestClient.builder(), affiliationPartnersProperties, tokenService);
+        Method mapToDto = AffiliationPartnerService.class.getDeclaredMethod("mapToDto", AffiliationPartner.class);
+        mapToDto.setAccessible(true);
+        AffiliationPartner partner = new AffiliationPartner();
+        partner.setName("Speedy");
+        partner.setPortalUrl("https://www.speedy.fr");
+
+        for (String missing : new String[] { null, "", "  " }) {
+            partner.setAffiliationLink(missing);
+            AffiliationPartnerDto dto = (AffiliationPartnerDto) mapToDto.invoke(partnerService, partner);
+            assertNull(dto.affiliationLink());
+            assertEquals("https://www.speedy.fr", dto.portalUrl());
+        }
+
+        partner.setAffiliationLink("https://www.awin1.com/cread.php?awinmid=1");
+        String link = ((AffiliationPartnerDto) mapToDto.invoke(partnerService, partner)).affiliationLink();
+        assertTrue(link.startsWith(AffiliationPartnerService.CONTRIB_ENDPOINT));
+        assertEquals("https://www.awin1.com/cread.php?awinmid=1", tokenService
+                .decryptAffiliationLink(link.substring(AffiliationPartnerService.CONTRIB_ENDPOINT.length())).getUrl());
     }
 }

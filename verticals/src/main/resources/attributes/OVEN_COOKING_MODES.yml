@@ -3,6 +3,7 @@ faIcon: "mdi-chef-hat"
 name:
   default: "Cooking modes"
   fr: "Modes de cuisson"
+  de: "Gararten"
 filteringType: "TEXT"
 synonyms:
   all:

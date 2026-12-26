@@ -66,7 +66,7 @@ jobs:
       - name: Verify production build
         run: pnpm build
         working-directory: frontend
-      - name: Check the client entry chunk budget (gzip)
+      - name: Check the budget of the client entry chunk and its static imports (gzip)
         run: node scripts/check-entry-chunk-size.mjs
         working-directory: frontend
       - name: Check the stylesheet budget (GOU-2849)

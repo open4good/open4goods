@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { init, type EChartsOption } from 'echarts'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -50,4 +51,124 @@ describe('ProductImpactSubscoreChart', () => {
       })
     }
   })
+
+  // GOU-5207: on one line, the labels of close buckets overlap.
+  it.each([
+    ['side by side', 2],
+    ['the same', 1],
+  ])(
+    'writes the average and the product on two lines when their buckets are %s',
+    (_, currentValue) => {
+      const wrapper = mount(ProductImpactSubscoreChart, {
+        props: {
+          label: 'Garantie',
+          distribution: [
+            { label: '1', value: 4 },
+            { label: '2', value: 8 },
+          ],
+          averageValue: 1,
+          currentValue,
+        },
+        global: {
+          plugins: [
+            createI18n({ legacy: false, locale: 'fr-FR', missingWarn: false }),
+            createVuetify({
+              theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+            }),
+          ],
+        },
+      })
+      const { chartOption } = wrapper.vm as unknown as {
+        chartOption: {
+          grid: { top: number }
+          series: {
+            name: string
+            label?: { distance: number; fontSize: number }
+          }[]
+        }
+      }
+      const labelOf = (name: string) =>
+        chartOption.series.find(series => series.name === name)!.label!
+      const average = labelOf('average')
+      const product = labelOf('product')
+
+      expect(product.distance).toBeGreaterThan(
+        average.distance + average.fontSize
+      )
+      expect(product.distance + product.fontSize).toBeLessThan(
+        chartOption.grid.top
+      )
+    }
+  )
+
+  // GOU-5285: drawn by ECharts itself, the axes and the tooltip read "2,152" and "2.0" on the French site.
+  it.each([
+    ['fr-FR', '2,0', '1 500', '2 152'],
+    ['en-GB', '2.0', '1,500', '2,152'],
+  ])(
+    'writes the numbers of the axes and of the tooltip in %s',
+    (locale, bucket, tick, count) => {
+      const wrapper = mount(ProductImpactSubscoreChart, {
+        props: {
+          label: 'Garantie',
+          distribution: [
+            { label: '1.0', value: 40 },
+            { label: '2.0', value: 2152 },
+            { label: 'A', value: 12 },
+          ],
+          currentValue: 2,
+        },
+        global: {
+          plugins: [
+            // The app types its own locales only: English comes later (GOU-4363).
+            createI18n({
+              legacy: false,
+              locale: locale as 'fr-FR',
+              missingWarn: false,
+            }),
+            createVuetify({
+              theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+            }),
+          ],
+        },
+      })
+      const { chartOption } = wrapper.vm as unknown as {
+        chartOption: EChartsOption & {
+          xAxis: { data: string[] }
+          series: { name: string; data: number[] }[]
+        }
+      }
+      const plain = (text: string | null | undefined) =>
+        (text ?? '').replace(/[\u00a0\u202f]/g, ' ')
+
+      const element = document.createElement('div')
+      const chart = init(element, null, {
+        renderer: 'svg',
+        width: 600,
+        height: 220,
+      })
+      try {
+        chart.setOption({ ...chartOption, animation: false })
+        const texts = Array.from(element.querySelectorAll('text'), node =>
+          plain(node.textContent)
+        )
+        expect(texts).toEqual(expect.arrayContaining([bucket, tick, 'A']))
+
+        chart.dispatchAction({ type: 'showTip', seriesIndex: 0, dataIndex: 1 })
+        const tooltip = plain(element.textContent)
+        expect(tooltip).toContain(`${bucket}Garantie${count}`)
+      } finally {
+        chart.dispose()
+      }
+
+      // Only the display changes: the raw key still places the product.
+      expect(chartOption.xAxis.data).toEqual(['1.0', '2.0', 'A'])
+      const product = chartOption.series.find(({ name }) => name === 'product')
+      expect(product!.data.map(value => value > 0)).toEqual([
+        false,
+        true,
+        false,
+      ])
+    }
+  )
 })

@@ -3,9 +3,11 @@ faIcon: "mdi-water"
 name:
   default: "Annual water consumption"
   fr: "Consommation d'eau annuelle"
+  de: "Jährlicher Wasserverbrauch"
 suffix:
   default: "L/year"
   fr: "L/an"
+  de: "L/Jahr"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

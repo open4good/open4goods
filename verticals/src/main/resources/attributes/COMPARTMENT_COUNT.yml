@@ -13,6 +13,7 @@ faIcon: "mdi-view-grid-outline"
 name:
   default: "Compartment count"
   fr: "Nombre de compartiments"
+  de: "Anzahl der Fächer"
 filteringType: "NUMERIC"
 asScore: false
 

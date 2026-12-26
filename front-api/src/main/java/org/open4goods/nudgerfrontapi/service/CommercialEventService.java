@@ -23,10 +23,10 @@ public class CommercialEventService {
     }
 
     /**
-     * Retrieve the commercial events configured for the requested domain
-     * language.
+     * Retrieve the commercial events of an edition. They depend on the market:
+     * the French ones are not those of another edition in French.
      *
-     * @param edition requested language hint
+     * @param edition edition of the site
      * @return commercial events converted to DTOs
      */
     public List<CommercialEventDto> commercialEvents(Edition edition) {
@@ -37,7 +37,7 @@ public class CommercialEventService {
     }
 
     private List<Event> resolveEvents(Edition edition) {
-        List<Event> events = edition.localise(priceRestitutionProperties.getEvents());
+        List<Event> events = edition.localiseForMarket(priceRestitutionProperties.getEvents());
         return events == null ? List.of() : events;
     }
 

@@ -14,35 +14,50 @@ id: "dishwasher_freestanding"
 slug:
   en: "freestanding-dishwasher"
   fr: "lave-vaisselle-pose-libre"
+  de: "geschirrspueler-freistehend"
 h1Title:
   en: "Freestanding dishwashers"
   fr: "Lave-vaisselle pose libre"
+  de: "Freistehende Geschirrspüler"
 description:
   en: |-
     Compare **freestanding dishwashers** that can be installed without built-in kitchen cabinetry, with energy, noise and capacity data in one place.
   fr: |-
     Comparez les **lave-vaisselles pose libre** à installer sans meuble de cuisine encastrant, avec les données d'énergie, de bruit et de capacité au même endroit.
+  de: >-
+    Vergleichen Sie **freistehende Geschirrspüler**, die ohne Einbaumöbel aufgestellt werden, mit Energie-,
+    Lautstärke- und Kapazitätsdaten an einem Ort.
 metaTitle:
   en: "Freestanding dishwashers: compare models | Nudger"
   fr: "Lave-vaisselle pose libre : comparer les modèles | Nudger"
+  de: "Freistehende Geschirrspüler: Modelle vergleichen | Nudger"
 metaDescription:
   en: "Compare freestanding dishwashers by capacity, noise, energy use, price and impact score before choosing a model."
   fr: "Comparez les lave-vaisselles pose libre par capacité, bruit, énergie, prix et score d'impact avant de choisir."
+  de: >-
+    Vergleichen Sie freistehende Geschirrspüler nach Kapazität, Lautstärke, Energie, Preis und ImpactScore, bevor
+    Sie sich entscheiden.
 metaOpenGraphTitle:
   en: "Compare freestanding dishwashers"
   fr: "Comparer les lave-vaisselles pose libre"
+  de: "Freistehende Geschirrspüler vergleichen"
 metaOpenGraphDescription:
   en: "A focused dishwasher selection for kitchens that do not need a built-in appliance."
   fr: "Une sélection ciblée de lave-vaisselles pour les cuisines qui n'ont pas besoin d'un appareil encastrable."
+  de: "Eine gezielte Auswahl an Geschirrspülern für Küchen, die kein Einbaugerät brauchen."
 readMore:
   title:
     en: "When is a freestanding dishwasher the right choice?"
     fr: "Quand choisir un lave-vaisselle pose libre ?"
+    de: "Wann passt ein freistehender Geschirrspüler?"
   shortText:
     en: |-
       A freestanding dishwasher is often the simplest option when the kitchen is already equipped or when you want to keep installation flexible.
     fr: |-
       Un lave-vaisselle pose libre est souvent le choix le plus simple lorsque la cuisine est déjà équipée ou quand vous voulez garder une installation flexible.
+    de: >-
+      Ein freistehender Geschirrspüler ist oft die einfachste Wahl, wenn die Küche schon ausgestattet ist oder wenn
+      Sie eine flexible Aufstellung behalten möchten.
   longText:
     en: |-
       Before comparing prices, check that the width, capacity and water connection match your kitchen. Then compare noise level, energy consumption and repairability indicators, because these criteria affect comfort and long-term cost.
@@ -52,6 +67,14 @@ readMore:
       Avant de comparer les prix, vérifiez que la largeur, la capacité et le raccordement d'eau correspondent à votre cuisine. Comparez ensuite le niveau sonore, la consommation d'énergie et les indicateurs de réparabilité, car ils influencent le confort et le coût dans la durée.
 
       Cette sous-catégorie garde la liste centrée sur les modèles pose libre tout en conservant les outils de comparaison Nudger : score d'impact, prix, marques, offres et filtres techniques.
+    de: >-
+      Prüfen Sie vor dem Preisvergleich, dass Breite, Kapazität und Wasseranschluss zu Ihrer Küche passen.
+      Vergleichen Sie danach Lautstärke, Energieverbrauch und Reparierbarkeitsindikatoren, denn sie beeinflussen
+      Komfort und Kosten auf Dauer.
+
+
+      Diese Unterkategorie beschränkt die Liste auf freistehende Modelle und erhält zugleich die Vergleichswerkzeuge
+      von Nudger: ImpactScore, Preise, Marken, Angebote und technische Filter.
 activatedFilters:
   - field: "attributes.indexed.INSTALLATION_TYPE.value"
     operator: "EQUALS"

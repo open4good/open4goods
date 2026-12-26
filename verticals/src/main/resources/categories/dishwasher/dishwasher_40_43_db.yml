@@ -22,45 +22,62 @@ id: "dishwasher_40_43_db"
 slug:
   en: "dishwasher-40-43-db"
   fr: "lave-vaisselle-40-43-db"
+  de: "geschirrspueler-40-43-db"
 h1Title:
   en: "Dishwashers 40 to 43 dB"
   fr: "Lave-vaisselle de 40 à 43 dB"
+  de: "Geschirrspüler mit 40 bis 43 dB"
 description:
   en: |-
     Compare **dishwashers 40 to 43 db** with noise, energy, water, repairability and Impact Score data to compare models.
   fr: |-
     Comparez les **lave-vaisselle de 40 à 43 db** avec le bruit, l'énergie, l'eau, la réparabilité et l'Impact Score pour comparer les modèles.
+  de: >-
+    Vergleichen Sie **Geschirrspüler mit 40 bis 43 dB** nach Lautstärke, Energie, Wasser, Reparierbarkeit und
+    ImpactScore.
 metaTitle:
   en: "Dishwashers 40 to 43 dB: compare models | Nudger"
   fr: "Lave-vaisselle de 40 à 43 dB : comparer | Nudger"
+  de: "Geschirrspüler mit 40 bis 43 dB: Vergleich | Nudger"
 metaDescription:
   en: "Compare dishwashers rated 40 to 43 dB by capacity, energy, water, price and Impact Score before choosing."
   fr: "Comparez les lave-vaisselles annoncés entre 40 et 43 dB par capacité, énergie, eau, prix et Impact Score avant de choisir."
+  de: >-
+    Vergleichen Sie Geschirrspüler mit einem angegebenen Geräuschpegel von 40 bis 43 dB nach Kapazität, Energie,
+    Wasser, Preis und ImpactScore, bevor Sie sich entscheiden.
 metaOpenGraphTitle:
   en: "Dishwashers 40 to 43 dB"
   fr: "Lave-vaisselle de 40 à 43 dB"
+  de: "Geschirrspüler mit 40 bis 43 dB"
 metaOpenGraphDescription:
   en: "A focused selection of dishwashers by noise level, with practical comparison data."
   fr: "Une sélection ciblée de lave-vaisselles selon le niveau sonore, avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Geschirrspülern nach Lautstärke, mit den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-volume-low"
   title:
     en: "Choose by noise level"
     fr: "Choisir selon le bruit"
+    de: "Nach Lautstärke wählen"
   body:
     en: |-
       From 40 to 43 dB the noise stays discreet: a good option for a semi-open kitchen.
     fr: |-
       De 40 à 43 dB, le bruit reste discret : une bonne option pour une cuisine semi-ouverte.
+    de: "Bei 40 bis 43 dB bleibt der Geräuschpegel unaufdringlich: eine gute Option für eine halb offene Küche."
 readMore:
   title:
     en: "How many dB for a dishwasher?"
     fr: "Combien de dB pour un lave-vaisselle ?"
+    de: "Wie viele dB sollte ein Geschirrspüler haben?"
   shortText:
     en: |-
       This page lists dishwashers whose labelled noise level is 40 to 43 dB, measured on the eco programme. Compare them on capacity, energy and water use, not on noise alone.
     fr: |-
       Cette page liste les lave-vaisselles dont le niveau sonore annoncé est de entre 40 et 43 dB, mesuré sur le programme eco. Comparez-les sur la capacité, l'énergie et l'eau, pas sur le seul bruit.
+    de: >-
+      Diese Seite listet Geschirrspüler auf, deren angegebener Geräuschpegel zwischen 40 und 43 dB liegt, gemessen
+      im Eco-Programm. Vergleichen Sie sie nach Kapazität, Energie und Wasser, nicht nur nach der Lautstärke.
   longText:
     en: |-
       The noise level on the energy label is measured on the eco programme, so models are comparable with each other. Another programme can be louder, and the figure says nothing about the pitch of the noise.
@@ -68,6 +85,9 @@ readMore:
     fr: |-
       Le niveau sonore de l'étiquette énergie est mesuré sur le programme eco : les modèles sont donc comparables entre eux. Un autre programme peut être plus bruyant, et le chiffre ne dit rien du timbre du bruit.
       Un doute sur le niveau qu'il vous faut ? Lisez [combien de dB choisir](/lave-vaisselles/lave-vaisselle-silencieux-combien-de-db).
+    de: >-
+      Der Geräuschpegel auf dem Energielabel wird im Eco-Programm gemessen, daher sind die Modelle untereinander
+      vergleichbar. Ein anderes Programm kann lauter sein, und die Zahl sagt nichts über die Art des Geräuschs aus.
 activatedFilters:
   - field: "attributes.indexed.NOISE_LEVEL.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"

@@ -26,12 +26,15 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.commons.helper.GenericFileLogger;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductDuplicateGroups;
+import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -54,9 +57,11 @@ import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 
 /**
- * Generates localised XML sitemaps for nudger.fr.
+ * Generates the XML sitemaps of each edition of the site (ADR 0025).
  *
- * <p>One sitemap file is produced per language and per content type:
+ * <p>One sitemap file is produced per edition and per content type, in the folder named after the key of
+ * {@code namings.baseUrls}: two editions of the same language have a key each ({@code fr}, {@code fr-BE}).
+ *
  * <ul>
  *   <li><b>category-pages.xml</b>: vertical landing pages, sub-category pages
  *       (including auto-generated sub-categories from
@@ -67,6 +72,11 @@ import io.micrometer.core.instrument.MeterRegistry;
  *       {@code fullSlug}), so that no listed URL redirects.</li>
  * </ul>
  * A sitemap index file ({@code sitemap.xml}) is produced alongside each set.</p>
+ *
+ * <p>An edition other than the default one only lists the pages written in its
+ * language: a missing text never falls back to French. Whether the edition is
+ * open to indexing is not known here: the frontend neither announces nor serves
+ * the files of a closed edition.</p>
  *
  * <p>Generation runs a few minutes after startup, then daily. Every file is
  * written to a temporary sibling and moved over the previous one, so a
@@ -97,6 +107,9 @@ public class SitemapGenerationService {
 
 	/** A product slug made of the GTIN alone, without its name part (GOU-4310). */
 	private static final Pattern BARE_GTIN_SLUG = Pattern.compile("\\d+");
+
+	/** Path segment of the Impact Score page of a vertical, as in {@code resolveEcoscorePath} of the frontend. */
+	private static final Map<String, String> ECOSCORE_SEGMENTS = Map.of("fr", "ecoscore", "de", "umweltbewertung");
 
 	/** Maximum age of an active offer, the api re-aggregation rule that front-api follows by default. */
 	static final Duration MAX_OFFER_AGE = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
@@ -195,20 +208,25 @@ public class SitemapGenerationService {
 	 * @return {@code true} when every file of the language was written
 	 */
 	private boolean generateLanguage(String lang, String baseUrl) {
+		Edition edition = toEdition(lang);
+		if (edition == null) {
+			LOGGER.error("No edition for sitemap language '{}', sitemaps not generated", lang);
+			return false;
+		}
 		boolean success = true;
 		// Latest product change per vertical id, filled by the product pass and used as the
 		// category pages' lastmod.
 		Map<String, Date> verticalLastMods = new HashMap<>();
 
 		try {
-			success &= writeProductPages(baseUrl, lang, verticalLastMods);
+			writeProductPages(baseUrl, lang, edition, verticalLastMods);
 		} catch (IOException | RuntimeException e) {
 			LOGGER.error("Error while generating product sitemap for language {}", lang, e);
 			success = false;
 		}
 
 		try {
-			writeSitemap(addVerticalPages(baseUrl, lang, verticalLastMods), SITEMAP_NAME_VERTICAL_PAGES, lang);
+			writeSitemap(addVerticalPages(baseUrl, edition, verticalLastMods), SITEMAP_NAME_VERTICAL_PAGES, lang);
 		} catch (IOException | RuntimeException e) {
 			LOGGER.error("Error while generating category sitemap for language {}", lang, e);
 			success = false;
@@ -216,7 +234,8 @@ public class SitemapGenerationService {
 
 		boolean hasDefaultGuides = false;
 		try {
-			hasDefaultGuides = addDefaultGuidePages(baseUrl, lang);
+			// The guides without vertical are written for France
+			hasDefaultGuides = edition == Edition.DEFAULT && addDefaultGuidePages(baseUrl, lang);
 		} catch (IOException | RuntimeException e) {
 			LOGGER.error("Error while generating default guides sitemap for language {}", lang, e);
 			success = false;
@@ -241,9 +260,9 @@ public class SitemapGenerationService {
 	 * Writes the product sitemap of one language.
 	 *
 	 * <p>Only indexable products of enabled verticals, not excluded, are
-	 * listed: an active offer or an impact score of the vertical's current
-	 * methodology ({@link ProductIndexability}, the rule the product page
-	 * follows for its {@code noindex}, GOU-2705). The repository export is a
+	 * listed: they meet the rule of the edition on the offers of its market
+	 * ({@link ProductIndexability}, the rule the product page follows for its
+	 * {@code noindex}, GOU-2705), and have a title in its language. The repository export is a
 	 * pre-filter; the predicate decides. Before it, the duplicate pages of a
 	 * vertical that enables {@code masterCanonical} are left out: their
 	 * canonical is their master page ({@link ProductDuplicateGroups}, GOU-2733).
@@ -255,18 +274,13 @@ public class SitemapGenerationService {
 	 *
 	 * @param baseUrl  site base URL for the target language
 	 * @param language language key of {@code namings.baseUrls}
+	 * @param edition  edition of the sitemap
 	 * @param verticalLastMods receives, per vertical id, the latest product {@code lastChange}
-	 * @return {@code true} when the file was written, {@code false} when the
-	 *         language has no edition
 	 * @throws IOException when the file cannot be written
 	 */
-	private boolean writeProductPages(String baseUrl, String language, Map<String, Date> verticalLastMods) throws IOException {
-		Edition edition = toEdition(language);
-		if (edition == null) {
-			LOGGER.error("No edition for sitemap language '{}', product sitemap not generated", language);
-			return false;
-		}
-
+	private void writeProductPages(String baseUrl, String language, Edition edition, Map<String, Date> verticalLastMods)
+			throws IOException {
+		ProductIndexRule rule = uiConfig.getSitemapIndexRules().getOrDefault(edition, ProductIndexRule.defaultFor(edition));
 		SitemapGenerator sitemap = SitemapGenerator.of(baseUrl);
 		Set<String> paths = new LinkedHashSet<>();
 		long now = clock.millis();
@@ -284,7 +298,8 @@ public class SitemapGenerationService {
 						canonicalisedDuplicates++;
 						continue;
 					}
-					if (!ProductIndexability.isIndexable(product, vertical, now, MAX_OFFER_AGE)) {
+					if (!ProductIndexability.isIndexable(product, vertical, rule, edition.market(), now, MAX_OFFER_AGE)
+							|| !isTranslated(product, edition)) {
 						continue;
 					}
 					String path = productPath(product, vertical, edition);
@@ -309,7 +324,16 @@ public class SitemapGenerationService {
 		writeSitemap(sitemap, SITEMAP_NAME_PRODUCT_PAGES, language);
 		productUrlCounts.computeIfAbsent(language, this::registerProductUrlsGauge).set(paths.size());
 		statsLogger.info("{} product URLs written for language {}", paths.size(), language);
-		return true;
+	}
+
+	/**
+	 * The default edition is the language the catalogue is written in. Elsewhere the page needs its title in the
+	 * edition's language, as {@code EditionIndexingService} of front-api requires; its URL is checked by
+	 * {@link #productPath}.
+	 */
+	private static boolean isTranslated(Product product, Edition edition) {
+		return edition == Edition.DEFAULT || product.getNames() != null
+				&& StringUtils.isNotBlank(edition.localise(product.getNames().getPageTitle()));
 	}
 
 	/**
@@ -361,7 +385,8 @@ public class SitemapGenerationService {
 	}
 
 	/**
-	 * Maps a {@code namings.baseUrls} key to an edition, by its language ({@code fr}) or its tag ({@code fr-FR}).
+	 * Maps a {@code namings.baseUrls} key to an edition, by its tag ({@code fr-BE}) or its language ({@code fr}). A
+	 * language alone is the first edition that opened in it: {@code fr} is {@code fr-FR}, never {@code fr-BE}.
 	 *
 	 * @param language language key
 	 * @return edition, or {@code null} when none matches
@@ -396,27 +421,34 @@ public class SitemapGenerationService {
 	 * {@code classpath*:categories/<vertical>/*.yml}, both are available via
 	 * {@link VerticalConfig#getSubCategories()}.</p>
 	 *
+	 * <p>An edition other than the default one lists the verticals and the
+	 * sub-categories translated in its language, its own guides, and no
+	 * editorial page: they are written for France.</p>
+	 *
 	 * @param baseUrl  site base URL for the target language
-	 * @param language BCP-47 language tag
+	 * @param edition  edition of the sitemap
 	 * @param verticalLastMods latest product change per vertical id, {@code lastmod} of its pages
 	 * @return the category sitemap
 	 */
-	private SitemapGenerator addVerticalPages(String baseUrl, String language, Map<String, Date> verticalLastMods) {
+	private SitemapGenerator addVerticalPages(String baseUrl, Edition edition, Map<String, Date> verticalLastMods) {
 		SitemapGenerator sitemap = SitemapGenerator.of(baseUrl);
 		for (VerticalConfig v : verticalsConfigService.getConfigsWithoutDefault(true)) {
-			ProductI18nElements i18n = v.i18n(language);
+			if (edition != Edition.DEFAULT && !v.isTranslatedIn(edition)) {
+				continue;
+			}
+			ProductI18nElements i18n = edition.localise(v.getI18n());
 			Date lastMod = verticalLastMods.get(v.getId());
 
 			// Vertical home page
 			sitemap = sitemap.addPage(getWebPage(baseUrl + i18n.getVerticalHomeUrl(), lastMod));
 
 			// Impact Score method page of the vertical (rendered by app/pages/[categorySlug]/ecoscore.vue)
-			sitemap = sitemap.addPage(getWebPage(baseUrl + i18n.getVerticalHomeUrl() + "/ecoscore", null));
+			sitemap = sitemap.addPage(getWebPage(baseUrl + i18n.getVerticalHomeUrl() + "/" + ECOSCORE_SEGMENTS.get(edition.language()), null));
 
 			// Sub-category pages (inline + auto-generated from categories/*.yml)
 			for (VerticalSubCategory subCategory : v.getSubCategories()) {
-				String subCategorySlug = subCategory.getSlug() == null ? null : subCategory.getSlug().i18n(language);
-				if (subCategorySlug == null || subCategorySlug.isBlank()) {
+				String subCategorySlug = edition.localise(subCategory.getSlug());
+				if (StringUtils.isBlank(subCategorySlug) || !isTranslated(subCategory, edition)) {
 					continue;
 				}
 				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + subCategorySlug;
@@ -424,22 +456,28 @@ public class SitemapGenerationService {
 				sitemap = sitemap.addPage(getWebPage(url, lastMod));
 			}
 
-			// Buying guide pages discovered from guides/{vertical-id}/*.md
-			for (String guideSlug : v.getGuides()) {
-				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + guideSlug;
+			// Buying guide pages discovered from guides/{vertical-id}/
+			for (BuyingGuide guide : v.guides(edition)) {
+				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + guide.slug();
 				LOGGER.debug("Adding guide page to sitemap : {}", url);
-				sitemap = sitemap.addPage(getWebPage(url, toDate(verticalsConfigService.getGuideLastModified(v.getId(), guideSlug))));
+				sitemap = sitemap.addPage(getWebPage(url, toDate(guide.lastModified())));
 			}
 
 			// Vertical-specific editorial pages (rendered by CategoryPage.vue /
 			// CategoryFiltersSidebar.vue from VerticalConfig i18n, no longer XWiki-backed)
-			for (WikiPageConfig wikiPage : i18n.getWikiPages()) {
+			for (WikiPageConfig wikiPage : edition == Edition.DEFAULT ? i18n.getWikiPages() : List.<WikiPageConfig>of()) {
 				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + wikiPage.getVerticalUrl();
 				LOGGER.debug("Adding to sitemap : {}", url);
 				sitemap = sitemap.addPage(getWebPage(url, null));
 			}
 		}
 		return sitemap;
+	}
+
+	private static boolean isTranslated(VerticalSubCategory subCategory, Edition edition) {
+		return edition == Edition.DEFAULT
+				|| Stream.of(subCategory.getH1Title(), subCategory.getMetaTitle(), subCategory.getMetaDescription())
+						.map(edition::localise).noneMatch(StringUtils::isBlank);
 	}
 
 	/**
@@ -450,21 +488,21 @@ public class SitemapGenerationService {
 	 * the frontend does not list it in its sitemap index.</p>
 	 *
 	 * @param baseUrl  site base URL for the target language
-	 * @param language BCP-47 language tag
+	 * @param language language key of {@code namings.baseUrls}
 	 * @return {@code true} if at least one guide was written, {@code false} if skipped
 	 * @throws IOException when the file cannot be written
 	 */
 	private boolean addDefaultGuidePages(String baseUrl, String language) throws IOException {
-		List<String> guides = verticalsConfigService.getDefaultGuides();
+		List<BuyingGuide> guides = verticalsConfigService.getDefaultGuides();
 		if (guides.isEmpty()) {
 			return false;
 		}
 
 		SitemapGenerator sitemap = SitemapGenerator.of(baseUrl);
-		for (String guideSlug : guides) {
-			String url = baseUrl + "guides/" + guideSlug;
+		for (BuyingGuide guide : guides) {
+			String url = baseUrl + "guides/" + guide.slug();
 			LOGGER.debug("Adding default guide page to sitemap : {}", url);
-			sitemap = sitemap.addPage(getWebPage(url, toDate(verticalsConfigService.getGuideLastModified("default", guideSlug))));
+			sitemap = sitemap.addPage(getWebPage(url, toDate(guide.lastModified())));
 		}
 
 		writeSitemap(sitemap, SITEMAP_NAME_DEFAULT_GUIDES, language);
@@ -503,7 +541,7 @@ public class SitemapGenerationService {
 	 * language-specific subfolder, creating intermediate directories as needed.
 	 *
 	 * @param name     sitemap file name (e.g. {@code "product-pages.xml"})
-	 * @param language BCP-47 language tag used as subfolder name
+	 * @param language language key of {@code namings.baseUrls}, used as subfolder name
 	 * @return the target {@link File}
 	 */
 	public File getSitemapFile(String name, String language) {

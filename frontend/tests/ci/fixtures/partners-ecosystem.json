@@ -1,0 +1,19 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/partners/ecosystem",
+  "source": "https://nudger.fr/api/partners/ecosystem",
+  "body": [
+    {
+      "name": "French Tech Ouest",
+      "blocId": "pages:ecosystem:frenchtech",
+      "url": "https://www.ft-brestbretagneouest.bzh",
+      "imageUrl": "/images/ecosystem/frenchtech.png"
+    },
+    {
+      "name": "Icecat",
+      "blocId": "pages:ecosystem:icecat",
+      "url": "https://www.icecat.biz",
+      "imageUrl": "/images/ecosystem/icecat.png"
+    }
+  ]
+}

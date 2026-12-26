@@ -600,3 +600,11 @@ yamlPrompt: "---\naiService: \"GEMINI\"\njsonSchema: \"{\\n  \\\"$schema\\\" : \
   n (même si weight=0) pour l’exhaustivité.\\n- Les poids doivent être décimaux. Corriger toute dérive pour que la somme fasse\
   \ exactement 1.0 (tolérance 1e-6).\\n- Toute justification non triviale doit inclure des citations inline [Sx].\\n- La liste\
   \ \\\"sources\\\" doit être exhaustive des sources consultées via search (used=false autorisé).\\n\"\n"
+
+# Texts of the audit that name a market, for the editions other than fr-FR (ADR 0025 section 3, GOU-5238). Written by
+# hand: keep this block when the file is generated again. Same method, same European comparison group; the index used is
+# the French one and is named as such.
+auditTextsByEdition:
+  fr-BE:
+    geoScope: "UE/Belgique"
+    whatItMeansForUsers: "Ce score classe les réfrigérateurs entre eux à partir d'indicateurs comparables disponibles sur le marché de l'Union européenne, Belgique comprise. Il ne fournit pas une empreinte absolue auditée, mais privilégie les signaux matériels comme l'efficacité énergétique, la durée de vie probable et la qualité des données. [S1] [S2] [S3]"

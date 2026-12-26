@@ -137,6 +137,86 @@ class ParityTest(unittest.TestCase):
             [str(gap) for gap in parity.frontend_gaps(self.root, "de-AT")],
         )
 
+    def test_overlay_is_checked_on_the_loaded_catalogue(self) -> None:
+        locales = self.root / parity.FRONTEND_LOCALES
+        self._json(locales / "fr-FR.json", {
+            "home": {"title": "Bonjour {name}", "origin": "Fait en France", "index": "L'indice de réparabilité"},
+            "lang": {"fr": "Français"},
+            "policy": "Article D111-6 du Code de la consommation",
+        })
+        self._json(locales / "fr-BE.json", {
+            "home": {"origin": "Fait en Europe", "index": "L'indice français"},
+            "policy": "Article D111-6 du Code de la consommation français",
+        })
+        self.assertEqual([], parity.overlay_gaps(self.root, "fr-BE", ["lang.fr"]))
+
+        self._json(locales / "fr-BE.json", {"home": {"title": "Bonjour", "origin": "Fait en France"}, "extra": "x"})
+        self.assertEqual(
+            [
+                "extra [fr-BE]: key absent from French",
+                "home.index [fr-BE]: the French text cites France: write its own version or an exception",
+                "home.origin [fr-BE]: exception without use, to remove",
+                "home.origin [fr-BE]: same text as French, to remove",
+                "home.title [fr-BE]: missing placeholders: name",
+                "lang.fr [fr-BE]: the French text cites France: write its own version or an exception",
+                "old.key [fr-BE]: exception without use, to remove",
+                "policy [fr-BE]: the French text cites France: write its own version or an exception",
+            ],
+            [
+                str(gap).removeprefix("frontend/i18n/locales/fr-BE.json:")
+                for gap in parity.overlay_gaps(self.root, "fr-BE", ["home.origin", "old.key"])
+            ],
+        )
+
+    def test_the_french_flag_is_refused_in_the_loaded_overlay(self) -> None:
+        locales = self.root / parity.FRONTEND_LOCALES
+        self._json(locales / "fr-FR.json", {"title": "\U0001F1EB\U0001F1F7 Ouvert", "cta": "Voir"})
+        self._json(locales / "fr-BE.json", {"title": "Ouvert"})
+        self.assertEqual([], parity.overlay_gaps(self.root, "fr-BE", []))
+
+        self._json(locales / "fr-BE.json", {"cta": "\U0001F1EB\U0001F1F7 Voir"})
+        self.assertEqual(
+            [
+                "cta [fr-BE]: shows the French flag",
+                "title [fr-BE]: the French text cites France: write its own version or an exception",
+            ],
+            self._overlay_gaps([]),
+        )
+
+    def test_an_overlay_copies_a_whole_list_to_change_one_item(self) -> None:
+        locales = self.root / parity.FRONTEND_LOCALES
+        items = [{"title": "Prix"}, {"title": "Fait en France"}, {"title": "Avis de l'ADEME"}]
+        self._json(locales / "fr-FR.json", {"items": items})
+        changed = [items[0], {"title": "Fait en Europe"}, items[2]]
+        self._json(locales / "fr-BE.json", {"items": changed})
+        # A copied item is not a version of its own: when it cites France, it still needs an exception.
+        self.assertEqual(
+            ["items[2].title [fr-BE]: the French text cites France: write its own version or an exception"],
+            self._overlay_gaps([]),
+        )
+        self.assertEqual([], self._overlay_gaps(["items[2].title"]))
+
+        self._json(locales / "fr-BE.json", {"items": items})
+        self.assertEqual(
+            [f"items[{index}].title [fr-BE]: same text as French, to remove" for index in range(3)],
+            self._overlay_gaps([]),
+        )
+
+    def _overlay_gaps(self, exceptions: list[str]) -> list[str]:
+        gaps = parity.overlay_gaps(self.root, "fr-BE", exceptions)
+        return [str(gap).removeprefix("frontend/i18n/locales/fr-BE.json:") for gap in gaps]
+
+    def test_an_overlay_blocks_without_being_counted_as_a_translation(self) -> None:
+        locales = self.root / parity.FRONTEND_LOCALES
+        self._json(locales / "fr-FR.json", {"home": {"origin": "Fait en France", "cta": "Voir"}})
+        self._json(locales / "fr-BE.json", {})
+        with mock.patch.object(parity, "load_managed", return_value=([], [])), \
+                mock.patch.object(parity, "load_overlays", return_value={"fr-BE": []}), \
+                redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(1, parity.main(["--root", str(self.root)]))
+        self.assertIn("overlay fr-BE: 1 gap(s) (blocking)", out.getvalue())
+        self.assertNotIn("frontend fr-BE", out.getvalue())
+
     def test_yaml_language_blocks(self) -> None:
         self.assertEqual(["de"], parity.yaml_languages(self.root))
         self.assertEqual(
@@ -181,8 +261,9 @@ class ParityTest(unittest.TestCase):
         self.assertIn("en-US", loaded)
         config = yaml.safe_load(parity.MANAGED_LOCALES.read_text(encoding="utf-8"))
         managed, in_translation = set(config["frontend"]), set(config["frontend_in_translation"])
-        self.assertEqual(loaded, managed | in_translation)
-        self.assertEqual(set(), managed & in_translation)
+        overlays = set(parity.load_overlays())
+        self.assertEqual(loaded, managed | in_translation | overlays)
+        self.assertEqual(set(), managed & in_translation | overlays & (managed | in_translation))
 
     def test_repository_managed_translations_are_at_parity(self) -> None:
         with redirect_stdout(io.StringIO()) as out:

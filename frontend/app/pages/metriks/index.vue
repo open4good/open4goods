@@ -7,6 +7,7 @@
 import {
   buildOverviewCards,
   dailySeries,
+  excludedVisits,
   failedSourcesOfMeasure,
   type MetriksDailyMeasure,
 } from '~/utils/_metriks-overview'
@@ -33,6 +34,10 @@ const isAdmin = useMetriksAccess()
 const { period } = useMetriksPeriod()
 const { data: live, status, refresh } = useMetriksLive(isAdmin)
 const { sourceNames } = useMetriksSourceNames()
+
+const excluded = computed(() =>
+  live.value ? excludedVisits(live.value, period.value) : null
+)
 
 const cards = computed(() =>
   live.value ? buildOverviewCards(live.value, period.value) : []
@@ -75,6 +80,8 @@ const sideCharts = computed(() => charts.value.slice(1))
         :failed-source-names="sourceNames(card.failedSources)"
       />
     </section>
+
+    <MetriksExcludedVisits :visits="excluded" />
 
     <section class="metriks-overview__charts">
       <MetriksDailyChart

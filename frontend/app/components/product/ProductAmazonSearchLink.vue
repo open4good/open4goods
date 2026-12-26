@@ -29,9 +29,8 @@ import {
   AFFILIATE_LINK_REL,
   withAffiliationContent,
 } from '~/utils/_product-pricing'
-
-/** Merchant name of the Amazon search clicks, as recorded by front-api. */
-const AMAZON_MERCHANT = 'amazon.fr'
+import { AMAZON_MARKETPLACES } from '~~/shared/utils/amazon-marketplaces'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
   /** `/contrib/<token>` link built by front-api (`offers.amazonSearchLink`). */
@@ -42,7 +41,7 @@ const props = defineProps<{
   placement: string
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const affiliationContentPath = useAffiliationContentPath()
 const href = computed(() =>
   withAffiliationContent(props.link, affiliationContentPath.value)
@@ -52,18 +51,19 @@ const { trackAffiliateClick, trackProductRedirect, extractTokenFromLink } =
 
 const handleClick = () => {
   const token = extractTokenFromLink(props.link)
+  const merchantName = AMAZON_MARKETPLACES[normalizeLocale(locale.value)]
 
   trackProductRedirect({
     token,
     placement: props.placement,
-    source: AMAZON_MERCHANT,
+    source: merchantName,
     url: href.value,
   })
 
   trackAffiliateClick({
     token,
     url: href.value,
-    merchantName: AMAZON_MERCHANT,
+    merchantName,
     placement: props.placement,
     productId: props.gtin ?? null,
     gtin: props.gtin ?? null,

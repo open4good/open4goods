@@ -27,7 +27,8 @@ le DNT et le référent local) quand `isLikelyAutomatedBrowser`
 4. **Langue (GOU-2573)** : Chrome de bureau **Windows ou Linux** (hors Mac,
    Android, ChromeOS, Edge, Opera et dérivés), `navigator.languages` valant
    exactement `['en-US', 'en']` ou dont la première valeur commence par `zh-CN`
-   (insensible à la casse), et aucune langue commençant par `fr`. `languages`
+   (insensible à la casse), et aucune langue commençant par celle de l'édition (`fr` pour
+   `fr-FR` et `fr-BE`, `de` pour `de-AT`). `languages`
    absent, vide ou non tableau : règle ignorée. Pas de condition de version ni de
    contexte sécurisé.
 
@@ -46,6 +47,28 @@ résidentiels exécutent le JS avec un UA " Chrome Windows " ancien sans
 `Sec-CH-UA`, et gonflent les visiteurs Plausible. Limite : le robot charge
 toujours les pages ; ce filtre ne nettoie que Plausible. `/contrib/` et le
 cookie `nudger_nav` ne changent pas.
+
+## Trafic hors robot (GOU-5230)
+
+`/metriks` compte par défaut les visites de `nudger.fr`, sans le robot. La
+définition est codée à un seul endroit, dans api :
+`org.open4goods.api.services.metriks.plausible.PlausibleTrafficFilter`. Elle
+s'applique à toutes les lectures de `PlausibleStatsClient` (périodes, périodes
+précédentes, jours, sources, pages).
+
+- Compté : `event:hostname` = `nudger.fr`, sauf le robot.
+- Robot : les quatre critères à la fois : `visit:source` = `Direct / None`,
+  `visit:browser` = `Chrome`, `visit:os` = `Windows`, `GNU/Linux` ou `Ubuntu`
+  (noms de Plausible pour Linux), `visit:country` hors `FR`, `BE`, `CH`, `LU`,
+  `CA`, `MC`.
+
+C'est une approximation : un vrai visiteur qui remplit les quatre critères est
+écarté aussi. Rien n'est supprimé dans Plausible : `GET /api/metriks/live` donne
+le total sans filtre dans `raw` (`visitors`, `visits`, `pageviews`), par jour et
+par période, et `/metriks` affiche l'écart (`raw.visits - visits`).
+
+Le tableau de bord de Plausible n'applique pas ce filtre : pour comparer un
+chiffre avec `/metriks`, ou pour lire `web-vitals`, poser les mêmes critères.
 
 ## Event catalog
 
@@ -179,6 +202,32 @@ link `data-list-product-link`. The guide and article widgets keep sending
 `product-widget-click` too. The module stays out of `useAnalytics`, which the
 entry chunk loads. A Plausible goal named `list-product-click` must exist for it
 to show in the dashboard.
+
+### `assistant-start`, `assistant-step`, `assistant-result-click` (GOU-5268)
+
+Use of the shopping assistant (`NudgeToolWizard.vue`), sent by
+`useAssistantTracking` (`app/composables/useAssistantTracking.ts`). Nothing is
+sent when the section scrolls into view or when the dialog opens.
+
+- `assistant-start`: first interaction (category, answer, button or link of the
+  wizard), once per display of the wizard.
+- `assistant-step`: step completed (category chosen, or "Suivant"), once per
+  category and step: coming back to a step sends nothing more, another category
+  starts a new path.
+- `assistant-result-click`: click on a recommended product, towards its page.
+  The compare button and the "N résultats" link to the category do not send it.
+
+Props, all strings:
+
+- `placement`: `home`, `menu`, `category` (dialog of the category page) or
+  `article` (assistant inside a blog article)
+- `step`: step of the interaction, or step completed: `category`,
+  `group-<subset group id>`, `scores`, `condition`, `recommendations`;
+  `loading` while the category loads or fails
+- `vertical`: vertical id, left out while no category is known
+
+A Plausible goal must exist for each of the three names for it to show in the
+dashboard, with the custom property `step`.
 
 ### `tab-click`
 
@@ -314,7 +363,8 @@ Props:
 
 Plausible setup: add the goal `web-vitals` and the custom properties `metric`,
 `template`, `rating`, `value`. Read the share of `poor` per `metric` and
-`template`; the median needs the `value` breakdown.
+`template`; the median needs the `value` breakdown. Read it with the filter of
+"Trafic hors robot" above, to cover the same visits as `/metriks`.
 
 ### `share-resolution-*`
 
@@ -370,6 +420,7 @@ goal useful in the self-hosted UI:
 - `pageType`, `position` (`list-product-click` goal; `placement` above)
 - `guide` (`guide-click` goal; `pageType` and `vertical` above)
 - `theme` (`theme-change` goal)
+- `step` (`assistant-*` goals; `placement` and `vertical` above)
 
 Use `affiliate-click` as the canonical affiliation conversion goal. Keep
 `product-redirect` only for historical comparisons while dashboards migrate.

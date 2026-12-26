@@ -6,12 +6,13 @@ import { holdNavigation } from './hold-navigation'
 import { CHECKS, THEME_COOKIE, type Theme } from './page-matrix-checks'
 
 /**
- * « Affiner votre choix » column of a category (GOU-5128), on the server of playwright.ci.config.ts that has
- * `categoryRefineColumnEnabled` on. The number of products of each choice is answered here: the API computes it.
+ * « Affiner votre choix » column of a category (GOU-5128), on by default (GOU-5272): the server of
+ * playwright.ci.config.ts sets no variable for it. The number of products of each choice is answered here: the API computes it.
  */
 const MOBILE_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
-const APP_URL = `http://127.0.0.1:${process.env.CI_REFINE_APP_PORT ?? 4103}`
+const APP_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
+const FORMER_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
 const CATEGORY = '/televiseurs'
 const SUBCATEGORY = '/televiseurs/televiseur-55-pouces'
 const COLLAPSED_COOKIE = 'refine-category-page-filters-collapsed'
@@ -479,9 +480,15 @@ test.describe('reduced banner', () => {
   }) => {
     await answerCounts(page)
     await page.route('**/api/products/cards', async route => {
+      const { filters } = route.request().postDataJSON() as {
+        filters?: { filterGroups?: unknown[] }
+      }
       const response = await route.fetch()
       const json = await response.json()
-      json.products.page.totalElements = 12
+      // The list asked for on load keeps its total: "12 produits" then says that the filtered one is shown.
+      if (filters?.filterGroups?.length) {
+        json.products.page.totalElements = 12
+      }
       await route.fulfill({ response, json })
     })
     await open(page, CATEGORY)
@@ -490,6 +497,8 @@ test.describe('reduced banner', () => {
       page.locator('.category-results-toolbar').getByText('12 produits')
     ).toBeVisible({ timeout: SLOW })
     expect(plain(await sentence(page).textContent())).toBe(SENTENCE)
+    // A `route.fetch()` still running when a test ends fails the next one (GOU-5287).
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
   })
 
   test('the server HTML holds the sentence, and the former text under the list when no block replaces it', async ({
@@ -544,6 +553,46 @@ test.describe('reduced banner', () => {
       expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5)
     })
   }
+})
+
+/** GOU-5272: the column needs no variable, `NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=false` removes it. */
+test('the server renders the column by default, the former page with the variable off', async ({
+  request,
+}) => {
+  const read = async (server: string, cookie = '') => {
+    const response = await request.get(`${server}${CATEGORY}`, {
+      headers: { cookie },
+    })
+    const html = await response.text()
+    const body = html.slice(html.indexOf('<body'), html.lastIndexOf('</main>'))
+    return {
+      cacheControl: response.headers()['cache-control'],
+      blocks: [
+        'data-testid="refine-column"',
+        'category-hero__sentence',
+        'category-page__fast-filters',
+        'page-banner__chip',
+      ].filter(block => body.includes(block)),
+    }
+  }
+  const collapsed = 'category-page-filters-collapsed=true'
+
+  expect((await read(APP_URL)).blocks).toEqual([
+    'data-testid="refine-column"',
+    'category-hero__sentence',
+  ])
+  expect((await read(FORMER_URL)).blocks).toEqual([
+    'category-page__fast-filters',
+    'page-banner__chip',
+  ])
+  // Each page has its own collapsed state, never cached.
+  expect((await read(APP_URL, collapsed)).cacheControl).toMatch(/^public/)
+  expect((await read(APP_URL, `refine-${collapsed}`)).cacheControl).toBe(
+    'private, no-store'
+  )
+  expect((await read(FORMER_URL, collapsed)).cacheControl).toBe(
+    'private, no-store'
+  )
 })
 
 // 1145 px is the narrowest screen with the column, then 260 px wide at least.

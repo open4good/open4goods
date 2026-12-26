@@ -3,9 +3,11 @@ faIcon: "mdi-flash"
 name:
   default: "Energy consumption per cycle"
   fr: "Consommation d'énergie par cycle"
+  de: "Energieverbrauch pro Zyklus"
 suffix:
   default: "kWh/cycle"
   fr: "kWh/cycle"
+  de: "kWh/Zyklus"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

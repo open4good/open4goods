@@ -48,6 +48,10 @@ describe('SEO remediation routes', () => {
   // 410 stub and started querying the `blog` Nuxt Content collection for real.
 
   it('exposes the canonical sitemap in robots.txt', async () => {
+    const { configureEditionHosts, configureEditionStatuses } =
+      await import('~~/shared/utils/editions')
+    configureEditionHosts('nudger.fr=fr-FR,nudger.at=de-AT')
+    configureEditionStatuses('de-AT=live')
     const handler = (await import('./robots.txt.get')).default
     const event = robotsEvent('nudger.fr')
 
@@ -59,6 +63,21 @@ describe('SEO remediation routes', () => {
       'text/plain; charset=utf-8'
     )
     expect(response).toContain('Sitemap: https://nudger.fr/sitemap_index.xml')
+    const german = await handler(robotsEvent('nudger.at'))
+    expect(german).toContain('Sitemap: https://nudger.at/sitemap_index.xml')
+    expect(german).not.toContain('nudger.fr')
+  })
+
+  it('announces no sitemap for a closed edition, and lets it be crawled', async () => {
+    const { configureEditionHosts } = await import('~~/shared/utils/editions')
+    configureEditionHosts('nudger.fr=fr-FR,nudger.at=de-AT')
+    const handler = (await import('./robots.txt.get')).default
+
+    const german = await handler(robotsEvent('nudger.at'))
+
+    expect(german).not.toContain('Sitemap:')
+    // A crawler must read the page to see its noindex.
+    expect(german).not.toMatch(/^Disallow: \/$/m)
   })
 
   it('blocks affiliation redirect URLs in robots.txt', async () => {

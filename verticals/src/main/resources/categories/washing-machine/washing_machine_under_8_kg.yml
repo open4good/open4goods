@@ -22,45 +22,62 @@ id: "washing_machine_under_8_kg"
 slug:
   en: "washing-machine-under-8-kg"
   fr: "lave-linge-moins-de-8-kg"
+  de: "waschmaschine-unter-8-kg"
 h1Title:
   en: "Washing machines under 8 kg"
   fr: "Lave-linges de moins de 8 kg"
+  de: "Waschmaschinen unter 8 kg"
 description:
   en: |-
     Compare **washing machines under 8 kg** for a household of one or two people, with energy use, noise and Impact Score data to compare models.
   fr: |-
     Comparez les **lave-linges de moins de 8 kg** pour un foyer d'une ou deux personnes, avec la consommation, le bruit et l'Impact Score pour comparer les modèles.
+  de: >-
+    Vergleichen Sie **Waschmaschinen unter 8 kg** für Haushalte mit ein oder zwei Personen nach Verbrauch,
+    Lautstärke und ImpactScore.
 metaTitle:
   en: "Washing machines under 8 kg: compare models | Nudger"
   fr: "Lave-linges moins de 8 kg : comparer | Nudger"
+  de: "Waschmaschinen unter 8 kg: Vergleich | Nudger"
 metaDescription:
   en: "Compare washing machines under 8 kg by energy use, noise, warranty and Impact Score before choosing the right capacity."
   fr: "Comparez les lave-linges de moins de 8 kg selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir la bonne capacité."
+  de: >-
+    Vergleichen Sie Waschmaschinen unter 8 kg nach Verbrauch, Lautstärke, Garantie und ImpactScore, bevor Sie das
+    passende Fassungsvermögen wählen.
 metaOpenGraphTitle:
   en: "Washing machines under 8 kg: compare models"
   fr: "Lave-linges de moins de 8 kg : comparer les modèles"
+  de: "Waschmaschinen unter 8 kg: Modelle vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of washing machines with the data you need to compare them."
   fr: "Une sélection ciblée de lave-linges avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Waschmaschinen mit den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-washing-machine"
   title:
     en: "Capacity for one or two people"
     fr: "Capacité pour une ou deux personnes"
+    de: "Fassungsvermögen für ein oder zwei Personen"
   body:
     en: |-
       This page lists washing machines under 8 kg (rated dry-laundry capacity).
     fr: |-
       Cette page liste les lave-linges de moins de 8 kg (capacité nominale en linge sec).
+    de: "Diese Seite listet Waschmaschinen unter 8 kg auf (Nennfüllmenge an trockener Wäsche)."
 readMore:
   title:
     en: "Which washing machine capacity for one or two people?"
     fr: "Quelle capacité de lave-linge choisir pour une ou deux personnes ?"
+    de: "Welches Fassungsvermögen für ein oder zwei Personen?"
   shortText:
     en: |-
       Buying guides give 5 to 7 kg for one or two people. This page lists only models under 8 kg so you compare like for like.
     fr: |-
       Les guides d'achat donnent 5 à 7 kg pour une ou deux personnes. Cette page ne liste que des modèles de moins de 8 kg, pour comparer à capacité comparable.
+    de: >-
+      Kaufratgeber nennen 5 bis 7 kg für ein oder zwei Personen. Diese Seite listet nur Modelle unter 8 kg auf,
+      damit Sie bei vergleichbarem Fassungsvermögen vergleichen.
   longText:
     en: |-
       Once the capacity is set, compare water use, energy class, noise and warranty.
@@ -69,6 +86,10 @@ readMore:
       Une fois la capacité fixée, comparez la consommation d'eau, la classe énergie,
       le bruit et la garantie. Un tambour plus grand que nécessaire consomme plus
       d'eau par cycle : mieux vaut ne pas surdimensionner.
+    de: >-
+      Wenn das Fassungsvermögen feststeht, vergleichen Sie Wasserverbrauch, Energieeffizienzklasse, Lautstärke und
+      Garantie. Eine größere Trommel als nötig verbraucht mehr Wasser pro Zyklus, wählen Sie sie daher nicht zu
+      groß.
 activatedFilters:
   - field: "attributes.indexed.WASHING_CAPACITY.numericValue"
     operator: "LOWER_THAN"

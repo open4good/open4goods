@@ -178,6 +178,35 @@ const ROUTES = [
     match: { params: { include: 'base' } },
     transform: aggregationsOnlySearchResponse,
   },
+  {
+    // /partenaires (tests/ci/page-matrix.spec.ts, GOU-5281): the longest names, the ones that widen a card, spread
+    // among shorter ones over several slides.
+    file: 'partners-affiliation.json',
+    route: '/partners/affiliation',
+    siteRoute: '/api/partners/affiliation',
+    transform: partners => {
+      const byLength = partners.toSorted(
+        (a, b) => b.name.length - a.name.length || (a.id < b.id ? -1 : 1)
+      )
+      const short = byLength.slice(-20)
+      return byLength
+        .slice(0, 10)
+        .flatMap((partner, index) => [
+          partner,
+          ...short.slice(index * 2, index * 2 + 2),
+        ])
+    },
+  },
+  {
+    file: 'partners-ecosystem.json',
+    route: '/partners/ecosystem',
+    siteRoute: '/api/partners/ecosystem',
+  },
+  {
+    file: 'partners-mentors.json',
+    route: '/partners/mentors',
+    siteRoute: '/api/partners/mentors',
+  },
 ]
 
 const only = process.argv.slice(2)

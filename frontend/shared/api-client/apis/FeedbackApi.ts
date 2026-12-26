@@ -345,6 +345,7 @@ export type ListIssuesTypeEnum =
 export const ListIssuesEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ListIssuesEditionEnum =
   (typeof ListIssuesEditionEnum)[keyof typeof ListIssuesEditionEnum]
@@ -354,6 +355,7 @@ export type ListIssuesEditionEnum =
 export const SubmitFeedbackEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type SubmitFeedbackEditionEnum =
   (typeof SubmitFeedbackEditionEnum)[keyof typeof SubmitFeedbackEditionEnum]
@@ -363,6 +365,7 @@ export type SubmitFeedbackEditionEnum =
 export const VoteEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type VoteEditionEnum =
   (typeof VoteEditionEnum)[keyof typeof VoteEditionEnum]

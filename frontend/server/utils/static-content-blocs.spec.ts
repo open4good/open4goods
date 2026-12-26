@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { getStaticContentBloc } from './static-content-blocs'
+import {
+  getStaticContentBloc,
+  STATIC_CONTENT_BLOCS,
+} from './static-content-blocs'
 
 describe('getStaticContentBloc', () => {
   it('returns HTML-escaped, paragraph-wrapped content for a known bloc id', () => {
@@ -11,8 +14,20 @@ describe('getStaticContentBloc', () => {
     expect(result).toBe('<p>CEO / CTO</p>')
   })
 
+  it('returns the German text on the Austrian edition', () => {
+    expect(
+      getStaticContentBloc('pages:team:berangere-leven-title:', 'de-AT')
+    ).toBe('<p>Kommunikation und Projektsteuerung</p>')
+  })
+
   it('returns null, not the French text, when the language has no translation', () => {
-    expect(getStaticContentBloc('pages:partners:wekey', 'de-AT')).toBeNull()
+    const blocId = 'pages:test:french-only'
+    STATIC_CONTENT_BLOCS[blocId] = { fr: 'Texte français' }
+    try {
+      expect(getStaticContentBloc(blocId, 'de-AT')).toBeNull()
+    } finally {
+      Reflect.deleteProperty(STATIC_CONTENT_BLOCS, blocId)
+    }
   })
 
   it('returns null for a bloc id with no static entry, so callers fall through to the live fetch', () => {

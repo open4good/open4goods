@@ -122,4 +122,67 @@ describe('PartnersAffiliationSection', () => {
 
     await wrapper.unmount()
   })
+
+  it('lets a domain name wrap before its extension, text unchanged (GOU-5281)', async () => {
+    const wrapper = await mountComponent({
+      partners: [
+        { id: 'domain', name: 'natureetdecouvertes.com' },
+        { id: 'plain', name: 'Carrefour - marketplace' },
+      ],
+    })
+
+    const [domain, plain] = wrapper.findAll('.partners-affiliation__card h3')
+    expect(domain!.element.textContent!.trim()).toBe('natureetdecouvertes.com')
+    expect(domain!.findAll('wbr')).toHaveLength(1)
+    expect(plain!.element.textContent!.trim()).toBe('Carrefour - marketplace')
+    expect(plain!.find('wbr').exists()).toBe(false)
+
+    await wrapper.unmount()
+  })
+
+  it('links to the affiliation path, else the portal, else nothing (GOU-5265)', async () => {
+    const wrapper = await mountComponent({
+      partners: [
+        {
+          id: 'affiliated',
+          name: 'Affiliated',
+          affiliationLink: '/contrib/token',
+          portalUrl: 'https://affiliated.example',
+        },
+        {
+          id: 'portal',
+          name: 'Portal',
+          portalUrl: 'https://portal.example',
+        },
+        { id: 'unlinked', name: 'Unlinked' },
+      ],
+    })
+
+    const [affiliated, portal, unlinked] = wrapper.findAll(
+      '.partners-affiliation__card'
+    )
+
+    for (const [card, href, name] of [
+      [affiliated!, '/contrib/token', 'Affiliated'],
+      [portal!, 'https://portal.example', 'Portal'],
+    ] as const) {
+      const link = card.get('a')
+      expect(link.attributes('href')).toBe(href)
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.attributes('rel')).toBe('noopener nofollow')
+      expect(link.attributes('aria-label')).toBe(`Visiter – ${name}`)
+      expect(card.text()).toContain(baseProps.linkLabel)
+    }
+
+    expect(unlinked!.text()).toContain('Unlinked')
+    expect(unlinked!.find('a').exists()).toBe(false)
+    expect(
+      unlinked!
+        .get('.partners-affiliation__card-surface')
+        .attributes('aria-label')
+    ).toBeUndefined()
+    expect(unlinked!.text()).not.toContain(baseProps.linkLabel)
+
+    await wrapper.unmount()
+  })
 })

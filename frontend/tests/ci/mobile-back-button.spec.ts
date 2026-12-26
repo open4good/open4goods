@@ -104,6 +104,8 @@ test('back closes the filters of a category and keeps the ones ticked', async ({
 
   await expectBackCloses(page, drawer)
   await expect(activeFilters).toHaveCount(2)
+  // A `route.fetch()` still running when a test ends fails the next one (GOU-5287).
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('back closes the filters of the search, then goes to the previous page', async ({

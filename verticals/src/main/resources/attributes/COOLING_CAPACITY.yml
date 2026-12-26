@@ -14,9 +14,11 @@ faIcon: "mdi-snowflake"
 name:
   default: "Cooling capacity"
   fr: "Puissance frigorifique"
+  de: "Kühlleistung"
 suffix:
   default: "kW"
   fr: "kW"
+  de: "kW"
 filteringType: "NUMERIC"
 asScore: false
 

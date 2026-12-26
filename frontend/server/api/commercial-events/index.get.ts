@@ -6,7 +6,10 @@ import { useCommercialEventsService } from '~~/shared/api-client/services/commer
 import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setEditionCacheHeaders } from '../../utils/cache-headers'
+import {
+  EDITION_VARY_HEADERS,
+  setEditionCacheHeaders,
+} from '../../utils/cache-headers'
 
 type CommercialEventsCacheContext = {
   edition: Edition
@@ -64,7 +67,9 @@ const handler = async (event: H3Event): Promise<CommercialEvent[]> => {
 
 export default cachedEventHandler(handler, {
   name: 'commercial-events',
+  // The whole calendar, dated in the front-api configuration: an event that starts or ends does not change the answer.
   maxAge: 86400,
+  varies: EDITION_VARY_HEADERS,
   getKey: event => {
     const { edition } = resolveCommercialEventsCacheContext(event)
 

@@ -3,9 +3,11 @@ faIcon: "mdi-format-list-numbered"
 name:
   default: "Program count"
   fr: "Nombre de programmes"
+  de: "Anzahl der Programme"
 suffix:
   default: "programs"
   fr: "programmes"
+  de: "Programme"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

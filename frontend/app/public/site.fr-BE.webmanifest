@@ -1,0 +1,101 @@
+{
+  "id": "be.nudger.app",
+  "name": "Nudger – Écologie et pouvoir d'achat",
+  "short_name": "Nudger",
+  "description": "Comparez l'ImpactScore, l'historique des prix et les marchands de millions d'appareils avec Nudger.",
+  "lang": "fr-BE",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen", "window-controls-overlay"],
+  "orientation": "portrait",
+  "background_color": "#F3FFFB",
+  "theme_color": "#00DE9F",
+  "categories": ["shopping", "lifestyle", "productivity"],
+  "handle_links": "preferred",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/pwa-assets/icons/android/android-launchericon-72-72.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/android/android-launchericon-96-96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/ios/128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/android/android-launchericon-144-144.png",
+      "sizes": "144x144",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/ios/152.png",
+      "sizes": "152x152",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/ios/180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/android/android-launchericon-192-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/ios/256.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/android/android-launchericon-512-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-assets/icons/ios/1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Rechercher un produit",
+      "short_name": "Recherche",
+      "description": "Ouvrir la recherche de produits de Nudger.",
+      "url": "/rechercher?utm_source=pwa-shortcut",
+      "icons": [
+        {
+          "src": "/pwa-assets/icons/android/android-launchericon-192-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Comprendre l'ImpactScore",
+      "short_name": "ImpactScore",
+      "description": "Le détail des critères de l'ImpactScore.",
+      "url": "/impact-score?utm_source=pwa-shortcut",
+      "icons": [
+        {
+          "src": "/pwa-assets/icons/android/android-launchericon-192-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "edge_side_panel": {
+    "preferred_width": 480
+  }
+}

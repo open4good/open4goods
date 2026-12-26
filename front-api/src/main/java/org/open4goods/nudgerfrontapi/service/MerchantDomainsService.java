@@ -68,6 +68,12 @@ public class MerchantDomainsService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MerchantDomainsService.class);
 
+    /**
+     * Shared by unrelated sites ({@code amazon.com.be}) but absent from the public suffix list: read as a suffix, or one
+     * known merchant would stand for all of them (GOU-5238).
+     */
+    private static final String COM_BE = "com.be";
+
     static final String REASON_NETWORK = "affiliation network";
     static final String REASON_OUTSIDE_MARKET = "outside market";
 
@@ -372,7 +378,12 @@ public class MerchantDomainsService {
         }
         InternetDomainName domain = InternetDomainName.from(host);
         if (domain.isUnderPublicSuffix()) {
-            return domain.topPrivateDomain().toString();
+            String registrable = domain.topPrivateDomain().toString();
+            if (!COM_BE.equals(registrable)) {
+                return registrable;
+            }
+            int labels = domain.parts().size();
+            return labels < 3 ? null : String.join(".", domain.parts().subList(labels - 3, labels));
         }
         // Not under a known public suffix (no dot, unknown TLD, a public suffix itself): not a merchant domain
         return null;

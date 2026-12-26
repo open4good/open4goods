@@ -5,7 +5,9 @@ faIcon: "mdi-currency-eur"
 name:
   default: "Annual usage cost"
   fr: "Coût d'usage annuel"
+  de: "Jährliche Nutzungskosten"
 suffix:
   default: "€ / year"
   fr: "€ / an"
+  de: "€ / Jahr"
 filteringType: "NUMERIC"

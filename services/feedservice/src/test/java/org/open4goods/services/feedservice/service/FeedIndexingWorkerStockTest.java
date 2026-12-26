@@ -3,6 +3,8 @@ package org.open4goods.services.feedservice.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -14,6 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.XmlFeedProperties;
 import org.open4goods.model.attribute.Attribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.price.AggregatedPrice;
@@ -165,6 +168,61 @@ class FeedIndexingWorkerStockTest {
 
         assertThat(fragment.getInStock()).isEqualTo(expected);
         assertThat(new AggregatedPrice(fragment).getStockStatus()).isEqualTo(expected);
+    }
+
+    /**
+     * GOU-5189: a row in stock by its first stock column and out of stock by another one contradicts itself: its stock
+     * is unknown, whatever its quantity, and the offer is kept. {@code null} is an absent column.
+     *
+     * @throws Exception when parsing fails
+     */
+    @ParameterizedTest(name = "availability {0}, in_stock {1}, quantity {2} -> {3}")
+    @CsvSource(nullValues = "null", value = {
+            "1, 0, null, UNKNOWN",
+            "1, 0, 3, UNKNOWN",
+            "1, 6, null, INSTOCK",
+            "0, 6, null, OUTOFSTOCK",
+            "1, null, null, INSTOCK",
+            "1, '', null, INSTOCK",
+            "1, sur devis, null, INSTOCK",
+            "1, backorder, null, INSTOCK" })
+    void readsAContradictedStockAsUnknown(String availability, String inStock, String quantity, InStock expected)
+            throws Exception {
+        DataSourceProperties config = awinConfig();
+        config.getCsvDatasource().setInStock(new LinkedHashSet<>(List.of("availability", "in_stock")));
+        Map<String, String> row = stockRow(null, quantity);
+        row.put("availability", availability);
+        row.put("in_stock", inStock);
+        row.values().removeIf(Objects::isNull);
+
+        DataFragment fragment = worker().parseCsvLine(config, row, "shop.example", LOGGER,
+                "https://example.com/feed.csv.gz");
+
+        assertThat(fragment.getInStock()).isEqualTo(expected);
+        assertThat(new AggregatedPrice(fragment).getStockStatus()).isEqualTo(expected);
+    }
+
+    /**
+     * GOU-5189: the Kwanko XML feed of Boulanger says available on every product, with the real stock in
+     * {@code in_stock} (0, 6, then absent in the sample).
+     *
+     * @throws Exception when reading or parsing fails
+     */
+    @Test
+    void readsTheContradictedStockOfTheBoulangerXmlFeed() throws Exception {
+        DataSourceProperties config = new DataSourceProperties();
+        config.setCsvDatasource(new CsvDataSourceProperties());
+        KwankoFeedService.applyKwankoXmlDefaults(config);
+
+        List<InStock> stocks = new ArrayList<>();
+        try (InputStream input = getClass().getResourceAsStream("/kwanko/boulanger-sample.xml");
+                XmlFeedReader reader = new XmlFeedReader(input, new XmlFeedProperties())) {
+            while (reader.hasNext()) {
+                stocks.add(worker().parseCsvLine(config, reader.next(), "Boulanger", LOGGER, "Boulanger").getInStock());
+            }
+        }
+
+        assertThat(stocks).containsExactly(InStock.UNKNOWN, InStock.INSTOCK, InStock.INSTOCK);
     }
 
     private static FeedIndexingWorker worker() {

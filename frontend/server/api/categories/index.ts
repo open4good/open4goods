@@ -5,7 +5,10 @@ import type { VerticalConfigDto } from '~~/shared/api-client'
 import { VerticalConfigDtoToJSON } from '~~/shared/api-client'
 import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setEditionCacheHeaders } from '../../utils/cache-headers'
+import {
+  EDITION_VARY_HEADERS,
+  setEditionCacheHeaders,
+} from '../../utils/cache-headers'
 
 type CategoriesListCacheContext = {
   edition: Edition
@@ -71,6 +74,7 @@ export default cachedEventHandler(handler, {
   // Short TTL with SWR: a vertical opened or closed shows up within minutes (GOU-3601).
   maxAge: 300,
   swr: true,
+  varies: EDITION_VARY_HEADERS,
   getKey: event => {
     const { edition } = resolveCategoriesListCacheContext(event)
 

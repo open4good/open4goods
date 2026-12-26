@@ -17,9 +17,11 @@ faIcon: "mdi-arrow-top-right-bottom-left"
 name:
   default: "Screen size"
   fr: "Diagonale (en pouces)"
+  de: "Diagonale (in Zoll)"
 suffix:
   default: "\""
   fr: "\""
+  de: "\""
 filteringType: "NUMERIC"
 asScore: true
 
@@ -42,12 +44,17 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Taille de l'écran"
+  de: "Bildschirmgröße"
   en: "Screen size"
 scoreDescription:
   fr: "Diagonale de l'écran en pouces"
+  de: "Bildschirmdiagonale in Zoll"
   en: "Screen diagonal in inches"
 scoreUtility:
   fr: "La diagonale influe sur matériaux et énergie : plus elle est grande, plus l'impact de fabrication, transport et usage augmente."
+  de: >-
+    Die Diagonale beeinflusst Material und Energie: Je größer sie ist, desto höher sind die Auswirkungen von
+    Herstellung, Transport und Nutzung.
   en: "Screen size drives materials and energy; larger sizes usually raise manufacturing, transport, and use impacts."
 participateInACV:
   - MANUFACTURING

@@ -1,10 +1,23 @@
 import { access } from 'node:fs/promises'
 
 import {
+  DEFAULT_EDITION,
   getEditionFromHostname,
-  getEditionLanguage,
 } from '~~/shared/utils/editions'
+import {
+  BLOG_POSTS_SITEMAP_KEY,
+  BRANDS_SITEMAP_KEY,
+  EDITION_SITEMAP_FOLDERS,
+  QUESTIONS_SITEMAP_KEY,
+} from '~~/shared/utils/sitemap-config'
 import { getLocalSitemapFileDescriptors } from '~~/server/utils/sitemap-local-files'
+
+/** Content of `fr-FR` only: empty elsewhere, and Search Console reports an empty sitemap as an error. */
+const FRENCH_ONLY_SITEMAPS = [
+  BLOG_POSTS_SITEMAP_KEY,
+  BRANDS_SITEMAP_KEY,
+  QUESTIONS_SITEMAP_KEY,
+].map(key => `/${key}.xml`)
 
 const DEFAULT_SITEMAP_ORIGIN = 'https://nudger.fr'
 
@@ -52,8 +65,15 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
 
     const { edition } = getEditionFromHostname(requestURL.hostname)
 
+    if (edition !== DEFAULT_EDITION) {
+      ctx.sitemaps = ctx.sitemaps.filter(
+        entry =>
+          !FRENCH_ONLY_SITEMAPS.some(name => entry.sitemap.endsWith(name))
+      )
+    }
+
     const descriptors = getLocalSitemapFileDescriptors(
-      getEditionLanguage(edition)
+      EDITION_SITEMAP_FOLDERS[edition]
     )
 
     if (!descriptors.length) {

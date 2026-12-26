@@ -1,0 +1,69 @@
+{
+  "brands": {
+    "barometer": {
+      "notice": "Notes publiées par Fnac Darty d'après les pannes et réparations de son service après-vente, sur 200. Ce sont les données de l'enseigne, pas un relevé du marché belge. Elles ne modifient ni l'ImpactScore ni le score de la marque."
+    }
+  },
+  "components": {
+    "impactScore": {
+      "brandPart": {
+        "method": {
+          "bias": "Le baromètre ne voit que les appareils vendus et réparés par Fnac Darty, selon ses propres données, pas celles du marché belge. Une marque peu vendue chez eux peut y manquer sans que cela dise quoi que ce soit de sa fiabilité."
+        }
+      }
+    }
+  },
+  "home": {
+    "promises": {
+      "ethics": {
+        "origin": "Comparateur indépendant, hébergé en Europe."
+      }
+    },
+    "trust": {
+      "logos": {
+        "ademe": "ADEME - Agence française de la transition écologique"
+      }
+    }
+  },
+  "impactScorePage": {
+    "what": {
+      "criteria": "La note repose sur des critères mesurables : consommation d'énergie, classe énergétique, indice de réparabilité français, durée de disponibilité des pièces et des mises à jour, garantie... Selon la catégorie, la liste et le poids de chaque critère changent. Ils sont détaillés sur la page méthode de chaque catégorie."
+    }
+  },
+  "product": {
+    "impact": {
+      "subscores": {
+        "repairability_index": {
+          "readIndicator": {
+            "higher": {
+              "worst": "Le pire indice de réparabilité français est {worst}.",
+              "best": "Le meilleur indice de réparabilité français rencontré pour les {count} {verticalTitle} est {best}.",
+              "product": "Le {productName}, avec un indice de réparabilité français de {productAbsolute}, obtient la note de {productOn20}/20."
+            },
+            "lower": {
+              "worst": "L'indice de réparabilité français le plus élevé observé est {worst}.",
+              "best": "L'indice de réparabilité français le plus bas constaté parmi les {count} {verticalTitle} est {best}.",
+              "product": "Le {productName}, avec un indice de réparabilité français de {productAbsolute}, obtient la note de {productOn20}/20."
+            }
+          }
+        }
+      }
+    },
+    "schema": {
+      "properties": {
+        "repairabilityIndex": "Indice de réparabilité français"
+      }
+    }
+  },
+  "rankingPolicy": {
+    "seo": {
+      "description": "Comment Nudger classe les produits et les offres, quels marchands sont référencés et comment Nudger est rémunéré (article D111-6 du Code de la consommation français)."
+    },
+    "intro": "Cette rubrique répond à l'article D111-6 du Code de la consommation français. Elle décrit le fonctionnement du site à la date de mise à jour indiquée ci-dessous."
+  },
+  "siteIdentity": {
+    "footer": {
+      "mission": "Nudger est un comparateur de prix : il rassemble les offres de marchands partenaires et affiche l'ImpactScore pour aider à choisir."
+    }
+  }
+}

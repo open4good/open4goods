@@ -122,10 +122,6 @@ const props = defineProps({
     type: Number,
     default: 6,
   },
-  subtitleParams: {
-    type: Object as PropType<Record<string, string> | undefined>,
-    default: undefined,
-  },
 })
 
 const emit = defineEmits<{
@@ -517,10 +513,7 @@ const heading = computed(() => {
   if (cheaper && better) {
     return {
       title: t('product.impact.alternatives.title'),
-      subtitle: t(
-        'product.impact.alternatives.subtitle',
-        props.subtitleParams ?? {}
-      ),
+      subtitle: t('product.impact.alternatives.subtitle'),
     }
   }
   const variant = better ? 'better' : cheaper ? 'cheaper' : 'category'

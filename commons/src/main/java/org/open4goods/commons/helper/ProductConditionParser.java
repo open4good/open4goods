@@ -75,16 +75,58 @@ public class ProductConditionParser {
 	private static final Pattern SECOND_HAND_WORD = Pattern.compile("(?<!\\p{L})(?:OCCASIONS?|USED|SECONDE MAIN|SECOND HAND"
 			+ "|PRE OWNED|PREOWNED|GEBRAUCHT|USATO|USADO|TWEEDEHANDS|GEBRUIKT)(?!\\p{L})");
 
+	/** Before a refurbished indicator in a name: neither denied, nor a noun ("le guide du ..."), nor "neuf ou ...". */
+	private static final String NAME_INDICATOR_START = "(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + "|DU|LE|AU|OU) )"
+			+ "(?<!(?<!\\b(?:COMME|QUASI|LIKE|BATTERIE|BATTERY) )\\b(?:NEUFS?|NEUVES?|NEW) ?(?:/|ET|OR|AND) ?)";
+
+	/** After a refurbished indicator in a name: the end of the word, and no "... ou neuf". */
+	private static final String NAME_INDICATOR_END =
+			"(?!\\p{L})(?! ?(?:/|OU|ET|OR|AND) ?(?:NEUF|NEUVE|NEW)S?(?!\\p{L}))";
+
 	/**
 	 * Refurbished indicator in an offer name, where the words around are free text: whole adjective only (neither
 	 * "reconditionneur" nor "reconditionnement"), not denied ("non reconditionne"), not a noun ("le guide du
-	 * reconditionne") nor an open choice with new ("neuf ou reconditionne", "reconditionne / neuf"). "Renewed" and "reconditioned" also are plain words
-	 * of English titles: they only count between brackets, as Amazon writes them ("(Renewed)").
+	 * reconditionne") nor an open choice with new ("neuf ou reconditionne", "reconditionne / neuf"). Merchants also
+	 * write "reconditione" and "recondit."; "recondit..." is a cut word, maybe "reconditionnement". "Renewed" and
+	 * "reconditioned" also are plain words of English titles: they only count between brackets, as Amazon writes them
+	 * ("(Renewed)").
 	 */
-	private static final Pattern REFURBISHED_NAME = Pattern.compile("(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + "|DU|LE|AU|OU) )"
-			+ "(?<!(?<!\\b(?:COMME|QUASI|LIKE|BATTERIE|BATTERY) )\\b(?:NEUFS?|NEUVES?|NEW) ?(?:/|ET|OR|AND) ?)"
-			+ "(?:RECONDITIONNE(?:E|S|ES)?|REFURBISHED|GENERALUBERHOLT(?:E[RNSM]?)?|RICONDIZIONAT[OAIE]|REACONDICIONAD[OA]S?)"
-			+ "(?!\\p{L})(?! ?(?:/|OU|ET|OR|AND) ?(?:NEUF|NEUVE|NEW)S?(?!\\p{L}))|[(\\[] ?(?:RENEWED(?: PREMIUM)?|RECONDITIONED) ?[)\\]]");
+	private static final Pattern REFURBISHED_NAME = Pattern.compile(NAME_INDICATOR_START
+			+ "(?:RECONDITIONN?E(?:E|S|ES)?|RECONDIT\\.(?!\\.)|REFURBISHED|GENERALUBERHOLT(?:E[RNSM]?)?"
+			+ "|RICONDIZIONAT[OAIE]|REACONDICIONAD[OA]S?)" + NAME_INDICATOR_END
+			+ "|[(\\[] ?(?:RENEWED(?: PREMIUM)?|RECONDITIONED) ?[)\\]]");
+
+	/**
+	 * "Remis a neuf" in an offer name, only read with {@link #PHONE_OR_COMPUTER}. "Remise a neuf" is the noun, not the
+	 * adjective, at the start of a name or after an article or "de" ("Service de remise a neuf").
+	 */
+	private static final Pattern RESTORED_NAME = Pattern.compile(NAME_INDICATOR_START
+			+ "(?:REMIS|(?<!^|\\b(?:DE|LA|UNE|POUR|SERVICE) )REMISES?) A NEUF" + NAME_INDICATOR_END);
+
+	/** Reborn, a brand of refurbished phones, but also of dolls and books: only read with {@link #REBORN_PHONE}. */
+	private static final Pattern REBORN_NAME = Pattern.compile(NAME_INDICATOR_START + "REBORN" + NAME_INDICATOR_END);
+
+	/** Phone words. "Galaxy" needs its model: alone, it is also a word of book titles. */
+	private static final String PHONE_WORDS = "SMARTPHONES?|IPHONES?|GALAXY (?:NOTE|TAB|BOOK|FOLD|FLIP|XCOVER|Z|[ASMFJ] ?\\d+)";
+
+	/** Words that tell a phone or a computer. "SIM" needs its count or size ("sim racing"). */
+	private static final Pattern PHONE_OR_COMPUTER = Pattern.compile("(?<!\\p{L})(?:" + PHONE_WORDS
+			+ "|TELEPHONES?|XPERIA|(?:\\d|SIMPLE|DOUBLE|DUAL|NANO|MICRO|E) ?SIM|PC PORTABLES?|ORDINATEURS?|LAPTOP|MACBOOK"
+			+ "|IMAC|CHROMEBOOK|THINKPAD)(?!\\p{L})");
+
+	/** Words that tell a phone, or a Reborn reference: model, storage, colour ("IP1164W", "B-IP13MINI128B"). */
+	private static final Pattern REBORN_PHONE = Pattern.compile("(?<!\\p{L})(?:" + PHONE_WORDS
+			+ "|IP(?:SE(?:20\\d\\d|\\d)?|X[SR]?|\\d{1,2})(?:MINI|PLUS|PRO|MAX)*(?:32|64|128|256|512)[A-Z]{1,4})(?!\\p{L})");
+
+	/**
+	 * Names that quote a phone but sell something else: accessory, care product, toy, book, anything "pour iPhone". An
+	 * accessory given with the phone ("+ coque", "avec chargeur") does not count.
+	 */
+	private static final Pattern NOT_A_DEVICE = Pattern.compile("(?<!\\p{L})(?:POUR (?:VOTRE |TOUS )?(?:" + PHONE_WORDS
+			+ "|TELEPHONES?|XPERIA|PC|ORDINATEURS?|MACBOOK)"
+			+ "|(?<!\\b(?:AVEC|ET) |\\+ ?)(?:COQUES?|ETUIS?|HOUSSES?|CASE|COVER|FILM|VERRE|PROTECTION|PROTECTEUR|SUPPORT"
+			+ "|STICKERS?|CABLES?|CHARGEURS?|ADAPTATEURS?|CASQUE|ECOUTEURS|STYLETS?|KIT|POLISH|NETTOYANT|POUPEES?|DOLL|BEBE"
+			+ "|JOUET|LIVRE|GUIDE|MANGA|BROCHE)|^(?:BATTERIE|ECRAN))(?!\\p{L})");
 
 	private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
 
@@ -224,8 +266,13 @@ public class ProductConditionParser {
 	/**
 	 * Tells whether an offer name announces a refurbished item ("TV TCL 65P635 165 cm Reconditionne"), for the offers
 	 * of a feed that gives no condition (GOU-4580). Strict on purpose: a missed name keeps the datasource default, a
-	 * wrong match would show a new item as second-hand. "Comme neuf", "occasion" and "remis a neuf" (cleaning products,
-	 * "kit de remise a neuf") say nothing here.
+	 * wrong match would show a new item as second-hand. "Comme neuf" and "occasion" say nothing here.
+	 * <p>
+	 * Two indicators need a second word of the name (GOU-5200), and are ignored on an accessory, a care product, a toy
+	 * or a book: "remis a neuf", also said of headlights or leather, needs a phone or a computer; "Reborn", a brand of
+	 * refurbished phones but also dolls and books, needs a phone word or a Reborn reference ("IP1164W"). A denial or an
+	 * open choice with new ("non remis a neuf", "neuf ou reconditionne") cancels every indicator.
+	 * </p>
 	 *
 	 * @param name offer name as given by the merchant, may be {@code null}
 	 * @return {@code true} when the name says the item is refurbished
@@ -236,7 +283,13 @@ public class ProductConditionParser {
 		}
 		String plain = DIACRITICS.matcher(Normalizer.normalize(name, Normalizer.Form.NFKD)).replaceAll("")
 				.toUpperCase(Locale.ROOT);
-		return REFURBISHED_NAME.matcher(NAME_SEPARATORS.matcher(plain).replaceAll(" ")).find();
+		String text = NAME_SEPARATORS.matcher(plain).replaceAll(" ").trim();
+		if (REFURBISHED_NAME.matcher(text).find()) {
+			return true;
+		}
+		boolean device = RESTORED_NAME.matcher(text).find() && PHONE_OR_COMPUTER.matcher(text).find()
+				|| REBORN_NAME.matcher(text).find() && REBORN_PHONE.matcher(text).find();
+		return device && !NOT_A_DEVICE.matcher(text).find();
 	}
 
 	/**

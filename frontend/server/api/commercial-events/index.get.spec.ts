@@ -18,6 +18,7 @@ vi.mock('~~/shared/utils/editions', () => ({
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
+  EDITION_VARY_HEADERS: [],
   setEditionCacheHeaders: setEditionCacheHeadersMock,
 }))
 

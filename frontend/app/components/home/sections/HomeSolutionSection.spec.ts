@@ -30,10 +30,9 @@ const createStub = (tag: string, className = '') =>
     },
   })
 
-const mountComponent = (props: { v2?: boolean } = {}) =>
+const mountComponent = () =>
   mountSuspended(HomeSolutionSection, {
     props: {
-      ...props,
       benefits: [
         {
           icon: 'mdi-leaf',
@@ -53,40 +52,16 @@ const mountComponent = (props: { v2?: boolean } = {}) =>
   })
 
 describe('HomeSolutionSection', () => {
-  it('unlocks the tilted image after pointer entry', async () => {
-    const wrapper = await mountComponent()
-    const image = wrapper.find('.home-solution__image')
-
-    expect(image.classes()).toContain('home-tilt-lock')
-    expect(image.classes()).not.toContain('home-tilt-lock--unlocked')
-
-    await wrapper.find('.home-solution__image-wrapper').trigger('pointerenter')
-
-    expect(image.classes()).toContain('home-tilt-lock--unlocked')
-
-    await wrapper.unmount()
-  })
-
-  it('keeps its title and its lazy photo without v2', async () => {
-    const wrapper = await mountComponent()
-    expect(wrapper.find('h2').text()).toBe('home.solution.title')
-    expect(wrapper.find('.home-solution__capture').exists()).toBe(false)
-    const attributes = wrapper.find('.home-solution__image').attributes()
-    expect(attributes.loading).toBe('lazy')
-    expect(attributes).not.toHaveProperty('fetchpriority')
-    await wrapper.unmount()
-  })
-
-  // Home page v2: in the first screen at 1440 px, where a lazy image was the LCP element (GOU-4978). One image, in the
+  // In the first screen at 1440 px, where a lazy image was the LCP element (GOU-4978). One image, in the
   // colours of the theme: a hidden second one would download too (GOU-4982).
   it.each([
     { theme: 'nudger-v1', file: 'nudger-verdict-light' },
     { theme: 'dark-v1', file: 'nudger-verdict-dark' },
   ])(
-    'shows the $file capture at once with v2, its room kept',
+    'shows the $file capture at once, its room kept',
     async ({ theme, file }) => {
       themeName.value = theme
-      const wrapper = await mountComponent({ v2: true })
+      const wrapper = await mountComponent()
       expect(wrapper.find('h2').text()).toBe('home.solution.v2.title')
       const images = wrapper.findAll('img')
       expect(images).toHaveLength(1)
@@ -99,7 +74,6 @@ describe('HomeSolutionSection', () => {
         width: '340',
         height: '384',
       })
-      expect(images[0]!.classes()).not.toContain('home-tilt-lock')
       await wrapper.unmount()
     }
   )

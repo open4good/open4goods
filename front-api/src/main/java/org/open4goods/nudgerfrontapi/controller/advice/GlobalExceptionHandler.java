@@ -3,6 +3,7 @@ package org.open4goods.nudgerfrontapi.controller.advice;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
+import org.open4goods.nudgerfrontapi.service.exception.AffiliationTargetRefusedException;
 import org.open4goods.nudgerfrontapi.service.exception.InvalidAffiliationTokenException;
 import org.open4goods.nudgerfrontapi.service.exception.SearchResponseTooLargeException;
 import org.slf4j.Logger;
@@ -87,7 +88,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidAffiliationTokenException.class)
     public ProblemDetail handleInvalidAffiliationToken(InvalidAffiliationTokenException exception) {
         invalidTokenCounter.increment();
-        log.warn("Invalid affiliation token: {}", exception.getMessage());
+        // A refused target is logged by AffiliationTargetService, once per minute at most
+        if (!(exception instanceof AffiliationTargetRefusedException)) {
+            log.warn("Invalid affiliation token: {}", exception.getMessage());
+        }
         ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         pd.setTitle("Invalid affiliation token");
         pd.setDetail(exception.getMessage() != null ? exception.getMessage() : exception.toString());

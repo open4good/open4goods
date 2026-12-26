@@ -176,7 +176,8 @@ products of up to 40 filter sets, e.g. one per choice of a category page
 ```
 
 gives `{ "budget": 838, "all": 2174 }`. Each number is the total of
-`POST /products/cards` for the same vertical and filters. The client composes
+`POST /products/cards` for the same vertical, edition and filters: a usage cost
+bound is read at the electricity price of the market in both. The client composes
 the complete filters of a choice (base of the page, active choices of the other
 groups, this choice); the server knows nothing about the groups.
 
@@ -433,7 +434,7 @@ when its fact or one of its placeholders is missing (never filled):
 | `criteria.<KEY>` | one sentence per cited criterion (`strong`, `weak`, or `zero` for a strong value of 0; GOU-5108): up to 2 strong then 1 weak criteria of the active matrix with a numeric value, a unit and a vertical average, picked like the "why this score" block (relative score minus 2.5, then weight, then key). Badly ranked product (`LOW`, `BOTTOM`, `LAST`): its weak criterion first, then its best one. A criterion without sentence is never cited | `value`, `average` |
 | `contrast` | put around the sentence of a criterion that goes against the ranking or the criterion before it in the same paragraph ("En revanche, ...") | `fact` |
 | `noOffPower` | `POWER_CONSUMPTION_OFF` at 0, never written "0 W" | `watts` (optional) |
-| `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
+| `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and the kWh price of the market of the edition are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed, then converted to that price; see "Electricity price by market") | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
 | `energyLabel` | energy label, only when `energy` is not produced (verticals without `usagePowerAttribute`; GOU-4669): class of `CLASSE_ENERGY` (A to G, or A+ to A+++), and the value of `factualSummary.energyConsumptionAttribute` with the unit of its attribute | `energyClass`, `consumption` (optional) |
 | `durability` (when the vertical has this template), else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`): without a `durability` template, a `DURABILITY_INDEX` is ignored and the repairability index is cited (GOU-4572) | `index` |
 | `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit; the warranty is left out when it is the usual one (below) | `years` |
@@ -1145,6 +1146,32 @@ sales can be joined to clicks
 - `front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko|materielnet>-enabled` -
   per network (default `true` except Materiel.net, `false`, `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`).
 
+## Amazon search link by market
+
+A product without any offer gets an Amazon search link on the store of its market. `front.amazon-search-link` holds
+the French one; `front.amazon-search-link.markets.<MARKET>` holds the others (`BE`: `amazon.com.be`,
+GOU-5238). A market without entry, or whose tag is empty, has **no Amazon link**: it never falls back to amazon.fr.
+
+## Electricity price by market
+
+`USAGE_COST_YEAR` is indexed once, at the French price (`averageKwhCost`). The front-api converts it for the other
+markets with `averageKwhCostByMarket` (`_default.yml`): value on the page, factual summary, and the values, bounds and
+statistics of its search filter (`UsageCostConversion`). A market without its own price has no usage cost, no energy
+sentence and no such filter, never the French figure.
+
+## Affiliation target control
+
+`/contrib/` redirects only reach a merchant or an affiliation network known by Nudger
+(GOU-5221); any other target gets a 400 and records nothing. See
+[docs/architecture/affiliation-clicks.md](../docs/architecture/affiliation-clicks.md).
+
+- `front.affiliation-target.enabled` - toggle (default `true`, `FRONT_AFFILIATION_TARGET_ENABLED`);
+  `false` lets an unknown target through and logs it.
+- `front.affiliation-target.allowed-domains` - domains added to those of the affiliation partners,
+  `front.merchant-domains` and `front.amazon-search-link`.
+- `front.affiliation-target.merchants` - merchant names added to those of the same sources; any other name
+  is recorded as `unknown`.
+
 ## API documentation
 
 The frontend OpenAPI specification (`/v3/api-docs/front`) is public. Every
@@ -1155,7 +1182,7 @@ token with the `Authorization: Bearer <token>` header.
 
 ## Edition contract (GOU-4376)
 
-An edition is a market and a language (ADR 0025): `fr-FR`, `de-AT` (`Edition`, module `model`). Every public
+An edition is a market and a language (ADR 0025): `fr-FR`, `de-AT`, `fr-BE` (`Edition`, module `model`). Every public
 endpoint takes an optional `edition` query parameter; without it, `fr-FR`. An unknown tag gives a 400
 (`GlobalExceptionHandler`, as any parameter with an unreadable value). The language never comes
 from the `Accept-Language` header or from user preferences, and there is no `X-Locale` response header.
@@ -1163,9 +1190,11 @@ from the `Accept-Language` header or from user preferences, and there is no `X-L
 - **Former parameter.** `domainLanguage=fr` is still accepted and means `fr-FR` (`LegacyDomainLanguageInterceptor`),
   because `mcp-server` sends it. Any other value without `edition` gives a 400. Remove it when no client sends it.
 - **One rule for texts.** `Edition.localise(map)` gives the text of the edition's language, else the `default` entry
-  for `fr-FR` only, else `null`. A missing translation is served as `null`, never as the French text. Names made of
-  the brand and model, and catalogue keys, belong to no language and stay. The offer names are in French: only `fr-FR`
-  uses one as the name of a product; the others show the brand and model, else the GTIN.
+  for the editions in French (`fr-FR`, `fr-BE`: the language of the catalogue), else `null`. A missing translation is served as `null`, never as the French text. Names made of
+  the brand and model, and catalogue keys, belong to no language and stay. The offer names are in French: only the
+  editions in French use one as the name of a product; the others show the brand and model, else the GTIN.
+- **Texts that depend on the market.** `Edition.localiseForMarket(map)`: `fr-BE` reads its own tag only, never the text
+  written for France. The sales periods (`price-config.events`) are read this way, under the key `fr-BE`.
 - **Texts written by front-api** are in `texts/edition_<language>.properties` (`EditionTexts`), one file per
   language. No file: the text is `null`.
 - **Indexability.** `base.indexable` is the answer for the requested edition (`EditionIndexingService`): the edition
@@ -1181,6 +1210,11 @@ Settings, by tag, under `front.editions.<tag>`:
 | `base-url` | origin of the site, used in `alternates` | `https://nudger.fr` for `fr-FR` (`FRONT_EDITION_FR_FR_BASE_URL`), none elsewhere |
 | `status` | `live` or `noindex` | `live` for `fr-FR`, `noindex` elsewhere |
 | `index-rule` | `offer-or-score` or `offer-and-score` (offer of the market and ImpactScore V2) | `offer-or-score` for `fr-FR`, `offer-and-score` elsewhere |
+
+Two other modules hold the same settings, and the values of an environment must agree: `ui` for the product sitemap
+(`sitemap-index-rules.<tag>` = `index-rule`, same code `ProductIndexability`), and the Nuxt server for the `noindex` of
+the whole edition (`NUXT_PUBLIC_EDITION_STATUSES` = `status`,
+[Internationalisation](../frontend/docs/internationalisation.md#open-or-close-an-edition)).
 
 ## Building
 

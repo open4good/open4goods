@@ -14,9 +14,11 @@ faIcon: "mdi-thermometer-low"
 name:
   default: "Minimum ambient temperature"
   fr: "Température ambiante minimale"
+  de: "Minimale Umgebungstemperatur"
 suffix:
   default: "°C"
   fr: "°C"
+  de: "°C"
 filteringType: "NUMERIC"
 asScore: false
 

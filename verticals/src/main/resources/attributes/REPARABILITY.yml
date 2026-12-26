@@ -5,6 +5,7 @@ faIcon: "mdi-tools"
 name:
   default: "Reparability"
   fr: "Réparabilité"
+  de: "Reparierbarkeit"
 asScore: true
 scoring:
   scale:
@@ -17,9 +18,16 @@ scoring:
 scoreTitle:
   default: "Reparability"
   fr: "Réparabilité"
+  de: "Reparierbarkeit"
 scoreDescription:
   default: "Composite score evaluating ease of repair through repairability index and spare parts availability."
   fr: "Score composite évaluant la facilité de réparation à travers l'indice de réparabilité et la disponibilité des pièces détachées."
+  de: >-
+    Zusammengesetzter Score für die Reparaturfreundlichkeit anhand des Reparierbarkeitsindex und der Verfügbarkeit
+    von Ersatzteilen.
 scoreUtility:
   default: "Higher reparability enables repairs instead of replacements, extending product life and reducing waste."
   fr: "Une bonne réparabilité permet de réparer plutôt que remplacer, prolongeant la durée de vie et réduisant les déchets."
+  de: >-
+    Gute Reparierbarkeit erlaubt es, zu reparieren statt zu ersetzen, verlängert die Lebensdauer und verringert
+    den Abfall.

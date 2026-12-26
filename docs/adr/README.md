@@ -73,11 +73,12 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
 
 - [ADR 0025: Market and edition](0025-market-and-edition.md). A market is a
   country (currency, merchant scope); an edition is a market plus a language
-  (`fr-FR`, `de-AT`) on its own national domain. Offers and prices are per
-  market, texts per language, with no silent fallback: an untranslated page
+  (`fr-FR`, `de-AT`, `fr-BE`) on its own national domain, or on a language
+  sub-domain of it for the second language of a country. Offers and prices are
+  per market (a source can be declared for a second one), texts per language, with no silent fallback: an untranslated page
   is `noindex` and has no hreflang. hreflang is reciprocal and only targets
   indexable pages. The ImpactScore uses one European cohort, the same note
-  everywhere, and each country opening is a published version.
+  everywhere, and each entry of a market in that cohort is a published version.
 
 ### Content and identity
 

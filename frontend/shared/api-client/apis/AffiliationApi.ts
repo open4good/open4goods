@@ -276,6 +276,7 @@ export class AffiliationApi extends runtime.BaseAPI {
 export const RedirectGetEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type RedirectGetEditionEnum =
   (typeof RedirectGetEditionEnum)[keyof typeof RedirectGetEditionEnum]
@@ -285,6 +286,7 @@ export type RedirectGetEditionEnum =
 export const RedirectPostEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type RedirectPostEditionEnum =
   (typeof RedirectPostEditionEnum)[keyof typeof RedirectPostEditionEnum]

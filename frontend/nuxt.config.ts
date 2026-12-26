@@ -1,5 +1,6 @@
 import { defineNuxtConfig } from 'nuxt/config'
 
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 import type { ModuleOptions as PwaModuleOptions } from '@vite-pwa/nuxt'
@@ -7,7 +8,12 @@ import type { ModuleOptions as PwaModuleOptions } from '@vite-pwa/nuxt'
 import VueDevTools from 'vite-plugin-vue-devtools'
 import { VueMcp } from 'vite-plugin-vue-mcp'
 
-import { buildI18nLocaleDomain } from './shared/utils/editions'
+import {
+  EDITIONS,
+  buildI18nLocaleDomain,
+  type Edition,
+} from './shared/utils/editions'
+import { buildOfflinePage } from './shared/utils/offline-page'
 import {
   APP_ROUTES_SITEMAP_KEY,
   BLOG_POSTS_SITEMAP_KEY,
@@ -45,8 +51,10 @@ const resourceHostnames = (value?: string): string[] => {
 }
 
 const APP_PAGES_DIR = fileURLToPath(new URL('./app/pages', import.meta.url))
-/** Built by the prerender of `/offline`: the only file the service worker keeps. */
-const OFFLINE_PAGE_FILE = 'offline/index.html'
+/** One build serves every edition: the service worker fetches `/offline` again when the page of any edition changes. */
+const OFFLINE_PAGE_REVISION = createHash('md5')
+  .update((Object.keys(EDITIONS) as Edition[]).map(buildOfflinePage).join(''))
+  .digest('hex')
 const PLAUSIBLE_DOMAIN = process.env.PLAUSIBLE_DOMAIN || 'nudger.fr'
 const PLAUSIBLE_API_HOST =
   process.env.PLAUSIBLE_API_HOST || 'https://plausible.nudger.fr'
@@ -158,7 +166,7 @@ export default defineNuxtConfig({
           sizes: '180x180',
           href: '/pwa-assets/icons/ios/180.png',
         },
-        { rel: 'manifest', href: '/site.webmanifest' },
+        // The PWA manifest depends on the edition: app/plugins/edition-head.server.ts.
         // Preload the variable font (every weight, docs/design/typographie.md)
         {
           rel: 'preload',
@@ -270,11 +278,14 @@ export default defineNuxtConfig({
     //'/blog/**': { isr: { expiration: 60 } } // regenerates every 60s
     // Pages generated once as static output
     //'/articles/**': { static: true },
-    '/offline': { prerender: true },
     '/ecoscore': { redirect: { to: '/impact-score', statusCode: 301 } },
     '/eco-score': { redirect: { to: '/impact-score', statusCode: 301 } },
     // Page withdrawn: the donation claim is not substantiated (GOU-1993)
     '/compensation-ecologique': { redirect: { to: '/impact-score', statusCode: 301 } },
+    // Docs of the former method (score out of 5, sigma scoring), withdrawn (GOU-5254)
+    '/docs/impact-score/**': { redirect: { to: '/impact-score', statusCode: 301 } },
+    '/docs/fr/impact-score/**': { redirect: { to: '/impact-score', statusCode: 301 } },
+    '/docs/en/impact-score/**': { redirect: { to: '/impact-score', statusCode: 301 } },
     // The 3 remaining XWiki-backed /blog/* full pages: absent from the XWiki export archive and
     // live XWiki access has been down since 2026-09-09 (incident_xwiki_blog_locked_down_sept2026)
     // -- no recoverable source, dropped rather than left broken (xwiki-editorial-content-to-nuxt-content AC2).
@@ -325,9 +336,6 @@ export default defineNuxtConfig({
     // Product PDFs are served by static.nudger.fr; older pages linked them on
     // nudger.fr, where Google still crawls them as 404s.
     '/pdfs/**': { redirect: { to: 'https://static.nudger.fr/pdfs/**', statusCode: 301 } },
-    // English search route, gone with the EN config (SEO audit D4); the French
-    // search page is /rechercher. The query string is kept.
-    '/search': { redirect: { to: '/rechercher', statusCode: 301 } },
     // Coverage reports are published for the /opensource page, not for search:
     // keep them crawlable so Google sees the noindex (no robots.txt Disallow).
     '/reports/test-coverage/**': {
@@ -347,7 +355,6 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     '@nuxt/image',
     '@vueuse/nuxt',
-    '@nuxt/icon',
     '@pinia/nuxt',
     '@nuxtjs/sitemap',
     '@vite-pwa/nuxt',
@@ -388,7 +395,7 @@ export default defineNuxtConfig({
 
   pwa: {
     registerType: 'autoUpdate',
-    // Served as is from `app/public/site.webmanifest`: given here, the plugin also adds it to the precache.
+    // Static files, one per edition (`app/public/site*.webmanifest`): given here, the plugin also adds it to the precache.
     manifest: false,
     client: {
       installPrompt: true,
@@ -406,17 +413,13 @@ export default defineNuxtConfig({
       clientsClaim: true,
       cleanupOutdatedCaches: true,
       importScripts: ['/sw-retired-caches.js'],
-      globPatterns: [OFFLINE_PAGE_FILE],
-      // Replaces the transform of the module, which adds `_nuxt/builds/latest.json`; the module also adds the payloads
-      // to `globPatterns`. The revision stays the MD5 of the built file.
-      manifestTransforms: [
-        entries => ({
-          manifest: entries
-            .filter(entry => entry.url === OFFLINE_PAGE_FILE)
-            .map(entry => ({ ...entry, url: 'offline' })),
-          warnings: [],
-        }),
+      // The offline page is the only entry, rendered by the server in the language of the edition. The empty manifest
+      // drops the files of the build and replaces the transform of the module, which adds `_nuxt/builds/latest.json`;
+      // Workbox adds `additionalManifestEntries` after it.
+      additionalManifestEntries: [
+        { url: 'offline', revision: OFFLINE_PAGE_REVISION },
       ],
+      manifestTransforms: [() => ({ manifest: [], warnings: [] })],
       navigateFallback: null,
       runtimeCaching,
     },
@@ -458,6 +461,14 @@ export default defineNuxtConfig({
         name: 'Deutsch (Österreich)',
         file: 'de-AT.ts',
         ...buildI18nLocaleDomain('de-AT'),
+      },
+      {
+        code: 'fr-BE',
+        language: 'fr-BE',
+        name: 'Français (Belgique)',
+        // The French texts, then the few that depend on the market (ADR 0025, section 3).
+        files: ['fr-FR.ts', 'fr-BE.ts'],
+        ...buildI18nLocaleDomain('fr-BE'),
       },
     ],
     strategy: 'no_prefix',
@@ -541,17 +552,24 @@ export default defineNuxtConfig({
         rolldownOptions: {
           output: {
             codeSplitting: {
+              // A group also takes the dependencies of its modules: the order of the priorities decides who keeps a
+              // shared one. With `vendor-echarts` first, Vue left the entry for it and every page loaded ECharts
+              // (GOU-5266, scripts/check-entry-chunk-size.mjs).
               groups: [
                 {
-                  name: (id, context) =>
-                    styleChunks.chunkName(id, context) ??
-                    VENDOR_CHUNK_MATCHERS.find(({ pattern }) =>
-                      pattern.test(id)
-                    )?.chunkName,
+                  name: (id, context) => styleChunks.chunkName(id, context),
+                  priority: 3,
                 },
                 // Nuxt's own group, which it leaves out once an app sets `codeSplitting`. Without it, the entry is cut
                 // into 80 files that every page loads before hydration (GOU-4843).
-                { name: 'entry', tags: ['$initial'] },
+                { name: 'entry', tags: ['$initial'], priority: 2 },
+                {
+                  name: id =>
+                    VENDOR_CHUNK_MATCHERS.find(({ pattern }) =>
+                      pattern.test(id)
+                    )?.chunkName,
+                  priority: 1,
+                },
               ],
             },
           },
@@ -734,6 +752,16 @@ export default defineNuxtConfig({
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/category-pages.xml`,
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/product-pages.xml`,
       ],
+      // Folders of EDITION_SITEMAP_FOLDERS, written once the ui has their `namings.base-urls.<folder>`; a missing
+      // file is left out of the index.
+      de: [
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/de/category-pages.xml`,
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/de/product-pages.xml`,
+      ],
+      'fr-BE': [
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr-BE/category-pages.xml`,
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr-BE/product-pages.xml`,
+      ],
     },
 
     // Public keys (exposed to the client side)
@@ -757,18 +785,10 @@ export default defineNuxtConfig({
       // Visitor questions funnel (ADR 0023, GOU-2818). Off by default; NUXT_PUBLIC_QUESTIONS_ENABLED=true
       // on beta only, same switch as front.questions.enabled on front-api.
       questionsEnabled: false,
-      // Comparator of the DA phase 4, lot 6: products header in columns with the merchant links and skeleton of the
-      // server render (6a, GOU-4977), values side by side on a phone (6b, GOU-4981). On by default;
-      // NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=false brings the previous page back, until 6c removes both.
-      compareHeaderV2Enabled: true,
-      // Home page of the DA phase 4, lot 7 (GOU-4594): 7a (GOU-4978) puts the slogan, the search and the grid of the
-      // rated categories in one banner, 7b (GOU-4982) gives the assistant its own section lower in the page. On by
-      // default, NUXT_PUBLIC_HOME_V2_ENABLED=false brings back the previous page; removed by 7c.
-      homeV2Enabled: true,
       // Category pages, lot 10 (GOU-5101): 10d (GOU-5128) puts the choices of the category at the top of the filters
-      // column (« Affiner votre choix »), 10e uses the same flag. Off by default until the last lot, which removes it;
-      // NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=true on beta.
-      categoryRefineColumnEnabled: false,
+      // column (« Affiner votre choix »), 10e (GOU-5129) reduces the banner to one sentence. On by default;
+      // NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=false brings the previous page back, until the last lot removes both.
+      categoryRefineColumnEnabled: true,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
@@ -789,6 +809,9 @@ export default defineNuxtConfig({
         snippetVersion: HOTJAR_SNIPPET_VERSION,
       },
       editionHosts: EDITION_HOSTS,
+      // `edition=live|noindex` pairs, read when the server starts (NUXT_PUBLIC_EDITION_STATUSES). Without a pair,
+      // `fr-FR` is live and every other edition is closed to search engines (ADR 0025, section 8).
+      editionStatuses: '',
       // Public Nudger MCP server shown on /assistant-ia (ADR 0022). Overridden at runtime by
       // NUXT_PUBLIC_MCP_SERVER_URL, e.g. https://beta.mcp.nudger.fr/mcp on beta.
       mcpServerUrl: 'https://mcp.nudger.fr/mcp',

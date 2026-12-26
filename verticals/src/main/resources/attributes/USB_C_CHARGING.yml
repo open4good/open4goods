@@ -5,6 +5,7 @@ faIcon: "mdi-usb-c-port"
 name:
   default: "USB-C charging"
   fr: "Charge par USB-C"
+  de: "Laden über USB-C"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

@@ -24,6 +24,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
+import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
+import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
@@ -267,7 +271,7 @@ class SearchServiceVerticalIndexIT {
 
     private void assertCounts(Map<String, FilterRequestDto> filters, Map<String, Long> expected) {
         for (SearchService service : List.of(global, vertical)) {
-            Map<String, Long> counts = service.countProducts("tv", filters);
+            Map<String, Long> counts = service.countProducts("tv", Edition.FR_FR, filters);
             assertThat(counts).containsExactlyInAnyOrderEntriesOf(expected);
             assertThat(counts.keySet()).containsExactlyElementsOf(filters.keySet());
             filters.forEach((key, filter) -> assertThat(service.search(PageRequest.of(0, 1), "tv", null, null, filter)
@@ -290,19 +294,50 @@ class SearchServiceVerticalIndexIT {
             filters.put("impact-" + i, percentile(10.0 * i, 100.0));
         }
 
-        assertThat(service.countProducts("tv", filters)).hasSize(20);
+        assertThat(service.countProducts("tv", Edition.FR_FR, filters)).hasSize(20);
         verify(spied, times(2)).search(any(Query.class), eq(Product.class), any(IndexCoordinates.class));
 
         clearInvocations(spied);
-        assertThat(service.countProducts("tv", filters)).hasSize(20);
+        assertThat(service.countProducts("tv", Edition.FR_FR, filters)).hasSize(20);
         ArgumentCaptor<Query> request = ArgumentCaptor.forClass(Query.class);
         verify(spied).search(request.capture(), eq(Product.class), eq(IndexCoordinates.of("products-v-tv")));
         verify(spied, times(1)).search(any(Query.class), eq(Product.class), any(IndexCoordinates.class));
         assertThat(request.getValue().getMaxResults()).isZero();
 
         clearInvocations(spied);
-        assertThat(service.countProducts("tv", Map.of())).isEmpty();
+        assertThat(service.countProducts("tv", Edition.FR_FR, Map.of())).isEmpty();
         verifyNoInteractions(spied);
+    }
+
+    /**
+     * GOU-5238: indexed at 10, 20, 40 and 50 EUR for the TVs 1, 2, 4 and 5 at the French electricity price, the usage
+     * cost is filtered, counted and aggregated at the Belgian one, twice as high here.
+     */
+    @Test
+    void usageCostIsSearchedAtTheElectricityPriceOfTheMarket() {
+        VerticalConfig tv = verticals.getConfigById("tv");
+        tv.setAverageKwhCost(0.2);
+        tv.setAverageKwhCostByMarket(Map.of(Market.BE, 0.4));
+        AggregationRequestDto aggs = new AggregationRequestDto(List.of(
+                new Agg("cost", UsageCostConversion.FIELD, AggType.range, 0.0, null, null, 20.0)));
+        FilterRequestDto atLeast40 = filters(new Filter(UsageCostConversion.FIELD, FilterOperator.range, null, 40.0,
+                null, null, null));
+        PageRequest page = PageRequest.of(0, 10);
+
+        ProductSearchResponseDto french = global.searchProducts(page, Set.of(), aggs, Edition.FR_FR, "tv", null,
+                atLeast40);
+        ProductSearchResponseDto belgian = global.searchProducts(page, Set.of(), aggs, Edition.FR_BE, "tv", null,
+                atLeast40);
+
+        assertThat(french.products().page().totalElements()).isEqualTo(2);
+        assertThat(belgian.products().page().totalElements()).isEqualTo(3);
+        Map<String, FilterRequestDto> choice = Map.of("cost", atLeast40);
+        assertThat(global.countProducts("tv", Edition.FR_FR, choice)).containsExactly(Map.entry("cost", 2L));
+        assertThat(global.countProducts("tv", Edition.FR_BE, choice)).containsExactly(Map.entry("cost", 3L));
+        assertThat(french.aggregations().getFirst().max()).isEqualTo(50.0);
+        assertThat(belgian.aggregations().getFirst().max()).isEqualTo(100.0);
+        assertThat(belgian.aggregations().getFirst().buckets()).filteredOn(b -> !b.missing() && b.count() > 0)
+                .extracting(AggregationBucketDto::key).containsExactly("40.0", "80.0", "100.0");
     }
 
     private static FilterRequestDto percentile(Double from, Double to) {
@@ -391,6 +426,10 @@ class SearchServiceVerticalIndexIT {
         }
         if (weight != null) {
             product.getAttributes().getIndexed().put("WEIGHT", new IndexedAttribute("WEIGHT", String.valueOf(weight)));
+        }
+        if ("tv".equals(vertical)) {
+            product.getAttributes().getIndexed().put("USAGE_COST_YEAR",
+                    new IndexedAttribute("USAGE_COST_YEAR", String.valueOf(10.0 * id)));
         }
         if (excluded) {
             product.setExcludedCauses(Set.of("test"));

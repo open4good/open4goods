@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SubsetCriteria;
@@ -112,8 +113,10 @@ class CategoryMappingServiceVerticalConfigTest {
     @Test
     void toVerticalConfigDtosExposeGuideSlugs() {
         VerticalConfig config = createVerticalConfig("tv", 3);
-        config.setGuides(List.of("meilleur-televiseur-caravane-camping-car"));
-        config.getGuideTitles().put("meilleur-televiseur-caravane-camping-car", "Quel téléviseur pour une caravane ?");
+        config.addGuide(Edition.FR_FR, new BuyingGuide("meilleur-televiseur-caravane-camping-car",
+                "Quel téléviseur pour une caravane ?", null));
+        config.addGuide(Edition.DE_AT, new BuyingGuide("welcher-fernseher", "Welcher Fernseher?", null));
+        config.addGuide(Edition.DE_AT, new BuyingGuide("ohne-titel", null, null));
 
         VerticalConfigDto summary = service.toVerticalConfigDto(config, Edition.FR_FR);
         VerticalConfigFullDto full = service.toVerticalConfigFullDto(config, Edition.FR_FR);
@@ -122,6 +125,15 @@ class CategoryMappingServiceVerticalConfigTest {
         assertThat(summary.guideTitles())
                 .containsExactly(Map.entry("meilleur-televiseur-caravane-camping-car", "Quel téléviseur pour une caravane ?"));
         assertThat(full.guides()).containsExactly("meilleur-televiseur-caravane-camping-car");
+
+        VerticalConfigDto german = service.toVerticalConfigDto(config, Edition.DE_AT);
+        assertThat(german.guides()).containsExactly("welcher-fernseher", "ohne-titel");
+        assertThat(german.guideTitles()).containsExactly(Map.entry("welcher-fernseher", "Welcher Fernseher?"));
+        assertThat(service.toVerticalConfigFullDto(config, Edition.DE_AT).guides()).isEqualTo(german.guides());
+
+        VerticalConfigDto belgian = service.toVerticalConfigDto(config, Edition.FR_BE);
+        assertThat(belgian.guides()).isEmpty();
+        assertThat(belgian.guideTitles()).isEmpty();
     }
 
     @Test

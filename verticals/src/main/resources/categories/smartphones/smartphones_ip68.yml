@@ -19,45 +19,62 @@ id: "smartphones_ip68"
 slug:
   en: "ip68-smartphone"
   fr: "smartphone-ip68"
+  de: "smartphone-ip68"
 h1Title:
   en: "IP68 smartphones"
   fr: "Smartphones IP68"
+  de: "Smartphones mit IP68"
 description:
   en: |-
     Compare **IP68 smartphones**, resistant to immersion and dust, with warranty, repairability and Impact Score data to compare models.
   fr: |-
     Comparez les **smartphones IP68**, résistants à l'immersion et à la poussière, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.
+  de: >-
+    Vergleichen Sie **Smartphones mit IP68**, beständig gegen Untertauchen und Staub, nach Garantie,
+    Reparierbarkeit und ImpactScore.
 metaTitle:
   en: "IP68 smartphones: compare models | Nudger"
   fr: "Smartphones IP68 : comparer | Nudger"
+  de: "Smartphones mit IP68: Vergleich | Nudger"
 metaDescription:
   en: "Compare IP68 smartphones by warranty, repairability and Impact Score before choosing the right model."
   fr: "Comparez les smartphones IP68 selon la garantie, la réparabilité et l'Impact Score avant de choisir le bon modèle."
+  de: >-
+    Vergleichen Sie Smartphones mit IP68 nach Garantie, Reparierbarkeit und ImpactScore, bevor Sie das passende
+    Modell wählen.
 metaOpenGraphTitle:
   en: "Compare IP68 smartphones"
   fr: "Comparer les smartphones IP68"
+  de: "Smartphones mit IP68 vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of IP68 smartphones with practical comparison data."
   fr: "Une sélection ciblée de smartphones IP68 avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Smartphones mit IP68 und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-cellphone"
   title:
     en: "Water and dust resistance"
     fr: "Résistant à l'eau et à la poussière"
+    de: "Beständig gegen Wasser und Staub"
   body:
     en: |-
       This page lists only smartphones rated IP68: dust-tight and built to survive immersion in fresh water.
     fr: |-
       Cette page ne liste que des smartphones IP68 : étanches à la poussière et conçus pour supporter l'immersion en eau douce.
+    de: "Diese Seite listet nur Smartphones mit IP68 auf: staubdicht und für das Untertauchen in Süßwasser ausgelegt."
 readMore:
   title:
     en: "IP68: what does it protect against?"
     fr: "IP68 : contre quoi protège-t-il ?"
+    de: "IP68: wogegen schützt es?"
   shortText:
     en: |-
       IP68 means dust-tight and resistant to immersion; the depth and duration are set by the manufacturer. This page lists only IP68 models so you compare like for like.
     fr: |-
       IP68 signifie étanche à la poussière et résistant à l'immersion ; la profondeur et la durée sont fixées par le fabricant. Cette page ne liste que des modèles IP68, pour comparer à indice égal.
+    de: >-
+      IP68 bedeutet staubdicht und beständig gegen Untertauchen; Tiefe und Dauer legt der Hersteller fest. Diese
+      Seite listet nur Modelle mit IP68 auf, damit Sie bei gleicher Schutzart vergleichen.
   longText:
     en: |-
       At equal protection, compare warranty, repairability and Impact Score. The test is done in fresh water: salt, chlorine and hot water can damage the seals, and the warranty usually excludes water damage.
@@ -65,6 +82,10 @@ readMore:
     fr: |-
       À indice égal, comparez la garantie, la réparabilité et l'Impact Score. Le test se fait en eau douce : le sel, le chlore et l'eau chaude abîment les joints, et la garantie exclut en général les dégâts des eaux.
       Un doute sur l'indice ? Lisez [Smartphone IP68 ou IP54 : quelle protection choisir ?](/smartphones/smartphone-ip68-ou-ip54-quelle-protection-choisir).
+    de: >-
+      Vergleichen Sie bei gleicher Schutzart Garantie, Reparierbarkeit und ImpactScore. Der Test erfolgt in
+      Süßwasser: Salz, Chlor und heißes Wasser schädigen die Dichtungen, und die Garantie schließt Wasserschäden in
+      der Regel aus.
 activatedFilters:
   - field: "attributes.indexed.IP_RATING.value"
     operator: "EQUALS"

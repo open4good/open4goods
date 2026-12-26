@@ -86,7 +86,7 @@ This is a **Nuxt 3** frontend application built with **Vue 3** and **TypeScript*
 #### Internationalization
 
 - One edition live today, `fr-FR` on nudger.fr. SEO decision D4 (English retired) is abolished: editions are
-  a market plus a language on their own domain (`de-AT` on nudger.at next), see ADR 0025. `no_prefix`
+  a market plus a language on their own domain (`de-AT` on nudger.at, `fr-BE` on nudger.be next), see ADR 0025. `no_prefix`
   strategy. No silent fallback to another language: an untranslated page is `noindex` without hreflang.
   hreflang is emitted only towards pages that exist and are indexable in the other edition.
 - See [docs/internationalisation.md](docs/internationalisation.md)
@@ -117,7 +117,7 @@ Key variables in `.env`:
 
 ### Build & Deployment
 
-- SSR: `pnpm build` prerenders `/offline` only; the sitemaps are rendered at request time (no static generation)
+- SSR: `pnpm build` prerenders no page; `/offline` (`server/routes/offline.get.ts`) and the sitemaps are rendered at request time (no static generation)
 - Nitro preset: `node-cluster`, sized by `NITRO_CLUSTER_WORKERS` (see `docs/operations/frontend-ssr-cluster.md`)
 - Husky git hooks run lint and tests on commit
 

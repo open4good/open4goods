@@ -15,6 +15,24 @@ describe('resolveComputedCriterionValue', () => {
     ).toBe('0.66')
   })
 
+  // GOU-5285: derived criterion, "—" in the table while its card showed 7.5.
+  it('reads REPAIRABILITY_OR_DURABILITY_INDEX, whose unit is /10', () => {
+    const indexConfig = { filteringType: 'NUMERIC', suffix: '/10' } as const
+
+    expect(
+      resolveComputedCriterionValue(
+        { virtual: false, absolute: { value: 7.5 } },
+        indexConfig
+      )
+    ).toBe('7.5')
+    expect(
+      resolveComputedCriterionValue(
+        { virtual: true, absolute: { value: 7.5 } },
+        indexConfig
+      )
+    ).toBeNull()
+  })
+
   it('gives no value for a virtual score, whose value is a fallback', () => {
     expect(
       resolveComputedCriterionValue(

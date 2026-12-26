@@ -340,6 +340,7 @@ describe('ProductImpactDetailsTable', () => {
     ['8,456', null, '8,46'],
     ['A', null, 'A'],
     ['2 ans', null, '2 ans'],
+    ['2', 'an(s)', '2 ans'],
   ])(
     'shows the raw value %s (unit %s) as %s',
     async (attributeValue, attributeSuffix, expected) => {

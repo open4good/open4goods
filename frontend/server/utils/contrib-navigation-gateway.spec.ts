@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { H3Event } from 'h3'
 
+import { configureEditionHosts } from '~~/shared/utils/editions'
 import { buildNavigationSignalCookie } from '~~/shared/utils/navigation-signal'
 import {
   CONTRIB_GATEWAY_SCRIPT_PATH,
@@ -9,7 +10,7 @@ import {
 } from './contrib-navigation-gateway'
 
 describe('sendContribNavigationGateway', () => {
-  const run = async () => {
+  const run = async (host = 'nudger.fr') => {
     const headers: Record<string, string> = {}
     const res = {
       statusCode: 0,
@@ -25,7 +26,7 @@ describe('sendContribNavigationGateway', () => {
     const url = '/contrib/secret-token-value?from=%2Fmcp%2Fclaude'
     const event = {
       path: url,
-      node: { req: { url, headers: {} }, res },
+      node: { req: { url, headers: { host } }, res },
     } as unknown as H3Event
     await sendContribNavigationGateway(event)
     return { res, headers }
@@ -63,10 +64,31 @@ describe('sendContribNavigationGateway', () => {
 
     expect(res.body).not.toContain('secret-token-value')
     expect(res.body).not.toContain('mcp')
-    expect(res.body).toContain('<html lang="fr">')
+    expect(res.body).toContain('<html lang="fr-FR">')
     expect(res.body).toContain('<noscript>')
     expect(res.body).toContain('id="contrib-gateway-fallback" hidden')
     expect(res.body).toContain('<a href="/">nudger.fr</a>')
+  })
+
+  it('speaks the language of the edition of the host', async () => {
+    configureEditionHosts('nudger.fr=fr-FR,nudger.at=de-AT')
+    const { res } = await run('nudger.at')
+
+    expect(res.body).toContain('<html lang="de-AT">')
+    expect(res.body).toContain('Das Angebot des Händlers wird geöffnet.')
+    expect(res.body).not.toMatch(/nudger\.fr|Votre|produit/)
+  })
+
+  it('names the site of the edition, with the French texts of nudger.fr', async () => {
+    configureEditionHosts('nudger.fr=fr-FR,nudger.be=fr-BE')
+    const french = (await run('nudger.fr')).res.body
+    const belgian = (await run('nudger.be')).res.body
+
+    expect(belgian).toContain('<html lang="fr-BE">')
+    expect(belgian).not.toContain('nudger.fr')
+    expect(
+      belgian.replaceAll('nudger.be', 'nudger.fr').replace('fr-BE', 'fr-FR')
+    ).toBe(french)
   })
 })
 

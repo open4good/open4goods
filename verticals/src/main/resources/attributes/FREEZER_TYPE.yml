@@ -6,6 +6,7 @@ faIcon: "mdi-fridge-outline"
 name:
   default: "Freezer type"
   fr: "Type de congélateur"
+  de: "Gefrierteil-Typ"
 filteringType: "TEXT"
 asScore: false
 parser:

@@ -5,9 +5,11 @@ faIcon: "mdi-water"
 name:
   default: "Water consumption per cycle"
   fr: "Consommation d'eau par cycle"
+  de: "Wasserverbrauch pro Zyklus"
 suffix:
   default: "L/cycle"
   fr: "L/cycle"
+  de: "L/Zyklus"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -22,10 +24,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation d'eau"
+  de: "Wasserverbrauch"
 scoreDescription:
   fr: "La consommation d'eau par cycle de lavage"
+  de: "Der Wasserverbrauch pro Waschzyklus"
 scoreUtility:
   fr: "Mesure la quantité d'eau consommée par cycle, une ressource naturelle précieuse dont la préservation réduit la pression sur les écosystèmes."
+  de: >-
+    Misst die pro Zyklus verbrauchte Wassermenge, eine kostbare natürliche Ressource, deren Schonung den Druck auf
+    die Ökosysteme verringert.
   en: "Measures water used per wash cycle, a precious natural resource whose conservation reduces pressure on ecosystems."
 participateInACV:
   - USE

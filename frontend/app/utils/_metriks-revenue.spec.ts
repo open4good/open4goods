@@ -164,6 +164,7 @@ const live = (
         ? cents(of(f => f.commissionValidated, revenue))
         : null,
       sales: complete ? of(f => f.sales, revenue) : null,
+      raw: null,
     }
   })
   const window = (start: string, end: string, visitors: number | null) => ({
@@ -174,6 +175,7 @@ const live = (
     pageviews: visitors === null ? null : visitors * 3,
     topSources: null,
     topPages: null,
+    raw: null,
   })
   return {
     generatedAt: '2026-12-21T07:00:00Z',

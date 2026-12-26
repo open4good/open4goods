@@ -114,17 +114,30 @@ public class AffiliationPartnerService {
                         .sorted(Comparator.naturalOrder())
                         .toList();
 
-
-
         return new AffiliationPartnerDto(
                 partner.getId(),
                 partner.getName(),
-                CONTRIB_ENDPOINT +  affiliationService.encryptAffiliationLink(partner.getName(), partner.getAffiliationLink()),
+                contribPath(partner),
                 partner.getPortalUrl(),
                 logoUrl,
                 faviconUrl,
                 countryCodes
         );
+    }
+
+    /**
+     * Path of the {@code /contrib/} redirect of a partner. A token without target URL is refused with a 400 at the
+     * click, so a partner without affiliation link gets none (GOU-5265).
+     *
+     * @param partner partner as returned by the back-office API
+     * @return {@code /contrib/<token>}, or {@code null} when the partner has no affiliation link
+     */
+    private String contribPath(AffiliationPartner partner) {
+        if (!StringUtils.hasText(partner.getAffiliationLink())) {
+            return null;
+        }
+        return CONTRIB_ENDPOINT
+                + affiliationService.encryptAffiliationLink(partner.getName(), partner.getAffiliationLink());
     }
 
     /**

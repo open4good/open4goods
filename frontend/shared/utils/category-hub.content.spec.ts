@@ -17,8 +17,11 @@ const CATEGORIES_DIR = resolve(
   '../../../verticals/src/main/resources/categories'
 )
 
-// Slugs (`fr`) and ids of the sub-categories of a vertical.
-const subCategoryReferences = (verticalId: string): Set<string> => {
+// Slugs in the language of the hub file and ids of the sub-categories of a vertical.
+const subCategoryReferences = (
+  verticalId: string,
+  language: string
+): Set<string> => {
   const dir = resolve(CATEGORIES_DIR, verticalId)
   if (!existsSync(dir)) {
     return new Set()
@@ -29,9 +32,9 @@ const subCategoryReferences = (verticalId: string): Set<string> => {
       .flatMap(file => {
         const category = parse(readFileSync(resolve(dir, file), 'utf8')) as {
           id?: string
-          slug?: { fr?: string }
+          slug?: Record<string, string>
         }
-        return [category.id, category.slug?.fr].filter(
+        return [category.id, category.slug?.[language]].filter(
           (value): value is string => Boolean(value)
         )
       })
@@ -41,10 +44,12 @@ const subCategoryReferences = (verticalId: string): Set<string> => {
 const hubFiles = readdirSync(HUBS_DIR).filter(file => file.endsWith('.yml'))
 
 describe('content/category-hubs', () => {
-  it('publishes the 7 hubs approved by Goulven (GOU-4605)', () => {
+  it.each(['fr', 'de'])('publishes the 7 hubs in %s (GOU-4605)', language => {
     const published = hubFiles
       .map(file => parse(readFileSync(resolve(HUBS_DIR, file), 'utf8')))
-      .filter(doc => doc.published === true)
+      .filter(
+        doc => doc.published === true && (doc.language ?? 'fr') === language
+      )
       .map(doc => doc.verticalId)
     expect(published.sort()).toEqual([
       'air-conditioner',
@@ -62,15 +67,20 @@ describe('content/category-hubs', () => {
       readFileSync(resolve(HUBS_DIR, file), 'utf8')
     ) as CategoryHubDoc
 
-    expect(file.replace(/(\.en)?\.yml$/, '')).toBe(doc.verticalId)
+    const language = doc.language ?? 'fr'
+    expect(file).toBe(
+      language === 'fr'
+        ? `${doc.verticalId}.yml`
+        : `${doc.verticalId}.${language}.yml`
+    )
     expect(existsSync(resolve(VERTICALS_DIR, `${doc.verticalId}.yml`))).toBe(
       true
     )
-    expect(['fr', 'en']).toContain(doc.language ?? 'fr')
+    expect(['fr', 'en', 'de']).toContain(language)
     expect(typeof (doc.published ?? false)).toBe('boolean')
     expect(validateCategoryHubDoc(doc)).toEqual([])
     // A link to a missing sub-category would silently disappear from the block.
-    const references = subCategoryReferences(doc.verticalId)
+    const references = subCategoryReferences(doc.verticalId, language)
     for (const subCategory of doc.subCategories ?? []) {
       expect(references, subCategory).toContain(subCategory)
     }

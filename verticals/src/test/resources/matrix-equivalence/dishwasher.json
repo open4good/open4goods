@@ -1537,6 +1537,10 @@
         },
         "transform" : "NONE"
       },
+      "suffix" : {
+        "default" : "/10",
+        "fr" : "/10"
+      },
       "userBetterIs" : "GREATER"
     }, {
       "asScore" : false,

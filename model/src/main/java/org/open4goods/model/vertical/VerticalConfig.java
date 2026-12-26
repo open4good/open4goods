@@ -2,7 +2,9 @@ package org.open4goods.model.vertical;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -14,12 +16,16 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.StandardiserService;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ProductNature;
 import org.open4goods.model.product.Score;
 
@@ -293,6 +299,14 @@ public class VerticalConfig {
 	private boolean modelFamilyAsModelFallback = false;
 
 	/**
+	 * Brands that publish no model reference: whatever the source, their model is a fragment of a title
+	 * ({@code COURS/16}, read in "8 Cours/16 Threads") or of a merchant field. The aggregation gives their products no
+	 * model, except the one of the EPREL record and the laptop family (GOU-5187). Compared case insensitively with the
+	 * elected brand, after aliases. Empty in {@code _default.yml}.
+	 */
+	private Set<String> brandsWithoutModelReference = new HashSet<>();
+
+	/**
 	 * The set of datasourcenames that will be excluded in generation of categories
 	 * matching
 	 */
@@ -349,9 +363,16 @@ public class VerticalConfig {
 	private Double averageHoursPerDay;
 
 	/**
-	 * Average electricity cost per kilowatt-hour, in euros, shared via the default configuration.
+	 * Average electricity cost per kilowatt-hour, in euros, shared via the default configuration. It is the price of the
+	 * French market, at which {@code USAGE_COST_YEAR} is indexed.
 	 */
 	private Double averageKwhCost;
+
+	/**
+	 * Average electricity cost per kilowatt-hour on the other markets, shared via the default configuration
+	 * (ADR 0025, GOU-5238). Read with {@link #kwhCost(Market)}.
+	 */
+	private Map<Market, Double> averageKwhCostByMarket = new EnumMap<>(Market.class);
 
 	/**
 	 * The attribute key holding the power consumption in Watts during usage.
@@ -475,14 +496,9 @@ public class VerticalConfig {
 	private Localisable<String, String> comparisonCriteria = new Localisable<>();
 
 	/**
-	 * Buying-guide slugs discovered from classpath guides/{vertical-id}/*.md files.
+	 * Buying guides of each edition, discovered in the classpath guides/{vertical-id}/ files. Not a YAML field.
 	 */
-	private List<String> guides = new ArrayList<>();
-
-	/**
-	 * Front-matter title of each listed guide, keyed by its slug (GOU-4601).
-	 */
-	private Map<String, String> guideTitles = new LinkedHashMap<>();
+	private final Map<Edition, List<BuyingGuide>> guides = new EnumMap<>(Edition.class);
 
 	/**
 	 * The nudge tool configuration displayed to guide user selection.
@@ -571,6 +587,19 @@ public class VerticalConfig {
 	 */
 	public ProductI18nElements i18n(String lang) {
 		return lang == null ? null : i18n.get(lang);
+	}
+
+	/**
+	 * Tell whether the pages of the vertical exist in an edition (ADR 0025, section 5): its URL, title and description
+	 * are written in the edition's language.
+	 *
+	 * @param edition edition of the site
+	 * @return {@code true} when the category page is translated
+	 */
+	public boolean isTranslatedIn(Edition edition) {
+		ProductI18nElements texts = edition.localise(i18n);
+		return texts != null && Stream.of(texts.getVerticalHomeUrl(), texts.getVerticalHomeTitle(),
+				texts.getVerticalMetaTitle(), texts.getVerticalMetaDescription()).noneMatch(StringUtils::isBlank);
 	}
 
 	/**
@@ -1005,6 +1034,41 @@ public class VerticalConfig {
 		this.averageKwhCost = averageKwhCost;
 	}
 
+	public Map<Market, Double> getAverageKwhCostByMarket() {
+		return averageKwhCostByMarket;
+	}
+
+	public void setAverageKwhCostByMarket(Map<Market, Double> averageKwhCostByMarket) {
+		this.averageKwhCostByMarket = averageKwhCostByMarket;
+	}
+
+	/**
+	 * @param market market of the edition
+	 * @return the price of a kilowatt-hour on this market, {@code null} when it has none: the price of another market
+	 *         is never used instead
+	 */
+	public Double kwhCost(Market market) {
+		Double cost = market == Market.FR ? averageKwhCost
+				: averageKwhCostByMarket == null ? null : averageKwhCostByMarket.get(market);
+		return cost != null && Double.isFinite(cost) && cost > 0 ? cost : null;
+	}
+
+	/**
+	 * Factor from an indexed usage cost, computed at the French price, to the cost on a market: the cost is
+	 * proportional to the price of the kilowatt-hour.
+	 *
+	 * @param market market of the edition
+	 * @return 1 for France, {@code null} when a price is missing: the cost is then unknown on this market
+	 */
+	public Double usageCostFactor(Market market) {
+		if (market == Market.FR) {
+			return 1.0;
+		}
+		Double indexed = kwhCost(Market.FR);
+		Double local = kwhCost(market);
+		return indexed == null || local == null ? null : local / indexed;
+	}
+
 	public String getUsagePowerAttribute() {
 		return usagePowerAttribute;
 	}
@@ -1357,6 +1421,25 @@ public class VerticalConfig {
 		this.modelFamilyAsModelFallback = modelFamilyAsModelFallback;
 	}
 
+	public Set<String> getBrandsWithoutModelReference() {
+		return brandsWithoutModelReference;
+	}
+
+	public void setBrandsWithoutModelReference(Set<String> brandsWithoutModelReference) {
+		this.brandsWithoutModelReference = brandsWithoutModelReference == null ? new HashSet<>()
+				: brandsWithoutModelReference;
+	}
+
+	/**
+	 * Tells whether a brand is listed in {@link #getBrandsWithoutModelReference()}, whatever its case.
+	 *
+	 * @param brand elected brand of a product, may be {@code null}
+	 * @return {@code true} when the brand publishes no model reference
+	 */
+	public boolean publishesNoModelReference(String brand) {
+		return brand != null && brandsWithoutModelReference.stream().anyMatch(brand.strip()::equalsIgnoreCase);
+	}
+
 	public Set<String> getGenerationExcludedFromAttributesMatching() {
 		return generationExcludedFromAttributesMatching;
 	}
@@ -1431,20 +1514,28 @@ public class VerticalConfig {
 		this.comparisonCriteria = comparisonCriteria;
 	}
 
-	public List<String> getGuides() {
-		return guides;
+	/**
+	 * Buying guides of an edition. A guide is written for one market: an edition never gets the guides of another one,
+	 * even in the same language (ADR 0025, section 3).
+	 *
+	 * @param edition edition of the site
+	 * @return its guides, empty when it has none
+	 */
+	public List<BuyingGuide> guides(Edition edition) {
+		return Collections.unmodifiableList(guides.getOrDefault(edition, List.of()));
 	}
 
-	public void setGuides(List<String> guides) {
-		this.guides = guides;
-	}
-
-	public Map<String, String> getGuideTitles() {
-		return guideTitles;
-	}
-
-	public void setGuideTitles(Map<String, String> guideTitles) {
-		this.guideTitles = guideTitles;
+	/**
+	 * Add a buying guide to an edition. A slug it already has is ignored.
+	 *
+	 * @param edition edition the guide is written for
+	 * @param guide   guide to list
+	 */
+	public void addGuide(Edition edition, BuyingGuide guide) {
+		List<BuyingGuide> listed = guides.computeIfAbsent(edition, key -> new ArrayList<>());
+		if (listed.stream().noneMatch(other -> other.slug().equals(guide.slug()))) {
+			listed.add(guide);
+		}
 	}
 
 	public List<EprelModelAliasTable> getEprelModelAliases() {

@@ -23,7 +23,7 @@
     {
       "name": "namings.base-urls",
       "type": "org.open4goods.model.Localisable<java.lang.String,java.lang.String>",
-      "description": "Public base URLs mapped by language key.",
+      "description": "Public base URL of each edition whose sitemaps are written, by language (fr, de) or by edition tag (fr-BE) for a second edition of a language. The key is also the name of the sitemap folder.",
       "sourceType": "org.open4goods.model.vertical.SiteNaming"
     },
     {
@@ -31,6 +31,12 @@
       "type": "org.open4goods.model.Localisable<java.lang.String,java.lang.String>",
       "description": "Hostnames mapped by language key.",
       "sourceType": "org.open4goods.model.vertical.SiteNaming"
+    },
+    {
+      "name": "sitemap-index-rules",
+      "type": "java.util.Map<org.open4goods.model.localization.Edition,org.open4goods.model.product.ProductIndexRule>",
+      "description": "Index rule of the product sitemap by edition tag: offer-or-score or offer-and-score. Must equal front.editions.<tag>.index-rule of front-api. Default: offer-or-score for fr-FR, offer-and-score elsewhere.",
+      "sourceType": "org.open4goods.ui.config.yml.UiConfig"
     },
     {
       "name": "remote-file-caching.connection-timeout",

@@ -684,6 +684,7 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
 export const ApproveQuestionEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ApproveQuestionEditionEnum =
   (typeof ApproveQuestionEditionEnum)[keyof typeof ApproveQuestionEditionEnum]
@@ -693,6 +694,7 @@ export type ApproveQuestionEditionEnum =
 export const GetQuestionForReviewEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GetQuestionForReviewEditionEnum =
   (typeof GetQuestionForReviewEditionEnum)[keyof typeof GetQuestionForReviewEditionEnum]
@@ -718,6 +720,7 @@ export type ListPendingQuestionsStatusEnum =
 export const ListPendingQuestionsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ListPendingQuestionsEditionEnum =
   (typeof ListPendingQuestionsEditionEnum)[keyof typeof ListPendingQuestionsEditionEnum]
@@ -727,6 +730,7 @@ export type ListPendingQuestionsEditionEnum =
 export const RegenerateQuestionEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type RegenerateQuestionEditionEnum =
   (typeof RegenerateQuestionEditionEnum)[keyof typeof RegenerateQuestionEditionEnum]
@@ -736,6 +740,7 @@ export type RegenerateQuestionEditionEnum =
 export const RejectQuestionEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type RejectQuestionEditionEnum =
   (typeof RejectQuestionEditionEnum)[keyof typeof RejectQuestionEditionEnum]
@@ -745,6 +750,7 @@ export type RejectQuestionEditionEnum =
 export const RetryQuestionEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type RetryQuestionEditionEnum =
   (typeof RetryQuestionEditionEnum)[keyof typeof RetryQuestionEditionEnum]

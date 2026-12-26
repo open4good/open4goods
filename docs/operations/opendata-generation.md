@@ -142,8 +142,8 @@ jeux : `manifest.json` sur R2 n'annonce jamais un zip que R2 ne sert pas. Sinon 
     `/actuator/metrics/opendata.dataset.age?tag=dataset:gtin` (idem `isbn`), valeur en secondes.
   - Log WARN `Open data manifest ... unavailable (...)` au changement de cause, INFO `... is readable again` au retour.
 - Contrôle quotidien du manifest public (GOU-4789) : le job `freshness` du workflow `🪞 Open data → miroirs`
-  échoue chaque jour à 06:17 UTC si `manifest.json` ou un jeu a plus de 8 jours, ou si un jeu du dernier contrôle
-  réussi a disparu, et ouvre alors une issue chez Ops par le webhook de sa routine. Détail, seuil et essai :
+  échoue chaque jour à 06:17 UTC si `manifest.json` ou un jeu a plus de 8 jours, ou si un jeu encore listé
+  sur data.gouv.fr en a disparu, et ouvre alors une issue chez Ops par le webhook de sa routine. Détail, seuil et essai :
   [opendata-mirrors.md](opendata-mirrors.md#contrôle-de-fraîcheur-du-manifest-gou-4789).
 
 ## Échecs et reprise

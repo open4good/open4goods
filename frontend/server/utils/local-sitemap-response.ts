@@ -4,22 +4,23 @@ import { basename } from 'node:path'
 
 import { createError, sendStream, setHeader } from 'h3'
 import type { H3Event } from 'h3'
-import type { EditionLanguage } from '~~/shared/utils/editions'
+import {
+  EDITION_SITEMAP_FOLDERS,
+  type SitemapFolder,
+} from '~~/shared/utils/sitemap-config'
 import { getLocalSitemapFilePath } from '~~/server/utils/sitemap-local-files'
 
-// The path of these files carries the language, `/sitemap/fr/…`: a public URL, kept.
-const isSitemapLanguage = (
-  value: string | undefined
-): value is EditionLanguage => value === 'fr' || value === 'de'
+const isSitemapFolder = (value: string | undefined): value is SitemapFolder =>
+  Object.values<string | undefined>(EDITION_SITEMAP_FOLDERS).includes(value)
 
 export const handleLocalSitemapResponse = async (
   event: H3Event,
   options: { sendBody: boolean }
 ) => {
-  const language = event.context.params?.language
+  const folder = event.context.params?.language
   const fileNameParam = event.context.params?.fileName
 
-  if (!isSitemapLanguage(language) || typeof fileNameParam !== 'string') {
+  if (!isSitemapFolder(folder) || typeof fileNameParam !== 'string') {
     throw createError({ statusCode: 404, statusMessage: 'Sitemap not found' })
   }
 
@@ -29,10 +30,7 @@ export const handleLocalSitemapResponse = async (
     throw createError({ statusCode: 404, statusMessage: 'Sitemap not found' })
   }
 
-  const configuredFilePath = getLocalSitemapFilePath(
-    language,
-    normalizedFileName
-  )
+  const configuredFilePath = getLocalSitemapFilePath(folder, normalizedFileName)
 
   if (!configuredFilePath) {
     throw createError({

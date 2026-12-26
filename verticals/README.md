@@ -99,6 +99,14 @@ CAVSxx, PRIMO...); admitting them leaves their categories and titles in charge, 
 (`GLACIERE` category and titles) and the cigar humidor CIG260 (`CIGARE`) leave. Replayed by
 `WineCoolerEprelCompartmentTest` on the 29 products.
 
+`freezer` requires `FOUR_STAR`, `THREE_STAR` or `VARIABLE_TEMP` (GOU-5274). It comes before `refrigerator` by id, so a
+one-door refrigerator filed once as a freezer became a freezer as soon as its EPREL record was found. It now goes to
+`refrigerator`, which EPREL confirms, when a category matches it; otherwise the votes decide. `VARIABLE_TEMP` stays in
+the list: these products are sold as freezers (convertible chest and upright models). Measure of 26/12/2026 on every
+product stored in `freezer`: 7 of the 626 with compartment data in production, and 7 of 716 in beta, have none of the
+three compartments. 5 and 4 of them go to `refrigerator`; the others stay through their categories (two cool boxes,
+and in beta a mini freezer matched to the EPREL record of a wine cabinet). Replayed by `FreezerEprelCompartmentTest`.
+
 The vote reuses the markers of the nature (GOU-2233) without a second list, but not its
 `natureNeutralCategoryFragments`: for the nature, a PC component is not a spare part, whereas for the vote
 `INFORMATIQUE > COMPOSANT - PIECE DETACHEE > ...` is what says the product is not a phone or a fridge.
@@ -154,8 +162,8 @@ Choices made at review (GOU-2317):
   row carries an excluding token, and the false positives of the card (Lian-Li, ASRock) lose theirs this way.
   A tie between two verticals is a conflict of merchant mappings: Fnac files dishwashers under
   `PETIT MENAGER & CUISINE - LAVAGE`, a washing machine category, and air conditioners under
-  `PETIT MENAGER & CUISINE - FROID`, a refrigerator one, while the long `Darty FR` categories are only mapped
-  under `darty.com`. With "a tie loses", a real dishwasher with one Darty row and one Fnac row lost its
+  `PETIT MENAGER & CUISINE - FROID`, a refrigerator one, while the long `Darty FR` categories were only mapped
+  under `darty.com` (until GOU-5179). With "a tie loses", a real dishwasher with one Darty row and one Fnac row lost its
   vertical: 26 of 1,412 air conditioners and about 27 of 1,497 dishwashers of the measure. With step 4, 2 real
   products are lost on 10,412 (two air coolers with a misfiled PC component row, population (a)).
 - **EPREL group of an unmatched vertical.** Step 2 keeps every EPREL-confirmed product in its vertical.
@@ -282,6 +290,51 @@ filed under Darty `TELEPHONE MOBILE`). Accepted residue, no safe token: a car ch
 and 10 GTINs shared by an old Nokia, BlackBerry or Sony phone and an iPhone spare part (`3663448...`). Rejected
 forms: `CHARGEUR` (11 real phones in `products-moustik` carry a charger row: Redmi Note 15 sold "chargeur non
 inclus") and `COQUE ET ETUI` (a real Xiaomi Mi 10).
+
+### Category formats of the Darty FR and Fnac FR feeds (GOU-5179)
+
+`Darty FR` sends one category X, Y, Z in four formats: `X / Y / Z | Y | Z` (current feed),
+`X / Y / Z | X>Y>Z | Y | Z`, `X / Y / Z | X / Y / Z` and `X | X>Y>Z | Y | X`. For this datasource only,
+`VerticalsConfigService.matchingKey` reduces them to `X / Y / Z`:
+
+- **Declare the current format** (`X / Y / Z | Y | Z`) under `Darty FR`. It opens the other three at classification.
+- The batch still selects the products *without vertical* by the exact strings of the YAML: the older formats already
+  listed stay, so that it loads their products too.
+- The same category in two verticals stops the loading, as for ManoMano. `darty.com` is another datasource, unchanged.
+- **Declare the old formats that hold products** (GOU-5251). The batch does not reduce the strings it loads: a product
+  filed as `X / Y / Z | X / Y / Z` (or `X | X>Y>Z | Y | X`) stays without vertical until that exact string is
+  declared. Measured on 2026-12-25 (connector, products with offers, without vertical), prod and beta: the piano
+  `GROS ELECTROMENAGER / CUISINIERES / PIANO DE CUISSON` (122 on beta), three `LAVE-LINGE` shelves, `IPHONE`,
+  `LAVE-VAISSELLE POSE LIBRE` and four `REFRIGERATEUR` shelves, now declared. Only chains that hold products are
+  added; `CLIMATISEUR MOBILE` and `GAZINIERE` stay closed. The prod sample of the `X>Y>Z` formats was capped at 400
+  rows: a new chain seen later is added the same way.
+- Stainless steel tables named "table de lave-vaisselle" are left out of `dishwasher` with the other `TABLE` forms
+  (`dishwasher.yml`, GOU-5251); the pattern stays anchored at the start of the title.
+
+`Fnac FR` has no reduction: the smartphone formats are listed one by one. Removing its prefixes (`430 | KITCHEN |`,
+`363 | LAUNDRY & CLEANING |`...) would make its shared shelves (`... - FROID`, `... - LAVAGE`) vote refrigerator or
+washing machine against real air conditioners and dishwashers.
+
+Measure of 2026-12-25 (connector). "Without vertical" counts the products with offers under an opened category. The
+replay reads the first 9,000 candidates by GTIN of each target, categories and EPREL only. The titles were read on a
+random sample of the products gained or moved on the beta:
+
+| Vertical | Without vertical, prod / beta | Gained in the replay, prod / beta | Kept with titles (beta sample) |
+|---|---|---|---|
+| `smartphones` | 2,223 / 4,325 | 1,202 / 2,084 | 439 of 451 |
+| `oven` | 700 / 928 | 382 / 464 | 197 of 250 |
+| `refrigerator` | 766 / 748 | 207 / 256 | 136 of 181 |
+| `washing-machine` | 349 / 529 | 196 / 254 | 180 of 180 |
+| `dishwasher` | 626 / 750 | 175 / 248 | 60 of 188 |
+| `air-conditioner` | 43 / 49 | 9 / 11 | 9 of 12 |
+
+No classified product of the replay loses its vertical; 18 (prod) and 11 (beta) move, mostly dishwashers that a
+Fnac `LAVAGE` row had put in `washing-machine`. Titles leave out basic phones, professional appliances and, with the
+patterns added here, stainless steel tables, dishwasher parts and pizza ovens. Accepted residue: about
+a dozen unrelated or basic products of the 439 `smartphones` (sensors, a PC case, a few basic phones).
+
+Left out: `CLIMATISEUR MOBILE` (about half fans, air coolers and accessories) and `GAZINIERE` (246 products without
+vertical in production, a category that Darty never had in `oven`).
 
 ### Two category formats of the ManoMano FR feed (GOU-4935)
 
@@ -631,5 +684,23 @@ the key back, so the P0-12 linking reads the same family in it. Limits:
   goes away. Turning the flag off removes every family at the next batch.
 
 `false` in `_default.yml`, `true` in `laptop.yml` only.
+
+## Brands without model reference (GOU-5187)
+
+Some brands publish no reference: VANWIN and MICREAR laptops had a fragment of a title (`COURS/16`, read in
+"8 Cours/16 Threads") or a merchant label (`TABLETTE TACTILE 14 POUCES`) as model, and refusing one fragment only
+elected the next one. `brandsWithoutModelReference` lists these brands in a vertical. It is compared case
+insensitively with the elected brand, after aliases. For a listed brand, each aggregation:
+
+- removes the stored model and every alternate model, whatever the source: offer titles, merchants, Icecat, Amazon;
+- does not read the titles for a model;
+- keeps the two other ways to a model: the EPREL record, and the laptop family when the vertical allows it.
+
+A product left without model is excluded (`missing_model`). This is accepted for the two brands: 1,392 of their 1,511
+laptops with offers were already excluded in beta on 2026-12-25.
+
+Empty in `_default.yml`, `VANWIN` and `MICREAR` in `laptop.yml` only. Read the models of a brand before listing it: its
+real references are removed too. Rollback: empty the list. The models read in titles come back at the next batch, those
+of the merchants when their feed is next read.
 
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).

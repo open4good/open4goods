@@ -1304,6 +1304,10 @@
         },
         "transform" : "NONE"
       },
+      "suffix" : {
+        "default" : "/10",
+        "fr" : "/10"
+      },
       "userBetterIs" : "GREATER"
     }, {
       "asScore" : true,
@@ -1767,7 +1771,7 @@
       "key" : "POWER_CONSUMPTION_SDR",
       "name" : {
         "default" : "Power consumption (SDR)",
-        "fr" : "Consommation électrique (basse définition)"
+        "fr" : "Consommation électrique (SDR)"
       },
       "parser" : {
         "deleteTokens" : [ "W" ],
@@ -1786,7 +1790,7 @@
         } ]
       },
       "scoreDescription" : {
-        "fr" : "La consommation électrique du téléviseur en mode SDR (basse définition)"
+        "fr" : "La consommation électrique du téléviseur en mode SDR (plage dynamique standard)"
       },
       "scoreTitle" : {
         "fr" : "Consommation électrique (SDR)"
@@ -1892,7 +1896,7 @@
       "key" : "POWER_CONSUMPTION_HDR",
       "name" : {
         "default" : "Power consumption (HDR)",
-        "fr" : "Consommation électrique (haute définition)"
+        "fr" : "Consommation électrique (HDR)"
       },
       "parser" : {
         "deleteTokens" : [ "W" ],
@@ -1911,7 +1915,7 @@
         } ]
       },
       "scoreDescription" : {
-        "fr" : "La consommation électrique du téléviseur en mode HDR (haute définition)"
+        "fr" : "La consommation électrique du téléviseur en mode HDR (plage dynamique étendue)"
       },
       "scoreTitle" : {
         "fr" : "Consommation électrique (HDR)"

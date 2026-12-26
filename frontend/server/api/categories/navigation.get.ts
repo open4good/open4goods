@@ -6,7 +6,10 @@ import { useCategoriesService } from '~~/shared/api-client/services/categories.s
 import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setEditionCacheHeaders } from '../../utils/cache-headers'
+import {
+  EDITION_VARY_HEADERS,
+  setEditionCacheHeaders,
+} from '../../utils/cache-headers'
 import { setsToArrays } from '../../utils/sets-to-arrays'
 
 type NavigationCacheContext = {
@@ -100,14 +103,14 @@ export default cachedEventHandler(handler, {
   // Short TTL with SWR: a vertical opened or closed shows up within minutes (GOU-3601).
   maxAge: 300,
   swr: true,
+  varies: EDITION_VARY_HEADERS,
   getKey: event => {
     const { edition, googleCategoryId, path } =
       resolveNavigationCacheContext(event)
 
-    return JSON.stringify({
-      edition,
-      googleCategoryId: googleCategoryId ?? null,
-      path: path ?? null,
-    })
+    // In hexadecimal: Nitro drops the punctuation of a key, and an unknown `tele-viseurs` would get `televiseurs`.
+    return Buffer.from(
+      JSON.stringify([edition, googleCategoryId ?? null, path ?? null])
+    ).toString('hex')
   },
 })

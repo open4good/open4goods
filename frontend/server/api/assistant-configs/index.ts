@@ -5,7 +5,10 @@ import type { AssistantConfigDto } from '~~/shared/api-client'
 import { AssistantConfigDtoToJSON } from '~~/shared/api-client'
 import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setEditionCacheHeaders } from '../../utils/cache-headers'
+import {
+  EDITION_VARY_HEADERS,
+  setEditionCacheHeaders,
+} from '../../utils/cache-headers'
 
 type AssistantConfigsCacheContext = {
   edition: Edition
@@ -69,6 +72,7 @@ const handler = async (event: H3Event): Promise<AssistantConfigDto[]> => {
 export default cachedEventHandler(handler, {
   name: 'assistant-configs-list',
   maxAge: 900,
+  varies: EDITION_VARY_HEADERS,
   getKey: event => {
     const { edition } = resolveAssistantConfigsCacheContext(event)
 

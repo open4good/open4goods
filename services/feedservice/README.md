@@ -58,7 +58,10 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   for valid offers). `ProductConditionParser.announcesRefurbished` is strict, as feeds also hold books, parts and
   tools: the whole adjective ("reconditionné", "refurbished"), not "reconditionneur" nor "reconditionnement", not
   denied ("non reconditionné"), not a noun ("le guide du reconditionné"); "renewed" and "reconditioned" only between
-  brackets ("(Renewed)"). "Comme neuf", "occasion" and "remis à neuf" in a name change nothing.
+  brackets ("(Renewed)"). "Reconditioné" and "recondit." also count. Two indicators need a second word (GOU-5200): "remis à
+  neuf" only with a phone or a computer, "Reborn" (a brand of refurbished phones, but also dolls and books) only with a
+  phone word or a Reborn reference ("IP1164W"); neither counts on an accessory, a care product, a toy or a book. "Comme
+  neuf" and "occasion" in a name change nothing.
 - **Name over a NEW condition (GOU-4804).** A condition read on the line as `NEW` (column or `key:value` attribute) does
   not hold against a name that announces a refurbished item (same `announcesRefurbished`, so "Neuf ou reconditionné" and
   "non reconditionné" stay `NEW`): fnac.com and darty.com give "neuf" on lines named "... Reconditionné". The offer becomes
@@ -83,6 +86,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   default name column, so a feed that already names its offers keeps its names. A row where it is empty keeps a valid
   offer without name: neither `Handle` (the slug of the product page) nor `Metafield: title_tag [multi_line_text_field]`
   is read instead.
+- **Contradicted stock (GOU-5189).** When the first recognised stock column says in stock and another stock column of the
+  same row says out of stock (Boulanger: `availability` 1, `in_stock` 0), the stock state is `UNKNOWN`: the offer is
+  kept, as it may still be ordered, but not announced in stock. The quantity columns do not count in this rule.
 - **Pre-order (GOU-4950).** A true `pre_order` column (`1`, `true`, `yes`), or a delay that says "pré-commande", gives
   the offer the stock state `UNKNOWN`, as a back order does, even with `in_stock` at 1 or a quantity: the offer is kept.
   Its quantity is kept too, and the JSON-LD of the product page reads only the quantity: with one, such an offer is still

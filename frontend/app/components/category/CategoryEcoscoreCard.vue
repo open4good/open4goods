@@ -16,6 +16,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CtaCard from '~/components/shared/CtaCard.vue'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveEcoscorePath } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
@@ -25,13 +26,9 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 
-const normalizedCategoryName = computed(() => {
-  if (!props.categoryName) {
-    return ''
-  }
-
-  return props.categoryName.toLocaleLowerCase(locale.value)
-})
+const normalizedCategoryName = computed(() =>
+  nameInSentence(props.categoryName ?? '', locale.value)
+)
 
 const ecoscoreUrl = computed(() =>
   resolveEcoscorePath(props.verticalHomeUrl, locale.value)

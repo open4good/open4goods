@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Home banner of the DA phase 4, lot 7a (GOU-4978), behind `homeV2Enabled`: slogan, one sentence, search with
+// Home banner of the DA phase 4, lot 7a (GOU-4978): slogan, one sentence, search with
 // scan, then the grid of the rated categories. One server render for every width: nothing here depends on the
 // viewport, waits for JavaScript to show, or animates in.
 import CategoryIllustratedGrid from '~/components/shared/navigation/CategoryIllustratedGrid.vue'

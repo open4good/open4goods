@@ -15,6 +15,7 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
@@ -23,7 +24,6 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.EditionProperties;
-import org.open4goods.nudgerfrontapi.config.properties.EditionProperties.IndexRule;
 import org.open4goods.nudgerfrontapi.config.properties.EditionProperties.Status;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
@@ -33,9 +33,11 @@ class EditionIndexingServiceTest {
 
     private static final Map<String, String> PRODUCT_CLUSTER = Map.of(
             "fr-FR", "https://fr.example/televiseurs/tv-55-pouces",
+            "fr-BE", "https://be.example/televiseurs/tv-55-pouces",
             "de-AT", "https://at.example/fernseher/tv-55-zoll");
     private static final Map<String, String> CATEGORY_CLUSTER = Map.of(
-            "fr-FR", "https://fr.example/televiseurs", "de-AT", "https://at.example/fernseher");
+            "fr-FR", "https://fr.example/televiseurs", "fr-BE", "https://be.example/televiseurs",
+            "de-AT", "https://at.example/fernseher");
 
     private ApiProperties properties;
     private EditionIndexingService service;
@@ -58,6 +60,9 @@ class EditionIndexingServiceTest {
     @ParameterizedTest
     @EnumSource(Edition.class)
     void alternatesAreTheSameInEveryEditionOfTheCluster(Edition edition) {
+        openBelgium();
+        product.getPrice().getOffers().add(offer(Market.BE));
+
         assertThat(service.isIndexable(product, vertical, edition)).isTrue();
         assertThat(service.productAlternates(product, vertical, edition)).isEqualTo(PRODUCT_CLUSTER);
         assertThat(service.categoryAlternates(vertical, edition)).isEqualTo(CATEGORY_CLUSTER);
@@ -74,7 +79,7 @@ class EditionIndexingServiceTest {
 
     @Test
     void aPageWithoutTextsInTheLanguageIsNotIndexableThere() {
-        product.getNames().getMetaDescription().remove("de");
+        product.getNames().getPageTitle().remove("de");
 
         assertThat(service.isIndexable(product, vertical, Edition.DE_AT)).isFalse();
         assertThat(service.isIndexable(product, vertical, Edition.FR_FR)).isTrue();
@@ -100,13 +105,24 @@ class EditionIndexingServiceTest {
     }
 
     @Test
+    void anEditionWithoutAnOfferOfItsMarketLeavesTheClusterOfTheOthers() {
+        openBelgium();
+
+        // Same language as fr-FR, whose offers are on the French market: they do not open the Belgian page
+        assertThat(service.isIndexable(product, vertical, Edition.FR_BE)).isFalse();
+        assertThat(service.productAlternates(product, vertical, Edition.FR_BE)).isEmpty();
+        assertThat(service.productAlternates(product, vertical, Edition.FR_FR)).containsOnlyKeys("fr-FR", "de-AT");
+        assertThat(service.categoryAlternates(vertical, Edition.FR_BE)).isEqualTo(CATEGORY_CLUSTER);
+    }
+
+    @Test
     void theStrictRuleNeedsAnImpactScoreV2() {
         vertical.getImpactScoreConfig().setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V1);
         product.getImpactScoreMeta().setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V1);
         assertThat(service.isIndexable(product, vertical, Edition.DE_AT)).isFalse();
 
         // The rule is a setting of the edition: it can be relaxed without code
-        properties.getEditions().get(Edition.DE_AT).setIndexRule(IndexRule.OFFER_OR_SCORE);
+        properties.getEditions().get(Edition.DE_AT).setIndexRule(ProductIndexRule.OFFER_OR_SCORE);
         assertThat(service.isIndexable(product, vertical, Edition.DE_AT)).isTrue();
     }
 
@@ -142,6 +158,12 @@ class EditionIndexingServiceTest {
         for (Edition edition : Edition.values()) {
             assertThat(service.productAlternates(product, vertical, edition)).isEmpty();
         }
+    }
+
+    private void openBelgium() {
+        edition(Edition.FR_BE, "https://be.example", Status.LIVE);
+        product.getNames().getPageTitle().put("fr", "Téléviseur 55 pouces");
+        product.getNames().getMetaDescription().put("fr", "Téléviseur de 55 pouces");
     }
 
     private void edition(Edition edition, String baseUrl, Status status) {
@@ -181,12 +203,7 @@ class EditionIndexingServiceTest {
         product.getNames().getPageTitle().put("de", "Fernseher 55 Zoll");
         product.getNames().getMetaDescription().put("de", "Fernseher mit 55 Zoll");
         for (Market market : List.of(Market.FR, Market.AT)) {
-            AggregatedPrice offer = new AggregatedPrice();
-            offer.setPrice(499.0);
-            offer.setDatasourceName("shop-" + market);
-            offer.setMarket(market);
-            offer.setTimeStamp(System.currentTimeMillis());
-            product.getPrice().getOffers().add(offer);
+            product.getPrice().getOffers().add(offer(market));
         }
         product.setOffersCount(2);
         product.getScores().put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 12.0));
@@ -194,5 +211,14 @@ class EditionIndexingServiceTest {
         meta.setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V2);
         product.setImpactScoreMeta(meta);
         return product;
+    }
+
+    private static AggregatedPrice offer(Market market) {
+        AggregatedPrice offer = new AggregatedPrice();
+        offer.setPrice(499.0);
+        offer.setDatasourceName("shop-" + market);
+        offer.setMarket(market);
+        offer.setTimeStamp(System.currentTimeMillis());
+        return offer;
     }
 }

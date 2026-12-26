@@ -3,6 +3,7 @@ faIcon: "mdi-fire"
 name:
   default: "Energy type"
   fr: "Énergie"
+  de: "Energie"
 filteringType: "TEXT"
 synonyms:
   all:

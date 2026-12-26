@@ -162,6 +162,27 @@ class ProductFactualSummaryServiceTest {
         }
     }
 
+    /** The German wordings, shorter in words, keep the same facts within the same bounds (GOU-4381). */
+    @ParameterizedTest
+    @ValueSource(strings = {"refrigerator", "freezer", "wine-cooler", "dishwasher", "oven", "air-conditioner",
+            "smartphones", "laptop"})
+    void germanTextOfAnExtendedVerticalKeepsItsFactsWithinTheWordBounds(String verticalId) {
+        VerticalConfig vertical = verticals.getConfigById(verticalId);
+        for (boolean rich : new boolean[] {false, true}) {
+            for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
+                ProductFactualSummaryDto summary = service.build(appliance(gtin, verticalId, rich), vertical,
+                        Edition.DE_AT);
+
+                assertThat(summary).as("%s %s rich=%s", verticalId, gtin, rich).isNotNull();
+                assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
+                        .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                assertThat(summary.factsCount()).as(text(summary)).isEqualTo(rich ? RICH_FACTS.get(verticalId) : 4);
+                assertThat(text(summary)).doesNotContain("{", "}", "||", "[[", "null", "NaN", "(e)")
+                        .doesNotContainPattern("gilt: \\p{Ll}");
+            }
+        }
+    }
+
     /**
      * Floor of lots 1 and 2 (GOU-4571, GOU-4572): rank, repairability index, warranty and a single fresh offer,
      * without any criterion: 3 facts, 4 where the index is cited. A few wordings may fall under the minimum number of
@@ -348,10 +369,27 @@ class ProductFactualSummaryServiceTest {
                 .doesNotContain("15,19", "707", "870", "médian", "an(s)", "Year", "Power consumption");
     }
 
-    /** ADR 0025: no text for an edition without templates and texts, never the French one (GOU-4376). */
+    /** ADR 0025: the German edition has its own templates and formats, never the French ones (GOU-4381). */
     @Test
-    void editionWithoutTextsHasNoSummary() {
-        assertThat(service.build(fullTv(8806097120667L), tv, Edition.DE_AT)).isNull();
+    void germanTextStatesTheFactsWithGermanFormats() {
+        for (long gtin = 8806097120667L; gtin < 8806097120707L; gtin++) {
+            ProductFactualSummaryDto summary = service.build(fullTv(gtin), tv, Edition.DE_AT);
+            assertThat(summary).isNotNull();
+            assertThat(text(summary))
+                    .contains("768\u00A0€", "3\u00A0Jahre")
+                    // No Austrian electricity price yet (GOU-4380): never the cost at the French one
+                    .doesNotContain("78\u00A0kWh", "15\u00A0€")
+                    .doesNotContain("{", "}", "[[", "||", "Jahr(e)", "null", " ans", "téléviseur", "médian");
+        }
+    }
+
+    /** GOU-5238: the cost and the price of the Belgian edition are the Belgian ones, 0.3575 EUR per kWh. */
+    @Test
+    void belgianTextStatesTheCostAtTheBelgianElectricityPrice() {
+        for (long gtin = 8806097120667L; gtin < 8806097120707L; gtin++) {
+            assertThat(text(service.build(fullTv(gtin), tv, Edition.FR_BE)))
+                    .contains("78\u00A0kWh", "28\u00A0€").doesNotContain("15\u00A0€", "0,19");
+        }
     }
 
     @Test
@@ -464,10 +502,21 @@ class ProductFactualSummaryServiceTest {
         assertThat(formats.number(0.6, 1)).isEqualTo("0,6");
         assertThat(formats.withUnit("1", "an(s)", 1.0)).isEqualTo("1\u00A0an");
         assertThat(formats.withUnit("1,5", "an(s)", 1.5)).isEqualTo("1,5\u00A0an");
+        assertThat(formats.withUnit("2", "an(s)", 2.0)).isEqualTo("2\u00A0ans");
         assertThat(formats.withUnit("55", "\"", 55.0)).isEqualTo("55\"");
         assertThat(formats.podium(2)).isEqualTo("deuxième");
         assertThat(formats.podium(3)).isEqualTo("troisième");
         assertThat(formats.euros(new java.math.BigDecimal("1299.90"))).isEqualTo("1\u202F300\u00A0€");
+    }
+
+    /** The optional plural ending of a unit follows the language: "2 ans", "2 Jahre" (GOU-5217). */
+    @ParameterizedTest
+    @CsvSource({ "FR_FR, an(s), 0, an", "FR_FR, an(s), 1, an", "FR_FR, an(s), 1.5, an", "FR_FR, an(s), 2, ans",
+            "FR_FR, cycle(s), 800, cycles", "FR_FR, kWh/an, 2, kWh/an",
+            "DE_AT, Jahr(e), 0, Jahre", "DE_AT, Jahr(e), 1, Jahr", "DE_AT, Jahr(e), 1.5, Jahre",
+            "DE_AT, Jahr(e), 2, Jahre", "DE_AT, Zyklus, 2, Zyklus" })
+    void unitPluralFollowsTheLanguage(Edition edition, String unit, double value, String expected) {
+        assertThat(ProductFactualSummaryService.Formats.resolvePlural(edition, unit, value)).isEqualTo(expected);
     }
 
     /** Decimal numbers group thousands like integers: "1 058,3 W" (U+202F) in French (GOU-4671). */

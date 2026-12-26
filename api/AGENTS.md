@@ -65,7 +65,9 @@ mvn --offline -pl api -am clean install
   (`nudger.fr`) et `metriks.plausible.api-key` (secret `API_METRIKS_PLAUSIBLE_API_KEY`, config tree). Les jours et les
   bornes `date_range` sont ceux du fuseau de rapport du site dans Plausible : il doit être réglé sur Europe/Paris. Une
   clé absente, une erreur HTTP ou une réponse illisible lève `PlausibleException` (message sans clé, ni URL, ni corps) :
-  jamais un zéro ; un jour sans événement est un vrai 0, rempli par le client.
+  jamais un zéro ; un jour sans événement est un vrai 0, rempli par le client. Toutes ses lectures portent le filtre
+  "hors robot" de `PlausibleTrafficFilter`, seule définition du trafic compté (GOU-5230,
+  `frontend/docs/analytics-events.md`), sauf `rawAggregate` et `rawDaily`.
 - `GET /api/metriks/live` (GOU-4573) : `MetriksLiveService` lit en parallèle Plausible (série par jour, agrégats de
   `1d`, `prev1d`, `7d`, `prev7d`, `28d`, `prev28d`, tops sources et pages), les clics par jour
   (`AffiliationClickStatsService.countByDay`, `date_histogram` au fuseau Europe/Paris) et chaque réseau
@@ -73,7 +75,8 @@ mvn --offline -pl api -am clean install
   encore en cours est annulée et passe `error`. Source en erreur : mesures `null`, jamais 0 ; réseau sans bean
   (TimeOne, Materiel.net non activés) : `disabled`. Le calcul ne lève jamais. Cache `metriks.live.cache-ttl`
   (`PT1H`), ou `metriks.live.error-ttl` (`PT10M`) si une source est en erreur, un seul calcul à la fois. "1d" = hier
-  à Paris ; Plausible doit rapporter dans le même fuseau (réglage du site).
+  à Paris ; Plausible doit rapporter dans le même fuseau (réglage du site). `raw` (`visitors`, `visits`, `pageviews`),
+  par jour et par fenêtre : total sans filtre ; une lecture brute en erreur met la source `plausible` en `error`.
   `merchantDays`, `sales` et `originClicks` : clics par jour, marchand et origine (`breakdownByDay`, une requête),
   ventes non refusées de `readDays` (marchand nommé par la même méthode que `affiliation.merchants.sales`), clic de
   chaque vente cherché par `clickRef` dans la tâche de son réseau (même délai). Clics d'un marchand sans aucun clic
@@ -1349,11 +1352,13 @@ modèle appris d'un ancien rattachement est oublié (`unprovenModels`), sauf si 
 MPN vient toujours d'une source. Active partout, prod comprise, depuis GOU-4964. Quel que soit l'interrupteur, chaque
 recherche retire toute la contribution `eprel` du produit avant
 d'appliquer la fiche retenue : un attribut qu'elle ne publie pas ne garde pas la valeur de l'ancien appareil.
-Référence écrite dans le GTIN (GOU-5071, `gtin-references`, `true` en bêta depuis GOU-5134, `false` en prod jusqu'à
-sa preuve bêta) : dernier repli avant la garde `conflicting-code-guard` et la table curée ; les chiffres entre un préfixe de `gtin-reference-prefixes` et la clé
+Référence écrite dans le GTIN (GOU-5071, `gtin-references`, `false` par défaut Java, `true` en prod et en bêta depuis
+GOU-5134) : dernier repli avant la garde `conflicting-code-guard` et la table curée ; les chiffres entre un préfixe de `gtin-reference-prefixes` et la clé
 (Cecotec `8435484 02142 5`) sont le modèle EPREL exact de la marque catalogue, sauf si le modèle, le MPN ou un titre
 porte un autre numéro de la marque. Elle donne son modèle à une fiche qui n'en a pas ; trace
-`datasourceCodes["eprel.gtinReference"]` ; coupée, le batch suivant retire le rattachement et ce modèle. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
+`datasourceCodes["eprel.gtinReference"]` ; coupée, le batch suivant retire le rattachement et ce modèle.
+Effacer une marque de `gtin-reference-prefixes` dans le YAML ne la retire pas : le défaut Java de
+`EprelMatchingProperties` la contient aussi. Coupe l'interrupteur, ou retire-la aussi du défaut Java. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
 `src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
 toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut Java, `true` en prod et en bêta depuis GOU-4439), en dernier après toutes les règles ; trace

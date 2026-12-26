@@ -19,46 +19,63 @@ id: "tv_oled"
 slug:
   en: "oled-tv"
   fr: "televiseur-oled"
+  de: "fernseher-oled"
 h1Title:
   en: "OLED TVs"
   fr: "Téléviseurs OLED"
+  de: "OLED-Fernseher"
 description:
   en: |-
     Compare OLED TVs by size, energy use, repairability and Impact Score before choosing the right model.
   fr: |-
     Comparez les téléviseurs OLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie OLED-Fernseher nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor Sie das passende
+    Modell wählen.
 metaTitle:
   en: "OLED TVs: compare models | Nudger"
   fr: "Téléviseurs OLED : comparer | Nudger"
+  de: "OLED-Fernseher: Vergleich | Nudger"
 metaDescription:
   en: "Compare OLED TVs by size, energy use, repairability and Impact Score before choosing the right model."
   fr: >-
     Comparez les téléviseurs OLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie OLED-Fernseher nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor Sie das passende
+    Modell wählen.
 metaOpenGraphTitle:
   en: "Compare OLED TVs"
   fr: "Comparer les téléviseurs OLED"
+  de: "OLED-Fernseher vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of OLED TVs with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs OLED avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an OLED-Fernsehern mit den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "Contrast first"
     fr: "Le contraste avant tout"
+    de: "Kontrast vor allem"
   body:
     en: |-
       Each pixel switches off on its own: blacks are deep. The pick for films and gaming in a dark room.
     fr: |-
       Chaque pixel s'éteint seul : les noirs sont profonds. Le choix des films et du jeu en pièce sombre.
+    de: "Jedes Pixel schaltet sich einzeln ab: Das Schwarz ist tief. Die Wahl für Filme und Spiele in dunklen Räumen."
 readMore:
   title:
     en: "OLED: what does it change, and is it right for you?"
     fr: "OLED : qu'est-ce que ça change, et est-ce fait pour vous ?"
+    de: "OLED: was ändert sich, und ist das etwas für Sie?"
   shortText:
     en: |-
       In an OLED TV each pixel produces its own light and can switch off completely. This page lists only OLED models so you compare like for like.
     fr: |-
       Dans un téléviseur OLED, chaque pixel produit sa propre lumière et peut s'éteindre complètement. Cette page ne liste que des modèles OLED, pour comparer à technologie égale.
+    de: >-
+      In einem OLED-Fernseher erzeugt jedes Pixel sein eigenes Licht und kann sich vollständig abschalten. Diese
+      Seite listet nur OLED-Modelle auf, damit Sie bei gleicher Technologie vergleichen.
   longText:
     en: |-
       An OLED is less bright than a QLED but offers the best contrast. At equal size, energy use is close to other technologies: compare repairability, update duration and Impact Score.
@@ -66,6 +83,9 @@ readMore:
     fr: |-
       Un OLED est moins lumineux qu'un QLED mais offre le meilleur contraste. À taille égale, la consommation reste proche de celle des autres technologies : comparez la réparabilité, la durée de mise à jour et l'Impact Score.
       Un doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir).
+    de: >-
+      Ein OLED ist weniger hell als ein QLED, bietet aber den besten Kontrast. Bei gleicher Größe liegt der
+      Verbrauch nahe an dem der anderen Technologien: Vergleichen Sie Reparierbarkeit, Update-Dauer und ImpactScore.
 activatedFilters:
   - field: "attributes.indexed.DISPLAY_TECHNOLOGY.value"
     operator: "EQUALS"

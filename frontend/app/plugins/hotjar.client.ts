@@ -1,5 +1,4 @@
 import type { Plugin } from 'vue'
-import Hotjar from 'vue-hotjar'
 
 import {
   defineNuxtPlugin,
@@ -62,12 +61,6 @@ export default defineNuxtPlugin({
       }
     }
 
-    nuxtApp.vueApp.use(Hotjar as Plugin, {
-      id: String(hotjarConfig.siteId),
-      isProduction: true,
-      snippetVersion: hotjarConfig.snippetVersion,
-    })
-
     // Once Hotjar runs, reaching the tracking page is a full page load: the new
     // document skips Hotjar, and the history never holds the token while it runs.
     useRouter().beforeEach(to => {
@@ -77,5 +70,18 @@ export default defineNuxtPlugin({
       window.location.assign(to.fullPath)
       return false
     })
+
+    // Loaded only once every check above lets Hotjar run: off, it weighs nothing on the entry chunk (GOU-5183).
+    import('vue-hotjar').then(
+      ({ default: Hotjar }) =>
+        nuxtApp.vueApp.use(Hotjar as Plugin, {
+          id: String(hotjarConfig.siteId),
+          isProduction: true,
+          snippetVersion: hotjarConfig.snippetVersion,
+        }),
+      () => {
+        // The page works without Hotjar: a failed download (blocker, offline) stays silent.
+      }
+    )
   },
 })

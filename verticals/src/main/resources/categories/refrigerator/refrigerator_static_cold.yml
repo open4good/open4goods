@@ -25,50 +25,74 @@ id: "refrigerator_static_cold"
 slug:
   en: "static-cold-refrigerator"
   fr: "refrigerateur-froid-statique"
+  de: "kuehlschrank-statische-kuehlung"
 h1Title:
   en: "Static-cold refrigerators"
   fr: "Réfrigérateurs à froid statique"
+  de: "Kühlschränke mit statischer Kühlung"
 description:
   en: |-
     Compare **static-cold refrigerators**, simple and quiet, with energy use, noise and Impact Score data.
   fr: |-
     Comparez les **réfrigérateurs à froid statique**, simples et silencieux, avec la consommation, le bruit et l'Impact Score.
+  de: >-
+    Vergleichen Sie **Kühlschränke mit statischer Kühlung**, einfach und leise, nach Verbrauch, Lautstärke und
+    ImpactScore.
 metaTitle:
   en: "Static-cold refrigerators: compare models | Nudger"
   fr: "Réfrigérateurs à froid statique : comparer les modèles | Nudger"
+  de: "Kühlschränke mit statischer Kühlung: Modelle vergleichen | Nudger"
 metaDescription:
   en: "Compare static-cold refrigerators by energy use, noise, warranty and Impact Score before choosing."
   fr: "Comparez les réfrigérateurs à froid statique selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir."
+  de: >-
+    Vergleichen Sie Kühlschränke mit statischer Kühlung nach Verbrauch, Lautstärke, Garantie und ImpactScore,
+    bevor Sie sich entscheiden.
 metaOpenGraphTitle:
   en: "Compare static-cold refrigerators"
   fr: "Comparer les réfrigérateurs à froid statique"
+  de: "Kühlschränke mit statischer Kühlung vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of static-cold refrigerators with practical comparison data."
   fr: "Une sélection ciblée de réfrigérateurs à froid statique avec les données utiles pour comparer."
+  de: >-
+    Eine gezielte Auswahl an Kühlschränken mit statischer Kühlung und den Daten, die für den Vergleich nützlich
+    sind.
 heroBlock:
   mdiIcon: "mdi-fridge-outline"
   title:
     en: "Simple, defrost by hand"
     fr: "Simple, à dégivrer à la main"
+    de: "Einfach, von Hand abzutauen"
   body:
     en: |-
       With no fan, cold air sinks by convection: the appliance is simple, but frost builds up and is removed by hand.
     fr: |-
       Sans ventilateur, l'air froid descend par convection : l'appareil est simple, mais le givre se forme et se retire à la main.
+    de: >-
+      Ohne Ventilator sinkt die kalte Luft durch Konvektion ab: Das Gerät ist einfach, doch es bildet sich Reif, der
+      von Hand entfernt werden muss.
 readMore:
   title:
     en: "Static cooling: when to choose it?"
     fr: "Froid statique : quand le choisir ?"
+    de: "Statische Kühlung: wann ist sie die richtige Wahl?"
   shortText:
     en: |-
       Once the cooling type is set, compare yearly energy use, noise and warranty. A frosted static model uses more energy: defrost it.
     fr: |-
       Une fois le type de froid choisi, comparez la consommation annuelle, le bruit et la garantie. Un statique givré consomme davantage : dégivrez-le.
+    de: >-
+      Wenn die Kühlart feststeht, vergleichen Sie den Jahresverbrauch, die Lautstärke und die Garantie. Ein
+      vereistes Gerät mit statischer Kühlung verbraucht mehr: Tauen Sie es ab.
   longText:
     en: |-
       Nudger keeps this page on static-cold models of at least 100 litres with a known consumption. Each product stays comparable on Impact Score, offers and technical attributes.
     fr: |-
       Nudger garde cette page sur les modèles à froid statique d'au moins 100 litres dont la consommation est renseignée. Chaque produit reste comparable sur l'Impact Score, les offres et les caractéristiques techniques.
+    de: >-
+      Nudger beschränkt diese Seite auf Modelle mit statischer Kühlung ab 100 Litern, deren Verbrauch angegeben ist.
+      Jedes Produkt bleibt vergleichbar beim ImpactScore, bei den Angeboten und bei den technischen Eigenschaften.
 activatedFilters:
   - field: "attributes.indexed.COOLING_SYSTEM.value"
     operator: "EQUALS"

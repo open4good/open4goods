@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Section of the assistant on the home page v2 (DA phase 4, lot 7b, GOU-4982): heading and sentence in the server
+// Section of the assistant on the home page (DA phase 4, lot 7b, GOU-4982): heading and sentence in the server
 // HTML, then the wizard, whose code and data are requested once its place enters the screen, never before.
 import { defineAsyncComponent, h, ref, type DeepReadonly } from 'vue'
 import type { VerticalConfigDto } from '~~/shared/api-client'
@@ -46,6 +46,7 @@ const handleIntersect = (isIntersecting: boolean) => {
       <div v-intersect.once="handleIntersect" class="home-assistant__slot">
         <NudgeToolWizard
           v-if="isWizardReached"
+          placement="home"
           :verticals="verticals"
           in-page
         />

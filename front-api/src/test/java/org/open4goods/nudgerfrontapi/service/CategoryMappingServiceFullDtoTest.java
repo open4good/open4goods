@@ -12,6 +12,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.ai.ImpactScoreAiResult;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
@@ -216,8 +217,27 @@ class CategoryMappingServiceFullDtoTest {
         });
         assertThat(audit.sources()).extracting("id").containsExactly("S1");
 
+        // GOU-5238: another edition has its own texts for what names a market, and no audit without them
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig().audit()).isNull();
+        ImpactScoreAuditTexts belgian = new ImpactScoreAuditTexts("UE/Belgique", "Comparer en Belgique.", null,
+                Map.of("ENERGY", "Texte belge."));
+        impactScoreConfig.setAuditTextsByEdition(Map.of("fr-BE", belgian, "de-AT", belgian));
+        ImpactScoreAuditDto belgium = service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig()
+                .audit();
+        assertThat(belgium.whatItMeansForUsers()).isEqualTo("Comparer en Belgique.");
+        assertThat(belgium.criteria()).singleElement().satisfies(c -> {
+            assertThat(c.weight()).isEqualTo(0.8);
+            assertThat(c.rationale()).isEqualTo("Texte belge.");
+        });
+        assertThat(belgium.whatIsMissingVsFullLca()).isEqualTo("Manufacturing is not measured.");
+        assertThat(belgium.sources()).isEqualTo(audit.sources());
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit())
+                .isEqualTo(audit);
+        assertThat(service.toVerticalConfigFullDto(config, Edition.DE_AT).impactScoreConfig().audit()).isNull();
+
         impactScoreConfig.setAiResult(null);
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit()).isNull();
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig().audit()).isNull();
     }
 
     /** GOU-5126: the column of the category page, as the real TV YAML gives it, in the language of the edition. */
@@ -248,21 +268,23 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(fr.refineFilters()).containsExactly("BRAND", "FREQUENCY_RATE", "HDMI_PORTS_QUANTITY");
         assertThat(fr.comparisonCriteria()).isEqualTo("le prix, la consommation et l'Impact Score");
 
-        // No German text in the YAML: the groups stay, without any French text nor link to a French page
+        // Belgium reads the French texts of the catalogue, without the link to an article written for France
+        VerticalConfigFullDto belgium = service.toVerticalConfigFullDto(tv, Edition.FR_BE);
+        assertThat(belgium.refineGroups()).extracting(RefineGroupDto::title)
+                .containsExactlyElementsOf(fr.refineGroups().stream().map(RefineGroupDto::title).toList());
+        assertThat(belgium.refineGroups()).allSatisfy(group -> assertThat(group.helpLink()).isNull());
+        assertThat(belgium.comparisonCriteria()).isEqualTo(fr.comparisonCriteria());
+
+        // Same groups with their German texts, without the link to a French blog article (GOU-4381)
         VerticalConfigFullDto austria = service.toVerticalConfigFullDto(tv, Edition.DE_AT);
         assertThat(austria.refineGroups()).extracting(RefineGroupDto::id)
                 .containsExactly("size", "budget", "condition", "impactscore", "panel");
         assertThat(austria.refineGroups()).allSatisfy(group -> {
-            assertThat(group.title()).isNull();
+            assertThat(group.title()).isNotBlank();
             assertThat(group.helpLink()).isNull();
-            assertThat(group.options()).allSatisfy(option -> {
-                assertThat(option.label()).isNull();
-                assertThat(option.hint()).isNull();
-            });
-            if (group.other() != null) {
-                assertThat(group.other().label()).isNull();
-            }
+            assertThat(group.options()).allSatisfy(option -> assertThat(option.label()).isNotBlank());
         });
-        assertThat(austria.comparisonCriteria()).isNull();
+        assertThat(austria.refineGroups().get(0).title()).isNotEqualTo(size.title());
+        assertThat(austria.comparisonCriteria()).isNotBlank().isNotEqualTo(fr.comparisonCriteria());
     }
 }

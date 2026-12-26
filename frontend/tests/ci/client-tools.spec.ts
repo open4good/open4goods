@@ -4,6 +4,9 @@ import type { AddressInfo } from 'node:net'
 
 import { devices, expect, test, type Page } from '@playwright/test'
 
+import { EDITIONS, type Edition } from '../../shared/utils/editions'
+import { buildOfflinePage } from '../../shared/utils/offline-page'
+
 /**
  * What only a browser on the production build shows, first checked with Nuxt 4.7 (GOU-4843): the client
  * `$fetch` of the pages, the precache of the service worker, a browser library loaded on demand.
@@ -82,11 +85,12 @@ const readCaches = (page: Page, precache: string) =>
     return content
   }, precache)
 
-/** What the service worker keeps: the offline page, under the MD5 of the built file, and nothing else. */
+/** What the service worker keeps: the offline page, under the MD5 of the pages of every edition, and nothing else. */
 const expectOnlyOfflinePage = async (page: Page) => {
   const { origin } = new URL(page.url())
-  const offlinePage = await (await page.request.get(`${origin}/offline`)).body()
-  const revision = createHash('md5').update(offlinePage).digest('hex')
+  const revision = createHash('md5')
+    .update((Object.keys(EDITIONS) as Edition[]).map(buildOfflinePage).join(''))
+    .digest('hex')
   const precache = precacheOf(origin)
   await expect
     .poll(() => readCaches(page, precache), { timeout: 20000 })
@@ -97,7 +101,7 @@ const expectOfflinePage = async (page: Page) => {
   await page.goto(new URL('/contact', page.url()).href)
 
   await expect(page).toHaveTitle('Hors ligne | Nudger')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr-FR')
   await expect(
     page.getByRole('heading', { level: 1, name: 'Vous êtes hors ligne' })
   ).toBeVisible()

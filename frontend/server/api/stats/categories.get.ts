@@ -3,7 +3,10 @@ import type { H3Event } from 'h3'
 import type { CategoriesStatsDto } from '~~/shared/api-client'
 import { useStatsService } from '~~/shared/api-client/services'
 import { resolveEdition, type Edition } from '~~/shared/utils/editions'
-import { setEditionCacheHeaders } from '../../utils/cache-headers'
+import {
+  EDITION_VARY_HEADERS,
+  setEditionCacheHeaders,
+} from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 import { setsToArrays } from '../../utils/sets-to-arrays'
 
@@ -64,6 +67,7 @@ const handler = async (event: H3Event): Promise<CategoriesStatsDto> => {
 export default cachedEventHandler(handler, {
   name: 'categories-stats',
   maxAge: 300,
+  varies: EDITION_VARY_HEADERS,
   getKey: event => {
     const { edition } = resolveCategoriesStatsCacheContext(event)
 

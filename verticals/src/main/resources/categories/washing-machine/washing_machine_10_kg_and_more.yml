@@ -21,45 +21,63 @@ id: "washing_machine_10_kg_and_more"
 slug:
   en: "10-kg-and-more-washing-machine"
   fr: "lave-linge-10-kg-et-plus"
+  de: "waschmaschine-10-kg-und-mehr"
 h1Title:
   en: "Washing machines of 10 kg and more"
   fr: "Lave-linges de 10 kg et plus"
+  de: "Waschmaschinen mit 10 kg und mehr"
 description:
   en: |-
     Compare **washing machines of 10 kg and more** for large households and bulky laundry, with energy use, noise and Impact Score data.
   fr: |-
     Comparez les **lave-linges de 10 kg et plus** pour les grandes familles et le linge volumineux, avec la consommation, le bruit et l'Impact Score.
+  de: >-
+    Vergleichen Sie **Waschmaschinen mit 10 kg und mehr** für große Familien und große Wäschestücke nach
+    Verbrauch, Lautstärke und ImpactScore.
 metaTitle:
   en: "Washing machines 10 kg and more: compare models | Nudger"
   fr: "Lave-linges 10 kg et plus : comparer | Nudger"
+  de: "Waschmaschinen ab 10 kg: Vergleich | Nudger"
 metaDescription:
   en: "Compare washing machines of 10 kg and more by energy use, noise, warranty and Impact Score before choosing the right capacity."
   fr: "Comparez les lave-linges de 10 kg et plus selon la consommation, le bruit, la garantie et l'Impact Score avant de choisir la bonne capacité."
+  de: >-
+    Vergleichen Sie Waschmaschinen mit 10 kg und mehr nach Verbrauch, Lautstärke, Garantie und ImpactScore, bevor
+    Sie das passende Fassungsvermögen wählen.
 metaOpenGraphTitle:
   en: "Washing machines of 10 kg and more: compare models"
   fr: "Lave-linges de 10 kg et plus : comparer les modèles"
+  de: "Waschmaschinen mit 10 kg und mehr: Modelle vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of washing machines with the data you need to compare them."
   fr: "Une sélection ciblée de lave-linges avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Waschmaschinen mit den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-washing-machine"
   title:
     en: "Capacity for large households and bulky laundry"
     fr: "Capacité pour les grandes familles et le linge volumineux"
+    de: "Fassungsvermögen für große Familien und große Wäschestücke"
   body:
     en: |-
       This page lists washing machines of 10 kg and more (rated dry-laundry capacity).
     fr: |-
       Cette page liste les lave-linges de 10 kg et plus (capacité nominale en linge sec).
+    de: "Diese Seite listet Waschmaschinen mit 10 kg und mehr auf (Nennfüllmenge an trockener Wäsche)."
 readMore:
   title:
     en: "Do you need a washing machine of 10 kg or more?"
     fr: "Faut-il un lave-linge de 10 kg et plus ?"
+    de: "Brauchen Sie eine Waschmaschine mit 10 kg und mehr?"
   shortText:
     en: |-
       UFC-Que Choisir reserves 10 to 12 kg for back-to-back laundry; 12 to 15 kg only for regular bulky textiles. This page lists only models of 10 kg and more.
     fr: |-
       UFC-Que Choisir réserve les 10 à 12 kg aux lessives qui s'enchaînent ; les 12 à 15 kg se justifient pour des textiles volumineux réguliers. Cette page ne liste que des modèles de 10 kg et plus.
+    de: >-
+      Die französische Verbraucherorganisation UFC-Que Choisir empfiehlt 10 bis 12 kg nur, wenn ständig Wäsche
+      anfällt; 12 bis 15 kg sind bei regelmäßig anfallenden großen Textilien gerechtfertigt. Diese Seite listet nur
+      Modelle mit 10 kg und mehr auf.
   longText:
     en: |-
       Once the capacity is set, compare water use, energy class, noise and warranty.
@@ -68,6 +86,10 @@ readMore:
       Une fois la capacité fixée, comparez la consommation d'eau, la classe énergie,
       le bruit et la garantie. Un tambour plus grand que nécessaire consomme plus
       d'eau par cycle : mieux vaut ne pas surdimensionner.
+    de: >-
+      Wenn das Fassungsvermögen feststeht, vergleichen Sie Wasserverbrauch, Energieeffizienzklasse, Lautstärke und
+      Garantie. Eine größere Trommel als nötig verbraucht mehr Wasser pro Zyklus, wählen Sie sie daher nicht zu
+      groß.
 activatedFilters:
   - field: "attributes.indexed.WASHING_CAPACITY.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"

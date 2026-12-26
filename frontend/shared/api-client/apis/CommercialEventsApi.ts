@@ -115,6 +115,7 @@ export class CommercialEventsApi extends runtime.BaseAPI {
 export const CommercialEventsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type CommercialEventsEditionEnum =
   (typeof CommercialEventsEditionEnum)[keyof typeof CommercialEventsEditionEnum]

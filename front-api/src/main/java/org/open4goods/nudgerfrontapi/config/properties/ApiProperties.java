@@ -31,7 +31,7 @@ public class ApiProperties {
     private int maxResultWindow = 10_000;
 
     /**
-     * Settings of the editions of the site, by tag ({@code fr-FR}, {@code de-AT}).
+     * Settings of the editions of the site, by tag ({@code fr-FR}, {@code de-AT}, {@code fr-BE}).
      */
     private Map<Edition, EditionProperties> editions = new EnumMap<>(Edition.class);
 

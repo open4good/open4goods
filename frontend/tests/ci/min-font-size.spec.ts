@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
  */
 const MIN_FONT_SIZE_PX = 12
 
-const PAGES = ['/impact-score', '/docs/impact-score/overview']
+const PAGES = ['/impact-score', '/docs/ui/nudger-card']
 
 const WIDTHS = [390, 1440]
 

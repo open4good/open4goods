@@ -71,7 +71,10 @@
       </div>
     </template>
     <template #header>
-      <div ref="headerRef">
+      <div
+        ref="headerRef"
+        :style="{ scrollMarginTop: `${SECTION_SCROLL_OFFSET_PX}px` }"
+      >
         <NudgeWizardHeader
           :title="currentStepTitle"
           :subtitle="currentStepSubtitle"
@@ -133,12 +136,13 @@
           <div
             :ref="element => setStepRef(element, step.key)"
             class="nudge-wizard__step-content"
+            @click="onStepClick"
           >
             <component
               :is="step.component"
               v-bind="step.props"
-              @select="onCategorySelect"
-              @update:model-value="(value: unknown) => step.onUpdate?.(value)"
+              @select="selectCategory"
+              @update:model-value="(value: unknown) => updateStep(step, value)"
               @continue="goToNext"
               @return-to-category="resetForCategorySelection"
               @retry="retryCategory"
@@ -219,6 +223,7 @@
               :to="categoryNavigationTarget"
               :aria-label="cornerSummaryLabel"
               class="nudge-wizard__reco-count"
+              @click="trackInteraction"
             >
               {{
                 $t('nudge-tool.steps.recommendations.total', {
@@ -270,6 +275,11 @@ import {
 } from '@vueuse/core'
 import { useCategories } from '~/composables/categories/useCategories'
 import { useAuth } from '~/composables/useAuth'
+import {
+  useAssistantTracking,
+  type AssistantPlacement,
+} from '~/composables/useAssistantTracking'
+import { resolveListProductPosition } from '~/composables/useListProductClick'
 import NudgeWizardHeader from '~/components/nudge-tool/NudgeWizardHeader.vue'
 import NudgeToolAnimatedIcon from '~/components/nudge-tool/NudgeToolAnimatedIcon.vue'
 import NudgeToolStepLoading from '~/components/nudge-tool/NudgeToolStepLoading.vue'
@@ -298,6 +308,7 @@ import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import type { NudgeToolCategory } from '~/types/nudge-tool'
 import unknownCategoryIcon from '~/assets/nudge-tool/unknown-category.svg?url'
 
+import { APP_BAR_HEIGHT_PX, SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
 
 import {
@@ -309,6 +320,8 @@ import type { ProductConditionSelection } from '~/utils/_nudge-tool-filters'
 import { buildFilterRequestFromSubsets } from '~/utils/_subset-to-filters'
 
 const props = defineProps<{
+  // Where the wizard is shown, for the usage events (GOU-5268).
+  placement: AssistantPlacement
   verticals?: readonly DeepReadonly<VerticalConfigDto>[]
   initialFilters?: FilterRequestDto
   initialCategoryId?: string | null
@@ -358,6 +371,14 @@ const hasZeroMatches = computed(
 const activeStepKey = ref('category')
 const previousStepKey = ref<string | null>(null)
 const visitedStepKeys = ref<string[]>([])
+
+const { trackAssistantStart, trackAssistantStep, trackAssistantResultClick } =
+  useAssistantTracking(() => props.placement)
+const trackingContext = () => ({
+  step: activeStepKey.value,
+  vertical: selectedCategoryId.value,
+})
+const trackInteraction = () => trackAssistantStart(trackingContext())
 
 const isAssistantMode = computed(() => Boolean(props.assistantConfig))
 
@@ -727,6 +748,17 @@ const steps = computed<WizardStep[]>(() => {
   return sequence
 })
 
+const updateStep = (step: WizardStep, value: unknown) => {
+  trackInteraction()
+  step.onUpdate?.(value)
+}
+
+const onStepClick = (event: MouseEvent) => {
+  if (resolveListProductPosition(event)) {
+    trackAssistantResultClick(trackingContext())
+  }
+}
+
 const currentStep = computed(() =>
   steps.value.find(step => step.key === activeStepKey.value)
 )
@@ -764,6 +796,45 @@ watch(
   { immediate: true, deep: true }
 )
 
+// The element that scrolls when a dialog holds the wizard directly; none elsewhere, where the page scrolls.
+const dialogFrame = shallowRef<HTMLElement | null>(null)
+
+onMounted(() => {
+  const parent = headerRef.value?.closest('.nudge-wizard')?.parentElement
+  dialogFrame.value = parent?.matches('.v-dialog > .v-overlay__content')
+    ? parent
+    : null
+})
+
+// A step the visitor asked for may be shorter than the one they leave, or start above the screen: its title comes back
+// under the fixed bar. A title already on screen moves nothing, and a step that opens by itself never calls this
+// (GOU-5206). In a dialog, the dialog scrolls and not the page: its edges replace the bar and the screen (GOU-5211).
+const showStepTitle = async () => {
+  await nextTick()
+  const header = headerRef.value
+  const title = header?.querySelector('h2')
+  if (!header || !title) {
+    return
+  }
+
+  const behavior = shouldReduceMotion.value ? 'auto' : 'smooth'
+  const { top, bottom } = title.getBoundingClientRect()
+
+  if (dialogFrame.value) {
+    const frame = dialogFrame.value.getBoundingClientRect()
+    if (top < frame.top || bottom > frame.bottom) {
+      dialogFrame.value.scrollTo({ top: 0, behavior })
+    }
+    return
+  }
+
+  if (top >= APP_BAR_HEIGHT_PX && bottom <= window.innerHeight) {
+    return
+  }
+
+  header.scrollIntoView({ behavior, block: 'start' })
+}
+
 const goToNext = () => {
   if (isNextDisabled.value) {
     return
@@ -772,7 +843,9 @@ const goToNext = () => {
   const index = steps.value.findIndex(step => step.key === activeStepKey.value)
   const nextStep = steps.value[index + 1]
   if (nextStep) {
+    trackAssistantStep(trackingContext())
     activeStepKey.value = nextStep.key
+    void showStepTitle()
   }
 }
 
@@ -780,10 +853,12 @@ const goToPrevious = () => {
   const index = steps.value.findIndex(step => step.key === activeStepKey.value)
   const previousStep = steps.value[index - 1]
   if (previousStep) {
+    trackInteraction()
     if (previousStep.key === 'category') {
       resetForCategorySelection()
     } else {
       activeStepKey.value = previousStep.key
+      void showStepTitle()
     }
   }
 }
@@ -793,6 +868,7 @@ const navigateToCategoryResults = () => {
     return
   }
 
+  trackInteraction()
   emit('navigate', categoryNavigationTarget.value)
   void router.push(categoryNavigationTarget.value)
 }
@@ -864,6 +940,15 @@ const onCategorySelect = async (categoryId: string) => {
   }
 }
 
+const selectCategory = (categoryId: string) => {
+  // The step also emits the category it is mounted with (category page): not a choice of the visitor.
+  if (categoryId !== selectedCategoryId.value) {
+    trackAssistantStep({ step: 'category', vertical: categoryId })
+  }
+  void onCategorySelect(categoryId)
+  void showStepTitle()
+}
+
 // The second click of a double click on a category lands on what took its place, such as the bubble that goes back to
 // the categories: it does nothing.
 let clickStartedOnCategories = false
@@ -880,6 +965,7 @@ const ignoreDoubleClickOnCategory = (event: MouseEvent) => {
 
 const retryCategory = () => {
   if (selectedCategoryId.value) {
+    trackInteraction()
     // The button leaves with the error: the focus stays in the wizard, on the frame that holds every step.
     windowWrapperRef.value?.focus({ preventScroll: true })
     void onCategorySelect(selectedCategoryId.value)
@@ -1017,7 +1103,9 @@ const handleProgressClick = (stepKey: string) => {
     return
   }
 
+  trackInteraction()
   activeStepKey.value = stepKey
+  void showStepTitle()
 }
 
 const windowTransitionDurationMs = 0
@@ -1067,6 +1155,7 @@ const resetForCategorySelection = () => {
 
   activeStepKey.value = 'category'
   scheduleCategoryReset()
+  void showStepTitle()
 }
 
 watch(
@@ -1290,6 +1379,12 @@ const wizardStyle = computed(() => {
     return undefined
   }
 
+  // The computed height leaves out the gaps of the card. Elsewhere the step scrolls by these few pixels; in a dialog
+  // they would push the last controls out of the card (GOU-5211).
+  if (dialogFrame.value && activeStepKey.value === 'recommendations') {
+    return { minHeight: `${lockedContentHeight.value}px` }
+  }
+
   return {
     height: `${lockedContentHeight.value}px`,
     minHeight: `${lockedContentHeight.value}px`,
@@ -1343,6 +1438,18 @@ const cornerIconDimensions = computed(() => {
 <style scoped lang="scss">
 .nudge-wizard__stepper :deep(.v-stepper-window) {
   display: none !important;
+}
+
+/* In a dialog, the products are taller than the screen: the whole card scrolls, down to its last controls (GOU-5211). */
+:global(.v-dialog > .v-overlay__content:has(> .nudge-wizard)) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* Not nested above: Vue drops what follows `:global()`. */
+:global(.v-dialog > .v-overlay__content > .nudge-wizard) {
+  flex: none;
 }
 
 .nudge-wizard {

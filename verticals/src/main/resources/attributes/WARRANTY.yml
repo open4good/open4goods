@@ -14,9 +14,11 @@ faIcon: "mdi-shield-check"
 name:
   default: "Warranty duration"
   fr: "Durée de garantie"
+  de: "Garantiedauer"
 suffix:
   default: "Year(s)"
   fr: "an(s)"
+  de: "Jahr(e)"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -31,10 +33,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Garantie"
+  de: "Garantie"
 scoreDescription:
   fr: "Durée de garantie du produit"
+  de: "Garantiedauer des Produkts"
 scoreUtility:
   fr: "Une garantie longue encourage la durabilité en incitant les fabricants à concevoir des produits plus fiables et réparables."
+  de: >-
+    Eine lange Garantie fördert die Haltbarkeit, weil sie Hersteller dazu anhält, zuverlässigere und besser
+    reparierbare Produkte zu bauen.
   en: "Longer warranties encourage durable design, repairs, and fewer early replacements."
 participateInScores:
   - DURABILITY

@@ -14,7 +14,9 @@ import java.util.stream.Collectors;
 
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.FeatureGroup;
+import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.NudgeToolConfig;
@@ -122,7 +124,7 @@ public class CategoryMappingService {
                 i18n == null ? null : i18n.getVerticalHomeDescription(),
                 i18n == null ? null : i18n.getVerticalHomeUrl(),
                 guides(verticalConfig, edition),
-                edition == Edition.DEFAULT ? defaultMap(verticalConfig.getGuideTitles()) : Map.of(),
+                guideTitles(verticalConfig, edition),
                 mapPopularAttributes(verticalConfig, edition),
                 defaultSet(verticalConfig.getAggregatedScores()),
                 mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, edition),
@@ -165,7 +167,7 @@ public class CategoryMappingService {
                 i18n == null ? null : i18n.getVerticalMetaOpenGraphTitle(),
                 i18n == null ? null : i18n.getVerticalMetaOpenGraphDescription(),
                 mapCategoryBreadcrumb(verticalConfig.getGoogleTaxonomyId(), edition),
-                defaultList(i18n == null ? null : i18n.getWikiPages()),
+                defaultList(i18n == null || edition != Edition.DEFAULT ? null : i18n.getWikiPages()),
                 guides(verticalConfig, edition),
                 i18n == null ? null : i18n.getAiConfigs(),
                 defaultList(verticalConfig.getEcoFilters()),
@@ -208,8 +210,8 @@ public class CategoryMappingService {
     private RefineGroupDto mapRefineGroup(RefineGroup group, Edition edition) {
         RefineGroup.Type type = group.type() == null ? RefineGroup.Type.OPTIONS : group.type();
         RefineGroup.HelpLink helpLink = group.helpLink();
-        // The link leads to a page in the language of its label: no label, no link
-        String helpLabel = helpLink == null ? null : edition.localise(helpLink.label());
+        // The URL is a page of the default edition (blog, guide), not translated: no link in the other editions
+        String helpLabel = helpLink == null || edition != Edition.DEFAULT ? null : edition.localise(helpLink.label());
         RefineGroup.OtherFilter other = group.other();
 
         return new RefineGroupDto(
@@ -573,7 +575,7 @@ public class CategoryMappingService {
                 impactScoreConfig.minRealCriteriaCount(),
                 positionLabels,
                 impactScoreConfig.getMethodologyRevision(),
-                edition == Edition.DEFAULT ? mapImpactScoreAudit(impactScoreConfig.getAiResult()) : null,
+                mapImpactScoreAudit(impactScoreConfig, edition),
                 brandWeights == null ? null : Boolean.TRUE,
                 brandWeights,
                 brandWeights == null ? null : impactScoreBrandSourceService.sources(verticalConfig));
@@ -582,17 +584,23 @@ public class CategoryMappingService {
 
     /**
      * Keep the useful texts of the stored AI audit (meaning, limits, criteria and their justifications, sources);
-     * the raw prompt and response stay apart.
+     * the raw prompt and response stay apart. It is written in French for the French market: another edition in French
+     * reads its own version of the texts that name a market, and has no audit without them (GOU-5238).
      */
-    private ImpactScoreAuditDto mapImpactScoreAudit(ImpactScoreAiResult aiResult) {
-        if (aiResult == null) {
+    private ImpactScoreAuditDto mapImpactScoreAudit(ImpactScoreConfig impactScoreConfig, Edition edition) {
+        ImpactScoreAiResult aiResult = impactScoreConfig.getAiResult();
+        ImpactScoreAuditTexts texts = edition == Edition.DEFAULT
+                ? new ImpactScoreAuditTexts(null, null, null, null)
+                : edition.localiseForMarket(impactScoreConfig.getAuditTextsByEdition());
+        if (aiResult == null || texts == null || !edition.isInCatalogueLanguage()) {
             return null;
         }
         ImpactScoreAiResult.Positioning positioning = aiResult.getPositioning();
         ImpactScoreAiResult.GapAnalysis gap = aiResult.getGapAnalysis();
         List<ImpactScoreAuditCriterionDto> criteria = defaultList(aiResult.getCriteriaWeights()).stream()
                 .filter(Objects::nonNull)
-                .map(c -> new ImpactScoreAuditCriterionDto(c.criterion, c.weight, c.directionality, c.rationale,
+                .map(c -> new ImpactScoreAuditCriterionDto(c.criterion, c.weight, c.directionality,
+                        texts.rationales().getOrDefault(c.criterion, c.rationale),
                         c.evidenceStrength == null ? null : c.evidenceStrength.level))
                 .toList();
         List<ImpactScoreAuditSourceDto> sources = defaultList(aiResult.getSources()).stream()
@@ -602,10 +610,12 @@ public class CategoryMappingService {
                         source.year, source.url))
                 .toList();
         return new ImpactScoreAuditDto(
-                positioning == null ? null : positioning.whatItMeansForUsers,
+                texts.whatItMeansForUsers() != null || positioning == null ? texts.whatItMeansForUsers()
+                        : positioning.whatItMeansForUsers,
                 positioning == null ? null : positioning.notAnAbsoluteFootprint,
                 gap == null ? null : gap.whatIsMissingVsFullLca,
-                gap == null ? null : gap.whyRelativeIsStillUseful,
+                texts.whyRelativeIsStillUseful() != null || gap == null ? texts.whyRelativeIsStillUseful()
+                        : gap.whyRelativeIsStillUseful,
                 gap == null ? List.of() : defaultList(gap.mitigations),
                 criteria,
                 sources);
@@ -883,10 +893,23 @@ public class CategoryMappingService {
     }
 
     /**
-     * Buying guides of the vertical. They are written in French: another edition has none (GOU-4376).
+     * Slugs of the buying guides that the vertical has in this edition.
      */
     private List<String> guides(VerticalConfig verticalConfig, Edition edition) {
-        return edition == Edition.DEFAULT ? defaultList(verticalConfig.getGuides()) : List.of();
+        return verticalConfig.guides(edition).stream().map(BuyingGuide::slug).toList();
+    }
+
+    /**
+     * Titles of the buying guides that the vertical has in this edition, by slug.
+     */
+    private Map<String, String> guideTitles(VerticalConfig verticalConfig, Edition edition) {
+        Map<String, String> titles = new LinkedHashMap<>();
+        for (BuyingGuide guide : verticalConfig.guides(edition)) {
+            if (guide.title() != null) {
+                titles.put(guide.slug(), guide.title());
+            }
+        }
+        return titles;
     }
 
     /**

@@ -129,7 +129,7 @@ describe('hotjar client plugin', () => {
 
     plugin.setup?.(nuxtApp)
 
-    expect(nuxtApp.vueApp.use).toHaveBeenCalled()
+    await vi.waitFor(() => expect(nuxtApp.vueApp.use).toHaveBeenCalled())
     const [guard] = guards
     // Hotjar keeps following the other pages.
     expect(guard?.({ path: '/produits', fullPath: '/produits?x=1' })).toBe(
@@ -170,11 +170,13 @@ describe('hotjar client plugin', () => {
 
     plugin.setup?.(nuxtApp)
 
-    expect(nuxtApp.vueApp.use).toHaveBeenCalledWith(hotjarPlugin, {
-      id: '123456',
-      isProduction: true,
-      snippetVersion: 6,
-    })
+    await vi.waitFor(() =>
+      expect(nuxtApp.vueApp.use).toHaveBeenCalledWith(hotjarPlugin, {
+        id: '123456',
+        isProduction: true,
+        snippetVersion: 6,
+      })
+    )
   })
 
   it('initializes Hotjar when mode is always without a cookie', async () => {
@@ -195,11 +197,13 @@ describe('hotjar client plugin', () => {
 
     plugin.setup?.(nuxtApp)
 
-    expect(nuxtApp.vueApp.use).toHaveBeenCalledWith(hotjarPlugin, {
-      id: '123456',
-      isProduction: true,
-      snippetVersion: 6,
-    })
+    await vi.waitFor(() =>
+      expect(nuxtApp.vueApp.use).toHaveBeenCalledWith(hotjarPlugin, {
+        id: '123456',
+        isProduction: true,
+        snippetVersion: 6,
+      })
+    )
   })
 
   it('skips Hotjar when mode is query and the cookie is missing', async () => {
@@ -220,6 +224,8 @@ describe('hotjar client plugin', () => {
 
     plugin.setup?.(nuxtApp)
 
+    // Registered just before the download of Hotjar: none, no download.
+    expect(guards).toHaveLength(0)
     expect(nuxtApp.vueApp.use).not.toHaveBeenCalled()
   })
 
@@ -241,6 +247,8 @@ describe('hotjar client plugin', () => {
 
     plugin.setup?.(nuxtApp)
 
+    // Registered just before the download of Hotjar: none, no download.
+    expect(guards).toHaveLength(0)
     expect(nuxtApp.vueApp.use).not.toHaveBeenCalled()
   })
 
@@ -263,6 +271,8 @@ describe('hotjar client plugin', () => {
 
     plugin.setup?.(nuxtApp)
 
+    // Registered just before the download of Hotjar: none, no download.
+    expect(guards).toHaveLength(0)
     expect(nuxtApp.vueApp.use).not.toHaveBeenCalled()
   })
 })

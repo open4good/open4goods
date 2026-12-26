@@ -28,6 +28,7 @@
     >
       <NudgeToolWizard
         v-if="category"
+        placement="category"
         :initial-category-id="category.id"
         :initial-filters="manualFilters"
         :initial-subsets="activeSubsetIds"
@@ -659,6 +660,8 @@ import {
   matchesCategoryInitialSort,
 } from '~/utils/_category-initial-sort'
 import { hasAdminAccess } from '~~/shared/utils/_roles'
+import { toEditionPaths } from '~~/shared/utils/hreflang'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 import { isDesktopRequest } from '~~/shared/utils/ssr-device'
 import {
   FILTERS_CLOSE_BUTTON_ID,
@@ -669,6 +672,7 @@ import {
   resolveFiltersCollapsedCookieName,
 } from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
+import { resolveCategoryRobots } from '~/utils/seo/category-robots'
 import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
 
 // Below-the-fold blocks stay server-rendered but hydrate late; the wizard only
@@ -962,7 +966,18 @@ const categorySeoMeta = computed(() =>
 const seoTitle = computed(() => categorySeoMeta.value.title)
 const seoDescription = computed(() => categorySeoMeta.value.description)
 const robotsContent = computed(() =>
-  shouldRestrictCategoryProducts.value ? 'noindex, nofollow' : undefined
+  resolveCategoryRobots({
+    category: category.value,
+    subCategory: activeSubCategory.value,
+    isLoggedIn: isLoggedIn.value,
+    edition: normalizeLocale(locale.value),
+  })
+)
+// `alternates` are the URLs of the first page of the category: a sub-category and `?page=N` have none.
+useHreflang(() =>
+  isSubCategoryPage.value || queryPage.value > 1
+    ? {}
+    : toEditionPaths(category.value?.alternates)
 )
 const ogTitle = computed(() => categorySeoMeta.value.ogTitle)
 const ogDescription = computed(() => categorySeoMeta.value.ogDescription)
@@ -978,7 +993,6 @@ const ogImage = computed(() => {
     return undefined
   }
 })
-const ogLocale = computed(() => locale.value.replace('-', '_'))
 
 useSeoMeta({
   title: () => seoTitle.value,
@@ -988,7 +1002,6 @@ useSeoMeta({
   ogUrl: () => canonicalUrl.value,
   ogImage: () => ogImage.value,
   ogSiteName: () => siteName.value,
-  ogLocale: () => ogLocale.value,
   ogImageAlt: () => pageTitle.value,
 })
 

@@ -3,6 +3,7 @@ import {
   isParameterizedRoute,
   resolveLocalizedRoutePath,
 } from './localized-routes'
+import { isRouteInEdition } from './edition-indexing'
 import type { Edition } from './editions'
 
 const parseRouteNames = (value: unknown): string[] => {
@@ -84,6 +85,10 @@ const buildRoutePathsForLocale = (locale: Edition): string[] => {
   const seenPaths = new Set<string>()
 
   resolveStaticRouteNames().forEach(routeName => {
+    if (!isRouteInEdition(routeName, locale)) {
+      return
+    }
+
     const path = resolveLocalizedRoutePath(routeName, locale)
 
     if (!path) {

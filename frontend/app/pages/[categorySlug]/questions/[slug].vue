@@ -115,6 +115,7 @@ useHead(() => ({
           description: description.value,
           publishedAt: page.publishedAt ?? 0,
           origin: requestURL.origin,
+          locale: locale.value,
         })
       ),
     },

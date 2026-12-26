@@ -9,6 +9,7 @@ import {
   type BlogDocumentBody,
 } from '~~/shared/utils/blog-document'
 import { applyBlogHeadingAnchors } from '~~/shared/utils/blog-heading-anchors'
+import { configureEditionHosts } from '~~/shared/utils/editions'
 
 import {
   blogDocToSitemapUrl,
@@ -41,7 +42,11 @@ const doc = (overrides: Partial<BlogContentDoc>): BlogContentDoc => ({
   ...overrides,
 })
 
-const fakeEvent = {} as Parameters<typeof listBlogDocs>[0]
+const eventOf = (host: string) =>
+  ({ node: { req: { headers: { host } } } }) as Parameters<
+    typeof listBlogDocs
+  >[0]
+const fakeEvent = eventOf('nudger.fr')
 
 describe('blog-content', () => {
   beforeEach(() => {
@@ -67,6 +72,26 @@ describe('blog-content', () => {
         '/blog/fr/oldest',
       ])
       expect(queryCollectionMock).toHaveBeenCalledWith(fakeEvent, 'blog')
+    })
+
+    it('keeps the posts in the language of the edition of the host', async () => {
+      configureEditionHosts('nudger.fr=fr-FR,nudger.at=de-AT')
+      queryCollectionMock.mockReturnValue({
+        all: vi
+          .fn()
+          .mockResolvedValue([
+            doc({ path: '/blog/fr/article' }),
+            doc({ path: '/blog/de/artikel', language: 'de' }),
+          ]),
+      })
+      const pathsOf = async (host: string) =>
+        (await listBlogDocs(eventOf(host))).map(({ path }) => path)
+
+      expect(await pathsOf('nudger.fr')).toEqual(['/blog/fr/article'])
+      expect(await pathsOf('nudger.at')).toEqual(['/blog/de/artikel'])
+      expect(
+        await findBlogDocBySlug(eventOf('nudger.at'), 'article')
+      ).toBeNull()
     })
   })
 

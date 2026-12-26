@@ -1,23 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  getEditionFromHostname,
-  getEditionLanguage,
-} from '~~/shared/utils/editions'
-
-let requestURL: URL | null = null
-
-try {
-  requestURL = useRequestURL()
-} catch {
-  requestURL = null
-}
-
-const documentLanguage = computed(() =>
-  getEditionLanguage(
-    getEditionFromHostname(requestURL?.hostname ?? null).edition
-  )
-)
 
 const clientErrorToast = useState<string | null>(
   'client-error-toast',
@@ -31,12 +13,6 @@ const isClientErrorToastOpen = computed({
     }
   },
 })
-
-useHead(() => ({
-  htmlAttrs: {
-    lang: documentLanguage.value,
-  },
-}))
 </script>
 
 <template>

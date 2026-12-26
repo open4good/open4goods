@@ -119,7 +119,6 @@
               :product-image="resolvedProductImageSource ?? undefined"
               :vertical-home-url="verticalHomeUrl"
               :vertical-title="normalizedVerticalTitle"
-              :subtitle-params="impactSubtitleParams"
               :expanded-score-id="expandedScoreId"
               :on-market-end-date="product.eprel?.onMarketEndDate"
               :score-min="impactScoreMin"
@@ -135,7 +134,6 @@
               :offers="product.offers"
               :product="product"
               :commercial-events="commercialEvents"
-              :title-params="priceTitleParams"
               :show-amazon-search-link="hideHeroPricingPanel"
             />
           </section>
@@ -164,7 +162,6 @@
               :product="product"
               :vertical-id="categoryDetail?.id ?? ''"
               :popular-attributes="categoryDetail?.popularAttributes ?? []"
-              :subtitle-params="alternativesSubtitleParams"
               @alternatives-updated="handleAlternativesUpdated"
             />
           </section>
@@ -212,7 +209,6 @@
               :attribute-configs="
                 categoryDetail?.attributesConfig?.configs ?? []
               "
-              :title-params="attributesTitleParams"
             />
           </section>
 
@@ -310,6 +306,7 @@ import {
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import { resolveComputedCriterionValue } from '~/components/product/impact/impact-criterion-value'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
+import { toEditionPaths } from '~~/shared/utils/hreflang'
 import {
   isBackendNotFoundError,
   isValidGtin,
@@ -342,6 +339,7 @@ import { useAuth } from '~/composables/useAuth'
 import { useI18n } from 'vue-i18n'
 import { resolveScoreNumericValue } from '~/utils/score-values'
 import { formatBrandModelTitle, humanizeSlug } from '~/utils/_product-title'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveProductTitle } from '~/utils/_product-title-resolver'
 import ProductBuyingGuides from '~/components/product/ProductBuyingGuides.vue'
 import { findProductSubCategory } from '~/utils/_product-sub-category'
@@ -464,6 +462,22 @@ if (!isValidGtin(gtin)) {
     fatal: true,
   })
 }
+
+// Sent along with the product, which it does not depend on, and awaited further down (GOU-5161).
+const commercialEventsRequest = useAsyncData<CommercialEvent[] | null>(
+  () => `commercial-events-${locale.value}`,
+  async () => {
+    try {
+      // Keep the async-data cache key aligned with the domain/language-aware
+      // server cache strategy (`Vary: Host, X-Forwarded-Host`).
+      return await $fetch<CommercialEvent[]>('/api/commercial-events')
+    } catch (eventError) {
+      console.error('Failed to load commercial events', eventError)
+      return []
+    }
+  },
+  { server: true }
+)
 
 const productLoadError = ref<Error | null>(null)
 
@@ -790,22 +804,9 @@ const verticalTitle = computed(() => {
 
   return ''
 })
-const normalizedVerticalTitle = computed(() => {
-  const title = verticalTitle.value
-  if (!title.length) {
-    return ''
-  }
-
-  try {
-    return title.toLocaleLowerCase(locale.value)
-  } catch (error) {
-    if (import.meta.dev) {
-      console.warn('Failed to localize vertical title casing.', error)
-    }
-
-    return title.toLowerCase()
-  }
-})
+const normalizedVerticalTitle = computed(() =>
+  nameInSentence(verticalTitle.value, locale.value)
+)
 
 const handleAlternativesUpdated = (payload: {
   hasAlternatives: boolean
@@ -824,125 +825,6 @@ const productModel = computed(() => {
   const model = product.value?.identity?.model
   return typeof model === 'string' ? model.trim() : ''
 })
-
-const modelVariations = computed(() => {
-  const identity = product.value?.identity
-  const candidates: string[] = []
-
-  if (identity?.model) {
-    candidates.push(identity.model)
-  }
-
-  // Typed as a Set by the generated client, but the payload reaches the page
-  // as JSON through the Nuxt server route, hence an array.
-  const akaModels = identity?.akaModels as Set<string> | string[] | undefined
-  if (akaModels instanceof Set) {
-    candidates.push(...Array.from(akaModels))
-  } else if (Array.isArray(akaModels)) {
-    candidates.push(...akaModels)
-  }
-
-  const deduped = new Map<string, string>()
-  for (const candidate of candidates) {
-    if (typeof candidate !== 'string') {
-      continue
-    }
-
-    const normalized = candidate.trim()
-    if (!normalized.length) {
-      continue
-    }
-
-    const key = normalized.toLocaleLowerCase(locale.value)
-    if (!deduped.has(key)) {
-      deduped.set(key, normalized)
-    }
-  }
-
-  return Array.from(deduped.values()).sort(
-    (current, next) => current.length - next.length
-  )
-})
-
-const sectionModelVariationCycle = computed(() => {
-  const variations = modelVariations.value
-
-  const sectionOrder = [
-    'impactSubtitle',
-    'aiTitle',
-    'priceTitle',
-    'alternativesSubtitle',
-    'attributesTitle',
-  ] as const
-
-  const resolved: Record<(typeof sectionOrder)[number], string> = {
-    impactSubtitle: '',
-    aiTitle: '',
-    priceTitle: '',
-    alternativesSubtitle: '',
-    attributesTitle: '',
-  }
-
-  if (!variations.length) {
-    return resolved
-  }
-
-  let index = 0
-  for (const key of sectionOrder) {
-    resolved[key] = variations[index] ?? ''
-    index = (index + 1) % variations.length
-  }
-
-  return resolved
-})
-
-const formatModelVariationLabel = (variation: string) => {
-  const trimmedVariation = variation.trim()
-  const brand = productBrand.value
-
-  if (brand && trimmedVariation) {
-    return `${brand} - ${trimmedVariation}`
-  }
-
-  return trimmedVariation || brand
-}
-
-const buildModelVariationParams = (options: {
-  key:
-    | 'impactSubtitle'
-    | 'aiTitle'
-    | 'priceTitle'
-    | 'alternativesSubtitle'
-    | 'attributesTitle'
-}) => {
-  const variation = sectionModelVariationCycle.value[options.key]
-  const fallbackBrand = productBrand.value
-  const resolvedVariation = variation
-    ? formatModelVariationLabel(variation)
-    : ''
-  const modelVariation = resolvedVariation || fallbackBrand
-
-  if (!modelVariation) {
-    return undefined
-  }
-
-  return {
-    modelVariation,
-  }
-}
-
-const impactSubtitleParams = computed(() =>
-  buildModelVariationParams({ key: 'impactSubtitle' })
-)
-const priceTitleParams = computed(() =>
-  buildModelVariationParams({ key: 'priceTitle' })
-)
-const alternativesSubtitleParams = computed(() =>
-  buildModelVariationParams({ key: 'alternativesSubtitle' })
-)
-const attributesTitleParams = computed(() =>
-  buildModelVariationParams({ key: 'attributesTitle' })
-)
 
 const brandModelTitle = computed(() =>
   formatBrandModelTitle(productBrand.value, productModel.value, locale.value)
@@ -1192,23 +1074,6 @@ const resolveEnergyClassDisplay = (
   )
 }
 
-const resolveEnergyClassImage = (scoreId: string): string | null => {
-  const categorySpecific = resolveCategorySpecificAttribute(
-    'energyClassImageWithScale'
-  )
-  const generic = normalizeEprelValue(product.value?.eprel?.energyClassImage)
-
-  if (scoreId === 'CLASSE_ENERGY') {
-    return categorySpecific ?? generic
-  }
-
-  if (scoreId === 'CLASSE_ENERGY_SDR' || scoreId === 'CLASSE_ENERGY_HDR') {
-    return categorySpecific ?? generic
-  }
-
-  return null
-}
-
 const impactScoreV2 = computed(() =>
   resolveImpactScoreV2(product.value?.scores)
 )
@@ -1304,9 +1169,6 @@ const impactScores = computed(() => {
     const energyClassDisplay = isEnergyClassScore
       ? resolveEnergyClassDisplay(normalizedScoreId, attributeValue)
       : null
-    const energyClassImage = isEnergyClassScore
-      ? resolveEnergyClassImage(normalizedScoreId)
-      : null
 
     return {
       id: score.id,
@@ -1335,7 +1197,6 @@ const impactScores = computed(() => {
       energyLetter:
         score.id === 'CLASSE_ENERGY' && score.letter ? score.letter : null,
       energyClassDisplay,
-      energyClassImage,
       metadatas: score.metadatas ?? null,
       unit: attributeConfig?.unit ?? attributeConfig?.suffix ?? null,
       aggregates,
@@ -1727,23 +1588,7 @@ const radarData = computed<RadarDataset>(() => {
   }
 })
 
-const { data: commercialEventsData } = await useAsyncData<
-  CommercialEvent[] | null
->(
-  () => `commercial-events-${locale.value}`,
-  async () => {
-    try {
-      // Keep the async-data cache key aligned with the domain/language-aware
-      // server cache strategy (`Vary: Host, X-Forwarded-Host`).
-      return await $fetch<CommercialEvent[]>('/api/commercial-events')
-    } catch (eventError) {
-      console.error('Failed to load commercial events', eventError)
-      return []
-    }
-  },
-  { server: true }
-)
-
+const { data: commercialEventsData } = await commercialEventsRequest
 const commercialEvents = computed(() => commercialEventsData.value ?? [])
 
 const showAdminSection = computed(() => isLoggedIn.value)
@@ -2494,6 +2339,13 @@ useHead(() => ({
 useHead(() => ({
   link: [{ rel: 'canonical', href: seoCanonicalUrl.value }],
 }))
+
+// A noindex page or a duplicate, whose canonical is another page, belongs to no cluster.
+useHreflang(() =>
+  productRobotsContent.value || seoCanonicalUrl.value !== canonicalUrl.value
+    ? {}
+    : toEditionPaths(product.value?.base?.alternates)
+)
 
 useHead(() => {
   const scripts = [] as {

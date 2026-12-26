@@ -186,6 +186,73 @@ i18n:
         - text: "Conseil d'usage : ne rincez pas la vaisselle sous le robinet avant de la charger, car retirer les restes d'aliments suffit et économise de l'eau."
         - text: "Conseil d'usage : nettoyez le filtre régulièrement et surveillez le sel régénérant et le liquide de rinçage pour garder un lavage efficace."
         - text: "Conseil d'usage : faites tourner l'appareil pendant les heures creuses, si votre contrat d'électricité en prévoit."
+  de:
+    url:
+      prefix: "|| geschirrspueler ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+        - "YEAR"
+    designation:
+      - "des Geschirrspülers"
+      - "dieses Geschirrspülers"
+      - "dieses Geräts"
+      - "dieser Maschine"
+      - "des Einbau-Geschirrspülers"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "geschirrspueler"
+    verticalHomeTitle: "Geschirrspüler"
+    verticalMetaTitle: "Geschirrspüler im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Geschirrspüler nach Preis, Wasserverbrauch in Litern, kWh pro Zyklus und ImpactScore (Note von
+      20), um ein sparsames Modell zu wählen.
+    verticalHomeDescription: >-
+      Vergleichen Sie Geschirrspüler (freistehend, Einbau, 45/60 cm, Anzahl der Maßgedecke, Geräuschpegel …) nach
+      ImpactScore und Preis.
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieser Geschirrspüler an erster Stelle von {count} bewerteten Modellen | Dieser Geschirrspüler liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieser Geschirrspüler gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieser Geschirrspüler teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieser Geschirrspüler dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieser Geschirrspüler teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieser Geschirrspüler auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Geschirrspüler belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieser Geschirrspüler besser ab als {percent} der {count} bewerteten Modelle | Dieser Geschirrspüler liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieser Geschirrspüler im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieser Geschirrspüler erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieser Geschirrspüler im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieser Geschirrspüler erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieser Geschirrspüler zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieser Geschirrspüler gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieser Geschirrspüler auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Geschirrspüler belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        NOISE_LEVEL:
+          strong: "||dieser Geschirrspüler ist leiser als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} ist dieser Geschirrspüler leise||"
+          weak: "||dieser Geschirrspüler ist lauter als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} ist dieser Geschirrspüler lauter als die anderen||"
+        POWER_CONSUMPTION_OFF:
+          strong: "||dieser Geschirrspüler verbraucht im ausgeschalteten Zustand wenig: {value} gegenüber durchschnittlich {average} | im ausgeschalteten Zustand verbraucht dieser Geschirrspüler weniger als der Durchschnitt: {value} gegenüber {average}||"
+          weak: "||dieser Geschirrspüler verbraucht im ausgeschalteten Zustand mehr als der Durchschnitt: {value} gegenüber {average} | selbst im ausgeschalteten Zustand verbraucht dieser Geschirrspüler {value}, im Durchschnitt sind es {average}||"
+        POWER_CONSUMPTION_STANDBY:
+          strong: "||dieser Geschirrspüler verbraucht im Standby wenig: {value} gegenüber durchschnittlich {average} | im Standby verbraucht dieser Geschirrspüler weniger als der Durchschnitt: {value} gegenüber {average}||"
+          weak: "||dieser Geschirrspüler verbraucht im Standby mehr als der Durchschnitt: {value} gegenüber {average} | im Standby verbraucht dieser Geschirrspüler {value}, im Durchschnitt sind es {average}||"
+          zero: "||dieser Geschirrspüler verbraucht im Standby keinen Strom | im Standby verbraucht dieser Geschirrspüler nichts, im Durchschnitt sind es {average}||"
+        WATER_CONSUMPTION:
+          strong: "||dieser Geschirrspüler braucht weniger Wasser als der Durchschnitt: {value} gegenüber {average} | beim Wasser kommt dieser Geschirrspüler mit {value} aus, im Durchschnitt sind es {average}||"
+          weak: "||dieser Geschirrspüler braucht mehr Wasser als der Durchschnitt: {value} gegenüber {average} | beim Wasser braucht dieser Geschirrspüler {value}, im Durchschnitt sind es {average}||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      noOffPower: "||Dieser Geschirrspüler verbraucht im ausgeschalteten Zustand keinen Strom[[ und {watts} im Betrieb]] | Im ausgeschalteten Zustand verbraucht dieser Geschirrspüler keinen Strom[[, im Betrieb {watts}]]||."
+      energyLabel: "||Dieser Geschirrspüler ist auf dem Energielabel mit {energyClass} eingestuft[[, bei einem Verbrauch von {consumption}]] | Das Energielabel dieses Geschirrspülers zeigt die Klasse {energyClass}[[ und einen Verbrauch von {consumption}]] | Auf dem Energielabel ist dieser Geschirrspüler mit {energyClass} eingestuft[[ und verbraucht {consumption}]]||."
+      repairability: "||Der erfasste Reparierbarkeitsindex für diesen Geschirrspüler beträgt {index}/10 | Der angegebene Reparierbarkeitsindex für diesen Geschirrspüler erreicht {index}/10 | Dieser Geschirrspüler erhält einen Reparierbarkeitsindex von {index}/10||."
+      warranty: "||Dieser Geschirrspüler hat {years} Garantie | Die angegebene Garantie für diesen Geschirrspüler beträgt {years} | Die Garantie für diesen Geschirrspüler gilt {years} lang||."
+      price: "||Diesen Geschirrspüler gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten diesen Geschirrspüler neu an, ab {price}||."
+      priceSingle: "||Diesen Geschirrspüler gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet diesen Geschirrspüler neu an, für {price}||."
+      priceUsed: "||Diesen Geschirrspüler gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es diesen Geschirrspüler für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: >-
+            Nutzungstipp: Starten Sie Ihren Geschirrspüler gut gefüllt und im Eco-Programm, dem sparsamsten bei Wasser und
+            Energie, auch wenn der Zyklus länger dauert.
+        - text: >-
+            Nutzungstipp: Spülen Sie das Geschirr vor dem Einräumen nicht unter fließendem Wasser ab, denn das Entfernen
+            von Speiseresten genügt und spart Wasser.
+        - text: >-
+            Nutzungstipp: Reinigen Sie das Sieb regelmäßig und achten Sie auf Regeneriersalz und Klarspüler, damit die
+            Reinigung wirksam bleibt.
+        - text: "Nutzungstipp: Lassen Sie das Gerät in den Schwachlastzeiten laufen, wenn Ihr Stromvertrag solche vorsieht."
 
     # A mapping beetween custom page names behind this vertical and wiki pages (sample)
   #    wikiPages:
@@ -269,12 +336,15 @@ nudgeToolConfig:
       title:
         en: "Budget"
         fr: "Budget"
+        de: "Budget"
       description:
         en: "Pick a price comfort zone."
         fr: "Votre budget"
+        de: "Ihr Budget"
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
 
     - id: "capacity"
       mdiIcon: "mdi-silverware-clean"
@@ -282,12 +352,15 @@ nudgeToolConfig:
       title:
         en: "Capacity"
         fr: "Couverts"
+        de: "Maßgedecke"
       description:
         en: "Choose the capacity that fits your household."
         fr: "Choisissez la capacité adaptée à votre foyer."
+        de: "Wählen Sie die Kapazität, die zu Ihrem Haushalt passt."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
 
     - id: "installation"
       mdiIcon: "mdi-hammer-wrench"
@@ -295,12 +368,15 @@ nudgeToolConfig:
       title:
         en: "Installation"
         fr: "Installation"
+        de: "Bauart"
       description:
         en: "Built-in or Freestanding?"
         fr: "Encastrable ou Pose libre ?"
+        de: "Einbau oder freistehend?"
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
 
   subsets:
     ################
@@ -316,15 +392,19 @@ nudgeToolConfig:
       url:
         en: "high-impact"
         fr: "petit-impact"
+        de: "hohe-auswirkung"
       caption:
         en: "< 2"
         fr: "< 2"
+        de: "< 2"
       title:
         en: "Terrible impact "
         fr: "Mauvais"
+        de: "Schlecht"
       description:
         en: "Products with an ImpactScore lower than 2/5"
         fr: "Produits avec un ImpactScore inférieur à 2/5"
+        de: "Produkte mit einem ImpactScore unter 2/5"
 
     - id: "impact_medium"
       group: "impactscore"
@@ -339,15 +419,19 @@ nudgeToolConfig:
       url:
         en: "medium-impact"
         fr: "impact-moyen"
+        de: "mittlere-auswirkung"
       caption:
         en: "≥ 2 < 4"
         fr: "≥ 2 < 4"
+        de: "≥ 2 < 4"
       title:
         en: "Relativ impact"
         fr: "Moyen"
+        de: "Mittel"
       description:
         en: "Products with an ImpactScore between 2/5 and 4/5"
         fr: "Produits avec un ImpactScore compris entre 2/5 et 4/5"
+        de: "Produkte mit einem ImpactScore zwischen 2/5 und 4/5"
 
     - id: "impact_low"
       group: "impactscore"
@@ -359,15 +443,19 @@ nudgeToolConfig:
       url:
         en: "impact-moderate"
         fr: "impact-modere"
+        de: "moderate-auswirkung"
       caption:
         en: "≥ 4"
         fr: "≥ 4"
+        de: "≥ 4"
       title:
         en: "Moderated impact"
         fr: "Bon"
+        de: "Gut"
       description:
         en: "Products with an ImpactScore of 4/5 or more"
         fr: "Produits avec un ImpactScore supérieur ou égal à 4/5"
+        de: "Produkte mit einem ImpactScore ab 4/5"
 
     - id: "price_lower_400"
       group: "price"
@@ -382,15 +470,19 @@ nudgeToolConfig:
       url:
         en: "low-price"
         fr: "petits-prix"
+        de: "guenstige-modelle"
       caption:
         en: "< 400 €"
         fr: "< 400 €"
+        de: "< 400 €"
       title:
         en: "Affordable dishwashers"
         fr: "Lave-vaisselles entrée de gamme"
+        de: "Geschirrspüler der Einstiegsklasse"
       description:
         en: "dishwashers priced under €400."
         fr: "Les lave-vaisselles dont le prix est inférieur à 400€."
+        de: "Geschirrspüler mit einem Preis unter 400 €."
 
     - id: "price_400_700"
       group: "price"
@@ -405,15 +497,19 @@ nudgeToolConfig:
       url:
         en: "dishwasher-400-700-euros"
         fr: "lave-vaisselle-400-700-euros"
+        de: "geschirrspueler-400-700-euro"
       caption:
         en: "400 - 700 €"
         fr: "400 - 700 €"
+        de: "400 - 700 €"
       title:
         en: "Mid-range dishwashers"
         fr: "Lave-vaisselles milieu de gamme"
+        de: "Geschirrspüler der Mittelklasse"
       description:
         en: "dishwashers priced between €400 and €700."
         fr: "Les lave-vaisselles dont le prix est compris entre 400€ et 700€."
+        de: "Geschirrspüler mit einem Preis zwischen 400 € und 700 €."
 
     - id: "price_greater_700"
       group: "price"
@@ -425,15 +521,19 @@ nudgeToolConfig:
       url:
         en: "premium-price"
         fr: "haut-de-gamme"
+        de: "oberklasse"
       caption:
         en: "≥ 700 €"
         fr: "≥ 700 €"
+        de: "≥ 700 €"
       title:
         en: "Premium dishwashers"
         fr: "Lave-vaisselles haut de gamme"
+        de: "Geschirrspüler der Oberklasse"
       description:
         en: "dishwashers priced at €700 or more."
         fr: "Les lave-vaisselles dont le prix est supérieur ou égal à 700€."
+        de: "Geschirrspüler mit einem Preis ab 700 €."
 
     - id: "capacity_small"
       group: "capacity"
@@ -445,15 +545,19 @@ nudgeToolConfig:
       url:
         en: "small-capacity"
         fr: "petite-capacite"
+        de: "kleine-kapazitaet"
       caption:
         en: "< 10 settings"
         fr: "< 10 couverts"
+        de: "< 10 Maßgedecke"
       title:
         en: "Small Capacity"
         fr: "Petite Capacité"
+        de: "Kleine Kapazität"
       description:
         en: "Dishwashers with less than 10 place settings."
         fr: "Lave-vaisselles de moins de 10 couverts."
+        de: "Geschirrspüler mit weniger als 10 Maßgedecken."
 
     - id: "capacity_standard"
       group: "capacity"
@@ -468,15 +572,19 @@ nudgeToolConfig:
       url:
         en: "standard-capacity"
         fr: "capacite-scandard"
+        de: "standardkapazitaet"
       caption:
         en: "10 - 13 settings"
         fr: "10 - 13 couverts"
+        de: "10 - 13 Maßgedecke"
       title:
         en: "Standard Capacity"
         fr: "Capacité Standard"
+        de: "Standardkapazität"
       description:
         en: "Dishwashers with 10 to 13 place settings."
         fr: "Lave-vaisselles de 10 à 13 couverts."
+        de: "Geschirrspüler mit 10 bis 13 Maßgedecken."
 
     - id: "capacity_large"
       group: "capacity"
@@ -488,15 +596,19 @@ nudgeToolConfig:
       url:
         en: "large-capacity"
         fr: "grande-capacite"
+        de: "grosse-kapazitaet"
       caption:
         en: "≥ 14 settings"
         fr: "≥ 14 couverts"
+        de: "≥ 14 Maßgedecke"
       title:
         en: "Large Capacity"
         fr: "Grande Capacité"
+        de: "Große Kapazität"
       description:
         en: "Dishwashers with 14 or more place settings."
         fr: "Lave-vaisselles de 14 couverts ou plus."
+        de: "Geschirrspüler mit 14 oder mehr Maßgedecken."
 
     - id: "installation_builtin"
       group: "installation"
@@ -508,15 +620,19 @@ nudgeToolConfig:
       url:
         en: "builtin-dishwashers"
         fr: "lave-vaisselles-encastrables"
+        de: "einbau-geschirrspueler"
       caption:
         en: "Built-in"
         fr: "Encastrable"
+        de: "Einbau"
       title:
         en: "Built-in Dishwashers"
         fr: "Lave-vaisselles encastrables"
+        de: "Einbau-Geschirrspüler"
       description:
         en: "Dishwashers designed to be built into your kitchen cabinets."
         fr: "Lave-vaisselles conçus pour être encastrés."
+        de: "Geschirrspüler, die zum Einbau gedacht sind."
 
     - id: "installation_freestanding"
       group: "installation"
@@ -528,15 +644,19 @@ nudgeToolConfig:
       url:
         en: "freestanding-dishwashers"
         fr: "lave-vaisselles-pose-libre"
+        de: "freistehende-geschirrspueler"
       caption:
         en: "Freestanding"
         fr: "Pose libre"
+        de: "Freistehend"
       title:
         en: "Freestanding Dishwashers"
         fr: "Lave-vaisselles pose libre"
+        de: "Freistehende Geschirrspüler"
       description:
         en: "Dishwashers that can be placed anywhere."
         fr: "Lave-vaisselles pouvant être installés n'importe où."
+        de: "Geschirrspüler, die an beliebiger Stelle aufgestellt werden können."
 
 subsets:
 - id: "price_lower_400"
@@ -552,15 +672,19 @@ subsets:
   url:
     en: "low-price"
     fr: "petits-prix"
+    de: "guenstige-modelle"
   caption:
     en: "< 400 €"
     fr: "< 400 €"
+    de: "< 400 €"
   title:
     en: "Affordable dishwashers"
     fr: "Lave-vaisselles entrée de gamme"
+    de: "Geschirrspüler der Einstiegsklasse"
   description:
     en: "dishwashers priced under €400."
     fr: "Les lave-vaisselles dont le prix est inférieur à 400€."
+    de: "Geschirrspüler mit einem Preis unter 400 €."
 
 - id: "price_400_700"
   group: "price"
@@ -575,15 +699,19 @@ subsets:
   url:
     en: "dishwasher-400-700-euros"
     fr: "lave-vaisselle-400-700-euros"
+    de: "geschirrspueler-400-700-euro"
   caption:
     en: "400 - 700 €"
     fr: "400 - 700 €"
+    de: "400 - 700 €"
   title:
     en: "Mid-range dishwashers"
     fr: "Lave-vaisselles milieu de gamme"
+    de: "Geschirrspüler der Mittelklasse"
   description:
     en: "dishwashers priced between €400 and €700."
     fr: "Les lave-vaisselles dont le prix est compris entre 400€ et 700€."
+    de: "Geschirrspüler mit einem Preis zwischen 400 € und 700 €."
 
 - id: "price_greater_700"
   group: "price"
@@ -595,15 +723,19 @@ subsets:
   url:
     en: "premium-price"
     fr: "haut-de-gamme"
+    de: "oberklasse"
   caption:
     en: "≥ 700 €"
     fr: "≥ 700 €"
+    de: "≥ 700 €"
   title:
     en: "Premium dishwashers"
     fr: "Lave-vaisselles haut de gamme"
+    de: "Geschirrspüler der Oberklasse"
   description:
     en: "dishwashers priced at €700 or more."
     fr: "Les lave-vaisselles dont le prix est supérieur ou égal à 700€."
+    de: "Geschirrspüler mit einem Preis ab 700 €."
 
 - id: "capacity_small"
   group: "capacity"
@@ -615,15 +747,19 @@ subsets:
   url:
     en: "small-capacity"
     fr: "petite-capacite"
+    de: "kleine-kapazitaet"
   caption:
     en: "< 10 settings"
     fr: "< 10 couverts"
+    de: "< 10 Maßgedecke"
   title:
     en: "Small Capacity"
     fr: "Petite Capacité"
+    de: "Kleine Kapazität"
   description:
     en: "Dishwashers with less than 10 place settings."
     fr: "Lave-vaisselles de moins de 10 couverts."
+    de: "Geschirrspüler mit weniger als 10 Maßgedecken."
 
 - id: "capacity_standard"
   group: "capacity"
@@ -638,15 +774,19 @@ subsets:
   url:
     en: "standard-capacity"
     fr: "capacite-scandard"
+    de: "standardkapazitaet"
   caption:
     en: "10 - 13 settings"
     fr: "10 - 13 couverts"
+    de: "10 - 13 Maßgedecke"
   title:
     en: "Standard Capacity"
     fr: "Capacité Standard"
+    de: "Standardkapazität"
   description:
     en: "Dishwashers with 10 to 13 place settings."
     fr: "Lave-vaisselles de 10 à 13 couverts."
+    de: "Geschirrspüler mit 10 bis 13 Maßgedecken."
 
 - id: "capacity_large"
   group: "capacity"
@@ -658,15 +798,19 @@ subsets:
   url:
     en: "large-capacity"
     fr: "grande-capacite"
+    de: "grosse-kapazitaet"
   caption:
     en: "≥ 14 settings"
     fr: "≥ 14 couverts"
+    de: "≥ 14 Maßgedecke"
   title:
     en: "Large Capacity"
     fr: "Grande Capacité"
+    de: "Große Kapazität"
   description:
     en: "Dishwashers with 14 or more place settings."
     fr: "Lave-vaisselles de 14 couverts ou plus."
+    de: "Geschirrspüler mit 14 oder mehr Maßgedecken."
 
 - id: "installation_builtin"
   group: "installation"
@@ -678,15 +822,19 @@ subsets:
   url:
     en: "builtin-dishwashers"
     fr: "lave-vaisselles-encastrables"
+    de: "einbau-geschirrspueler"
   caption:
     en: "Built-in"
     fr: "Encastrable"
+    de: "Einbau"
   title:
     en: "Built-in Dishwashers"
     fr: "Lave-vaisselles encastrables"
+    de: "Einbau-Geschirrspüler"
   description:
     en: "Dishwashers designed to be built into your kitchen cabinets."
     fr: "Lave-vaisselles conçus pour être encastrés."
+    de: "Geschirrspüler, die zum Einbau gedacht sind."
 
 - id: "installation_freestanding"
   group: "installation"
@@ -698,15 +846,19 @@ subsets:
   url:
     en: "freestanding-dishwashers"
     fr: "lave-vaisselles-pose-libre"
+    de: "freistehende-geschirrspueler"
   caption:
     en: "Freestanding"
     fr: "Pose libre"
+    de: "Freistehend"
   title:
     en: "Freestanding Dishwashers"
     fr: "Lave-vaisselles pose libre"
+    de: "Freistehende Geschirrspüler"
   description:
     en: "Dishwashers that can be placed anywhere."
     fr: "Lave-vaisselles pouvant être installés n'importe où."
+    de: "Geschirrspüler, die an beliebiger Stelle aufgestellt werden können."
 
 # "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
 refineGroups:
@@ -714,45 +866,55 @@ refineGroups:
     title:
       en: "Format"
       fr: "Format"
+      de: "Format"
     layout: "rows"
     options:
       - subCategory: "dishwasher_builtin_60"
         label:
           en: "Built-in"
           fr: "Encastrable"
+          de: "Einbau"
         hint:
           en: "60 cm"
           fr: "60 cm"
+          de: "60 cm"
       - subCategory: "dishwasher_freestanding"
         label:
           en: "Freestanding"
           fr: "Pose libre"
+          de: "Freistehend"
       - subCategory: "dishwasher_45"
         label:
           en: "Slimline"
           fr: "Étroit"
+          de: "Schmal"
         hint:
           en: "45 cm"
           fr: "45 cm"
+          de: "45 cm"
 
   - id: "budget"
     title:
       en: "Budget"
       fr: "Budget"
+      de: "Budget"
     layout: "tiles"
     options:
       - subset: "price_lower_400"
         label:
           en: "< €400"
           fr: "< 400 €"
+          de: "< 400 €"
       - subset: "price_400_700"
         label:
           en: "€400 to €700"
           fr: "400 à 700 €"
+          de: "400 bis 700 €"
       - subset: "price_greater_700"
         label:
           en: "≥ €700"
           fr: "≥ 700 €"
+          de: "≥ 700 €"
 
   - id: "condition"
 
@@ -760,24 +922,29 @@ refineGroups:
     title:
       en: "Noise"
       fr: "Bruit"
+      de: "Lautstärke"
     layout: "tiles"
     options:
       - subCategory: "dishwasher_under_40_db"
         label:
           en: "< 40 dB"
           fr: "< 40 dB"
+          de: "< 40 dB"
       - subCategory: "dishwasher_40_43_db"
         label:
           en: "40 to 43 dB"
           fr: "40 à 43 dB"
+          de: "40 bis 43 dB"
       - subCategory: "dishwasher_43_46_db"
         label:
           en: "43 to 46 dB"
           fr: "43 à 46 dB"
+          de: "43 bis 46 dB"
     other:
       label:
         en: "Other level"
         fr: "Autre niveau"
+        de: "Anderer Geräuschpegel"
       field: "NOISE_LEVEL"
 
   - id: "impactscore"
@@ -790,6 +957,7 @@ refineFilters:
 comparisonCriteria:
   en: "price, energy use and Impact Score"
   fr: "le prix, la consommation et l'Impact Score"
+  de: "den Preis, den Verbrauch und den ImpactScore"
 
 ##############################################################################
 # Custom search filters : the following filters
@@ -867,6 +1035,12 @@ excludingPatternsFromTitles:
   - '\bLAVE[- ]?VAISSELLES?\b.*\bPROFESSIONNELS?\b'
   # Square or 500 x 600 baskets. Not the three dimensions of a countertop dishwasher (55 x 50 x 44 cm).
   - '\bLAVE[- ]?VAISSELLES?\b.*(?<!X ?)\b(35|39|40|50|350|390|400|500) ?X ?(35|39|40|50|60|350|390|400|500|600)\b(?! ?(CM|MM)? ?X)'
+  # Brand sold only to professionals (GOU-5218), same pattern in washing-machine.yml.
+  - '\bLAVE[- ]?VAISSELLES?\b.*\bL2G\b'
+  # GOU-5179: Darty files stainless steel kitchen tables and spare parts under LAVE-VAISSELLE POSE LIBRE.
+  - '\bVIDE[- ]?ORDURES?\b'
+  - '^(- )?TABLE (DE CHEF|INOX|D.?ENTREE|DE (DE)?CHARGEMENT|(DE )?LAVE[- ]?VAISSELLE)\b'
+  - '^(PANNEAU|BANDEAU|PLATINE|GUIDE TUBE|ENSEMBLE COLLECTEUR|POLISSEUSE)\b'
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
@@ -881,7 +1055,12 @@ matchingCategories:
   Boulanger - R&eacute;f&eacute;rentiel produits:
     - "GROS ELECTROMENAGER | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE ENCASTRABLE"
   Darty FR:
+    - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE | GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE"
     - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE | GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE"
+    # Current format of the feed, one line per category: matchingKey opens the other formats (GOU-5179)
+    - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE"
+    - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE"
+    - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE | LAVE-VAISSELLE | LAVE-VAISSELLE"
   # Dead feed key (merchant on no network we read), key kept: without it 9 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Ubaldi:
     - "ELECTROMENAGER > LAVAGE > LAVE VAISSELLE ENCASTRABLE"

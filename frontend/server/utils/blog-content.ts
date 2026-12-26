@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import { queryCollection } from '@nuxt/content/server'
 
+import { getEditionLanguage, resolveEdition } from '~~/shared/utils/editions'
 import type {
   BlogArticleDto,
   BlogPost,
@@ -52,15 +53,26 @@ const resolveRelativeSrc = (src: string, slug: string): string =>
     ? src
     : `/images/blog/${slug}/${src}`
 
+/** Posts in the language of the edition of the host: a post is never shown in another language. */
 async function queryBlogDocs(
   event: H3Event,
   includeDrafts: boolean
 ): Promise<BlogContentDoc[]> {
+  const { headers } = event.node.req
+  const { edition } = resolveEdition(
+    headers['x-forwarded-host'] ?? headers.host
+  )
+  const language = getEditionLanguage(edition)
   const all = (await queryCollection(event, 'blog').all()) as unknown as Array<
     BlogContentDoc & { path: string }
   >
   return all
-    .filter(doc => doc.published && (includeDrafts || !doc.draft))
+    .filter(
+      doc =>
+        doc.language === language &&
+        doc.published &&
+        (includeDrafts || !doc.draft)
+    )
     .sort((a, b) => (toEpochMs(b.date) ?? 0) - (toEpochMs(a.date) ?? 0))
 }
 

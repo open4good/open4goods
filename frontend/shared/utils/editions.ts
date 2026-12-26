@@ -5,6 +5,7 @@
 export const EDITIONS = {
   'fr-FR': { language: 'fr', currency: 'EUR' },
   'de-AT': { language: 'de', currency: 'EUR' },
+  'fr-BE': { language: 'fr', currency: 'EUR' },
 } as const
 
 export type Edition = keyof typeof EDITIONS
@@ -43,7 +44,13 @@ export interface EditionResolution {
 /** Bound of the hosts already logged: the `Host` header is free text. */
 const MAX_LOGGED_HOSTS = 100
 
+/** `live`: indexable page by page. `noindex`: served, never indexable, and no other edition links to it. */
+export type EditionStatus = 'live' | 'noindex'
+
+const EDITION_STATUSES: readonly string[] = ['live', 'noindex']
+
 let editionByHost: ReadonlyMap<string, Edition> = new Map()
+let statusByEdition: ReadonlyMap<Edition, EditionStatus> = new Map()
 const loggedHosts = new Set<string>()
 
 export const isEdition = (value: unknown): value is Edition =>
@@ -97,15 +104,61 @@ export const configureEditionHosts = (value: string): void => {
   loggedHosts.clear()
 }
 
-/** Public origin of an edition, from its main domain. `null` when no host is mapped to it. */
-export const getEditionOrigin = (edition: Edition): string | null => {
+/**
+ * Reads `edition=status` pairs separated by commas, e.g. `de-AT=live`. A wrong pair throws: a typo must stop the start,
+ * not close or open an edition.
+ */
+export const parseEditionStatuses = (
+  value: string
+): [Edition, EditionStatus][] =>
+  value
+    .split(',')
+    .map(pair => pair.trim())
+    .filter(Boolean)
+    .map(pair => {
+      const [edition, status, ...rest] = pair
+        .split('=')
+        .map(part => part.trim())
+
+      if (
+        !isEdition(edition) ||
+        !EDITION_STATUSES.includes(status ?? '') ||
+        rest.length > 0
+      ) {
+        throw new Error(
+          `Invalid edition status "${pair}": expected <${Object.keys(EDITIONS).join('|')}>=<${EDITION_STATUSES.join('|')}>`
+        )
+      }
+
+      return [edition, status as EditionStatus]
+    })
+
+/** Sets the statuses of this process or browser tab, called with {@link configureEditionHosts}. */
+export const configureEditionStatuses = (value: string): void => {
+  statusByEdition = new Map(parseEditionStatuses(value))
+}
+
+/** Whether the pages of an edition may be indexed. Only the default edition is open without a setting. */
+export const isEditionLive = (edition: Edition): boolean =>
+  (statusByEdition.get(edition) ??
+    (edition === DEFAULT_EDITION ? 'live' : 'noindex')) === 'live'
+
+/** Main domain of an edition: its first host in the map. `null` when no host is mapped to it. */
+export const getEditionMainDomain = (edition: Edition): string | null => {
   for (const [host, hostEdition] of editionByHost) {
     if (hostEdition === edition) {
-      return `https://${host}`
+      return host
     }
   }
 
   return null
+}
+
+/** Public origin of an edition, from its main domain. `null` when no host is mapped to it. */
+export const getEditionOrigin = (edition: Edition): string | null => {
+  const domain = getEditionMainDomain(edition)
+
+  return domain && `https://${domain}`
 }
 
 export const resolveEdition = (
@@ -170,3 +223,24 @@ export const applyEditionToI18nConfig = (
 
   config.domainLocales = domains
 }
+
+/**
+ * One Plausible site per domain (ADR 0025): the default edition keeps the site of the configuration, another one is
+ * counted under its main domain, never under the site of the default edition.
+ */
+export const applyEditionToPlausibleConfig = (
+  config: { domain?: string },
+  edition: Edition
+): void => {
+  const domain = getEditionMainDomain(edition)
+
+  if (edition !== DEFAULT_EDITION && domain) {
+    config.domain = domain
+  }
+}
+
+/** PWA manifest of an edition, a static file of `app/public`. */
+export const getEditionManifestPath = (edition: Edition): string =>
+  edition === DEFAULT_EDITION
+    ? '/site.webmanifest'
+    : `/site.${edition}.webmanifest`

@@ -3,6 +3,7 @@ faIcon: "mdi-sitemap"
 name:
   default: "HDMI ports quantity"
   fr: "Quantité de ports HDMI"
+  de: "Anzahl der HDMI-Anschlüsse"
 filteringType: "NUMERIC"
 asScore: false
 

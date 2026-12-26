@@ -46,10 +46,12 @@
 - Type everything: rely on interfaces/types; avoid `any`. Use discriminated unions or type guards when needed.
 - Keep code SSR-friendly (guard against `window`/`document`).
 - Format dates rendered during SSR with an explicit `timeZone` (`Intl.DateTimeFormat`, `getUTC*`): the server runs in UTC and the browser in the user's zone, so an implicit zone causes hydration mismatches.
+- `n` of `useI18n` reuses its `Intl.NumberFormat` from one server render to the next (`app/plugins/number-formats.server.ts`, GOU-5162): vue-i18n creates one at each call with inline options. Prefer `n(value, { ... })` to a new `Intl.NumberFormat` in a component.
 - Import `date-fns` one function at a time (`date-fns/differenceInMonths`), never from `date-fns` or `date-fns/locale`: the package stays external in the server build, so Node loaded hundreds of files, every language included, at the first product page of each worker, which blocked it for 6 s and sent the page without alternatives (GOU-4969). ESLint refuses both. To write a date, use `Intl.DateTimeFormat` or `formatLocalizedDay`: they need no `date-fns` language.
 - A component hydrated late is defined with `defineLazyHydratedComponent(() => import(...))` (`app/utils/_lazy-hydrated-component.ts`, `hydrateOnVisible` with a 200 px margin by default), not `defineAsyncComponent({ hydrate })`: Vue does not patch classes at hydration, so a section hydrated after a theme change (dark system without cookie, toggle) kept the theme class of the server HTML (`v-theme--nudger-v1` in dark, GOU-4086). The helper hydrates it in the theme the server rendered (`RENDERED_THEME_STATE_KEY`, written by `app/plugins/vuetify-theme.ts`), then lets it follow the page theme once mounted. It renders the section as its root, not in a `VThemeProvider` fragment, so the section root keeps the scoped styles of the parent (GOU-4087).
 - A component hydrated late runs its setup after the app hydration has ended, when Nuxt no longer reads the server payload by default. Its `useAsyncData` passes `getCachedData: getLazyHydrationCachedData` (`app/utils/_lazy-hydration-cached-data.ts`); otherwise it refetches and renders its loading state over the server HTML: "Hydration completed but contains mismatches" (GOU-3778).
 - Every call to `/api` that may run during SSR, reads included, goes through the client of the request (`app/plugins/csrf-fetch.ts`): it signs the unsafe calls, and marks the render as degraded on a 5xx or a network error, so that the incomplete page is sent `no-store` (GOU-4961). Capture it at setup (`const { $fetch: csrfFetch } = useNuxtApp()`); it keeps working after an `await`, when the ambient Nuxt context is gone (GOU-1226). A bare `$fetch` reaches the same client: `server/plugins/render-fetch.ts` finds the one of the current render, even when several renders run at once. Never use `useRequestFetch`, nor `useFetch` which calls it on the server: their failures mark nothing, and ESLint refuses them. The client sends no header of the visitor: pass `useRequestHeaders(['host', 'x-forwarded-host'])` to a route that reads the language from the host. `tests/ci/degraded-ssr-cache.spec.ts` checks it on the build, with two renders at once. The server never sets the `csrf_token` cookie: SSR calls use a per-render token kept in `event.context`, and the browser client creates the cookie right before its first unsafe call (GOU-2700). Never set a cookie on a page response. A bare `$fetch` is read from `globalThis` at each call because the `imports:sources` hook of `nuxt.config.ts` removes Nuxt's auto-import of it (GOU-4843): never import `$fetch` from `#imports` or `#build/fetch`, that client sends no token.
+- During SSR, awaits in a row add up in the first byte. Start a `useAsyncData` that does not depend on the previous one before it, and await it where its data is read (events of `ProductPage.vue`, GOU-5161; order checked by `tests/ci/degraded-ssr-cache.spec.ts`). Vue waits for a started one even when the setup then throws: a 404 is as slow as the slowest call already sent.
 - In a server route, recognise an error of `$fetch` with `isOfetchError` (`server/utils/ofetch-error.ts`), never with `instanceof FetchError`: the production build holds two copies of ofetch, and an error of the client of a render comes from the other one (GOU-4888). ESLint refuses the import in `server/**`; `tests/ci/front-api-error-status.spec.ts` checks the five auth routes on the build.
 - Keep composables thin; delegate heavy logic to server routes or shared utilities.
 - Offer conditions go through `shared/utils/offer-condition.ts`, never a comparison with `OCCASION`: second-hand is every condition other than `NEW`, refurbished included (GOU-4579). The label comes from the condition of the offer shown; pages and links filter on `OCCASION` alone, and the `products/cards` and `products/search` server routes widen it to `REFURBISHED` and merge both facet counts.
@@ -95,8 +97,8 @@
   Vuetify emits no `end` from the keyboard, and rounds to `step` a bound set by a bar or a link. Key presses are grouped
   into one filter (400 ms, Enter or loss of focus). The step comes from the baseline aggregation, as the bounds do.
 - "Affiner votre choix" column of the category pages (GOU-5128), behind `runtimeConfig.public.categoryRefineColumnEnabled`
-  (off by default, `NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=true`; it goes away with the last lot of the category
-  redesign). On, `CategoryFiltersSidebar` renders `components/category/refine/CategoryRefineColumn.vue` instead of
+  (on by default since GOU-5272, `NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=false` brings the former page back; it goes
+  away with the last lot of the category redesign). On, `CategoryFiltersSidebar` renders `components/category/refine/CategoryRefineColumn.vue` instead of
   `CategoryFiltersPanel`, on desktop and in the mobile drawer; `CategoryFastFilters` and the size guide link are not
   rendered. `buildRefineColumn` (`app/utils/_category-refine.ts`, pure) turns `refineGroups` and the state of the page
   into choices: a sub-category is a bare `<a href>` on its category page and in the group of the page on a sub-category
@@ -105,31 +107,30 @@
   one without value, or already offered by a group, is not shown. The numbers (`useRefineCounts`, `POST
 /api/products/counts`) are asked by the browser while the column is on screen and the choices never wait for them. The
   collapsed state has its own cookie, whose name contains the former one: the Cloudflare rule reads both
-  (`docs/operations/html-edge-cache.md`). `tests/ci/category-refine-column.spec.ts` runs it on a second server, flag on.
+  (`docs/operations/html-edge-cache.md`). `tests/ci/category-refine-column.spec.ts` runs it on the main server; the
+  second one (`CI_FORMER_APP_PORT`, 4103) has the flag off, for the tests of the former page.
   The same flag reduces the banner of a category (GOU-5129) to its trail, its title and one plain sentence
   (`category.hero.comparison`): the server total of the category, which the filters never change, and the
   `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
   under the list only when the category has no hub file. A sub-category keeps its description and its card, with
   tighter gaps (`reduced`).
-- Home page v2 (DA phase 4, lots 7a and 7b, GOU-4978, GOU-4982), behind `runtimeConfig.public.homeV2Enabled` (on by
-  default, `NUXT_PUBLIC_HOME_V2_ENABLED=false` brings back the previous page; removed by lot 7c).
+- Home page (DA phase 4, lots 7a to 7c, GOU-4978, GOU-4982, GOU-5267).
   `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)
-  replaces `PwaMobileLanding` and the client-only `HomeHeroSection` at every width: one server render, no display class,
-  no reveal animation. The "Acheter mieux" section then starts in the first screen at 1440 px, where its image is the
-  LCP element: with `v2`, `HomeSolutionSection` shows a capture of a product page
-  (`public/homepage/gain/nudger-verdict-{light,dark}-{1x,2x}.webp`, one `<img>` in the page theme, no price nor merchant
-  in it) as `eager`, `fetchpriority="high"`, with its size, and its `SectionReveal` takes the `none` transition,
-  otherwise the image waits for the hydration. Under it, `HomeAssistantSection` renders its title on the server and asks
-  for the code of `NudgeToolWizard` (`in-page`: no emoji, categories of the page) once its place enters the screen; the
-  place keeps the measured height of the first step at each width, to measure again when that step changes. `in-page`
-  also takes away the height and slide animations between steps, and keeps the former products, greyed, during a new
-  search: what moves more than 500 ms after a click counts in the CLS (GOU-5062, `tests/ci/home-assistant.spec.ts`).
-  `VWindow` ignores `transition`: set it on `VWindowItem`; `false` still leaves the former step in the flow for a few
-  frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
-  highlights show once (`#home-promises`), with `v2` (no emoji, texts of `home.promises`). Flag off, the page is the
-  previous one (`pages/index.spec.ts` checks both). A code scanned in the banner runs the search on a small screen
-  (`scan-search-mobile` of `SearchSuggestField`, as the scan button of `PwaMobileLanding`) and opens `/<code>`
-  otherwise.
+  is the same at every width: one server render, no display class, no reveal animation. The "Acheter mieux" section
+  then starts in the first screen at 1440 px, where its image is the LCP element: `HomeSolutionSection` shows a capture
+  of a product page (`public/homepage/gain/nudger-verdict-{light,dark}-{1x,2x}.webp`, one `<img>` in the page theme, no
+  price nor merchant in it) as `eager`, `fetchpriority="high"`, with its size, and its `SectionReveal` takes the `none`
+  transition, otherwise the image waits for the hydration. `SectionReveal` starts as the server renders it and reads the
+  motion preference once mounted; its CSS shows the content at once with `prefers-reduced-motion` (GOU-5284,
+  `tests/ci/home-reduced-motion.spec.ts`). Under the "Acheter mieux" section, `HomeAssistantSection` renders its title on the
+  server and asks for the code of `NudgeToolWizard` (`in-page`: no emoji, categories of the page) once its place enters
+  the screen; the place keeps the measured height of the first step at each width, to measure again when that step
+  changes. `in-page` also takes away the height and slide animations between steps, and keeps the former products,
+  greyed, during a new search: what moves more than 500 ms after a click counts in the CLS (GOU-5062,
+  `tests/ci/home-assistant.spec.ts`). `VWindow` ignores `transition`: set it on `VWindowItem`; `false` still leaves the
+  former step in the flow for a few frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
+  highlights show once (`#home-promises`, no emoji, texts of `home.promises`). A code scanned in the banner runs the
+  search on a small screen (`scan-search-mobile` of `SearchSuggestField`) and opens `/<code>` otherwise.
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key
@@ -176,9 +177,8 @@
   "N catégories notées" without search; during a search it counts the categories found, rated or not, each once
   ("N résultats", "Aucun résultat"). `CategoryNavigationHero` remains on
   `/categories/<slug>` only, its content on the page column too (GOU-4955, `categoryHeroColumn` of the page sweep).
-- Comparator (DA phase 4, lot 6, 6a GOU-4977 and 6b GOU-4981), behind `compareHeaderV2Enabled`
-  (on by default, `NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=false` for the previous page, removed by 6c):
-  `components/compare/CompareProductsHeader.vue` replaces the first section of `/comparer`. One column per product at
+- Comparator (DA phase 4, lot 6, GOU-4977 and GOU-4981): `components/compare/CompareProductsHeader.vue` is the first
+  section of `/comparer`. One column per product at
   every width (score with its criteria count and update date, brand, model, best new price, merchant link, used price
   as a merchant link, "Retirer"), then the landmarks (best
   score, lowest new price), the "different criteria" warning and the affiliation notice. A landmark needs two values,
@@ -200,7 +200,7 @@
   The crown of a table row (frame, icon, text read) follows the landmarks (`resolveBestColumns`): two values at least,
   ties on the displayed value, and none when all the values are equal. No crown on the ImpactScore when the criteria
   differ, nor on any score or attribute row across categories: their scale and their better direction belong to a
-  category. Prices and the number of offers keep theirs (`computeCategoryHighlightSet`, `computeHighlightSet`).
+  category. Prices and the number of offers keep theirs (`computeCategoryHighlightSet`).
 - Moving a component from an old key to a role (GOU-3957): an old key renders the value of the role it maps to in `config/theme/palettes.ts` (`primary` → `action.bg`, `surface-muted` and `surface-ice-050` → `surface.page`, `surface-primary-050/080/100/120` → `surface.band`), so replacing it with that role changes nothing. Any other role is a visible change (`secondary` as text → `text-link`, tonal buttons → `outlined` in `action-secondary`, since `#00785F` on its own 12 % tint is 4.2:1): measure it with `docs/design/outils/contraste-textes.mjs`.
 - Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search and the category pages, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
 
@@ -303,8 +303,13 @@ paragraph, ancestors included). It also opens the home page without JavaScript a
 from `VerticalConfigDto.guideTitles`: they travel as `[slug, title?]` in the `verticals-links` payload key, never in the
 list state, and a guide without title falls back on `humanizeSlug`.
 
+The folder of a guide gives its edition (`getGuideEdition`, GOU-5255): `guides/tv/x.md` is on nudger.fr,
+`guides/tv/de/x.md` on the de-AT site. `tests/ci/edition-guides.spec.ts` proves it with a trial German guide,
+`tests/ci/fixtures/guides/`, which only a build with `CI_TEST_GUIDES=true` contains: set it to run this spec locally,
+never on a build that is deployed.
+
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
-  category, the guides, `/impact-score` and `/docs/impact-score/overview` at 390 and 360 px
+  category, the guides, `/impact-score` and `/docs/ui/nudger-card` at 390 and 360 px
   (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message
   names the rightmost elements. It also opens two pages of `/blog` without JavaScript: the server HTML
   must fit before hydration (GOU-4882).
@@ -339,14 +344,16 @@ list state, and a guide without title falls back on `humanizeSlug`.
     is cut or leaves its cell, when a link or a button is under 24 px, or when the page overflows.
   - Radar tooltip (GOU-4918), on a product page at 390, 1024 and 1440 px: when it is cut by the window, covered by a
     sticky or fixed bar, or lacks the name of an axis.
+  - Partners carousel (GOU-5281), `/partenaires` from 390 to 1920 px: when, on any slide, a card leaves the frame or
+    cuts its content, or when the height of the frame changes between slides.
   - Page banner: see `docs/design/bandeau-en-tete.md` and the "Page banner" rule above.
 - `tests/ci/mobile-back-button.spec.ts` (GOU-5083), at 390 px: fails when back, with the mobile menu or a filter panel
   open, changes the page instead of closing it, when it drops a ticked filter, or when a closed menu still catches the
   next back. A new full-height `v-navigation-drawer` calls `useCloseOnBack(open)`: the component has no `closeOnBack`.
 - `tests/ci/min-font-size.spec.ts` (GOU-3960) opens `/impact-score` and
-  `/docs/impact-score/overview` at 390 and 1440 px and fails on any visible text under 12 px
+  `/docs/ui/nudger-card` at 390 and 1440 px and fails on any visible text under 12 px
   (`docs/design/typographie.md` § 3); the message names the elements and their size.
-- `tests/ci/docs-page-headings.spec.ts` (GOU-3993) opens four docs pages from different folders
+- `tests/ci/docs-page-headings.spec.ts` (GOU-3993) opens three docs pages from different folders
   and fails on more than one `<h1>` in the server HTML or at 390 and 1440 px: `DocsPageRenderer`
   leaves the Markdown `# Title` out of the body (`withoutTitleHeading`, `app/utils/_docs-body.ts`),
   the header renders the title. At 1440 px "Sur cette page" must list every h2 and h3 with its
@@ -358,11 +365,15 @@ list state, and a guide without title falls back on `humanizeSlug`.
   come with its detail and not with the list (GOU-4982), when the service worker is
   registered before `load` or keeps anything but the offline page, when the update of an earlier worker leaves its caches
   or reloads the page (GOU-5141), when a navigation without network does not show the offline page
-  (`server/routes/offline.get.ts`) with its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
+  (`server/routes/offline.get.ts`) with its French title and `lang="fr-FR"` (GOU-4892), or when the barcode scanner does not open on a phone.
 - `tests/ci/home-assistant.spec.ts` (GOU-5062) goes through the assistant of the home page at 390 and 1440 px and fails
   when the CLS goes over 0.1 up to the products of a slow search, when two steps show in the same frame (GOU-5113),
   when the focus is not on the question after "Réessayer", or when Enter or Space does not choose a category
-  (GOU-5087).
+  (GOU-5087), or when going back from the products leaves the title of the step off screen at 390 px or moves a page
+  that already shows it (GOU-5206).
+- `tests/ci/assistant-dialog.spec.ts` (GOU-5211) opens the assistant in its dialog, from a category page at 390 px and
+  from the header menu on a low screen, and fails when the wheel does not reach the last controls under the products, or
+  when "Précédent" leaves the title of the step off screen or moves the page behind.
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the
@@ -419,10 +430,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091) runs on the default build: `/opendata` and
   `/opendata/gtin` (fixtures `opendata*.json`), light and dark, 390 and 1440 px. It fails on a visible text
   under WCAG AA (a text on a gradient is measured against each stop) and on a category link not underlined.
-- `tests/ci/impact-score-docs-aa-v1.spec.ts` (GOU-4211) runs on the default build: the documentation
-  cards of `/impact-score`, light and dark, 390 and 1440 px. It fails on a text under WCAG AA, measured against
-  the effective background, a tonal chip's underlay included (the tag chips and the selected `impact-score` tag
-  filter, GOU-4210, read `text.secondary`, never #00DE9F; the filter shows its check).
+- `tests/ci/docs-browser-aa-v1.spec.ts` (GOU-4210) runs on the default build: the tag filters of
+  `/docs-browser`, light and dark, 390 and 1440 px. It fails on a text under WCAG AA, measured against the
+  effective background, a tonal chip's underlay included (a selected filter reads `text.secondary`, never
+  #00DE9F, and shows its check).
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) runs on the default build. It fails when the title,
   meta, canonical or JSON-LD of 5 articles are missing, when the H2/H3 anchors (body and served
   `toc`, widget titles aside, GOU-3388) do not match, on a 404 or a `Hydration` message, when the
@@ -440,7 +451,12 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - Blog widgets and the mobile drawer menu (GOU-4321): `BlogArticleBody` renders `GuideProductGrid` and
   `TvSizeCalculator` through `defineLazyHydratedComponent` (hydrated on scroll), and the default layout
   hydrates the mobile menu when the drawer first opens or when the page leaves the theme of the server
-  HTML (otherwise the closed menu keeps the light theme classes in dark); both stay in the server HTML. Their `useAsyncData`
+  HTML (otherwise the closed menu keeps the light theme classes in dark); both stay in the server HTML. After a
+  navigation, `useHydrateOrRemountWhen` mounts the menu afresh instead (GOU-5116): its search field and its active entry
+  depend on the route, and the server HTML is the one of the arrival page. Use it for any part of a layout that hydrates
+  late and reads the route; `tests/ci/mobile-menu-hydration.spec.ts` checks both directions. What such a part shows from
+  a browser event (install entry of the menu, `beforeinstallprompt`) waits for its `onMounted`: the event may come
+  before the hydration, and the server HTML never has it (GOU-5169). Their `useAsyncData`
   uses `getLazyHydrationCachedData`, and they keep in the payload only the fields they render. Do not give
   the local constant of such a wrapper the name of a component (`GuideProductGrid`): Nuxt resolves it to the
   component itself and the lazy hydration silently disappears.
@@ -460,9 +476,15 @@ list state, and a guide without title falls back on `humanizeSlug`.
   chunk once idle, or as soon as an icon the server did not render needs it (it renders empty until then).
   Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into one
   module per icon (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single chunk, so a whole `@mdi/js`
-  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (215 KB gzip) and
+  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (below) and
   `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
   when an icon of the server HTML changes its path, or on a hydration message.
+- JavaScript of every page (GOU-5266): `scripts/check-entry-chunk-size.mjs` weighs the entry with its static imports,
+  recursively (265 KB gzip), and fails when one of them holds ECharts or the PDF reader. A `codeSplitting` group of
+  `nuxt.config.ts` also takes the dependencies of its modules: a vendor group with a higher priority than `entry` takes
+  Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors.
+  `tests/ci/charts-on-demand.spec.ts` checks that pages without a chart do not download ECharts and that the charts of
+  the product page, the guides and /metriks are drawn.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`, 4 workers, one app server for
   all of them). The browser resolves no host but `127.0.0.1` and `static.nudger.fr` (GOU-4809): a page that needs a
   third-party resource (barcode, merchant image) shows its fallback.
@@ -538,6 +560,7 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - Instantiate backend OpenAPI clients through `createBackendApiConfig()` from the shared API client utilities. The helper injects the `X-Shared-Token` header and fails fast when `MACHINE_TOKEN` is absent-never call `new Configuration()` directly.
 - Keep the `MACHINE_TOKEN` runtime value synchronised with the backend's `front.security.shared-token` property; drift breaks machine-to-machine authentication. On beta and prod both come from the `O4G_MACHINE_TOKEN` GitHub Environment secret once it is set (`NUXT_MACHINE_TOKEN` and `MACHINE_TOKEN` lines of `/etc/open4goods/frontend.env`, rendered by `scripts/deploy/render-service-secrets.sh`, GOU-1041, GOU-1694); see `docs/operations/prod-service-secrets.md`.
 - Every server route that returns backend data is domain-sensitive. Apply caching headers through `setEditionCacheHeaders(event, cacheControl)` from `server/utils/cache-headers` so both `Cache-Control` and the host-aware `Vary` header are set together. Do **not** set either header manually.
+- A `cachedEventHandler` that calls it also passes `varies: EDITION_VARY_HEADERS` (same file): without it Nitro stores nothing, and says nothing (GOU-5160). Its `getKey` holds the edition. Nitro drops every character outside `\w` from the key: encode a free text such as a path. Add the route to `tests/ci/cached-routes.spec.ts`, which counts its front-api calls on the build.
 - The generated client decodes `uniqueItems` arrays into `Set`s (`externalIds.mpn`, `excludedCauses`, `sourcing.sources`...), which `JSON.stringify` writes as `{}`. `server/plugins/json-sets.ts` turns them into arrays in every JSON response (`setsToArrays`, `server/utils/sets-to-arrays.ts`), SSR calls included. A `cachedEventHandler` stores its body before that hook: return `setsToArrays(...)` from it (GOU-3824). Pages receive arrays: type such fields `Set<T> | T[]`.
 
 ## Listing cards
@@ -703,10 +726,9 @@ Every downstream call should be wrapped in a thin service that:
   after the "Part marque" one), fed by `GET /api/brands?verticalId=`, which proxies front-api
   `GET /brands?verticalId=` (`useBrandsService().getBrandRanking()`, 400 without `verticalId`,
   `public, max-age=3600`). The brands keep the api order (rank, then name; equal scores
-  share the rank), each with its mean ImpactScore on 20; a brand links to `/marques/<slug>` only with the slug the api
-  gives, never one built from its name, and stays plain text without it.
-  Outside the French edition, the page fetches nothing; a failed
-  or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
+  share the rank), each with its mean ImpactScore on 20; a brand links to its page
+  (`resolveLocalizedRoutePath('marques-slug', locale, { slug })`) only with the slug the api gives, never one built from
+  its name, and stays plain text without it. A failed or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
   `docs/business/ranking-and-listing-disclosure.md`. The product page links its brand on a "Marque :" line under the h1
   (`ProductHero`), only with `identity.brandSlug`; without it, no line, the h1 names the brand. Build a link to a brand
   page with `resolveLocalizedRoutePath('marques-slug', locale, { slug })`: its path depends on the edition.

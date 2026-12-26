@@ -51,15 +51,18 @@ public class AffiliationService {
     private final ContributionVoteRepository contributionVoteRepository;
     private final AffiliationClickRepository affiliationClickRepository;
     private final AffiliationClickRefService affiliationClickRefService;
+    private final AffiliationTargetService affiliationTargetService;
 
     public AffiliationService(SerialisationService serialisationService,
             ContributionVoteRepository contributionVoteRepository,
             AffiliationClickRepository affiliationClickRepository,
-            AffiliationClickRefService affiliationClickRefService) {
+            AffiliationClickRefService affiliationClickRefService,
+            AffiliationTargetService affiliationTargetService) {
         this.serialisationService = serialisationService;
         this.contributionVoteRepository = contributionVoteRepository;
         this.affiliationClickRepository = affiliationClickRepository;
         this.affiliationClickRefService = affiliationClickRefService;
+        this.affiliationTargetService = affiliationTargetService;
     }
 
     /**
@@ -143,6 +146,10 @@ public class AffiliationService {
     /**
      * Tracks the redirect represented by the given token and returns its destination.
      * <p>
+     * The destination is checked first ({@link AffiliationTargetService#check(String)}): a refused token writes
+     * nothing. The merchant recorded is the name of the reference, {@code unknown} when the token gives another one.
+     * </p>
+     * <p>
      * Two documents are written, each fail-open (a persistence failure never prevents the redirect):
      * <ul>
      * <li>an {@link AffiliationClick} ({@code affiliation-clicks} index), aggregated by the Metriks endpoint: network,
@@ -161,6 +168,7 @@ public class AffiliationService {
      * @param contentPath raw value of the {@code X-Affiliation-Content} header, validated by
      *                    {@link #sanitiseContentPath(String)}; {@code null} when absent
      * @return the destination URL extracted from the token, with the click reference of its network when enabled
+     * @throws InvalidAffiliationTokenException when the token cannot be decoded or its target is refused
      */
     public String trackRedirect(String token, String originPath, String contentPath) {
         ContributionVote vote = decryptAffiliationLink(token);
@@ -170,9 +178,12 @@ public class AffiliationService {
         vote.setIp(null);
         vote.setUa(null);
         vote.setVote(ContributionService.DEFAULT_VOTE);
+        vote.setDatasourceName(affiliationTargetService.merchantName(vote.getDatasourceName()));
 
         AffiliationClick click = AffiliationClick.of(vote.getDatasourceName(), vote.getUrl(), vote.getGtin(),
                 sanitiseOriginPath(originPath), sanitiseContentPath(contentPath), now);
+        String destination = affiliationClickRefService.withClickRef(vote.getUrl(), click.getId());
+        affiliationTargetService.check(destination);
         try {
             affiliationClickRepository.save(click);
             LOGGER.info("Tracked affiliation click for datasource '{}' through network '{}' towards host '{}'",
@@ -192,25 +203,28 @@ public class AffiliationService {
             LOGGER.error("Failed to persist affiliation redirect vote for datasource '{}' towards host '{}'",
                     vote.getDatasourceName(), click.getTargetHost(), exception);
         }
-        return affiliationClickRefService.withClickRef(vote.getUrl(), click.getId());
+        return destination;
     }
 
     /**
      * Resolves the redirect of a crawler verified by the frontend (GOU-4599): the token is decoded and its target URL
-     * returned as is. Nothing is recorded: no {@link AffiliationClick}, no {@link ContributionVote}, no click
-     * reference ({@link AffiliationClickRefService} is not called), so the redirect is not counted and no click id
-     * reaches the affiliation network. One INFO line gives the robot, the datasource and the target host (no token, no
-     * full URL).
+     * returned as is, after the same check as {@link #trackRedirect}. Nothing is recorded: no {@link AffiliationClick},
+     * no {@link ContributionVote}, no click reference ({@link AffiliationClickRefService} is not called), so the
+     * redirect is not counted and no click id reaches the affiliation network. One INFO line gives the robot, the
+     * datasource and the target host (no token, no full URL).
      *
      * @param token   the encrypted contribution vote token
      * @param crawler token of the verified robot, already validated by {@link #sanitiseCrawlerToken(String)}
      * @return the destination URL carried by the token, unchanged
-     * @throws InvalidAffiliationTokenException when the token cannot be decoded, as {@link #trackRedirect}
+     * @throws InvalidAffiliationTokenException when the token cannot be decoded or its target is refused, as
+     *                                          {@link #trackRedirect}
      */
     public String resolveCrawlerRedirect(String token, String crawler) {
         ContributionVote vote = decryptAffiliationLink(token);
+        affiliationTargetService.check(vote.getUrl());
         LOGGER.info("Verified crawler '{}' redirected for datasource '{}' towards host '{}' (not counted)", crawler,
-                vote.getDatasourceName(), AffiliationNetwork.hostOf(vote.getUrl()));
+                affiliationTargetService.merchantName(vote.getDatasourceName()),
+                AffiliationNetwork.hostOf(vote.getUrl()));
         return vote.getUrl();
     }
 

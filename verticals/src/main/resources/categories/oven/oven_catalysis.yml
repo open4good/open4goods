@@ -16,9 +16,11 @@ id: "oven_catalysis"
 slug:
   en: "catalytic-oven"
   fr: "four-catalyse"
+  de: "backofen-katalyse"
 h1Title:
   en: "Catalytic ovens"
   fr: "Fours catalyse"
+  de: "Backöfen mit Katalyse"
 description:
   en: |-
     Compare **catalytic ovens**, whose coated walls absorb grease while you
@@ -27,25 +29,35 @@ description:
     Comparez les **fours à catalyse**, dont les parois autonettoyantes
     absorbent les graisses pendant la cuisson, avec la consommation, la
     réparabilité et l'Impact Score.
+  de: >-
+    Vergleichen Sie **Backöfen mit Katalyse**, deren selbstreinigende Wände beim Garen das Fett aufnehmen, nach
+    Verbrauch, Reparierbarkeit und ImpactScore.
 metaTitle:
   en: "Catalytic ovens: compare models | Nudger"
   fr: "Four catalyse : comparer les modèles | Nudger"
+  de: "Backofen mit Katalyse: Modelle vergleichen | Nudger"
 metaDescription:
   en: "Compare catalytic ovens by capacity, energy use and impact before choosing. Pyrolysis or catalysis: read the guide."
   fr: >-
     Comparez les fours à catalyse selon la capacité, la consommation d'énergie
     et l'impact avant de choisir. Pyrolyse ou catalyse : le guide.
+  de: >-
+    Vergleichen Sie Backöfen mit Katalyse nach Volumen, Energieverbrauch und Umweltwirkung, bevor Sie sich
+    entscheiden.
 metaOpenGraphTitle:
   en: "Compare catalytic ovens"
   fr: "Comparer les fours à catalyse"
+  de: "Backöfen mit Katalyse vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of catalytic ovens with practical comparison data."
   fr: "Une sélection ciblée de fours à catalyse avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Backöfen mit Katalyse und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-stove"
   title:
     en: "Self-cleaning walls while you cook"
     fr: "Des parois qui se nettoient en cuisant"
+    de: "Wände, die sich beim Garen reinigen"
   body:
     en: |-
       A catalytic coating on the oven walls helps break down grease splashes
@@ -53,10 +65,14 @@ heroBlock:
     fr: |-
       Un revêtement catalytique sur les parois aide à décomposer les
       projections de graisse pendant la cuisson, sans cycle de nettoyage dédié.
+    de: >-
+      Eine katalytische Beschichtung der Wände hilft, Fettspritzer beim Garen zu zersetzen, ohne eigenen
+      Reinigungszyklus.
 readMore:
   title:
     en: "Catalytic oven: when is it enough?"
     fr: "Four à catalyse : quand suffit-il ?"
+    de: "Backofen mit Katalyse: wann genügt er?"
   shortText:
     en: |-
       Catalysis treats grease on the coated walls as you cook, without an extra
@@ -66,6 +82,9 @@ readMore:
       La catalyse traite les graisses sur les parois revêtues pendant la
       cuisson, sans cycle de nettoyage supplémentaire. Cette page ne liste que
       des fours à catalyse, pour comparer à système égal.
+    de: >-
+      Die Katalyse behandelt das Fett auf den beschichteten Wänden beim Garen, ohne zusätzlichen Reinigungszyklus.
+      Diese Seite listet nur Backöfen mit Katalyse auf, damit Sie bei gleichem System vergleichen.
   longText:
     en: |-
       Catalysis suits an occasional or light use: it does not replace a
@@ -87,6 +106,13 @@ readMore:
       modèle reste comparable sur le prix, le score d'impact environnemental et
       les caractéristiques techniques comme la capacité et la classe
       énergétique.
+    de: >-
+      Die Katalyse eignet sich für gelegentliche oder leichte Nutzung: Sie ersetzt nicht das regelmäßige Auswischen
+      mit dem Schwamm und behandelt Tür, Decke und Boden nicht so wie ein Pyrolysezyklus.
+
+
+      Nudger beschränkt diese Seite auf Backöfen mit Katalyse, damit jedes Modell bei Preis, ImpactScore und
+      technischen Eigenschaften wie Volumen und Energieeffizienzklasse vergleichbar bleibt.
 activatedFilters:
   - field: "attributes.indexed.OVEN_CLEANING_MODE.value"
     operator: "EQUALS"

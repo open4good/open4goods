@@ -3,6 +3,7 @@ faIcon: "mdi-weather-windy"
 name:
   default: "Drying performance index"
   fr: "Indice de performance de séchage"
+  de: "Trocknungsleistungsindex"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

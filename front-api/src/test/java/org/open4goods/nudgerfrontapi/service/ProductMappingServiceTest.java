@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Market;
 import org.open4goods.icecat.services.IcecatService;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
@@ -560,6 +561,8 @@ class ProductMappingServiceTest {
         assertThat(austrianUnnamed.toString()).doesNotContain("Batterie");
         assertThat(frenchUnnamed.names().displayName()).isEqualTo(offer);
         assertThat(frenchUnnamed.base().bestName()).isEqualTo(offer);
+        // The offer names are in French: an edition in French shows them too
+        assertThat(service.getProduct(unnamed.getId(), facets, Edition.FR_BE).names().displayName()).isEqualTo(offer);
     }
 
     @Test
@@ -1361,6 +1364,49 @@ class ProductMappingServiceTest {
 
         assertThat(dto.offers().amazonSearchLink()).isNull();
         verify(affiliationService, never()).encryptAffiliationLink(eq("amazon.fr"), any(), any());
+    }
+
+    /** GOU-5238: no Amazon tag for Belgium yet, so no Amazon link there, not even the French one. */
+    @Test
+    void amazonSearchLinkIsAbsentFromTheBelgianEditionWithoutABelgianTag() throws Exception {
+        long gtin = 4006381333931L;
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(new Product(gtin));
+
+        ProductDto dto = service.getProduct(gtin, Set.of("offers"), Edition.FR_BE);
+
+        assertThat(dto.offers().amazonSearchLink()).isNull();
+        verify(affiliationService, never()).encryptAffiliationLink(any(), any(), any());
+    }
+
+    /** GOU-5238: indexed at the French electricity price, the usage cost is shown at the price of the market. */
+    @Test
+    void usageCostIsShownAtTheElectricityPriceOfTheMarket() throws Exception {
+        long gtin = 4006381333931L;
+        Product product = new Product(gtin);
+        product.setVertical("tv");
+        org.open4goods.model.attribute.IndexedAttribute cost = new org.open4goods.model.attribute.IndexedAttribute();
+        cost.setName("USAGE_COST_YEAR");
+        cost.setValue("15.19");
+        cost.setNumericValue(15.19);
+        product.getAttributes().getIndexed().put("USAGE_COST_YEAR", cost);
+        VerticalConfig tv = new VerticalConfig();
+        tv.setId("tv");
+        tv.setAverageKwhCost(0.194);
+        tv.setAverageKwhCostByMarket(new HashMap<>(Map.of(Market.BE, 0.3575)));
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        when(verticalsConfigService.getConfigById("tv")).thenReturn(tv);
+
+        assertThat(usageCost(gtin, Edition.FR_FR).value()).isEqualTo("15.19");
+        assertThat(usageCost(gtin, Edition.FR_FR).numericValue()).isEqualTo(15.19);
+        // 15.19 / 0.194 * 0.3575
+        assertThat(usageCost(gtin, Edition.FR_BE).value()).isEqualTo("27.99");
+        assertThat(usageCost(gtin, Edition.FR_BE).numericValue()).isEqualTo(27.99);
+        assertThat(usageCost(gtin, Edition.DE_AT)).as("no price for this market").isNull();
+    }
+
+    private ProductIndexedAttributeDto usageCost(long gtin, Edition edition) throws Exception {
+        return service.getProduct(gtin, Set.of("attributes"), edition).attributes().indexedAttributes()
+                .get("USAGE_COST_YEAR");
     }
 
     /**

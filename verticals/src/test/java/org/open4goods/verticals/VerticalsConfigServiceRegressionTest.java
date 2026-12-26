@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,18 @@ class VerticalsConfigServiceRegressionTest {
             .allSatisfy(config -> assertThat(config.isModelFamilyAsModelFallback())
                 .as("modelFamilyAsModelFallback of " + config.getId())
                 .isEqualTo("laptop".equals(config.getId())));
+    }
+
+    @Test
+    void onlyLaptopsListBrandsWithoutModelReference() {
+        // GOU-5187: another brand or vertical needs a reading of its models first
+        assertThat(verticalsConfigService.getDefaultConfig().getBrandsWithoutModelReference()).isEmpty();
+        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+            .isNotEmpty()
+            .allSatisfy(config -> assertThat(config.getBrandsWithoutModelReference())
+                .as("brandsWithoutModelReference of " + config.getId())
+                .containsExactlyInAnyOrderElementsOf(
+                    "laptop".equals(config.getId()) ? Set.of("VANWIN", "MICREAR") : Set.of()));
     }
 
     private void checkAttributeInheritance(String verticalId, String attributeKey) {

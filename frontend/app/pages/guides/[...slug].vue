@@ -5,11 +5,14 @@ import {
   useDocsContent,
   type DocsDoc,
 } from '~/composables/useDocsContent'
+import { getEditionLanguage } from '~~/shared/utils/editions'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 
 definePageMeta({ lazy: true })
 
 const route = useRoute()
 const requestURL = useRequestURL()
+const { t, locale } = useI18n()
 const { getDocByPath } = useDocsContent()
 
 const rawSlug = route.params.slug
@@ -31,7 +34,11 @@ if (!guideSlug) {
 
 // useAsyncData carries the server result to the browser: a bare `await` would run again at
 // hydration and turn the rendered guide into a 404.
-const guideDocPath = resolveGuideDocPath({ verticalId: 'default', guideSlug })
+const guideDocPath = resolveGuideDocPath({
+  verticalId: 'default',
+  guideSlug,
+  language: getEditionLanguage(normalizeLocale(locale.value)),
+})
 const { data: guideDoc } = await useAsyncData(`guide-doc:${guideDocPath}`, () =>
   getDocByPath({ path: guideDocPath })
 )
@@ -59,8 +66,6 @@ useSeoMeta({
 useHead({
   link: [{ rel: 'canonical', href: canonicalUrl }],
 })
-
-const { t } = useI18n()
 
 const breadcrumbs = [{ title: t('buyingGuide.breadcrumbs.home'), to: '/' }]
 

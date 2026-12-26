@@ -17,9 +17,11 @@ id: "tv_65_inches"
 slug:
   en: "65-inch-tv"
   fr: "televiseur-65-pouces"
+  de: "fernseher-65-zoll"
 h1Title:
   en: "65-inch TVs (165 cm)"
   fr: "Téléviseurs 65 pouces (165 cm)"
+  de: "Fernseher mit 65 Zoll (165 cm)"
 description:
   en: |-
     Compare **65-inch TVs (165 cm)**, the large living-room and home-cinema
@@ -27,25 +29,35 @@ description:
   fr: |-
     Comparez les **téléviseurs 65 pouces (165 cm)**, le format grand salon et
     home-cinéma, avec la consommation, la réparabilité et l'Impact Score.
+  de: >-
+    Vergleichen Sie **Fernseher mit 65 Zoll (165 cm)**, das Format für große Wohnzimmer und Heimkino, nach
+    Verbrauch, Reparierbarkeit und ImpactScore.
 metaTitle:
   en: "65-inch TVs (165 cm): compare models | Nudger"
   fr: "Téléviseur 65 pouces (165 cm) : comparer | Nudger"
+  de: "Fernseher mit 65 Zoll (165 cm): Vergleich | Nudger"
 metaDescription:
   en: "Compare 65-inch (165 cm) TVs by panel type, energy use and impact, and check whether this size suits your room."
   fr: >-
     Comparez les téléviseurs 65 pouces (165 cm) selon la dalle, la
     consommation et l'impact, et vérifiez si ce format convient à votre pièce.
+  de: >-
+    Vergleichen Sie Fernseher mit 65 Zoll (165 cm) nach Panel, Verbrauch und Umweltwirkung und prüfen Sie, ob
+    dieses Format zu Ihrem Raum passt.
 metaOpenGraphTitle:
   en: "Compare 65-inch TVs"
   fr: "Comparer les téléviseurs 65 pouces"
+  de: "Fernseher mit 65 Zoll vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of 65-inch (165 cm) TVs with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs 65 pouces (165 cm) avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Fernsehern mit 65 Zoll (165 cm) und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "The home-cinema size"
     fr: "La taille home-cinéma"
+    de: "Die Heimkino-Größe"
   body:
     en: |-
       65 inches equals 165 cm diagonal. It suits a viewing distance of roughly
@@ -53,10 +65,14 @@ heroBlock:
     fr: |-
       65 pouces correspond à 165 cm de diagonale. Cette taille convient à un
       recul d'environ 2,5 à 3 m, pour un grand salon.
+    de: >-
+      65 Zoll entsprechen 165 cm Diagonale. Diese Größe passt zu einem Abstand von etwa 2,5 bis 3 m, für ein großes
+      Wohnzimmer.
 readMore:
   title:
     en: "65 inches: how big is it, and is it the right size for you?"
     fr: "65 pouces : quelle taille, et est-ce le bon format pour vous ?"
+    de: "65 Zoll: welche Größe ist das, und ist es das richtige Format für Sie?"
   shortText:
     en: |-
       A 65-inch screen measures 165 cm on the diagonal, about 144 cm wide and
@@ -66,6 +82,10 @@ readMore:
       Un écran 65 pouces mesure 165 cm de diagonale, environ 144 cm de large et
       81 cm de haut. En pratique, prévoyez un recul de 2,5 à 3 m. Cette page ne
       liste que des modèles 65 pouces, pour comparer à format égal.
+    de: >-
+      Ein Bildschirm mit 65 Zoll misst 165 cm in der Diagonale, etwa 144 cm in der Breite und 81 cm in der Höhe.
+      Planen Sie in der Praxis einen Abstand von 2,5 bis 3 m ein. Diese Seite listet nur Modelle mit 65 Zoll auf,
+      damit Sie bei gleichem Format vergleichen.
   longText:
     en: |-
       Once the size is fixed, the real differences are panel technology (OLED,
@@ -89,6 +109,14 @@ readMore:
       afin que chaque téléviseur reste comparable sur le prix, le score d'impact
       environnemental et les caractéristiques techniques, sans mélanger les
       autres tailles.
+    de: >-
+      Wenn die Größe feststeht, liegen die echten Unterschiede bei der Paneltechnologie (OLED, QLED oder LED), beim
+      Verbrauch und bei der Bildfrequenz. Bei 65 Zoll fällt das Energielabel stärker ins Gewicht: Ein großes Panel
+      verbraucht mehr, und die jährlichen Kosten schwanken von Modell zu Modell stark.
+
+
+      Nudger beschränkt diese Seite auf filterbare Modelle mit 65 Zoll, damit jeder Fernseher bei Preis, ImpactScore
+      und technischen Eigenschaften vergleichbar bleibt, ohne andere Größen zu vermischen.
 activatedFilters:
   - field: "attributes.indexed.DIAGONALE_POUCES.value"
     operator: "EQUALS"

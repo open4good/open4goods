@@ -35,29 +35,38 @@ scope (`AGENTS.md`, section 6.3).
 ### 1. Market
 
 A **market** is a country where Nudger lists offers. It is identified by its ISO 3166-1 alpha-2 code (`FR`, `AT`,
-later `IE`) and fixes:
+`BE`, later `IE`) and fixes:
 
 | Field | Meaning |
 |---|---|
 | `country` | ISO 3166-1 alpha-2 code, the market id |
-| `currency` | the one ISO 4217 currency of the market's prices (`EUR` for FR, AT, IE) |
+| `currency` | the one ISO 4217 currency of the market's prices (`EUR` for FR, AT, BE, IE) |
+| `languages` | the languages of the country that Nudger reads or serves, main one first: `fr` for FR, `de` for AT, `fr` then `nl` for BE |
 | merchant scope | the sources that sell to this country (see 4) |
 | `amazonMarketplace` | the Amazon store and tracking id used for the market (amazon.fr for FR, amazon.de for AT) |
-| `kwhCost` | the usage-cost electricity price, with its public source |
+| `kwhCost` | the usage-cost electricity price, with its public source (`averageKwhCostByMarket` in `_default.yml`; a market without one shows no usage cost) |
 | CSS | the Google CSS property of the country, when one exists (D11) |
 
 The list of markets is closed and lives in code (an enum in `model`, `org.open4goods.model.localization`), because
 opening a market needs code and translations anyway, and every `switch` on it stays exhaustive. The values that
 change per environment (tracking ids, hosts, switches) live in `open4goods-config`, never in the repository.
 
+The languages of a market select its feeds (section 4). The main one also gives `Market.locale()`, the form that the
+affiliation networks expect (`fr_BE`), and nothing else. **What a visitor reads never comes from the market's
+language**: texts, formats, `html lang` and URLs come from the edition.
+
 ### 2. Edition
 
-An **edition** is one market plus one language (D7), written as a BCP 47 tag: `fr-FR`, `de-AT`, `en-IE`. It is the
-unit of everything a visitor sees:
+An **edition** is one market plus one language (D7), written as a BCP 47 tag: `fr-FR`, `de-AT`, `fr-BE`, `en-IE`. It
+is the unit of everything a visitor sees:
 
 - **One national domain per edition, one language per domain** (D8): nudger.fr is `fr-FR`, nudger.at is `de-AT`,
   nudger.ie will be `en-IE`. No sub-folder and no sub-domain of nudger.fr, English included. nudger.com is not
   owned and plays no part.
+- **A country with two languages has one host per language** (D22). The national domain keeps the language that opened
+  it, for good: nudger.be is `fr-BE`. The next one is a language sub-domain of that national domain: nl.nudger.be will
+  be `nl-BE`. Each host still serves one edition and one locale, without a prefix in the paths (`no_prefix`), without
+  a redirect on the browser language.
 - The market fixes merchants, currency, offers, mentions and the CSS property; the language fixes the texts.
 - Each edition has a production host and a beta host (`beta.nudger.at` behind the same SSO as `beta.nudger.fr`).
   The host → edition map is configuration, not code.
@@ -75,19 +84,37 @@ derived from the edition only; the cookie, JWT claim and `Accept-Language` resol
 - **One product per GTIN**, shared by every edition. Prices and offers are per market, texts are per language, the
   ImpactScore is the same everywhere (see 9).
 - **Texts are keyed by language** (`de`, not `de-AT`), so a future `de-DE` edition reuses the Austrian German
-  translation (D9). A text that depends on the market (legal pages, market-adapted guides, price and merchant
-  mentions) is keyed by edition.
+  translation (D9). A text that depends on the market is keyed by edition: legal pages, market-adapted guides, price and
+  merchant mentions, audit texts of the ImpactScore (`aiResult`, `geo_scope`).
+- **A second edition of a language** (`fr-BE` after `fr-FR`) copies no text. It reads the texts of its language, and
+  has its own version of the market-dependent ones only:
+
+  | Texts | Rule |
+  |---|---|
+  | Interface catalogue | `fr-BE` loads the French catalogue, then its own file, which holds the market-dependent keys only. A test fails when a French text names France or a French scheme and is neither overridden in `fr-BE` nor listed as valid there |
+  | Server-side texts keyed by language | an edition reads the key of its language. The `default` key is read by every edition in French, not by `fr-FR` alone, so that both read the same value |
+  | Market-dependent texts, server side | read under the edition tag only. A missing one is missing: `fr-BE` never shows the `fr-FR` version |
+  | Slugs | those of the language: same French paths on both domains |
+  | Pages with French-market content (`PAGE_EDITIONS`: blog, guides, brands, questions, release notes, legal pages) | the list says **which editions** have the page, no longer "the default edition". `fr-BE` starts with none of them; the legal pages join when their Belgian text exists |
+  | Buying guides of a category | the folder says which edition has the guide: `guides/{vertical}/` for `fr-FR`, `guides/{vertical}/{language}/` for the first edition of that language (`de` is `de-AT`). A guide is adapted to its market, not translated: no hreflang between guides, and `fr-BE` has none |
 - **Slugs are translated** per language (D16). French slugs and URLs do not change (SEO decision D3 stays in force).
 
 ### 4. Offers belong to a market
 
-- Every source declares its market. A source sells to one market; a merchant that sells to two countries has one
-  source per market (one feed or one programme each). For Awin the market comes from the programme region, for
-  TradeTracker and Kwanko from the campaign country, for the other connectors from the source configuration.
-  All current sources are `FR`.
+- Every source declares its **home market**. A merchant with a programme or a feed per country has one source per
+  market. For Awin the home market comes from the programme region, for TradeTracker and Kwanko from the campaign
+  country, for the other connectors from the source configuration. All current sources are `FR`. A source can also be
+  declared for a second market (below).
+- **Awin**: a feed is kept when its programme region is an active market and its language is one of the languages of
+  that market: `FR` + `fr`, `AT` + `de`, `BE` + `fr` or `nl`. The pairs come from `Market`; the configuration only lists
+  the active markets (`FR` alone by default).
+- **One feed per language.** A merchant of a two-language market keeps one offer per market and condition, as today.
+  The offer carries the language of its feed. When several feeds hold it, the feed in the market's main language wins,
+  whatever the price; another language is used only when it is the only one. An offer name in another language than the
+  edition's is not shown (section 5). `nl-BE` will need the page of each language on the offer: decided when it opens.
 - The source's language (texts, number parsing) is separate from its market and set explicitly.
-- Every `DataFragment` offer and every `AggregatedPrice` carries its market. The market comes from the source,
-  never from guessing on the offer.
+- Every `AggregatedPrice` carries one market. It comes from the source, never from guessing on the offer. An offer
+  that serves two markets is two `AggregatedPrice`, one per market: no code has to read a list of markets on an offer.
 - A price in another currency than its market's is rejected and logged. There is **no conversion between
   markets** (D16): each edition shows its market's currency only. A converted value, if ever added, sits beside the
   original and never replaces it.
@@ -95,6 +122,32 @@ derived from the edition only; the cookie, JWT claim and `Accept-Language` resol
   price never mixes two markets or two currencies. The product indexes have per-market price fields (below); sorts
   and filters read the edition's market. Price alerts, once they exist, are tied to the subscriber's market.
 - Existing data is market `FR` by definition, without a rewrite (below).
+
+**A source declared for a second market** (D23, GOU-5233). A French merchant that delivers to Belgium also gives offers
+of the market `BE`:
+
+- **Declaration.** Explicit, in the configuration of the source, and empty by default. It names the market, the feeds,
+  the verticals, and the public evidence with its date. Nothing is deduced from the feed content. The feed is read
+  once: a second source on the same feed would double the reading time of the largest merchants.
+- **Feeds and verticals are allow-lists.** A feed does not say what the merchant refuses to deliver abroad. What is not
+  listed gives no offer: a missing line hides an offer, it never shows one that cannot be delivered. The verticals are
+  checked at each price computation, since a product can change vertical; a product without vertical gives none.
+- **Marketplace sellers** are recognised by feed only, when the merchant publishes one with its own stock: no column
+  read today names the seller. A merchant without such a feed is not declared if its evidence excludes its sellers.
+- **Bulky items** have no column either: the vertical list leaves them out. Large appliances and televisions are out
+  until a public page of the merchant says that they are delivered.
+- **First case, Cdiscount** (evidence: GOU-5235): feed 44863 only (its own offers), vertical `smartphones` only. Another
+  vertical is added with its evidence, by configuration.
+- **What the second offer keeps**: merchant, URL, price, condition, feed key and reading date. It has **no delivery
+  cost and no delivery time**, since those of the feed are French, and its stock state is unknown. It is dropped when
+  the feed says out of stock. It carries the home market of its source, up to front-api: when that differs from the
+  market of the edition, the page says that the merchant is in another country. The wording is a market-dependent text.
+- **Each market chooses on its own.** The offers of a market are separated **before** the choice of one offer per
+  merchant and condition. Otherwise a cheaper marketplace offer, which wins in France, would erase the merchant's own
+  offer in Belgium. Outliers, best price, counts and history are then computed on the offers of the market alone.
+- **Sweeps and purges.** Both offers have the same feed key and datasource, already in `price.offerFeedKeys` and
+  `price.datasources`: an expiry or a purge removes them together, in every market. `BatchOfferMerger` merges and
+  copies each market. A withdrawn declaration stops new offers; those in place leave with the 48 h rule.
 
 **Where the prices of a market live** (amended 2026-12-24 for ADR 0026, GOU-5066):
 
@@ -142,7 +195,8 @@ The rule is absolute (D13): **a text in one language is never served in another 
   of the sitemap, and it emits no hreflang and is the target of none. A page is translated when its title,
   description and main content exist in the edition's language.
 - **Interface catalogues have a key-parity test that blocks the merge**: every key of `fr-FR` exists in every
-  edition's catalogue. The `en-US` catalogue is kept for the English edition.
+  edition's catalogue. For a second edition of a language, the test reads the catalogue as the site loads it (French,
+  then the `fr-BE` file), not the file alone, which holds the market-dependent keys only (section 3). The `en-US` catalogue is kept for the English edition.
 - Generated product texts are produced directly in the target language (D4 of 2026-12-17); a product without its
   text in the edition's language shows no text block rather than another language's.
 
@@ -151,6 +205,8 @@ The rule is absolute (D13): **a text in one language is never served in another 
 - `indexable` is computed per edition, not once per product.
 - `fr-FR` keeps SEO decision D2 unchanged: `noindex,follow` and out of the sitemap for a product with neither an
   active offer nor a current ImpactScore.
+- A second edition of a language follows the rule of the other editions, not that of `fr-FR`: `fr-BE` starts in
+  `noindex`, then `offer-and-score` (D24). An offer of a source declared for its market counts as a local offer.
 - Other editions start stricter, so that translated pages without local offers are not replicated across domains:
   a product page is indexable only with **at least one active offer in the edition's market and** an ImpactScore v2.
   The rule is an edition setting, so it can be relaxed later per edition without code.
@@ -166,9 +222,14 @@ The rule is absolute (D13): **a text in one language is never served in another 
   cluster of one page emits nothing.
 - Codes are language-region tags (`fr-FR`, `de-AT`); URLs are absolute, on the other edition's domain. Each page
   keeps a self canonical on its own domain, never a cross-domain canonical.
+- Two editions of the same language are two members of the cluster (`fr-FR`, `fr-BE`), each with its self canonical:
+  the region tells them apart. No bare `fr` is emitted.
+- The sitemap files are chosen by edition, not by language: two French editions never share a file. Those of `fr-FR`
+  keep their URLs.
 - `x-default` points to the page in `fr-FR`, then to the page in the English edition once it opens (D10). It is
   emitted only when that page is in the cluster.
-- A CI validator checks reciprocity, codes and absolute URLs on a rendered `fr-FR` + `de-AT` sample.
+- A CI validator checks reciprocity, codes and absolute URLs on a rendered `fr-FR` + `fr-BE` +
+  `de-AT` sample.
 
 ### 8. Per-edition `noindex` switch
 
@@ -197,12 +258,17 @@ threshold (D2 of 2026-12-17).
   cohort mean"; this ADR keeps the method in force instead, since the public V2 method page states that a missing
   criterion is never replaced by a mean (GOU-4365, deviation submitted to the owner).
 - A market enters the cohort by a setting of the market, switched together with the opening of its indexing. That
-  switch moves the ranks of the existing products, so **each country opening is a new published version** on
-  `/impact-score/versions` (`IMPACT_SCORE_VERSIONS`), dated on the batch that first includes the market. It is
-  not a new `methodologyVersion` unless the method itself changes. The effect on the ranks of the existing
+  switch moves the ranks of the existing products, so **each entry of a market in the cohort is a new published
+  version** on `/impact-score/versions` (`IMPACT_SCORE_VERSIONS`), dated on the batch that first includes the market. A
+  country opened without that switch publishes none (Belgium, below). It is not a new `methodologyVersion` unless the method itself changes. The effect on the ranks of the existing
   products is measured before the switch, on the opening issue.
-- The explanation texts of the score (`aiResult`, `geo_scope`) are worded per market and translated; the method is
-  the same.
+- The explanation texts of the score (`aiResult`, `geo_scope`) are worded per market and translated
+  (`auditTextsByEdition` of the ImpactScore YAML, without fallback on `fr-FR`); the method is the same.
+
+- **Belgium** enters by the same setting, off at first. An offer copied from a source of another market never brings a
+  product into the cohort: the product is already there through the home market of that source. So opening nudger.be on
+  French sources alone moves no rank and publishes no version. The setting is switched, with its measure and its
+  version, when the first source whose home market is `BE` is active.
 
 The decision is recorded in [`docs/impactscore/decisions.md`](../impactscore/decisions.md).
 
@@ -243,8 +309,8 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 - Until each lot ships, nudger.fr renders the same pages, titles, sitemaps and URLs: every lot proves French
   non-regression.
 - No new hard-coded `nudger.fr`, `fr-FR`, `EUR` or `€` in code: they come from the edition or the market.
-- Opening a market is a code change (enum, translations, configuration) plus an ImpactScore version entry; a
-  second edition in an existing language (`de-DE`) mostly reuses its texts.
+- Opening a market is a code change (enum, translations, configuration), plus an ImpactScore version entry when the
+  market enters the cohort (section 9); a second edition in an existing language (`fr-BE`, `de-DE`) mostly reuses its texts.
 - The UK is not covered: pound sterling, energy label outside EPREL and no CSS would need their own decision.
 
 ## Amendments
@@ -252,3 +318,16 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 - 2026-12-24 (GOU-5066): section 4 says where the prices of a market live in the global index and the vertical indexes
   of ADR 0026, which read uses which index, and replaces the migration of existing data to `FR` by a definition.
   Section 11, search: the per-language fields are in the shared base mapping, no longer in a single index.
+- 2026-12-25 (GOU-4382): section 7, the cluster of a page is in its `<link>` tags only. The sitemaps list the URLs of
+  their own edition, without `xhtml:link`: the two forms are equivalent for a search engine, and a second copy written
+  by `ui` could contradict the first.
+- 2026-12-25 (GOU-5233, owner's decisions D21 to D24): Belgium. Sections 1 and 2, a market can have two languages, the
+  second one on a language sub-domain. Section 3, texts of a second edition of a language. Section 4, Awin pairs, one
+  offer per merchant when a programme has a feed per language, and a source declared for a second market. Sections 6, 7
+  and 9, indexing, hreflang, sitemaps and cohort of `fr-BE`.
+- 2026-12-25 (GOU-5236): `fr-BE` in the code. Section 3, the list of the pages with French-market content is
+  `PAGE_EDITIONS`. Section 5, the key parity of a second edition of a language is checked on the loaded catalogue.
+  Section 9 and Consequences, a published version comes with the entry of a market in the cohort, not with the opening
+  of its site.
+- 2026-12-26 (GOU-5255): section 3, the buying guides of a category belong to one edition, given by their folder. Each
+  edition lists, serves, indexes and puts in its sitemap its own guides only.

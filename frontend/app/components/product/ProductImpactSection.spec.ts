@@ -1,6 +1,21 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import ProductImpactSection from './ProductImpactSection.vue'
+
+type Catalogue = {
+  product: { impact: { subtitle: string; subtitleWithoutModel: string } }
+}
+
+// fr-BE.json holds only the texts of its market: this one is the French text (scripts/translation/parity.py).
+const CATALOGUES = Object.entries(
+  import.meta.glob<Catalogue>(
+    ['../../../i18n/locales/*.json', '!../../../i18n/locales/fr-BE.json'],
+    { eager: true, import: 'default' }
+  )
+).map(([path, catalogue]) => ({
+  name: path.split('/').pop()!,
+  catalogue,
+}))
 
 describe('ProductImpactSection', () => {
   const mountComponent = async (props: Record<string, unknown> = {}) => {
@@ -42,5 +57,47 @@ describe('ProductImpactSection', () => {
   it('renders correctly', async () => {
     const wrapper = await mountComponent()
     expect(wrapper.exists()).toBe(true)
+  })
+
+  // GOU-5195: the text expected {designation}, the page passed another name, and
+  // the sentence lost the product. Rendered with the real catalogues.
+  describe.each(CATALOGUES)('subtitle with $name', ({ catalogue }) => {
+    const { subtitle, subtitleWithoutModel } = catalogue.product?.impact ?? {}
+    let original: Record<string, unknown>
+
+    const setMessages = (messages: Record<string, unknown>) => {
+      const { $i18n } = useNuxtApp()
+      $i18n.setLocaleMessage($i18n.locale.value, messages)
+    }
+
+    beforeAll(() => {
+      const { $i18n } = useNuxtApp()
+      original = $i18n.getLocaleMessage($i18n.locale.value)
+      setMessages(catalogue)
+    })
+
+    afterAll(() => setMessages(original))
+
+    it('fills every variable of the text with the product', async () => {
+      // A variable that the component does not pass stays in `expected`.
+      const expected = subtitle!.replaceAll('{designation}', 'Haier H65M92FUX')
+      const wrapper = await mountComponent({
+        productBrand: 'Haier',
+        productModel: 'H65M92FUX',
+      })
+
+      expect(expected).toContain('Haier H65M92FUX')
+      expect(wrapper.text()).toContain(expected)
+    })
+
+    it.each([
+      { productBrand: '', productModel: '' },
+      { productBrand: 'Haier', productModel: ' ' },
+    ])('stays a whole sentence without model: %o', async props => {
+      const wrapper = await mountComponent(props)
+
+      expect(subtitleWithoutModel).toMatch(/^[^{}]+\.$/)
+      expect(wrapper.text()).toContain(subtitleWithoutModel)
+    })
   })
 })

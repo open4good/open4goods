@@ -723,3 +723,11 @@ aiResult:
   - query: European Commission Environmental Footprint method data quality requirements rating
     date: '2026-03-01'
     notes: Fonder le critère DATA_QUALITY sur une méthodologie reconnue (EF/PEF) et ses pratiques de Data Quality Rating.
+
+# Texts of the audit that name a market, for the editions other than fr-FR (ADR 0025 section 3, GOU-5238). Written by
+# hand: keep this block when the file is generated again. Same method, same European comparison group; the index used is
+# the French one and is named as such.
+auditTextsByEdition:
+  fr-BE:
+    geoScope: "UE/Belgique"
+    whatItMeansForUsers: "Score relatif pour comparer entre eux les fours vendus dans l'Union européenne, Belgique comprise, sur des leviers surtout liés à l'énergie à l'usage, complété par durabilité (garantie) et transparence des données. Il s'aligne avec l'importance réglementaire accordée à la consommation d'énergie en phase d'utilisation et aux informations d'étiquetage énergie, sans constituer une empreinte ACV absolue auditée. [S1][S2]"

@@ -321,6 +321,7 @@ export class BrandsApi extends runtime.BaseAPI {
 export const GetBrandEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GetBrandEditionEnum =
   (typeof GetBrandEditionEnum)[keyof typeof GetBrandEditionEnum]
@@ -330,6 +331,7 @@ export type GetBrandEditionEnum =
 export const GetBrandRankingEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GetBrandRankingEditionEnum =
   (typeof GetBrandRankingEditionEnum)[keyof typeof GetBrandRankingEditionEnum]
@@ -339,6 +341,7 @@ export type GetBrandRankingEditionEnum =
 export const GetBrandSlugsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GetBrandSlugsEditionEnum =
   (typeof GetBrandSlugsEditionEnum)[keyof typeof GetBrandSlugsEditionEnum]

@@ -84,7 +84,7 @@ final class CssTestFixtures {
     /** Real token builder: the headline offer link must be the {@code /contrib/} link of the page. */
     static AffiliationService affiliation() {
         return new AffiliationService(new SerialisationService(), mock(ContributionVoteRepository.class),
-                mock(AffiliationClickRepository.class), null);
+                mock(AffiliationClickRepository.class), null, null);
     }
 
     /** Resolver reading the datasource name as the domain, network when it contains "awin". */

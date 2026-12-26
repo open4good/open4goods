@@ -19,6 +19,7 @@ import org.open4goods.api.dto.metriks.MetriksLiveResponse;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Day;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.NetworkDay;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.NetworkSeries;
+import org.open4goods.api.dto.metriks.MetriksLiveResponse.RawTraffic;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Source;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Window;
 import org.open4goods.api.services.metriks.MetriksLiveTestSupport.FakeClicks;
@@ -38,6 +39,7 @@ class MetriksLiveServiceTest {
 
     private static final Duration DEADLINE = Duration.ofSeconds(5);
     private static final LocalDate LAST = LocalDate.parse("2026-10-25");
+    private static final RawTraffic RAW_DAY = new RawTraffic(100, 200, 300);
 
     /** Monday 2026-10-26, 09:00 in Paris: yesterday is Sunday 25, the day the clock goes back. */
     private final MovableClock clock = new MovableClock("2026-10-26T08:00:00Z");
@@ -91,9 +93,9 @@ class MetriksLiveServiceTest {
         assertThat(response.days().get(0).date()).isEqualTo(response.firstDay());
         // Generated commissions by sale date: pending + validated, declined excluded, out-of-range sale ignored.
         assertThat(response.days().get(55)).isEqualTo(new Day(LAST, 25L, 50L, 75L, 3L, new BigDecimal("6.25"),
-                new BigDecimal("10.00"), 3L));
+                new BigDecimal("10.00"), 3L, RAW_DAY));
         assertThat(response.days().get(31)).isEqualTo(new Day(LocalDate.parse("2026-10-01"), 1L, 2L, 3L, 3L,
-                new BigDecimal("2.50"), new BigDecimal("0.00"), 1L));
+                new BigDecimal("2.50"), new BigDecimal("0.00"), 1L, RAW_DAY));
         // A day without sale is a real 0.
         assertThat(response.days().get(0).sales()).isZero();
         assertThat(response.days().get(0).commissionPending()).isEqualByComparingTo("0");
@@ -120,6 +122,9 @@ class MetriksLiveServiceTest {
         assertThat(yesterday.start()).isEqualTo(LAST);
         assertThat(yesterday.end()).isEqualTo(LAST);
         assertThat(yesterday.visitors()).isEqualTo(10L);
+        assertThat(response.windows()).allSatisfy((key, window) -> assertThat(window.raw().visits())
+                .as(key).isEqualTo(2 * window.visits()));
+        assertThat(yesterday.raw()).isEqualTo(new RawTraffic(30, 40, 50));
         assertThat(yesterday.topSources()).extracting(t -> t.key()).containsExactly("Google");
         assertThat(response.windows().get("prev1d").start()).isEqualTo(LocalDate.parse("2026-10-24"));
         assertThat(response.windows().get("7d")).extracting(Window::start, Window::end, Window::pageviews)
@@ -164,7 +169,7 @@ class MetriksLiveServiceTest {
         assertThat(sources(response).get("awin")).isEqualTo(new Source("awin", "revenue", "error",
                 "Awin : HTTP 503 (transactions)"));
         // No partial sum: the daily totals are unknown.
-        assertThat(response.days().get(55)).isEqualTo(new Day(LAST, 25L, 50L, 75L, 3L, null, null, null));
+        assertThat(response.days().get(55)).isEqualTo(new Day(LAST, 25L, 50L, 75L, 3L, null, null, null, RAW_DAY));
         // The network keeps its clicks, the other network its revenue.
         assertThat(day(network(response, "awin"), "2026-10-25")).isEqualTo(new NetworkDay(LAST, 2L, null, null, null));
         assertThat(day(network(response, "effiliation"), "2026-10-25").commissionPending()).isEqualByComparingTo("1.25");
@@ -196,6 +201,21 @@ class MetriksLiveServiceTest {
         assertThat(sources(response).get("plausible").message()).startsWith("Plausible : HTTP 503");
         assertThat(response.windows().get("1d").visitors()).isNull();
         assertThat(response.days()).allSatisfy(day -> assertThat(day.visitors()).isNull());
+    }
+
+    @Test
+    void aRawReadInError_putsPlausibleInErrorWithNullRawNeverZero() {
+        plausible.rawFailure = new PlausibleException("Plausible : HTTP 503 (agrégat brut)");
+
+        MetriksLiveResponse response = service().live();
+
+        assertThat(sources(response).get("plausible")).isEqualTo(new Source("plausible", "traffic", "error",
+                "Plausible : HTTP 503 (agrégat brut)"));
+        assertThat(response.days()).allSatisfy(day -> assertThat(day.raw()).isNull());
+        assertThat(response.windows()).allSatisfy((key, window) -> assertThat(window.raw()).as(key).isNull());
+        // The filtered figures were read: they are served.
+        assertThat(response.days().get(55).visits()).isEqualTo(50L);
+        assertThat(response.windows().get("7d").visits()).isEqualTo(140L);
     }
 
     @Test

@@ -126,8 +126,8 @@ class WineCoolerEprelCompartmentTest {
         // The other verticals of the group are unchanged
         assertThat(service.isConfirmedByEprel(refrigerator, REFRIGERATING_GROUP, "ONE_COMPARTMENT",
                 List.of("PANTRY"))).isTrue();
-        assertThat(service.isConfirmedByEprel(freezer, REFRIGERATING_GROUP, "ONE_COMPARTMENT", List.of("FREEZER")))
+        assertThat(service.isConfirmedByEprel(freezer, REFRIGERATING_GROUP, "ONE_COMPARTMENT", List.of("FOUR_STAR")))
                 .isTrue();
-        assertThat(service.isConfirmedByEprel(freezer, REFRIGERATING_GROUP, "COMBI", List.of("FREEZER"))).isFalse();
+        assertThat(service.isConfirmedByEprel(freezer, REFRIGERATING_GROUP, "COMBI", List.of("FOUR_STAR"))).isFalse();
     }
 }

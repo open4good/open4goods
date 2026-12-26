@@ -5,6 +5,7 @@ faIcon: "mdi-lightning-bolt"
 name:
   default: "Energy consumption"
   fr: "Consommation énergétique"
+  de: "Energieverbrauch"
 asScore: true
 scoring:
   scale:
@@ -17,9 +18,12 @@ scoring:
 scoreTitle:
   default: "Energy consumption"
   fr: "Consommation énergétique"
+  de: "Energieverbrauch"
 scoreDescription:
   default: "Composite score evaluating energy efficiency across power consumption and energy class."
   fr: "Score composite évaluant l'efficacité énergétique à travers la consommation électrique et la classe énergétique."
+  de: "Zusammengesetzter Score für die Energieeffizienz anhand von Stromverbrauch und Energieeffizienzklasse."
 scoreUtility:
   default: "Lower energy consumption reduces electricity costs and environmental impact during the product's lifetime."
   fr: "Une consommation énergétique plus faible réduit les coûts d'électricité et l'impact environnemental sur la durée de vie du produit."
+  de: "Ein geringerer Energieverbrauch senkt die Stromkosten und die Umweltwirkung über die Lebensdauer des Produkts."

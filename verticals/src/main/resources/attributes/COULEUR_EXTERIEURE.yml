@@ -16,6 +16,7 @@ faIcon: "mdi-palette"
 name:
   default: "Exterior color"
   fr: "Couleur extérieure"
+  de: "Außenfarbe"
 filteringType: "TEXT"
 asScore: false
 

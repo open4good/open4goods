@@ -7,6 +7,7 @@ faIcon: "mdi-expansion-card"
 name:
   default: "Graphics model"
   fr: "Modèle de la carte graphique"
+  de: "Grafikkartenmodell"
 filteringType: "TEXT"
 asScore: false
 synonyms:

@@ -127,6 +127,31 @@ class PlausibleStatsClientTest {
     }
 
     @Test
+    void everyRead_leavesTheRobotAndTheOtherHostsOut_exceptTheRawOnes() throws Exception {
+        PlausibleStatsClient client = client(KEY);
+        client.aggregate(START, END);
+        client.daily(START, END);
+        client.topSources(START, END, 10);
+        client.topPages(START, END, 20);
+
+        assertThat(bodies).hasSize(4).allSatisfy(query -> assertThat(query.get("filters")).isEqualTo(mapper.readTree("""
+                [["is", "event:hostname", ["nudger.fr"]],
+                 ["not", ["and", [
+                   ["is", "visit:source", ["Direct / None"]],
+                   ["is", "visit:browser", ["Chrome"]],
+                   ["is", "visit:os", ["Windows", "GNU/Linux", "Ubuntu"]],
+                   ["is_not", "visit:country", ["FR", "BE", "CH", "LU", "CA", "MC"]]]]]]
+                """)));
+
+        bodies.clear();
+        client.rawAggregate(START, END);
+        client.rawDaily(START, END);
+
+        assertThat(bodies).hasSize(2).allSatisfy(query -> assertThat(query.has("filters")).isFalse());
+        assertThat(bodies.get(1).get("dimensions").toString()).isEqualTo("[\"time:day\"]");
+    }
+
+    @Test
     void missingKey_failsWithoutCallingPlausible() {
         PlausibleStatsClient client = client(" ");
 

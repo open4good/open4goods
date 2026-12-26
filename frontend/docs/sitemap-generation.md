@@ -4,7 +4,7 @@ This project uses the `@nuxtjs/sitemap` module to expose domain-aware XML
 sitemaps for every hostname defined in
 [`shared/utils/editions.ts`](../shared/utils/editions.ts).
 This document explains how the sitemap index is produced, how the additional
-sitemap files are configured per domain language, and what to update when a new
+sitemap files are configured per edition, and what to update when a new
 locale or section needs to be published.
 
 ## How the sitemap is built
@@ -33,7 +33,7 @@ locale or section needs to be published.
    listens to the `sitemap:index-resolved` hook. For each request it
    determines the edition via
    [`getEditionFromHostname`](../shared/utils/editions.ts) and
-   appends any configured extra sitemap file paths for that language to the
+   appends any configured extra sitemap file paths for that edition to the
    index. The plugin reads a server-only runtime configuration map so the
    additional file list never leaks to the client bundle.
 3. Server-side helpers in
@@ -43,15 +43,24 @@ locale or section needs to be published.
 
 ## Hosts and editions
 
-The host of the request gives the edition, whose language selects the files. The host map is configuration
+The host of the request gives the edition, which selects the files. The host map is configuration
 (`NUXT_PUBLIC_EDITION_HOSTS`): see [Internationalisation](./internationalisation.md#host-map).
 
-## Additional sitemap files per language
+- `server/plugins/edition-hosts.ts` gives the origin of the edition to `nuxt-site-config`, which writes the URLs.
+- `main-pages.xml` lists the slugs of the edition, without the pages written for other editions. The blog, brand and question
+  sitemaps are in the index of `fr-FR` only.
+- `server/middleware/edition-sitemaps.ts` answers 404 for the files of another edition and for every sitemap of a
+  [closed edition](./internationalisation.md#open-or-close-an-edition).
+
+## Additional sitemap files per edition
 
 Additional sitemap entries are declared in the server-only `runtimeConfig`
 under the `sitemapLocalFiles` key defined in
-[`nuxt.config.ts`](../nuxt.config.ts). Each domain language maps to an explicit
-list of XML files on disk. For example, the defaults currently ship with:
+[`nuxt.config.ts`](../nuxt.config.ts). Each key is the sitemap folder of an
+edition (`EDITION_SITEMAP_FOLDERS` in
+[`shared/utils/sitemap-config.ts`](../shared/utils/sitemap-config.ts)): `fr` for `fr-FR`, `de` for `de-AT`, and
+the tag of the edition for a second edition of a language (`fr-BE`), so that two
+editions never share a file. It maps to an explicit list of XML files on disk. For example, the defaults currently ship with:
 
 ```ts
 runtimeConfig: {
@@ -61,9 +70,13 @@ runtimeConfig: {
       '/opt/open4goods/sitemap/fr/category-pages.xml',
       '/opt/open4goods/sitemap/fr/product-pages.xml',
     ],
-    en: [
-      '/opt/open4goods/sitemap/default/category-pages.xml',
-      '/opt/open4goods/sitemap/default/product-pages.xml',
+    de: [
+      '/opt/open4goods/sitemap/de/category-pages.xml',
+      '/opt/open4goods/sitemap/de/product-pages.xml',
+    ],
+    'fr-BE': [
+      '/opt/open4goods/sitemap/fr-BE/category-pages.xml',
+      '/opt/open4goods/sitemap/fr-BE/product-pages.xml',
     ],
   },
   // ...
@@ -73,19 +86,20 @@ runtimeConfig: {
 `guides.xml` is not listed: the ui only writes it for non-vertical guides
 under `verticals/src/main/resources/guides/default/`, which holds none, so the
 entry pointed to a 404 (GOU-1366). Add it back with the first default guide.
+A file that does not exist yet is not announced.
 
-To add or override entries for another language, extend this map with the new
-domain language key and provide the list of file paths. Because the configuration
+To add or override entries for another edition, extend this map with the folder
+of the edition and provide the list of file paths. Because the configuration
 is server-only, the paths remain private while still being appended to the
 rendered sitemap index. Requests for these entries are served through the Nitro
-route at `/sitemap/<language>/<fileName>.xml`, which streams the matching
+route at `/sitemap/<folder>/<fileName>.xml`, which streams the matching
 local file without exposing the underlying filesystem path.
 
 ## Product and category files (ui generation)
 
 The XML files listed in `sitemapLocalFiles` are written by
 `SitemapGenerationService` in the `ui` module, under
-`<rootFolder>/sitemap/<language>/` (one folder per `namings.base-urls` key;
+`<rootFolder>/sitemap/<folder>/` (one folder per `namings.base-urls` key;
 prod only configures `fr`).
 
 - **Canonical rule.** Each product URL is the language base URL followed by
@@ -99,7 +113,10 @@ prod only configures `fr`).
   vertical are `noindex`, products without vertical are not listed), not
   `excluded`, and indexable: an active offer (timestamp no older than 2 days)
   **or** an impact score of the vertical's current methodology (decision D2,
-  GOU-2705). `ProductIndexability` (`model` module) is the single rule: the
+  GOU-2705). Outside `fr-FR`, both are needed, with an offer of the market of
+  the edition; `sitemap-index-rules.<edition>` of the ui relaxes it
+  (`offer-or-score`), as does its front-api counterpart: change both together.
+  `ProductIndexability` (`model` module) is the single rule: the
   sitemap applies it to each exported product, and the front-api exposes it as
   `base.indexable`, which `ProductPage.vue` turns into `noindex, follow` when
   `false`. `ProductRepository.exportVerticalForSitemap` is only a pre-filter.

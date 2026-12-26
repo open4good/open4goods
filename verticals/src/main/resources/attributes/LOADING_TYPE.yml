@@ -3,6 +3,7 @@ faIcon: "mdi-washing-machine"
 name:
   default: "Loading type"
   fr: "Type de chargement"
+  de: "Beladungsart"
 filteringType: "TEXT"
 asScore: false
 synonyms:

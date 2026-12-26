@@ -5,18 +5,22 @@ scores:
     title:
       en: "Energy consumption"
       fr: "Consommation énergétique"
+      de: "Energieverbrauch"
     description:
       en: "Televisions with low energy consumption"
       fr: "Téléviseurs avec une faible consommation énergétique"
+      de: "Fernseher mit geringem Energieverbrauch"
   - scoreName: "DURABILITY"
     fromPercent: 50
     mdiIcon: "mdi-archive-outline"
     title:
       en: "Durability"
       fr: "Durabilité"
+      de: "Haltbarkeit"
     description:
       en: "Televisions with a good durability"
       fr: "Téléviseurs avec une bonne durabilité"
+      de: "Fernseher mit guter Haltbarkeit"
 
   - scoreName: "REPARABILITY"
     fromPercent: 50
@@ -24,9 +28,11 @@ scores:
     title:
       en: "Reparability"
       fr: "Réparabilité"
+      de: "Reparierbarkeit"
     description:
       en: "Televisions with a good reparability"
       fr: "Téléviseurs avec une bonne réparabilité"
+      de: "Fernseher mit guter Reparierbarkeit"
   - scoreName: "ESG"
     disabled: true
     fromPercent: 50
@@ -34,9 +40,11 @@ scores:
     title:
       en: "ESG criterias"
       fr: "Critères ESG"
+      de: "ESG-Kriterien"
     description:
       en: "Models from brands with good ESG ratings"
       fr: "Modèles dont la marque dispose d'un bon indice ESG"
+      de: "Modelle, deren Marke einen guten ESG-Index hat"
 subsetGroups:
   - id: "distance"
     mdiIcon: "mdi-ruler"
@@ -44,36 +52,45 @@ subsetGroups:
     title:
       en: "How far is your head from the screen?"
       fr: "À quelle distance est installée votre tête de l'écran ?"
+      de: "Wie weit ist Ihr Kopf vom Bildschirm entfernt?"
     description:
       en: "Wellness score = 1 - |distance_cm - (diagonal_in × 2.54 × 2.5)| / (diagonal_in × 2.54 × 2.5)."
       fr: "Indice bien-être = 1 - |distance_cm - (diagonale_pouces × 2.54 × 2.5)| / (diagonale_pouces × 2.54 × 2.5)."
+      de: "Wohlfühlindex = 1 - |Abstand_cm - (Diagonale_Zoll × 2,54 × 2,5)| / (Diagonale_Zoll × 2,54 × 2,5)."
     ctaLabel:
       en: "Continue"
       fr: "Continuer"
+      de: "Weiter"
   - id: "price"
     mdiIcon: "mdi-currency-eur"
     layout: "grid"
     title:
       en: "Budget"
       fr: "Budget"
+      de: "Budget"
     description:
       en: "Pick a price comfort zone."
       fr: "Votre budget"
+      de: "Ihr Budget"
     ctaLabel:
       en: "Continue"
       fr: "Continuer"
+      de: "Weiter"
   - id: "screen_size"
     mdiIcon: "mdi-television-classic"
     layout: "grid"
     title:
       en: "Screen size"
       fr: "Taille d'écran"
+      de: "Bildschirmgröße"
     description:
       en: "Find the diagonal that fits your space."
       fr: "Trouvez la diagonale adaptée à votre espace."
+      de: "Finden Sie die Diagonale, die zu Ihrem Platz passt."
     ctaLabel:
       en: "Continue"
       fr: "Continuer"
+      de: "Weiter"
 subsets:
   ################
   # Distance
@@ -88,15 +105,19 @@ subsets:
     url:
       en: "distance-close"
       fr: "distance-proche"
+      de: "geringer-abstand"
     caption:
       en: "< 1.5 m"
       fr: "< 1,5 m"
+      de: "< 1,5 m"
     title:
       en: "Very close"
       fr: "Très proche"
+      de: "Sehr nah"
     description:
       en: "Viewing distance below 1.5 meters."
       fr: "Distance de visionnage inférieure à 1,5 m."
+      de: "Betrachtungsabstand unter 1,5 m."
 
   - id: "distance_comfort"
     group: "distance"
@@ -111,15 +132,19 @@ subsets:
     url:
       en: "distance-comfort"
       fr: "distance-confort"
+      de: "komfortabler-abstand"
     caption:
       en: "1.5 m - 3 m"
       fr: "1,5 m - 3 m"
+      de: "1,5 m - 3 m"
     title:
       en: "Comfort distance"
       fr: "Distance confort"
+      de: "Komfortabler Abstand"
     description:
       en: "Typical comfort range for living rooms."
       fr: "Distance de confort courante pour un salon."
+      de: "Üblicher komfortabler Abstand für ein Wohnzimmer."
 
   - id: "distance_far"
     group: "distance"
@@ -131,15 +156,19 @@ subsets:
     url:
       en: "distance-far"
       fr: "distance-loin"
+      de: "grosser-abstand"
     caption:
       en: "> 3 m"
       fr: "> 3 m"
+      de: "> 3 m"
     title:
       en: "Far"
       fr: "Loin"
+      de: "Weit"
     description:
       en: "Viewing distance above 3 meters."
       fr: "Distance de visionnage supérieure à 3 m."
+      de: "Betrachtungsabstand über 3 m."
 
   ################
   # Impact Score
@@ -154,15 +183,19 @@ subsets:
     url:
       en: "lower-ranked"
       fr: "moins-bien-classes"
+      de: "schlechter-bewertet"
     caption:
       en: "Lower "
       fr: "Moins bien "
+      de: "Schlechter "
     title:
       en: "Lower ranked"
       fr: "Moins bien classés"
+      de: "Schlechter bewertet"
     description:
       en: "Products in the bottom third of their category on the Impact Score"
       fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
   - id: "impact_medium" # Middle 34%
     group: "impactscore"
@@ -174,15 +207,19 @@ subsets:
     url:
       en: "mid-ranked"
       fr: "milieu-de-classement"
+      de: "mittelfeld"
     caption:
       en: "Mid "
       fr: "Milieu "
+      de: "Mittelfeld "
     title:
       en: "Mid-ranked"
       fr: "Milieu de classement"
+      de: "Mittelfeld"
     description:
       en: "Products in the middle third of their category on the Impact Score"
       fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
   - id: "impact_low" # Best 33% (see Impact Score ranking)
     group: "impactscore"
@@ -194,15 +231,19 @@ subsets:
     url:
       en: "best-ranked"
       fr: "mieux-classes"
+      de: "besser-bewertet"
     caption:
       en: "Best "
       fr: "Mieux "
+      de: "Besser "
     title:
       en: "Best ranked (top third by Impact Score)"
       fr: "Mieux classés (premier tiers Impact Score)"
+      de: "Besser bewertet (bestes Drittel beim ImpactScore)"
     description:
       en: "Products in the top third of their category on the Impact Score"
       fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
   ################
   # Price
@@ -220,12 +261,15 @@ subsets:
     url:
       en: "low-price"
       fr: "petits-prix"
+      de: "guenstige-modelle"
     caption:
       en: "TVs priced under €500."
       fr: "Les TV dont le prix est inférieur à 500€."
+      de: "Fernseher mit einem Preis unter 500 €."
     title:
       en: "< 500 €"
       fr: "< 500 €"
+      de: "< 500 €"
     description:
       en: ""
       fr: ""
@@ -243,15 +287,19 @@ subsets:
     url:
       en: "tv-500-1000-euros"
       fr: "tv-500-1000-euros"
+      de: "fernseher-500-1000-euro"
     caption:
       en: "TVs priced between €500 and €1000."
       fr: "Les TV dont le prix est compris entre 500€ et 1000€."
+      de: "Fernseher mit einem Preis zwischen 500 € und 1.000 €."
     title:
       en: "500 - 1000 €"
       fr: "500 - 1000 €"
+      de: "500 - 1.000 €"
     description:
       en: "500 - 1000 €"
       fr: "500 - 1000 €"
+      de: "500 - 1.000 €"
 
   - id: "price_greater_1000"
     group: "price"
@@ -263,15 +311,19 @@ subsets:
     url:
       en: "premium-price"
       fr: "haut-de-gamme"
+      de: "oberklasse"
     caption:
       en: "Premium TVs"
       fr: "Les TV dont le prix est supérieur à 1000€."
+      de: "Fernseher mit einem Preis über 1.000 €."
     title:
       en: "> 1000 €"
       fr: "> 1000 €"
+      de: "> 1.000 €"
     description:
       en: "TVs priced over €1000."
       fr: "Les TV dont le prix est supérieur à 1000€."
+      de: "Fernseher mit einem Preis über 1.000 €."
 
   ################
   # Screen Size
@@ -286,15 +338,19 @@ subsets:
     url:
       en: "small-screens"
       fr: "petits-ecrans"
+      de: "kleine-bildschirme"
     caption:
       en: 'Small screens (< 32")'
       fr: "Diagonale < 32 pouces"
+      de: "Diagonale < 32 Zoll"
     title:
       en: "Small Screen TVs"
       fr: "Petits écrans"
+      de: "Kleine Bildschirme"
     description:
       en: "TVs with a screen size smaller than 32 inches."
       fr: "Les TV avec une taille d'écran inférieure à 32 pouces."
+      de: "Fernseher mit einer Bildschirmgröße unter 32 Zoll."
 
   - id: "medium_screens"
     group: "screen_size"
@@ -309,15 +365,19 @@ subsets:
     url:
       en: "medium-screens"
       fr: "ecrans-moyens"
+      de: "mittlere-bildschirme"
     caption:
       en: 'Medium screens (32" - 55")'
       fr: "Diagonale entre 32 et 55 pouces"
+      de: "Diagonale zwischen 32 und 55 Zoll"
     title:
       en: "Medium Screen TVs"
       fr: "Écrans moyens"
+      de: "Mittlere Bildschirme"
     description:
       en: "TVs with a screen size between 32 and 55 inches."
       fr: "Les TV avec une taille d'écran comprise entre 32 et 55 pouces."
+      de: "Fernseher mit einer Bildschirmgröße zwischen 32 und 55 Zoll."
 
   - id: "large_screens"
     group: "screen_size"
@@ -329,12 +389,16 @@ subsets:
     url:
       en: "large-screens"
       fr: "grands-ecrans"
+      de: "grosse-bildschirme"
     caption:
       en: 'Large screens (> 55")'
       fr: "Diagonale > 55 pouces"
+      de: "Diagonale > 55 Zoll"
     title:
       en: "Large Screen TVs"
       fr: "Grands écrans"
+      de: "Große Bildschirme"
     description:
       en: "TVs with a screen size greater than 55 inches."
       fr: "Les TV avec une taille d'écran supérieure à 55 pouces."
+      de: "Fernseher mit einer Bildschirmgröße über 55 Zoll."

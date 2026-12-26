@@ -52,14 +52,16 @@ class AffiliationServiceTest {
     @BeforeEach
     void setUp() {
         affiliationService = new AffiliationService(new SerialisationService(), contributionVoteRepository,
-                affiliationClickRepository, new AffiliationClickRefService(new AffiliationClickRefProperties()));
+                affiliationClickRepository, new AffiliationClickRefService(new AffiliationClickRefProperties()),
+                AffiliationTargetTestSupport.shipped("darty.com"));
     }
 
     private AffiliationService serviceWithAwinClickRef() {
         AffiliationClickRefProperties properties = new AffiliationClickRefProperties();
         properties.setAwinEnabled(true);
         return new AffiliationService(new SerialisationService(), contributionVoteRepository,
-                affiliationClickRepository, new AffiliationClickRefService(properties));
+                affiliationClickRepository, new AffiliationClickRefService(properties),
+                AffiliationTargetTestSupport.shipped("darty.com"));
     }
 
     /** GOU-4562: the Google CSS input carries this link, so the same offer must always give the same token. */
@@ -160,7 +162,7 @@ class AffiliationServiceTest {
 
     @Test
     void trackRedirectShouldAcceptLegacyTokensWithoutGtinNorOrigin() {
-        String token = affiliationService.encryptAffiliationLink("shop", "https://shop.example/p/1");
+        String token = affiliationService.encryptAffiliationLink("darty.com", "https://www.darty.com/p/1");
 
         affiliationService.trackRedirect(token, null, null);
 
@@ -174,11 +176,11 @@ class AffiliationServiceTest {
 
     @Test
     void trackRedirectShouldKeepWritingTheVoteWithoutIpNorUserAgent() {
-        // A forged token may carry ip/ua: they must never be stored.
-        ContributionVote forged = new ContributionVote("datasource", "https://example.com");
-        forged.setIp("203.0.113.5");
-        forged.setUa("Mozilla/5.0");
-        String token = encode(forged);
+        // A token of the former format (id, ts) still redirects; the ip/ua it may carry must never be stored.
+        ContributionVote former = new ContributionVote("darty.com", AWIN_URL);
+        former.setIp("203.0.113.5");
+        former.setUa("Mozilla/5.0");
+        String token = encode(former);
         ContributionVote original = affiliationService.decryptAffiliationLink(token);
 
         String url = affiliationService.trackRedirect(token, null, null);
@@ -194,6 +196,15 @@ class AffiliationServiceTest {
     }
 
     @Test
+    void trackRedirectShouldRefuseAForgedTokenAndRecordNothing() {
+        String token = encode(new ContributionVote("example.com", "https://example.com"));
+
+        assertThrows(InvalidAffiliationTokenException.class, () -> affiliationService.trackRedirect(token, null, null));
+
+        org.mockito.Mockito.verifyNoInteractions(affiliationClickRepository, contributionVoteRepository);
+    }
+
+    @Test
     void decryptShouldThrowWhenTokenIsInvalid() {
         assertThrows(InvalidAffiliationTokenException.class,
                 () -> affiliationService.decryptAffiliationLink("not-a-valid-token"));
@@ -201,18 +212,18 @@ class AffiliationServiceTest {
 
     @Test
     void trackRedirectShouldFailOpenWhenPersistenceThrows() {
-        String token = affiliationService.encryptAffiliationLink("datasource", "https://example.com");
+        String token = affiliationService.encryptAffiliationLink("darty.com", AWIN_URL);
         doThrow(new RuntimeException("Elasticsearch unavailable")).when(affiliationClickRepository).save(any());
         doThrow(new RuntimeException("Elasticsearch unavailable")).when(contributionVoteRepository).save(any());
 
         String url = affiliationService.trackRedirect(token, "/fours/foo", null);
 
-        assertEquals("https://example.com", url);
+        assertEquals(AWIN_URL, url);
     }
 
     @Test
     void trackRedirectShouldStillWriteTheVoteWhenTheClickFails() {
-        String token = affiliationService.encryptAffiliationLink("datasource", "https://example.com");
+        String token = affiliationService.encryptAffiliationLink("darty.com", AWIN_URL);
         doThrow(new RuntimeException("Elasticsearch unavailable")).when(affiliationClickRepository).save(any());
 
         affiliationService.trackRedirect(token, null, null);

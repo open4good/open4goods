@@ -1,5 +1,9 @@
 package org.open4goods.nudgerfrontapi.config.properties;
 
+import java.util.EnumMap;
+import java.util.Map;
+
+import org.open4goods.model.localization.Market;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -29,6 +33,39 @@ public class AmazonSearchLinkProperties {
 
     /** Merchant (datasource name) recorded with the click and carried by the {@code /contrib/} token. */
     private String merchant = "amazon.fr";
+
+    /**
+     * Marketplaces of the other markets (ADR 0025): one Associates tag per marketplace. A market without a tag has no
+     * link, and never the one of another marketplace.
+     */
+    private Map<Market, Marketplace> markets = new EnumMap<>(Market.class);
+
+    /**
+     * Marketplace of a market.
+     *
+     * @param tag         Associates tag of this marketplace, blank until the programme has given one
+     * @param urlTemplate search URL template, with the {@code {gtin}} and {@code {tag}} placeholders
+     * @param merchant    merchant recorded with the click
+     */
+    public record Marketplace(String tag, String urlTemplate, String merchant) {
+    }
+
+    /**
+     * @param market market of the edition
+     * @return its marketplace, {@code null} when it has none; the French one is the {@code tag}, {@code urlTemplate} and
+     *         {@code merchant} of this configuration
+     */
+    public Marketplace marketplace(Market market) {
+        return market == Market.FR ? new Marketplace(tag, urlTemplate, merchant) : markets.get(market);
+    }
+
+    public Map<Market, Marketplace> getMarkets() {
+        return markets;
+    }
+
+    public void setMarkets(Map<Market, Marketplace> markets) {
+        this.markets = markets;
+    }
 
     public boolean isEnabled() {
         return enabled;

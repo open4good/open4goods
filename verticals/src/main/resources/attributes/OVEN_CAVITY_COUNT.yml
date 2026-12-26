@@ -8,6 +8,7 @@ referentials:
 name:
   default: "Number of cavities"
   fr: "Nombre de cavités"
+  de: "Anzahl der Garräume"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

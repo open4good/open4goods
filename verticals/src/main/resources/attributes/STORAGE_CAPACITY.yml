@@ -3,9 +3,11 @@ faIcon: "mdi-harddisk"
 name:
   default: "Storage capacity"
   fr: "Capacité de stockage"
+  de: "Speicherkapazität"
 suffix:
   default: "GB"
   fr: "Go"
+  de: "GB"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

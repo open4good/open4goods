@@ -233,9 +233,9 @@ import {
 import { isRefurbished } from '~~/shared/utils/offer-condition'
 
 /**
- * Products header of `/comparer` (DA phase 4, lot 6a, GOU-4977), behind `compareHeaderV2Enabled`: one column per
- * product at every width, then the landmarks (best score, lowest new price). `loading` renders the skeleton the
- * server sends, in the same boxes: the hash that names the products never reaches the server.
+ * Products header of `/comparer` (DA phase 4, lot 6a, GOU-4977): one column per product at every width, then the
+ * landmarks (best score, lowest new price). `loading` renders the skeleton the server sends, in the same boxes: the
+ * hash that names the products never reaches the server.
  */
 const props = withDefaults(
   defineProps<{

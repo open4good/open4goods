@@ -3,7 +3,7 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { H3Event } from 'h3'
 
 import {
-  MISSING_NAVIGATION_SIGNAL_MESSAGE,
+  MISSING_NAVIGATION_SIGNAL_MESSAGES,
   resolveAffiliationRedirect,
 } from './affiliation-redirect'
 import { clearGoogleCrawlerCache } from './google-crawler'
@@ -188,7 +188,7 @@ describe('resolveAffiliationRedirect for verified Google crawlers (GOU-4563)', (
       resolveAffiliationRedirect(contribEvent(BROWSER_UA, GOOGLE_IP))
     ).rejects.toMatchObject({
       statusCode: 403,
-      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
+      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGES['fr-FR'],
     })
 
     await vi.waitFor(() =>
@@ -205,7 +205,7 @@ describe('resolveAffiliationRedirect for verified Google crawlers (GOU-4563)', (
       resolveAffiliationRedirect(contribEvent(BROWSER_UA, OTHER_IP))
     ).rejects.toMatchObject({
       statusCode: 403,
-      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
+      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGES['fr-FR'],
     })
     await vi.waitFor(() => expect(reverseMock).toHaveBeenCalledWith(OTHER_IP))
     await new Promise(resolve => setTimeout(resolve, 0))

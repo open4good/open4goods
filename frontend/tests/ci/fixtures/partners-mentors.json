@@ -1,0 +1,37 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/partners/mentors",
+  "source": "https://nudger.fr/api/partners/mentors",
+  "body": [
+    {
+      "name": "Moovance",
+      "blocId": "pages:partners:moovance",
+      "url": "https://www.moovance.fr/",
+      "imageUrl": "/images/mentors/moovance.png"
+    },
+    {
+      "name": "Wekey",
+      "blocId": "pages:partners:wekey",
+      "url": "https://www.wekey.fr/",
+      "imageUrl": "/images/mentors/wekey.png"
+    },
+    {
+      "name": "Les imparfaits",
+      "blocId": "pages:partners:les-imparfaits",
+      "url": "https://www.les-imparfaits.com/",
+      "imageUrl": "/images/mentors/les-imparfaits.png"
+    },
+    {
+      "name": "Polaria",
+      "blocId": "pages:partners:polaria",
+      "url": "https://www.polaria.ai",
+      "imageUrl": "/images/mentors/polaria.jpeg"
+    },
+    {
+      "name": "Ecotree",
+      "blocId": "pages:partners:ecotree",
+      "url": "https://ecotree.green",
+      "imageUrl": "/images/mentors/ecotree.png"
+    }
+  ]
+}

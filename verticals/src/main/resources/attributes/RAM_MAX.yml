@@ -5,9 +5,11 @@ faIcon: "mdi-memory"
 name:
   default: "Maximum memory"
   fr: "Mémoire vive maximale"
+  de: "Maximaler Arbeitsspeicher"
 suffix:
   default: "GB"
   fr: "Go"
+  de: "GB"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:
