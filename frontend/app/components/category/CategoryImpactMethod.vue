@@ -272,26 +272,23 @@
         </NuxtLink>
       </p>
       <p
-        v-if="isV2 && audit?.sources?.length"
+        v-if="isV2 && sourceLinks.length"
         class="impact-method__text"
         data-test="sources-v1"
       >
         {{ t('category.ecoscorePage.method.sources.auditV1') }}
       </p>
-      <ul v-if="audit?.sources?.length" class="impact-method__list">
-        <li
-          v-for="(source, index) in audit.sources"
-          :key="source.id ?? source.title ?? index"
-        >
+      <ul v-if="sourceLinks.length" class="impact-method__list">
+        <li v-for="(source, index) in sourceLinks" :key="source.href ?? index">
           <a
-            v-if="sourceHref(source)"
-            :href="sourceHref(source)"
+            v-if="source.href"
+            :href="source.href"
             target="_blank"
             rel="noopener noreferrer"
           >
-            {{ sourceLabel(source) }}
+            {{ source.label }}
           </a>
-          <span v-else>{{ sourceLabel(source) }}</span>
+          <span v-else>{{ source.label }}</span>
         </li>
       </ul>
     </section>
@@ -341,10 +338,10 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   AttributeConfigDto,
-  ImpactScoreAuditSourceDto,
   ImpactScoreConfigDto,
   ImpactScoreStatsDto,
 } from '~~/shared/api-client'
+import { resolveImpactScoreSource } from '~/utils/_impact-score-sources'
 import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
@@ -508,19 +505,13 @@ const histogramRows = computed(() => {
   })
 })
 
-// Stored audits may hold the URL as a Markdown link ("[u](u)"): keep the target.
-const sourceHref = (source: ImpactScoreAuditSourceDto) => {
-  const raw = source.url?.trim() ?? ''
-  const markdown = /^\[[^\]]*\]\(([^)\s]+)\)$/u.exec(raw)
-  const href = markdown?.[1] ?? raw
-
-  return /^https?:\/\//iu.test(href) ? href : undefined
-}
-
-const sourceLabel = (source: ImpactScoreAuditSourceDto) =>
-  [source.title, source.authorsOrOrg, source.year]
-    .filter(part => part != null && part !== '')
-    .join(' · ')
+const sourceLinks = computed(() =>
+  (audit.value?.sources ?? []).map(source =>
+    resolveImpactScoreSource(source, locale.value, title =>
+      t('category.ecoscorePage.method.sources.inEnglish', { title })
+    )
+  )
+)
 </script>
 
 <style scoped lang="sass">

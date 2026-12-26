@@ -111,7 +111,11 @@ const messages: Record<string, string> = {
   'category.ecoscorePage.sections.transparency.communityBody':
     'The {category} Impact Score definition is public on GitHub. Share your feedback or suggest adjustments.',
   'category.ecoscorePage.sections.transparency.communityCta':
-    'View the configuration',
+    'View the criteria on GitHub',
+  'category.ecoscorePage.sections.aiAudit.weightsAndAuditCta':
+    'View the weights and the V1 AI audit on GitHub',
+  'category.ecoscorePage.sections.aiAudit.weightsCta':
+    'View the weights on GitHub',
   'category.ecoscorePage.sections.transparency.communityIssues':
     'Open an issue',
   'category.ecoscorePage.sections.transparency.cardsTitle':
@@ -615,6 +619,24 @@ describe('Category ecosystem Impact Score page', () => {
     }
   )
 
+  it('promises only the weights when the category never had an AI audit', async () => {
+    selectCategoryBySlugMock.mockResolvedValueOnce({
+      ...categoryFixture,
+      impactScoreConfig: {
+        ...categoryFixture.impactScoreConfig,
+        methodologyVersion: 2,
+        audit: undefined,
+      },
+    } as unknown as VerticalConfigFullDto)
+
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    const history = wrapper.get('[data-test="ai-audit-v1-history"]').text()
+    expect(history).toContain('View the weights on GitHub')
+    expect(history).not.toContain('View the weights and the V1 AI audit')
+  })
+
   it('presents a V2 matrix without the stored V1 audit', async () => {
     const v2Category = {
       ...categoryFixture,
@@ -670,6 +692,11 @@ describe('Category ecosystem Impact Score page', () => {
     expect(wrapper.find('[data-test="ai-json"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="ai-audit-v1-history"]').exists()).toBe(
       true
+    )
+
+    expect(wrapper.text()).toContain('View the criteria on GitHub')
+    expect(wrapper.get('[data-test="ai-audit-v1-history"]').text()).toContain(
+      'View the weights and the V1 AI audit on GitHub'
     )
 
     const text = wrapper.text()

@@ -452,8 +452,8 @@
         "fr" : "Poids de l'objet"
       },
       "scoreUtility" : {
-        "en" : "Weight signals material intensity and embodied energy, affecting extraction, manufacturing, and transport impacts.",
-        "fr" : "Le poids reflète la quantité de matière et l’énergie grise mobilisées, impactant l’extraction, la fabrication et le transport."
+        "en" : "Weight is used as a proxy for the material and energy needed for manufacturing. It is not a life cycle assessment.",
+        "fr" : "Le poids sert d'indicateur approché de la matière et de l'énergie nécessaires à la fabrication. Ce n'est pas une analyse de cycle de vie."
       },
       "scoring" : {
         "degenerateDistributionPolicy" : "FALLBACK",
@@ -608,7 +608,7 @@
         } ]
       },
       "scoreDescription" : {
-        "fr" : "La consommation électrique à l'arrêt, ou en veille"
+        "fr" : "Consommation électrique quand l'appareil est éteint."
       },
       "scoreTitle" : {
         "fr" : "Consommation électrique (arrêt)"
@@ -1517,6 +1517,18 @@
       },
       "referentials" : {
         "empty" : true
+      },
+      "scoreDescription" : {
+        "en" : "Noise made by the appliance in operation, in decibels.",
+        "fr" : "Bruit émis par l'appareil en fonctionnement, en décibels."
+      },
+      "scoreTitle" : {
+        "en" : "Noise level",
+        "fr" : "Niveau sonore"
+      },
+      "scoreUtility" : {
+        "en" : "A quieter appliance reduces noise nuisance in the home.",
+        "fr" : "Un appareil moins bruyant réduit la nuisance sonore dans le logement."
       },
       "scoring" : {
         "degenerateDistributionPolicy" : "FALLBACK",

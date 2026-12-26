@@ -539,7 +539,9 @@
                     <v-icon class="me-2" icon="mdi-github" size="18" />
                     {{
                       t(
-                        'category.ecoscorePage.sections.transparency.communityCta'
+                        hasStoredAudit
+                          ? 'category.ecoscorePage.sections.aiAudit.weightsAndAuditCta'
+                          : 'category.ecoscorePage.sections.aiAudit.weightsCta'
                       )
                     }}
                   </v-btn>
@@ -1098,6 +1100,11 @@ const githubConfigUrl = computed(() =>
   category.value?.id
     ? `https://github.com/open4good/open4goods/blob/main/verticals/src/main/resources/verticals/${category.value.id}.yml`
     : null
+)
+
+// Only some categories had an AI audit: the file of the others holds the weights alone.
+const hasStoredAudit = computed(
+  () => (impactScoreConfig.value?.audit?.criteria?.length ?? 0) > 0
 )
 
 const githubImpactScoreUrl = computed(() =>

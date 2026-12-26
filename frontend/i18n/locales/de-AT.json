@@ -558,7 +558,9 @@
           "title": "Audit der KI-Erzeugung",
           "auditTitle": "Strukturierte Daten",
           "toggle": "KI-Audit: Prompt und Rohantwort",
-          "v1History": "Dieses KI-Audit diente zur Konfiguration der Matrix V1 des ImpactScore {category}. Es wurde für die Methode v{version} nicht erneut durchgeführt, deren Kriterien und Gewichte weiter oben dargestellt sind. Der Prompt und die Rohantwort der V1 sind weiterhin in der auf GitHub veröffentlichten Konfiguration einsehbar."
+          "v1History": "Dieses KI-Audit diente zur Konfiguration der Matrix V1 des ImpactScore {category}. Es wurde für die Methode v{version} nicht erneut durchgeführt, deren Kriterien und Gewichte weiter oben dargestellt sind. Der Prompt und die Rohantwort der V1 sind weiterhin in der auf GitHub veröffentlichten Konfiguration einsehbar.",
+          "weightsAndAuditCta": "Gewichte und KI-Audit der V1 auf GitHub ansehen",
+          "weightsCta": "Gewichte auf GitHub ansehen"
         },
         "criteria": {
           "empty": "Die Kriterien werden demnächst veröffentlicht.",
@@ -600,7 +602,7 @@
         },
         "transparency": {
           "communityBody": "Die Definition des ImpactScore {category} ist auf GitHub verfügbar. Teilen Sie Ihre Rückmeldungen oder schlagen Sie Anpassungen vor.",
-          "communityCta": "Konfiguration ansehen",
+          "communityCta": "Kriterien auf GitHub ansehen",
           "communityIssues": "Diskussion eröffnen",
           "communityTitle": "Darüber diskutieren",
           "criticalReviewFallback": "Die kritische Prüfung ist noch nicht verfügbar.",
@@ -648,7 +650,7 @@
         "title": "Methode des ImpactScore {category}",
         "meaning": {
           "title": "Was die Note bedeutet",
-          "fallback": "Der ImpactScore reiht {category} anhand messbarer Kriterien der Umweltwirkung untereinander."
+          "fallback": "Der ImpactScore reiht {category} anhand messbarer Kriterien zu Umweltwirkung und Nutzungsdauer untereinander."
         },
         "limits": {
           "title": "Was die Note nicht misst",
@@ -659,7 +661,7 @@
           "version": "Version {version} der Methode, letzte Berechnung: {date}.",
           "dateUnknown": "Datum nicht verfügbar",
           "threshold": "Ein Produkt wird nur bewertet, wenn die angegebenen Kriterien mindestens {percent} % des Gesamtgewichts ausmachen.",
-          "redistribution": "Ist ein Kriterium nicht angegeben, wird sein Gewicht nicht erfunden: Die Note beruht auf den verfügbaren Kriterien.",
+          "redistribution": "Ist ein Kriterium nicht angegeben, wird sein Gewicht im Verhältnis der Gewichte auf die angegebenen Kriterien verteilt.",
           "tableCaption": "Kriterien, Gewichte, Richtung und Begründung",
           "criterion": "Kriterium",
           "weight": "Gewicht",
@@ -696,7 +698,8 @@
           "data": "Die Daten stammen aus EPREL (europäisches Energielabel), von Herstellern, von Partnerhändlern und für einzelne Merkmale aus einer KI-Extraktion.",
           "brands": "{count} Marken unter den bewerteten Produkten abgedeckt.",
           "partners": "Unsere Partner und Händler ansehen",
-          "auditV1": "Vom KI-Audit der Matrix V1 herangezogene Quellen (Verlauf, für die aktuelle Methode nicht erneut erstellt):"
+          "auditV1": "Vom KI-Audit der Matrix V1 herangezogene Quellen (Verlauf, für die aktuelle Methode nicht erneut erstellt):",
+          "inEnglish": "{title} (auf Englisch)"
         },
         "update": {
           "title": "Aktualisierung",
@@ -706,7 +709,7 @@
         },
         "independence": {
           "title": "Unabhängigkeit",
-          "body": "Die Berechnung des ImpactScore verwendet keine Affiliate-Provisionen: Kein Händler kann eine Note beeinflussen."
+          "body": "Die Berechnung des ImpactScore verwendet keine Affiliate-Provisionen: Kein Händler kann dafür bezahlen, eine Note zu ändern. Manche technischen Daten stammen aus den Produktangaben der Partnerhändler."
         }
       },
       "brands": {

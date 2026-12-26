@@ -558,7 +558,9 @@
           "title": "Audit de génération IA",
           "auditTitle": "Données structurées",
           "toggle": "Audit IA : prompt et réponse brute",
-          "v1History": "Cet audit IA a servi à configurer la matrice V1 de l'Impact Score {category}. Il n'a pas été refait pour la méthode v{version}, dont les critères et les poids sont présentés plus haut. Le prompt et la réponse brute de la V1 restent consultables dans la configuration publiée sur GitHub."
+          "v1History": "Cet audit IA a servi à configurer la matrice V1 de l'Impact Score {category}. Il n'a pas été refait pour la méthode v{version}, dont les critères et les poids sont présentés plus haut. Le prompt et la réponse brute de la V1 restent consultables dans la configuration publiée sur GitHub.",
+          "weightsAndAuditCta": "Voir les poids et l'audit IA de la V1 sur GitHub",
+          "weightsCta": "Voir les poids sur GitHub"
         },
         "criteria": {
           "empty": "Les critères seront publiés prochainement.",
@@ -600,7 +602,7 @@
         },
         "transparency": {
           "communityBody": "La définition de l'Impact Score {category} est disponible sur GitHub. Partagez vos retours ou proposez des ajustements.",
-          "communityCta": "Consulter la configuration",
+          "communityCta": "Voir les critères sur GitHub",
           "communityIssues": "Ouvrir une discussion",
           "communityTitle": "En discuter",
           "criticalReviewFallback": "La revue critique n'est pas encore disponible.",
@@ -648,7 +650,7 @@
         "title": "Méthode de l'Impact Score {category}",
         "meaning": {
           "title": "Ce que la note signifie",
-          "fallback": "L'Impact Score classe les {category} les uns par rapport aux autres selon des critères d'impact environnemental mesurables."
+          "fallback": "L'Impact Score classe les {category} les uns par rapport aux autres selon des critères mesurables d'impact et de durée d'usage."
         },
         "limits": {
           "title": "Ce que la note ne mesure pas",
@@ -659,7 +661,7 @@
           "version": "Version {version} de la méthode, dernier calcul : {date}.",
           "dateUnknown": "date non disponible",
           "threshold": "Un produit n'est noté que si les critères renseignés représentent au moins {percent}% du poids total.",
-          "redistribution": "Quand un critère n'est pas renseigné, son poids n'est pas inventé : la note repose sur les critères disponibles.",
+          "redistribution": "Quand un critère n'est pas renseigné, son poids est réparti sur les critères renseignés, en proportion de leur poids.",
           "tableCaption": "Critères, poids, sens et justification",
           "criterion": "Critère",
           "weight": "Poids",
@@ -696,7 +698,8 @@
           "data": "Les données viennent d'EPREL (étiquette énergie européenne), des fabricants, des marchands partenaires et, pour certaines caractéristiques, d'une extraction par IA.",
           "brands": "{count} marques couvertes parmi les produits notés.",
           "partners": "Voir nos partenaires et marchands",
-          "auditV1": "Sources consultées par l'audit IA de la matrice V1 (historique, non refait pour la méthode actuelle) :"
+          "auditV1": "Sources consultées par l'audit IA de la matrice V1 (historique, non refait pour la méthode actuelle) :",
+          "inEnglish": "{title} (en anglais)"
         },
         "update": {
           "title": "Mise à jour",
@@ -706,7 +709,7 @@
         },
         "independence": {
           "title": "Indépendance",
-          "body": "Le calcul de l'Impact Score n'utilise pas les commissions d'affiliation : aucun marchand ne peut influencer une note."
+          "body": "Le calcul de l'Impact Score n'utilise pas les commissions d'affiliation : aucun marchand ne peut payer pour modifier une note. Certaines données techniques viennent des fiches des marchands partenaires."
         }
       },
       "brands": {

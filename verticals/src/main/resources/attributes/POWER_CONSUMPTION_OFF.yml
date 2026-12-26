@@ -16,8 +16,8 @@ scoreTitle:
   fr: "Consommation électrique (arrêt)"
   de: "Stromverbrauch (Aus)"
 scoreDescription:
-  fr: "La consommation électrique à l'arrêt, ou en veille"
-  de: "Der Stromverbrauch im ausgeschalteten Zustand oder im Standby"
+  fr: "Consommation électrique quand l'appareil est éteint."
+  de: "Stromverbrauch bei ausgeschaltetem Gerät."
 scoreUtility:
   fr: "Met en lumière les pertes résiduelles quand l’appareil est éteint pour réduire le gaspillage permanent."
   de: "Macht die Restverluste im ausgeschalteten Zustand sichtbar, um dauerhafte Verschwendung zu verringern."

@@ -27,11 +27,11 @@ scoreDescription:
   fr: "Le poids de l'objet"
   de: "Das Gewicht des Produkts"
 scoreUtility:
-  fr: "Le poids reflète la quantité de matière et l’énergie grise mobilisées, impactant l’extraction, la fabrication et le transport."
+  fr: "Le poids sert d'indicateur approché de la matière et de l'énergie nécessaires à la fabrication. Ce n'est pas une analyse de cycle de vie."
   de: >-
-    Das Gewicht spiegelt die eingesetzte Materialmenge und die graue Energie wider und wirkt sich auf Gewinnung,
-    Herstellung und Transport aus.
-  en: "Weight signals material intensity and embodied energy, affecting extraction, manufacturing, and transport impacts."
+    Das Gewicht dient als Näherungswert für das Material und die Energie, die für die Herstellung nötig sind. Es ist
+    keine Ökobilanz.
+  en: "Weight is used as a proxy for the material and energy needed for manufacturing. It is not a life cycle assessment."
 participateInACV:
   - EXTRACTION
   - TRANSPORTATION

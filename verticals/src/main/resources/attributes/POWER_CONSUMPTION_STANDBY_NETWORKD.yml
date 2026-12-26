@@ -29,8 +29,8 @@ scoreTitle:
   fr: "Consommation électrique (veille réseau)"
   de: "Stromverbrauch (Netzwerk-Standby)"
 scoreDescription:
-  fr: "La consommation électrique de l'appareil en mode veille ou réseau"
-  de: "Der Stromverbrauch des Geräts im Standby oder im Netzwerkbetrieb"
+  fr: "Consommation électrique quand l'appareil est en veille, connexion réseau active."
+  de: "Stromverbrauch des Geräts im Standby bei aktiver Netzwerkverbindung."
 scoreUtility:
   fr: "Capture l’énergie consommée en veille réseau, souvent continue, pour réduire l’impact cumulé sur toute la durée de vie."
   de: >-

@@ -266,6 +266,29 @@ describe('CategoryImpactMethod with a V2 matrix', () => {
     expect(wrapper.text()).toContain('EU energy label')
   })
 
+  it('links an EU act to its official title in the language of the page', () => {
+    const wrapper = mountMethod(stats, {
+      ...v2Config,
+      audit: {
+        ...v2Config.audit,
+        sources: [
+          {
+            id: 'S1',
+            title: 'Regulation on dishwashers - access attempt',
+            url: 'https://eur-lex.europa.eu/eli/reg/2019/2017/oj',
+          },
+        ],
+      },
+    })
+    const link = wrapper.get('[data-test="method-sources"] li a')
+    expect(link.text()).toMatch(
+      /^Commission Delegated Regulation \(EU\) 2019\/2017/
+    )
+    expect(link.attributes('href')).toBe(
+      'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019R2017'
+    )
+  })
+
   it('uses the labels of the criteria for the coverage', () => {
     const coverage = mountMethod(
       {
