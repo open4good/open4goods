@@ -32,9 +32,9 @@ const highlightsOf = (html: string) =>
       /<p class="home-hero-highlights__description[^>]*>([\s\S]*?)<\/p>/g
     ),
   ].map(([, card]) =>
-    card!
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<[^>]*>/g, '')
+    [...card!.matchAll(/(?:^|>)([^<]*)/g)]
+      .map(([, text]) => text)
+      .join('')
       .replace(/&#39;/g, "'")
       .replace(/\s+/g, ' ')
       .trim()
