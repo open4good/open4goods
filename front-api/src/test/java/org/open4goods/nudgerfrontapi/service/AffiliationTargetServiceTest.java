@@ -88,7 +88,7 @@ class AffiliationTargetServiceTest {
     @ValueSource(strings = { "www.awin1.com", "action.metaffiliation.com", "track.effiliation.com",
             "tc.tradetracker.net", "lzm.boulanger.com", "www.carrefour.fr", "www.bax-shop.fr",
             "qby.mda-electromenager.com", "partner.conrad.fr", "nvr.villatech.fr", "mqs.centrale-brico.com",
-            "partner.aosom.fr", "www.amazon.fr", "fr.shopping.rakuten.com", "rua.jequipemamaison.com" })
+            "partner.aosom.fr", "www.amazon.fr", "www.amazon.com.be", "fr.shopping.rakuten.com", "rua.jequipemamaison.com" })
     void knownHostIsRedirectedAndRecordedOnce(String host) {
         String url = "https://" + host + "/p/1?x=2";
 
@@ -107,7 +107,7 @@ class AffiliationTargetServiceTest {
     @ValueSource(strings = { "https://awin1.com.example.com/", "https://exampleawin1.com/",
             "https://awin1.com@example.com/", "https://example.com@www.awin1.com/", "https://example.com\\@www.awin1.com/",
             "https://example.com\\.awin1.com/", "https://192.0.2.1/", "https://[2001:db8::1]/", "https://localhost/",
-            "https://com/", "javascript:alert(1)//www.awin1.com", "ftp://www.awin1.com/", "//www.awin1.com/", " " })
+            "https://com/", "https://com.be/", "https://www.example.com.be/", "javascript:alert(1)//www.awin1.com", "ftp://www.awin1.com/", "//www.awin1.com/", " " })
     void lookalikeOrMalformedTargetIsRefused(String url) {
         assertRefused(withoutPartners, "Boulanger", url);
     }

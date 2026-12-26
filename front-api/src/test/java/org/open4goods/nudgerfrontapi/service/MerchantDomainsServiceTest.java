@@ -72,7 +72,9 @@ class MerchantDomainsServiceTest {
             "https://store.acer.com/fr-fr/, acer.com",
             "https://www.e.leclerc, e.leclerc",
             "https://www.bbc.co.uk/news, bbc.co.uk",
-            "HTTPS://WWW.FNAC.COM:443/, fnac.com"
+            "HTTPS://WWW.FNAC.COM:443/, fnac.com",
+            "amazon.com.be, amazon.com.be",
+            "https://www.amazon.com.be/s, amazon.com.be"
     })
     void normalizesToTheRegistrableDomain(String value, String expected) {
         assertThat(MerchantDomainsService.normalizeDomain(value)).isEqualTo(expected);
@@ -80,7 +82,7 @@ class MerchantDomainsServiceTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"  ", "Carrefour - marketplace", "Standard", "192.168.1.10", "localhost", "com"})
+    @ValueSource(strings = {"  ", "Carrefour - marketplace", "Standard", "192.168.1.10", "localhost", "com", "com.be"})
     void returnsNullWithoutAPublicDomain(String value) {
         assertThat(MerchantDomainsService.normalizeDomain(value)).isNull();
     }

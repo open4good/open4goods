@@ -72,6 +72,11 @@
       "defaultValue": true
     },
     {
+      "name": "front.amazon-search-link.markets",
+      "type": "java.util.Map<org.open4goods.model.localization.Market,org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties$Marketplace>",
+      "description": "Amazon marketplace of each market other than France: tag, url-template and merchant. A market without a tag has no link."
+    },
+    {
       "name": "front.amazon-search-link.merchant",
       "type": "java.lang.String",
       "description": "Merchant name recorded with the Amazon search link clicks.",

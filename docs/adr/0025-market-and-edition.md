@@ -44,7 +44,7 @@ A **market** is a country where Nudger lists offers. It is identified by its ISO
 | `languages` | the languages of the country that Nudger reads or serves, main one first: `fr` for FR, `de` for AT, `fr` then `nl` for BE |
 | merchant scope | the sources that sell to this country (see 4) |
 | `amazonMarketplace` | the Amazon store and tracking id used for the market (amazon.fr for FR, amazon.de for AT) |
-| `kwhCost` | the usage-cost electricity price, with its public source |
+| `kwhCost` | the usage-cost electricity price, with its public source (`averageKwhCostByMarket` in `_default.yml`; a market without one shows no usage cost) |
 | CSS | the Google CSS property of the country, when one exists (D11) |
 
 The list of markets is closed and lives in code (an enum in `model`, `org.open4goods.model.localization`), because
@@ -262,8 +262,8 @@ threshold (D2 of 2026-12-17).
   version** on `/impact-score/versions` (`IMPACT_SCORE_VERSIONS`), dated on the batch that first includes the market. A
   country opened without that switch publishes none (Belgium, below). It is not a new `methodologyVersion` unless the method itself changes. The effect on the ranks of the existing
   products is measured before the switch, on the opening issue.
-- The explanation texts of the score (`aiResult`, `geo_scope`) are worded per market and translated; the method is
-  the same.
+- The explanation texts of the score (`aiResult`, `geo_scope`) are worded per market and translated
+  (`auditTextsByEdition` of the ImpactScore YAML, without fallback on `fr-FR`); the method is the same.
 
 - **Belgium** enters by the same setting, off at first. An offer copied from a source of another market never brings a
   product into the cohort: the product is already there through the home market of that source. So opening nudger.be on

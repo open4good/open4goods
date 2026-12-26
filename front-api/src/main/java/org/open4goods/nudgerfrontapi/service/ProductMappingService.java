@@ -1,5 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -95,6 +97,7 @@ import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
 import org.open4goods.nudgerfrontapi.utils.ImpactScorePosition;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -259,7 +262,7 @@ public class ProductMappingService {
         ProductEprelDto eprel = components.contains(ProductDtoComponent.eprel)
                 ? mapEprel(product)
                 : null;
-        ProductOffersDto offers = components.contains(ProductDtoComponent.offers) ? mapOffers(product) : null;
+        ProductOffersDto offers = components.contains(ProductDtoComponent.offers) ? mapOffers(product, edition) : null;
         ProductTimelineDto timeline = components.contains(ProductDtoComponent.timeline)
                 ? productTimelineService.mapTimeline(product)
                 : null;
@@ -763,7 +766,13 @@ public class ProductMappingService {
             indexed = new LinkedHashMap<>();
             attributes.getIndexed().forEach((key, value) -> {
                 if (!excluded.contains(key)) {
-                    indexed.put(key, mapIndexedAttribute(value, vConfig, edition));
+                    ProductIndexedAttributeDto attribute = mapIndexedAttribute(value, vConfig, edition);
+                    if (ProductFactualSummaryService.USAGE_COST_ATTRIBUTE.equals(key)) {
+                        attribute = atMarketPrice(attribute, vConfig, edition);
+                    }
+                    if (attribute != null || value == null) {
+                        indexed.put(key, attribute);
+                    }
                 }
             });
         }
@@ -1078,7 +1087,7 @@ public class ProductMappingService {
      * trends are kept, and the date an offer was last seen per condition is read from the indexed prices,
      * stale offers included.
      */
-    private ProductOffersDto mapOffers(Product product) {
+    private ProductOffersDto mapOffers(Product product, Edition edition) {
         AggregatedPrices aggregatedPrices = offerFreshnessService.freshPrices(product);
         String gtin = product.gtin();
         ProductAggregatedPriceDto bestPrice = aggregatedPrices == null ? null
@@ -1125,7 +1134,8 @@ public class ProductMappingService {
         // mapped offer block is empty; never counted as an offer.
         boolean hasOffers = (offersCount != null && offersCount > 0) || bestPrice != null
                 || offersByCondition.values().stream().anyMatch(list -> list != null && !list.isEmpty());
-        String amazonSearchLink = amazonSearchLinkService.buildContribLink(gtin, hasOffers);
+        String amazonSearchLink = amazonSearchLinkService.buildContribLink(gtin, hasOffers,
+                edition.market());
 
         return new ProductOffersDto(
                 offersCount,
@@ -1334,6 +1344,26 @@ public class ProductMappingService {
                 isUnverified(provenance, config == null ? null : config.getGovernance()),
                 config == null ? null
                         : config.valueLabel(attribute.getValue(), edition.language()));
+    }
+
+    /**
+     * Usage cost at the electricity price of the market: it is indexed once, at the French price (GOU-5238).
+     *
+     * @return the attribute of the edition, {@code null} when the price of the market is unknown
+     */
+    private static ProductIndexedAttributeDto atMarketPrice(ProductIndexedAttributeDto cost, VerticalConfig vConfig,
+            Edition edition) {
+        if (cost == null || edition.market() == Market.FR) {
+            return cost;
+        }
+        Double factor = vConfig == null ? null : vConfig.usageCostFactor(edition.market());
+        if (factor == null || cost.numericValue() == null) {
+            return null;
+        }
+        BigDecimal value = BigDecimal.valueOf(cost.numericValue()).multiply(BigDecimal.valueOf(factor))
+                .setScale(2, RoundingMode.HALF_UP);
+        return new ProductIndexedAttributeDto(cost.name(), value.toPlainString(), value.doubleValue(), cost.sourcing(),
+                cost.provenance(), cost.unverified(), cost.label());
     }
 
     /**

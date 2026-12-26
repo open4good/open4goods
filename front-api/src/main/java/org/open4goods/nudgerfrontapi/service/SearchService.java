@@ -263,7 +263,11 @@ public class SearchService {
         // Global ("Les sous") = core global numeric fields (price, offersCount) followed by the
         // vertical money filters (e.g. USAGE_COST_YEAR), which therefore appear last in the group.
         List<FieldMetadataDto> globalCombined = new ArrayList<>(immutableGlobal);
-        globalCombined.addAll(mapVerticalAttributeFilters(config.getMoneyFilters(), config, edition));
+        List<FieldMetadataDto> moneyFields = mapVerticalAttributeFilters(config.getMoneyFilters(), config, edition);
+        // Without the electricity price of the market, the usage cost is unknown: no filter on it
+        boolean usageCostKnown = config.usageCostFactor(Edition.orDefault(edition).market()) != null;
+        moneyFields.stream().filter(field -> usageCostKnown || !UsageCostConversion.FIELD.equals(field.mapping()))
+                .forEach(globalCombined::add);
         List<FieldMetadataDto> globalWithAggregation = augmentFieldsWithAggregationMetadata(globalCombined, config);
         List<FieldMetadataDto> impactFields = new ArrayList<>();
 
@@ -683,7 +687,11 @@ public class SearchService {
             FilterRequestDto filters) {
 
         pageable = boundPageable(pageable);
-        SearchResult result = search(pageable, verticalId, query, aggregation, filters);
+        // The usage cost is indexed at the French electricity price: the edition reads and writes its own (GOU-5238)
+        UsageCostConversion costs = UsageCostConversion.of(
+                StringUtils.hasText(verticalId) ? verticalsConfigService.getConfigById(verticalId) : null, edition);
+        SearchResult result = search(pageable, verticalId, query, costs.toIndexed(aggregation),
+                costs.toIndexed(filters));
         SearchHits<Product> hits = result.hits();
 
         List<ProductDto> items = hits.getSearchHits().stream()
@@ -696,7 +704,8 @@ public class SearchService {
                 page.getTotalPages());
         PageDto<ProductDto> pageDto = new PageDto<>(meta, items);
 
-        return new ProductSearchResponseDto(pageDto, withValueLabels(result.aggregations(), verticalId, edition));
+        return new ProductSearchResponseDto(pageDto,
+                withValueLabels(costs.toMarket(result.aggregations()), verticalId, edition));
     }
 
 	/**
@@ -841,23 +850,27 @@ public class SearchService {
 
 	/**
 	 * Counts the products of several filter sets of a vertical in one Elasticsearch request: {@code size: 0} and one
-	 * {@code filters} aggregation (GOU-5127). Each count equals the total of {@link #search} for the same vertical and
-	 * filters: same product scope, same filter translation, same index.
+	 * {@code filters} aggregation (GOU-5127). Each count equals the total of {@link #searchProducts} for the same
+	 * vertical, edition and filters: same product scope, same filter translation, same index.
 	 *
 	 * <p>A {@code rankingPercentile} filter also needs the number of ranked products of the vertical
 	 * ({@link #rankedCount}), kept in memory and shared with {@link #search}: the first use reads it apart.</p>
 	 *
 	 * @param verticalId   vertical of the products
+	 * @param edition      edition of the site: its market gives the electricity price of a usage cost filter
 	 * @param filtersByKey filters of each count; a {@code null} value counts every product of the vertical
 	 * @return the number of products of each key, in the order of {@code filtersByKey}
 	 */
 	@io.micrometer.core.annotation.Timed(value = "search.counts", description = "Time taken to count products per filter set", extraTags = {"service", "search"})
 	@Cacheable(cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
-	public Map<String, Long> countProducts(String verticalId, Map<String, FilterRequestDto> filtersByKey) {
+	public Map<String, Long> countProducts(String verticalId, Edition edition,
+			Map<String, FilterRequestDto> filtersByKey) {
 		if (filtersByKey.isEmpty()) {
 			return Map.of();
 		}
 		String vertical = normalizeVerticalId(verticalId);
+		// Same conversion as searchProducts, else a choice announces another number than its list (GOU-5238)
+		UsageCostConversion costs = UsageCostConversion.of(verticalsConfigService.getConfigById(verticalId), edition);
 		// The scope leaves the excluded products out unless a count asks for them; the others then do it themselves
 		boolean excludedInScope = filtersByKey.values().stream().anyMatch(this::hasExcludedOverride);
 		Map<String, Query> queries = new LinkedHashMap<>();
@@ -866,7 +879,7 @@ public class SearchService {
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 			}
 			if (filters != null) {
-				applyFilterRequest(normalizeFilters(filters), b, vertical);
+				applyFilterRequest(normalizeFilters(costs.toIndexed(filters)), b, vertical);
 			}
 			return b;
 		}))));

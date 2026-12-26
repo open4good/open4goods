@@ -24,8 +24,16 @@ parsers:
 # generated and only changes with the product vertical (GOU-1708).
 forceNameGeneration: true
 
-# Average electricity cost per kilowatt-hour (EUR).
+# Average electricity cost per kilowatt-hour (EUR) on the French market. USAGE_COST_YEAR is indexed at this price.
 averageKwhCost: 0.194
+
+# The same price on the other markets, key = country code (ADR 0025). The usage cost of an edition is shown at the price
+# of its market; a market without a price here shows no usage cost. Each value cites its public source.
+averageKwhCostByMarket:
+  # Eurostat, table nrg_pc_204, household consumers, band 2 500 to 4 999 kWh a year, all taxes and levies included,
+  # Belgium, first half of 2026, read on 2026-12-25 (GOU-5238).
+  # https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_204/default/table
+  BE: 0.3575
 
 # Factual product summary (SEO lot I.8, GOU-2802): two or three short paragraphs built by rules from the product data,
 # rendered under the product hero. Off everywhere; a vertical turns it on with its own templates in

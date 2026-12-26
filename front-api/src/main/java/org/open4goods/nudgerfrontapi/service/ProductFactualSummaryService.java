@@ -26,6 +26,7 @@ import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.EcoScoreRanking;
@@ -712,13 +713,15 @@ public class ProductFactualSummaryService {
      * Yearly energy use: {@code kwh}, {@code cost}, {@code watts}, {@code hours}, {@code kwhPrice} and, when
      * indexed as a letter, {@code energyClass}, from the usage and standby power of the vertical. The cost is the
      * indexed {@code USAGE_COST_YEAR} when present (the value shown and filtered on), else the same formula, rounded
-     * to the euro.
+     * to the euro. Both are at the price of the market of the edition ({@link VerticalConfig#kwhCost}); a market
+     * without a price has no energy fact.
      */
     Map<String, String> energyVariables(Product product, VerticalConfig vConfig, Formats formats) {
         Double hours = vConfig.getAverageHoursPerDay();
-        Double kwhCost = vConfig.getAverageKwhCost();
+        Market market = formats.edition.market();
+        Double kwhCost = vConfig.kwhCost(market);
         if (!StringUtils.hasText(vConfig.getUsagePowerAttribute()) || !isFinite(hours) || hours <= 0 || hours > 24
-                || !isFinite(kwhCost) || kwhCost <= 0) {
+                || kwhCost == null) {
             return null;
         }
         Double usageWatts = powerAttribute(product, vConfig.getUsagePowerAttribute());
@@ -734,7 +737,9 @@ public class ProductFactualSummaryService {
                     .multiply(BigDecimal.valueOf(24).subtract(BigDecimal.valueOf(hours))).multiply(days));
         }
         Double indexedCost = numericAttribute(product, USAGE_COST_ATTRIBUTE);
-        BigDecimal cost = indexedCost != null && indexedCost > 0 ? BigDecimal.valueOf(indexedCost)
+        Double factor = vConfig.usageCostFactor(market);
+        BigDecimal cost = indexedCost != null && indexedCost > 0 && factor != null
+                ? BigDecimal.valueOf(indexedCost).multiply(BigDecimal.valueOf(factor))
                 : kwh.multiply(BigDecimal.valueOf(kwhCost));
         Map<String, String> variables = new HashMap<>();
         variables.put("kwh", formats.number(kwh.doubleValue(), 0) + NBSP + "kWh");

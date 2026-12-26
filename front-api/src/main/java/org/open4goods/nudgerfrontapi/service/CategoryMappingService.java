@@ -16,6 +16,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.FeatureGroup;
+import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.NudgeToolConfig;
@@ -574,7 +575,7 @@ public class CategoryMappingService {
                 impactScoreConfig.minRealCriteriaCount(),
                 positionLabels,
                 impactScoreConfig.getMethodologyRevision(),
-                edition == Edition.DEFAULT ? mapImpactScoreAudit(impactScoreConfig.getAiResult()) : null,
+                mapImpactScoreAudit(impactScoreConfig, edition),
                 brandWeights == null ? null : Boolean.TRUE,
                 brandWeights,
                 brandWeights == null ? null : impactScoreBrandSourceService.sources(verticalConfig));
@@ -583,17 +584,23 @@ public class CategoryMappingService {
 
     /**
      * Keep the useful texts of the stored AI audit (meaning, limits, criteria and their justifications, sources);
-     * the raw prompt and response stay apart.
+     * the raw prompt and response stay apart. It is written in French for the French market: another edition in French
+     * reads its own version of the texts that name a market, and has no audit without them (GOU-5238).
      */
-    private ImpactScoreAuditDto mapImpactScoreAudit(ImpactScoreAiResult aiResult) {
-        if (aiResult == null) {
+    private ImpactScoreAuditDto mapImpactScoreAudit(ImpactScoreConfig impactScoreConfig, Edition edition) {
+        ImpactScoreAiResult aiResult = impactScoreConfig.getAiResult();
+        ImpactScoreAuditTexts texts = edition == Edition.DEFAULT
+                ? new ImpactScoreAuditTexts(null, null, null, null)
+                : edition.localiseForMarket(impactScoreConfig.getAuditTextsByEdition());
+        if (aiResult == null || texts == null || !edition.isInCatalogueLanguage()) {
             return null;
         }
         ImpactScoreAiResult.Positioning positioning = aiResult.getPositioning();
         ImpactScoreAiResult.GapAnalysis gap = aiResult.getGapAnalysis();
         List<ImpactScoreAuditCriterionDto> criteria = defaultList(aiResult.getCriteriaWeights()).stream()
                 .filter(Objects::nonNull)
-                .map(c -> new ImpactScoreAuditCriterionDto(c.criterion, c.weight, c.directionality, c.rationale,
+                .map(c -> new ImpactScoreAuditCriterionDto(c.criterion, c.weight, c.directionality,
+                        texts.rationales().getOrDefault(c.criterion, c.rationale),
                         c.evidenceStrength == null ? null : c.evidenceStrength.level))
                 .toList();
         List<ImpactScoreAuditSourceDto> sources = defaultList(aiResult.getSources()).stream()
@@ -603,10 +610,12 @@ public class CategoryMappingService {
                         source.year, source.url))
                 .toList();
         return new ImpactScoreAuditDto(
-                positioning == null ? null : positioning.whatItMeansForUsers,
+                texts.whatItMeansForUsers() != null || positioning == null ? texts.whatItMeansForUsers()
+                        : positioning.whatItMeansForUsers,
                 positioning == null ? null : positioning.notAnAbsoluteFootprint,
                 gap == null ? null : gap.whatIsMissingVsFullLca,
-                gap == null ? null : gap.whyRelativeIsStillUseful,
+                texts.whyRelativeIsStillUseful() != null || gap == null ? texts.whyRelativeIsStillUseful()
+                        : gap.whyRelativeIsStillUseful,
                 gap == null ? List.of() : defaultList(gap.mitigations),
                 criteria,
                 sources);
