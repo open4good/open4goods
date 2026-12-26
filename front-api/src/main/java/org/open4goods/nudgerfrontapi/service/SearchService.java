@@ -85,6 +85,8 @@ import org.springframework.util.StringUtils;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.Script;
+import co.elastic.clients.elasticsearch._types.SortOptions;
+import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregation;
 import co.elastic.clients.elasticsearch._types.aggregations.FiltersBucket;
 import co.elastic.clients.elasticsearch._types.aggregations.HistogramAggregate;
@@ -95,6 +97,7 @@ import co.elastic.clients.elasticsearch._types.aggregations.MissingAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.StatsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.StringTermsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.StringTermsBucket;
+import co.elastic.clients.elasticsearch._types.mapping.FieldType;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.FunctionBoostMode;
 import co.elastic.clients.elasticsearch._types.query_dsl.FunctionScoreMode;
@@ -132,6 +135,15 @@ public class SearchService {
 	public static final int MAX_AGGREGATIONS = 64;
 	private static final String COUNTS_AGGREGATION = "counts";
 	private static final int GLOBAL_SEARCH_LIMIT = 20;
+	/**
+	 * Order of a search that names a category ({@link #categoryNamedBy}). Its products have the same score when they
+	 * have no offer on the market of the edition: the number of offers on all markets decides, then the GTIN.
+	 */
+	private static final List<SortOptions> NAMED_CATEGORY_SORT = List.of(
+			SortOptions.of(s -> s.score(o -> o.order(SortOrder.Desc))),
+			SortOptions.of(s -> s.field(f -> f.field("offersCount").order(SortOrder.Desc).missing(0L))),
+			SortOptions.of(s -> s.field(f -> f.field(ProductRepository.STABLE_SORT_TIE_BREAK_FIELD).order(SortOrder.Asc)
+					.unmappedType(FieldType.Keyword).missing("_last"))));
 	/** A query of 8 to 14 digits is a GTIN (EAN-8 to GTIN-14). */
 	private static final Pattern GTIN_QUERY = Pattern.compile("\\d{8,14}");
 	/** Typo tolerance of the global search fallback: 0 edit up to 2 letters, 1 up to 5, 2 beyond. */
@@ -690,7 +702,7 @@ public class SearchService {
         UsageCostConversion costs = UsageCostConversion.of(
                 StringUtils.hasText(verticalId) ? verticalsConfigService.getConfigById(verticalId) : null, edition);
         SearchResult result = search(pageable, verticalId, query, costs.toIndexed(aggregation),
-                costs.toIndexed(filters), Edition.orDefault(edition).market());
+                costs.toIndexed(filters), Edition.orDefault(edition).market(), categoryNamedBy(query, edition));
         SearchHits<Product> hits = result.hits();
 
         List<ProductDto> items = hits.getSearchHits().stream()
@@ -777,6 +789,18 @@ public class SearchService {
 	@Cacheable(cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
 	public SearchResult search(Pageable pageable, String verticalId, String query,
 			AggregationRequestDto requestedAggregations, FilterRequestDto filters, Market market) {
+		return search(pageable, verticalId, query, requestedAggregations, filters, market, null);
+	}
+
+	/**
+	 * {@link #search(Pageable, String, String, AggregationRequestDto, FilterRequestDto, Market)} with the category named
+	 * by the query, whose products match too.
+	 *
+	 * @param namedCategory vertical given by {@link #categoryNamedBy}, or {@code null}
+	 */
+	private SearchResult search(Pageable pageable, String verticalId, String query,
+			AggregationRequestDto requestedAggregations, FilterRequestDto filters, Market market,
+			String namedCategory) {
 		MarketFieldConversion fields = new MarketFieldConversion(Market.orDefault(market));
 		AggregationRequestDto aggregationQuery = fields.toIndexed(requestedAggregations);
 		pageable = withStableTieBreak(fields.toIndexed(boundPageable(pageable)));
@@ -787,12 +811,13 @@ public class SearchService {
 		boolean hasExcludedOverride = hasExcludedOverride(normalizedFilters);
 		boolean applyDefaultExclusion = !hasExcludedOverride;
 		Query searchQuery = buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, normalizedFilters,
-				applyDefaultExclusion, fields.market());
+				applyDefaultExclusion, fields.market(), namedCategory);
 
 		List<Agg> excludedAggregations = extractExcludedAggregations(aggregationQuery);
 		boolean requiresAdminExcludedAggregation = applyDefaultExclusion && !excludedAggregations.isEmpty();
 		Query adminAggregationQuery = requiresAdminExcludedAggregation
-				? buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, normalizedFilters, false, fields.market())
+				? buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, normalizedFilters, false, fields.market(),
+						namedCategory)
 				: null;
 		String index = searchIndex(normalizedVerticalId, normalizedFilters);
 
@@ -805,6 +830,9 @@ public class SearchService {
 			// Native sort options come before the pageable sort in the request: a product without a score of its
 			// vertical's current methodology goes after all the others, whatever the direction (GOU-4588)
 			nativeQueryBuilder.withSort(ProductRepository.currentImpactScoreSort(impactScoreConfigs()));
+		}
+		if (namedCategory != null && pageable.getSort().isUnsorted()) {
+			nativeQueryBuilder.withSort(NAMED_CATEGORY_SORT);
 		}
 
 		if (aggregationQuery != null && aggregationQuery.aggs() != null) {
@@ -1065,8 +1093,14 @@ public class SearchService {
 
 	Query buildProductSearchQuery(String normalizedVerticalId, String sanitizedQuery, FilterRequestDto filters,
 			boolean applyDefaultExclusion, Market market) {
+		return buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, filters, applyDefaultExclusion, market,
+				null);
+	}
+
+	private Query buildProductSearchQuery(String normalizedVerticalId, String sanitizedQuery, FilterRequestDto filters,
+			boolean applyDefaultExclusion, Market market, String namedCategory) {
 		return buildBaseBoolQuery(normalizedVerticalId, sanitizedQuery, filters, applyDefaultExclusion, false, false,
-				false, SearchLanguage.FR, market);
+				false, SearchLanguage.FR, market, namedCategory);
 	}
 
 	/**
@@ -1077,10 +1111,12 @@ public class SearchService {
 	 *                 global search fallback sets it (see {@link #globalSearch})
 	 * @param language language of the query: the offer name fields of the text clause (GOU-4403)
 	 * @param market   market of the edition: the offers that list a product ({@link #listedQuery})
+	 * @param namedCategory vertical named by the query ({@link #categoryNamedBy}): its products match the text clause
+	 *                      whatever their offer names; {@code null} leaves the query unchanged
 	 */
 	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
 			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy,
-			SearchLanguage language, Market market) {
+			SearchLanguage language, Market market, String namedCategory) {
 		List<String> textFields = Stream.concat(language.textFields().stream(),
 				Stream.of("attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword"))
 				.toList();
@@ -1110,7 +1146,7 @@ public class SearchService {
 			}
 
 			if (StringUtils.hasText(query)) {
-				Query text = Query.of(m -> m.multiMatch(mm -> {
+				Query names = Query.of(m -> m.multiMatch(mm -> {
 					mm.query(query)
 							.fields(textFields)
 							.operator(co.elastic.clients.elasticsearch._types.query_dsl.Operator.And)
@@ -1120,6 +1156,13 @@ public class SearchService {
 					}
 					return mm;
 				}));
+				// Constant score: the frequency of a vertical differs between shards and would break the ties that
+				// NAMED_CATEGORY_SORT settles
+				Query text = namedCategory == null ? names : Query.of(m -> m.bool(c -> c
+						.should(names)
+						.should(s -> s.constantScore(cs -> cs
+								.filter(f -> f.term(t -> t.field("vertical").value(namedCategory)))))
+						.minimumShouldMatch("1")));
 				String gtinId = gtinDocumentId(query);
 				if (gtinId == null) {
 					b.must(text);
@@ -1218,7 +1261,7 @@ public class SearchService {
 	private Query buildMissingVerticalSearchQuery(String sanitizedQuery, FilterRequestDto filters,
 			boolean applyDefaultExclusion, boolean fuzzy, SearchLanguage language, Market market) {
 		return buildBaseBoolQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true, fuzzy, language,
-				market);
+				market, null);
 	}
 
 	private String normalizeVerticalId(String verticalId) {
@@ -1330,6 +1373,30 @@ public class SearchService {
 		return verticalSuggestions.stream().filter(entry -> entry.belongsTo(edition))
 				.filter(entry -> entry.matches(tokens)).limit(SUGGEST_RESULT_LIMIT).map(this::toCategorySuggestion)
 				.toList();
+	}
+
+	/**
+	 * Enabled vertical whose name in the language of the edition, singular ({@code productType}) or plural
+	 * ({@code verticalHomeTitle}), is the whole query. The offer names are French: without it, a German category name
+	 * finds almost none of its products (GOU-5361). Equality and not {@link #findCategoryMatches}, whose inclusion would
+	 * make {@code Kühlschrank} name the {@code Weinkühlschränke} too.
+	 *
+	 * @param query   user query
+	 * @param edition edition of the site
+	 * @return the vertical identifier, {@code null} when the query names none or in French, the language of the offer
+	 *         names, whose search does not change
+	 */
+	private String categoryNamedBy(String query, Edition edition) {
+		if (SearchLanguage.of(edition) == SearchLanguage.FR) {
+			return null;
+		}
+		String name = normalizeForComparison(query);
+		if (name.isEmpty()) {
+			return null;
+		}
+		return verticalSuggestions.stream().filter(entry -> entry.belongsTo(edition))
+				.filter(entry -> name.equals(entry.normalizedProductType()) || name.equals(entry.normalizedTitle()))
+				.map(VerticalSuggestionEntry::verticalId).findFirst().orElse(null);
 	}
 
 	private CategorySuggestion toCategorySuggestion(VerticalSuggestionEntry entry) {
@@ -1450,7 +1517,7 @@ public class SearchService {
 		String normalizedUrl = normalizeForComparison(url);
 		String imageSmall = buildVerticalImageSmall(verticalId);
 		VerticalSuggestionEntry entry = new VerticalSuggestionEntry(verticalId, language, imageSmall, title, url,
-				normalizedTitle, normalizedId, normalizedUrl);
+				normalizedTitle, normalizeForComparison(i18n.getProductType()), normalizedId, normalizedUrl);
 		return Optional.of(entry);
 	}
 
@@ -1462,7 +1529,7 @@ public class SearchService {
 		String normalizedId = normalizeForComparison(verticalId);
 		String imageSmall = buildVerticalImageSmall(verticalId);
 		VerticalSuggestionEntry entry = new VerticalSuggestionEntry(verticalId, DEFAULT_LANGUAGE_KEY, imageSmall,
-				verticalId, verticalId, normalizedId, normalizedId, normalizedId);
+				verticalId, verticalId, normalizedId, normalizedId, normalizedId, normalizedId);
 		return Optional.of(entry);
 	}
 
@@ -2341,16 +2408,20 @@ public class SearchService {
 
 		Pageable pageable = PageRequest.of(0, GLOBAL_SEARCH_LIMIT);
 
+		String namedCategory = categoryNamedBy(sanitizedQuery, edition);
 		// Build a query similar to buildProductSearchQuery but ensuring vertical exists, then rank it
 		Query query = globalSearchRelevance.demoteAccessories(globalSearchRelevance.rank(
 				buildBaseBoolQuery(null, sanitizedQuery, filters, true, true, false, fuzzy, SearchLanguage.of(edition),
-						edition.market()),
+						edition.market(), namedCategory),
 				sanitizedQuery, edition.market()), accessoryQuery);
 
 		NativeQueryBuilder builder = new NativeQueryBuilder()
 				.withQuery(query)
 				.withPageable(pageable)
 				.withSourceFilter(ProductRepository.productFieldsWithoutEmbeddingSourceFilter());
+		if (namedCategory != null) {
+			builder.withSort(NAMED_CATEGORY_SORT);
+		}
 
 		SearchHits<Product> hits;
 		try {
@@ -2857,7 +2928,8 @@ public class SearchService {
 	}
 
 	private record VerticalSuggestionEntry(String verticalId, String languageKey, String imageSmall, String title,
-			String url, String normalizedTitle, String normalizedId, String normalizedUrl) {
+			String url, String normalizedTitle, String normalizedProductType, String normalizedId,
+			String normalizedUrl) {
 
 		boolean belongsTo(Edition edition) {
 			return edition.keys().contains(languageKey);
