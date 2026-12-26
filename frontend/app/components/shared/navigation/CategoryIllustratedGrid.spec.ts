@@ -50,6 +50,7 @@ const verticals = [
 const mountGrid = (props: {
   verticals: VerticalConfigDto[]
   ariaLabel?: string
+  toMethodPages?: boolean
 }) =>
   mountSuspended(CategoryIllustratedGrid, {
     props,
@@ -107,6 +108,16 @@ describe('CategoryIllustratedGrid', () => {
     expect(labelled.find('nav').attributes('aria-label')).toBe(
       'Choisir une catégorie'
     )
+  })
+
+  it('links the method pages on request (GOU-5335)', async () => {
+    const wrapper = await mountGrid({ verticals, toMethodPages: true })
+
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual([
+      '/televiseurs/ecoscore',
+      '/fours/ecoscore',
+      '/lave-vaisselle/ecoscore',
+    ])
   })
 
   it('renders nothing without a rated category', async () => {

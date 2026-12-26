@@ -1619,8 +1619,22 @@
       "title": "Verfügbare Kriterien",
       "subtitle": "Entdecken Sie die je Kategorie verwendeten Kriterien."
     },
+    "toc": {
+      "title": "Auf dieser Seite",
+      "items": {
+        "what": "Was er ist",
+        "methodology": "Methode",
+        "not": "Was er nicht ist",
+        "read": "Die Note lesen",
+        "colour": "Die Farbe",
+        "limits": "Grenzen",
+        "history": "Verlauf"
+      }
+    },
     "sections": {
       "methodology": {
+        "criteria": "Die Kriterien jeder Kategorie und ihr Gewicht sind auf der jeweiligen Methodenseite beschrieben.",
+        "gridAria": "Methodenseiten nach Kategorie",
         "empty": "Die Kategorien sind bald verfügbar.",
         "eyebrow": "Methodik",
         "intro": "Die Berechnungsregeln sind auf jeder Produktseite im Abschnitt ImpactScore beschrieben. Jede Produktkategorie hat eigene Kriterien und Gewichtungen. Hier sind die abgedeckten Kategorien:",

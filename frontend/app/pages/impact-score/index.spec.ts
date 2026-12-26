@@ -1,7 +1,9 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { useRuntimeConfig } from '#app'
 
+import deAT from '../../../i18n/locales/de-AT.json'
 import enUS from '../../../i18n/locales/en-US.json'
 import frFR from '../../../i18n/locales/fr-FR.json'
 
@@ -20,16 +22,26 @@ const lookup = (tree: MessageTree, key: string): string => {
   return typeof value === 'string' ? value : key
 }
 
-const state = vi.hoisted(() => ({ locale: 'fr-FR' }))
+const MESSAGES: Record<string, MessageTree> = {
+  'fr-FR': frFR,
+  'en-US': enUS,
+  'de-AT': deAT,
+}
+
+const state = vi.hoisted(() => ({
+  locale: 'fr-FR',
+  verticals: [] as object[],
+}))
 
 mockNuxtImport('useI18n', () => () => ({
-  t: (key: string) =>
-    lookup((state.locale === 'fr-FR' ? frFR : enUS) as MessageTree, key),
+  t: (key: string) => lookup(MESSAGES[state.locale]!, key),
   locale: { value: state.locale },
 }))
 mockNuxtImport('useLocalePath', () => () => (path: string) => path)
 mockNuxtImport('useSeoMeta', () => vi.fn())
-mockNuxtImport('useAsyncData', () => async () => ({ data: { value: [] } }))
+mockNuxtImport('useAsyncData', () => async () => ({
+  data: { value: state.verticals },
+}))
 
 const stub = (name: string) =>
   defineComponent({ name, setup: () => () => h('div', { class: name }) })
@@ -112,6 +124,79 @@ describe.each([
     )
     expect(page).not.toMatch(
       /éco-?score|eco-?score|vérifié|verified|La planète/i
+    )
+  })
+})
+
+describe('/impact-score page behind methodPagesV2Enabled (GOU-5335)', () => {
+  const setFlag = (isEnabled: boolean) => {
+    const flags = useRuntimeConfig().public as { methodPagesV2Enabled: boolean }
+    flags.methodPagesV2Enabled = isEnabled
+  }
+
+  afterEach(() => {
+    setFlag(false)
+    state.locale = 'fr-FR'
+    state.verticals = []
+  })
+
+  it('is off by default', async () => {
+    expect(useRuntimeConfig().public.methodPagesV2Enabled).toBe(false)
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('.ImpactScoreMethodology').exists()).toBe(true)
+    expect(wrapper.find('.ImpactScoreAvailableCriteria').exists()).toBe(true)
+    expect(wrapper.find('.impact-score-toc').exists()).toBe(false)
+  })
+
+  it.each(['fr-FR', 'de-AT', 'en-US'])(
+    'has one translated "On this page" entry per section, in order (%s)',
+    async locale => {
+      setFlag(true)
+      state.locale = locale
+      const wrapper = await mountPage()
+
+      const entries = wrapper.findAll('.impact-score-toc a')
+      expect(entries.map(entry => entry.attributes('href'))).toEqual(
+        wrapper
+          .findAll('section')
+          .map(section => `#${section.attributes('id')}`)
+      )
+      expect(entries).toHaveLength(7)
+      expect(wrapper.text()).not.toContain('impactScorePage.')
+    }
+  )
+
+  it('replaces the criteria by a sentence and the carousel by links to the method pages', async () => {
+    setFlag(true)
+    state.verticals = [
+      {
+        id: 'tv',
+        enabled: true,
+        verticalHomeTitle: 'Téléviseurs',
+        verticalHomeUrl: 'televiseurs',
+      },
+    ]
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('.ImpactScoreMethodology').exists()).toBe(false)
+    expect(wrapper.find('.ImpactScoreAvailableCriteria').exists()).toBe(false)
+    const section = wrapper.find('#methodology')
+    expect(section.text()).toContain(
+      'Les critères de chaque catégorie, avec leur poids, sont détaillés sur sa page méthode.'
+    )
+    expect(section.find('a[href="/televiseurs/ecoscore"]').text()).toBe(
+      'Téléviseurs'
+    )
+  })
+
+  it('says the categories are coming when none is open', async () => {
+    setFlag(true)
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('#methodology nav').exists()).toBe(false)
+    expect(wrapper.find('#methodology').text()).toContain(
+      frFR.impactScorePage.sections.methodology.empty
     )
   })
 })

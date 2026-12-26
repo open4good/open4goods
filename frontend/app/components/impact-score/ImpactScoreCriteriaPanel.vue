@@ -229,14 +229,6 @@ watch(
   gap: var(--space-12);
 }
 
-.impact-score-criteria-panel__filters-label {
-  font-size: var(--font-size-small);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: rgb(var(--v-theme-text-secondary));
-}
-
 .impact-score-criteria-panel__filters-group {
   gap: var(--space-8);
 }
@@ -292,7 +284,7 @@ watch(
 
 .impact-score-criteria-panel__table {
   background: rgba(var(--v-theme-surface-glass), 0.9);
-  border-radius: var(--radius-card, 16px);
+  border-radius: var(--radius-card);
   border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.12);
 }
 

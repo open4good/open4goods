@@ -1619,8 +1619,22 @@
       "title": "Available criteria",
       "subtitle": "Explore the criteria used for each category."
     },
+    "toc": {
+      "title": "On this page",
+      "items": {
+        "what": "What it is",
+        "methodology": "Method",
+        "not": "What it is not",
+        "read": "Reading the score",
+        "colour": "The colour",
+        "limits": "Limits",
+        "history": "History"
+      }
+    },
     "sections": {
       "methodology": {
+        "criteria": "The criteria of each category, with their weights, are detailed on its method page.",
+        "gridAria": "Method pages by category",
         "empty": "Categories will be published soon.",
         "eyebrow": "Methodology",
         "intro": "The calculation rules are detailed on every product page, in the Environmental impact section. Each product category has its own criteria and weights. These categories are currently covered:",
