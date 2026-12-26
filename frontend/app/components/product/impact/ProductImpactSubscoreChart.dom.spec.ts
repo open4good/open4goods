@@ -253,4 +253,65 @@ describe('ProductImpactSubscoreChart', () => {
       }
     }
   )
+
+  // Data of a washing machine of class E. GOU-5302: the letters replaced the numbers before the markers looked for their bucket.
+  it.each([
+    [
+      'letters',
+      { A: 100, B: 85, C: 70, D: 55, E: 40, F: 25, G: 10 },
+      ['G', 'F', 'E', 'D', 'C', 'B', 'A'],
+    ],
+    [
+      'numbers',
+      null,
+      ['10.0', '25.0', '40.0', '55.0', '70.0', '85.0', '100.0'],
+    ],
+  ])(
+    'places the product and a decimal average on an axis of %s',
+    (_, numericMapping, labels) => {
+      const wrapper = mount(ProductImpactSubscoreChart, {
+        props: {
+          label: 'Classe énergétique',
+          distribution: [
+            { label: 'ES-UNKNOWN', value: 9 },
+            { label: '10.0', value: 1 },
+            { label: '25.0', value: 17 },
+            { label: '40.0', value: 101 },
+            { label: '55.0', value: 298 },
+            { label: '70.0', value: 103 },
+            { label: '85.0', value: 152 },
+            { label: '100.0', value: 1249 },
+          ],
+          numericMapping,
+          currentValue: 40,
+          averageValue: 85.18334087822544,
+        },
+        global: {
+          plugins: [
+            createI18n({ legacy: false, locale: 'fr-FR', missingWarn: false }),
+            createVuetify({
+              theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+            }),
+          ],
+        },
+      })
+      const { chartOption } = wrapper.vm as unknown as {
+        chartOption: {
+          xAxis: { data: string[] }
+          series: { name: string; data: number[] }[]
+        }
+      }
+      const markedLabels = (name: string) =>
+        chartOption.xAxis.data.filter(
+          (_label, index) =>
+            chartOption.series.find(series => series.name === name)!.data[
+              index
+            ]! > 0
+        )
+
+      expect(chartOption.xAxis.data).toEqual(labels)
+      expect(markedLabels('product')).toEqual([labels[2]])
+      expect(markedLabels('average')).toEqual([labels[5]])
+    }
+  )
 })

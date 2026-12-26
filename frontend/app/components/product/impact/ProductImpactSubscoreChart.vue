@@ -323,8 +323,16 @@ const chartOption = computed<EChartsOption | null>(() => {
   const yAxisMax = Math.max(1, Math.ceil(maxValue * 1.2))
   const productValue = props.currentValue
   const averageValue = props.averageValue
-  const productIndex = resolveBucketIndex(productValue, displayDistribution)
-  const averageIndex = resolveBucketIndex(averageValue, displayDistribution)
+  // From the raw keys: `displayDistribution` has the same buckets in the same
+  // order, but its labels can be letters ("E"), not numbers (GOU-5302).
+  const productIndex = resolveBucketIndex(
+    productValue,
+    filteredDistribution.value
+  )
+  const averageIndex = resolveBucketIndex(
+    averageValue,
+    filteredDistribution.value
+  )
 
   const buildMarkerSeries = (
     name: string,
@@ -506,6 +514,9 @@ const buildAbsoluteDistribution = () => {
 
 .impact-subscore-chart__echart {
   height: 220px;
+  /* The canvas has a fixed width in px: without this, it keeps the table cell
+     around the card from shrinking with the window (GOU-5302). */
+  contain: inline-size;
 }
 
 .impact-subscore-chart__placeholder {
