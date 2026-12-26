@@ -120,7 +120,9 @@
   then starts in the first screen at 1440 px, where its image is the LCP element: `HomeSolutionSection` shows a capture
   of a product page (`public/homepage/gain/nudger-verdict-{light,dark}-{1x,2x}.webp`, one `<img>` in the page theme, no
   price nor merchant in it) as `eager`, `fetchpriority="high"`, with its size, and its `SectionReveal` takes the `none`
-  transition, otherwise the image waits for the hydration. Under it, `HomeAssistantSection` renders its title on the
+  transition, otherwise the image waits for the hydration. `SectionReveal` starts as the server renders it and reads the
+  motion preference once mounted; its CSS shows the content at once with `prefers-reduced-motion` (GOU-5284,
+  `tests/ci/home-reduced-motion.spec.ts`). Under the "Acheter mieux" section, `HomeAssistantSection` renders its title on the
   server and asks for the code of `NudgeToolWizard` (`in-page`: no emoji, categories of the page) once its place enters
   the screen; the place keeps the measured height of the first step at each width, to measure again when that step
   changes. `in-page` also takes away the height and slide animations between steps, and keeps the former products,
