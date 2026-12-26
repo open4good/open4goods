@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
 import { crawlPage } from './hreflang-validator'
@@ -57,6 +60,42 @@ for (const { host, lang, path, title } of [
       isNoindex: false,
       alternates: [],
     })
+  })
+}
+
+// The shipped German guides (GOU-5286), for the verticals recorded in tests/ci/fixtures. The stub keeps the French
+// address of a vertical in every edition.
+for (const [verticalId, address] of [
+  ['dishwasher', '/lave-vaisselle'],
+  ['refrigerator', '/frigos'],
+  ['tv', '/televiseurs'],
+] as const) {
+  test(`nudger.at alone serves the German guides of ${verticalId}`, async ({
+    request,
+  }) => {
+    const folder = join(
+      process.cwd(),
+      '../verticals/src/main/resources/guides',
+      verticalId,
+      'de'
+    )
+    const files = readdirSync(folder)
+    expect(files.length).toBeGreaterThan(0)
+
+    for (const file of files) {
+      const path = `${address}/${file.replace(/\.md$/, '')}`
+      const title = readFileSync(join(folder, file), 'utf8').match(
+        /^title: "(.+)"$/m
+      )?.[1]
+      const german = await get(request, 'nudger.at', path)
+
+      expect(german.status(), path).toBe(200)
+      expect(
+        (await german.text()).match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1],
+        path
+      ).toContain(title)
+      expect((await get(request, 'nudger.fr', path)).status(), path).toBe(404)
+    }
   })
 }
 

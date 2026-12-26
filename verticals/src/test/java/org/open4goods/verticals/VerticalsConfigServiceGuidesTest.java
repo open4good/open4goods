@@ -186,6 +186,27 @@ class VerticalsConfigServiceGuidesTest {
     }
 
     @Test
+    void listsEveryShippedGermanGuideInItsEditionOnly() throws IOException {
+        VerticalsConfigService shipped = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        List<String> files = new ArrayList<>();
+        for (Resource resource : new PathMatchingResourcePatternResolver().getResources("classpath*:guides/*/de/*.md")) {
+            String[] path = resource.getURL().getPath().split("/");
+            files.add(path[path.length - 3] + "/" + path[path.length - 1].replace(".md", ""));
+        }
+
+        assertThat(files).isNotEmpty();
+        assertThat(shippedGuides(shipped, Edition.DE_AT)).containsExactlyInAnyOrderElementsOf(files);
+        assertThat(shippedGuides(shipped, Edition.FR_FR)).isNotEmpty().doesNotContainAnyElementsOf(files);
+    }
+
+    private static List<String> shippedGuides(VerticalsConfigService service, Edition edition) {
+        return service.getConfigsWithoutDefault().stream()
+                .flatMap(vertical -> slugs(vertical.guides(edition)).stream().map(slug -> vertical.getId() + "/" + slug))
+                .toList();
+    }
+
+    @Test
     void refusesASlugTakenByASubCategoryOfTheSameLanguageOrStartingWithADigit() {
         VerticalSubCategory subCategory = new VerticalSubCategory();
         subCategory.setSlug(new Localisable<>());
