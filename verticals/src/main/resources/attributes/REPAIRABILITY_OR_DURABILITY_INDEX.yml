@@ -22,6 +22,11 @@ name:
   default: "Repairability or durability index (official score out of 10)"
   fr: "Indice de réparabilité ou de durabilité (note officielle sur 10)"
   de: "Reparierbarkeits- oder Haltbarkeitsindex (amtliche Note von 10)"
+# Without it the score table of the product page shows "—" (GOU-5285): no indexed attribute carries this derived key.
+suffix:
+  default: "/10"
+  fr: "/10"
+  de: "/10"
 filteringType: "NUMERIC"
 asScore: true
 scoreSources:

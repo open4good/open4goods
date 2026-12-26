@@ -41,7 +41,21 @@ const props = defineProps<{
   numericMapping?: Record<string, number> | null
 }>()
 
-const { t } = useI18n()
+const { n, t } = useI18n()
+
+/**
+ * Bucket key ("2.0", written by the API) in the format of the page language, its decimal kept ("2,0"). Display
+ * only: the markers find their bucket from the raw key. A key that is not a plain number ("A") is unchanged.
+ */
+const formatBucketLabel = (label: string): string => {
+  const match = label.trim().match(/^-?\d+(\.\d+)?$/)
+  return match
+    ? n(Number(label), {
+        minimumFractionDigits: match[1] ? 1 : 0,
+        maximumFractionDigits: 3,
+      })
+    : label
+}
 
 const VueECharts = defineAsyncComponent(async () => {
   if (import.meta.client) {
@@ -397,17 +411,32 @@ const chartOption = computed<EChartsOption | null>(() => {
   return {
     // `right`: room for a label centred on the last bucket.
     grid: { top: 36, left: 40, right: 32, bottom: 40 },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'shadow',
+        // Title of the tooltip: it does not read the formatter of the axis.
+        label: { formatter: ({ value }) => formatBucketLabel(String(value)) },
+      },
+      valueFormatter: value => (typeof value === 'number' ? n(value) : ''),
+    },
     xAxis: {
       type: 'category',
       data: displayDistribution.map(bucket => bucket.label),
       axisLine: { lineStyle: { color: chartColor('chart-neutral') } },
-      axisLabel: { color: chartColor('chart-label'), rotate: 35 },
+      axisLabel: {
+        color: chartColor('chart-label'),
+        rotate: 35,
+        formatter: (label: string) => formatBucketLabel(label),
+      },
     },
     yAxis: {
       type: 'value',
       max: yAxisMax,
-      axisLabel: { color: chartColor('chart-label') },
+      axisLabel: {
+        color: chartColor('chart-label'),
+        formatter: (value: number) => n(value),
+      },
       splitLine: { lineStyle: { color: chartColor('chart-neutral', 0.35) } },
     },
     series: [
