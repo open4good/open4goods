@@ -1243,7 +1243,8 @@ def run_alert(args: argparse.Namespace, transport: Transport) -> int:
         return 0
     path = Path(args.message_file) if args.message_file else None
     message = path.read_text(encoding="utf-8").strip() if path and path.is_file() else ""
-    body, headers = signed_alert(secret, message or "freshness check failed", args.run_url, int(time.time()))
+    message = args.prefix + (message or "freshness check failed")
+    body, headers = signed_alert(secret, message, args.run_url, int(time.time()))
     Http(transport)._send("POST", url, {"Accept": "application/json", **headers}, body, False)
     print("open data alert sent to the Ops routine")
     return 0
@@ -1276,6 +1277,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     alert = commands.add_parser("alert", help="post a failure to the Paperclip routine webhook of Ops")
     alert.add_argument("--message-file", help="file holding the problems (written by check --problems-output)")
     alert.add_argument("--run-url", default="")
+    alert.add_argument("--prefix", default="", help="text put before the message, such as '[ESSAI] ' for a trial")
     return parser.parse_args(argv)
 
 

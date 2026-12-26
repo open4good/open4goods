@@ -43,7 +43,7 @@ qu'un jeu manque, et il ne liste pas `impact-all`.
   passage du lendemain refait la comparaison.
 - Si le miroir data.gouv.fr est coupé, les jeux ajoutés ensuite ne sont pas surveillés.
 
-En échec planifié ou `apply`, l'étape `🚨 Alert Ops` envoie `{"message": "<problèmes>", "runUrl": "<run>"}` au webhook
+En échec planifié, `apply` ou `alert-test`, l'étape `🚨 Alert Ops` envoie `{"message": "<problèmes>", "runUrl": "<run>"}` au webhook
 d'une routine Paperclip assignée à Ops, signé comme l'attend son déclencheur en mode HMAC : en-têtes
 `X-Paperclip-Timestamp` (secondes Unix) et `X-Paperclip-Signature: sha256=<HMAC-SHA256 de "<timestamp>.<corps>">`.
 Sans les secrets `OPENDATA_ALERT_WEBHOOK_URL` et `OPENDATA_ALERT_WEBHOOK_SECRET`, l'étape écrit un `::warning::` et
@@ -55,6 +55,14 @@ Essai sans alerte (`mode: test`) :
   un manifest daté de plus de 8 jours → job rouge ;
 - jeu disparu : `test_manifest_url` vers une copie du manifest sans ce jeu → job rouge ;
 - manifest réel : `mirror: freshness`, `mode: test`, sans autre entrée → job vert.
+
+Essai avec alerte (`mode: alert-test`, depuis `main` seulement : l'environnement `opendata-mirrors` refuse les
+branches) : `mirror: freshness`, `mode: alert-test`. Le contrôle échoue exprès et l'alerte part vraiment chez Ops, avec
+un message préfixé `[ESSAI] ` → job rouge et une issue chez Ops, à fermer après l'essai.
+
+- `test_now` et `test_manifest_url` sont acceptés comme en `test`. Sans aucune des deux, `test_now` vaut
+  `2030-01-01T00:00:00Z`. Avec une valeur qui laisse le contrôle au vert, rien n'est envoyé.
+- Les autres miroirs traitent ce mode comme `test` : plan seul, sans jeton ni écriture.
 
 En local : `python3 scripts/opendata/mirrors.py --manifest-url file:///chemin/manifest.json check --now
 2026-12-30T00:00:00Z`.
