@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs'
 
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test'
 
 /**
  * Host map read by the running server (ADR 0025, GOU-4379): NUXT_PUBLIC_EDITION_HOSTS of playwright.ci.config.ts,
@@ -14,6 +19,17 @@ const get = (request: APIRequestContext, host: string, path: string) =>
       'x-forwarded-proto': 'https',
     },
     maxRedirects: 0,
+  })
+
+/**
+ * Nuxt starts after the first paint, sometimes after `load`: until then, `window.useNuxtApp` and `$router` do not exist
+ * (GOU-5300).
+ */
+const waitForHydration = (page: Page) =>
+  page.waitForFunction(() => {
+    const root = document.querySelector('#__nuxt') as
+      (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } }) | null
+    return root?.__vue_app__?.$nuxt?.isHydrating === false
   })
 
 for (const host of ['nudger.fr', 'beta.nudger.fr', 'unknown.example']) {
@@ -171,6 +187,7 @@ test('the browser counts each edition in its own Plausible site', async ({
 }) => {
   const domainOf = async (host: string) => {
     await page.goto(`http://${host}:${new URL(baseURL!).port}/`)
+    await waitForHydration(page)
     return page.evaluate(
       () =>
         (
@@ -346,6 +363,7 @@ for (const [host, lang, search, compare] of [
     })
 
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
+    await waitForHydration(page)
     // Navigation on the client only: the router of the browser knows the table of the edition.
     await page.evaluate(
       target =>
