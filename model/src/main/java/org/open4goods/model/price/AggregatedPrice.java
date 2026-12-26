@@ -4,13 +4,17 @@ package org.open4goods.model.price;
 import java.text.DecimalFormat;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Set;
 
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.util.TimeAgoFormatter;
 import org.springframework.data.annotation.Transient;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 public class AggregatedPrice extends Price {
 
@@ -54,10 +58,33 @@ public class AggregatedPrice extends Price {
 	private Long importedAt;
 
 	/**
-	 * Market of the offer (ADR 0025), copied from {@link DataFragment#getMarket()}: that of its source. An offer read
-	 * before the markets existed has none in the index and reads {@link Market#FR}. Stored in {@code _source} only.
+	 * Market the offer is shown on (ADR 0025), copied from {@link DataFragment#getMarket()}: that of its source, except
+	 * for an offer {@link #forSecondMarket(SecondMarket)}. An offer read before the markets existed has none in the index
+	 * and reads {@link Market#FR}. Stored in {@code _source} only.
 	 */
 	private Market market = Market.FR;
+
+	/**
+	 * Market of the source of the offer, when it is not {@link #market} (GOU-5237): the merchant is in another country
+	 * than the buyer. {@code null} for the offer of a source of its own market, so for every French offer: the strict
+	 * mapping of {@code price.minPrice} has no such field.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Market homeMarket;
+
+	/**
+	 * Verticals the source is declared for on {@link #market}, only with a {@link #homeMarket} (GOU-5237). Kept with the
+	 * offer, since the prices are also computed far from the configuration of the source (sweeps, batch merge).
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Set<String> declaredVerticals;
+
+	/**
+	 * Language of the feed of the offer, so of its {@link #offerName} (ISO 639-1, GOU-5237), on a market with several
+	 * languages. {@code null} elsewhere, so for every French offer: read as the main language of the market.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private String language;
 
 	private String offerName;
 	private String url;
@@ -95,6 +122,7 @@ public class AggregatedPrice extends Price {
 		feedKey = df.getFeedKey();
 		importedAt = df.getImportedAt();
 		market = df.getMarket();
+		language = languageOn(market, df.getLanguage());
 		url = df.affiliatedUrlIfPossible();
 		offerName = df.longestName();
 		setCurrency(df.getPrice().getCurrency());
@@ -105,6 +133,55 @@ public class AggregatedPrice extends Price {
 		setStockStatus(stockStatus(df));
 		setShippingTime(df.getShippingTime());
 		setShippingCost(df.getShippingCost());
+	}
+
+	/**
+	 * Offer of the same row on a second market its source is declared for (GOU-5237): same merchant, URL, price,
+	 * condition, feed and dates. The delivery cost and time of the feed are those of the home market: they are left out,
+	 * and the stock is unknown.
+	 *
+	 * @param second the second market
+	 * @return a new offer of that market, which carries the home market of its source
+	 */
+	public AggregatedPrice forSecondMarket(SecondMarket second) {
+		AggregatedPrice copy = new AggregatedPrice(getPrice(), getCurrency());
+		copy.datasourceName = datasourceName;
+		copy.feedKey = feedKey;
+		copy.importedAt = importedAt;
+		copy.market = second.market();
+		copy.homeMarket = market;
+		copy.declaredVerticals = second.verticals();
+		// An offer without language is in the main language of its own market
+		copy.language = languageOn(second.market(), language == null ? market.languages().getFirst() : language);
+		copy.url = url;
+		copy.offerName = offerName;
+		copy.productState = productState;
+		copy.stockStatus = InStock.UNKNOWN;
+		copy.setTimeStamp(getTimeStamp());
+		return copy;
+	}
+
+	/**
+	 * Tells whether the offer can be shown on a product of a vertical: always for a source of the market itself, only
+	 * for the declared verticals for a source of another market (GOU-5237).
+	 *
+	 * @param vertical vertical of the product, {@code null} when it has none
+	 * @return false when the source is not declared for that vertical on this market
+	 */
+	public boolean isDeclaredFor(String vertical) {
+		return homeMarket == null
+				|| vertical != null && declaredVerticals != null && declaredVerticals.contains(vertical);
+	}
+
+	/**
+	 * @return true when the offer is in the main language of its market, or its language is unknown
+	 */
+	public boolean inMainLanguage() {
+		return language == null || language.equals(market.languages().getFirst());
+	}
+
+	private static String languageOn(Market market, String language) {
+		return market.languages().size() > 1 ? language : null;
 	}
 
 	/**
@@ -228,6 +305,36 @@ public class AggregatedPrice extends Price {
 
 	public void setMarket(Market market) {
 		this.market = Market.orDefault(market);
+	}
+
+	/**
+	 * @return the market of the source, {@code null} when it is {@link #getMarket()} (see {@link #homeMarket})
+	 */
+	public Market getHomeMarket() {
+		return homeMarket;
+	}
+
+	public void setHomeMarket(Market homeMarket) {
+		this.homeMarket = homeMarket;
+	}
+
+	public Set<String> getDeclaredVerticals() {
+		return declaredVerticals;
+	}
+
+	public void setDeclaredVerticals(Set<String> declaredVerticals) {
+		this.declaredVerticals = declaredVerticals;
+	}
+
+	/**
+	 * @return the language of the offer, {@code null} on a market with one language (see {@link #language})
+	 */
+	public String getLanguage() {
+		return language;
+	}
+
+	public void setLanguage(String language) {
+		this.language = language;
 	}
 
 	public String getUrl() {

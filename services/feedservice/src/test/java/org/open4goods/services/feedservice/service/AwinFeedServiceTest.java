@@ -1,6 +1,7 @@
 package org.open4goods.services.feedservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -13,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
@@ -30,7 +32,10 @@ import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
+import org.open4goods.services.feedservice.config.SecondMarketDeclaration;
 import org.open4goods.services.remotefilecaching.config.CacheResourceConfig;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -57,9 +62,30 @@ class AwinFeedServiceTest
 
     private static final String CATALOG_HEADER = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,URL\n";
 
+    /** Programmes of three markets and of a country without market, each with feeds in and out of its languages. */
+    private static final String MIXED_CATALOG = CATALOG_HEADER
+            + "42,Shop,Active,FR,fr," + FEED_URL + "\n"
+            + "50,Shop Nom,Active,France,French," + FEED_URL + "\n"
+            + "51,Shop Locale,Active,fr,fr_FR," + FEED_URL + "\n"
+            + "52,Shop DE,Active,FR,de," + FEED_URL + "\n"
+            + "53,Shop NL,Active,FR,nl," + FEED_URL + "\n"
+            + "54,Laden,Active,AT,de," + FEED_URL + "\n"
+            + "55,Laden Name,Active,Austria,German," + FEED_URL + "\n"
+            + "56,Laden FR,Active,AT,fr," + FEED_URL + "\n"
+            + "57,Laden EN,Active,AT,en," + FEED_URL + "\n"
+            + "58,Belge,Active,BE,fr," + FEED_URL + "\n"
+            + "59,Belg,Active,BE,nl," + FEED_URL + "\n"
+            + "60,Deutsch,Active,DE,de," + FEED_URL + "\n"
+            + "61,Pending,Pending,FR,fr," + FEED_URL + "\n";
+
     /** Feed list with the import date and the size of each feed (GOU-5190) */
     private static final String IMPORTS_HEADER = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,"
             + "Feed ID,Last Imported,No of products,URL\n";
+    /** Feed 1 of programmes 42 and 43, feed 2 of programme 42. */
+    private static final String SECOND_MARKET_CATALOG = IMPORTS_HEADER
+            + "42,Shop,Active,FR,fr,1,,10," + FEED_URL + "\n"
+            + "42,Shop marketplace,Active,FR,fr,2,,10," + FEED_URL + "\n"
+            + "43,Other,Active,FR,fr,1,,10," + FEED_URL + "\n";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -227,11 +253,11 @@ class AwinFeedServiceTest
     }
 
     /**
-     * Only the programmes of the allowed regions are kept: FR stays, a UK programme such as Cronjager and a
+     * Only the programmes of the active markets are kept: FR stays, a UK programme such as Cronjager and a
      * programme without any region are skipped, and the skips are logged with the programme id and region.
      */
     @Test
-    void regionAllowlistKeepsFrenchProgrammesOnly() throws Exception
+    void activeMarketKeepsFrenchProgrammesOnly() throws Exception
     {
         AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER
                 + "42,Shop,Active,FR,fr," + FEED_URL + "\n"
@@ -252,7 +278,7 @@ class AwinFeedServiceTest
         assertThat(datasources).extracting(DataSourceProperties::getAffiliationProgramId).containsExactly("42");
         assertThat(appender.list).anySatisfy(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.INFO);
-            assertThat(event.getFormattedMessage()).startsWith("Skipping Awin programme 44 (Cronjager): region GB not in allowed regions [FR]");
+            assertThat(event.getFormattedMessage()).startsWith("Skipping Awin programme 44 (Cronjager): region GB not in active markets [FR]");
         });
         assertThat(appender.list).anySatisfy(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
@@ -261,6 +287,23 @@ class AwinFeedServiceTest
         assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
                 .contains("1 kept, 1 skipped by region, 1 skipped with unknown region"));
         assertNoSecretLogged(appender);
+    }
+
+    /**
+     * GOU-5095: the default configuration keeps the same feeds as the former lists of regions (FR) and languages (fr),
+     * whatever the spelling, and gives them the French market.
+     */
+    @Test
+    void defaultMarketKeepsTheFrenchFeedsOfFrenchProgrammesOnly() throws Exception
+    {
+        AwinFeedService service = buildOfflineService(catalogService(MIXED_CATALOG));
+
+        assertThat(service.getDatasources())
+                .allSatisfy(ds -> {
+                    assertThat(ds.getLanguage()).isEqualTo("fr");
+                    assertThat(ds.getMarket()).isEqualTo(Market.FR);
+                })
+                .extracting(DataSourceProperties::getAffiliationProgramId).containsExactlyInAnyOrder("42", "50", "51");
     }
 
     /**
@@ -313,7 +356,7 @@ class AwinFeedServiceTest
 
         // ZZ ignored: the region is GB (metadata), skipped by region and not as unknown
         assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
-                .startsWith("Skipping Awin programme 44 (Cronjager): region GB not in allowed regions"));
+                .startsWith("Skipping Awin programme 44 (Cronjager): region GB not in active markets"));
         assertThat(appender.list).anySatisfy(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.ERROR);
             assertThat(event.getFormattedMessage()).startsWith("Awin region filter kept no programme");
@@ -321,64 +364,97 @@ class AwinFeedServiceTest
     }
 
     /**
-     * The allowed regions are configurable.
+     * GOU-5095: the Austrian feed in German gives an Austrian source once the market is active, and only the languages of
+     * its own market are read: neither the Austrian feed in French nor the French one in German.
      */
     @Test
-    void allowedRegionsAreConfigurable() throws Exception
+    void activeAustrianMarketKeepsTheGermanFeedsOfAustrianProgrammes() throws Exception
     {
         FeedConfiguration config = feedConfiguration();
-        config.getAwin().setAllowedRegions(Set.of("FR", "BE"));
-        AwinFeedService service = new AwinFeedService(config, catalogService(CATALOG_HEADER
-                + "42,Shop,Active,FR,fr," + FEED_URL + "\n"
-                + "46,Belge,Active,Belgium,fr," + FEED_URL + "\n"
-                + "44,Cronjager,Active,GB,fr," + FEED_URL + "\n"), dataSourceConfigService(), new SerialisationService(), "123456", SECRET)
-        {
-            @Override
-            protected Collection<AffiliationProgram> loadProgramsInternal()
-            {
-                return List.of();
-            }
+        config.getAwin().setActiveMarkets(Set.of(Market.FR, Market.AT));
 
-            @Override
-            protected Collection<AffiliationPromotion> loadPromotionsInternal()
-            {
-                return List.of();
-            }
-        };
-
-        assertThat(service.getDatasources()).extracting(DataSourceProperties::getAffiliationProgramId)
-                .containsExactlyInAnyOrder("42", "46");
+        assertThat(offlineService(config, catalogService(MIXED_CATALOG)).getDatasources())
+                .extracting(DataSourceProperties::getAffiliationProgramId, DataSourceProperties::getMarket, DataSourceProperties::getLanguage)
+                .containsExactlyInAnyOrder(tuple("42", Market.FR, "fr"), tuple("50", Market.FR, "fr"), tuple("51", Market.FR, "fr"),
+                        tuple("54", Market.AT, "de"), tuple("55", Market.AT, "de"));
     }
 
     /**
-     * An allowed-regions list that normalises to empty falls back to FR, with an ERROR, instead of dropping all Awin.
+     * GOU-5095: a market can have several languages.
      */
     @Test
-    void emptyNormalisedAllowedRegionsFallBackToFrance() throws Exception
+    void aMarketOfTwoLanguagesKeepsTheFeedsOfBoth() throws Exception
     {
         FeedConfiguration config = feedConfiguration();
-        config.getAwin().setAllowedRegions(Set.of("FRA", "??"));
-        AwinFeedService service = new AwinFeedService(config, catalogService(CATALOG_HEADER
-                + "42,Shop,Active,FR,fr," + FEED_URL + "\n" + "44,Cronjager,Active,GB,fr," + FEED_URL + "\n"),
-                dataSourceConfigService(), new SerialisationService(), "123456", SECRET)
-        {
-            @Override
-            protected Collection<AffiliationProgram> loadProgramsInternal()
-            {
-                return List.of();
-            }
+        config.getAwin().setActiveMarkets(Set.of(Market.BE));
 
-            @Override
-            protected Collection<AffiliationPromotion> loadPromotionsInternal()
-            {
-                return List.of();
-            }
-        };
+        assertThat(offlineService(config, catalogService(MIXED_CATALOG)).getDatasources())
+                .extracting(DataSourceProperties::getAffiliationProgramId, DataSourceProperties::getMarket, DataSourceProperties::getLanguage)
+                .containsExactlyInAnyOrder(tuple("58", Market.BE, "fr"), tuple("59", Market.BE, "nl"));
+    }
+
+    /**
+     * GOU-5237: only the listed feeds of a declared programme get the second market, on the home market of the programme
+     * and read once; a feed of another programme, or not listed, gets none.
+     */
+    @Test
+    void aSecondMarketIsGivenToTheDeclaredFeedsOnly() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setSecondMarkets(List.of(belgium("42", "https://shop.example/livraison")));
+
+        assertThat(offlineService(config, catalogService(SECOND_MARKET_CATALOG)).getDatasources())
+                .extracting(DataSourceProperties::getFeedKey, DataSourceProperties::getMarket, DataSourceProperties::getSecondMarkets)
+                .containsExactlyInAnyOrder(
+                        tuple("Shop", Market.FR, List.of(new SecondMarket(Market.BE, Set.of("smartphones")))),
+                        tuple("Shop marketplace", Market.FR, List.of()),
+                        tuple("Other", Market.FR, List.of()));
+    }
+
+    /**
+     * GOU-5237: a declaration without its evidence gives nothing and is an error; the feeds are still read.
+     */
+    @Test
+    void anIncompleteSecondMarketIsIgnoredWithAnError() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setSecondMarkets(List.of(belgium("42", " ")));
+
         ListAppender<ILoggingEvent> appender = captureLogs();
         try
         {
-            assertThat(service.getDatasources()).extracting(DataSourceProperties::getAffiliationProgramId)
-                    .containsExactly("42");
+            assertThat(offlineService(config, catalogService(SECOND_MARKET_CATALOG)).getDatasources()).hasSize(3)
+                    .allSatisfy(ds -> assertThat(ds.getSecondMarkets()).isEmpty());
+            assertThat(appender.list).filteredOn(event -> event.getLevel() == Level.ERROR).singleElement()
+                    .satisfies(event -> assertThat(event.getFormattedMessage())
+                            .startsWith("Awin second market ignored for programme 42"));
+            assertNoSecretLogged(appender);
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+    }
+
+    private static SecondMarketDeclaration belgium(String programId, String evidenceUrl)
+    {
+        return new SecondMarketDeclaration(programId, Market.BE, Set.of("1"), Set.of("smartphones"), evidenceUrl,
+                LocalDate.of(2026, 12, 25));
+    }
+
+    /**
+     * An empty list of active markets falls back to France, with an ERROR, instead of dropping all Awin.
+     */
+    @Test
+    void emptyActiveMarketsFallBackToFrance() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setActiveMarkets(Set.of());
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(offlineService(config, catalogService(MIXED_CATALOG)).getDatasources())
+                    .extracting(DataSourceProperties::getAffiliationProgramId).containsExactlyInAnyOrder("42", "50", "51");
         }
         finally
         {
@@ -395,7 +471,7 @@ class AwinFeedServiceTest
      * datasource carries the feed language, and the summary counts both skips.
      */
     @Test
-    void languageAllowlistKeepsFrenchFeedsOnly() throws Exception
+    void marketLanguagesKeepFrenchFeedsOnly() throws Exception
     {
         AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER
                 + "42,Shop,Active,FR,fr," + FEED_URL + "\n"
@@ -419,7 +495,7 @@ class AwinFeedServiceTest
         });
         assertThat(appender.list).anySatisfy(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.INFO);
-            assertThat(event.getFormattedMessage()).startsWith("Skipping Awin feed of programme 48 (Voghion ES): language es not in allowed languages [fr]");
+            assertThat(event.getFormattedMessage()).startsWith("Skipping Awin feed of programme 48 (Voghion ES): language es not in languages of market FR: [fr]");
         });
         assertThat(appender.list).anySatisfy(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
@@ -471,7 +547,7 @@ class AwinFeedServiceTest
     @Test
     void datasourceLanguageIsTheFeedLanguageNotTheProgrammeRegion() throws Exception
     {
-        String catalog = CATALOG_HEADER + "42,Shop,Active,FR,nl," + FEED_URL + "\n";
+        String catalog = CATALOG_HEADER + "42,Shop,Active,BE,nl," + FEED_URL + "\n";
         Path catalogFile = Files.writeString(tempDir.resolve("catalog.csv"), catalog, StandardCharsets.UTF_8);
         Path merchantsFile = Files.writeString(tempDir.resolve("merchants.json"),
                 "[{\"id\":42,\"name\":\"Shop\",\"displayUrl\":\"https://www.shop.example\",\"primaryRegion\":{\"countryCode\":\"FR\"}}]",
@@ -480,7 +556,7 @@ class AwinFeedServiceTest
         when(cacheService.retrieve(any(CacheResourceConfig.class))).thenReturn(catalogFile.toFile());
         when(cacheService.getResource(anyString(), anyInt())).thenReturn(merchantsFile.toFile());
         FeedConfiguration config = feedConfiguration();
-        config.getAwin().setAllowedLanguages(Set.of("fr", "nl"));
+        config.getAwin().setActiveMarkets(Set.of(Market.BE));
 
         assertThat(offlineService(config, cacheService).getDatasources()).singleElement()
                 .satisfies(ds -> assertThat(ds.getLanguage()).isEqualTo("nl"));
@@ -502,31 +578,11 @@ class AwinFeedServiceTest
     }
 
     /**
-     * An allowed-languages list that normalises to empty falls back to fr, with an ERROR; and when the language
-     * filter keeps no feed out of a non-empty list, an ERROR is logged.
+     * When the language filter keeps no feed out of a non-empty list, an ERROR is logged.
      */
     @Test
-    void emptyNormalisedAllowedLanguagesFallBackToFrenchAndEmptyResultIsAnError() throws Exception
+    void noFeedInTheLanguagesOfTheMarketIsAnError() throws Exception
     {
-        FeedConfiguration config = feedConfiguration();
-        config.getAwin().setAllowedLanguages(Set.of("xx", "Klingon"));
-        AwinFeedService service = offlineService(config, catalogService(CATALOG_HEADER
-                + "42,Shop,Active,FR,fr," + FEED_URL + "\n" + "48,Voghion ES,Active,FR,es," + FEED_URL + "\n"));
-        ListAppender<ILoggingEvent> appender = captureLogs();
-        try
-        {
-            assertThat(service.getDatasources()).extracting(DataSourceProperties::getAffiliationProgramId)
-                    .containsExactly("42");
-        }
-        finally
-        {
-            releaseLogs(appender);
-        }
-        assertThat(appender.list).anySatisfy(event -> {
-            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
-            assertThat(event.getFormattedMessage()).contains("falling back to fr");
-        });
-
         AwinFeedService spanishOnly = buildOfflineService(catalogService(CATALOG_HEADER
                 + "48,Voghion ES,Active,FR,es," + FEED_URL + "\n"));
         ListAppender<ILoggingEvent> errors = captureLogs();
@@ -630,6 +686,48 @@ class AwinFeedServiceTest
         {
             releaseLogs(appender);
         }
+    }
+
+    /**
+     * GOU-5257: only the feeds whose {@code Feed ID} is listed are left out, not the other feeds of their merchant; a
+     * listed id absent from the feed list is named in one WARN, not one whose feed another filter leaves out.
+     */
+    @Test
+    void feedsAreExcludedByTheirFeedId() throws Exception
+    {
+        String catalog = IMPORTS_HEADER
+                + "42,Shop,Active,FR,fr,38753,,10," + FEED_URL + "/38753\n"
+                + "42,Shop,Active,FR,fr,88329,,20," + FEED_URL + "/88329\n"
+                + "42,Shop,Active,FR,de,7,,30," + FEED_URL + "/7\n";
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(feedUrls(buildOfflineService(catalogService(catalog))))
+                    .containsExactlyInAnyOrder(FEED_URL + "/38753", FEED_URL + "/88329");
+            assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains("exclude")
+                    || event.getLevel() == Level.WARN);
+            appender.list.clear();
+
+            FeedConfiguration config = feedConfiguration();
+            config.getAwin().setExcludeFeedIds(Set.of("88329", "7", "99999"));
+            assertThat(feedUrls(offlineService(config, catalogService(catalog)))).containsExactly(FEED_URL + "/38753");
+            assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+                    .contains("Awin feed 88329 of advertiser 42 (Shop) excluded by configuration");
+            assertThat(appender.list).filteredOn(event -> event.getLevel().isGreaterOrEqual(Level.WARN))
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .containsExactly("Feed IDs of exclude-feed-ids absent from the Awin feed list: [99999]");
+            assertNoSecretLogged(appender);
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+    }
+
+    private static List<String> feedUrls(AwinFeedService service)
+    {
+        return service.getDatasources().stream().flatMap(ds -> ds.getCsvDatasource().getDatasourceUrls().stream()).toList();
     }
 
     /** The date as the feed list writes it. */

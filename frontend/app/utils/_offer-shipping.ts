@@ -16,19 +16,24 @@ const isValidNumber = (value: unknown): value is number =>
 
 /**
  * Libellés de livraison d'une offre. Une donnée absente ou invalide ne produit
- * aucun libellé (jamais de « offerte » ni de délai par défaut).
+ * aucun libellé (jamais de « offerte » ni de délai par défaut), pas plus que
+ * l'offre d'un marchand d'un autre pays, dont la livraison n'est pas connue.
  */
 export const resolveOfferShippingLabels = (
   offer:
     | Pick<
         ProductAggregatedPriceDto,
-        'shippingCost' | 'shippingTimeDays' | 'currency'
+        'shippingCost' | 'shippingTimeDays' | 'currency' | 'homeMarket'
       >
     | null
     | undefined,
   t: Translate,
   n: NumberFormat
 ): OfferShippingLabels => {
+  if (offer?.homeMarket) {
+    return { cost: null, delay: null }
+  }
+
   let cost: string | null = null
   const shippingCost = offer?.shippingCost
   if (isValidNumber(shippingCost) && shippingCost >= 0) {

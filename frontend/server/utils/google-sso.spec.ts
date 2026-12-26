@@ -1,9 +1,11 @@
+import type { H3Event } from 'h3'
 import { describe, expect, it } from 'vitest'
 
 import {
   buildGoogleAuthorizationUrl,
   createGoogleSsoAttempt,
   parsePendingState,
+  resolveGoogleRedirectUri,
   serializePendingState,
 } from './google-sso'
 
@@ -40,7 +42,9 @@ describe('serializePendingState / parsePendingState', () => {
   })
 
   it('rejects a cookie value missing required fields', () => {
-    expect(parsePendingState(JSON.stringify({ state: 'only-state' }))).toBeNull()
+    expect(
+      parsePendingState(JSON.stringify({ state: 'only-state' }))
+    ).toBeNull()
   })
 })
 
@@ -69,5 +73,57 @@ describe('buildGoogleAuthorizationUrl', () => {
     expect(url.searchParams.get('nonce')).toBe('nonce-xyz')
     expect(url.searchParams.get('code_challenge')).toBe('challenge-456')
     expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+  })
+})
+
+describe('resolveGoogleRedirectUri', () => {
+  const DEFAULT_URI = 'https://beta.nudger.fr/auth/google/callback'
+  const BE_URI = 'https://beta-be.nudger.fr/auth/google/callback'
+  const AT_URI = 'https://beta-at.nudger.fr/auth/google/callback'
+
+  const resolve = (
+    headers: Record<string, string>,
+    googleOauthExtraRedirectUris = `${BE_URI}, ${AT_URI}`
+  ) =>
+    resolveGoogleRedirectUri({ node: { req: { headers } } } as H3Event, {
+      googleOauthRedirectUri: DEFAULT_URI,
+      googleOauthExtraRedirectUris,
+    })
+
+  it('keeps the default URI on every host when the list is empty', () => {
+    expect(resolve({ host: 'beta.nudger.fr' }, '')).toBe(DEFAULT_URI)
+    expect(resolve({ host: 'beta-be.nudger.fr' }, '')).toBe(DEFAULT_URI)
+    expect(resolve({}, '')).toBe(DEFAULT_URI)
+  })
+
+  it('selects the URI of the host, forwarded host first', () => {
+    expect(resolve({ host: 'beta-be.nudger.fr' })).toBe(BE_URI)
+    expect(resolve({ host: 'BETA-AT.nudger.fr:443' })).toBe(AT_URI)
+    expect(
+      resolve({
+        host: '127.0.0.1:3000',
+        'x-forwarded-host': 'beta-at.nudger.fr',
+      })
+    ).toBe(AT_URI)
+  })
+
+  it.each([
+    'beta.nudger.fr',
+    'evil.example',
+    'beta-be.nudger.fr.evil.example',
+    'evil.example/beta-be.nudger.fr',
+    'beta-be.nudger.fr@evil.example',
+    '',
+  ])('falls back to the default URI for the host "%s"', host => {
+    expect(resolve({ host })).toBe(DEFAULT_URI)
+    expect(resolve({ host: '', 'x-forwarded-host': host })).toBe(DEFAULT_URI)
+  })
+
+  it('ignores an entry that is not a complete URL', () => {
+    const extra = `beta-be.nudger.fr,,${AT_URI}`
+
+    expect(resolve({ host: 'beta-be.nudger.fr' }, extra)).toBe(DEFAULT_URI)
+    expect(resolve({ host: 'beta-at.nudger.fr' }, extra)).toBe(AT_URI)
+    expect(resolve({}, extra)).toBe(DEFAULT_URI)
   })
 })

@@ -26,6 +26,7 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.PriceHistory;
@@ -83,7 +84,9 @@ import org.slf4j.Logger;
  * </ol>
  *
  * <p>All of it is done market by market (ADR 0025, section 4, GOU-4375): the offers are separated first, so that an
- * offer is only ever compared with offers of its own market.
+ * offer is only ever compared with offers of its own market. A fragment whose source is declared for a second market
+ * gives a second offer there ({@link #addSecondMarketOffers}, GOU-5237), kept only on the products of the declared
+ * verticals; each market then chooses its own offer of the merchant.
  *
  * <p>TODO(p3,conf): The price-history maximum size (currently 2 years) should
  * be driven by vertical configuration rather than hard-coded.
@@ -157,6 +160,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 			AggregatedPrice aggPrice = new AggregatedPrice(fragment);
 			if (!dropOfferOfAnotherNature(fragment, aggPrice, aggregatedData, vConf)) {
 				aggregatedData.getPrice().addOffer(aggPrice);
+				addSecondMarketOffers(fragment, aggPrice, aggregatedData);
 			}
 		} else {
 			dedicatedLogger.debug("Data fragment {} carries no offer (no price, price 0 or out of stock), skipping its price", fragment);
@@ -182,6 +186,38 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 
 	/**
+	 * Gives the offer of a row on the other markets its source is declared for ({@link DataFragment#getSecondMarkets()},
+	 * GOU-5237). A row out of stock by its quantity, still shown on its home market, gives none and removes the one it
+	 * gave before: the stock of such an offer is only said to be unknown. Nothing converts a price: a market with another
+	 * currency gets none. The vertical of the product is checked at each computation ({@link #refreshPrices}).
+	 *
+	 * @param fragment the incoming data fragment
+	 * @param offer    its offer on its home market
+	 * @param data     the product, its offers updated in place
+	 */
+	private void addSecondMarketOffers(DataFragment fragment, AggregatedPrice offer, Product data) {
+		for (SecondMarket second : fragment.getSecondMarkets()) {
+			if (offer.getStockStatus() == InStock.OUTOFSTOCK) {
+				removeRow(data.getPrice().forMarket(second.market()),
+						stored -> stored.getHomeMarket() != null && Objects.equals(stored.getUrl(), offer.getUrl())
+								&& Objects.equals(stored.getDatasourceName(), offer.getDatasourceName())
+								&& seenAt(stored) <= seenAt(offer));
+			} else if (offer.getCurrency() == second.market().currency()) {
+				data.getPrice().addOffer(offer.forSecondMarket(second));
+			}
+		}
+	}
+
+	/** Removes the offers of a row from the offers of a market and from those kept for its other feeds. */
+	private static boolean removeRow(AggregatedPrices prices, Predicate<AggregatedPrice> row) {
+		boolean removed = prices.getOffers().removeIf(row);
+		if (prices.getFeedOffers() != null) {
+			removed |= prices.getFeedOffers().removeIf(row);
+		}
+		return removed;
+	}
+
+	/**
 	 * Removes the stored offers of a row now explicitly out of stock (GOU-4896), from {@code price.offers} and
 	 * {@code price.feedOffers} of every market: they would otherwise stay shown until they expire. Same row: same
 	 * datasource and same url as stored by {@link AggregatedPrice}, seen no later than the fragment. Never by title:
@@ -200,10 +236,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 				&& Objects.equals(stored.getDatasourceName(), fragment.getDatasourceName()) && seenAt(stored) <= readAt;
 		boolean removed = false;
 		for (AggregatedPrices prices : data.getPrice().everyMarket()) {
-			removed |= prices.getOffers().removeIf(sameRow);
-			if (prices.getFeedOffers() != null) {
-				removed |= prices.getFeedOffers().removeIf(sameRow);
-			}
+			removed |= removeRow(prices, sameRow);
 		}
 		if (removed) {
 			dedicatedLogger.info("Offer of {} removed from {}: its row is now out of stock", fragment.getDatasourceName(),
@@ -324,6 +357,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * market is computed on its own, with its own offers count. Only {@code price.datasources} and
 	 * {@code price.offerFeedKeys} cover them all. Each market has one currency and nothing converts a price.
 	 *
+	 * <p>An offer of a source of another market is dropped when the product is not in a vertical the source is declared
+	 * for on this one ({@link AggregatedPrice#isDeclaredFor}, GOU-5237).
+	 *
 	 * <p>This is the whole of {@link #onProduct}, also replayed between two aggregations by the expired price sweep
 	 * ({@code PriceExpirySweepService}, GOU-3099) on products whose best offer has expired.
 	 *
@@ -360,6 +396,10 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 */
 	private void refreshMarket(Product data, Market market, VerticalConfig vConf, long now) {
 		AggregatedPrices aggPrices = data.getPrice().forMarketToUpdate(market);
+
+		// Offers of a source of another market, on a product outside its declared verticals (GOU-5237): checked each
+		// time, as a product can change vertical
+		removeRow(aggPrices, offer -> !offer.isDeclaredFor(data.getVertical()));
 
 		// Remembering when an offer of each condition was last seen, before outdated offers are dropped
 		recordLastOfferSeen(aggPrices);
@@ -550,7 +590,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 	void dropMismatchedOffers(Product data, VerticalConfig vConf) {
 		if (titleReader == null || vConf == null || vConf.getAttributesConfig() == null
 				|| vConf.getAttributesConfig().getConfigs() == null || data.getAttributes() == null
-				|| data.getPrice().offersOfEveryMarket().isEmpty()) {
+				|| data.getPrice().everyMarket().stream().allMatch(prices -> prices.getOffers().isEmpty())) {
 			return;
 		}
 		for (AttributeConfig attrConf : vConf.getAttributesConfig().getConfigs()) {
@@ -649,12 +689,18 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * lower price until it expires. Only offers of equal price and timestamp can make the result depend on the
 	 * order of {@code offers}.
 	 *
+	 * <p>On a market with several languages, a merchant can have a feed per language (GOU-5237): when one of the offers
+	 * is in the main language of the market, only those in that language are candidates, whatever the prices and the
+	 * dates. All the offers of a market with one language are.
+	 *
 	 * @param offers valid offers of one (datasource, condition) pair, not empty
 	 * @return the offer to keep
 	 */
 	static AggregatedPrice currentOffer(Collection<AggregatedPrice> offers) {
-		long latestRun = offers.stream().mapToLong(PriceAggregationService::seenAt).max().orElse(0L);
-		return offers.stream()
+		List<AggregatedPrice> inMainLanguage = offers.stream().filter(AggregatedPrice::inMainLanguage).toList();
+		Collection<AggregatedPrice> candidates = inMainLanguage.isEmpty() ? offers : inMainLanguage;
+		long latestRun = candidates.stream().mapToLong(PriceAggregationService::seenAt).max().orElse(0L);
+		return candidates.stream()
 				.filter(offer -> latestRun - seenAt(offer) <= FEED_RUN_WINDOW)
 				.reduce(PriceAggregationService::preferredOffer)
 				.orElseThrow();

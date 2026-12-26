@@ -1,5 +1,9 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
+import type { H3Event } from 'h3'
+
+import { normalizeHost } from '~~/shared/utils/editions'
+
 /**
  * Cookie used to bind a Google authorization request to its callback: carries
  * the anti-CSRF state, the OIDC nonce, the PKCE code verifier and the original
@@ -76,6 +80,35 @@ export const parsePendingState = (
   } catch {
     return null
   }
+}
+
+/**
+ * Redirect URI of the host that serves the request (GOU-5327): the pending
+ * cookie belongs to that host, so Google must send the browser back to it. The
+ * host header only selects a configured URI, it is never copied into one; any
+ * other host gets the default URI. The authorization and the code exchange
+ * both call this function, because Google refuses a different URI.
+ */
+export const resolveGoogleRedirectUri = (
+  event: H3Event,
+  config: {
+    googleOauthRedirectUri: string
+    googleOauthExtraRedirectUris: string
+  }
+): string => {
+  const { headers } = event.node.req
+  const requestHost =
+    normalizeHost(headers['x-forwarded-host']) ?? normalizeHost(headers.host)
+
+  const hostRedirectUri = config.googleOauthExtraRedirectUris
+    .split(',')
+    .map(uri => uri.trim())
+    .find(
+      uri =>
+        URL.canParse(uri) && normalizeHost(new URL(uri).host) === requestHost
+    )
+
+  return hostRedirectUri ?? config.googleOauthRedirectUri
 }
 
 export const buildGoogleAuthorizationUrl = (params: {

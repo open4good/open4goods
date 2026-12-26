@@ -2,8 +2,11 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -78,8 +81,11 @@ class BatchOfferMergerFeedOffersTest {
 		product.getPrice().addOffer(french);
 		product.getPrice().addOffer(austrian);
 		product.getPrice().addOffer(austrian(offer("mediamarkt.at", 449, 500L)));
+		// GOU-5237: the offer a French row also gives in Belgium
+		AggregatedPrice belgian = french.forSecondMarket(new SecondMarket(Market.BE, Set.of("tv")));
+		product.getPrice().addOffer(belgian);
 
-		assertThat(BatchOfferMerger.offersAddedSince(product, 1_000L)).containsExactly(french, austrian);
+		assertThat(BatchOfferMerger.offersAddedSince(product, 1_000L)).containsExactly(french, austrian, belgian);
 	}
 
 	private static AggregatedPrice austrian(AggregatedPrice offer) {

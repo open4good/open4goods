@@ -29,13 +29,13 @@ const loadRuntimeConfig = async () => {
   )
 }
 
+const saved = { ...process.env }
+
+afterEach(() => {
+  process.env = { ...saved }
+})
+
 describe('beta gate runtime config (GOU-3900)', () => {
-  const saved = { ...process.env }
-
-  afterEach(() => {
-    process.env = { ...saved }
-  })
-
   it('is off by default, with ROLE_BETA_ACCESS, and server-only', async () => {
     const runtimeConfig = await loadRuntimeConfig()
     const publicConfig = runtimeConfig.public as Record<string, unknown>
@@ -61,5 +61,24 @@ describe('beta gate runtime config (GOU-3900)', () => {
       'ROLE_BETA_ACCESS',
       'ROLE_QA',
     ])
+  })
+})
+
+describe('Google SSO extra redirect URIs runtime config (GOU-5327)', () => {
+  it('is empty by default, server-only, and set by NUXT_GOOGLE_OAUTH_EXTRA_REDIRECT_URIS', async () => {
+    const applyEnv = await loadApplyEnv()
+    const runtimeConfig = await loadRuntimeConfig()
+    const uris =
+      'https://beta-be.nudger.fr/auth/google/callback,https://beta-at.nudger.fr/auth/google/callback'
+
+    expect(runtimeConfig.googleOauthExtraRedirectUris).toBe('')
+    expect(runtimeConfig.public).not.toHaveProperty(
+      'googleOauthExtraRedirectUris'
+    )
+
+    process.env.NUXT_GOOGLE_OAUTH_EXTRA_REDIRECT_URIS = uris
+    applyEnv(runtimeConfig, { prefix: 'NITRO_', altPrefix: 'NUXT_' })
+
+    expect(runtimeConfig.googleOauthExtraRedirectUris).toBe(uris)
   })
 })

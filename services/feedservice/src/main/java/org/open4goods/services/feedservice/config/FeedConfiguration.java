@@ -58,21 +58,27 @@ public class FeedConfiguration {
         private boolean enabled = true;
         private int cacheTtlDays = 1;
         /**
-         * Programme regions (ISO country codes) whose feeds are indexed, read from the feed list region column
-         * ({@code datasource-region-attribute}) then from the merchant metadata. Other and unknown regions are skipped.
+         * Markets whose feeds are indexed (ADR 0025): a feed is kept when the region of its programme is one of them
+         * and its language one of {@link Market#languages()}. The region comes from the feed list column
+         * {@code datasource-region-attribute}, then from the merchant metadata; the language from the column
+         * {@code datasource-language-attribute} (Awin {@code Language} by default). An unknown one skips the feed.
          */
-        private Set<String> allowedRegions = new LinkedHashSet<>(Set.of("FR"));
-        /**
-         * Feed languages (ISO 639-1 codes) that are indexed, read from the feed list language column
-         * ({@code datasource-language-attribute}, Awin {@code Language} by default). Other and unknown languages are
-         * skipped.
-         */
-        private Set<String> allowedLanguages = new LinkedHashSet<>(Set.of("fr"));
+        private Set<Market> activeMarkets = new LinkedHashSet<>(Set.of(Market.FR));
         /**
          * Age of the last import by Awin ({@code Last Imported} of the feed list) from which a feed is no longer read
          * (GOU-5190). Zero, the default, reads every feed. A feed without a readable date is always read.
          */
         private Duration maxImportAge = Duration.ZERO;
+        /**
+         * {@code Feed ID} of the feed list lines that are never read (GOU-5257), whatever the other feeds of the same
+         * advertiser. Empty, the default, excludes none.
+         */
+        private Set<String> excludeFeedIds = new LinkedHashSet<>();
+        /**
+         * Feeds whose offers are also given on a second market (GOU-5237), none by default. Independent of
+         * {@link #activeMarkets}, which opens the programmes of a region.
+         */
+        private List<SecondMarketDeclaration> secondMarkets = new ArrayList<>();
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -80,12 +86,14 @@ public class FeedConfiguration {
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
         public int getCacheTtlDays() { return cacheTtlDays; }
         public void setCacheTtlDays(int cacheTtlDays) { this.cacheTtlDays = cacheTtlDays; }
-        public Set<String> getAllowedRegions() { return allowedRegions; }
-        public void setAllowedRegions(Set<String> allowedRegions) { this.allowedRegions = allowedRegions == null ? new LinkedHashSet<>() : allowedRegions; }
-        public Set<String> getAllowedLanguages() { return allowedLanguages; }
-        public void setAllowedLanguages(Set<String> allowedLanguages) { this.allowedLanguages = allowedLanguages == null ? new LinkedHashSet<>() : allowedLanguages; }
+        public Set<Market> getActiveMarkets() { return activeMarkets; }
+        public void setActiveMarkets(Set<Market> activeMarkets) { this.activeMarkets = activeMarkets == null ? new LinkedHashSet<>() : activeMarkets; }
         public Duration getMaxImportAge() { return maxImportAge; }
         public void setMaxImportAge(Duration maxImportAge) { this.maxImportAge = maxImportAge; }
+        public Set<String> getExcludeFeedIds() { return excludeFeedIds; }
+        public void setExcludeFeedIds(Set<String> excludeFeedIds) { this.excludeFeedIds = excludeFeedIds == null ? new LinkedHashSet<>() : excludeFeedIds; }
+        public List<SecondMarketDeclaration> getSecondMarkets() { return secondMarkets; }
+        public void setSecondMarkets(List<SecondMarketDeclaration> secondMarkets) { this.secondMarkets = secondMarkets == null ? new ArrayList<>() : secondMarkets; }
     }
 
     public static class EffiliationConfig {

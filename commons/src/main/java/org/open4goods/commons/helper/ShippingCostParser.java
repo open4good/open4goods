@@ -17,7 +17,8 @@ import ch.qos.logback.classic.Level;
  *   <li>Plain numeric: {@code "4.99"}, {@code "0"}</li>
  *   <li>With currency symbol: {@code "4.99 EUR"}, {@code "$0"}</li>
  *   <li>Awin country-prefixed: {@code "FR:::4.99 EUR"}, {@code "FR:::0 EUR"}</li>
- *   <li>Free-shipping tokens: {@code "gratuit"}, {@code "offerte"}, {@code "free shipping"}</li>
+ *   <li>Free-shipping tokens: {@code "gratuit"}, {@code "offerte"}, {@code "free shipping"},
+ *       {@code "versandkostenfrei"}</li>
  * </ul>
  */
 public class ShippingCostParser {
@@ -97,7 +98,12 @@ public class ShippingCostParser {
 	private static boolean isFreeShipping(String normalized) {
 		return switch (normalized) {
 			case "0", "0.0", "0.00", "offerte", "offert", "gratuit", "gratuite", "free", "free shipping",
-					"livraison offerte", "livraison gratuite" -> true;
+					"livraison offerte", "livraison gratuite",
+					// German (GOU-5095)
+					"versandkostenfrei", "versandkostenfreie lieferung", "portofrei", "frei haus", "kostenlos",
+					"kostenfrei", "kostenloser versand", "kostenlose lieferung", "kostenfreier versand",
+					"kostenfreie lieferung", "gratis", "gratisversand", "gratis versand", "gratislieferung",
+					"gratis lieferung", "keine versandkosten" -> true;
 			default -> false;
 		};
 	}

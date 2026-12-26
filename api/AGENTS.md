@@ -910,6 +910,13 @@ défaut), jamais déduit de l'offre. Il passe par `DataFragment#getMarket` ; abs
 `price.minPrice.market` est dans le mapping, non indexé. Le relevé des commissions TradeTracker suit
 `metriks.affiliation.tradetracker.market` (défaut `FR`, locale du compte).
 
+Une source déclarée pour un second marché (`DataSourceProperties#getSecondMarkets`, réglage Awin `second-markets`, vide
+par défaut, GOU-5237) donne une deuxième offre, `AggregatedPrice.forSecondMarket` : sans frais ni délai de livraison,
+stock `UNKNOWN`, avec `homeMarket` (marché de la source) et `declaredVerticals`. `homeMarket` est `null` sur toute autre
+offre. La verticale est vérifiée à chaque calcul de prix (`isDeclaredFor`) : toute projection qui recalcule des prix lit
+aussi `vertical`. Sur un marché à deux langues, `currentOffer` préfère l'offre dans la langue principale, quel que soit
+le prix.
+
 ## Prix par marché (GOU-4375, ADR 0025 § 4)
 
 `offersCount` et `price.*` sont ceux de la France ; tout autre marché a les siens sous `price.markets.<PAYS>`
@@ -921,6 +928,7 @@ pas vide. Aucune migration : l'existant est la France par définition.
   offre, `offersCount`, états, historique, tendances. `BatchOfferMerger` fusionne et copie chaque marché.
 - **Lire** : `AggregatedPrices.forMarket(Market)` et `Product.offersCount(Market)`. Un code qui retire ou compte les
   offres d'une source parcourt `everyMarket()` ou `offersOfEveryMarket()` : `getOffers()` seul ne voit que la France.
+  `offersOfEveryMarket()` laisse de côté les offres d'un second marché, déjà comptées sur celui de leur source.
 - **Requêter** : `MarketPriceFields.path(marché, champ)`, jamais le chemin à la main. Un marché absent veut dire "aucune
   offre". `price.offerFeedKeys` et `price.datasources` couvrent tous les marchés.
 - **Nouveau marché** dans l'enum `Market` : ajouter son bloc sous `price.markets` de `product-mappings.json`
@@ -981,7 +989,8 @@ périmés (`PriceExpirySweepService`).
   colonne `Last Imported`, UTC) a importé le fichier. Seconde date, pour l'affichage et le diagnostic : aucune règle
   d'expiration ne la lit, `timeStamp` reste la date de lecture. La liste Awin est gardée un jour en cache, donc cette
   date peut être plus ancienne que celle du fichier lu. Un flux figé, écarté par `max-import-age` (éteint par défaut,
-  voir `services/feedservice/README.md`), n'est pas attendu par la passe de son marchand, comme un fichier retiré.
+  voir `services/feedservice/README.md`), ou un flux écarté par son `Feed ID` (`exclude-feed-ids`, GOU-5257), n'est
+  pas attendu par la passe de son marchand, comme un fichier retiré.
 - **Groupe d'un seul fichier** : pas de déplacement possible. Règle par fichier de GOU-4803 : toute lecture valide depuis
   le début de la passe, même lancée à la main, fait expirer les offres vues avant le début de cette lecture, sauf si
   la passe est marquée `NOT_EXHAUSTIVE`.

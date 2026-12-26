@@ -28,9 +28,11 @@ import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
@@ -363,6 +365,42 @@ class FeedReadSweepServiceIT {
 		assertThat(get(austrianOnly).offersCount(Market.AT)).isZero();
 		assertThat(get(fresh).offersCount(Market.AT)).isEqualTo(1);
 		assertThat(get(fresh).getPrice().getOfferFeedKeys()).containsExactly(feedKey);
+	}
+
+	/**
+	 * GOU-5237: the row a feed no longer gives leaves both markets it was sold on; the Belgian offer of another declared
+	 * source stays, with what the next computations need.
+	 */
+	@Test
+	void theOffersOfASecondMarketAreSweptWithTheirRow() throws Exception {
+		String group = "cdiscount.com.yml";
+		long id = 3_000_000_000_049L;
+		Product product = product(id, LAST_CHANGE,
+				offer("cdiscount.com", 299.0, NOW - 20 * HOUR, FeedKeys.of(group, URL_A)),
+				offer("fnac.com", 319.0, NOW - HOUR, null));
+		product.setVertical("smartphones");
+		SecondMarket belgium = new SecondMarket(Market.BE, Set.of("smartphones"));
+		for (AggregatedPrice offer : List.copyOf(product.getPrice().getOffers())) {
+			product.getPrice().addOffer(offer.forSecondMarket(belgium));
+		}
+		product.setOffersCount(Market.BE, 2);
+		operations.save(product, IndexCoordinates.of(Product.INDEX_ALIAS));
+		refresh();
+
+		GroupSweep sweep = service(new ProductRepository(withoutWorkers(), operations), journal(group), Mode.ON)
+				.sweep(group, READ, NOW);
+
+		assertThat(List.of(sweep.products(), sweep.expired(), sweep.updated())).containsExactly(1L, 2L, 1L);
+		Product swept = get(id);
+		assertThat(swept.getOffersCount()).isEqualTo(1);
+		assertThat(swept.getPrice().getMinPrice().getDatasourceName()).isEqualTo("fnac.com");
+		assertThat(swept.offersCount(Market.BE)).isEqualTo(1);
+		AggregatedPrice belgian = swept.getPrice().forMarket(Market.BE).getMinPrice();
+		assertThat(belgian.getDatasourceName()).isEqualTo("fnac.com");
+		assertThat(belgian.getHomeMarket()).isEqualTo(Market.FR);
+		assertThat(belgian.getStockStatus()).isEqualTo(InStock.UNKNOWN);
+		assertThat(belgian.isDeclaredFor("smartphones")).isTrue();
+		assertThat(belgian.isDeclaredFor("tv")).isFalse();
 	}
 
 	/**

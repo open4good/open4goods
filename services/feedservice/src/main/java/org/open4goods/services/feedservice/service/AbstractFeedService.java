@@ -30,7 +30,7 @@ import org.slf4j.LoggerFactory;
 public abstract class AbstractFeedService implements AffiliationProvider {
 
     /** Logger of this class alone, kept at INFO in beta and prod (application.yml of the api) to show the excluded feeds. */
-    private static final Logger EXCLUSION_LOGGER = LoggerFactory.getLogger(AbstractFeedService.class);
+    static final Logger EXCLUSION_LOGGER = LoggerFactory.getLogger(AbstractFeedService.class);
 
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 

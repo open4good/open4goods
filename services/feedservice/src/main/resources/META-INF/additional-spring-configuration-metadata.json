@@ -47,22 +47,27 @@
       "defaultValue": 1
     },
     {
-      "name": "feed.providers.awin.awin.allowed-regions",
-      "type": "java.util.Set<java.lang.String>",
-      "description": "Awin programme regions (ISO country codes) whose feeds are indexed; other and unknown regions are skipped.",
+      "name": "feed.providers.awin.awin.active-markets",
+      "type": "java.util.Set<org.open4goods.model.localization.Market>",
+      "description": "Markets whose Awin feeds are indexed (ADR 0025): a feed is kept when its programme region is an active market and its language one of the languages of that market. Other and unknown regions or languages are skipped.",
       "defaultValue": ["FR"]
-    },
-    {
-      "name": "feed.providers.awin.awin.allowed-languages",
-      "type": "java.util.Set<java.lang.String>",
-      "description": "Awin feed languages (ISO 639-1 codes, read from the datasource-language-attribute column, Awin 'Language' by default) that are indexed; other and unknown languages are skipped.",
-      "defaultValue": ["fr"]
     },
     {
       "name": "feed.providers.awin.awin.max-import-age",
       "type": "java.time.Duration",
       "description": "Age of the last import by Awin ('Last Imported' of the feed list) from which a feed is no longer read, nor expected by the feed pass of its merchant (example: 30d). 0 reads every feed; a feed without a readable date is always read.",
       "defaultValue": "0"
+    },
+    {
+      "name": "feed.providers.awin.awin.exclude-feed-ids",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "'Feed ID' of the Awin feeds that are never read, nor expected by the feed pass of their merchant; the other feeds of the merchant are read. An id absent from the Awin feed list gives a WARN. Empty by default.",
+      "defaultValue": []
+    },
+    {
+      "name": "feed.providers.awin.awin.second-markets",
+      "type": "java.util.List<org.open4goods.services.feedservice.config.SecondMarketDeclaration>",
+      "description": "Feeds whose merchant also delivers to a second market: program-id, market, feed-ids, verticals, evidence-url and evidence-date, all required. Feeds and verticals not listed give no offer there. Empty by default."
     },
     {
       "name": "feed.effiliation.cron",

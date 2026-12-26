@@ -43,10 +43,17 @@ impactscore:
 image-text:
   enabled: true
 
-# GOU-5306: presumed stock counted in the log in beta, nothing written in the offers. "on" is a card of its own.
 feed:
+  # GOU-5306: presumed stock counted in the log in beta, nothing written in the offers. "on" is a card of its own.
   indexation:
     presumed-stock: dry-run
     # GOU-5247: next feed file downloaded while the current one is processed, in beta first; prod by its own PR after a
     # full feed pass compared with the one before.
     download-ahead: true
+  # GOU-5257: Awin feed 88329 (Cdiscount "Top 500K") is not read in beta: its offers are all in the feed 38753
+  # (GOU-5030). The rest of feed.providers.awin comes from open4goods-config. Prod by its own PR.
+  providers:
+    awin:
+      awin:
+        exclude-feed-ids:
+          - "88329"

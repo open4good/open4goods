@@ -37,6 +37,7 @@ the rest. With the setting off, `wait` equals `download`.
 - Each excluded feed gives one INFO line per load of its network, with its name and never its URL.
 - A name that excludes no feed of any network (misspelled, or feed renamed or removed by the network) is given in one
   WARN at startup and at each full feed pass. Nothing is said while a network has never been loaded.
+- To exclude one Awin feed and keep the others of its merchant, use its `Feed ID` (see "Awin excluded feeds" below).
 - The offers already stored are not removed: they expire 2 days after their last read, and the products stay.
 
 ## Secrets in feed URLs
@@ -119,6 +120,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   default name column, so a feed that already names its offers keeps its names. A row where it is empty keeps a valid
   offer without name: neither `Handle` (the slug of the product page) nor `Metafield: title_tag [multi_line_text_field]`
   is read instead.
+- **German labels (GOU-5095).** Stock ("auf Lager", "ausverkauft"), condition ("neuwertig", "generalüberholt") and
+  shipping cost ("versandkostenfrei") labels are read in German as in French, whatever the market of the source. An
+  unknown stock label still leaves the stock `UNKNOWN`. `ShippingTimeParser` does not read German delays yet: no delay.
 - **Contradicted stock (GOU-5189).** When the first recognised stock column says in stock and another stock column of the
   same row says out of stock (Boulanger: `availability` 1, `in_stock` 0), the stock state is `UNKNOWN`: the offer is
   kept, as it may still be ordered, but not announced in stock. The quantity columns do not count in this rule.
@@ -137,13 +141,34 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   reconditionné, seconde main, refurbished, pre owned...) is matched, accent and case insensitive on whole words,
   against the campaign and feed names; a match sets the datasource default condition to OCCASION. The `utm_campaign`
   hint uses the default list.
-- **Awin region.** Only the programmes whose region (feed list column `datasource-region-attribute`, then the merchant
-  metadata `primaryRegion.countryCode`) is in `feed.providers.awin.awin.allowed-regions` (default `FR`) are indexed;
-  an unknown region is skipped (WARN). Each feed of a kept programme must then have its language (feed list column
-  `datasource-language-attribute`, Awin `Language` when not set; `fr_FR`, `French`, `Français` read as `fr`) in
-  `feed.providers.awin.awin.allowed-languages` (default `fr`); an unknown language is skipped (WARN). The datasource
-  language is the feed language. `filter-attributes` (prod: `Membership Status: active`) selects the feed list
-  lines; when empty, `Membership Status = Active` applies.
+- **Awin market (GOU-5095, ADR 0025).** A feed is kept when the region of its programme (feed list column
+  `datasource-region-attribute`, then the merchant metadata `primaryRegion.countryCode`) is a market of
+  `feed.providers.awin.awin.active-markets` (default `FR`) and its language (feed list column
+  `datasource-language-attribute`, Awin `Language` when not set; `fr_FR`, `French`, `Français` read as `fr`) is one of
+  the languages of that market (`Market`: `FR` + `fr`, `AT` + `de`, `BE` + `fr` or `nl`). An unknown region or language
+  is skipped (WARN). The datasource takes this market and the language of the feed. No market
+  other than `FR` is active before the prices per market (GOU-4375) are in production (ADR 0025): its offers would
+  enter the French best price.
+  `filter-attributes` (prod: `Membership Status: active`) selects the feed list lines; when empty,
+  `Membership Status = Active` applies.
+- **Awin second market (GOU-5237, ADR 0025 section 4).** `feed.providers.awin.awin.second-markets` lists the feeds whose
+  merchant also delivers to another market. Their offers are given on both markets, with one read of the feed. Empty by
+  default: nothing in a feed or in the feed list gives a second market. Example (not active):
+
+  ```yaml
+  feed.providers.awin.awin.second-markets:
+    - program-id: "12345"         # Awin "Advertiser ID"
+      market: BE                  # never FR
+      feed-ids: ["67890"]         # Awin "Feed ID": the feeds not listed give no offer there
+      verticals: [smartphones]    # a product of another vertical, or without vertical, gets none
+      evidence-url: https://merchant.example/delivery
+      evidence-date: 2026-12-26   # day the page was read
+  ```
+
+  All keys are required: a declaration without one of them is ignored with an ERROR line, and the feed is read for its
+  home market only. The offer of the second market has no delivery cost or time, an unknown stock, and `homeMarket`.
+  A withdrawn declaration gives no new offer; those in place expire (48 hours) or leave with the feed. This list does
+  not depend on `active-markets`. Do not declare a source before the prices per market (GOU-4375) are in production.
 - **Awin import date (GOU-5190).** The feed list column `Last Imported` (UTC) says when Awin last imported the file of the
   merchant. It is kept as `importedAt` with the read (feed read journal) and with each offer, beside the read date, and
   the product page dates the price by it. An absent, unreadable or future date is unknown and changes nothing. The feed
@@ -155,6 +180,11 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   for example `30d`, leaves out the feeds imported before that age. The default `0` leaves out none. A feed left out is
   not read and not expected by the pass of its merchant. Its offers expire with the next complete pass of the merchant,
   at the latest after 48 hours. A feed without a known date is always read.
+- **Awin excluded feeds (GOU-5257).** `feed.providers.awin.awin.exclude-feed-ids` (or `feed.awin.exclude-feed-ids` when
+  `feed.providers.awin` is not defined) lists the `Feed ID` of feeds that are never read; it is empty by default. The
+  other feeds of the merchant are read, and the pass of the merchant does not expect the excluded one, as for a frozen
+  feed. Each excluded feed gives one INFO line per load of the list, without its URL. An id absent from the Awin list is
+  named in a WARN: remove it. Beta excludes `88329` (Cdiscount "Top 500K"), whose offers are all in the feed `38753`.
 
 ## Interrupted imports
 

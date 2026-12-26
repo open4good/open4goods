@@ -7,10 +7,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -801,6 +803,147 @@ class PriceAggregationServiceTest {
         new PriceAggregationService(LOGGER).refreshPrices(product, now);
 
         assertThat(product.getPrice().getMarkets()).isNull();
+    }
+
+    /**
+     * GOU-5237: a row of a source declared for Belgium gives the same offer on both markets, the Belgian one without
+     * the French delivery and with an unknown stock; without a declaration it gives the French one only, and the French
+     * prices are the same in both cases.
+     */
+    @Test
+    void aSourceDeclaredForASecondMarketGivesItsOfferThereToo() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        Product undeclared = smartphone();
+        service.onDataFragment(offer("cdiscount.com", "https://cdiscount.com/a", 299.0, 4.99, 2, 4), undeclared,
+                new VerticalConfig());
+        assertThat(undeclared.getPrice().getMarkets()).isNull();
+
+        Product declared = smartphone();
+        service.onDataFragment(declaredForBelgium(offer("cdiscount.com", "https://cdiscount.com/a", 299.0, 4.99, 2, 4)),
+                declared, new VerticalConfig());
+
+        assertThat(declared.getOffersCount()).isEqualTo(1);
+        AggregatedPrice french = declared.getPrice().getMinPrice();
+        assertThat(french).usingRecursiveComparison().ignoringFields("timeStamp")
+                .isEqualTo(undeclared.getPrice().getMinPrice());
+        assertThat(List.of(french.getShippingCost(), french.getShippingTime(), french.getQuantityInStock()))
+                .containsExactly(4.99, 2, 4);
+        assertThat(french.getHomeMarket()).isNull();
+
+        assertThat(declared.offersCount(Market.BE)).isEqualTo(1);
+        AggregatedPrice belgian = declared.getPrice().forMarket(Market.BE).getMinPrice();
+        assertThat(belgian.getDatasourceName()).isEqualTo("cdiscount.com");
+        assertThat(belgian.getUrl()).isEqualTo(french.getUrl());
+        assertThat(belgian.getPrice()).isEqualTo(299.0);
+        assertThat(belgian.getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(belgian.getTimeStamp()).isEqualTo(french.getTimeStamp());
+        assertThat(belgian.getMarket()).isEqualTo(Market.BE);
+        assertThat(belgian.getHomeMarket()).isEqualTo(Market.FR);
+        assertThat(belgian.getStockStatus()).isEqualTo(InStock.UNKNOWN);
+        assertThat(belgian.getShippingCost()).isNull();
+        assertThat(belgian.getShippingTime()).isNull();
+        assertThat(belgian.getQuantityInStock()).isNull();
+    }
+
+    /** GOU-5237: the vertical is an allow-list read at each computation; a product without vertical is not in it. */
+    @Test
+    void anOfferOfASecondMarketNeedsAProductOfADeclaredVertical() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        for (String vertical : Arrays.asList("tv", null)) {
+            Product product = smartphone();
+            product.setVertical(vertical);
+            service.onDataFragment(declaredForBelgium(offer("cdiscount.com", "https://cdiscount.com/a", 299.0, 0.0, 2, 4)),
+                    product, new VerticalConfig());
+            assertThat(product.getOffersCount()).as(vertical).isEqualTo(1);
+            assertThat(product.offersCount(Market.BE)).as(vertical).isZero();
+            assertThat(product.getPrice().forMarket(Market.BE).getOffers()).as(vertical).isEmpty();
+        }
+
+        // The product leaves the vertical: the next computation, without any new row, withdraws the offer
+        Product moved = smartphone();
+        service.onDataFragment(declaredForBelgium(offer("cdiscount.com", "https://cdiscount.com/a", 299.0, 0.0, 2, 4)),
+                moved, new VerticalConfig());
+        assertThat(moved.offersCount(Market.BE)).isEqualTo(1);
+        moved.setVertical("tv");
+        service.refreshPrices(moved, System.currentTimeMillis());
+        assertThat(moved.offersCount(Market.BE)).isZero();
+        assertThat(moved.getPrice().forMarket(Market.BE).getMinPrice()).isNull();
+        assertThat(moved.getOffersCount()).isEqualTo(1);
+    }
+
+    /** GOU-5237: out of stock in the feed, by its availability or by its quantity, the row has no Belgian offer left. */
+    @Test
+    void aRowOutOfStockWithdrawsItsOfferOfTheSecondMarket() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        for (DataFragment outOfStock : List.of(
+                offer("cdiscount.com", "https://cdiscount.com/a", 299.0, 0.0, 2, 4, ProductCondition.NEW,
+                        InStock.OUTOFSTOCK),
+                offer("cdiscount.com", "https://cdiscount.com/a", 299.0, 0.0, 2, 0))) {
+            Product product = smartphone();
+            service.onDataFragment(declaredForBelgium(offer("cdiscount.com", "https://cdiscount.com/a", 299.0, 0.0, 2, 4)),
+                    product, new VerticalConfig());
+            service.onDataFragment(declaredForBelgium(offer("cdiscount.com", "https://cdiscount.com/b", 319.0, 0.0, 2, 4,
+                    ProductCondition.OCCASION, InStock.INSTOCK)), product, new VerticalConfig());
+            assertThat(product.offersCount(Market.BE)).isEqualTo(2);
+
+            // Read before the offer: it says nothing of it
+            long now = System.currentTimeMillis();
+            outOfStock.setLastIndexationDate(now - Duration.ofHours(1).toMillis());
+            service.onDataFragment(declaredForBelgium(outOfStock), product, new VerticalConfig());
+            assertThat(product.offersCount(Market.BE)).isEqualTo(2);
+
+            outOfStock.setLastIndexationDate(now);
+            service.onDataFragment(declaredForBelgium(outOfStock), product, new VerticalConfig());
+
+            assertThat(product.getPrice().forMarket(Market.BE).getOffers()).extracting(AggregatedPrice::getUrl)
+                    .containsExactly("https://cdiscount.com/b");
+        }
+    }
+
+    /**
+     * GOU-5237: a Belgian programme with a feed per language gives one offer per merchant, that of the French feed even
+     * dearer and older, whatever the order of the feeds; the Dutch one is used when it is the only one.
+     */
+    @Test
+    void aMerchantWithAFeedPerLanguageGivesOneOfferInTheMainLanguage() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        long now = System.currentTimeMillis();
+        for (List<String> languages : List.of(List.of("fr", "nl"), List.of("nl", "fr"))) {
+            Product product = new Product(123L);
+            for (String language : languages) {
+                boolean french = "fr".equals(language);
+                DataFragment row = belgian("krefel.be", french ? 499.0 : 479.0, language);
+                row.setLastIndexationDate(french ? now - Duration.ofHours(20).toMillis() : now);
+                service.onDataFragment(row, product, new VerticalConfig());
+            }
+            service.onDataFragment(belgian("coolblue.be", 519.0, "nl"), product, new VerticalConfig());
+
+            assertThat(product.offersCount(Market.BE)).isEqualTo(2);
+            assertThat(product.getPrice().forMarket(Market.BE).getOffers())
+                    .extracting(AggregatedPrice::getDatasourceName, AggregatedPrice::getLanguage, AggregatedPrice::getPrice)
+                    .containsExactlyInAnyOrder(tuple("krefel.be", "fr", 499.0), tuple("coolblue.be", "nl", 519.0));
+        }
+    }
+
+    private static Product smartphone() {
+        Product product = new Product(123L);
+        product.setVertical("smartphones");
+        return product;
+    }
+
+    private static DataFragment declaredForBelgium(DataFragment fragment) {
+        fragment.setLanguage("fr");
+        fragment.setSecondMarkets(List.of(new SecondMarket(Market.BE, Set.of("smartphones"))));
+        return fragment;
+    }
+
+    /** A row of the feed of a Belgian merchant in a language. */
+    private static DataFragment belgian(String datasource, double price, String language) {
+        DataFragment fragment = offer(datasource, "https://" + datasource + "/" + language, price, 0.0, 2, 4);
+        fragment.setMarket(Market.BE);
+        fragment.setLanguage(language);
+        fragment.setFeedKey(datasource + "-" + language);
+        return fragment;
     }
 
     private static DataFragment austrian(DataFragment fragment) {

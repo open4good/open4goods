@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,6 +24,7 @@ import org.open4goods.api.services.productindex.VerticalIndexCopier;
 import org.open4goods.api.services.productindex.VerticalIndexManager;
 import org.open4goods.api.services.productindex.VerticalIndexMappingFactory;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -489,6 +491,39 @@ class ProductIndexOfferFeedKeysIT {
         Map<?, ?> french = (Map<?, ?>) client.get(g -> g.index(Product.DEFAULT_REPO).id("1"), Map.class).source()
                 .get("price");
         assertThat(french.containsKey("markets")).as("written only when the product has another market").isFalse();
+    }
+
+    /**
+     * GOU-5237: the offer of a second market is written on the live mapping, which has none of its own fields: they are
+     * in the prices of that market only, never in the French ones, whose strict mapping would refuse them.
+     */
+    @Test
+    void theOfferOfASecondMarketIsWrittenWithoutANewMapping() throws IOException {
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create();
+        AggregatedPrice french = offer("cdiscount.com", 299.0, FEED_A);
+        Product product = product(1L, prices(french));
+        AggregatedPrice belgian = french.forSecondMarket(new SecondMarket(Market.BE, Set.of(VERTICAL)));
+        belgian.setLanguage("nl");
+        product.getPrice().addOffer(belgian);
+        product.getPrice().forMarketToUpdate(Market.BE).setMinPrice(belgian);
+        product.setOffersCount(Market.BE, 1);
+
+        operations.save(product);
+        client.indices().refresh(r -> r.index(Product.DEFAULT_REPO));
+
+        assertThat(idsWith(Product.DEFAULT_REPO, MarketPriceFields.path(Market.BE, MarketPriceFields.OFFERS_COUNT), "1"))
+                .containsExactly("1");
+        AggregatedPrices read = operations.get("1", Product.class).getPrice();
+        for (AggregatedPrice offer : List.of(read.forMarket(Market.BE).getMinPrice(),
+                read.forMarket(Market.BE).getOffers().iterator().next())) {
+            assertThat(offer.getHomeMarket()).isEqualTo(Market.FR);
+            assertThat(offer.getDeclaredVerticals()).containsExactly(VERTICAL);
+            assertThat(offer.getLanguage()).isEqualTo("nl");
+        }
+        Map<?, ?> source = client.get(g -> g.index(Product.DEFAULT_REPO).id("1"), Map.class).source();
+        assertThat(((Map<?, ?>) ((Map<?, ?>) source.get("price")).get("minPrice")).keySet().stream().map(String::valueOf))
+                .doesNotContain("homeMarket", "declaredVerticals", "language");
     }
 
     @Test

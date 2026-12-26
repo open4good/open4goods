@@ -1,5 +1,6 @@
 package org.open4goods.nudgerfrontapi.dto.product;
 
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ProductCondition;
 
@@ -40,6 +41,9 @@ public record ProductAggregatedPriceDto(
         Integer shippingTimeDays,
         @Schema(description = "Last import of the merchant feed by its affiliation network, in epoch milliseconds: the price is not newer. Absent when the network does not give it",
                 example = "1796342804338", nullable = true)
-        Long importedAt
+        Long importedAt,
+        @Schema(description = "Home market of the merchant when it is not the market of the edition: the merchant is in another country, and its delivery cost and time are not known. Absent otherwise",
+                example = "FR", nullable = true)
+        Market homeMarket
 ) {
 }
