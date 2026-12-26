@@ -6,6 +6,18 @@ Provides utilities to load product feed definitions from affiliation providers s
 
 Feed parameters are supplied via `FeedConfiguration` instances in your application properties.
 
+### Excluded feeds (GOU-5308)
+
+`exclude-feed-key-contains` lists feeds that are never read. Despite its name, it compares the whole feed name
+(`DataSourceProperties.feedKey`: the `feedName` of Effiliation), case included, not a fragment.
+
+- `feed.exclude-feed-key-contains` applies to every network, `feed.providers.<network>.exclude-feed-key-contains` to one
+  network; the two lists add up.
+- Each excluded feed gives one INFO line per load of its network, with its name and never its URL.
+- A name that excludes no feed of any network (misspelled, or feed renamed or removed by the network) is given in one
+  WARN at startup and at each full feed pass. Nothing is said while a network has never been loaded.
+- The offers already stored are not removed: they expire 2 days after their last read, and the products stay.
+
 ## Secrets in feed URLs
 
 The Awin catalog key is a secret, not configuration:

@@ -13,6 +13,11 @@
       "description": "Cron expression for feed datasource indexation."
     },
     {
+      "name": "feed.exclude-feed-key-contains",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Exact feed names excluded from every network, on top of feed.providers.*.exclude-feed-key-contains."
+    },
+    {
       "name": "feed.awin.cron",
       "type": "java.lang.String",
       "description": "Cron expression for Awin feed discovery."

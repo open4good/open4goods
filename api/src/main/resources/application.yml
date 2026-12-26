@@ -37,6 +37,8 @@ logging:
     org.open4goods.services.productrepository.services.ProductIndexWriter: INFO
     # GOU-4873: the INFO line of the image text models loading (AddedTextDetector), once per load, never per image.
     org.open4goods.api.services.imagetext: INFO
+    # GOU-5308: one line per feed excluded by feed.exclude-feed-key-contains, at each load of its network.
+    org.open4goods.services.feedservice.service.AbstractFeedService: INFO
   file:
     max-history: 5
     max-size: 200MB
@@ -296,6 +298,10 @@ brand:
 feed:
   indexation:
     cron: 19 13 23 * * ?
+  # Exact feed names, every network. GOU-5308: these two feeds give a new barcode to each item at every export.
+  exclude-feed-key-contains:
+    - maxxess.fr
+    - moto-axxe.fr
   awin:
     cron: 0 43 1 * * ?
     enabled: true

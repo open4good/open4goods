@@ -1175,6 +1175,9 @@ public class BatchService {
     public void fetchFeeds(String providerName) {
         logger.info("Initiating full feed fetching process.");
         Set<DataSourceProperties> datasources = feedService.getFeedsUrl(providerName);
+        if (providerName == null) {
+            feedService.warnUnusedExclusions();
+        }
 
         List<DataSourceProperties> datasourceList;
         try {

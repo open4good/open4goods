@@ -29,11 +29,17 @@ import org.slf4j.LoggerFactory;
  */
 public abstract class AbstractFeedService implements AffiliationProvider {
 
+    /** Logger of this class alone, kept at INFO in beta and prod (application.yml of the api) to show the excluded feeds. */
+    private static final Logger EXCLUSION_LOGGER = LoggerFactory.getLogger(AbstractFeedService.class);
+
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
     // Cached datasource properties loaded from the external feed.
     // TODO (P2, design) : No scheduled reloading of feeds url
     protected Set<DataSourceProperties> datasourceCache;
+
+    // Names of the exclusion list that excluded a feed at the last successful load
+    private Set<String> matchedExclusions = Set.of();
 
     // Cached programs and promotions
     protected Collection<AffiliationProgram> programsCache;
@@ -77,7 +83,13 @@ public abstract class AbstractFeedService implements AffiliationProvider {
                     RemoteFileCachingService.loggableUrl(feedConfig.getCatalogUrl()));
             Set<DataSourceProperties> initialSources = loadDatasources();
             // Filtering the excluded datasources
-            datasourceCache = initialSources.stream().filter(e-> !feedConfig.getExcludeFeedKeyContains().contains(e.getFeedKey())).collect(Collectors.toSet());
+            Set<String> excludedKeys = feedConfig.getExcludeFeedKeyContains();
+            matchedExclusions = initialSources.stream().map(DataSourceProperties::getFeedKey)
+                    .filter(excludedKeys::contains).collect(Collectors.toSet());
+            // The feed name only: the feed URL can carry an API key
+            matchedExclusions.forEach(key -> EXCLUSION_LOGGER.info("Feed '{}' of provider {} excluded by configuration",
+                    key, getProviderName()));
+            datasourceCache = initialSources.stream().filter(e -> !excludedKeys.contains(e.getFeedKey())).collect(Collectors.toSet());
 
             if (datasourceCache == null || datasourceCache.isEmpty()) {
                 logger.warn("Datasource cache is empty after loading from catalog for provider {}: {}", getProviderName(),
@@ -185,6 +197,20 @@ public abstract class AbstractFeedService implements AffiliationProvider {
      */
     public Set<DataSourceProperties> getLoadedDatasources() {
         return datasourceCache;
+    }
+
+    /**
+     * @return the feed names this network has to exclude
+     */
+    Set<String> getConfiguredExclusions() {
+        return feedConfig.getExcludeFeedKeyContains();
+    }
+
+    /**
+     * @return the configured names that excluded a feed of this network at its last successful load
+     */
+    synchronized Set<String> getMatchedExclusions() {
+        return matchedExclusions;
     }
 
     /**

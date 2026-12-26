@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.services.feedservice.config.FeedConfiguration;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
@@ -60,6 +63,19 @@ class FeedProvidersConfigBindingTest {
                     .isNotNull()
                     .isNotBlank();
         }
+    }
+
+    /** GOU-5308: beta and prod define {@code feed.providers.effiliation} with their own list, as here. */
+    @Test
+    void excludedFeedsApplyToEffiliationWithItsDeployedOverride() throws IOException {
+        StandardEnvironment environment = loadApplicationYml();
+        environment.getPropertySources().addFirst(new MapPropertySource("deployed",
+                Map.of("feed.providers.effiliation.exclude-feed-key-contains[0]", "standby")));
+
+        FeedConfiguration feed = Binder.get(environment).bind("feed", FeedConfiguration.class).get();
+
+        assertThat(feed.provider("effiliation").getExcludeFeedKeyContains())
+                .containsExactlyInAnyOrder("standby", "maxxess.fr", "moto-axxe.fr");
     }
 
     @Test
