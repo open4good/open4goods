@@ -24,6 +24,10 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	/** Networks cut a file at a multiple of it, the header counted or not (GOU-5035). */
 	private static final long CAP_STEP = 10_000;
 
+	/** Networks also stop some files just under a million lines, at a count that varies (999 913, 999 995). */
+	private static final long MILLION_CAP_FROM = 999_900;
+	private static final long MILLION_CAP_TO = 1_000_000;
+
 	/**
 	 * A read not settled, queued outside a feed pass.
 	 */
@@ -40,13 +44,15 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 
 	/**
 	 * Whether the number of lines looks like a cap of the network, not the end of the catalogue (GOU-5035): a multiple of
-	 * 10 000, or one line less (999 999, 500 000). The offers after the cut are missing from the file, not from the
-	 * merchant. A full file ends there by chance about once in 5 000: its offers then only keep the 48 h rule.
+	 * 10 000, or one line less (999 999, 500 000), or from 999 900 to 1 000 000 lines. The offers after the cut are
+	 * missing from the file, not from the merchant. The cap just under a million is likely, not proven (GOU-5030), and a
+	 * full file ends at a round number by chance about once in 5 000: the offers of the feed then only keep the 48 h rule.
 	 *
 	 * @return true when the file was probably cut
 	 */
 	public boolean capped() {
-		return linesRead >= CAP_STEP && (linesRead + 1) % CAP_STEP <= 1;
+		boolean roundNumber = linesRead >= CAP_STEP && (linesRead + 1) % CAP_STEP <= 1;
+		return roundNumber || linesRead >= MILLION_CAP_FROM && linesRead <= MILLION_CAP_TO;
 	}
 
 	/**

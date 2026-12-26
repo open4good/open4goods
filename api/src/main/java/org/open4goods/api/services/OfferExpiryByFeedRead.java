@@ -37,7 +37,7 @@ import org.slf4j.LoggerFactory;
  * {@link FeedReadJournalService#settleReads()}) and indexed at least {@code minVolumeRatio} of the median offers of the
  * (up to 3) {@code OK} reads before it. A read without any {@code OK} read before it has no volume to be judged
  * against: it is not valid. Neither is a read of a feed that does not give the whole catalogue (GOU-5035): this read, or
- * an {@code OK} read before it still in the journal, was cut at a round number of lines ({@link FeedRead#capped()}), so an
+ * an {@code OK} read before it still in the journal, was cut at a cap of the network ({@link FeedRead#capped()}), so an
  * offer it lacks may still be on sale. A failed, interrupted, unsettled, falling or cut read leaves the pass incomplete
  * and makes nothing expire: the previous complete pass, if any, still applies. A group without complete pass, or an
  * offer without feed key, keeps the 48 h rule.

@@ -107,7 +107,7 @@ api and move the file away.
   | `SETTLE_TIMEOUT` | the fragments of a read were not aggregated within `settle-timeout` |
   | `VOLUME_DROP` | a read indexed fewer offers than `min-volume-ratio` of the median before it |
   | `NO_REFERENCE` | a read has no earlier `OK` read to be judged against |
-  | `NOT_EXHAUSTIVE` | a read, or an `OK` read before it still in the journal, stopped at a round number of lines (a multiple of 10 000, or one less): the network cut the file (GOU-5035). The group keeps the 48-hour rule until the fifth `OK` read of the feed after the last cut one |
+  | `NOT_EXHAUSTIVE` | a read, or an `OK` read before it still in the journal, stopped at a round number of lines (a multiple of 10 000, or one less) or from 999 900 to 1 000 000 lines: the network cut the file (GOU-5035). The group keeps the 48-hour rule until the fifth `OK` read of the feed after the last cut one |
   | `NO_URL` | the network gave a feed without URL |
   | `NOT_READ` | a newer pass started while a feed had no settled read of this one |
 
@@ -144,7 +144,7 @@ api and move the file away.
   - its read was not settled within `settle-timeout` (`WARN ... deferred to the
     next read`), or the api restarted before it was;
   - a batch of its fragments failed (`WARN ... a batch of its fragments failed`);
-  - its volume dropped, or the network cut its file at a round number of lines
+  - its volume dropped, or the network cut its file (`NOT_EXHAUSTIVE`)
     (`WARN ... makes no offer expire`);
   - its read failed or was interrupted (`outcome` is `FAILED` or
     `INTERRUPTED`).

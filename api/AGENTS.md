@@ -921,7 +921,8 @@ périmés (`PriceExpirySweepService`).
   2 jours.
 - **Fichier non exhaustif** (GOU-5035) : un réseau coupe un gros catalogue à un nombre rond de lignes, toujours le même,
   donc sans chute de volume. Une lecture est plafonnée (`FeedRead.capped()`) quand `linesRead` ≥ 10 000 et que
-  `linesRead % 10 000` vaut 0 ou 9 999. Une lecture plafonnée, ou précédée d'une lecture `OK` plafonnée encore gardée au
+  `linesRead % 10 000` vaut 0 ou 9 999, ou quand `linesRead` va de 999 900 à 1 000 000 (plafond probable, à un nombre
+  variable juste sous le million : 999 913, 999 995). Une lecture plafonnée, ou précédée d'une lecture `OK` plafonnée encore gardée au
   journal (5 par fichier), n'est pas valide : la passe du groupe est incomplète (`NOT_EXHAUSTIVE`), un groupe d'un seul
   fichier n'expire rien non plus, et leurs offres gardent la règle des 2 jours. Une passe marquée ainsi le reste, même
   quand le journal a oublié la lecture plafonnée. Ni liste de marchands ni réglage.

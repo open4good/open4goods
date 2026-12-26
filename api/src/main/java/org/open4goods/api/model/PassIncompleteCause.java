@@ -29,7 +29,7 @@ public enum PassIncompleteCause {
 
 	/**
 	 * A feed does not give the whole catalogue: its read, or an {@code OK} read before it still in the journal, was cut at
-	 * a round number of lines ({@link FeedRead#capped()}, GOU-5035).
+	 * a cap of the network ({@link FeedRead#capped()}, GOU-5035).
 	 */
 	NOT_EXHAUSTIVE,
 

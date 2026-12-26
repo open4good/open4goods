@@ -292,13 +292,13 @@ class PriceAggregationFeedReadExpiryTest {
 	}
 
 	/**
-	 * GOU-5035: a file cut at a round number of lines lacks offers still on sale. It keeps the offers of its whole
-	 * merchant, with one feed or several; other volumes expire them as before.
+	 * GOU-5035: a file cut at a round number of lines, or just under a million, lacks offers still on sale. It keeps the
+	 * offers of its whole merchant, with one feed or several; other volumes expire them as before.
 	 */
 	@ParameterizedTest
 	@CsvSource({ "999999, 1", "1000000, 1", "500000, 1", "20000, 1", "10000, 1", "190183, 0", "9999, 0", "20001, 0",
-			"499998, 0" })
-	void aReadCutAtARoundNumberOfLinesExpiresNothing(long lines, int offersLeft) {
+			"499998, 0", "999900, 1", "999913, 1", "999995, 1", "999899, 0", "1000001, 0", "984450, 0", "987831, 0" })
+	void aReadCutByTheNetworkExpiresNothing(long lines, int offersLeft) {
 		manoHistory();
 		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
 		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
