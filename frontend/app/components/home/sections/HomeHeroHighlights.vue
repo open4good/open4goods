@@ -3,6 +3,8 @@ import { computed } from 'vue'
 
 import RoundedCornerCard from '~/components/shared/cards/RoundedCornerCard.vue'
 import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
+import { DEFAULT_EDITION } from '~~/shared/utils/editions'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 
 type HeroHighlightSegment = {
   text: string
@@ -27,6 +29,10 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
+// The counts of front-api are those of the French market, whatever the edition (GOU-5346).
+const isFrenchMarket = computed(
+  () => normalizeLocale(locale.value) === DEFAULT_EDITION
+)
 
 const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
   const impactProducts = formatCount(props.impactScoreProductsCount ?? 0) ?? '0'
@@ -51,12 +57,21 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
       ]
     : []
 
-  const priceSegments: HeroHighlightSegment[] = [
-    { text: partnersCount, to: localePath({ name: 'partners' }) },
-    { text: t('home.promises.price.merchants') },
-    { text: productsCount, to: localePath({ name: 'categories' }) },
-    { text: t('home.promises.price.products') },
-  ]
+  const priceSegments: HeroHighlightSegment[] = isFrenchMarket.value
+    ? [
+        { text: partnersCount, to: localePath({ name: 'partners' }) },
+        { text: t('home.promises.price.merchants') },
+        { text: productsCount, to: localePath({ name: 'categories' }) },
+        { text: t('home.promises.price.products') },
+      ]
+    : [
+        { text: t('home.promises.price.withoutCounts.lead') },
+        {
+          text: t('home.promises.price.withoutCounts.partners'),
+          to: localePath({ name: 'partners' }),
+        },
+        { text: t('home.promises.price.withoutCounts.timing') },
+      ]
 
   const ethicsSegments: HeroHighlightSegment[] = [
     ...openDataSegments,
@@ -64,7 +79,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
     { text: t('home.promises.ethics.openSource'), to: '/opensource' },
     {
       text: t('home.promises.ethics.origin'),
-      icon: 'breton-flag',
+      icon: isFrenchMarket.value ? 'breton-flag' : undefined,
       iconPosition: 'after',
     },
     { text: t('home.promises.ethics.privacy') },

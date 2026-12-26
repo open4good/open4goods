@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
+import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
+import {
+  normalizeLocale,
+  resolveLocalizedRoutePath,
+} from '~~/shared/utils/localized-routes'
 import type {
   AffiliationPartnerDto,
   CategoriesStatsDto,
@@ -54,6 +58,9 @@ const { categories: rawCategories, fetchCategories } = useCategories()
 const { paginatedArticles, fetchArticles, loading: blogLoading } = useBlog()
 
 const BLOG_ARTICLES_LIMIT = 3
+const hasBlog = computed(() =>
+  isRouteInEdition('blog', normalizeLocale(locale.value))
+)
 
 const { data: categoriesStats } = await useAsyncData<CategoriesStatsDto | null>(
   'home-categories-stats',
@@ -209,7 +216,9 @@ const parallaxAplatEssentials = useThemedAsset(
   computed(() => resolveAplatCandidates(essentialsAplatSuffix.value))
 )
 const parallaxAplatBlog = useThemedAsset(
-  computed(() => resolveAplatCandidates(blogAplatSuffix.value))
+  computed(() =>
+    hasBlog.value ? resolveAplatCandidates(blogAplatSuffix.value) : undefined
+  )
 )
 
 const toSafeString = (value: unknown) => {
@@ -255,20 +264,22 @@ const { execute: _executeCategoriesFetch } = await useAsyncData(
   }
 )
 
-const { execute: _executeBlogFetch } = await useAsyncData(
-  'home-blog-data',
-  async () => {
-    if (paginatedArticles.value.length === 0) {
-      await fetchArticles(1, BLOG_ARTICLES_LIMIT, null)
+if (hasBlog.value) {
+  await useAsyncData(
+    'home-blog-data',
+    async () => {
+      if (paginatedArticles.value.length === 0) {
+        await fetchArticles(1, BLOG_ARTICLES_LIMIT, null)
+      }
+      return true
+    },
+    {
+      // Fetched during SSR so the blog section hydrates with the same state
+      // (a client-only fetch flipped `loading` before hydration).
+      server: true,
     }
-    return true
-  },
-  {
-    // Fetched during SSR so the blog section hydrates with the same state
-    // (a client-only fetch flipped `loading` before hydration).
-    server: true,
-  }
-)
+  )
+}
 
 const solutionBenefits = computed(() => [
   {
@@ -696,6 +707,7 @@ useHead(() => ({
         </section>
 
         <ParallaxWidget
+          v-if="hasBlog"
           class="home-page__parallax"
           reverse
           :background-light="parallaxBackgrounds.blog.backgroundLight"

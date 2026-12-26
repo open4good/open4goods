@@ -273,6 +273,7 @@ import {
   normalizeLocale,
   resolveLocalizedRoutePath,
 } from '~~/shared/utils/localized-routes'
+import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
 import { useCommunityMenu, type CommunityMenuLink } from './useCommunityMenu'
 import { usePwaInstallPromptBridge } from '~/composables/pwa/usePwaInstallPromptBridge'
 import {
@@ -506,11 +507,13 @@ const baseMenuItems: MenuLinkDefinition[] = [
 ]
 
 const menuItems = computed<MenuLink[]>(() =>
-  baseMenuItems.map(item => ({
-    ...item,
-    title: t(item.titleKey),
-    to: resolveLocalizedRoutePath(item.routeName, currentLocale.value),
-  }))
+  baseMenuItems
+    .filter(item => isRouteInEdition(item.routeName, currentLocale.value))
+    .map(item => ({
+      ...item,
+      title: t(item.titleKey),
+      to: resolveLocalizedRoutePath(item.routeName, currentLocale.value),
+    }))
 )
 </script>
 

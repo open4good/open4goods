@@ -662,6 +662,7 @@ import {
   normalizeLocale,
   resolveLocalizedRoutePath,
 } from '~~/shared/utils/localized-routes'
+import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
 import { useCategoryNavigation } from '~/composables/categories/useCategoryNavigation'
 import type {
   CategoryNavigationDto,
@@ -1211,8 +1212,16 @@ const baseMenuItems: MenuItemDefinition[] = [
   },
 ]
 
+const editionMenuItems = computed(() =>
+  baseMenuItems.filter(
+    item =>
+      item.type === 'community' ||
+      isRouteInEdition(item.routeName, currentLocale.value)
+  )
+)
+
 const menuItems = computed<MenuItem[]>(() =>
-  baseMenuItems.map(item => {
+  editionMenuItems.value.map(item => {
     const label = String(t(item.labelKey))
 
     if (item.type === 'link') {

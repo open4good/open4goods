@@ -29,6 +29,7 @@ import {
   normalizeLocale,
   resolveLocalizedRoutePath,
 } from '~~/shared/utils/localized-routes'
+import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
 import {
   HOTJAR_RECORDING_COOKIE_NAME,
   isHotjarRecordingCookieEnabled,
@@ -47,6 +48,10 @@ const { t, locale } = useI18n()
 const currentLocale = computed(() => normalizeLocale(locale.value))
 const blogPath = computed(() =>
   resolveLocalizedRoutePath('blog', currentLocale.value)
+)
+const hasBlog = computed(() => isRouteInEdition('blog', currentLocale.value))
+const hasReleases = computed(() =>
+  isRouteInEdition('releases', currentLocale.value)
 )
 const feedbackPath = computed(() =>
   resolveLocalizedRoutePath('feedback', currentLocale.value)
@@ -287,6 +292,7 @@ const isRecording = computed(
           </p>
 
           <v-btn
+            v-if="hasBlog"
             :to="blogPath"
             variant="text"
             :append-icon="mdiArrowRight"
@@ -393,6 +399,7 @@ const isRecording = computed(
           {{ t('siteIdentity.footer.copyright', { year: currentYear }) }}
         </p>
         <LatestReleaseBadge
+          v-if="hasReleases"
           class="footer-latest-badge"
           dense
           :scroll-target="releasesPath"
