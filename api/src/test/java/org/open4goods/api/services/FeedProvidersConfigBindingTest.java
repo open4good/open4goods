@@ -6,11 +6,16 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
+import org.open4goods.services.feedservice.config.FeedIndexingProperties;
+import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.env.StandardEnvironment;
@@ -90,6 +95,34 @@ class FeedProvidersConfigBindingTest {
 
         assertThat(Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin").getAwin()
                 .getMaxImportAge()).isEqualTo(Duration.ofDays(30));
+    }
+
+    /** GOU-5306: off by default, dry-run in beta; YAML reads off and on as booleans. The api bean gets the value. */
+    @Test
+    void thePresumedStockIsOffByDefaultAndADryRunInBeta() throws IOException {
+        assertThat(new FeedIndexingProperties().getPresumedStock()).isEqualTo(PresumedStock.OFF);
+        StandardEnvironment environment = loadApplicationYml();
+        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.OFF);
+        new YamlPropertySourceLoader().load("beta", new ClassPathResource("application-beta.yml"))
+                .forEach(environment.getPropertySources()::addFirst);
+        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.DRY_RUN);
+        environment.getPropertySources().addFirst(new MapPropertySource("on",
+                Map.of("feed.indexation.presumed-stock", true)));
+        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.ON);
+    }
+
+    private static PresumedStock presumedStock(StandardEnvironment environment) {
+        AtomicReference<PresumedStock> bound = new AtomicReference<>();
+        new ApplicationContextRunner().withUserConfiguration(PropertiesBinding.class)
+                .withInitializer(context -> context.setEnvironment(environment))
+                // As ApiConfig declares it
+                .withBean(FeedIndexingProperties.class, FeedIndexingProperties::new)
+                .run(context -> bound.set(context.getBean(FeedIndexingProperties.class).getPresumedStock()));
+        return bound.get();
+    }
+
+    @EnableConfigurationProperties
+    static class PropertiesBinding {
     }
 
     @Test

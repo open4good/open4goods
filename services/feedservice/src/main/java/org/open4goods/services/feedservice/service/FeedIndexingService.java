@@ -19,6 +19,7 @@ import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.helper.GenericFileLogger;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.FeedStockValues;
 import org.open4goods.services.feedservice.model.QueuedFeedSummary;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
@@ -49,6 +50,7 @@ public class FeedIndexingService implements HealthIndicator {
     private volatile FeedReadListener readListener = FeedReadListener.NONE;
     /** Set by {@link #destroy()}: workers take no new feed, and reads ending afterwards are INTERRUPTED (GOU-4801). */
     private volatile boolean stopping;
+    private final FeedIndexingProperties.PresumedStock presumedStock;
 
     public FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
@@ -64,6 +66,7 @@ public class FeedIndexingService implements HealthIndicator {
     FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
             String logsFolder, int workers) {
+        presumedStock = properties.getPresumedStock();
         for (int i = 0; i < workers; i++) {
             FeedIndexingWorker worker = new FeedIndexingWorker(this, completionService, dataFragmentIndexer,
                     properties.getWorkerPauseDurationMs(), logsFolder, remoteFileCachingService);
@@ -108,13 +111,34 @@ public class FeedIndexingService implements HealthIndicator {
      * Tells the read listener that the read of a feed URL ended. The listener never stops an import. A read that
      * ends once the api stops is {@link FeedReadOutcome#INTERRUPTED}: its offers may not reach the index.
      */
-    void feedReadEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+    void feedReadEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
+            FeedStockValues stockValues) {
         FeedReadOutcome ending = stopping ? FeedReadOutcome.INTERRUPTED : outcome;
         try {
-            readListener.readEnded(feedKey, startedAt, ending, linesRead, offersIndexed);
+            readListener.readEnded(feedKey, startedAt, ending, linesRead, offersIndexed, stockValues);
         } catch (RuntimeException e) {
             LOGGER.error("Feed read listener failed at the end of {}", feedKey, e);
         }
+    }
+
+    /**
+     * Stock values of the last {@link FeedReadOutcome#OK} read of a feed, {@code null} when unknown (GOU-5306). The
+     * listener never stops an import.
+     */
+    FeedStockValues lastOkStockValues(String feedKey) {
+        try {
+            return readListener.lastOkStockValues(feedKey);
+        } catch (RuntimeException e) {
+            LOGGER.error("Feed read listener failed to give the previous stock values of {}", feedKey, e);
+            return null;
+        }
+    }
+
+    /**
+     * @return what a constant stock column does to the in-stock offers of its feed (GOU-5306)
+     */
+    FeedIndexingProperties.PresumedStock presumedStock() {
+        return presumedStock;
     }
 
     /**

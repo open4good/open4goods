@@ -18,6 +18,7 @@ import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.FeedStockValues;
 import org.open4goods.services.feedservice.model.QueuedFeedSummary;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 
@@ -136,7 +137,8 @@ class FeedIndexingServiceTest {
             }
 
             @Override
-            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
+                    FeedStockValues stockValues) {
                 ended.add(feedKey);
             }
         });
@@ -172,14 +174,15 @@ class FeedIndexingServiceTest {
             }
 
             @Override
-            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
+                    FeedStockValues stockValues) {
                 events.add("ended " + feedKey + " " + outcome + " " + linesRead + " " + offersIndexed);
                 throw new IllegalStateException("journal down");
             }
         });
 
         service.feedReadStarted("shop.yml | https://shop.example #abc", "shop.yml", 12L, 10L, 5L);
-        service.feedReadEnded("shop.yml | https://shop.example #abc", 12L, FeedReadOutcome.OK, 3, 2);
+        service.feedReadEnded("shop.yml | https://shop.example #abc", 12L, FeedReadOutcome.OK, 3, 2, null);
 
         assertThat(events).containsExactly("started shop.yml | https://shop.example #abc 12 pass 10 imported 5",
                 "ended shop.yml | https://shop.example #abc OK 3 2");
@@ -215,15 +218,16 @@ class FeedIndexingServiceTest {
             }
 
             @Override
-            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
+                    FeedStockValues stockValues) {
                 outcomes.add(outcome);
             }
         });
-        service.feedReadEnded("shop.yml | https://shop.example #abc", 1L, FeedReadOutcome.OK, 3, 2);
+        service.feedReadEnded("shop.yml | https://shop.example #abc", 1L, FeedReadOutcome.OK, 3, 2, null);
 
         service.destroy();
-        service.feedReadEnded("shop.yml | https://shop.example #abc", 2L, FeedReadOutcome.OK, 3, 2);
-        service.feedReadEnded("shop.yml | https://shop.example #abc", 3L, FeedReadOutcome.FAILED, 0, 0);
+        service.feedReadEnded("shop.yml | https://shop.example #abc", 2L, FeedReadOutcome.OK, 3, 2, null);
+        service.feedReadEnded("shop.yml | https://shop.example #abc", 3L, FeedReadOutcome.FAILED, 0, 0, null);
 
         assertThat(outcomes).containsExactly(FeedReadOutcome.OK, FeedReadOutcome.INTERRUPTED, FeedReadOutcome.INTERRUPTED);
     }
@@ -275,7 +279,8 @@ class FeedIndexingServiceTest {
             }
 
             @Override
-            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
+                    FeedStockValues stockValues) {
                 if (started.size() == 2) {
                     service.destroy();
                 }

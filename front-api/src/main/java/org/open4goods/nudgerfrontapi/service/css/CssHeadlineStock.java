@@ -14,10 +14,11 @@ import org.open4goods.model.product.InStock;
  * @param outOfStock announced out of stock, without a known quantity of 0 (that one is
  *                   {@link CssExclusionReason#UNUSABLE_HEADLINE_OFFER}, so not counted here)
  * @param neverRead  offer read before the stock state was kept (GOU-4896)
+ * @param presumed   said in stock by a feed that says it on every line (GOU-5306); 0 in a report written before
  */
-public record CssHeadlineStock(long inStock, long unknown, long outOfStock, long neverRead) {
+public record CssHeadlineStock(long inStock, long unknown, long outOfStock, long neverRead, long presumed) {
 
-    static final CssHeadlineStock NONE = new CssHeadlineStock(0, 0, 0, 0);
+    static final CssHeadlineStock NONE = new CssHeadlineStock(0, 0, 0, 0, 0);
 
     /**
      * @param status stock state of one more headline offer, null when never read
@@ -25,10 +26,11 @@ public record CssHeadlineStock(long inStock, long unknown, long outOfStock, long
      */
     CssHeadlineStock plus(InStock status) {
         return switch (status) {
-            case null -> new CssHeadlineStock(inStock, unknown, outOfStock, neverRead + 1);
-            case INSTOCK -> new CssHeadlineStock(inStock + 1, unknown, outOfStock, neverRead);
-            case UNKNOWN -> new CssHeadlineStock(inStock, unknown + 1, outOfStock, neverRead);
-            case OUTOFSTOCK -> new CssHeadlineStock(inStock, unknown, outOfStock + 1, neverRead);
+            case null -> new CssHeadlineStock(inStock, unknown, outOfStock, neverRead + 1, presumed);
+            case INSTOCK -> new CssHeadlineStock(inStock + 1, unknown, outOfStock, neverRead, presumed);
+            case UNKNOWN -> new CssHeadlineStock(inStock, unknown + 1, outOfStock, neverRead, presumed);
+            case OUTOFSTOCK -> new CssHeadlineStock(inStock, unknown, outOfStock + 1, neverRead, presumed);
+            case PRESUMED -> new CssHeadlineStock(inStock, unknown, outOfStock, neverRead, presumed + 1);
         };
     }
 }

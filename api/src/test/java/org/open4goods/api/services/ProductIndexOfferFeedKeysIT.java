@@ -299,13 +299,21 @@ class ProductIndexOfferFeedKeysIT {
         ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(3L, VERTICAL);
         partial.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
         partial.addChange(ProductPartialUpdateField.PRICE, prices(inStock));
-        repository.bulkUpdateDocument(List.of(partial));
+        // GOU-5306: the presumed stock needs no other mapping
+        AggregatedPrice presumed = offer("darty.com", 539.0, FEED_A);
+        presumed.setStockStatus(InStock.PRESUMED);
+        repository.store(List.of(product(4L, prices())));
+        ProductPartialUpdateHolder partialPresumed = new ProductPartialUpdateHolder(4L, VERTICAL);
+        partialPresumed.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
+        partialPresumed.addChange(ProductPartialUpdateField.PRICE, prices(presumed));
+        repository.bulkUpdateDocument(List.of(partial, partialPresumed));
         String verticalAlias = VerticalIndexManager.alias(VERTICAL);
         client.indices().refresh(r -> r.index(Product.DEFAULT_REPO, verticalAlias));
 
         for (String index : List.of(Product.DEFAULT_REPO, verticalAlias)) {
             assertThat(idsWith(index, "price.minPrice.stockStatus", "UNKNOWN")).as(index).containsExactly("2");
             assertThat(idsWith(index, "price.minPrice.stockStatus", "INSTOCK")).as(index).containsExactly("3");
+            assertThat(idsWith(index, "price.minPrice.stockStatus", "PRESUMED")).as(index).containsExactly("4");
         }
         assertThat(operations.get("1", Product.class).getPrice().getMinPrice().getStockStatus()).isNull();
         assertThat(operations.get("1", Product.class).getPrice().getOffers()).extracting(AggregatedPrice::getStockStatus)

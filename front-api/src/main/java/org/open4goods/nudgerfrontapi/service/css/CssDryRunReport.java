@@ -82,12 +82,12 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
         md.append("\n## Stock of the headline offers\n\n")
                 .append("Products that pass every other rule, whatever `front.css.require-confirmed-stock`, "
                         + "`front.css.excluded-headline-merchants` and `front.css.headline-max-shipping-days`.\n\n")
-                .append("| Vertical | In stock | Unknown | Out of stock | Never read |\n|---|---:|---:|---:|---:|\n");
+                .append("| Vertical | In stock | Presumed | Unknown | Out of stock | Never read |\n|---|---:|---:|---:|---:|---:|\n");
         Map<String, Long> bySource = new TreeMap<>();
         verticals.forEach((id, v) -> {
             CssHeadlineStock stock = v.headlineStock();
             md.append("| ").append(id).append(" | ")
-                    .append(stock == null ? "- | - | - | -" : stock.inStock() + " | " + stock.unknown() + " | "
+                    .append(stock == null ? "- | - | - | - | -" : stock.inStock() + " | " + stock.presumed() + " | " + stock.unknown() + " | "
                             + stock.outOfStock() + " | " + stock.neverRead())
                     .append(" |\n");
             if (v.unconfirmedBySource() != null) {

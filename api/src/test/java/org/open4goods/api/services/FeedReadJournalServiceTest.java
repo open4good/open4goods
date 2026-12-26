@@ -22,6 +22,7 @@ import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.FeedStockValues;
 import org.open4goods.services.feedservice.service.FeedKeys;
 
 /**
@@ -130,8 +131,8 @@ class FeedReadJournalServiceTest {
 		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
 		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null, null);
 
-		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.INTERRUPTED, 30, 25);
-		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.OK, 100, 100);
+		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.INTERRUPTED, 30, 25, null);
+		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.OK, 100, 100, null);
 
 		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
 		assertThat(restarted.lastRead(KEY)).contains(new FeedRead(2 * HOUR, NOW.toEpochMilli(), FeedReadOutcome.INTERRUPTED, 30, 25));
@@ -152,15 +153,51 @@ class FeedReadJournalServiceTest {
 
 		assertThat(restarted.lastRead(KEY)).contains(new FeedRead(2 * HOUR, null, FeedReadOutcome.INTERRUPTED, 0, 0));
 		// Its end, from a worker of the stopped JVM, can no longer change it
-		restarted.readEnded(KEY, 2 * HOUR, FeedReadOutcome.OK, 100, 100);
+		restarted.readEnded(KEY, 2 * HOUR, FeedReadOutcome.OK, 100, 100, null);
 		assertThat(restarted.lastRead(KEY).orElseThrow().outcome()).isEqualTo(FeedReadOutcome.INTERRUPTED);
+	}
+
+	/** GOU-5306: the stock summary of the last OK read is the reference, whatever failed or was cut after it. */
+	@Test
+	void theStockReferenceIsTheLastOkReadAcrossARestart() {
+		Path file = folder.resolve("journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+		FeedStockValues reference = new FeedStockValues(2_000, 1, 1);
+		FeedStockValues other = new FeedStockValues(10, 2, 0.5);
+		assertThat(journal.lastOkStockValues(KEY)).isNull();
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, other);
+		read(journal, KEY, 2 * HOUR, FeedReadOutcome.OK, reference);
+
+		read(journal, KEY, 3 * HOUR, FeedReadOutcome.FAILED, other);
+		assertThat(journal.lastOkStockValues(KEY)).isEqualTo(reference);
+		read(journal, KEY, 4 * HOUR, FeedReadOutcome.INTERRUPTED, null);
+		assertThat(journal.lastOkStockValues(KEY)).isEqualTo(reference);
+		journal.readStarted(KEY, "darty.yml", 5 * HOUR, null, null);
+		assertThat(journal.lastOkStockValues(KEY)).isEqualTo(reference);
+
+		assertThat(new FeedReadJournalService(file, CLOCK).lastOkStockValues(KEY)).isEqualTo(reference);
+	}
+
+	/** A journal written before GOU-5306 has no stock summary: it is read back, without reference. */
+	@Test
+	void aJournalWrittenBeforeTheStockSummaryIsReadBack() throws Exception {
+		Path file = folder.resolve("journal.json");
+		read(new FeedReadJournalService(file, CLOCK), KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		String before = Files.readString(file).replaceAll(",\\s*\"stockValues\"\\s*:\\s*null", "");
+		assertThat(before).doesNotContain("stockValues");
+		Files.writeString(file, before);
+
+		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
+
+		assertThat(restarted.okReads(KEY)).extracting(FeedRead::offersIndexed).containsExactly(100L);
+		assertThat(restarted.lastOkStockValues(KEY)).isNull();
 	}
 
 	@Test
 	void theEndOfAnUnknownReadIsIgnored() {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
 
-		journal.readEnded(KEY, 1 * HOUR, FeedReadOutcome.OK, 100, 100);
+		journal.readEnded(KEY, 1 * HOUR, FeedReadOutcome.OK, 100, 100, null);
 
 		assertThat(journal.lastRead(KEY)).isEmpty();
 		assertThat(folder.resolve("journal.json")).doesNotExist();
@@ -335,7 +372,7 @@ class FeedReadJournalServiceTest {
 						PassIncompleteCause.NO_URL));
 		assertThat(journal.passes("fnac.com")).isEmpty();
 		journal.readStarted(key(first), "manomano.fr", start + 1, start, null);
-		journal.readEnded(key(first), start + 1, FeedReadOutcome.OK, 10, 10);
+		journal.readEnded(key(first), start + 1, FeedReadOutcome.OK, 10, 10, null);
 
 		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
 		// The restart lost the feed not read yet (GOU-4953)
@@ -373,8 +410,14 @@ class FeedReadJournalServiceTest {
 		return ds;
 	}
 
+	private static void read(FeedReadJournalService journal, String key, long startedAt, FeedReadOutcome outcome,
+			FeedStockValues stockValues) {
+		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt, null, null);
+		journal.readEnded(key, startedAt, outcome, 100, 100, stockValues);
+	}
+
 	private static void read(FeedReadJournalService journal, String key, long startedAt, FeedReadOutcome outcome, long indexed) {
 		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt, null, null);
-		journal.readEnded(key, startedAt, outcome, indexed, indexed);
+		journal.readEnded(key, startedAt, outcome, indexed, indexed, null);
 	}
 }

@@ -94,7 +94,7 @@ class CssSyncStatsServiceTest {
         assertThat(before.deliveryBySource()).isNull();
 
         CssSyncHistoryStore.nextTo(stateFile).append(NOW, new CssSyncReport(120, 0, 0, 95, 25, 0, Map.of(), false,
-                false, null, 0, 0, 0, null, 92, true, new CssHeadlineStock(20, 5, 0, 0),
+                false, null, 0, 0, 0, null, 92, true, new CssHeadlineStock(20, 5, 0, 0, 0),
                 Map.of("shop-a.fr", new CssHeadlineDelivery(5, 20, 0, 0, 0))));
 
         // The next run keeps the old line and both are summed
@@ -105,7 +105,7 @@ class CssSyncStatsServiceTest {
         assertThat(window.offerDeleted()).isEqualTo(92);
         assertThat(window.offerDeleteAlerts()).isEqualTo(1);
         assertThat(CssSyncHistoryStore.nextTo(stateFile).read()).extracting(run -> run.report().headlineStock())
-                .containsExactly(null, new CssHeadlineStock(20, 5, 0, 0));
+                .containsExactly(null, new CssHeadlineStock(20, 5, 0, 0, 0));
         assertThat(window.deletesWithheld()).isEqualTo(92);
         assertThat(window.withheld()).containsExactly(Map.entry("TOO_MANY_DELETES", 1L));
     }

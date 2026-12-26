@@ -42,3 +42,8 @@ impactscore:
 # image-text backfill.
 image-text:
   enabled: true
+
+# GOU-5306: presumed stock counted in the log in beta, nothing written in the offers. "on" is a card of its own.
+feed:
+  indexation:
+    presumed-stock: dry-run

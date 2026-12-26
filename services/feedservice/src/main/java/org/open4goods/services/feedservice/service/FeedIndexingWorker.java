@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -47,7 +48,9 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.rating.Rating;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.util.ManufacturerPartNumbers;
+import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.FeedStockValues;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -599,6 +602,12 @@ public class FeedIndexingWorker implements Runnable {
 			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), startedAt);
 			currentRead.set(read);
 			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt(), passStartedAt, dsProperties.getImportedAt());
+			// Presumed stock (GOU-5306), judged on the previous OK read of this feed
+			PresumedStock presumedStock = csvService.presumedStock();
+			FeedStockValues previousStock = csvService.lastOkStockValues(read.feedKey());
+			boolean stockProvesNothing = previousStock != null && previousStock.constant();
+			StockValueCounter stockValues = new StockValueCounter();
+			long presumedOffers = 0;
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
 			// Exceptions of the reader itself (unclosed quote...): the rest of the file may be lost
 			int readerErrors = 0;
@@ -662,7 +671,13 @@ public class FeedIndexingWorker implements Runnable {
 							        e -> e.getKey(),
 							        e -> e.getValue() == null ? "" : normalizeCsvValue(e.getValue())
 							    ));
+						// Before the parsing, which removes the columns it reads from the line
+						stockValues.add(rawStockValue(line, config));
 						DataFragment df = parseCsvLine(dsProperties, line, dsConfName, dedicatedLogger, feedLabel);
+						boolean presumed = stockProvesNothing && announcedInStock(df);
+						if (presumed && presumedStock == PresumedStock.ON) {
+							df.setInStock(InStock.PRESUMED);
+						}
 
 						// Store the feed label (never the URL, which can carry an API key) as an attribute (for debug)
 						df.addAttribute("feed_url", feedLabel, languageCode(dsProperties), null);
@@ -670,6 +685,9 @@ public class FeedIndexingWorker implements Runnable {
 						dataFragmentIndexer.index(df, dsConfName);
 						offersIndexed++;
 						okItems++;
+						if (presumed) {
+							presumedOffers++;
+						}
 						
 					} catch (XmlFeedReader.XmlFeedException e) {
 						// The XML stream cannot be read further: the feed is broken from this point
@@ -712,7 +730,10 @@ public class FeedIndexingWorker implements Runnable {
 			} finally {
 				// Not reported when the api shutdown already reported this read as INTERRUPTED
 				if (currentRead.compareAndSet(read, null)) {
-					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, linesRead, offersIndexed);
+					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, linesRead, offersIndexed, stockValues.summary());
+				}
+				if (presumedStock == PresumedStock.DRY_RUN || presumedStock == PresumedStock.ON) {
+					logPresumedStock(read.feedKey(), presumedStock, outcome, stockValues.summary(), previousStock, presumedOffers);
 				}
 				closeRows(rows, dedicatedLogger);
 				deleteTemporaryFile(url, destFile, dedicatedLogger);
@@ -771,7 +792,7 @@ public class FeedIndexingWorker implements Runnable {
 		long rows = linesRead;
 		long indexed = offersIndexed;
 		if (read != null) {
-			csvService.feedReadEnded(read.feedKey(), read.startedAt(), FeedReadOutcome.INTERRUPTED, rows, indexed);
+			csvService.feedReadEnded(read.feedKey(), read.startedAt(), FeedReadOutcome.INTERRUPTED, rows, indexed, null);
 		}
 		if (feedLogger == null || feed == null) {
 			return;
@@ -1435,6 +1456,38 @@ public class FeedIndexingWorker implements Runnable {
 	        }
 	    }
 	    return false;
+	}
+
+	/**
+	 * Gives the raw stock value of a line (GOU-5306): its availability and quantity columns that are not empty, joined, so
+	 * that a quantity that varies beside a constant availability remains a proof of the stock.
+	 *
+	 * @param item          Map representing a CSV line, not parsed yet
+	 * @param csvProperties CsvDataSourceProperties for configuration settings
+	 * @return the value, empty when no stock column is filled
+	 */
+	private String rawStockValue(Map<String, String> item, CsvDataSourceProperties csvProperties) {
+	    return Stream.concat(candidateColumns(csvProperties.getInStock(), DEFAULT_IN_STOCK_COLUMNS).stream(),
+	            candidateColumns(csvProperties.getQuantityInStock(), DEFAULT_QUANTITY_IN_STOCK_COLUMNS).stream())
+	            .map(column -> actualCsvKey(item, column)).filter(Objects::nonNull).distinct()
+	            .filter(column -> !StringUtils.isEmpty(item.get(column)))
+	            .map(column -> column + '=' + item.get(column)).collect(Collectors.joining("|"));
+	}
+
+	/** @return true when the offer is written in stock: a quantity of 0 makes it out of stock, whatever its availability */
+	private static boolean announcedInStock(DataFragment df) {
+	    return df.getInStock() == InStock.INSTOCK && (df.getQuantityInStock() == null || df.getQuantityInStock() > 0);
+	}
+
+	/**
+	 * Logs, once per read, what the presumed stock does to a feed (GOU-5306). In WARN, the only level written in prod.
+	 */
+	private static void logPresumedStock(String feedKey, PresumedStock mode, FeedReadOutcome outcome, FeedStockValues values,
+	        FeedStockValues previous, long presumedOffers) {
+	    logger.warn("Presumed stock ({}) of {}: {} offers {}; read {}: {} filled lines, {} distinct values, most frequent {}%, constant {}; previous OK read: {}",
+	            mode, feedKey, presumedOffers, mode == PresumedStock.ON ? "presumed" : "would be presumed", outcome,
+	            values.filledLines(), values.distinctValues(), String.format(Locale.ROOT, "%.2f", 100 * values.topShare()),
+	            values.constant(), previous == null ? "unknown" : previous.constant() ? "constant" : "not constant");
 	}
 
 	/** @return the stock given by a column, {@code null} when it is absent, empty or not recognised */

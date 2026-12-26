@@ -145,6 +145,7 @@ class CssDryRunServiceTest {
                 stocked("shop-a.fr", InStock.INSTOCK), stocked("shop-a.fr", InStock.UNKNOWN),
                 stocked("amazon.fr", InStock.UNKNOWN), stocked("amazon.fr", InStock.UNKNOWN),
                 stocked("shop-c.fr", InStock.OUTOFSTOCK), stocked("shop-c.fr", null),
+                stocked("shop-d.fr", InStock.PRESUMED),
                 // Left out by another rule: a single merchant
                 CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100, InStock.UNKNOWN))));
 
@@ -154,18 +155,18 @@ class CssDryRunServiceTest {
         CssDryRunReport on = service().run();
         CssDryRunReport.VerticalReport tvOn = on.verticals().get("tv");
 
-        assertThat(tvOff.eligible()).isEqualTo(6);
+        assertThat(tvOff.eligible()).isEqualTo(7);
         assertThat(tvOff.exclusions()).doesNotContainKey(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK);
         assertThat(tvOn.eligible()).isEqualTo(1);
-        // The seventh product fails both rules
-        assertThat(tvOn.exclusions()).containsEntry(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK, 6L);
+        // The last product fails both rules
+        assertThat(tvOn.exclusions()).containsEntry(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK, 7L);
         for (CssDryRunReport.VerticalReport tv : List.of(tvOff, tvOn)) {
-            assertThat(tv.headlineStock()).isEqualTo(new CssHeadlineStock(1, 3, 1, 1));
+            assertThat(tv.headlineStock()).isEqualTo(new CssHeadlineStock(1, 3, 1, 1, 1));
             assertThat(tv.unconfirmedBySource()).containsExactlyInAnyOrderEntriesOf(
-                    Map.of("amazon.fr", 2L, "shop-c.fr", 2L, "shop-a.fr", 1L));
+                    Map.of("amazon.fr", 2L, "shop-c.fr", 2L, "shop-a.fr", 1L, "shop-d.fr", 1L));
         }
         assertThat(service().persistedReport()).contains(on);
-        assertThat(Files.readString(tmp.resolve("report.md"))).contains("| tv | 1 | 3 | 1 | 1 |")
+        assertThat(Files.readString(tmp.resolve("report.md"))).contains("| tv | 1 | 1 | 3 | 1 | 1 |")
                 .contains("| amazon.fr | 2 |");
     }
 
@@ -205,7 +206,7 @@ class CssDryRunServiceTest {
             assertThat(tv.deliveryBySource()).containsExactlyInAnyOrderEntriesOf(
                     Map.of("shop-a.fr", new CssHeadlineDelivery(1, 2, 2, 2, 1), "shop-b.fr",
                             new CssHeadlineDelivery(1, 0, 0, 0, 1)));
-            assertThat(tv.headlineStock()).isEqualTo(new CssHeadlineStock(0, 0, 0, 10));
+            assertThat(tv.headlineStock()).isEqualTo(new CssHeadlineStock(0, 0, 0, 10, 0));
             assertThat(tv.unconfirmedBySource()).containsExactlyInAnyOrderEntriesOf(
                     Map.of("shop-a.fr", 8L, "shop-b.fr", 2L));
         }
@@ -228,6 +229,17 @@ class CssDryRunServiceTest {
     private static Product stocked(String source, InStock stock) {
         return CssTestFixtures.product(CssTestFixtures.offer(source, 100, stock),
                 CssTestFixtures.offer("shop-z.fr", 110, InStock.INSTOCK));
+    }
+
+    /** GOU-5306: a report counted before the presumed state has none. */
+    @Test
+    void aReportWrittenBeforeThePresumedStockIsStillRead() throws Exception {
+        Files.writeString(tmp.resolve("report.json"), "{\"generatedAt\":\"2026-12-25T04:00:00Z\",\"verticals\":{\"tv\":"
+                + "{\"examined\":2,\"eligible\":1,\"exclusions\":{},\"headlineStock\":{\"inStock\":1,\"unknown\":2,"
+                + "\"outOfStock\":3,\"neverRead\":4}}}}");
+
+        assertThat(service().persistedReport().orElseThrow().verticals().get("tv").headlineStock())
+                .isEqualTo(new CssHeadlineStock(1, 2, 3, 4, 0));
     }
 
     /** GOU-4907: null, not zero, in a report written before the stock was counted. */

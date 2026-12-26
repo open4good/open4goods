@@ -76,9 +76,9 @@ class FeedControllerReadsTest {
 	void servesTheJournalWithTheGapsBetweenOkReadsAndNoFeedUrl() throws Exception {
 		String key = FeedKeys.of("boulanger.yml", URL);
 		journal.readStarted(key, "boulanger.yml", 1 * HOUR, null, null);
-		journal.readEnded(key, 1 * HOUR, FeedReadOutcome.OK, 12, 10);
+		journal.readEnded(key, 1 * HOUR, FeedReadOutcome.OK, 12, 10, null);
 		journal.readStarted(key, "boulanger.yml", 27 * HOUR, null, null);
-		journal.readEnded(key, 27 * HOUR, FeedReadOutcome.OK, 12, 11);
+		journal.readEnded(key, 27 * HOUR, FeedReadOutcome.OK, 12, 11, null);
 		journal.readStarted(key, "boulanger.yml", 50 * HOUR, null, null);
 
 		String body = mockMvc.perform(get("/feeds/reads"))

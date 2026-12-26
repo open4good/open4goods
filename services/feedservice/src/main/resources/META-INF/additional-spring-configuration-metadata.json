@@ -13,6 +13,12 @@
       "description": "Cron expression for feed datasource indexation."
     },
     {
+      "name": "feed.indexation.presumed-stock",
+      "type": "org.open4goods.services.feedservice.config.FeedIndexingProperties$PresumedStock",
+      "description": "GOU-5306. In-stock offers of a feed whose stock columns had one single raw value over the previous OK read (1 000 filled lines or more): off (default, they stay in stock), dry-run (they stay in stock, each read logs in WARN how many would be presumed) or on (they become PRESUMED). Before on: front-api and ui must read PRESUMED everywhere.",
+      "defaultValue": "off"
+    },
+    {
       "name": "feed.exclude-feed-key-contains",
       "type": "java.util.Set<java.lang.String>",
       "description": "Exact feed names excluded from every network, on top of feed.providers.*.exclude-feed-key-contains."

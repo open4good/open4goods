@@ -1,6 +1,7 @@
 package org.open4goods.api.model;
 
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.FeedStockValues;
 
 /**
  * One read of a feed URL in the feed read journal (GOU-4801).
@@ -19,9 +20,11 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
  *                      {@code null} for a read queued by hand ({@code POST /feeds/by-key}...)
  * @param importedAt    last import of the feed by its network (epoch ms), as its feed list gave it (GOU-5190); {@code null}
  *                      when unknown
+ * @param stockValues   summary of the raw stock values of its lines (GOU-5306); {@code null} while it runs, when the api
+ *                      stopped during it, or for a read made before GOU-5306
  */
 public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
-		Long settledAt, Long passStartedAt, Long importedAt) {
+		Long settledAt, Long passStartedAt, Long importedAt, FeedStockValues stockValues) {
 
 	/** Networks cut a file at a multiple of it, the header counted or not (GOU-5035). */
 	private static final long CAP_STEP = 10_000;
@@ -34,7 +37,7 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	 * A read not settled, queued outside a feed pass.
 	 */
 	public FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
-		this(startedAt, endedAt, outcome, linesRead, offersIndexed, null, null, null);
+		this(startedAt, endedAt, outcome, linesRead, offersIndexed, null, null, null, null);
 	}
 
 	/**
@@ -62,6 +65,7 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	 * @return this read, settled
 	 */
 	public FeedRead settled(long at) {
-		return new FeedRead(startedAt, endedAt, outcome, linesRead, offersIndexed, at, passStartedAt, importedAt);
+		return new FeedRead(startedAt, endedAt, outcome, linesRead, offersIndexed, at, passStartedAt, importedAt,
+				stockValues);
 	}
 }
