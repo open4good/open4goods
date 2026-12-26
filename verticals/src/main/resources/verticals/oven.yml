@@ -149,6 +149,7 @@ availableImpactScoreCriterias:
 ######################################################################################################################################
 i18n:
   fr:
+    productType: "four"
     # Product URL & H1
     url:
       prefix: "|| four | fours ||"

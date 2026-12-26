@@ -107,9 +107,8 @@ The `verticals` module stores YAML configuration describing product verticals.
 
 ## Product name of a vertical (ADR 0025)
 
-- `i18n.{language}.productType` is the singular name shown in the product title, with capitals and accents
-  (`Kühlschrank`). Every language other than French needs it: `url.prefix` is a slug there (`kuehlschrank`) and is
-  never shown. `ProductSeoMetaServiceTest` (front-api) refuses a vertical without it.
+- `i18n.{language}.productType` is the singular name shown in the product title, written as it is shown
+  (`réfrigérateur`, `Kühlschrank`). The German `url.prefix` is a slug (`kuehlschrank`) and is never shown. `ProductSeoMetaServiceTest` (front-api) refuses a vertical without it.
 
 ## Value codes and their labels (ADR 0025, section 10)
 

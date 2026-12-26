@@ -74,6 +74,7 @@ parsers:
 
 i18n:
   fr:
+    productType: "ordinateur portable"
     url:
       prefix: "|| ordinateur portable | pc portable ||"
       attrs:

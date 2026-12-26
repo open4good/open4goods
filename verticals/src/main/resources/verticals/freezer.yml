@@ -117,6 +117,7 @@ availableImpactScoreCriterias:
 
 i18n:
   fr:
+    productType: "congélateur"
     url:
       prefix: "|| congélateur | congelateur ||"
       attrs:

@@ -126,6 +126,7 @@ availableImpactScoreCriterias:
 ######################################################################################################################################
 i18n:
   fr:
+    productType: "réfrigérateur"
     # Product URL & H1
     url:
       prefix: "|| réfrigérateur | refrigerateur | frigo ||"

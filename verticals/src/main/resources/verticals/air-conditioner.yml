@@ -102,6 +102,7 @@ commonAttributes:
 
 i18n:
   fr:
+    productType: "climatiseur"
     url:
       prefix: "|| climatiseur | air-conditioner | climatisation ||"
       attrs:

@@ -134,6 +134,7 @@ genAiConfig:
 ######################################################################################################################################
 i18n:
   fr:
+    productType: "lave-linge"
     # The layout a product url will have. Ex : 81234555-tv-led-samsung-QL659P 2023
     url:
       # We can add a custom prefix (with our conditional templating language if we want)

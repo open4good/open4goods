@@ -298,7 +298,7 @@ class ProductSeoMetaServiceTest {
 
     /**
      * On the shipped verticals: the German title names the product as it is written, never as its URL (GOU-5356), and
-     * the French one keeps the first word of its URL prefix.
+     * the French one is unchanged.
      */
     @ParameterizedTest
     @CsvSource({ "air-conditioner, Klimagerät, climatiseur", "dishwasher, Geschirrspüler, lave-vaisselle",

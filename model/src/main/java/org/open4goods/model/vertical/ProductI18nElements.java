@@ -11,7 +11,7 @@ public class ProductI18nElements {
 
 	/**
 	 * Singular name of the product as it is shown ({@code Kühlschrank}), with its capitals and accents. The URL prefix
-	 * is a slug ({@code kuehlschrank}): only the French texts, whose prefix is also written as shown, may omit this name.
+	 * is a slug ({@code kuehlschrank}): only the French texts, whose prefix is written as shown, fall back to it.
 	 */
 	@JsonMerge
 	private String productType;

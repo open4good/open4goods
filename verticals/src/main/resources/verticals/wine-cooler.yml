@@ -124,6 +124,7 @@ keepingPatternsFromTitles:
 
 i18n:
   fr:
+    productType: "cave à vin"
     url:
       prefix: "|| cave à vin | cave a vin ||"
       attrs:
