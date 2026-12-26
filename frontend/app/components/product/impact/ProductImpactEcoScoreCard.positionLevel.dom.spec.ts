@@ -48,6 +48,7 @@ const mountPanel = (scores: ProductScoresDto) =>
   mount(ProductImpactEcoScoreCard, {
     props: {
       score,
+      verticalTitle: 'televisions',
       showRadar: true,
       radarAxes: [
         { id: '1', name: 'A', attributeValue: null },
@@ -99,6 +100,11 @@ describe('ProductImpactEcoScoreCard level word', () => {
   it('V1 without a rank level: no level word', () => {
     expect(panelWord(mountPanel({ impactScore: status(1) }))).toBeNull()
     expect(panelWord(mountPanel({}))).toBeNull()
+  })
+
+  it('V2: names the category of the comparison (GOU-5360)', () => {
+    const wrapper = mountPanel({ impactScore: status(2, 'poor') })
+    expect(wrapper.text()).toContain('in the televisions category')
   })
 
   it('V2: names the rank', () => {

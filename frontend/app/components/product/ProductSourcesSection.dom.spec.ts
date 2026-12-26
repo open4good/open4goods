@@ -5,6 +5,8 @@ import { renderToString } from 'vue/server-renderer'
 import { createI18n } from 'vue-i18n'
 import ProductSourcesSection from './ProductSourcesSection.vue'
 import type { ProductSourceDto } from '~~/shared/api-client'
+import deAT from '~~/i18n/locales/de-AT.json'
+import frFR from '~~/i18n/locales/fr-FR.json'
 
 const i18n = createI18n<object, string>({
   legacy: false,
@@ -16,6 +18,9 @@ const i18n = createI18n<object, string>({
           title: 'Data sources',
           subtitle: 'Where the information comes from.',
           license: 'License: {license}',
+          attributions: {
+            producersViaDataGouv: 'Producteurs, via data.gouv.fr',
+          },
           updatedAt: 'Updated on {date}',
           record: 'View the record',
           recordAriaLabel: 'View the record of the source {source}',
@@ -181,5 +186,58 @@ describe('ProductSourcesSection', () => {
     const license = wrapper.get('.product-sources__license')
     expect(license.text()).toBe('License: CC BY 4.0')
     expect(license.find('a').exists()).toBe(false)
+  })
+})
+
+describe('ProductSourcesSection attribution per edition (GOU-5360)', () => {
+  // Text served by front-api, from the configuration of the source.
+  const SERVED = 'Données des producteurs, consolidées par data.gouv.fr'
+  const attributions = (
+    locale: 'fr-FR' | 'de-AT' | 'fr-BE',
+    sources: ProductSourceDto[]
+  ) =>
+    mount(ProductSourcesSection, {
+      props: { sources },
+      global: {
+        plugins: [
+          createI18n<object, string>({
+            legacy: false,
+            locale,
+            messages: { 'de-AT': deAT, 'fr-FR': frFR },
+          }),
+        ],
+      },
+    })
+      .findAll('.product-sources__attribution')
+      .map(item => item.text())
+
+  const sources: ProductSourceDto[] = [
+    { name: 'fr-indice-durabilite', attribution: SERVED },
+    { name: 'fr-indice-reparabilite', attribution: SERVED },
+    { name: 'tco-certified', attribution: 'TCO Certified, TCO Development' },
+  ]
+
+  it('is in German in de-AT, and as served for an unknown source', () => {
+    expect(attributions('de-AT', sources)).toEqual([
+      'Daten der Hersteller, zusammengeführt von data.gouv.fr',
+      'Daten der Hersteller, zusammengeführt von data.gouv.fr',
+      'TCO Certified, TCO Development',
+    ])
+  })
+
+  it('does not change in fr-FR', () => {
+    expect(attributions('fr-FR', sources)).toEqual([
+      SERVED,
+      SERVED,
+      'TCO Certified, TCO Development',
+    ])
+  })
+
+  it('invents no attribution when the source states none', () => {
+    expect(
+      attributions('de-AT', [
+        { name: 'fr-indice-durabilite', license: 'Licence Ouverte 2.0' },
+      ])
+    ).toEqual([])
   })
 })

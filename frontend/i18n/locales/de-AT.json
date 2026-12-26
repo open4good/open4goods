@@ -2007,7 +2007,7 @@
           "question": "Warum ist Open Data wichtig?"
         },
         "sources": {
-          "answer": "<p>Die von Nudger bereitgestellten Auszüge stammen aus unserer Erhebung von Produktdaten. Wir binden eine große Vielfalt an Datenquellen ein, die sich in mehrere Arten einteilen lassen:</p><p><ul><strong><li>Websites von Marken und Herstellern:</strong> Wir entnehmen Daten direkt den Produktseiten, die Marken und Hersteller bereitstellen.</li><li><strong>Institutionelle Websites und offene Daten:</strong> Wir binden Daten aus öffentlichen oder offenen Referenzquellen ein.</li><p><strong><li>Affiliate-Feeds und Händlerplattformen:</strong> Daten, die im Rahmen der vertraglichen Werbebeziehung von Nudger mit den Plattformen bezogen werden. Nudger wird vergütet, wenn Sie auf den Partner-Händlerplattformen einkaufen, steht aber in keiner Abhängigkeit von den auf der Website vorgestellten Marken. Der ImpactScore wird unabhängig von den Geschäftsbeziehungen von Nudger mit den Händlern berechnet (<a href=\"/impact-score\">Methode</a>). Diese Geschäftsbeziehung hat keinen Einfluss auf die Preise der Produkte, die Sie auf Nudger finden. </li></ul>Wir führen Daten aus verschiedenen Quellen zusammen und gleichen sie ab, um verlässliche, sachliche und minimale Informationen zu den Produkten darzustellen.<br/>Wir bauen diese Datenbasis als Gemeingut auf, weil wir überzeugt sind, dass diese Daten für alle nützlich sind: Verbraucherinnen und Verbraucher, Forschende, Hersteller, Händler, ...<br/>Dennoch respektieren wir das geistige Eigentum: Wenn Sie Dateninhaber sind und eine Frage stellen oder die Entfernung bestimmter Informationen verlangen möchten, können Sie sich jederzeit <a href=\"/contact\">an uns wenden</a>, wir sind für Sie da.",
+          "answer": "<p>Die von Nudger bereitgestellten Auszüge stammen aus unserer Erhebung von Produktdaten. Wir binden eine große Vielfalt an Datenquellen ein, die sich in mehrere Arten einteilen lassen:</p><p><ul><strong><li>Websites von Marken und Herstellern:</strong> Wir entnehmen Daten direkt den Produktseiten, die Marken und Hersteller bereitstellen.</li><li><strong>Institutionelle Websites und offene Daten:</strong> Wir binden Daten aus öffentlichen oder offenen Referenzquellen ein.</li><p><strong><li>Affiliate-Feeds und Händlerplattformen:</strong> Daten, die im Rahmen der vertraglichen Werbebeziehung von Nudger mit den Plattformen bezogen werden. Nudger wird vergütet, wenn Sie auf den Partner-Händlerplattformen einkaufen, steht aber in keiner Abhängigkeit von den auf der Website vorgestellten Marken. Der ImpactScore wird unabhängig von den Geschäftsbeziehungen von Nudger mit den Händlern berechnet (<a href=\"/impact-score\">Methode</a>). Diese Geschäftsbeziehung hat keinen Einfluss auf die Preise der Produkte, die Sie auf Nudger finden. </li></ul>Wir führen Daten aus verschiedenen Quellen zusammen und gleichen sie ab, um verlässliche, sachliche und minimale Informationen zu den Produkten darzustellen.<br/>Wir bauen diese Datenbasis als Gemeingut auf, weil wir überzeugt sind, dass diese Daten für alle nützlich sind: Verbraucherinnen und Verbraucher, Forschende, Hersteller, Händler, ...<br/>Dennoch respektieren wir das geistige Eigentum: Wenn Sie Dateninhaber sind und eine Frage stellen oder die Entfernung bestimmter Informationen verlangen möchten, können Sie sich jederzeit <a href=\"/kontakt\">an uns wenden</a>, wir sind für Sie da.",
           "question": "Datenquellen und Beiträge"
         }
       },
@@ -2847,7 +2847,10 @@
       "license": "Lizenz: {license}",
       "updatedAt": "Aktualisiert am {date}",
       "record": "Datensatz ansehen",
-      "recordAriaLabel": "Den Datensatz der Quelle {source} ansehen"
+      "recordAriaLabel": "Den Datensatz der Quelle {source} ansehen",
+      "attributions": {
+        "producersViaDataGouv": "Daten der Hersteller, zusammengeführt von data.gouv.fr"
+      }
     },
     "hero": {
       "aiSummary": {
@@ -3757,7 +3760,7 @@
       },
       "partners": {
         "cta": "Die Partner entdecken",
-        "link": "/partenaires",
+        "link": "/partner",
         "title": "Unsere Partner"
       }
     },
@@ -4964,6 +4967,7 @@
       },
       "source": "Quelle:",
       "license": "Lizenz:",
+      "publishedByCompany": "Vom Unternehmen veröffentlichte Daten",
       "retrievedAt": "erfasst am"
     },
     "commitments": {

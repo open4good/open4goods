@@ -10,23 +10,23 @@ import { inchesToCm } from '~/constants/vertical-size-guide'
 
 vi.mock('#i18n', () => ({ useLocalePath: () => (path: string) => path }))
 
-const i18n = createI18n<object, string>({
-  legacy: false,
-  locale: 'fr-FR',
-  messages: {
-    'fr-FR': {
-      verticalSizeGuide: {
-        tv: {
-          categoryLink: 'Quelle taille de TV choisir pour son salon ?',
-          productTitle: 'Quelle taille choisir ?',
-          productText: 'Texte sans diagonale.',
-          productTextWithDiagonal: 'Diagonale {cm} cm.',
-          productLink: 'Lire le billet',
-        },
-      },
+const messages = {
+  verticalSizeGuide: {
+    tv: {
+      categoryLink: 'Quelle taille de TV choisir pour son salon ?',
+      productTitle: 'Quelle taille choisir ?',
+      productText: 'Texte sans diagonale.',
+      productTextWithDiagonal: 'Diagonale {cm} cm.',
+      productLink: 'Lire le billet',
     },
   },
-})
+}
+const createEditionI18n = (locale: 'fr-FR' | 'de-AT' | 'fr-BE') =>
+  createI18n<object, string>({
+    legacy: false,
+    locale,
+    messages: { [locale]: messages },
+  })
 const NuxtLink = defineComponent({
   props: { to: { type: String, default: '' } },
   setup:
@@ -34,10 +34,11 @@ const NuxtLink = defineComponent({
     () =>
       h('a', { href: props.to }, slots.default?.()),
 })
-const global = {
-  plugins: [createVuetify(), i18n],
+const globalIn = (locale: 'fr-FR' | 'de-AT' | 'fr-BE') => ({
+  plugins: [createVuetify(), createEditionI18n(locale)],
   stubs: { NuxtLink },
-}
+})
+const global = globalIn('fr-FR')
 
 describe('inchesToCm', () => {
   it('converts and rejects invalid values', () => {
@@ -98,3 +99,25 @@ describe('CategorySizeGuideLink', () => {
     expect(other.find('a').exists()).toBe(false)
   })
 })
+
+describe.each(['de-AT', 'fr-BE'] as const)(
+  'size guide in %s, without blog',
+  locale => {
+    it('keeps the advice of the product page without the link', () => {
+      const wrapper = mount(ProductSizeGuide, {
+        props: { verticalId: 'tv', indexedAttributes: {} },
+        global: globalIn(locale),
+      })
+      expect(wrapper.text()).toContain('Texte sans diagonale.')
+      expect(wrapper.find('a').exists()).toBe(false)
+    })
+
+    it('leaves out the link of the category page', () => {
+      const wrapper = mount(CategorySizeGuideLink, {
+        props: { verticalId: 'tv' },
+        global: globalIn(locale),
+      })
+      expect(wrapper.find('p').exists()).toBe(false)
+    })
+  }
+)

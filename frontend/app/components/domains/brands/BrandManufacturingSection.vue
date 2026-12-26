@@ -106,6 +106,8 @@ const { t, locale } = useI18n()
 const KNOWN_CONFIDENCES = new Set<string>(
   Object.values(BrandManufacturingSiteDtoConfidenceEnum)
 )
+// Licence text of the referential that is a French sentence, not a licence name (GOU-5360).
+const PUBLISHED_BY_COMPANY = 'Données publiées par la société'
 const ALPHA2 = /^[A-Za-z]{2}$/
 
 interface DisplayedSource {
@@ -124,6 +126,12 @@ interface DisplayedSite {
 
 const headingId = computed(() => `brand-manufacturing-${props.verticalId}`)
 
+// The referential writes the source titles in French: another language shows the
+// domain of the source instead (GOU-5360).
+const showsSourceTitle = computed(
+  () => new Intl.Locale(locale.value).language === 'fr'
+)
+
 // A source shows only with an http(s) link and a licence; a site shows only with a
 // known confidence, an ISO country and at least one such source. Anything else is
 // left out, never guessed: with no site left, the block says "inconnu".
@@ -138,9 +146,14 @@ const toSource = (
     }
     return [
       {
-        label: item.label?.trim() || new URL(url).hostname,
+        label:
+          (showsSourceTitle.value && item.label?.trim()) ||
+          new URL(url).hostname,
         url,
-        license,
+        license:
+          license === PUBLISHED_BY_COMPANY
+            ? t('brands.manufacturing.publishedByCompany')
+            : license,
         licenseUrl: toExternalHttpUrl(item.licenseUrl),
         retrievedAt: toBrandSourceDate(item.retrievedAt, locale.value),
       },

@@ -2847,7 +2847,10 @@
       "license": "Licence : {license}",
       "updatedAt": "Mis à jour le {date}",
       "record": "Voir l'enregistrement",
-      "recordAriaLabel": "Voir l'enregistrement de la source {source}"
+      "recordAriaLabel": "Voir l'enregistrement de la source {source}",
+      "attributions": {
+        "producersViaDataGouv": "Données des producteurs, consolidées par data.gouv.fr"
+      }
     },
     "hero": {
       "aiSummary": {
@@ -4964,6 +4967,7 @@
       },
       "source": "Source :",
       "license": "licence :",
+      "publishedByCompany": "Données publiées par la société",
       "retrievedAt": "relevé le"
     },
     "commitments": {

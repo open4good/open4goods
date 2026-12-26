@@ -517,6 +517,8 @@ never on a build that is deployed.
   without a query (front-api counts the French market only, GOU-5358), no Breton flag, and no link to a page that
   `isRouteInEdition` leaves out (blog, releases). Put a link to such a page behind `isRouteInEdition`, never behind a
   list of editions of its own.
+- A path written in a text of `de-AT.json` (`href` or `link`) is the path of that edition (`/kontakt`, not `/contact`):
+  `i18n/locales/internal-links.spec.ts` fails on a link to a page that the edition does not have (GOU-5360).
 - `tests/ci/front-api-error-status.spec.ts` (GOU-4888) starts its own app server (port 4109, `CI_ERROR_STATUS_APP_PORT`)
   and stub: 401, 404 and 500 from front-api through the auth routes, after a page render, then the session renewal in a
   browser whose clock is driven (`page.clock`, GOU-4887). Last, `/admin/questions` opened directly (GOU-4906): 200 with

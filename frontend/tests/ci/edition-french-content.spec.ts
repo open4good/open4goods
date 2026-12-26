@@ -87,6 +87,35 @@ for (const { host, edition, impact, mission, price } of OTHER_EDITIONS) {
   })
 }
 
+const TV = '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
+const SIZE_ARTICLE = 'href="/blog/quelle-taille-de-tv-choisir-pour-son-salon"'
+
+test('the size guide of a TV links to its article on nudger.fr only (GOU-5360)', async ({
+  request,
+}) => {
+  const french = await open(request, 'nudger.fr', TV)
+  expect(french).toContain('product-size-guide')
+  expect(french).toContain(SIZE_ARTICLE)
+
+  for (const host of ['nudger.be', 'nudger.at']) {
+    const html = await open(request, host, TV)
+    expect(html).toContain('product-size-guide')
+    expect(html).not.toContain(SIZE_ARTICLE)
+  }
+})
+
+test('the links written in the German texts lead to a page (GOU-5360)', async ({
+  request,
+}) => {
+  const team = await open(request, 'nudger.at', '/team')
+  expect(team).toContain('href="/partner"')
+  expect(team).not.toContain('href="/partenaires"')
+
+  const openData = await open(request, 'nudger.at', '/opendata')
+  expect(openData).toContain('href="/kontakt"')
+  expect(openData).not.toContain('href="/contact"')
+})
+
 test('nudger.fr keeps its counts, its articles, its links and the flag', async ({
   request,
 }) => {
