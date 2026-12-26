@@ -121,6 +121,9 @@ test.use({
     'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
 })
 
+// A `route.fetch()` of `watchListRequests` still running when a test ends fails the next one (GOU-5287).
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
+
 test('opening a category adds no history entry', async ({ page }) => {
   await page.addInitScript(() => {
     ;(window as unknown as { __openedAt: number }).__openedAt = history.length
