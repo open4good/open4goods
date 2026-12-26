@@ -21,17 +21,17 @@ on:
         type: choice
         options: [datagouv, zenodo, huggingface, freshness, all]
       mode:
-        description: "test = affiche le plan, rien n'est écrit ; apply = écrit (le miroir doit être activé)"
+        description: "test = affiche le plan, rien n'est écrit ; apply = écrit (le miroir doit être activé) ; alert-test = freshness seulement : échec simulé, alerte réellement envoyée à Ops"
         required: true
         default: test
         type: choice
-        options: [test, apply]
+        options: [test, apply, alert-test]
       test_manifest_url:
-        description: "freshness, test seulement : manifeste à contrôler à la place de data.nudger.fr (https:// ou file://)"
+        description: "freshness, test ou alert-test : manifeste à contrôler à la place de data.nudger.fr (https:// ou file://)"
         required: false
         default: ""
       test_now:
-        description: "freshness, test seulement : instant ISO 8601 du contrôle (ex. 2030-01-01T00:00:00Z pour un manifeste périmé)"
+        description: "freshness, test ou alert-test : instant ISO 8601 du contrôle (ex. 2030-01-01T00:00:00Z pour un manifeste périmé, valeur par défaut en alert-test)"
         required: false
         default: ""
 
@@ -49,13 +49,14 @@ jobs:
       (github.event_name == 'workflow_dispatch' && (inputs.mirror == 'freshness' || inputs.mirror == 'all'))
     runs-on: ubuntu-latest
     # The alert webhook secrets live in this environment, with the mirror credentials. A test gets no environment, so
-    # no secret, and may run from a branch (the environment only accepts main).
-    environment: ${{ (github.event_name == 'schedule' || inputs.mode == 'apply') && 'opendata-mirrors' || '' }}
+    # no secret, and may run from a branch (the environment only accepts main). An alert-test really alerts Ops, so it
+    # gets the environment and only runs from main.
+    environment: ${{ (github.event_name == 'schedule' || inputs.mode == 'apply' || inputs.mode == 'alert-test') && 'opendata-mirrors' || '' }}
     timeout-minutes: 5
     env:
       MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
-      TEST_MANIFEST_URL: ${{ inputs.mode == 'test' && inputs.test_manifest_url || '' }}
-      TEST_NOW: ${{ inputs.mode == 'test' && inputs.test_now || '' }}
+      TEST_MANIFEST_URL: ${{ (inputs.mode == 'test' || inputs.mode == 'alert-test') && inputs.test_manifest_url || '' }}
+      TEST_NOW: ${{ (inputs.mode == 'test' || inputs.mode == 'alert-test') && inputs.test_now || '' }}
     steps:
       - name: 📥 Checkout the mirror script (this workflow's commit)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -69,6 +70,10 @@ jobs:
         run: |
           set -euo pipefail
           args=(--problems-output "${RUNNER_TEMP}/freshness-problems.txt")
+          if [ "${MODE}" = "alert-test" ] && [ -z "${TEST_NOW}${TEST_MANIFEST_URL}" ]; then
+            # The trial must fail: any real manifest is stale at this date.
+            TEST_NOW="2030-01-01T00:00:00Z"
+          fi
           if [ -n "${TEST_NOW}" ]; then
             args+=(--now "${TEST_NOW}")
           fi
@@ -78,7 +83,7 @@ jobs:
           python3 scripts/opendata/mirrors.py check "${args[@]}"
 
       - name: 🚨 Alert Ops
-        if: failure() && env.MODE == 'apply'
+        if: failure() && (env.MODE == 'apply' || env.MODE == 'alert-test')
         shell: bash
         env:
           # The webhook secrets only reach this step.
@@ -87,8 +92,11 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          python3 scripts/opendata/mirrors.py alert --message-file "${RUNNER_TEMP}/freshness-problems.txt" \
-            --run-url "${RUN_URL}"
+          args=(--message-file "${RUNNER_TEMP}/freshness-problems.txt" --run-url "${RUN_URL}")
+          if [ "${MODE}" = "alert-test" ]; then
+            args+=(--prefix "[ESSAI] ")
+          fi
+          python3 scripts/opendata/mirrors.py alert "${args[@]}"
 
   datagouv:
     if: >-

@@ -402,6 +402,23 @@ class AlertTest(unittest.TestCase):
         self.assertEqual("application/json", headers["Content-Type"])
         self.assertNotIn("s3cret-value", out)
 
+    def test_prefix_marks_a_trial_and_is_signed(self) -> None:
+        sent = []
+
+        def transport(method, url, headers, data):
+            sent.append((headers, data))
+            return mirrors.Response(202, {"status": "received"})
+
+        with unittest.mock.patch.object(mirrors.time, "time", return_value=1767000000.5):
+            code, _, _ = run(["alert", "--prefix", "[ESSAI] ", "--run-url", "https://github.com/run/1"],
+                             transport, self.ENV)
+        self.assertEqual(0, code)
+        headers, body = sent[0]
+        self.assertEqual({"message": "[ESSAI] freshness check failed", "runUrl": "https://github.com/run/1"},
+                         json.loads(body))
+        expected = hmac.new(b"s3cret-value", b"1767000000." + body, hashlib.sha256).hexdigest()
+        self.assertEqual(f"sha256={expected}", headers["X-Paperclip-Signature"])
+
     def test_missing_secret_is_a_warning_and_sends_nothing(self) -> None:
         sent = []
         code, out, _ = run(["alert", "--run-url", "https://github.com/run/1"],
