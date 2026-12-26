@@ -86,14 +86,14 @@ terms:
     - {fr: "modèle", de: "Modell", status: valide}
     - {fr: "pose libre", de: "freistehend", status: valide}
     - {fr: "encastrable", de: "Einbau", status: valide}
-    - {fr: "froid ventilé", de: "Umluftkühlung", status: a_valider, note: "Réfrigérateur. No Frost entre parenthèses à la première occurrence."}
-    - {fr: "volume total", de: "Gesamtinhalt", status: a_valider, note: "Réfrigérateur. Ne pas confondre avec Nutzinhalt (volume utile, capacité en litres)."}
-    - {fr: "zéolithe", de: "Zeolith", status: a_valider, note: "Séchage du lave-vaisselle."}
-    - {fr: "dureté de l'eau", de: "Wasserhärte", status: a_valider}
-    - {fr: "adoucisseur", de: "Enthärtungsanlage", status: a_valider, note: "Adoucisseur intégré au lave-vaisselle."}
-    - {fr: "points quantiques", de: "Quantenpunkte", status: a_valider, note: "Téléviseurs QLED."}
-    - {fr: "zones de rétroéclairage", de: "Dimmzonen", status: a_valider, note: "Téléviseurs Mini-LED."}
-    - {fr: "batterie auxiliaire (batterie cellule)", de: "Aufbaubatterie", status: a_valider, note: "Camping-car. S'oppose à Starterbatterie ; Akku reste le mot des appareils."}
+    - {fr: "froid ventilé", de: "Umluftkühlung", status: valide, note: "Réfrigérateur. No Frost entre parenthèses à la première occurrence."}
+    - {fr: "volume total", de: "Gesamtvolumen", status: valide, note: "Réfrigérateur. Ne pas confondre avec Nutzinhalt (volume utile, capacité en litres)."}
+    - {fr: "zéolithe", de: "Zeolith", status: valide, note: "Séchage du lave-vaisselle."}
+    - {fr: "dureté de l'eau", de: "Wasserhärte", status: valide}
+    - {fr: "adoucisseur", de: "Enthärtungsanlage", status: valide, note: "Adoucisseur intégré au lave-vaisselle."}
+    - {fr: "points quantiques", de: "Quantenpunkte", status: valide, note: "Téléviseurs QLED."}
+    - {fr: "zones de rétroéclairage", de: "Dimmzonen", status: valide, note: "Téléviseurs Mini-LED."}
+    - {fr: "batterie auxiliaire (batterie cellule)", de: "Aufbaubatterie", status: valide, note: "Camping-car. S'oppose à Starterbatterie ; Akku reste le mot des appareils."}
   units:
     - {fr: "kWh", de: "kWh", keep: true, note: "Espace insécable (U+00A0) entre le nombre et l'unité, comme en français."}
     - {fr: "kWh par an", de: "kWh pro Jahr", status: valide}

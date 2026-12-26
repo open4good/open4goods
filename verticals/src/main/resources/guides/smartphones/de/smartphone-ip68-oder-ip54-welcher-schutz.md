@@ -18,7 +18,7 @@ Die Schutzart folgt der Norm IEC 60529 (in Österreich als ÖVE/ÖNORM EN 60529 
 | IP67 | Staubdicht | 1 m, 30 Minuten |
 | IP68 | Staubdicht | Untertauchen, Wert vom Hersteller festgelegt |
 
-Ein Smartphone mit IP68 übersteht also einen Tauchgang im Wasser, eines mit IP54 nicht. Für jede Schutzart zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20 von Nudger. Sie beruht zur Hälfte auf der europäischen Reparaturklasse, dann auf Garantie, Energieklasse und Gewicht.
+Ein Smartphone mit IP68 übersteht also kurzes Untertauchen, eines mit IP54 nicht. Für jede Schutzart zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20 von Nudger. Sie beruht zur Hälfte auf der europäischen Reparierbarkeitsklasse, dann auf Garantie, Energieeffizienzklasse und Gewicht.
 
 ## Die Kriterien, die die Wahl verändern
 
@@ -44,7 +44,7 @@ Wählen Sie die Schutzart nach Ihrer Nutzung und entscheiden Sie dann zwischen d
 
 ## Welches Smartphone mit IP68
 
-Die richtige Wahl, wenn das Handy in der Hosentasche, in der Küche, auf der Baustelle oder am Waschbecken lebt: Es verträgt Regen, einen Sturz ins Wasser und Staub.
+Die richtige Wahl, wenn Sie das Handy in der Hosentasche, in der Küche, auf der Baustelle oder am Waschbecken dabeihaben: Es verträgt Regen, einen Sturz ins Wasser und Staub.
 
 ::guide-product-grid{vertical="smartphones" subcategory="smartphones_ip68" top="3" distinct-models="true"}
 ::
@@ -70,7 +70,7 @@ Beide sind staubdicht. IP67 hält 1 Meter Wasser 30 Minuten aus. IP68 hält ein 
 **Darf ein IP68-Smartphone in den Pool oder ins Meer?**
 Wir raten davon ab. Die Schutzart wird in Süßwasser getestet: Salz, Chlor und Wärme greifen die Dichtungen an.
 
-**Deckt die Garantie ein ins Wasser gefallenes Handy?**
+**Deckt die Garantie ein ins Wasser gefallenes Handy ab?**
 In der Regel nicht: Viele Hersteller schließen Wasserschäden von der Standardgarantie aus, auch bei IP68.
 
 **Genügt IP54 bei Regen?**

@@ -17,7 +17,7 @@ updatedAt: "2026-12-26"
 | Übliche Breite | 60 cm (45 cm als schmale Variante) | 60 cm (45 cm als schmale Variante) |
 | Seiten und Oberseite | Nicht verkleidet | Fertig verkleidet |
 
-Wirklich trennt die beiden vor allem die Höhe: Ein Einbaugerät passt unter die Arbeitsplatte, ein freistehendes Gerät bringt seine eigene Platte mit. Die Maße schwanken je nach Hersteller, prüfen Sie deshalb immer das Datenblatt des Modells. Für jeden Typ zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20, die ein Gerät im Vergleich zu den anderen seiner Kategorie einordnet.
+Der eigentliche Unterschied ist die Höhe: Ein Einbaugerät passt unter die Arbeitsplatte, ein freistehendes Gerät bringt seine eigene Platte mit. Die Maße schwanken je nach Hersteller, prüfen Sie deshalb immer das Datenblatt des Modells. Für jeden Typ zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20, die ein Gerät im Vergleich zu den anderen seiner Kategorie einordnet.
 
 ## Welche Kriterien ändern die Wahl?
 
@@ -31,7 +31,7 @@ In beiden Bauarten ist 60 cm das gängigste Format. Das schmale Format mit 45 cm
 
 ### 3. Lautstärke und Fassungsvermögen entscheiden nichts
 
-Beide Typen decken die gleiche Spanne bei Geräuschpegel und Maßgedecken ab. Ob Einbau oder freistehend, macht die Küche also weder leiser noch die Maschine größer: Vergleichen Sie die einzelnen Modelle, nicht die Bauart.
+Beide Typen decken die gleiche Spanne bei Geräuschpegel und Maßgedecken ab. Die Bauart macht ein Gerät also weder leiser noch größer: Vergleichen Sie die einzelnen Modelle, nicht die Bauart.
 
 ### 4. Bei freistehenden Geräten auf Tischmodelle achten
 

@@ -14,7 +14,7 @@ updatedAt: "2026-12-26"
 |---|---|---|---|
 | OLED | Tiefes Schwarz, Kontrast, Blickwinkel | Weniger hell, teurer | Kino und Spiele im dunklen Raum |
 | QLED | Helligkeit, Farben, große Formate zu günstigeren Preisen | Weniger tiefes Schwarz | Helles Wohnzimmer, Tagesbetrieb |
-| LED | Niedriger Preis | Durchschnittlicher Kontrast und Helligkeit | Kleines Budget, Schlafzimmer, Zweitgerät |
+| LED | Niedriger Preis | Kontrast und Helligkeit nur durchschnittlich | Kleines Budget, Schlafzimmer, Zweitgerät |
 
 Für jede Technik zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20 von Nudger. Sie ordnet jeden Fernseher in seine Kategorie ein.
 
@@ -34,7 +34,7 @@ Bei gleicher Größe liegt der Verbrauch laut Energielabel bei den drei Technike
 
 ### 4. Reparierbarkeit und Software-Support sind ähnlich
 
-Entscheiden Sie zwischen den Modellen eher anhand der Reparaturklasse und der angegebenen Dauer der Software-Updates als anhand des Panelnamens.
+Entscheiden Sie zwischen den Modellen eher anhand des Reparierbarkeitsindex (amtlicher Index aus Frankreich, falls angegeben) und der angegebenen Dauer der Software-Updates als anhand des Panelnamens.
 
 ### 5. Die Bildwiederholfrequenz steigt mit der Geräteklasse
 
@@ -84,7 +84,7 @@ OLED für Kontrast im dunklen Raum, LED, wenn der Preis vorgeht.
 **Verbraucht ein OLED mehr als ein LED?**
 Bei gleicher Größe nicht nennenswert. Vergleichen Sie die Werte im Energielabel.
 
-**Ist ein QLED ein echter LED?**
+**Ist ein QLED-Fernseher ein LED-Fernseher?**
 Ja: Es ist ein LCD-Panel mit LED-Hintergrundbeleuchtung, verbessert durch Quantenpunkte. Das Schwarz bleibt weniger tief als bei einem OLED.
 
 **Und Mini-LED?**

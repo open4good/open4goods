@@ -1,12 +1,12 @@
 ---
-title: "Das beste Klimagerät fürs Büro: der Ratgeber des Nudger-Teams"
+title: "Das beste Klimagerät fürs Büro nach ImpactScore"
 description: "Split, mobil oder reversibel: Wie Sie das passende Klimagerät fürs Büro wählen. Lautstärke, Leistung, Montage, Rechtslage in Österreich und die bestbewerteten Modelle nach ImpactScore."
 type: "guide"
 tags: ["language:de", "guide-achat", "klimageraete"]
 updatedAt: "2026-12-26"
 ---
 
-# Das beste Klimagerät fürs Büro: der Ratgeber des Nudger-Teams
+# Das beste Klimagerät fürs Büro nach ImpactScore
 
 Ein Klimagerät im Büro muss vor allem leise sein: Videocalls und Konzentration vertragen kein dröhnendes Gebläse. Dazu kommen die richtige Leistung für den Raum, die Frage, ob Sie bohren dürfen, und der Stromverbrauch.
 
@@ -20,7 +20,7 @@ Ein Klimagerät im Büro muss vor allem leise sein: Videocalls und Konzentration
 
 ### 1. Lautstärke zuerst
 
-Maßgeblich ist der Schallpegel des Innengeräts im normalen Betrieb, nicht der Bestwert im Nachtmodus. Als Faustregel: unter 30 dB kaum hörbar, 30 bis 45 dB angenehm zum Arbeiten und Telefonieren, über 50 dB störend. Prüfen Sie die Herstellerangabe im Datenblatt und im Energielabel und rechnen Sie im Alltag mit etwas mehr.
+Maßgeblich ist der Schallpegel des Innengeräts im normalen Betrieb, nicht der Bestwert im Nachtmodus. Als Faustregel: unter 30 dB kaum hörbar, 30 bis 45 dB angenehm zum Arbeiten und Telefonieren, über 50 dB störend. Prüfen Sie den Schalldruckpegel im Datenblatt: Das Energielabel nennt den Schallleistungspegel, der deutlich höher liegt und mit diesen Werten nicht vergleichbar ist.
 
 ### 2. Die richtige Leistung
 
@@ -28,7 +28,7 @@ Als Faustregel rechnen Sie mit 100 bis 130 W pro Quadratmeter, je nach Dämmung 
 
 ### 3. Energielabel und ImpactScore
 
-Das Energielabel und die Effizienzwerte (SEER für Kühlen, SCOP für Heizen) zeigen den Verbrauch. Der ImpactScore von Nudger ergänzt sie: Er verbindet Energieklasse, Leistungsaufnahme, Kältemittel, Garantie und, wenn bekannt, die Reparaturklasse. Die Ersatzteilverfügbarkeit misst er nicht: Fragen Sie vor dem Kauf nach.
+Das Energielabel und die Effizienzwerte (SEER für Kühlen, SCOP für Heizen) zeigen den Verbrauch. Der ImpactScore von Nudger ergänzt sie: Er verbindet Energieeffizienzklasse, Leistungsaufnahme, Kältemittel, Garantie und den Reparierbarkeitsindex (amtlicher Index aus Frankreich, falls angegeben). Die Ersatzteilverfügbarkeit misst er nicht: Fragen Sie vor dem Kauf nach.
 
 ### 4. Die Montage
 
@@ -64,7 +64,7 @@ Der **Monoblock** passt für gelegentliche Nutzung und knappe Budgets. Er saugt 
 
 ## Die bestbewerteten Modelle nach ImpactScore
 
-Unser ImpactScore verbindet Energieklasse, Leistungsaufnahme, Kältemittel, Garantie und Reparierbarkeit, wenn sie bekannt ist. Das sind die besten Klimageräte in unserem Index:
+Unser ImpactScore verbindet Energieeffizienzklasse, Leistungsaufnahme, Kältemittel, Garantie und Reparierbarkeit, wenn sie bekannt ist. Das sind die besten Klimageräte in unserem Index:
 
 ::guide-product-grid{top="5" sort="ecoscore"}
 ::
@@ -96,6 +96,6 @@ Ein gutes Split-Wandgerät liegt innen unter 30 dB und ist kaum hörbar. Mobile 
 
 ## Methodik
 
-Der ImpactScore von Nudger für Klimageräte verbindet Energieklasse, Leistungsaufnahme im Betrieb und im Stand-by, das Treibhauspotenzial des Kältemittels, die Reparaturklasse (wenn bekannt), die Garantie, das Gewicht und die Datenqualität. Er misst weder die Herstellungsauswirkungen noch die tatsächliche Lebensdauer noch die Ersatzteilverfügbarkeit. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL.
+Der ImpactScore von Nudger für Klimageräte verbindet Energieeffizienzklasse, Leistungsaufnahme im Betrieb und im Stand-by, das Treibhauspotenzial des Kältemittels, den Reparierbarkeitsindex (wenn bekannt), die Garantie, das Gewicht und die Datenqualität. Er misst weder die Herstellungsauswirkungen noch die tatsächliche Lebensdauer noch die Ersatzteilverfügbarkeit. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL.
 
 Verfasst vom Nudger-Team mit Unterstützung einer KI.

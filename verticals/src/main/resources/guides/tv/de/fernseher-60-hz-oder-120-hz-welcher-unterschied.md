@@ -10,7 +10,7 @@ updatedAt: "2026-12-26"
 
 **Für Filme, Serien und Fernsehen genügen 60 Hz: Der Unterschied zu 120 Hz ist kaum zu sehen. 120 Hz lohnen sich, wenn Sie mit der Konsole spielen oder viel Sport schauen.**
 
-Die Frequenz ist die Zahl, wie oft der Bildschirm das Bild pro Sekunde erneuert. Das ändert sie je nach Nutzung.
+Die Frequenz gibt an, wie oft pro Sekunde der Bildschirm das Bild erneuert. Das ändert sie je nach Nutzung.
 
 | Nutzung | 60 Hz | 120 Hz |
 |---|---|---|
@@ -42,7 +42,7 @@ Um mit PS5 oder Xbox Series X mit 120 Bildern pro Sekunde zu spielen, brauchen S
 
 ### 5. Eine angegebene Frequenz ist nicht immer nativ
 
-Manche Hersteller geben ein 120 Hz an, das durch Interpolation entsteht und künstliche Bilder erzeugt. Der Nudger-Katalog unterscheidet nicht zwischen nativer und interpolierter Frequenz: Das wird nicht gemessen.
+Manche Hersteller geben 120 Hz an, die durch Interpolation mit künstlichen Bildern entstehen. Der Nudger-Katalog unterscheidet nicht zwischen nativer und interpolierter Frequenz: Das wird nicht gemessen.
 
 ## Welcher Fernseher mit 120 Hz
 

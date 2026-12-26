@@ -56,7 +56,7 @@ Wenn Sie nicht nach Kühlart filtern wollen, sehen Sie sich [alle Kühlschränke
 ## FAQ
 
 **Sind Umluftkühlung und No Frost dasselbe?**
-Ja: Bei der Umluftkühlung strömt die Luft über einen Verdampfer, der die Feuchtigkeit entzieht, sodass sich kein Reif bildet. Das nennt man No Frost.
+Nicht ganz: No Frost ist eine Umluftkühlung, die der Luft zusätzlich die Feuchtigkeit entzieht, sodass sich kein Reif bildet. In diesem Ratgeber meint Umluftkühlung immer Geräte mit No Frost.
 
 **Verbraucht ein Kühlschrank mit statischer Kühlung weniger?**
 Bei gleichem Nutzinhalt nicht grundsätzlich. Er verbraucht im Schnitt weniger, weil er kleiner ist.

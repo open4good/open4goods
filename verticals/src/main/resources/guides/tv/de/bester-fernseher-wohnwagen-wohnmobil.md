@@ -1,12 +1,12 @@
 ---
-title: "Der beste Fernseher für Wohnwagen und Wohnmobil: der Ratgeber des Nudger-Teams"
-description: "Welchen 12-Volt-Fernseher für Wohnwagen oder Wohnmobil wählen? Stromverbrauch, Autonomie, Tuner, Bildschirmgröße und ImpactScore von Nudger, mit den bestbewerteten Modellen."
+title: "Der beste Fernseher für Wohnwagen und Wohnmobil nach ImpactScore"
+description: "Welchen 12-Volt-Fernseher für Wohnwagen oder Wohnmobil wählen? Stromverbrauch, Laufzeit, Tuner, Bildschirmgröße und ImpactScore von Nudger, mit den bestbewerteten Modellen."
 type: "guide"
 tags: ["language:de", "guide-achat", "tv"]
 updatedAt: "2026-12-26"
 ---
 
-# Der beste Fernseher für Wohnwagen und Wohnmobil: der Ratgeber des Nudger-Teams
+# Der beste Fernseher für Wohnwagen und Wohnmobil nach ImpactScore
 
 Ein Fernseher im Wohnwagen soll abends laufen, ohne die Bordbatterie zu leeren, und nicht nach drei Jahren im Müll landen. Verbrauch und Reparierbarkeit sind daher die beiden Kriterien, die hier zählen.
 
@@ -19,11 +19,11 @@ Ein Fernseher im Wohnwagen soll abends laufen, ohne die Bordbatterie zu leeren, 
 
 ## Die sechs Kriterien
 
-### 1. Natives 12-V-Netz
+### 1. Direkter 12-V-Anschluss
 
-Ein 12-V-Fernseher wird direkt an die Bordbatterie angeschlossen, ohne Wechselrichter. Ein 230-V-Gerät hinter einem Wechselrichter verliert bei der Umwandlung Energie. Achten Sie in den technischen Daten auf **12 V DC** und nicht nur auf „12 V über Netzadapter".
+Ein 12-V-Fernseher wird direkt an die Bordbatterie angeschlossen, ohne Wechselrichter. Ein 230-V-Gerät hinter einem Wechselrichter verliert bei der Umwandlung Energie. Achten Sie in den technischen Daten auf **12 V DC** und nicht nur auf „12 V über Netzadapter“.
 
-### 2. Verbrauch und Autonomie selbst nachrechnen
+### 2. Verbrauch und Laufzeit selbst nachrechnen
 
 Die Rechnung ist einfach: Die Batteriekapazität in Wattstunden (Amperestunden mal 12 V) geteilt durch die Leistungsaufnahme in Watt ergibt die theoretische Laufzeit. Beispiel: 100 Ah entsprechen etwa 1.200 Wh. Bei 20 W wären das rechnerisch 60 Stunden, in der Praxis ist deutlich weniger nutzbar, weil Sie eine Blei-Säure-Batterie nicht vollständig entladen sollten und andere Verbraucher mitlaufen. Je größer der Bildschirm, desto höher die Leistungsaufnahme: Prüfen Sie den Wert im Datenblatt und im Energielabel.
 
@@ -45,7 +45,7 @@ Fernseher, die ausdrücklich für Freizeitfahrzeuge gedacht sind, vertragen Ersc
 
 ### 6. ImpactScore und Reparierbarkeit
 
-Ein Fernseher, den Sie lange behalten, ist besser als zwei, die Sie nach kurzer Zeit ersetzen. Der **ImpactScore** von Nudger (Note von 20) verbindet Reparierbarkeit, Energieklasse und die deklarierten Produktdaten. Er misst nicht, wie lange Ersatzteile verfügbar sind: Fragen Sie danach beim Händler.
+Ein Fernseher, den Sie lange behalten, ist besser als zwei, die Sie nach kurzer Zeit ersetzen. Der **ImpactScore** von Nudger (Note von 20) verbindet Reparierbarkeit, Energieeffizienzklasse und die deklarierten Produktdaten. Er misst nicht, wie lange Ersatzteile verfügbar sind: Fragen Sie danach beim Händler.
 
 ## Die Fallen
 
@@ -93,6 +93,6 @@ Ein eingebauter DVB-S2-Tuner vereinfacht die Installation und spart Platz. Ein s
 
 ## Methodik
 
-Der ImpactScore von Nudger verbindet die Energieklasse, die Reparaturklasse und die deklarierten Produktdaten. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL. Details: [Methode des ImpactScore](/impact-score).
+Der ImpactScore von Nudger verbindet die Energieeffizienzklasse, den Reparierbarkeitsindex (amtlicher Index aus Frankreich, falls angegeben) und die deklarierten Produktdaten. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL. Details: [Methode des ImpactScore](/impact-score).
 
 Verfasst vom Nudger-Team mit Unterstützung einer KI.

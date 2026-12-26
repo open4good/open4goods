@@ -16,7 +16,7 @@ updatedAt: "2026-12-26"
 | Regelmäßig Fotos, große Spiele, gelegentlich 4K-Video, Handy lange behalten | 256 GB |
 | Videodreh und -schnitt, RAW-Fotos, viele lokale Dateien | 512 GB |
 
-Für jede Kapazität zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20 von Nudger. Sie beruht zur Hälfte auf der europäischen Reparaturklasse, dann auf Garantie, Energieklasse und Gewicht.
+Für jede Kapazität zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20 von Nudger. Sie beruht zur Hälfte auf der europäischen Reparierbarkeitsklasse, dann auf Garantie, Energieeffizienzklasse und Gewicht.
 
 ## Die Kriterien, die die Wahl verändern
 
@@ -34,7 +34,7 @@ Vergleichen Sie bei demselben Modell den Aufpreis der nächsthöheren Kapazität
 
 ### 4. Die Kapazität ändert kaum etwas an der Reparierbarkeit
 
-Die Reparaturklasse hängt vom Modell ab, nicht von der gewählten Kapazität. Wählen Sie die Kapazität nach Ihrer Nutzung und entscheiden Sie dann zwischen den Modellen anhand von Reparierbarkeit, Garantie und ImpactScore.
+Die Reparierbarkeitsklasse hängt vom Modell ab, nicht von der gewählten Kapazität. Wählen Sie die Kapazität nach Ihrer Nutzung und entscheiden Sie dann zwischen den Modellen anhand von Reparierbarkeit, Garantie und ImpactScore.
 
 ### 5. Wer sein Handy lange behält, fährt mit 256 GB besser
 

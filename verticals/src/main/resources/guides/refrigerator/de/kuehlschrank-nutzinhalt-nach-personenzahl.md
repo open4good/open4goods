@@ -1,19 +1,19 @@
 ---
-title: "Welchen Kühlschrank-Nutzinhalt je nach Personenzahl wählen?"
-description: "100 bis 150 Liter für eine Person, dann 50 Liter mehr pro weiterer Person: der Nutzinhalt, den Sie je nach Haushalt anpeilen sollten, mit den bestbewerteten Modellen."
+title: "Welches Kühlschrank-Volumen je nach Personenzahl wählen?"
+description: "100 bis 150 Liter für eine Person, dann 50 Liter mehr pro weiterer Person: das Gesamtvolumen, das Sie je nach Haushalt anpeilen sollten, mit den bestbewerteten Modellen."
 type: "guide"
 tags: ["language:de", "guide-pratique", "refrigerator"]
 updatedAt: "2026-12-26"
 ---
 
-# Welchen Kühlschrank-Nutzinhalt je nach Personenzahl wählen?
+# Welches Kühlschrank-Volumen je nach Personenzahl wählen?
 
 Rechnen Sie als Faustregel mit **100 bis 150 Litern für eine Einzelperson und dann etwa 50 Litern mehr pro weiterer Person**. Das ergibt 150 bis 250 Liter für zwei, 250 bis 350 Liter für drei oder vier und über 350 Liter ab fünf Personen.
 
-| Haushalt | Anzupeilender Gesamtinhalt | Häufigstes Format |
+| Haushalt | Anzupeilendes Gesamtvolumen | Häufigstes Format |
 |---|---|---|
-| 1 Person | 100 bis 150 L | Tischgerät oder Einzeltür |
-| 2 Personen | 150 bis 250 L | Einzeltür oder Kombination |
+| 1 Person | 100 bis 150 L | Tischgerät oder eintüriges Gerät |
+| 2 Personen | 150 bis 250 L | Eintüriges Gerät oder Kombination |
 | 3 bis 4 Personen | 250 bis 350 L | Kombination |
 | 5 Personen und mehr | 350 L und mehr | Kombination oder Mehrtürer |
 
@@ -21,9 +21,9 @@ Das sind Richtwerte: Ihre Einkaufs- und Einfriergewohnheiten können den Wert um
 
 ## Die Kriterien, die die Wahl verändern
 
-### 1. Gesamtinhalt oder Nutzinhalt: Prüfen Sie, welcher angegeben ist
+### 1. Gesamtvolumen oder Volumen des Kühlteils: Prüfen Sie, welches angegeben ist
 
-Datenblätter nennen mal den Gesamtinhalt, mal nur den Inhalt des Kühlteils. Die Stufen in diesem Ratgeber beziehen sich auf den **Gesamtinhalt**. Die Auswahlen unten zeigen nur Modelle, die ihren Gesamtinhalt angeben: Ein Gerät ohne diese Angabe erscheint dort nicht.
+Datenblätter nennen mal das Gesamtvolumen, mal nur das Volumen des Kühlteils. Die Stufen in diesem Ratgeber beziehen sich auf das **Gesamtvolumen**. Die Auswahlen unten zeigen nur Modelle, die ihr Gesamtvolumen angeben: Ein Gerät ohne diese Angabe erscheint dort nicht.
 
 ### 2. Der Verbrauch steigt mit dem Inhalt, aber langsamer
 
@@ -33,13 +33,13 @@ Mit jeder größeren Stufe kommt Verbrauch hinzu: **Überdimensionieren Sie lieb
 
 Seit der Neuskalierung des Energielabels von A bis G sind die Klassen A und B bei Kühlschränken selten. Innerhalb derselben Größenstufe ist der Verbrauchsunterschied zwischen zwei Modellen der erste Hebel, um die Stromrechnung zu senken.
 
-### 4. Einzeltür oder Kombination: je nach Tiefkühlbedarf
+### 4. Eintürig oder Kombination: je nach Tiefkühlbedarf
 
-Ein Kühlschrank mit Einzeltür genügt einer Einzelperson oder einem Paar, das wenig einfriert. Sobald Sie regelmäßig einfrieren, erspart eine Kombination (Kühl- und Gefrierteil) den Kauf eines zweiten Geräts. Als Faustregel rechnet man mit etwa 50 Litern Gefrierteil pro Person bei normaler Nutzung.
+Ein eintüriger Kühlschrank genügt einer Einzelperson oder einem Paar, das wenig einfriert. Sobald Sie regelmäßig einfrieren, erspart eine Kombination (Kühl- und Gefrierteil) den Kauf eines zweiten Geräts. Als Faustregel rechnet man mit etwa 50 Litern Gefrierteil pro Person bei normaler Nutzung.
 
 ## Welcher Kühlschrank für 1 Person: 100 bis 150 Liter
 
-Ein kleiner Inhalt genügt einer Einzelperson, die oft einkauft. Tischgeräte und Modelle mit Einzeltür herrschen in dieser Stufe vor.
+Ein kleiner Inhalt genügt einer Einzelperson, die oft einkauft. Tischgeräte und eintürige Modelle herrschen in dieser Stufe vor.
 
 ::guide-product-grid{subcategory="refrigerator_100_150_l" top="3"}
 ::
@@ -48,7 +48,7 @@ Ein kleiner Inhalt genügt einer Einzelperson, die oft einkauft. Tischgeräte un
 
 ## Welcher Kühlschrank für 2 Personen: 150 bis 250 Liter
 
-Das ist die Stufe der Paare: eine Einzeltür bei wenig Tiefkühlkost, sonst eine kompakte Kombination.
+Das ist die Stufe der Paare: ein eintüriges Gerät bei wenig Tiefkühlkost, sonst eine kompakte Kombination.
 
 ::guide-product-grid{subcategory="refrigerator_150_250_l" top="3"}
 ::
@@ -77,10 +77,10 @@ Wenn Sie den Inhalt außer Acht lassen wollen, sehen Sie sich [alle Kühlschrän
 
 ## FAQ
 
-**Welchen Kühlschrank-Inhalt für eine Einzelperson?**
-Als Faustregel zwischen 100 und 150 Litern, als Tischgerät oder mit Einzeltür.
+**Wie viel Liter braucht eine Einzelperson?**
+Als Faustregel zwischen 100 und 150 Litern, als Tischgerät oder als eintüriges Gerät.
 
-**Welchen Kühlschrank-Inhalt für ein Paar?**
+**Wie viel Liter braucht ein Paar?**
 Etwa 150 bis 250 Liter. Wenn Sie viel einfrieren, darf es etwas mehr sein.
 
 **Wie viel Gefrierteil sollte man einplanen?**
