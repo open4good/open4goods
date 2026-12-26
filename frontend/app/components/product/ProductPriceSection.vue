@@ -1515,7 +1515,13 @@ const buildChartOption = (
           currency,
           maximumFractionDigits: 2,
         }),
-      axisPointer: { type: 'line' },
+      axisPointer: {
+        type: 'line',
+        // Also the heading of the tooltip: ECharts writes a raw date by default.
+        label: {
+          formatter: ({ value }: { value: number }) => formatAxisLabel(value),
+        },
+      },
     },
     dataZoom: buildDataZoom(),
   }
@@ -1940,6 +1946,11 @@ onBeforeUnmount(() => {
   grid-template-columns: auto 1fr;
   gap: 0.85rem;
   align-items: center;
+}
+
+.product-price__metrics-stat-text {
+  display: flex;
+  flex-direction: column;
 }
 
 .product-price__metrics-stat-label {
