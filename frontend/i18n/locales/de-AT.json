@@ -129,7 +129,8 @@
         "link": "Umweltbewertung",
         "forProducts": "für",
         "inCategories": "Produkte in",
-        "categories": "Kategorien"
+        "categories": "Kategorien",
+        "withoutCount": "für Produkte in"
       },
       "search": {
         "label": "Produkt suchen",
@@ -3486,7 +3487,7 @@
         "badgeAlt": "Unabhängiges Vergleichsportal"
       },
       "logoAlt": "Zurück zur Startseite über das Nudger-Logo",
-      "mission": "Nudger.fr ist ein Preisvergleich: Die Seite führt die Angebote von Partnerhändlern zusammen und zeigt den ImpactScore als Entscheidungshilfe an.",
+      "mission": "Nudger ist ein Preisvergleich: Die Seite führt die Angebote von Partnerhändlern zusammen und zeigt den ImpactScore als Entscheidungshilfe an.",
       "rightsReserved": "Alle Rechte vorbehalten"
     },
     "hero": {

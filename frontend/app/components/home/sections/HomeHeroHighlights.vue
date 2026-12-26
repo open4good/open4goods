@@ -57,6 +57,14 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
       ]
     : []
 
+  const impactCountSegments: HeroHighlightSegment[] = isFrenchMarket.value
+    ? [
+        { text: ` ${t('home.hero.impactHighlight.forProducts')} ` },
+        { text: impactProducts, to: localePath({ name: 'search' }) },
+        { text: ` ${t('home.hero.impactHighlight.inCategories')} ` },
+      ]
+    : [{ text: t('home.hero.impactHighlight.withoutCount') }]
+
   const priceSegments: HeroHighlightSegment[] = isFrenchMarket.value
     ? [
         { text: partnersCount, to: localePath({ name: 'partners' }) },
@@ -94,9 +102,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
           text: `${t('home.promises.impact.lead')} `,
         },
         { text: t('home.hero.impactHighlight.link'), to: '/impact-score' },
-        { text: ` ${t('home.hero.impactHighlight.forProducts')} ` },
-        { text: impactProducts, to: localePath({ name: 'search' }) },
-        { text: ` ${t('home.hero.impactHighlight.inCategories')} ` },
+        ...impactCountSegments,
         { text: impactCategories, to: localePath({ name: 'categories' }) },
         { text: ` ${t('home.hero.impactHighlight.categories')}` },
       ],

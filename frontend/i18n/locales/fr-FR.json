@@ -129,7 +129,8 @@
         "link": "Note environnementale",
         "forProducts": "pour",
         "inCategories": "produits dans",
-        "categories": "catégories"
+        "categories": "catégories",
+        "withoutCount": "pour des produits de"
       },
       "search": {
         "label": "Rechercher un produit",

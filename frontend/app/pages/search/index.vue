@@ -370,6 +370,8 @@ import { GLOBAL_SEARCH_RATED_LIMIT } from '~/constants/search'
 import { usePluralizedTranslation } from '~/composables/usePluralizedTranslation'
 import { useAnalytics } from '~/composables/useAnalytics'
 import type { CategoryViewMode } from '~/utils/_category-filter-state'
+import { DEFAULT_EDITION } from '~~/shared/utils/editions'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 import {
   resolveFilterFieldTitle,
   resolveSortFieldTitle,
@@ -411,9 +413,17 @@ const pageNumber = ref(0)
 const sortField = ref<string | null>(null)
 const sortOrder = ref<'asc' | 'desc'>('desc')
 
+// The catalogue counts of front-api are those of the French market, whatever the edition (GOU-5358).
+const isFrenchMarket = computed(
+  () => normalizeLocale(locale.value) === DEFAULT_EDITION
+)
+
 const { data: stats } = await useAsyncData<CategoriesStatsDto | null>(
   'search-stats',
-  () => $fetch<CategoriesStatsDto>('/api/stats/categories').catch(() => null),
+  async () =>
+    isFrenchMarket.value
+      ? $fetch<CategoriesStatsDto>('/api/stats/categories').catch(() => null)
+      : null,
   { server: true, lazy: true }
 )
 
@@ -442,8 +452,8 @@ const heroTitle = computed(() => {
 const formatCount = (count: number) =>
   new Intl.NumberFormat(locale.value).format(count)
 // Rated, then not rated, in one line; the rated part goes when nothing is rated, the line when nothing is
-// counted. front-api returns GLOBAL_SEARCH_RATED_LIMIT rated products at most: at that count the search says
-// "plus de 20" (GOU-4710); the catalogue counts are totals.
+// counted, as without a query outside fr-FR. front-api returns GLOBAL_SEARCH_RATED_LIMIT rated products at most: at
+// that count the search says "plus de 20" (GOU-4710); the catalogue counts are totals.
 const countsMeta = (rated: number, notRated: number, ratedCapped: boolean) => {
   const parts: string[] = []
   if (ratedCapped && rated >= GLOBAL_SEARCH_RATED_LIMIT) {

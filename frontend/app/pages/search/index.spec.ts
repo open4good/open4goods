@@ -422,6 +422,26 @@ describe('search page', () => {
       )
     })
 
+    it.each(['fr-BE', 'de-AT'] as const)(
+      'sans requête en %s, aucun compte du marché français',
+      async edition => {
+        const { $i18n } = useNuxtApp()
+        await $i18n.setLocale(edition)
+        clearNuxtData('search-stats')
+        try {
+          const { wrapper } = await mountWith('', [], [], [], noQuery)
+          expect(wrapper.find('h1').exists()).toBe(true)
+          expect(wrapper.find('.page-banner__meta').exists()).toBe(false)
+
+          const { wrapper: results } = await mountWith('lg', [])
+          expect(results.get('.page-banner__meta').text()).toMatch(/^1 /)
+        } finally {
+          await $i18n.setLocale('fr-FR')
+          clearNuxtData('search-stats')
+        }
+      }
+    )
+
     it('sans requête ni produit du catalogue, montre les catégories sans le conseil de recherche', async () => {
       const { wrapper } = await mountWith('', [], [], [])
       const empty = wrapper.get('[data-test="search-empty-state"]')

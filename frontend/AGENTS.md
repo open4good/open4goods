@@ -512,8 +512,9 @@ never on a build that is deployed.
   behind a front-api that records the calls and relays the stub, which has no offer in fr-BE. It opens the main pages on
   nudger.be and fails when a call has another edition, or when a price or a merchant of the cards is in the HTML; on
   nudger.fr, they must still be there. Add to its `PAGES` a page with a new kind of server call.
-- `tests/ci/edition-french-content.spec.ts` (GOU-5346) reads the server HTML of the home page and `/opensource` in each
-  edition: outside fr-FR, no merchant nor product count in the price card, no Breton flag, and no link to a page that
+- `tests/ci/edition-french-content.spec.ts` (GOU-5346) reads the server HTML of the home page, `/opensource` and the
+  search page in each edition: outside fr-FR, no merchant nor product count in the home cards nor on the search page
+  without a query (front-api counts the French market only, GOU-5358), no Breton flag, and no link to a page that
   `isRouteInEdition` leaves out (blog, releases). Put a link to such a page behind `isRouteInEdition`, never behind a
   list of editions of its own.
 - `tests/ci/front-api-error-status.spec.ts` (GOU-4888) starts its own app server (port 4109, `CI_ERROR_STATUS_APP_PORT`)
