@@ -49,6 +49,8 @@ EXCLUDED_FILES = {
     # The same for the products of refrigerator replayed by RefrigeratorWineCoolerSplitTest (GOU-3690): en dash rows
     # match refrigerator.yml.
     Path("verticals/src/test/resources/wine-cooler/refrigerator-wine-categories-2026-12-05.json"),
+    # The same for the products of freezer replayed by FreezerEprelCompartmentTest (GOU-5274).
+    Path("verticals/src/test/resources/freezer/eprel-compartments-2026-12-26.json"),
 }
 
 # Generated content committed by CI (release notes built from PR titles), and front-api answers

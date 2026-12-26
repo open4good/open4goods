@@ -72,6 +72,17 @@ eprelGroupNames:
 eprelExcludedApplianceTypes:
   - COMBI
 
+# The group confirms this vertical only with one of these compartments (GOU-5274): a one-door refrigerator (FRESH_FOOD)
+# filed once as a freezer goes to refrigerator when a category matches it; otherwise the category votes decide.
+# Measure of 26/12/2026, freezer products with compartment data (prod 626, beta 716): FOUR_STAR 568 / 651,
+# VARIABLE_TEMP 50 / 57 (convertible chest and upright freezers, sold as freezers), THREE_STAR 1 / 1. The others, 7 / 7,
+# are refrigerators, minibars, cool boxes and one mini freezer with the EPREL record of a wine cabinet
+# (verticals/README.md).
+eprelConfirmingCompartmentTypes:
+  - FOUR_STAR
+  - THREE_STAR
+  - VARIABLE_TEMP
+
 # Image: frontend/app/public/images/verticals/freezer.png (GOU-3509).
 verticalImage: https://nudger.fr/images/verticals/freezer.png
 
