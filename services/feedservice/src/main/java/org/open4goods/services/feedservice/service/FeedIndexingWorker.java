@@ -1002,6 +1002,8 @@ public class FeedIndexingWorker implements Runnable {
 	    // Feed of the offer (GOU-4802): configuration name and URL label, never the URL, which can carry an API key
 	    dataFragment.setFeedKey(FeedKeys.fromLabel(datasourceConfigName, feedLabel));
 	    dataFragment.setMarket(config.getMarket());
+	    dataFragment.setSecondMarkets(config.getSecondMarkets());
+	    dataFragment.setLanguage(languageCode(config));
 	    dataFragment.setImportedAt(config.getImportedAt());
 	    
 	    setAffiliatedUrl(dataFragment, item, config, dedicatedLogger);

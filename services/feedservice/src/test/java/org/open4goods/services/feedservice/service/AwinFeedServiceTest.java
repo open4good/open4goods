@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
@@ -32,7 +33,9 @@ import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
+import org.open4goods.services.feedservice.config.SecondMarketDeclaration;
 import org.open4goods.services.remotefilecaching.config.CacheResourceConfig;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -78,6 +81,11 @@ class AwinFeedServiceTest
     /** Feed list with the import date and the size of each feed (GOU-5190) */
     private static final String IMPORTS_HEADER = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,"
             + "Feed ID,Last Imported,No of products,URL\n";
+    /** Feed 1 of programmes 42 and 43, feed 2 of programme 42. */
+    private static final String SECOND_MARKET_CATALOG = IMPORTS_HEADER
+            + "42,Shop,Active,FR,fr,1,,10," + FEED_URL + "\n"
+            + "42,Shop marketplace,Active,FR,fr,2,,10," + FEED_URL + "\n"
+            + "43,Other,Active,FR,fr,1,,10," + FEED_URL + "\n";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -383,6 +391,55 @@ class AwinFeedServiceTest
         assertThat(offlineService(config, catalogService(MIXED_CATALOG)).getDatasources())
                 .extracting(DataSourceProperties::getAffiliationProgramId, DataSourceProperties::getMarket, DataSourceProperties::getLanguage)
                 .containsExactlyInAnyOrder(tuple("58", Market.BE, "fr"), tuple("59", Market.BE, "nl"));
+    }
+
+    /**
+     * GOU-5237: only the listed feeds of a declared programme get the second market, on the home market of the programme
+     * and read once; a feed of another programme, or not listed, gets none.
+     */
+    @Test
+    void aSecondMarketIsGivenToTheDeclaredFeedsOnly() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setSecondMarkets(List.of(belgium("42", "https://shop.example/livraison")));
+
+        assertThat(offlineService(config, catalogService(SECOND_MARKET_CATALOG)).getDatasources())
+                .extracting(DataSourceProperties::getFeedKey, DataSourceProperties::getMarket, DataSourceProperties::getSecondMarkets)
+                .containsExactlyInAnyOrder(
+                        tuple("Shop", Market.FR, List.of(new SecondMarket(Market.BE, Set.of("smartphones")))),
+                        tuple("Shop marketplace", Market.FR, List.of()),
+                        tuple("Other", Market.FR, List.of()));
+    }
+
+    /**
+     * GOU-5237: a declaration without its evidence gives nothing and is an error; the feeds are still read.
+     */
+    @Test
+    void anIncompleteSecondMarketIsIgnoredWithAnError() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setSecondMarkets(List.of(belgium("42", " ")));
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(offlineService(config, catalogService(SECOND_MARKET_CATALOG)).getDatasources()).hasSize(3)
+                    .allSatisfy(ds -> assertThat(ds.getSecondMarkets()).isEmpty());
+            assertThat(appender.list).filteredOn(event -> event.getLevel() == Level.ERROR).singleElement()
+                    .satisfies(event -> assertThat(event.getFormattedMessage())
+                            .startsWith("Awin second market ignored for programme 42"));
+            assertNoSecretLogged(appender);
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+    }
+
+    private static SecondMarketDeclaration belgium(String programId, String evidenceUrl)
+    {
+        return new SecondMarketDeclaration(programId, Market.BE, Set.of("1"), Set.of("smartphones"), evidenceUrl,
+                LocalDate.of(2026, 12, 25));
     }
 
     /**

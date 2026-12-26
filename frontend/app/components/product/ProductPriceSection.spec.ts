@@ -100,6 +100,7 @@ const i18nMessages = {
         },
         condition: frFR.product.price.condition,
         shipping: frFR.product.price.shipping,
+        foreignMerchant: frFR.product.price.foreignMerchant,
         checkedAt: frFR.product.price.checkedAt,
         availability: frFR.product.price.availability,
         report: frFR.product.price.report,
@@ -1012,6 +1013,39 @@ describe('ProductPriceSection', () => {
       'Livrée sous 3 jours',
       'Prix relevé le 24 déc. à 00:05',
     ])
+    await wrapper.unmount()
+  })
+
+  it('names a merchant of another country in place of its delivery (GOU-5237)', async () => {
+    const offer = (name: string, homeMarket?: 'FR') => ({
+      datasourceName: name,
+      price: 100,
+      currency: 'EUR' as const,
+      condition: 'NEW' as const,
+      url: `https://${name}.example`,
+      shippingCost: 0,
+      shippingTimeDays: 3,
+      homeMarket,
+    })
+    const wrapper = await mountComponent({
+      offersByCondition: { NEW: [offer('local'), offer('foreign', 'FR')] },
+    })
+
+    const rows = wrapper.findAll('.product-price__offers-table tbody tr')
+    const row = (name: string) => rows.find(r => r.text().includes(name))!
+    expect(row('local').find('.product-price__foreign-merchant').exists()).toBe(
+      false
+    )
+    expect(row('local').get('.product-price__shipping').text()).toContain(
+      'Livraison offerte'
+    )
+
+    const mention = row('foreign').get('.product-price__foreign-merchant')
+    expect(mention.text()).toBe('Marchand situé dans un autre pays')
+    expect(mention.get('button').attributes('aria-label')).toBe(
+      frFR.product.price.foreignMerchant.hint
+    )
+    expect(row('foreign').text()).not.toMatch(/Livraison|Livrée/)
     await wrapper.unmount()
   })
 })

@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.commons.services.textgen.BlablaService;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.exceptions.InvalidParameterException;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.Localisable;
@@ -119,6 +120,20 @@ class NamesAggregationServiceTest {
 			}
 		}
 		assertThat(product.getOfferNames()).hasSize(50).containsExactlyElementsOf(expected);
+	}
+
+	/** GOU-5237: the names of a feed in the second language of its market would be read as French ones. */
+	@Test
+	void onDataFragment_leavesOutTheNamesOfAnotherLanguage() throws AggregationSkipException {
+		Product product = new Product(0L);
+		for (String language : List.of("nl", "fr")) {
+			DataFragment fragment = fragmentWithName("name-" + language);
+			fragment.setMarket(Market.BE);
+			fragment.setLanguage(language);
+			service.onDataFragment(fragment, product, null);
+		}
+		service.onDataFragment(fragmentWithName("name-unknown"), product, null);
+		assertThat(product.getOfferNames()).containsExactly("name-fr", "name-unknown");
 	}
 
 	@Test

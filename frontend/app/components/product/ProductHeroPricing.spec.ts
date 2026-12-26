@@ -801,6 +801,12 @@ describe('ProductHeroPricing', () => {
     ],
     ['stock and nothing else', { quantityInStock: 2 }, [], 'Meilleur prix'],
     [
+      'merchant of another country (GOU-5237)',
+      { shippingCost: 0, shippingTimeDays: 1, homeMarket: 'FR' },
+      ['Disponibilité à vérifier chez le marchand'],
+      'Meilleur prix',
+    ],
+    [
       'import date of the network (GOU-5190)',
       {
         timeStamp: Date.UTC(2026, 11, 24, 10, 0),

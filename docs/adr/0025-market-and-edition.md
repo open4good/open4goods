@@ -127,7 +127,8 @@ derived from the edition only; the cookie, JWT claim and `Accept-Language` resol
 of the market `BE`:
 
 - **Declaration.** Explicit, in the configuration of the source, and empty by default. It names the market, the feeds,
-  the verticals, and the public evidence with its date. Nothing is deduced from the feed content. The feed is read
+  the verticals, and the public evidence with its date. Without one of them it is ignored and logged. Only Awin has
+  this configuration (`feed.providers.awin.awin.second-markets`): the known candidates are all Awin programmes. Nothing is deduced from the feed content. The feed is read
   once: a second source on the same feed would double the reading time of the largest merchants.
 - **Feeds and verticals are allow-lists.** A feed does not say what the merchant refuses to deliver abroad. What is not
   listed gives no offer: a missing line hides an offer, it never shows one that cannot be delivered. The verticals are
@@ -141,7 +142,8 @@ of the market `BE`:
 - **What the second offer keeps**: merchant, URL, price, condition, feed key and reading date. It has **no delivery
   cost and no delivery time**, since those of the feed are French, and its stock state is unknown. It is dropped when
   the feed says out of stock. It carries the home market of its source, up to front-api: when that differs from the
-  market of the edition, the page says that the merchant is in another country. The wording is a market-dependent text.
+  market of the edition, the page says that the merchant is in another country. The wording is a market-dependent text. It
+  also carries the declared verticals, since sweeps and batch merge compute prices without the configuration.
 - **Each market chooses on its own.** The offers of a market are separated **before** the choice of one offer per
   merchant and condition. Otherwise a cheaper marketplace offer, which wins in France, would erase the merchant's own
   offer in Belgium. Outliers, best price, counts and history are then computed on the offers of the market alone.
@@ -337,3 +339,6 @@ The owner delegated these choices with defaults; this ADR keeps every default:
   market only: `de-AT` opens with the catalogue before its first offers (section 8). Section 9, the cohort setting is
   `impactScoreCohortMarkets` in `verticals/_default.yml`, `FR` alone. Duplicate groups elect their master page on the
   French offers (GOU-4382).
+- 2026-12-26 (GOU-5237): the offers of a second market in the code, no source declared. Section 4, where the declaration
+  is and what an incomplete one does, and the declared verticals carried by the offer. The names of a feed in the second
+  language of its market do not enter the names of the product, which every edition reads.

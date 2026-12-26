@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -61,6 +63,9 @@ class PriceExpirySweepServiceIT {
     /** Offered in Austria only, by a fresh offer: not selected. */
     private static final long AUSTRIAN_HEALTHY = 3_000_000_000_029L;
 
+    /** Healthy in France, the offer of a second market of a French source expired in Belgium (GOU-5237). */
+    private static final long EXPIRED_IN_BELGIUM = 3_000_000_000_030L;
+
     private static final long NOW = System.currentTimeMillis();
     private static final long FRESH = NOW - Duration.ofHours(1).toMillis();
     private static final long EXPIRED = NOW - Duration.ofDays(3).toMillis();
@@ -99,8 +104,16 @@ class PriceExpirySweepServiceIT {
         Product expiredInAustria = austrian(product(EXPIRED_IN_AUSTRIA, LAST_CHANGE, offer("darty.com", 599.0, FRESH),
                 offer("fnac.com", 649.0, FRESH)), offer("mediamarkt.at", 499.0, EXPIRED));
         Product austrianHealthy = austrian(new Product(AUSTRIAN_HEALTHY), offer("mediamarkt.at", 499.0, FRESH));
+        Product expiredInBelgium = product(EXPIRED_IN_BELGIUM, LAST_CHANGE, offer("darty.com", 599.0, FRESH),
+                offer("fnac.com", 649.0, FRESH));
+        SecondMarket belgium = new SecondMarket(Market.BE, Set.of("tv"));
+        AggregatedPrice expiredCopy = offer("cdiscount.com", 499.0, EXPIRED).forSecondMarket(belgium);
+        expiredInBelgium.getPrice().addOffer(expiredCopy);
+        expiredInBelgium.getPrice().addOffer(offer("darty.com", 599.0, FRESH).forSecondMarket(belgium));
+        expiredInBelgium.getPrice().forMarketToUpdate(Market.BE).setMinPrice(expiredCopy);
+        expiredInBelgium.setOffersCount(Market.BE, 2);
         operations.save(List.of(expiredBest, allExpired, changedMeanwhile, healthy, dead, expiredInAustria,
-                austrian(new Product(AUSTRIAN_A), offer("mediamarkt.at", 499.0, EXPIRED)),
+                expiredInBelgium, austrian(new Product(AUSTRIAN_A), offer("mediamarkt.at", 499.0, EXPIRED)),
                 austrian(new Product(AUSTRIAN_B), offer("mediamarkt.at", 499.0, EXPIRED),
                         offer("cyberport.at", 549.0, FRESH)), austrianHealthy),
                 IndexCoordinates.of(Product.INDEX_ALIAS));
@@ -126,6 +139,8 @@ class PriceExpirySweepServiceIT {
     private static Product austrian(Product product, AggregatedPrice... offers) {
         product.setVertical("tv");
         product.setLastChange(LAST_CHANGE);
+        // Last sort key of the pages: without it, two products without French offer are a tie
+        product.getGtinInfos().setNormalizedGtin14(String.format("%014d", product.getId()));
         AggregatedPrices prices = product.getPrice().forMarketToUpdate(Market.AT);
         for (AggregatedPrice offer : offers) {
             offer.setMarket(Market.AT);
@@ -171,8 +186,8 @@ class PriceExpirySweepServiceIT {
         PriceExpirySweepService.SweepReport report = sweep.sweep(NOW);
 
         // Pages of 2: the last ones start after products without any French best offer
-        assertThat(report.selected()).isEqualTo(6);
-        assertThat(report.updated()).isEqualTo(5);
+        assertThat(report.selected()).isEqualTo(7);
+        assertThat(report.updated()).isEqualTo(6);
         assertThat(report.noop()).isEqualTo(1);
         assertThat(report.failed()).isZero();
 
@@ -224,6 +239,14 @@ class PriceExpirySweepServiceIT {
         assertThat(austrianB.getPrice().forMarket(Market.AT).getMinPrice().getDatasourceName()).isEqualTo("cyberport.at");
         assertThat(austrianB.getPrice().getOffers()).isEmpty();
         assertThat(get(AUSTRIAN_HEALTHY).offersCount(Market.AT)).isEqualTo(1);
+
+        // GOU-5237: the offer still read stays, its vertical being read with the prices
+        Product expiredInBelgium = get(EXPIRED_IN_BELGIUM);
+        assertThat(expiredInBelgium.getOffersCount()).isEqualTo(2);
+        assertThat(expiredInBelgium.offersCount(Market.BE)).isEqualTo(1);
+        assertThat(expiredInBelgium.getPrice().forMarket(Market.BE).getMinPrice().getDatasourceName())
+                .isEqualTo("darty.com");
+        assertThat(expiredInBelgium.getPrice().forMarket(Market.BE).getMinPrice().getHomeMarket()).isEqualTo(Market.FR);
 
         // The next pass corrects the product the guard left as it was, and only it
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();

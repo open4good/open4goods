@@ -4,6 +4,7 @@ package org.open4goods.commons.config.yml.datasource;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -11,6 +12,7 @@ import java.util.Set;
 import org.open4goods.commons.model.constants.TimeConstants;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ProductCondition;
 import org.slf4j.Logger;
@@ -140,10 +142,17 @@ public class DataSourceProperties {
 	private String language = "FR";
 
 	/**
-	 * The market of every offer of the datasource (ADR 0025): one datasource, one market. A merchant selling in two
-	 * countries has two datasources. Independent of {@link #language}.
+	 * The home market of the datasource (ADR 0025), that of every offer read from it. A merchant with a feed per country
+	 * has a datasource per feed; one that delivers the offers of a feed to a second country has {@link #secondMarkets}.
+	 * Independent of {@link #language}.
 	 */
 	private Market market = Market.FR;
+
+	/**
+	 * Hot time populated: the other markets this feed is declared for ({@code SecondMarketDeclaration} of the
+	 * feedservice, GOU-5237). Its offers are also given there, without a second read of the feed. None by default.
+	 */
+	private List<SecondMarket> secondMarkets = List.of();
 
 
 
@@ -421,6 +430,17 @@ public class DataSourceProperties {
 
 	public void setMarket(final Market market) {
 		this.market = Market.orDefault(market);
+	}
+
+	/**
+	 * @return the other markets of the offers of the datasource, never {@code null}
+	 */
+	public List<SecondMarket> getSecondMarkets() {
+		return secondMarkets;
+	}
+
+	public void setSecondMarkets(final List<SecondMarket> secondMarkets) {
+		this.secondMarkets = secondMarkets == null ? List.of() : secondMarkets;
 	}
 
 	/**

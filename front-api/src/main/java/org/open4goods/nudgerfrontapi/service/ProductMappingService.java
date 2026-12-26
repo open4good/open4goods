@@ -602,20 +602,21 @@ public class ProductMappingService {
         if (properName) {
             return name;
         }
-        String offerName = cleanOfferName(bestOfferName(product, edition.market()));
+        String offerName = cleanOfferName(bestOfferName(product, edition));
         return offerName != null ? offerName : name;
     }
 
-    private String bestOfferName(Product product, Market market) {
-        AggregatedPrices prices = product.getPrice() == null ? null : product.getPrice().forMarket(market);
+    /** @return the best offer name in the language of the edition: a market can have offers in another one (GOU-5237) */
+    private String bestOfferName(Product product, Edition edition) {
+        AggregatedPrices prices = product.getPrice() == null ? null : product.getPrice().forMarket(edition.market());
         if (prices != null) {
             AggregatedPrice best = prices.getMinPrice();
-            if (best != null && StringUtils.hasText(best.getOfferName())) {
+            if (best != null && StringUtils.hasText(offerName(best, edition))) {
                 return best.getOfferName();
             }
             if (prices.getOffers() != null) {
                 String named = prices.getOffers().stream()
-                        .filter(o -> o != null && StringUtils.hasText(o.getOfferName()))
+                        .filter(o -> o != null && StringUtils.hasText(offerName(o, edition)))
                         .min(Comparator.comparing((AggregatedPrice o) -> o.getPrice() == null ? Double.MAX_VALUE : o.getPrice()))
                         .map(AggregatedPrice::getOfferName).orElse(null);
                 if (named != null) {
@@ -625,6 +626,15 @@ public class ProductMappingService {
         }
         return product.getOfferNames() == null ? null : product.getOfferNames().stream()
                 .filter(StringUtils::hasText).max(Comparator.comparingInt(String::length)).orElse(null);
+    }
+
+    /**
+     * @return the name of an offer, {@code null} when its feed is in another language than the edition. An offer without
+     *         language is in the main language of its market
+     */
+    private static String offerName(AggregatedPrice offer, Edition edition) {
+        boolean otherLanguage = offer.getLanguage() != null && !offer.getLanguage().equals(edition.language());
+        return otherLanguage ? null : offer.getOfferName();
     }
 
     private static final int MAX_DISPLAY_NAME_LENGTH = 120;
@@ -1092,13 +1102,13 @@ public class ProductMappingService {
         AggregatedPrices aggregatedPrices = offerFreshnessService.freshPrices(product, market);
         String gtin = product.gtin();
         ProductAggregatedPriceDto bestPrice = aggregatedPrices == null ? null
-                : mapAggregatedPrice(aggregatedPrices.getMinPrice(), gtin);
+                : mapAggregatedPrice(aggregatedPrices.getMinPrice(), gtin, edition);
         ProductAggregatedPriceDto bestNew = aggregatedPrices == null ? null
-                : mapAggregatedPrice(aggregatedPrices.bestNewOffer(), gtin);
+                : mapAggregatedPrice(aggregatedPrices.bestNewOffer(), gtin, edition);
         ProductAggregatedPriceDto bestOccasion = aggregatedPrices == null ? null
-                : mapAggregatedPrice(aggregatedPrices.bestOccasionOffer(), gtin);
+                : mapAggregatedPrice(aggregatedPrices.bestOccasionOffer(), gtin, edition);
         ProductAggregatedPriceDto headlineOffer = mapAggregatedPrice(
-                OfferFreshnessService.headlineOffer(aggregatedPrices), gtin);
+                OfferFreshnessService.headlineOffer(aggregatedPrices), gtin, edition);
 
         Map<ProductCondition, List<ProductAggregatedPriceDto>> offersByCondition = Collections.emptyMap();
         ProductPriceHistoryDto newHistory = null;
@@ -1115,7 +1125,7 @@ public class ProductMappingService {
                             .collect(Collectors.toMap(
                                     condition -> condition,
                                     condition -> aggregatedPrices.sortedOffers(condition).stream()
-                                            .map(offer -> mapAggregatedPrice(offer, gtin))
+                                            .map(offer -> mapAggregatedPrice(offer, gtin, edition))
                                             .collect(Collectors.toList()),
                                     (left, right) -> right,
                                     () -> new EnumMap<>(ProductCondition.class)));
@@ -1574,9 +1584,10 @@ public class ProductMappingService {
 
     /**
      * Map aggregated price data and rebuild the affiliation link when needed. The product GTIN is carried by the
-     * affiliation token so that the click is recorded with the product it comes from.
+     * affiliation token so that the click is recorded with the product it comes from. The home market of the merchant is
+     * only given when it is not that of the edition (GOU-5237).
      */
-    private ProductAggregatedPriceDto mapAggregatedPrice(AggregatedPrice price, String gtin) {
+    private ProductAggregatedPriceDto mapAggregatedPrice(AggregatedPrice price, String gtin, Edition edition) {
         if (price == null) {
             return null;
         }
@@ -1589,7 +1600,7 @@ public class ProductMappingService {
         return new ProductAggregatedPriceDto(
                 price.getDatasourceName(),
                 merchantDomainsService.faviconUrl(price.getDatasourceName()),
-                price.getOfferName(),
+                offerName(price, edition),
                 url,
                 price.getCompensation(),
                 price.getProductState(),
@@ -1601,7 +1612,8 @@ public class ProductMappingService {
                 price.getQuantityInStock(),
                 price.getShippingCost(),
                 price.getShippingTime(),
-                price.getImportedAt());
+                price.getImportedAt(),
+                price.getHomeMarket() == edition.market() ? null : price.getHomeMarket());
     }
 
     /**

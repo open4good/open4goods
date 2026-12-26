@@ -3263,6 +3263,10 @@
         "free": "Livraison offerte",
         "delay": "Livrée sous {count} jour | Livrée sous {count} jours"
       },
+      "foreignMerchant": {
+        "label": "Marchand situé dans un autre pays",
+        "hint": "Ce marchand est établi dans un autre pays. Les frais de livraison et le délai ne sont pas affichés : ils sont indiqués sur le site du marchand avant la commande."
+      },
       "checkedAt": "Prix relevé le {date} à {time}",
       "availability": {
         "unknown": "Disponibilité à vérifier chez le marchand"

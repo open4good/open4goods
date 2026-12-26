@@ -79,6 +79,10 @@ export interface ProductAggregatedPriceDto {
    * Last import of the merchant feed by its affiliation network, in epoch milliseconds: the price is not newer. Absent when the network does not give it
    */
   importedAt?: number | null
+  /**
+   * Home market of the merchant when it is not the market of the edition: the merchant is in another country, and its delivery cost and time are not known. Absent otherwise
+   */
+  homeMarket?: ProductAggregatedPriceDtoHomeMarketEnum | null
 }
 
 /**
@@ -102,6 +106,17 @@ export const ProductAggregatedPriceDtoCurrencyEnum = {
 } as const
 export type ProductAggregatedPriceDtoCurrencyEnum =
   (typeof ProductAggregatedPriceDtoCurrencyEnum)[keyof typeof ProductAggregatedPriceDtoCurrencyEnum]
+
+/**
+ * @export
+ */
+export const ProductAggregatedPriceDtoHomeMarketEnum = {
+  Fr: 'FR',
+  At: 'AT',
+  Be: 'BE',
+} as const
+export type ProductAggregatedPriceDtoHomeMarketEnum =
+  (typeof ProductAggregatedPriceDtoHomeMarketEnum)[keyof typeof ProductAggregatedPriceDtoHomeMarketEnum]
 
 /**
  * Check if a given object implements the ProductAggregatedPriceDto interface.
@@ -169,6 +184,12 @@ export function ProductAggregatedPriceDtoFromJSONTyped(
         : json['importedAt'] === null
           ? null
           : json['importedAt'],
+    homeMarket:
+      json['homeMarket'] === undefined
+        ? undefined
+        : json['homeMarket'] === null
+          ? null
+          : json['homeMarket'],
   }
 }
 
@@ -202,5 +223,6 @@ export function ProductAggregatedPriceDtoToJSONTyped(
     shippingCost: value['shippingCost'],
     shippingTimeDays: value['shippingTimeDays'],
     importedAt: value['importedAt'],
+    homeMarket: value['homeMarket'],
   }
 }
