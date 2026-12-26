@@ -250,7 +250,7 @@ public class ProductMappingService {
         ProductResourcesDto resources = components.contains(ProductDtoComponent.resources) ? mapResources(product)
                 : null;
         ProductDatasourcesDto datasources = components.contains(ProductDtoComponent.datasources)
-                ? mapDatasources(product)
+                ? mapDatasources(product, edition)
                 : null;
         Map<Long, ProductReferenceDto> referencedProducts = components.contains(ProductDtoComponent.scores)
                 && resolveProductReferences
@@ -897,7 +897,7 @@ public class ProductMappingService {
      * keys, read here rather than from {@code Product.sources}, which is only written on full indexation, plus the
      * keys of {@code sourceAttributions}, whose record link and dates they carry (GOU-3302).
      */
-    private ProductDatasourcesDto mapDatasources(Product product) {
+    private ProductDatasourcesDto mapDatasources(Product product, Edition edition) {
         Map<String, Long> datasourceCodes = new LinkedHashMap<>();
         if (product.getDatasourceCodes() != null) {
             product.getDatasourceCodes().forEach((name, code) -> {
@@ -915,17 +915,20 @@ public class ProductMappingService {
                     .forEach(sourceNames::add);
         }
 
-        return new ProductDatasourcesDto(datasourceCodes, product.getDescriptionsByDatasource(), resolveFavicons(product),
+        // The merchants of the catalogue write in French: no other edition gets their text (GOU-5356)
+        Map<String, String> descriptions = edition.isInCatalogueLanguage() ? product.getDescriptionsByDatasource()
+                : Collections.emptyMap();
+        return new ProductDatasourcesDto(datasourceCodes, descriptions, resolveFavicons(descriptions),
                 datasourceAttributionService.describe(sourceNames, product.getSourceAttributions()));
     }
 
-    private Map<String, String> resolveFavicons(Product product) {
-        if (product.getDescriptionsByDatasource() == null || product.getDescriptionsByDatasource().isEmpty()) {
+    private Map<String, String> resolveFavicons(Map<String, String> descriptions) {
+        if (descriptions == null || descriptions.isEmpty()) {
             return Collections.emptyMap();
         }
 
         Map<String, String> favicons = new LinkedHashMap<>();
-        for (String datasource : product.getDescriptionsByDatasource().keySet()) {
+        for (String datasource : descriptions.keySet()) {
              String url = merchantDomainsService.faviconUrl(datasource);
              if (StringUtils.hasText(url)) {
                  favicons.put(datasource, url);

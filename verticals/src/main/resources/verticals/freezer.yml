@@ -170,6 +170,7 @@ i18n:
         - text: "Conseil d'usage : installez votre congélateur dans une pièce fraîche et aérée, loin du four, du radiateur et du soleil, pour limiter sa consommation."
         - text: "Conseil d'usage : laissez refroidir les plats avant de les congeler et ouvrez la porte le moins longtemps possible pour éviter la formation de givre."
   de:
+    productType: "Gefriergerät"
     url:
       prefix: "|| gefriergeraet ||"
       attrs:

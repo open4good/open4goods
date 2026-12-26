@@ -8,6 +8,13 @@ import com.fasterxml.jackson.annotation.JsonMerge;
 public class ProductI18nElements {
 	@JsonMerge
 	private PrefixedAttrText url = new PrefixedAttrText();
+
+	/**
+	 * Singular name of the product as it is shown ({@code Kühlschrank}), with its capitals and accents. The URL prefix
+	 * is a slug ({@code kuehlschrank}): only the French texts, whose prefix is also written as shown, may omit this name.
+	 */
+	@JsonMerge
+	private String productType;
 	@JsonMerge
 	private String displayName;
 	@JsonMerge
@@ -79,6 +86,14 @@ public class ProductI18nElements {
 		return verticalHomeDescription.length() > max ? verticalHomeDescription.substring(0, max)+"..." : verticalHomeDescription;
 	}
 
+
+	public String getProductType() {
+		return productType;
+	}
+
+	public void setProductType(String productType) {
+		this.productType = productType;
+	}
 
 	public PrefixedAttrText getUrl() {
 		return url;

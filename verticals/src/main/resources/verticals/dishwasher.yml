@@ -187,6 +187,7 @@ i18n:
         - text: "Conseil d'usage : nettoyez le filtre régulièrement et surveillez le sel régénérant et le liquide de rinçage pour garder un lavage efficace."
         - text: "Conseil d'usage : faites tourner l'appareil pendant les heures creuses, si votre contrat d'électricité en prévoit."
   de:
+    productType: "Geschirrspüler"
     url:
       prefix: "|| geschirrspueler ||"
       attrs:

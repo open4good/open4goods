@@ -158,6 +158,7 @@ i18n:
         - text: "Conseil d'usage : en été, fermez dans la journée fenêtres et volets côté soleil pour limiter la chaleur qui entre et le travail de la climatisation."
         - text: "Conseil d'usage : éteignez la climatisation quand vous quittez la pièce pour longtemps et gardez portes et fenêtres fermées pendant le fonctionnement."
   de:
+    productType: "Klimagerät"
     url:
       prefix: "|| klimageraet | klimaanlage ||"
       attrs:

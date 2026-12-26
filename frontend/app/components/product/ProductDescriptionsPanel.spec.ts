@@ -59,6 +59,13 @@ describe('ProductDescriptionsPanel', () => {
     expect(body.html()).not.toContain('onclick')
   })
 
+  it('shows nothing without a description, as in the editions that are not in French', async () => {
+    const wrapper = await mountPanel({})
+
+    expect(wrapper.find('.product-descriptions__body').exists()).toBe(false)
+    expect(wrapper.text()).toBe('')
+  })
+
   it('shows a short description whole, without a toggle', async () => {
     const wrapper = await mountPanel({
       'merchant.example': '<p>Short text</p>',

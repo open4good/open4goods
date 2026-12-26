@@ -32,7 +32,9 @@ product `<title>` and meta description; the page renders them as-is.
 - **Title**, at most 60 characters, never cut by an ellipsis:
   `<Brand> <Model> : <type> <key features> - avis, prix et impact` (the dash
   before the suffix is an en dash, U+2013). The type is
-  the first alternative of the vertical URL prefix (`lave-vaisselle`), the
+  the first alternative of the vertical URL prefix in French (`lave-vaisselle`),
+  and `i18n.{language}.productType` of the vertical in another language
+  (`Kühlschrank`, whose URL says `kuehlschrank`, GOU-5356), the
   features come from the vertical `popularAttributes` that carry a unit or a
   suffix (`8 kg`, `44 dB`). The manufacturer reference number some sources
   append to the model (`E62LB200S 911572124`) is removed, and brands written in
@@ -93,7 +95,8 @@ facts are known.
 
 The page has one "Description" block at most (GOU-5105): the Nudger text when
 there is one, otherwise the merchant descriptions, one tab per source
-(`ProductDescriptionsPanel`), otherwise nothing. The merchant descriptions feed
+(`ProductDescriptionsPanel`), otherwise nothing. Merchants write in French:
+front-api sends their descriptions to the French editions only (GOU-5356). The merchant descriptions feed
 neither the JSON-LD nor the meta description.
 
 ### Alternatives

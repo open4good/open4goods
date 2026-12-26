@@ -169,6 +169,7 @@ i18n:
 
     productMetaOpenGraphType: "product"
   de:
+    productType: "Waschmaschine"
     url:
       prefix: "|| waschmaschine ||"
       attrs:

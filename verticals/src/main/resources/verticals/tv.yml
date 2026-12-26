@@ -330,6 +330,7 @@ i18n:
         - text: "Conseil d'usage : gardez votre téléviseur longtemps et faites réparer les pannes plutôt que d'acheter un modèle neuf."
         - text: "Conseil d'usage : réglez la luminosité de l'image selon la lumière de la pièce."
   de:
+    productType: "Fernseher"
     url:
       prefix: "|| fernseher | tv | tv-geraet ||"
       attrs:

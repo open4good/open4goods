@@ -134,6 +134,7 @@ i18n:
         - text: "Conseil d'usage : quand l'autonomie baisse, remplacer la batterie coûte bien moins cher qu'un nouvel ordinateur portable."
         - text: "Conseil d'usage : activez le mode d'économie d'énergie et baissez la luminosité de l'écran pour gagner en autonomie et ménager la batterie."
   de:
+    productType: "Laptop"
     url:
       prefix: "|| laptop | notebook ||"
       attrs:

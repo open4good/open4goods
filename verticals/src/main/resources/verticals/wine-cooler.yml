@@ -179,6 +179,7 @@ i18n:
         - text: "Conseil d'usage : ouvrez la porte le moins souvent possible et vérifiez l'étanchéité du joint, pour garder une température stable autour des bouteilles."
         - text: "Conseil d'usage : pour la garde, une température stable autour de 12\u00A0°C et une hygrométrie d'environ 70\u00A0% conviennent à la plupart des vins."
   de:
+    productType: "Weinkühlschrank"
     url:
       prefix: "|| weinkuehlschrank ||"
       attrs:
