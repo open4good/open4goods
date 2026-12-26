@@ -125,6 +125,26 @@ class FeedProvidersConfigBindingTest {
     static class PropertiesBinding {
     }
 
+    /**
+     * GOU-5257: no feed excluded by its id by default; application-beta.yml adds its own to the {@code feed.providers.awin}
+     * of the deployed configuration, without replacing it.
+     */
+    @Test
+    void awinFeedIdsAreOnlyExcludedInBeta() throws IOException {
+        StandardEnvironment environment = loadApplicationYml();
+        environment.getPropertySources().addFirst(new MapPropertySource("deployed",
+                Map.of("feed.providers.awin.datasource-key-attribute", "Advertiser Name")));
+        assertThat(Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin").getAwin()
+                .getExcludeFeedIds()).isEmpty();
+        environment.getPropertySources().addAfter("deployed", new YamlPropertySourceLoader()
+                .load("application-beta.yml", new ClassPathResource("application-beta.yml")).getFirst());
+
+        FeedConfiguration awin = Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin");
+
+        assertThat(awin.getAwin().getExcludeFeedIds()).containsExactly("88329");
+        assertThat(awin.getDatasourceKeyAttribute()).isEqualTo("Advertiser Name");
+    }
+
     @Test
     void feedProvidersSubtreeIsNotTheBoundForm() throws IOException {
         StandardEnvironment environment = loadApplicationYml();

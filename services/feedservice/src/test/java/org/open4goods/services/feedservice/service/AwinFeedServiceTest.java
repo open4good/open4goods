@@ -632,6 +632,48 @@ class AwinFeedServiceTest
         }
     }
 
+    /**
+     * GOU-5257: only the feeds whose {@code Feed ID} is listed are left out, not the other feeds of their merchant; a
+     * listed id absent from the feed list is named in one WARN, not one whose feed another filter leaves out.
+     */
+    @Test
+    void feedsAreExcludedByTheirFeedId() throws Exception
+    {
+        String catalog = IMPORTS_HEADER
+                + "42,Shop,Active,FR,fr,38753,,10," + FEED_URL + "/38753\n"
+                + "42,Shop,Active,FR,fr,88329,,20," + FEED_URL + "/88329\n"
+                + "42,Shop,Active,FR,de,7,,30," + FEED_URL + "/7\n";
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(feedUrls(buildOfflineService(catalogService(catalog))))
+                    .containsExactlyInAnyOrder(FEED_URL + "/38753", FEED_URL + "/88329");
+            assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains("exclude")
+                    || event.getLevel() == Level.WARN);
+            appender.list.clear();
+
+            FeedConfiguration config = feedConfiguration();
+            config.getAwin().setExcludeFeedIds(Set.of("88329", "7", "99999"));
+            assertThat(feedUrls(offlineService(config, catalogService(catalog)))).containsExactly(FEED_URL + "/38753");
+            assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+                    .contains("Awin feed 88329 of advertiser 42 (Shop) excluded by configuration");
+            assertThat(appender.list).filteredOn(event -> event.getLevel().isGreaterOrEqual(Level.WARN))
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .containsExactly("Feed IDs of exclude-feed-ids absent from the Awin feed list: [99999]");
+            assertNoSecretLogged(appender);
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+    }
+
+    private static List<String> feedUrls(AwinFeedService service)
+    {
+        return service.getDatasources().stream().flatMap(ds -> ds.getCsvDatasource().getDatasourceUrls().stream()).toList();
+    }
+
     /** The date as the feed list writes it. */
     private static String daysBefore(Instant now, int days)
     {

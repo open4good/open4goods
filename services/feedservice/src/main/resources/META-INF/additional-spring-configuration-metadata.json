@@ -59,6 +59,12 @@
       "defaultValue": "0"
     },
     {
+      "name": "feed.providers.awin.awin.exclude-feed-ids",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "'Feed ID' of the Awin feeds that are never read, nor expected by the feed pass of their merchant; the other feeds of the merchant are read. An id absent from the Awin feed list gives a WARN. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "feed.effiliation.cron",
       "type": "java.lang.String",
       "description": "Cron expression for Effiliation feed discovery."

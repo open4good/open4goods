@@ -73,6 +73,11 @@ public class FeedConfiguration {
          * (GOU-5190). Zero, the default, reads every feed. A feed without a readable date is always read.
          */
         private Duration maxImportAge = Duration.ZERO;
+        /**
+         * {@code Feed ID} of the feed list lines that are never read (GOU-5257), whatever the other feeds of the same
+         * advertiser. Empty, the default, excludes none.
+         */
+        private Set<String> excludeFeedIds = new LinkedHashSet<>();
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -86,6 +91,8 @@ public class FeedConfiguration {
         public void setAllowedLanguages(Set<String> allowedLanguages) { this.allowedLanguages = allowedLanguages == null ? new LinkedHashSet<>() : allowedLanguages; }
         public Duration getMaxImportAge() { return maxImportAge; }
         public void setMaxImportAge(Duration maxImportAge) { this.maxImportAge = maxImportAge; }
+        public Set<String> getExcludeFeedIds() { return excludeFeedIds; }
+        public void setExcludeFeedIds(Set<String> excludeFeedIds) { this.excludeFeedIds = excludeFeedIds == null ? new LinkedHashSet<>() : excludeFeedIds; }
     }
 
     public static class EffiliationConfig {

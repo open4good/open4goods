@@ -100,8 +100,8 @@ final class AwinImportAges {
         Duration age = Duration.between(date, now);
         boolean frozen = maxAge != null && age.compareTo(maxAge) > 0;
         if (frozen || age.compareTo(COUNTED_AGES.getFirst()) > 0) {
-            oldFeeds.add(new OldFeed(line.get("Advertiser ID"), line.get("Advertiser Name"), line.get("Feed ID"), date, age,
-                    products(line), frozen));
+            oldFeeds.add(new OldFeed(line.get("Advertiser ID"), line.get("Advertiser Name"),
+                    line.get(AwinFeedService.FEED_ID), date, age, products(line), frozen));
         }
         return frozen;
     }
