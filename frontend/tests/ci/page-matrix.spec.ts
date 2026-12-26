@@ -188,6 +188,13 @@ const COVERAGE: Array<{
     states: ['no cookie, dark system'],
   },
   {
+    // 1600 px is between two thresholds of the grid (GOU-5281).
+    checks: ['partnersFit'],
+    paths: ['/partenaires'],
+    viewports: [PHONE, wide(768), wide(1280), DESKTOP, wide(1600), wide(1920)],
+    states: ['light cookie'],
+  },
+  {
     checks: ['radarTooltip'],
     paths: [PRODUCT_PATH],
     viewports: [PHONE, wide(1024), DESKTOP],

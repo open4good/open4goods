@@ -1,0 +1,255 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/partners/affiliation",
+  "source": "https://nudger.fr/api/partners/affiliation",
+  "body": [
+    {
+      "id": "atelierdudiamant-creations.fr",
+      "name": "atelierdudiamant-creations.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImF0ZWxpZXJkdWRpYW1hbnQtY3JlYXRpb25zLmZyIiwidHMiOjAsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9hd2NsaWNrLnBocD9taWQ9MTE2Mjk5JmlkPTUzMDAzMyJ9",
+      "portalUrl": "https://www.atelierdudiamant-creations.fr/",
+      "logoUrl": "/api/logo/atelierdudiamant-creations.fr",
+      "faviconUrl": "/api/favicon?url=https://www.atelierdudiamant-creations.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "Sobrico ",
+      "name": "Sobrico ",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IlNvYnJpY28gIiwidHMiOjB9",
+      "logoUrl": "/api/logo/Sobrico+",
+      "countryCodes": []
+    },
+    {
+      "id": "Standard",
+      "name": "Standard",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IlN0YW5kYXJkIiwidHMiOjB9",
+      "logoUrl": "/api/logo/Standard",
+      "countryCodes": []
+    },
+    {
+      "id": "Carrefour - non alimentaire",
+      "name": "Carrefour - non alimentaire",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IkNhcnJlZm91ciAtIG5vbiBhbGltZW50YWlyZSIsInRzIjowfQ%3D%3D",
+      "logoUrl": "/api/logo/Carrefour+-+non+alimentaire",
+      "countryCodes": []
+    },
+    {
+      "id": "Youprice",
+      "name": "Youprice",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IllvdXByaWNlIiwidHMiOjB9",
+      "logoUrl": "/api/logo/Youprice",
+      "countryCodes": []
+    },
+    {
+      "id": "acer.com",
+      "name": "acer.com",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImFjZXIuY29tIiwidHMiOjAsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9hd2NsaWNrLnBocD9taWQ9MTI1OTImaWQ9NTMwMDMzIn0%3D",
+      "portalUrl": "https://store.acer.com/fr-fr/",
+      "logoUrl": "/api/logo/acer.com",
+      "faviconUrl": "/api/favicon?url=https://store.acer.com",
+      "countryCodes": []
+    },
+    {
+      "id": "materiel-informatique.fr",
+      "name": "materiel-informatique.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im1hdGVyaWVsLWluZm9ybWF0aXF1ZS5mciIsInRzIjowLCJ1cmwiOiJodHRwczovL3RyYWNrLmVmZmlsaWF0aW9uLmNvbS9zZXJ2bGV0L2VmZmkucmVkaXI%2FaWRfY29tcHRldXI9MjMzMjYyNjQmdXJsPWh0dHBzJTNBJTJGJTJGd3d3Lm1hdGVyaWVsLWluZm9ybWF0aXF1ZS5mciJ9",
+      "portalUrl": "https://www.materiel-informatique.fr",
+      "logoUrl": "/api/logo/materiel-informatique.fr",
+      "faviconUrl": "/api/favicon?url=https://www.materiel-informatique.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "aosom.fr",
+      "name": "aosom.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImFvc29tLmZyIiwidHMiOjB9",
+      "portalUrl": "https://www.aosom.fr/",
+      "logoUrl": "/api/logo/aosom.fr",
+      "faviconUrl": "/api/favicon?url=https://www.aosom.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "aosom.fr",
+      "name": "aosom.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImFvc29tLmZyIiwidHMiOjAsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9hd2NsaWNrLnBocD9taWQ9MTkxODQmaWQ9NTMwMDMzIn0%3D",
+      "portalUrl": "https://www.aosom.fr/",
+      "logoUrl": "/api/logo/aosom.fr",
+      "faviconUrl": "/api/favicon?url=https://www.aosom.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "Carrefour - marketplace",
+      "name": "Carrefour - marketplace",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IkNhcnJlZm91ciAtIG1hcmtldHBsYWNlIiwidHMiOjB9",
+      "logoUrl": "/api/logo/Carrefour+-+marketplace",
+      "countryCodes": []
+    },
+    {
+      "id": "duux.com",
+      "name": "duux.com",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImR1dXguY29tIiwidHMiOjB9",
+      "portalUrl": "https://duux.com/fr/",
+      "logoUrl": "/api/logo/duux.com",
+      "faviconUrl": "/api/favicon?url=https://duux.com",
+      "countryCodes": []
+    },
+    {
+      "id": "fnac.com",
+      "name": "fnac.com",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImZuYWMuY29tIiwidHMiOjAsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9hd2NsaWNrLnBocD9taWQ9MTI2NjUmaWQ9NTMwMDMzIn0%3D",
+      "portalUrl": "https://www.fnac.com/",
+      "logoUrl": "/api/logo/fnac.com",
+      "faviconUrl": "/api/favicon?url=https://www.fnac.com",
+      "countryCodes": []
+    },
+    {
+      "id": "natureetdecouvertes.com",
+      "name": "natureetdecouvertes.com",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im5hdHVyZWV0ZGVjb3V2ZXJ0ZXMuY29tIiwidHMiOjAsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9hd2NsaWNrLnBocD9taWQ9MjA0NzMmaWQ9NTMwMDMzIn0%3D",
+      "portalUrl": "https://www.natureetdecouvertes.com",
+      "logoUrl": "/api/logo/natureetdecouvertes.com",
+      "faviconUrl": "/api/favicon?url=https://www.natureetdecouvertes.com",
+      "countryCodes": []
+    },
+    {
+      "id": "hema.com",
+      "name": "hema.com",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImhlbWEuY29tIiwidHMiOjB9",
+      "portalUrl": "https://www.hema.com/",
+      "logoUrl": "/api/logo/hema.com",
+      "faviconUrl": "/api/favicon?url=https://www.hema.com",
+      "countryCodes": []
+    },
+    {
+      "id": "joom.com",
+      "name": "joom.com",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Impvb20uY29tIiwidHMiOjAsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9hd2NsaWNrLnBocD9taWQ9NDg0NDEmaWQ9NTMwMDMzIn0%3D",
+      "portalUrl": "http://www.joom.com/fr",
+      "logoUrl": "/api/logo/joom.com",
+      "faviconUrl": "/api/favicon?url=http://www.joom.com",
+      "countryCodes": []
+    },
+    {
+      "id": "Sanitaire distribution",
+      "name": "Sanitaire distribution",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IlNhbml0YWlyZSBkaXN0cmlidXRpb24iLCJ0cyI6MH0%3D",
+      "logoUrl": "/api/logo/Sanitaire+distribution",
+      "countryCodes": []
+    },
+    {
+      "id": "pneus.fr",
+      "name": "pneus.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InBuZXVzLmZyIiwidHMiOjAsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9hd2NsaWNrLnBocD9taWQ9NzkyOCZpZD01MzAwMzMifQ%3D%3D",
+      "portalUrl": "https://www.pneus.fr/",
+      "logoUrl": "/api/logo/pneus.fr",
+      "faviconUrl": "/api/favicon?url=https://www.pneus.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "tapis.fr",
+      "name": "tapis.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InRhcGlzLmZyIiwidHMiOjAsInVybCI6Imh0dHBzOi8vd3d3LmF3aW4xLmNvbS9hd2NsaWNrLnBocD9taWQ9MTA3NTUwJmlkPTUzMDAzMyJ9",
+      "portalUrl": "https://www.tapis.fr/",
+      "logoUrl": "/api/logo/tapis.fr",
+      "faviconUrl": "/api/favicon?url=https://www.tapis.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "laboratoirelaurent.com",
+      "name": "laboratoirelaurent.com",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImxhYm9yYXRvaXJlbGF1cmVudC5jb20iLCJ0cyI6MCwidXJsIjoiaHR0cHM6Ly93d3cuYXdpbjEuY29tL2F3Y2xpY2sucGhwP21pZD0xMTk4OTcmaWQ9NTMwMDMzIn0%3D",
+      "portalUrl": "https://laboratoirelaurent.com/",
+      "logoUrl": "/api/logo/laboratoirelaurent.com",
+      "faviconUrl": "/api/favicon?url=https://laboratoirelaurent.com",
+      "countryCodes": []
+    },
+    {
+      "id": "vevor.fr",
+      "name": "vevor.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InZldm9yLmZyIiwidHMiOjB9",
+      "portalUrl": "https://vevor.fr/",
+      "logoUrl": "/api/logo/vevor.fr",
+      "faviconUrl": "/api/favicon?url=https://vevor.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "Rustica",
+      "name": "Rustica",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IlJ1c3RpY2EiLCJ0cyI6MH0%3D",
+      "logoUrl": "/api/logo/Rustica",
+      "countryCodes": []
+    },
+    {
+      "id": "macuisinedexterieur.fr",
+      "name": "macuisinedexterieur.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Im1hY3Vpc2luZWRleHRlcmlldXIuZnIiLCJ0cyI6MH0%3D",
+      "portalUrl": "https://www.macuisinedexterieur.fr",
+      "logoUrl": "/api/logo/macuisinedexterieur.fr",
+      "faviconUrl": "/api/favicon?url=https://www.macuisinedexterieur.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "ekoi.fr",
+      "name": "ekoi.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImVrb2kuZnIiLCJ0cyI6MCwidXJsIjoiaHR0cHM6Ly90cmFjay5lZmZpbGlhdGlvbi5jb20vc2VydmxldC9lZmZpLnJlZGlyP2lkX2NvbXB0ZXVyPTIzMzI2MjgwJnVybD1odHRwcyUzQSUyRiUyRnd3dy5la29pLmZyJTJGIn0%3D",
+      "portalUrl": "https://www.ekoi.fr/",
+      "logoUrl": "/api/logo/ekoi.fr",
+      "faviconUrl": "/api/favicon?url=https://www.ekoi.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "koro.fr",
+      "name": "koro.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6Imtvcm8uZnIiLCJ0cyI6MCwidXJsIjoiaHR0cHM6Ly93d3cuYXdpbjEuY29tL2F3Y2xpY2sucGhwP21pZD0xMTI0NzYmaWQ9NTMwMDMzIn0%3D",
+      "portalUrl": "https://www.koro.fr/",
+      "logoUrl": "/api/logo/koro.fr",
+      "faviconUrl": "/api/favicon?url=https://www.koro.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "stores-et-rideaux.com",
+      "name": "stores-et-rideaux.com",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InN0b3Jlcy1ldC1yaWRlYXV4LmNvbSIsInRzIjowLCJ1cmwiOiJodHRwczovL3RyYWNrLmVmZmlsaWF0aW9uLmNvbS9zZXJ2bGV0L2VmZmkucmVkaXI%2FaWRfY29tcHRldXI9MjMzMjYyODQmdXJsPWh0dHBzJTNBJTJGJTJGd3d3LnN0b3Jlcy1ldC1yaWRlYXV4LmNvbSUyRiJ9",
+      "portalUrl": "https://www.stores-et-rideaux.com/",
+      "logoUrl": "/api/logo/stores-et-rideaux.com",
+      "faviconUrl": "/api/favicon?url=https://www.stores-et-rideaux.com",
+      "countryCodes": []
+    },
+    {
+      "id": "rekt.fr",
+      "name": "rekt.fr",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6InJla3QuZnIiLCJ0cyI6MCwidXJsIjoiaHR0cHM6Ly90cmFjay5lZmZpbGlhdGlvbi5jb20vc2VydmxldC9lZmZpLnJlZGlyP2lkX2NvbXB0ZXVyPTIzMzI2Mjc5JnVybD1odHRwcyUzQSUyRiUyRnJla3QuZnIlMkYifQ%3D%3D",
+      "portalUrl": "https://rekt.fr/",
+      "logoUrl": "/api/logo/rekt.fr",
+      "faviconUrl": "/api/favicon?url=https://rekt.fr",
+      "countryCodes": []
+    },
+    {
+      "id": "Layole",
+      "name": "Layole",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IkxheW9sZSIsInRzIjowfQ%3D%3D",
+      "logoUrl": "/api/logo/Layole",
+      "countryCodes": []
+    },
+    {
+      "id": "Au Forum Du Bâtiment",
+      "name": "Au Forum Du Bâtiment",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IkF1IEZvcnVtIER1IELDonRpbWVudCIsInRzIjowfQ%3D%3D",
+      "logoUrl": "/api/logo/Au+Forum+Du+B%C3%A2timent",
+      "countryCodes": []
+    },
+    {
+      "id": "Speedy",
+      "name": "Speedy",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IlNwZWVkeSIsInRzIjowfQ%3D%3D",
+      "logoUrl": "/api/logo/Speedy",
+      "countryCodes": []
+    },
+    {
+      "id": "Kodak",
+      "name": "Kodak",
+      "affiliationLink": "/contrib/eyJkYXRhc291cmNlTmFtZSI6IktvZGFrIiwidHMiOjB9",
+      "logoUrl": "/api/logo/Kodak",
+      "countryCodes": []
+    }
+  ]
+}

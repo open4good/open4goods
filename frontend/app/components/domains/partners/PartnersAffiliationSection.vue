@@ -34,7 +34,7 @@
         <v-carousel
           v-model="activeSlide"
           :items="slides"
-          :height="carouselHeight"
+          height="auto"
           :cycle="slides.length > 1"
           :show-arrows="slides.length > 1"
           :hide-delimiters="true"
@@ -48,7 +48,10 @@
             :key="`affiliation-slide-${slideIndex}`"
             eager
           >
-            <div class="partners-affiliation__slide">
+            <div
+              class="partners-affiliation__slide"
+              :style="{ '--partners-affiliation-columns': columns }"
+            >
               <article
                 v-for="partner in slide"
                 :key="partner.id ?? partner.name"
@@ -93,7 +96,11 @@
                         <h3
                           class="text-title-large font-weight-semibold mb-1 text-center"
                         >
-                          {{ partner.name }}
+                          <template
+                            v-for="(part, index) in nameParts(partner)"
+                            :key="index"
+                            ><wbr v-if="index > 0" />{{ part }}</template
+                          >
                         </h3>
                         <div
                           v-if="partnerLink(partner)"
@@ -172,28 +179,30 @@ const filteredPartners = computed(() => {
   )
 })
 
-const itemsPerSlide = computed(() => {
+// Single source of the grid: the CSS columns and the cards per slide follow the same Vuetify thresholds (GOU-5281).
+const ROWS_PER_SLIDE = 2
+const columns = computed(() => {
   if (display.xlAndUp.value) {
-    return 14
+    return 7
   }
 
   if (display.lgAndUp.value) {
-    return 12
-  }
-
-  if (display.mdAndUp.value) {
-    return 8
-  }
-
-  if (display.smAndUp.value) {
     return 6
   }
 
-  return 4
+  if (display.mdAndUp.value) {
+    return 4
+  }
+
+  if (display.smAndUp.value) {
+    return 3
+  }
+
+  return 2
 })
 
 const slides = computed(() => {
-  const chunkSize = Math.max(1, itemsPerSlide.value)
+  const chunkSize = columns.value * ROWS_PER_SLIDE
   const source = filteredPartners.value
   const chunks: AffiliationPartnerDto[][] = []
 
@@ -208,11 +217,6 @@ watch(slides, () => {
   activeSlide.value = 0
 })
 
-const carouselHeight = computed(() => {
-  if (props.compact) return display.mdAndUp.value ? 400 : 480
-  return display.mdAndUp.value ? 560 : 640
-})
-
 const logoSize = computed(() => {
   if (props.compact) return display.smAndUp.value ? 64 : 48
   return display.smAndUp.value ? 96 : 80
@@ -220,6 +224,10 @@ const logoSize = computed(() => {
 
 const logoAlt = (partner: AffiliationPartnerDto) =>
   partner.name ? `${partner.name} logo` : ''
+
+// A long domain name breaks before its extension (« morinfrance / .com ») rather than in the middle of it.
+const nameParts = (partner: AffiliationPartnerDto) =>
+  (partner.name ?? '').split(/(?=\.[a-z]+$)/i)
 
 // Without affiliation link the card opens the partner site; without any URL it is not a link (GOU-5265).
 const partnerLink = (partner: AffiliationPartnerDto) =>
@@ -261,32 +269,39 @@ const linkAriaLabel = (partner: AffiliationPartnerDto) => {
     position: relative;
   }
 
+  // All slides share one grid cell, so the carousel keeps the height of the tallest one (GOU-5281). A hidden slide
+  // stays laid out, but far enough outside the frame for its logos not to load.
+  :deep(.v-window__container) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :deep(.v-window-item) {
+    display: block !important; // Over the inline `display: none` of `v-show`.
+    grid-area: 1 / 1;
+    position: relative;
+
+    &:not(.v-window-item--active):not([class*='-transition-']) {
+      visibility: hidden;
+      transform: translateX(200%);
+    }
+  }
+
   &__slide {
     display: grid;
     gap: 1.5rem;
-    justify-content: center;
     align-items: stretch;
-    grid-template-columns: repeat(2, 1fr);
-
-    @media (min-width: 600px) {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    @media (min-width: 960px) {
-      grid-template-columns: repeat(4, 1fr);
-    }
-
-    @media (min-width: 1280px) {
-      grid-template-columns: repeat(6, 1fr);
-    }
-
-    @media (min-width: 1920px) {
-      grid-template-columns: repeat(7, 1fr);
-    }
+    grid-template-columns: repeat(
+      var(--partners-affiliation-columns),
+      minmax(0, 1fr)
+    );
+    // Room for the lifted card and its shadow.
+    padding: 0.5rem 0.25rem;
   }
 
   &__card {
     display: flex;
+    min-width: 0;
   }
 
   &__hover-wrapper {
@@ -297,6 +312,8 @@ const linkAriaLabel = (partner: AffiliationPartnerDto) => {
     background: rgba(var(--v-theme-surface-default), 0.94);
     border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4);
     padding: 1.25rem 1rem;
+    width: 100%;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -344,6 +361,8 @@ const linkAriaLabel = (partner: AffiliationPartnerDto) => {
     align-items: center;
     text-align: center;
     gap: 0.25rem;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   &__cta {

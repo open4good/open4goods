@@ -280,6 +280,66 @@ const alternativesFit = async ({ page }: Visit) => {
   expect(new Set(rows).size, `cards per row: ${rows}`).toBe(1)
 }
 
+/**
+ * On each slide of the partners carousel (GOU-5281), every card stays inside the frame on its four sides and shows
+ * its whole name, in two rows at most. The frame keeps the same height from one slide to the next.
+ */
+const partnersFit = async ({ page }: Visit) => {
+  const frame = page.locator('.partners-affiliation .v-carousel')
+  const slides = frame.locator('.v-window-item')
+  await frame.scrollIntoViewIfNeeded()
+  // The cards of the server HTML are regrouped for the width of the screen once mounted.
+  await expect(frame.locator('.v-window__right')).toBeVisible()
+  const count = await slides.count()
+  expect(count).toBeGreaterThan(1)
+
+  const heights = new Set<number>()
+  let cards = 0
+  for (let index = 0; index < count; index++) {
+    if (index > 0) {
+      await frame.locator('.v-window__right').click()
+    }
+    await expect(slides.nth(index)).toHaveClass(/v-window-item--active/)
+    await expect(frame.locator('[class*="-transition-"]')).toHaveCount(0)
+    const slide = await frame.evaluate(element => {
+      const box = element.getBoundingClientRect()
+      const active = element.querySelector('.v-window-item--active')!
+      const surfaces = [
+        ...active.querySelectorAll<HTMLElement>(
+          '.partners-affiliation__card-surface'
+        ),
+      ]
+      return {
+        height: Math.round(box.height),
+        cards: surfaces.length,
+        rows: new Set(surfaces.map(card => card.closest('article')!.offsetTop))
+          .size,
+        cut: surfaces
+          .filter(card => {
+            const { left, right, top, bottom } = card.getBoundingClientRect()
+            // A hovered card is lifted by 4 px, inside the padding of the slide.
+            return (
+              left < box.left - 0.5 ||
+              right > box.right + 0.5 ||
+              top < box.top - 0.5 ||
+              bottom > box.bottom + 0.5 ||
+              card.scrollWidth > card.clientWidth ||
+              card.scrollHeight > card.clientHeight
+            )
+          })
+          .map(card => card.querySelector('h3')!.textContent!.trim()),
+      }
+    })
+    expect(slide.cut, `cards cut on slide ${index + 1}`).toEqual([])
+    expect(slide.rows).toBeLessThanOrEqual(2)
+    heights.add(slide.height)
+    cards += slide.cards
+  }
+  // The 30 partners of the stub.
+  expect(cards).toBe(30)
+  expect([...heights], 'heights of the frame').toHaveLength(1)
+}
+
 // Scope attributes (`data-v-…`) of the scoped styles that apply to an element.
 const scopeIds = (page: Page, selector: string) =>
   page
@@ -1396,6 +1456,10 @@ export const CHECKS = {
   alternativesFit: {
     title: 'alternative cards inside their frame, in full rows',
     run: alternativesFit,
+  },
+  partnersFit: {
+    title: 'partner cards inside their carousel, on every slide',
+    run: partnersFit,
   },
   darkSystemHydration: {
     title: 'no light theme left once scrolled, no text under AA',
