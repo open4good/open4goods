@@ -378,9 +378,9 @@ class ProductFactualSummaryServiceTest {
             ProductFactualSummaryDto summary = service.build(offeredInAustria(fullTv(gtin)), tv, Edition.DE_AT);
             assertThat(summary).isNotNull();
             assertThat(text(summary))
-                    .contains("768\u00A0€", "3\u00A0Jahre")
-                    // No Austrian electricity price yet (GOU-4380): never the cost at the French one
-                    .doesNotContain("78\u00A0kWh", "15\u00A0€")
+                    // The cost at the Austrian electricity price, 0.326 EUR per kWh (GOU-4380), never at the French one
+                    .contains("768\u00A0€", "3\u00A0Jahre", "78\u00A0kWh", "26\u00A0€")
+                    .doesNotContain("15\u00A0€")
                     .doesNotContain("{", "}", "[[", "||", "Jahr(e)", "null", " ans", "téléviseur", "médian");
         }
     }
@@ -1021,7 +1021,7 @@ class ProductFactualSummaryServiceTest {
     /** GOU-4375: each edition gives the price of its own market (D16), never the French one instead. */
     @Test
     void theTextGivesThePriceOfTheMarketOfTheEditionOnly() {
-        assertThat(text(service.build(fullTv(8806097120667L), tv, Edition.DE_AT))).doesNotContain("€");
+        assertThat(text(service.build(fullTv(8806097120667L), tv, Edition.DE_AT))).doesNotContain("768");
         assertThat(text(service.build(offeredInAustria(fullTv(8806097120667L)), tv, Edition.FR_FR)))
                 .doesNotContain("768");
     }

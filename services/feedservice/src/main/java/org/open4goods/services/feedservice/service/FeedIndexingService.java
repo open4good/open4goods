@@ -51,6 +51,8 @@ public class FeedIndexingService implements HealthIndicator {
     /** Set by {@link #destroy()}: workers take no new feed, and reads ending afterwards are INTERRUPTED (GOU-4801). */
     private volatile boolean stopping;
     private final FeedIndexingProperties.PresumedStock presumedStock;
+    /** Number of workers taking feeds from the queue. */
+    private final int workers;
 
     public FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
@@ -67,9 +69,11 @@ public class FeedIndexingService implements HealthIndicator {
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
             String logsFolder, int workers) {
         presumedStock = properties.getPresumedStock();
+        this.workers = workers;
         for (int i = 0; i < workers; i++) {
             FeedIndexingWorker worker = new FeedIndexingWorker(this, completionService, dataFragmentIndexer,
-                    properties.getWorkerPauseDurationMs(), logsFolder, remoteFileCachingService);
+                    properties.getWorkerPauseDurationMs(), logsFolder, remoteFileCachingService,
+                    properties.isDownloadAhead());
             feedWorkers.add(worker);
             Thread thread = new Thread(worker);
             thread.setName("feed-indexing-worker-" + i);
@@ -226,6 +230,17 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
+     * Returns the datasource {@link #take()} gives next, left in the queue, so that its file is downloaded ahead
+     * (GOU-5247).
+     *
+     * @return {@code null} when the queue is empty, or with several workers: another one could take it
+     */
+    DataSourceProperties nextQueuedDatasource() {
+        QueuedFeed next = workers > 1 ? null : queue.peek();
+        return next == null ? null : next.datasource();
+    }
+
+    /**
      * Ends the import of a feed taken by {@link #take()}, whatever its outcome.
      */
     void ended(QueuedFeed feed) {
@@ -287,13 +302,15 @@ public class FeedIndexingService implements HealthIndicator {
      * Logs, in the main log and in the feed log, the imports cut by the api shutdown and the feeds left in the
      * queue: a stopped JVM never reaches the end of the import (GOU-3118). The read listener records the reads in
      * progress as {@link FeedReadOutcome#INTERRUPTED}, and so is any read ending afterwards; workers take no new feed
-     * and the queued feeds are removed from the queue and ended (GOU-4801).
+     * and the queued feeds are removed from the queue and ended (GOU-4801). A file being downloaded ahead is deleted and
+     * its feed is not reported to the read listener (GOU-5247).
      */
     @PreDestroy
     public void destroy() {
         stopping = true;
         for (FeedIndexingWorker worker : feedWorkers) {
             worker.logImportInterruptedByShutdown();
+            worker.discardNextFileAtShutdown();
         }
         int queued = queue.size();
         if (queued > 0) {

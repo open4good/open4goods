@@ -20,6 +20,7 @@ import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -40,6 +41,7 @@ import com.amazon.paapi5.v1.Images;
 import com.amazon.paapi5.v1.Item;
 import com.amazon.paapi5.v1.ItemInfo;
 import com.amazon.paapi5.v1.ItemsResult;
+import com.amazon.paapi5.v1.ManufactureInfo;
 import com.amazon.paapi5.v1.OfferCondition;
 import com.amazon.paapi5.v1.OfferListing;
 import com.amazon.paapi5.v1.OfferPrice;
@@ -177,6 +179,57 @@ class AmazonCompletionServiceTest {
                         tuple(ProductCondition.OCCASION, 11.00, AMAZON_URL + "#condition=occasion"),
                         tuple(ProductCondition.REFURBISHED, 14.00, AMAZON_URL + "#condition=refurbished"));
         assertThat(fragments).allSatisfy(fragment -> assertThat(fragment.getAffiliatedUrl()).isEqualTo(AMAZON_URL));
+    }
+
+    /** GOU-4380: Amazon.de sells to Austria, its offers and texts never go to the French market. */
+    @Test
+    void anotherStoreTakesTheMarketAndTheLanguageOfItsDatasource() {
+        DataSourceProperties german = new DataSourceProperties();
+        german.setName("amazon.de");
+        german.setDatasourceConfigName("amazon.de.yml");
+        german.setMarket(Market.AT);
+        AmazonCompletionService store = germanStore(german);
+        Item item = amazonItem();
+        item.getItemInfo().manufactureInfo(new ManufactureInfo().warranty(new SingleStringValuedAttribute()
+                .displayValue("2 Jahre")));
+        paapiClient.searchResponse = new SearchItemsResponse().searchResult(new SearchResult().items(List.of(item)));
+
+        Set<DataFragment> fragments = store.completeSearch(new Product(1234567890123L));
+
+        assertThat(store.getDatasourceName()).isEqualTo("amazon.de");
+        assertThat(paapiClient.lastSearchRequest.getMarketplace()).isEqualTo("www.amazon.de");
+        assertThat(fragments).hasSize(2).allSatisfy(fragment -> {
+            assertThat(fragment.getDatasourceName()).isEqualTo("amazon.de");
+            assertThat(fragment.getMarket()).isEqualTo(Market.AT);
+            assertThat(fragment.getAttributes()).singleElement()
+                    .satisfies(attribute -> assertThat(attribute.getLanguage()).isEqualTo("de"));
+        });
+    }
+
+    @Test
+    void anotherStoreWithoutItsDatasourceReadsNothing() {
+        AmazonCompletionService store = germanStore(null);
+        Product product = new Product(1234567890123L);
+
+        assertThat(store.shouldProcess(new VerticalConfig(), product)).isFalse();
+        store.processProduct(new VerticalConfig(), product);
+        assertThat(paapiClient.lastSearchRequest).isNull();
+        assertThat(product.getDatasourceCodes()).isEmpty();
+    }
+
+    private AmazonCompletionService germanStore(DataSourceProperties datasource) {
+        ApiProperties apiProperties = mock(ApiProperties.class);
+        when(apiProperties.getAmazonConfig()).thenReturn(new AmazonCompletionConfig(true, "access", "secret", "tag-21",
+                "webservices.amazon.de", "eu-west-1", Duration.ZERO, Duration.ofDays(30), 10, "amazon.de.yml", "All",
+                "www.amazon.de"));
+        when(apiProperties.logsFolder()).thenReturn("target/test-logs");
+        when(apiProperties.aggLogLevel()).thenReturn(Level.INFO);
+        DataSourceConfigService datasources = mock(DataSourceConfigService.class);
+        when(datasources.getDatasourceConfig("amazon.de.yml")).thenReturn(datasource);
+        AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
+        when(aggregation.getStandardAggregator()).thenReturn(mock(StandardAggregator.class));
+        return new AmazonCompletionService(mock(ProductRepository.class), mock(VerticalsConfigService.class),
+                apiProperties, datasources, aggregation, paapiClient);
     }
 
     private Item amazonItem() {

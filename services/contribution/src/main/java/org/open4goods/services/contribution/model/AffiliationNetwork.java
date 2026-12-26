@@ -211,7 +211,9 @@ public enum AffiliationNetwork {
         if (matches(normalised, "tradetracker.net") || matches(normalised, "tradetracker.com")) {
             return TRADETRACKER;
         }
-        if (matches(normalised, "amazon.fr") || matches(normalised, "amzn.to") || matches(normalised, "amzn.eu")) {
+        if (matches(normalised, "amazon.fr") || matches(normalised, "amazon.de")
+                || matches(normalised, "amazon.com.be") || matches(normalised, "amzn.to")
+                || matches(normalised, "amzn.eu")) {
             return AMAZON;
         }
         return OTHER;

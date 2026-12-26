@@ -265,13 +265,18 @@ front:
     enabled: true
     tag: nudger-21
     url-template: "https://www.amazon.fr/s?k={gtin}&tag={tag}"
-    # Marketplaces of the other markets (ADR 0025). No link while the tag is empty: the tag of Amazon.com.be is not
-    # known yet (GOU-5242), it is set per environment in open4goods-config.
+    # Marketplaces of the other markets (ADR 0025). No link while the tag is empty: the tags of Amazon.com.be (GOU-5242)
+    # and Amazon.de (GOU-4385) are not known yet, they are set per environment in open4goods-config.
     markets:
       BE:
         tag: ""
         url-template: "https://www.amazon.com.be/s?k={gtin}&tag={tag}"
         merchant: amazon.com.be
+      # Amazon has no Austrian store: Austria buys on the German one.
+      AT:
+        tag: ""
+        url-template: "https://www.amazon.de/s?k={gtin}&tag={tag}"
+        merchant: amazon.de
 
   # Id of the AffiliationClick written into the network's reference parameter of the /contrib/
   # redirect (GOU-2522): Awin clickref, TradeTracker r, Effiliation effi_id, Kwanko argsite (mclic

@@ -836,6 +836,11 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   chaque début et fin de lecture par un `.tmp` renommé, relu au démarrage. Un fichier illisible est renommé
   `<nom>.corrupt-<epoch ms>` (log `ERROR`) et le journal repart vide. Pas de purge : une clé qui n'est plus lue reste
   dans le fichier.
+- **Début d'une lecture** (`startedAt`) : le début du téléchargement du fichier, donc la date de l'image du flux. Avec
+  `feed.indexation.download-ahead` (GOU-5247 : `false` par défaut, `true` en bêta), le fichier suivant se télécharge
+  pendant le traitement du fichier en cours : `startedAt` reste le début de ce téléchargement, mais la lecture n'est
+  notée au journal que quand le worker prend le flux. Les offres sont datées au traitement, donc après `startedAt` :
+  aucune offre du fichier n'expire par sa propre lecture. Détail : `services/feedservice/README.md`.
 - **Passes** (GOU-4952) : une passe est un appel de `BatchService.fetchFeeds`. `startPass`, appelé avant la mise en
   file, garde par `datasourceConfigName` (le groupe : tous les fichiers d'un marchand) le début de la passe et les clés
   attendues, les 5 dernières passes, dans le même fichier (`passes`, absent d'un ancien fichier : lu sans passe). Le

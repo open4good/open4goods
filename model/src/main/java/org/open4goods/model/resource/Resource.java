@@ -63,6 +63,9 @@ public class Resource implements Validable
 
     private String datasourceName;
 
+    /** ISO 639-1 language that the source declares for this resource, {@code null} when it declares none. */
+    private String language;
+
     /**
      * From ResourceTagDictionary
      */
@@ -453,6 +456,16 @@ public class Resource implements Validable
     public void setDatasourceName(String datasourceName)
     {
         this.datasourceName = datasourceName;
+    }
+
+    public String getLanguage()
+    {
+        return language;
+    }
+
+    public void setLanguage(String language)
+    {
+        this.language = language;
     }
 
     public Set<ResourceTag> getHardTags()

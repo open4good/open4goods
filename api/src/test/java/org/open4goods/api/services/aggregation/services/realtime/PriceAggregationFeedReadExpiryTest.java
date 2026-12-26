@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -14,7 +17,9 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,9 +42,16 @@ import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.service.DataFragmentCompletionService;
+import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedKeys;
+import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
+import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.LoggerFactory;
+
+import com.sun.net.httpserver.HttpServer;
 
 /**
  * GOU-4803, GOU-4952: the price aggregation expires an offer once every feed of its datasource configuration ended, in
@@ -604,6 +616,104 @@ class PriceAggregationFeedReadExpiryTest {
 			aggregation.refreshPrices(product, offer.getTimeStamp());
 		}
 		return product;
+	}
+
+	/**
+	 * GOU-5247: the second and third files are downloaded while the one before is processed. Their reads are dated from
+	 * the download, and none of the offers they hold expires, in a merchant of one feed (darty) as in a merchant of
+	 * several feeds; the offer the feed no longer gives does.
+	 */
+	@Test
+	void theOffersOfAFileDownloadedAheadNeverExpire() throws Exception {
+		CountDownLatch queued = new CountDownLatch(1);
+		CountDownLatch aheadServed = new CountDownLatch(1);
+		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/", exchange -> {
+			await(queued);
+			byte[] body = "name;price;productURL\na;10;https://shop.example/a\nb;11;https://shop.example/b\n"
+					.getBytes(StandardCharsets.UTF_8);
+			exchange.sendResponseHeaders(200, body.length);
+			try (OutputStream out = exchange.getResponseBody()) {
+				out.write(body);
+			}
+			if (exchange.getRequestURI().getPath().endsWith("darty.csv")) {
+				aheadServed.countDown();
+			}
+		});
+		server.start();
+		String base = "http://127.0.0.1:" + server.getAddress().getPort();
+		String dartyUrl = base + "/darty.csv";
+		String manoUrl = base + "/mano-1.csv";
+		String otherManoUrl = base + "/mano-2.csv";
+		long now = System.currentTimeMillis();
+		long night = now - 24 * HOUR;
+		for (int nights = 3; nights >= 1; nights--) {
+			long before = now - nights * 24 * HOUR;
+			read(FeedKeys.of("darty.yml", dartyUrl), before, pass(before, "darty.yml", dartyUrl), 2);
+			long manoPass = pass(before, MANO, manoUrl, otherManoUrl);
+			read(FeedKeys.of(MANO, manoUrl), before, manoPass, 2);
+			read(FeedKeys.of(MANO, otherManoUrl), before, manoPass, 2);
+		}
+		long dartyPass = pass(now, "darty.yml", dartyUrl);
+		long manoPass = pass(now, MANO, manoUrl, otherManoUrl);
+		clockMillis = now;
+
+		FeedIndexingProperties properties = new FeedIndexingProperties();
+		properties.setWorkerPauseDurationMs(10);
+		properties.setDownloadAhead(true);
+		List<AggregatedPrice> offers = new CopyOnWriteArrayList<>();
+		FeedIndexingService feeds = new FeedIndexingService(properties, new DataFragmentCompletionService(),
+				(fragment, name) -> {
+					// The next file is downloaded before the first offer of the current one is dated in the index
+					await(aheadServed);
+					offers.add(offer(name, ProductCondition.NEW, fragment.getPrice().getPrice(),
+							fragment.getPrice().getTimeStamp(), fragment.getFeedKey()));
+				}, new RemoteFileCachingService(folder.resolve("cache").toString(), new RemoteFileCachingProperties(),
+						folder.resolve("feeds").toFile()), folder.resolve("logs").toString());
+		feeds.setReadListener(journal);
+		try {
+			feeds.start(datasource(MANO, manoUrl), MANO, manoPass);
+			feeds.start(datasource("darty.yml", dartyUrl), "darty.yml", dartyPass);
+			feeds.start(datasource(MANO, otherManoUrl), MANO, manoPass);
+			queued.countDown();
+			long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+			while (System.nanoTime() < deadline && (offers.size() < 6
+					|| journal.lastRead(FeedKeys.of(MANO, otherManoUrl)).filter(read -> read.outcome() == FeedReadOutcome.OK
+							&& Long.valueOf(manoPass).equals(read.passStartedAt())).isEmpty())) {
+				Thread.sleep(10);
+			}
+		} finally {
+			feeds.destroy();
+			server.stop(0);
+		}
+
+		assertThat(offers).hasSize(6);
+		OfferExpiryByFeedRead expiry = expiry(Mode.ON);
+		// Both passes make offers expire: darty from the start of its read, dated before the end of the file before it
+		long dartyRead = journal.lastRead(FeedKeys.of("darty.yml", dartyUrl)).orElseThrow().startedAt();
+		assertThat(expiry.expiredBefore("darty.yml")).hasValue(dartyRead);
+		assertThat(expiry.expiredBefore(MANO)).hasValue(manoPass);
+		assertThat(dartyRead).isBetween(dartyPass, offers.get(1).getTimeStamp());
+		assertThat(offers).noneMatch(expiry::isExpired);
+		assertThat(expiry.isExpired(offer("darty.yml", ProductCondition.NEW, 9, night, FeedKeys.of("darty.yml", dartyUrl))))
+				.isTrue();
+	}
+
+	private static DataSourceProperties datasource(String configName, String url) {
+		DataSourceProperties datasource = new DataSourceProperties();
+		datasource.setName(configName);
+		datasource.setDatasourceConfigName(configName);
+		datasource.setCsvDatasource(new CsvDataSourceProperties());
+		datasource.getCsvDatasource().setDatasourceUrls(Set.of(url));
+		return datasource;
+	}
+
+	private static void await(CountDownLatch latch) {
+		try {
+			latch.await(10, TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 	/**

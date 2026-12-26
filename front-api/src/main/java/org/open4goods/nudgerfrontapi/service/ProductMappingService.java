@@ -1575,6 +1575,8 @@ public class ProductMappingService {
             return null;
         }
         PdfInfo pdfInfo = resource.getPdfInfo();
+        // The language declared by the source wins over the one detected in the text, whose confidence then has no object
+        boolean declaredLanguage = StringUtils.hasText(resource.getLanguage());
         return new ProductPdfDto(
                 buildResourceUrl(resource, PDFS_PATH),
                 resource.getMimeType(),
@@ -1601,8 +1603,8 @@ public class ProductMappingService {
                 pdfInfo == null ? null : pdfInfo.getCreationDate(),
                 pdfInfo == null ? null : pdfInfo.getModificationDate(),
                 pdfInfo == null ? null : pdfInfo.getProducer(),
-                pdfInfo == null ? null : pdfInfo.getLanguage(),
-                pdfInfo == null ? null : pdfInfo.getLanguageConfidence());
+                declaredLanguage ? resource.getLanguage() : pdfInfo == null ? null : pdfInfo.getLanguage(),
+                declaredLanguage || pdfInfo == null ? null : pdfInfo.getLanguageConfidence());
     }
 
     /**

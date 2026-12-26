@@ -585,20 +585,26 @@ public class CategoryMappingService {
     /**
      * Keep the useful texts of the stored AI audit (meaning, limits, criteria and their justifications, sources);
      * the raw prompt and response stay apart. It is written in French for the French market: another edition in French
-     * reads its own version of the texts that name a market, and has no audit without them (GOU-5238).
+     * reads its own version of the texts that name a market, and has no audit without them (GOU-5238). An edition in
+     * another language needs all the texts in its language, and has no audit when one is missing (GOU-4380).
      */
     private ImpactScoreAuditDto mapImpactScoreAudit(ImpactScoreConfig impactScoreConfig, Edition edition) {
         ImpactScoreAiResult aiResult = impactScoreConfig.getAiResult();
         ImpactScoreAuditTexts texts = edition == Edition.DEFAULT
-                ? new ImpactScoreAuditTexts(null, null, null, null)
+                ? new ImpactScoreAuditTexts(null, null, null, null, null, null)
                 : edition.localiseForMarket(impactScoreConfig.getAuditTextsByEdition());
-        if (aiResult == null || texts == null || !edition.isInCatalogueLanguage()) {
+        if (aiResult == null || texts == null) {
+            return null;
+        }
+        List<ImpactScoreAiResult.CriteriaWeight> weights = defaultList(aiResult.getCriteriaWeights()).stream()
+                .filter(Objects::nonNull)
+                .toList();
+        if (!edition.isInCatalogueLanguage() && !texts.isComplete(weights.stream().map(c -> c.criterion).toList())) {
             return null;
         }
         ImpactScoreAiResult.Positioning positioning = aiResult.getPositioning();
         ImpactScoreAiResult.GapAnalysis gap = aiResult.getGapAnalysis();
-        List<ImpactScoreAuditCriterionDto> criteria = defaultList(aiResult.getCriteriaWeights()).stream()
-                .filter(Objects::nonNull)
+        List<ImpactScoreAuditCriterionDto> criteria = weights.stream()
                 .map(c -> new ImpactScoreAuditCriterionDto(c.criterion, c.weight, c.directionality,
                         texts.rationales().getOrDefault(c.criterion, c.rationale),
                         c.evidenceStrength == null ? null : c.evidenceStrength.level))
@@ -613,10 +619,11 @@ public class CategoryMappingService {
                 texts.whatItMeansForUsers() != null || positioning == null ? texts.whatItMeansForUsers()
                         : positioning.whatItMeansForUsers,
                 positioning == null ? null : positioning.notAnAbsoluteFootprint,
-                gap == null ? null : gap.whatIsMissingVsFullLca,
+                texts.whatIsMissingVsFullLca() != null || gap == null ? texts.whatIsMissingVsFullLca()
+                        : gap.whatIsMissingVsFullLca,
                 texts.whyRelativeIsStillUseful() != null || gap == null ? texts.whyRelativeIsStillUseful()
                         : gap.whyRelativeIsStillUseful,
-                gap == null ? List.of() : defaultList(gap.mitigations),
+                !texts.mitigations().isEmpty() || gap == null ? texts.mitigations() : defaultList(gap.mitigations),
                 criteria,
                 sources);
     }

@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
@@ -102,22 +104,38 @@ class FeedProvidersConfigBindingTest {
     void thePresumedStockIsOffByDefaultAndADryRunInBeta() throws IOException {
         assertThat(new FeedIndexingProperties().getPresumedStock()).isEqualTo(PresumedStock.OFF);
         StandardEnvironment environment = loadApplicationYml();
-        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.OFF);
+        assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.OFF);
         new YamlPropertySourceLoader().load("beta", new ClassPathResource("application-beta.yml"))
                 .forEach(environment.getPropertySources()::addFirst);
-        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.DRY_RUN);
+        assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.DRY_RUN);
         environment.getPropertySources().addFirst(new MapPropertySource("on",
                 Map.of("feed.indexation.presumed-stock", true)));
-        assertThat(presumedStock(environment)).isEqualTo(PresumedStock.ON);
+        assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.ON);
     }
 
-    private static PresumedStock presumedStock(StandardEnvironment environment) {
-        AtomicReference<PresumedStock> bound = new AtomicReference<>();
-        new ApplicationContextRunner().withUserConfiguration(PropertiesBinding.class)
-                .withInitializer(context -> context.setEnvironment(environment))
-                // As ApiConfig declares it
+    /** GOU-5247: off in application.yml, on in beta, read by the {@code FeedIndexingProperties} bean of ApiConfig. */
+    @Test
+    void theNextFeedFileIsDownloadedAheadInBetaOnly() throws IOException {
+        StandardEnvironment environment = loadApplicationYml();
+        assertThat(boundIndexing(environment).isDownloadAhead()).isFalse();
+        assertThat(boundIndexing(environment).getConcurrentFetcherTask()).isEqualTo(1);
+
+        new YamlPropertySourceLoader().load("application-prod.yml", new ClassPathResource("application-prod.yml"))
+                .forEach(environment.getPropertySources()::addFirst);
+        assertThat(boundIndexing(environment).isDownloadAhead()).isFalse();
+
+        new YamlPropertySourceLoader().load("application-beta.yml", new ClassPathResource("application-beta.yml"))
+                .forEach(environment.getPropertySources()::addFirst);
+        assertThat(boundIndexing(environment).isDownloadAhead()).isTrue();
+    }
+
+    private static FeedIndexingProperties boundIndexing(StandardEnvironment environment) {
+        AtomicReference<FeedIndexingProperties> bound = new AtomicReference<>();
+        // As in ApiConfig: a bean created by hand, bound once a configuration enables the binding
+        new ApplicationContextRunner().withInitializer(context -> context.setEnvironment(environment))
+                .withUserConfiguration(PropertiesBinding.class)
                 .withBean(FeedIndexingProperties.class, FeedIndexingProperties::new)
-                .run(context -> bound.set(context.getBean(FeedIndexingProperties.class).getPresumedStock()));
+                .run(context -> bound.set(context.getBean(FeedIndexingProperties.class)));
         return bound.get();
     }
 
@@ -126,18 +144,19 @@ class FeedProvidersConfigBindingTest {
     }
 
     /**
-     * GOU-5257: no feed excluded by its id by default; application-beta.yml adds its own to the {@code feed.providers.awin}
-     * of the deployed configuration, without replacing it.
+     * GOU-5257, GOU-5258: no feed excluded by its id by default; application-beta.yml and application-prod.yml add theirs
+     * to the {@code feed.providers.awin} of the deployed configuration, without replacing it.
      */
-    @Test
-    void awinFeedIdsAreOnlyExcludedInBeta() throws IOException {
+    @ParameterizedTest
+    @ValueSource(strings = {"application-beta.yml", "application-prod.yml"})
+    void awinFeedIdsAreOnlyExcludedInBetaAndProd(String profileFile) throws IOException {
         StandardEnvironment environment = loadApplicationYml();
         environment.getPropertySources().addFirst(new MapPropertySource("deployed",
                 Map.of("feed.providers.awin.datasource-key-attribute", "Advertiser Name")));
         assertThat(Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin").getAwin()
                 .getExcludeFeedIds()).isEmpty();
         environment.getPropertySources().addAfter("deployed", new YamlPropertySourceLoader()
-                .load("application-beta.yml", new ClassPathResource("application-beta.yml")).getFirst());
+                .load(profileFile, new ClassPathResource(profileFile)).getFirst());
 
         FeedConfiguration awin = Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin");
 
