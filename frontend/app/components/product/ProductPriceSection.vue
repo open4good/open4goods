@@ -863,7 +863,7 @@ const resolveEventColorKey = (label: string, index: number) => {
 }
 
 const formatDay = (value: number) =>
-  formatLocalizedDay(value, locale.value, { day: '2-digit', month: 'short' })
+  formatLocalizedDay(value, locale.value, { day: 'numeric', month: 'short' })
 
 const formatAxisLabel = (value: number) => {
   const numericValue = Number(value)
@@ -1443,11 +1443,13 @@ const isCartesianCoordSys = (
   typeof coordSys.width === 'number'
 
 const buildDataZoom = () => {
-  // Keeps an event that is only partly in the zoom window.
-  const filterMode = 'weakFilter'
+  // The history only records price changes: a window between two records still
+  // needs the points outside it to draw the line and to scale the prices.
+  const filterMode = 'none'
 
   return [
-    { type: 'inside', filterMode },
+    // Otherwise a finger that starts on the chart cannot scroll the page.
+    { type: 'inside', filterMode, preventDefaultMouseMove: false },
     {
       type: 'slider',
       filterMode,
@@ -1505,6 +1507,8 @@ const buildChartOption = (
   const baseOption = {
     tooltip: {
       trigger: 'axis',
+      // On a phone, it would leave the chart and be cut by the screen.
+      confine: true,
       valueFormatter: (value: number | string) =>
         n(Number(value), {
           style: 'currency',
@@ -2034,10 +2038,6 @@ onBeforeUnmount(() => {
 
   .product-price__history-cta {
     max-width: 100%;
-  }
-
-  .product-price__history-section {
-    display: none;
   }
 }
 
