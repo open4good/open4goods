@@ -1195,6 +1195,11 @@ from the `Accept-Language` header or from user preferences, and there is no `X-L
   editions in French use one as the name of a product; the others show the brand and model, else the GTIN.
 - **Texts that depend on the market.** `Edition.localiseForMarket(map)`: `fr-BE` reads its own tag only, never the text
   written for France. The sales periods (`price-config.events`) are read this way, under the key `fr-BE`.
+- **Prices** (GOU-4375). Offers, best price, counts, history, price sorts, filters and aggregations are those of
+  `edition.market()`, through `OfferFreshnessService` and `MarketPriceFields.path(market, field)`. The price fields of
+  the search requests and responses keep their name (`price.minPrice.price`, `offersCount`): `MarketFieldConversion`
+  gives the index path. The lists and the search hold the products with a fresh offer in France or on the market of the
+  edition (`OfferFreshnessService.listingMarkets`): a product offered in France only has no price on `de-AT`.
 - **Texts written by front-api** are in `texts/edition_<language>.properties` (`EditionTexts`), one file per
   language. No file: the text is `null`.
 - **Indexability.** `base.indexable` is the answer for the requested edition (`EditionIndexingService`): the edition

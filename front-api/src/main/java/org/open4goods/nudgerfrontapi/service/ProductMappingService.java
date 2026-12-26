@@ -264,7 +264,7 @@ public class ProductMappingService {
                 : null;
         ProductOffersDto offers = components.contains(ProductDtoComponent.offers) ? mapOffers(product, edition) : null;
         ProductTimelineDto timeline = components.contains(ProductDtoComponent.timeline)
-                ? productTimelineService.mapTimeline(product)
+                ? productTimelineService.mapTimeline(product, edition.market())
                 : null;
 
         // Slug and canonical path follow the single rule shared with the sitemap
@@ -602,12 +602,12 @@ public class ProductMappingService {
         if (properName) {
             return name;
         }
-        String offerName = cleanOfferName(bestOfferName(product));
+        String offerName = cleanOfferName(bestOfferName(product, edition.market()));
         return offerName != null ? offerName : name;
     }
 
-    private String bestOfferName(Product product) {
-        AggregatedPrices prices = product.getPrice();
+    private String bestOfferName(Product product, Market market) {
+        AggregatedPrices prices = product.getPrice() == null ? null : product.getPrice().forMarket(market);
         if (prices != null) {
             AggregatedPrice best = prices.getMinPrice();
             if (best != null && StringUtils.hasText(best.getOfferName())) {
@@ -1085,10 +1085,11 @@ public class ProductMappingService {
      * single rule of the top of the page, the JSON-LD and the Google CSS input
      * ({@link OfferFreshnessService#headlineOffer}, GOU-4562). Price histories and
      * trends are kept, and the date an offer was last seen per condition is read from the indexed prices,
-     * stale offers included.
+     * stale offers included. Everything is read on the market of the edition (GOU-4375).
      */
     private ProductOffersDto mapOffers(Product product, Edition edition) {
-        AggregatedPrices aggregatedPrices = offerFreshnessService.freshPrices(product);
+        Market market = edition.market();
+        AggregatedPrices aggregatedPrices = offerFreshnessService.freshPrices(product, market);
         String gtin = product.gtin();
         ProductAggregatedPriceDto bestPrice = aggregatedPrices == null ? null
                 : mapAggregatedPrice(aggregatedPrices.getMinPrice(), gtin);
@@ -1128,14 +1129,14 @@ public class ProductMappingService {
                     aggregatedPrices.bestOccasionOffer(), aggregatedPrices.getTrends(), ProductCondition.OCCASION));
         }
 
-        Integer offersCount = aggregatedPrices == null ? product.getOffersCount() : aggregatedPrices.getOffers().size();
+        Integer offersCount = aggregatedPrices == null ? Integer.valueOf(product.offersCount(market))
+                : aggregatedPrices.getOffers().size();
 
         // Amazon search link (GOU-1396): only on a product without any fresh offer, i.e. exactly when the
         // mapped offer block is empty; never counted as an offer.
         boolean hasOffers = (offersCount != null && offersCount > 0) || bestPrice != null
                 || offersByCondition.values().stream().anyMatch(list -> list != null && !list.isEmpty());
-        String amazonSearchLink = amazonSearchLinkService.buildContribLink(gtin, hasOffers,
-                edition.market());
+        String amazonSearchLink = amazonSearchLinkService.buildContribLink(gtin, hasOffers, market);
 
         return new ProductOffersDto(
                 offersCount,
@@ -1151,8 +1152,8 @@ public class ProductMappingService {
                 newTrend,
                 occasionTrend,
                 amazonSearchLink,
-                offerFreshnessService.lastOfferSeen(product.getPrice(), ProductCondition.NEW),
-                offerFreshnessService.lastOfferSeen(product.getPrice(), ProductCondition.OCCASION),
+                offerFreshnessService.lastOfferSeen(product, market, ProductCondition.NEW),
+                offerFreshnessService.lastOfferSeen(product, market, ProductCondition.OCCASION),
                 headlineOffer);
     }
 
@@ -1174,7 +1175,8 @@ public class ProductMappingService {
             AggregationRequestDto aggregation, Edition edition, String verticalId, String query,
             FilterRequestDto filters) {
 
-        SearchService.SearchResult result = searchService.search(pageable, verticalId, query, aggregation, filters);
+        SearchService.SearchResult result = searchService.search(pageable, verticalId, query, aggregation, filters,
+                edition.market());
         SearchHits<Product> hits = result.hits();
 
         List<ProductDto> items = hits.getSearchHits().stream()

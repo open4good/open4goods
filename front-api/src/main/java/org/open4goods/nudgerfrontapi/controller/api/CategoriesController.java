@@ -261,7 +261,8 @@ public class CategoriesController {
         Pageable pageable = PageRequest.of(0, TOP_PRODUCTS_LIMIT,
                 Sort.by(Sort.Order.desc(SORT_FIELD_IMPACT_SCORE)));
 
-        SearchService.SearchResult result = searchService.search(pageable, null, null, null, filters);
+        SearchService.SearchResult result = searchService.search(pageable, null, null, null, filters,
+                edition.market());
 
         Map<Long, ProductDto> uniqueProducts = new LinkedHashMap<>();
         Set<String> includes = Set.of(ProductDtoComponent.base.name());

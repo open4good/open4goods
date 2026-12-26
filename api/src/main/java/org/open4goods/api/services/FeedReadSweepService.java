@@ -26,6 +26,7 @@ import org.open4goods.api.dto.GroupExpiryReport;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
@@ -266,9 +267,9 @@ public class FeedReadSweepService {
 			productRepository.applyNewerOfferStates(page);
 			for (Product product : page) {
 				products++;
-				List<AggregatedPrice> shown = aliveOffers(product.getPrice().getOffers(), group, aliveSince);
+				List<AggregatedPrice> shown = aliveOffers(product, AggregatedPrices::getOffers, group, aliveSince);
 				List<AggregatedPrice> ofGroup = new ArrayList<>(shown);
-				ofGroup.addAll(aliveOffers(product.getPrice().getFeedOffers(), group, aliveSince));
+				ofGroup.addAll(aliveOffers(product, AggregatedPrices::getFeedOffers, group, aliveSince));
 				// By identity: offers are equal on their price only
 				Set<AggregatedPrice> stale = Collections.newSetFromMap(new IdentityHashMap<>());
 				ofGroup.stream().filter(offer -> offer.getTimeStamp() < expiredBefore).forEach(stale::add);
@@ -330,24 +331,26 @@ public class FeedReadSweepService {
 	}
 
 	/**
-	 * Offers of the group seen within 48 h.
+	 * Offers of the group seen within 48 h, whatever their market.
 	 */
-	private static List<AggregatedPrice> aliveOffers(Set<AggregatedPrice> offers, String group, long aliveSince) {
-		return offers.stream().filter(offer -> group.equals(FeedKeys.datasourceConfigName(offer.getFeedKey())))
+	private static List<AggregatedPrice> aliveOffers(Product product,
+			Function<AggregatedPrices, Set<AggregatedPrice>> offers, String group, long aliveSince) {
+		return product.getPrice().everyMarket().stream().map(offers).filter(Objects::nonNull).flatMap(Set::stream)
+				.filter(offer -> group.equals(FeedKeys.datasourceConfigName(offer.getFeedKey())))
 				.filter(offer -> offer.getTimeStamp() != null && offer.getTimeStamp() >= aliveSince).toList();
 	}
 
 	/**
 	 * Whether the rule by feed, before GOU-4952, would have made a shown offer disappear although its group still gives
-	 * it: its own feed was read again without it, or it replaced the offer that another feed gave for the same merchant
-	 * and condition, once a read of that feed had ended without it. Fragments are aggregated in the order they are
-	 * read: an offer seen after the end of a read was not there yet when this read was settled.
+	 * it: its own feed was read again without it, or it replaced the offer that another feed gave for the same market,
+	 * merchant and condition, once a read of that feed had ended without it. Fragments are aggregated in the order they
+	 * are read: an offer seen after the end of a read was not there yet when this read was settled.
 	 */
 	private static boolean expiredByFeed(AggregatedPrice shown, List<AggregatedPrice> ofGroup,
 			Function<String, Optional<FeedRead>> lastValidRead) {
 		return ofGroup.stream().anyMatch(offer -> {
 			boolean replaced = offer != shown && Objects.equals(offer.getDatasourceName(), shown.getDatasourceName())
-					&& offer.getProductState() == shown.getProductState();
+					&& offer.getProductState() == shown.getProductState() && offer.getMarket() == shown.getMarket();
 			return (offer == shown || replaced) && lastValidRead.apply(offer.getFeedKey())
 					.filter(read -> offer.getTimeStamp() < read.startedAt())
 					.filter(read -> offer == shown || shown.getTimeStamp() > read.endedAt()).isPresent();
@@ -375,8 +378,12 @@ public class FeedReadSweepService {
 		long readVersion = product.getLastChange();
 		// A queued state shares its prices with the product waiting in the queue: change a copy
 		product.setPrice(BatchOfferMerger.copyOf(product.getPrice()));
-		product.getPrice().getOffers().removeIf(stale::contains);
-		product.getPrice().getFeedOffers().removeIf(stale::contains);
+		for (AggregatedPrices prices : product.getPrice().everyMarket()) {
+			prices.getOffers().removeIf(stale::contains);
+			if (prices.getFeedOffers() != null) {
+				prices.getFeedOffers().removeIf(stale::contains);
+			}
+		}
 		priceAggregation.refreshPrices(product, now);
 		Map<String, JsonData> params = new LinkedHashMap<>();
 		params.put("lastChange", JsonData.of(readVersion));

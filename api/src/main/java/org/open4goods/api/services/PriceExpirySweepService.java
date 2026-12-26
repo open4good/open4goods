@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Objects;
 
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.MarketPriceFields;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
@@ -39,11 +41,11 @@ import co.elastic.clients.json.JsonData;
  * price sorts, condition filters and offer counts of the site and the MCP are wrong for up to about four days.
  *
  * <p>A pass selects the products still alive ({@code lastChange} within {@code VALID_UNTIL_DURATION}) with offers
- * whose best offer has expired, oldest first, by pages ({@code search_after}), up to {@code maxProductsPerPass}. For each one it replays
- * {@link PriceAggregationService#refreshPrices} on {@code price} and {@code offersCount}, then writes those two fields
- * only, by a bulk of painless updates that leave {@code lastChange} as it is. The script does nothing
- * ({@code noop}) when the product's {@code lastChange} differs from the one the pass read: the ingestion or the batch
- * aggregated the product meanwhile, and their prices are newer.
+ * whose best offer has expired on one of their markets, oldest first, by pages ({@code search_after}), up to
+ * {@code maxProductsPerPass}. For each one it replays {@link PriceAggregationService#refreshPrices} on {@code price}
+ * and {@code offersCount}, then writes those two fields only, by a bulk of painless updates that leave
+ * {@code lastChange} as it is. The script does nothing ({@code noop}) when the product's {@code lastChange} differs
+ * from the one the pass read: the ingestion or the batch aggregated the product meanwhile, and their prices are newer.
  *
  * <p>Known limit: an expired offer that is not the best offer is not selected; it stays in {@code price.offers} and
  * in {@code offersCount} until the next aggregation.
@@ -210,20 +212,30 @@ public class PriceExpirySweepService {
 	}
 
 	/**
-	 * Products alive, with offers, whose best offer has expired, sorted for {@code search_after}: oldest best offer
-	 * first, then {@code lastChange}, then the stable tie-break of the repository (normalized GTIN). A product updated
-	 * during the pass leaves the selection, which does not move the following pages.
+	 * Products alive, with offers on a market whose best offer has expired, sorted for {@code search_after}: oldest
+	 * best offer first (the French one, a product without French offer last), then {@code lastChange}, then the stable
+	 * tie-break of the repository (normalized GTIN). A product updated during the pass leaves the selection, which does
+	 * not move the following pages.
 	 */
 	NativeQuery query(long expiredBefore, int size, List<Object> after) {
 		String cutoff = String.valueOf(expiredBefore);
 		Query selection = Query.of(q -> q.bool(b -> b
 				.filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(cutoff))))
-				.filter(f -> f.range(r -> r.number(n -> n.field("offersCount").gt(0d))))
-				.filter(f -> f.range(r -> r.date(d -> d.field("price.minPrice.timeStamp").lt(cutoff))))));
+				.filter(f -> f.bool(markets -> {
+					for (Market market : Market.values()) {
+						markets.should(s -> s.bool(expired -> expired
+								.filter(o -> o.range(r -> r.number(n -> n
+										.field(MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)).gt(0d))))
+								.filter(o -> o.range(r -> r.date(d -> d
+										.field(MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_TIMESTAMP))
+										.lt(cutoff))))));
+					}
+					return markets.minimumShouldMatch("1");
+				}))));
 		NativeQueryBuilder builder = new NativeQueryBuilder()
 				.withQuery(selection)
 				.withSourceFilter(ProductRepository.customSourceFilter(SOURCE_FIELDS, null))
-				.withSort(Sort.by(Sort.Order.asc("price.minPrice.timeStamp"), Sort.Order.asc("lastChange"),
+				.withSort(Sort.by(Sort.Order.asc(MarketPriceFields.MIN_PRICE_TIMESTAMP), Sort.Order.asc("lastChange"),
 						ProductRepository.stableSortTieBreak()))
 				.withPageable(PageRequest.of(0, size));
 		if (after != null) {

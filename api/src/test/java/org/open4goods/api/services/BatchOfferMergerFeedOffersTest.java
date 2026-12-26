@@ -3,9 +3,12 @@ package org.open4goods.api.services;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.MarketPrices;
+import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.Product;
 
 /**
@@ -39,6 +42,49 @@ class BatchOfferMergerFeedOffersTest {
 
 		assertThat(BatchOfferMerger.offersAddedSince(product, 1_000L)).containsExactly(added);
 		assertThat(BatchOfferMerger.feedOffersAddedSince(product, 1_000L)).containsExactly(addedApart);
+	}
+
+	/** GOU-4375: the copy carries the prices of every market, and a change of the copy leaves the original as it is. */
+	@Test
+	void theCopyOfTheRealtimePricesKeepsEveryMarket() {
+		AggregatedPrices realtime = new AggregatedPrices();
+		realtime.addOffer(offer("darty.com", 479, 1_000L));
+		AggregatedPrice austrian = austrian(offer("mediamarkt.at", 459, 1_000L));
+		realtime.addOffer(austrian);
+		MarketPrices prices = (MarketPrices) realtime.forMarket(Market.AT);
+		prices.setMinPrice(austrian);
+		prices.setOffersCount(1);
+		prices.getNewPricehistory().add(new PriceHistory(1_000L, 459.0, "mediamarkt.at"));
+
+		AggregatedPrices copy = BatchOfferMerger.copyOf(realtime);
+
+		MarketPrices copied = (MarketPrices) copy.forMarket(Market.AT);
+		assertThat(copied.getOffers()).containsExactly(austrian);
+		assertThat(copied.getMinPrice()).isSameAs(austrian);
+		assertThat(copied.getOffersCount()).isEqualTo(1);
+		assertThat(copied.getNewPricehistory()).hasSize(1);
+		copied.getOffers().clear();
+		copied.getNewPricehistory().clear();
+		assertThat(prices.getOffers()).as("independent copy").hasSize(1);
+		assertThat(prices.getNewPricehistory()).as("independent copy").hasSize(1);
+		assertThat(BatchOfferMerger.copyOf(new AggregatedPrices()).getMarkets()).isNull();
+	}
+
+	@Test
+	void theOffersAddedByTheBatchAreThoseOfEveryMarket() {
+		Product product = new Product(1L);
+		AggregatedPrice french = offer("amazon.fr", 479, 2_000L);
+		AggregatedPrice austrian = austrian(offer("amazon.de", 459, 2_000L));
+		product.getPrice().addOffer(french);
+		product.getPrice().addOffer(austrian);
+		product.getPrice().addOffer(austrian(offer("mediamarkt.at", 449, 500L)));
+
+		assertThat(BatchOfferMerger.offersAddedSince(product, 1_000L)).containsExactly(french, austrian);
+	}
+
+	private static AggregatedPrice austrian(AggregatedPrice offer) {
+		offer.setMarket(Market.AT);
+		return offer;
 	}
 
 	private static AggregatedPrice offer(String datasource, double price, long seenAt) {

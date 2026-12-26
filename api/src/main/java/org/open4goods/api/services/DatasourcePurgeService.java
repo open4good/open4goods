@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
@@ -266,8 +267,8 @@ public class DatasourcePurgeService {
 
 	/**
 	 * Removes in memory the data of the datasource within the scope from the product, and recomputes the aggregated
-	 * prices when an offer or the best offer of the datasource was removed. Data of other datasources is never
-	 * removed.
+	 * prices of each market where an offer or the best offer of the datasource was removed. Data of other datasources
+	 * is never removed.
 	 *
 	 * @param product        product to clean, modified in place
 	 * @param datasourceName exact datasource name
@@ -278,28 +279,38 @@ public class DatasourcePurgeService {
 	static int purgeProduct(Product product, String datasourceName, DatasourcePurgeScope scope) {
 		boolean changed = scope == DatasourcePurgeScope.ALL && product.removeDatasourceData(datasourceName);
 
-		AggregatedPrices prices = product.getPrice();
+		AggregatedPrices everyPrice = product.getPrice();
 		int removedOffers = 0;
-		if (prices != null) {
+		if (everyPrice == null) {
+			return changed ? 0 : -1;
+		}
+		boolean offersChanged = false;
+		for (Market market : everyPrice.knownMarkets()) {
+			AggregatedPrices prices = everyPrice.forMarketToUpdate(market);
 			Set<AggregatedPrice> offers = prices.getOffers() == null ? new HashSet<>() : new HashSet<>(prices.getOffers());
 			int before = offers.size();
 			offers.removeIf(offer -> datasourceName.equals(offer.getDatasourceName()));
-			removedOffers = before - offers.size();
+			int removed = before - offers.size();
 			// The offers of its other feeds, kept apart by the expiry by feed read (GOU-4803), count too
 			if (prices.getFeedOffers() != null) {
 				int feedOffers = prices.getFeedOffers().size();
 				prices.getFeedOffers().removeIf(offer -> datasourceName.equals(offer.getDatasourceName()));
-				removedOffers += feedOffers - prices.getFeedOffers().size();
+				removed += feedOffers - prices.getFeedOffers().size();
 			}
 
 			AggregatedPrice minPrice = prices.getMinPrice();
 			boolean staleMinPrice = minPrice != null && datasourceName.equals(minPrice.getDatasourceName());
-			if (removedOffers > 0 || staleMinPrice) {
-				changed = true;
-				recomputePrices(product, prices, offers);
+			if (removed > 0 || staleMinPrice) {
+				offersChanged = true;
+				recomputePrices(product, market, prices, offers);
 			}
+			removedOffers += removed;
 		}
-		return changed ? removedOffers : -1;
+		if (offersChanged) {
+			everyPrice.dropEmptyMarkets();
+			everyPrice.refreshDatasources();
+		}
+		return changed || offersChanged ? removedOffers : -1;
 	}
 
 	/**
@@ -315,18 +326,18 @@ public class DatasourcePurgeService {
 	 * Same rules as {@code PriceAggregationService} for the best offer, the offers count and the conditions, but
 	 * applied to the offers as they are (no freshness filter, no deduplication).
 	 */
-	private static void recomputePrices(Product product, AggregatedPrices prices, Set<AggregatedPrice> offers) {
+	private static void recomputePrices(Product product, Market market, AggregatedPrices prices,
+			Set<AggregatedPrice> offers) {
 		prices.setOffers(offers);
 		prices.setMinPrice(offers.stream()
 				.filter(offer -> offer.getPrice() != null)
 				.min(Comparator.comparing(AggregatedPrice::getPrice))
 				.orElse(null));
-		product.setOffersCount(offers.size());
+		product.setOffersCount(market, offers.size());
 
 		Set<ProductCondition> conditions = new HashSet<>();
 		offers.stream().map(AggregatedPrice::getProductState).filter(Objects::nonNull).forEach(conditions::add);
 		prices.setConditions(conditions);
-		prices.refreshDatasources();
 	}
 
 	/**

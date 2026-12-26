@@ -3,11 +3,13 @@ package org.open4goods.services.productrepository.services;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Market;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -30,7 +32,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
- * GOU-1744, GOU-1882: runs {@link ProductRepository#exportVerticalForSitemap(String, int, String)} against a real
+ * GOU-1744, GOU-1882: runs {@link ProductRepository#exportVerticalForSitemap} against a real
  * Elasticsearch with the production {@code product-mappings.json}.
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
  * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositorySitemapExportIT -Dtest=NONE
@@ -109,7 +111,7 @@ class ProductRepositorySitemapExportIT {
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
         List<Long> ids;
-        try (var stream = repository.exportVerticalForSitemap("tv", 1, null)) {
+        try (var stream = repository.exportVerticalForSitemap("tv", Market.FR, 1, null, Set.of(Market.FR))) {
             ids = stream.map(Product::getId).collect(Collectors.toList());
         }
 
@@ -117,14 +119,38 @@ class ProductRepositorySitemapExportIT {
         assertThat(ids).containsExactly(2L, 1L, 3L);
 
         // GOU-1882: without a recent offer, only a score of the current methodology keeps a product listed
-        try (var stream = repository.exportVerticalForSitemap("oven", 1, null)) {
+        try (var stream = repository.exportVerticalForSitemap("oven", Market.FR, 1, null, Set.of(Market.FR))) {
             ids = stream.map(Product::getId).collect(Collectors.toList());
         }
         assertThat(ids).containsExactly(8L, 10L, 11L);
-        try (var stream = repository.exportVerticalForSitemap("oven", 2, null)) {
+        try (var stream = repository.exportVerticalForSitemap("oven", Market.FR, 2, null, Set.of(Market.FR))) {
             ids = stream.map(Product::getId).collect(Collectors.toList());
         }
         assertThat(ids).containsExactly(9L, 11L);
+    }
+
+    /** GOU-4375: the products sold on the market of the edition; the revision rule reads the markets of the cohort. */
+    @Test
+    void eachMarketExportsTheProductsOfferedOnIt() {
+        Product french = product(31, "washer", true, null, false);
+        Product austrian = offers(product(32, "washer", true, null, false), 0);
+        austrian.setOffersCount(Market.AT, 1);
+        // Scored by an older revision: rescored by the next batch only when its market is in the cohort
+        Product austrianScored = offers(scoredWith(product(33, "washer", true, 4.0, false), 2, "0123abcd"), 0);
+        austrianScored.setOffersCount(Market.AT, 1);
+        operations.save(List.of(french, austrian, austrianScored), IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+
+        assertThat(exported(Market.FR, Set.of(Market.FR))).containsExactly(31L);
+        assertThat(exported(Market.AT, Set.of(Market.FR))).containsExactly(33L, 32L);
+        assertThat(exported(Market.BE, Set.of(Market.FR))).isEmpty();
+        assertThat(exported(Market.FR, Set.of(Market.FR, Market.AT))).containsExactly(33L, 31L);
+    }
+
+    private static List<Long> exported(Market market, Set<Market> cohort) {
+        try (var stream = repository.exportVerticalForSitemap("washer", market, 2, "current", cohort)) {
+            return stream.map(Product::getId).toList();
+        }
     }
 
     /**
@@ -146,12 +172,12 @@ class ProductRepositorySitemapExportIT {
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
         List<Long> ids;
-        try (var stream = repository.exportVerticalForSitemap("fridge", 2, current)) {
+        try (var stream = repository.exportVerticalForSitemap("fridge", Market.FR, 2, current, Set.of(Market.FR))) {
             ids = stream.map(Product::getId).collect(Collectors.toList());
         }
         assertThat(ids).containsExactly(21L, 24L);
         // without the revision rule, every score of the version counts
-        try (var stream = repository.exportVerticalForSitemap("fridge", 2, null)) {
+        try (var stream = repository.exportVerticalForSitemap("fridge", Market.FR, 2, null, Set.of(Market.FR))) {
             ids = stream.map(Product::getId).collect(Collectors.toList());
         }
         assertThat(ids).containsExactly(23L, 22L, 21L, 24L);

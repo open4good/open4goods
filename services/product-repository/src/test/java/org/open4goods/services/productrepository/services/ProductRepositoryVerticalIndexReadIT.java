@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -106,8 +107,8 @@ class ProductRepositoryVerticalIndexReadIT {
 
     @Test
     void impactScoreStatisticsSitemapAndRandomProductsReadTheVerticalIndex() {
-        assertThat(global.impactScoreVerticalStats("tv", 1).ratedCount()).isEqualTo(2L);
-        assertThat(routed.impactScoreVerticalStats("tv", 1).ratedCount()).isEqualTo(3L);
+        assertThat(global.impactScoreVerticalStats("tv", 1, Set.of(Market.FR)).ratedCount()).isEqualTo(2L);
+        assertThat(routed.impactScoreVerticalStats("tv", 1, Set.of(Market.FR)).ratedCount()).isEqualTo(3L);
 
         assertThat(sitemap(global, "tv")).containsExactly(2L, 1L, 3L);
         assertThat(sitemap(routed, "tv")).containsExactly(4L, 2L, 1L, 3L);
@@ -129,7 +130,7 @@ class ProductRepositoryVerticalIndexReadIT {
     @Test
     void aListedVerticalWithoutIndexIsReadFromTheGlobalIndex() {
         assertThat(routed.countMainIndexHavingScore("ECOSCORE", "laptop")).isEqualTo(1L);
-        assertThat(routed.impactScoreVerticalStats("laptop", 1).ratedCount()).isEqualTo(1L);
+        assertThat(routed.impactScoreVerticalStats("laptop", 1, Set.of(Market.FR)).ratedCount()).isEqualTo(1L);
         assertThat(sitemap(routed, "laptop")).containsExactly(20L);
         assertThat(export(routed, List.of("laptop"))).containsExactly(20L);
         // the common alias would miss laptop
@@ -187,7 +188,7 @@ class ProductRepositoryVerticalIndexReadIT {
     }
 
     private static List<Long> sitemap(ProductRepository repository, String vertical) {
-        try (Stream<Product> stream = repository.exportVerticalForSitemap(vertical, 1, null)) {
+        try (Stream<Product> stream = repository.exportVerticalForSitemap(vertical, Market.FR, 1, null, Set.of(Market.FR))) {
             return stream.map(Product::getId).collect(Collectors.toList());
         }
     }

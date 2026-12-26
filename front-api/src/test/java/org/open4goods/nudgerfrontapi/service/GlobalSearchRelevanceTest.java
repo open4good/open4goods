@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -432,7 +433,7 @@ class GlobalSearchRelevanceTest {
     void rankAddsThePhraseBonusAndTheOffersCountToTheTextScore() {
         Query base = Query.of(q -> q.matchAll(m -> m));
 
-        Query ranked = relevance.rank(base, "machine a cafe");
+        Query ranked = relevance.rank(base, "machine a cafe", Market.FR);
 
         assertThat(ranked.isFunctionScore()).isTrue();
         String json = ranked.toString();
@@ -452,7 +453,7 @@ class GlobalSearchRelevanceTest {
                 new OfferFreshnessService(new OfferFreshnessProperties()));
         Query base = Query.of(q -> q.matchAll(m -> m));
 
-        Query ranked = configuredRelevance.rank(base, "sèche-linge");
+        Query ranked = configuredRelevance.rank(base, "sèche-linge", Market.FR);
 
         assertThat(ranked.isFunctionScore()).isTrue();
         Query scored = ranked.functionScore().query();
@@ -481,8 +482,8 @@ class GlobalSearchRelevanceTest {
         GlobalSearchRelevance noSignals = new GlobalSearchRelevance(disabled,
                 new OfferFreshnessService(new OfferFreshnessProperties()));
 
-        assertThat(noSignals.rank(base, "machine a cafe")).isSameAs(base);
-        assertThat(relevance.rank(base, null).toString()).doesNotContain("match_phrase");
+        assertThat(noSignals.rank(base, "machine a cafe", Market.FR)).isSameAs(base);
+        assertThat(relevance.rank(base, null, Market.FR).toString()).doesNotContain("match_phrase");
     }
 
     @Test
@@ -518,9 +519,9 @@ class GlobalSearchRelevanceTest {
         Product stale = displayable(2, "Machine à café Delonghi Magnifica",
                 System.currentTimeMillis() - java.time.Duration.ofDays(20).toMillis());
 
-        assertThat(relevance.isDisplayable(fresh)).isTrue();
-        assertThat(relevance.isDisplayable(stale)).isFalse();
-        assertThat(relevance.isDisplayable(null)).isFalse();
+        assertThat(relevance.isDisplayable(fresh, Market.FR)).isTrue();
+        assertThat(relevance.isDisplayable(stale, Market.FR)).isFalse();
+        assertThat(relevance.isDisplayable(null, Market.FR)).isFalse();
     }
 
     @Test
@@ -577,13 +578,15 @@ class GlobalSearchRelevanceTest {
 
     @Test
     void candidateSourceFilterReadsTheDisplayabilityFieldsOnly() {
-        var filter = GlobalSearchRelevance.candidateSourceFilter();
+        var filter = GlobalSearchRelevance.candidateSourceFilter(Market.FR);
 
         // fetchSource set would make Spring Data send "_source": true and drop the includes (GOU-2960)
         assertThat(filter.fetchSource()).isNull();
         assertThat(filter.getExcludes()).isNull();
         assertThat(filter.getIncludes()).containsExactlyInAnyOrder("id", "offerNames", "coverImagePath",
-                "resources.url", "attributes.referentielAttributes.BRAND", "price.offers", "offersCount", "vertical",
-                "datasourceCategories");
+                "resources.url", "attributes.referentielAttributes.BRAND", "price.offers", "vertical", "datasourceCategories");
+        // Listed by its Austrian offers, or as part of the French catalogue
+        assertThat(GlobalSearchRelevance.candidateSourceFilter(Market.AT).getIncludes())
+                .contains("price.markets.AT.offers", "price.offers");
     }
 }

@@ -311,7 +311,7 @@ public class ProductFactualSummaryService {
         if (!usualWarranty) {
             add(sentences, 2, "warranty", templates.getWarranty(), warranty, gtin);
         }
-        addPrice(sentences, product, templates, formats, gtin);
+        addPrice(sentences, product, edition.market(), templates, formats, gtin);
         addAdvice(sentences, product, templates, gtin);
         openWithTheMostStrikingFact(sentences, product, situation);
         markContrasts(sentences, product, situation, templates, gtin);
@@ -802,21 +802,22 @@ public class ProductFactualSummaryService {
     }
 
     /**
-     * Best fresh price, rounded to the euro: {@code price} and {@code merchants} for a new product, {@code price} and,
-     * when there is one, {@code newPrice} for a used or refurbished one. No sentence when the price cannot be checked
-     * against the median best price of the vertical, or is below {@value #MIN_SHARE_OF_MEDIAN} of it.
+     * Best fresh price on the market of the edition, rounded to the euro: {@code price} and {@code merchants} for a new
+     * product, {@code price} and, when there is one, {@code newPrice} for a used or refurbished one. No sentence when
+     * the price cannot be checked against the median best price of the vertical, or is below
+     * {@value #MIN_SHARE_OF_MEDIAN} of it.
      */
-    private void addPrice(List<Sentence> sentences, Product product, FactualSummaryTemplates templates,
-            Formats formats, long gtin) {
-        AggregatedPrice best = offerFreshnessService.bestPrice(product);
+    private void addPrice(List<Sentence> sentences, Product product, Market market,
+            FactualSummaryTemplates templates, Formats formats, long gtin) {
+        AggregatedPrice best = offerFreshnessService.bestPrice(product, market);
         if (!isPriceInEuros(best)) {
             return;
         }
-        Double median = productRepository.verticalMedianBestPrice(product.getVertical());
+        Double median = productRepository.verticalMedianBestPrice(product.getVertical(), market);
         if (!isFinite(median) || median <= 0 || best.getPrice() < MIN_SHARE_OF_MEDIAN * median) {
             return;
         }
-        List<AggregatedPrice> newOffers = offerFreshnessService.freshPrices(product).getOffers().stream()
+        List<AggregatedPrice> newOffers = offerFreshnessService.freshPrices(product, market).getOffers().stream()
                 .filter(offer -> isPriceInEuros(offer) && !isUsed(offer)).toList();
         Map<String, String> variables = new HashMap<>();
         variables.put("price", formats.euros(BigDecimal.valueOf(best.getPrice())));

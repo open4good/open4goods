@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 
@@ -30,10 +31,10 @@ import org.open4goods.model.vertical.VerticalConfig;
  * normalised like the brand. The {@code akaModels} never extend a group: they merge different products.</p>
  *
  * <p><b>Master page.</b> Chosen among the members that are indexable ({@link ProductIndexability}, D2), in this
- * order: the most active offers; then the ImpactScore (of the vertical's current methodology before another one, then
- * the highest score); then a manufacturer GTIN (not a 36/37 distributor prefix, except 3660); then a slug that
- * contains the model; finally the smallest GTIN. A group without indexable member has no master and falls entirely
- * under D2.</p>
+ * order: the most active offers on the French market; then the ImpactScore (of the vertical's current methodology
+ * before another one, then the highest score); then a manufacturer GTIN (not a 36/37 distributor prefix, except 3660);
+ * then a slug that contains the model; finally the smallest GTIN. A group without indexable member has no master and
+ * falls entirely under D2.</p>
  *
  * <p><b>Stability.</b> The batch computes the group every night and stores it on every member
  * ({@link ProductDuplicateGroup}). A new page replaces the master only after winning two batches in a row; the master
@@ -45,6 +46,12 @@ import org.open4goods.model.vertical.VerticalConfig;
  * {@link #EXCLUDED_VERTICALS}.</p>
  */
 public final class ProductDuplicateGroups {
+
+	/**
+	 * Market whose offers elect the master page: the group is stored once, for every edition, and follows the rule of
+	 * the French site. An offer of another market neither makes a page eligible nor counts among its offers (GOU-4375).
+	 */
+	private static final Market MASTER_MARKET = Market.FR;
 
 	/**
 	 * Verticals never concerned: their groups are true variants (capacity, colour), they wait for a single page with
@@ -293,7 +300,8 @@ public final class ProductDuplicateGroups {
 			String base = entry.getKey().substring(entry.getKey().lastIndexOf(KEY_SEPARATOR) + 1);
 
 			List<Product> eligible = members.stream()
-					.filter(product -> ProductIndexability.isIndexable(product, vertical, nowMillis, maxOfferAge))
+					.filter(product -> ProductIndexability.isIndexable(product, vertical, ProductIndexRule.OFFER_OR_SCORE,
+							MASTER_MARKET, nowMillis, maxOfferAge))
 					.toList();
 			Product winner = electWinner(eligible, base, vertical, nowMillis, maxOfferAge);
 			ProductDuplicateGroup previous = previousGroup(members, entry.getKey());
@@ -410,7 +418,7 @@ public final class ProductDuplicateGroups {
 		int tier = shown != null ? 2 : any != null && any.getValue() != null ? 1 : 0;
 		Score score = shown != null ? shown : any;
 		double value = tier == 0 || score.getValue() == null ? 0 : score.getValue();
-		return new Candidate(product, ProductIndexability.activeOffersCount(product, nowMillis, maxOfferAge), tier,
+		return new Candidate(product, ProductIndexability.activeOffersCount(product, MASTER_MARKET, nowMillis, maxOfferAge), tier,
 				value, product.getId() != null && isManufacturerGtin(product.getId()), slugHasModel(product, baseModel),
 				product.getId() == null ? Long.MAX_VALUE : product.getId());
 	}

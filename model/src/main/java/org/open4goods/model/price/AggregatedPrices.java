@@ -3,6 +3,7 @@ package org.open4goods.model.price;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,9 +16,17 @@ import java.util.stream.Stream;
 
 import org.open4goods.model.Standardisable;
 import org.open4goods.model.StandardiserService;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+/**
+ * Prices of a product, per market (ADR 0025, section 4). Every field is the one of the French market, except
+ * {@link #markets}, which holds the other markets, and {@link #datasources} and {@link #offerFeedKeys}, which cover
+ * them all. {@link #forMarket(Market)} gives the prices of a market.
+ */
 public class AggregatedPrices implements Standardisable {
 
 	private Set<AggregatedPrice> offers = new HashSet<>();
@@ -83,6 +92,120 @@ public class AggregatedPrices implements Standardisable {
 	 * without offer can tell when it last had one. The price history only records price changes (GOU-1699).
 	 */
 	private Map<ProductCondition, Long> lastOfferSeen = new HashMap<>();
+
+	/**
+	 * Prices of the markets other than France, {@code null} when the product was never offered there: the field is not
+	 * written then. Never holds {@link Market#FR}.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_EMPTY)
+	private Map<Market, MarketPrices> markets;
+
+	/**
+	 * Prices of a market, to be read: this object for France, a detached and empty one when the product was never
+	 * offered on the market.
+	 *
+	 * @param market the market, {@code null} read as France
+	 * @return its prices, never {@code null}
+	 */
+	public AggregatedPrices forMarket(Market market) {
+		if (Market.orDefault(market) == Market.FR) {
+			return this;
+		}
+		MarketPrices prices = markets == null ? null : markets.get(market);
+		return prices == null ? new MarketPrices() : prices;
+	}
+
+	/**
+	 * Prices of a market, to be written: created when the product was never offered on it.
+	 *
+	 * @param market the market, {@code null} read as France
+	 * @return its prices, attached to this object
+	 */
+	public AggregatedPrices forMarketToUpdate(Market market) {
+		if (Market.orDefault(market) == Market.FR) {
+			return this;
+		}
+		if (markets == null) {
+			markets = new EnumMap<>(Market.class);
+		}
+		return markets.computeIfAbsent(market, m -> new MarketPrices());
+	}
+
+	/**
+	 * @return the markets the product is or was offered on, France first and always there
+	 */
+	public List<Market> knownMarkets() {
+		List<Market> known = new ArrayList<>();
+		known.add(Market.FR);
+		if (markets != null) {
+			known.addAll(markets.keySet());
+		}
+		return known;
+	}
+
+	/**
+	 * @return the prices of each of {@link #knownMarkets()}, this object first
+	 */
+	public List<AggregatedPrices> everyMarket() {
+		return knownMarkets().stream().map(this::forMarket).toList();
+	}
+
+	/**
+	 * @return the offers of every market, France first: for what an offer says of the product itself (its title), never
+	 *         for a price
+	 */
+	public List<AggregatedPrice> offersOfEveryMarket() {
+		return everyMarket().stream().map(AggregatedPrices::getOffers).filter(Objects::nonNull).flatMap(Set::stream)
+				.toList();
+	}
+
+	/**
+	 * Adds an offer to the prices of its own market.
+	 *
+	 * @param offer the offer
+	 */
+	public void addOffer(AggregatedPrice offer) {
+		forMarketToUpdate(offer.getMarket()).getOffers().add(offer);
+	}
+
+	/**
+	 * Moves the offers of the other markets out of the French ones: no computation ever mixes two markets, wherever
+	 * the offer was put.
+	 */
+	public void separateMarkets() {
+		for (AggregatedPrice offer : removeForeign(offers)) {
+			addOffer(offer);
+		}
+		for (AggregatedPrice offer : removeForeign(feedOffers)) {
+			forMarketToUpdate(offer.getMarket()).getFeedOffers().add(offer);
+		}
+	}
+
+	private static List<AggregatedPrice> removeForeign(Set<AggregatedPrice> offers) {
+		if (offers == null || offers.stream().allMatch(offer -> offer.getMarket() == Market.FR)) {
+			return List.of();
+		}
+		List<AggregatedPrice> foreign = offers.stream().filter(offer -> offer.getMarket() != Market.FR).toList();
+		offers.removeIf(offer -> offer.getMarket() != Market.FR);
+		return foreign;
+	}
+
+	/** Forgets the markets with neither offer nor history: nothing is written for them. */
+	public void dropEmptyMarkets() {
+		if (markets == null) {
+			return;
+		}
+		markets.values().removeIf(AggregatedPrices::isBlank);
+		if (markets.isEmpty()) {
+			markets = null;
+		}
+	}
+
+	private boolean isBlank() {
+		return Stream.of(offers, feedOffers, newPricehistory, occasionPricehistory, newMerchantPricehistory,
+				occasionMerchantPricehistory).allMatch(c -> c == null || c.isEmpty())
+				&& (lastOfferSeen == null || lastOfferSeen.isEmpty());
+	}
 
 	public List<AggregatedPrice> newOffers() {
 		return sortedOffers(ProductCondition.NEW);
@@ -321,17 +444,20 @@ public class AggregatedPrices implements Standardisable {
 
 	/**
 	 * Sets {@link #getDatasources()} to the datasource names of the current offers, and {@link #getOfferFeedKeys()}
-	 * to the feed keys of the current offers and of {@link #getFeedOffers()}.
+	 * to the feed keys of the current offers and of {@link #getFeedOffers()}, over every market: the sweeps and the
+	 * purges find by them the offers of a feed or of a datasource wherever they are sold.
 	 */
 	public void refreshDatasources() {
 		Set<String> names = new HashSet<>();
 		Set<String> feedKeys = new HashSet<>();
-		if (offers != null) {
-			offers.stream().map(AggregatedPrice::getDatasourceName).filter(Objects::nonNull).forEach(names::add);
-			offers.stream().map(AggregatedPrice::getFeedKey).filter(Objects::nonNull).forEach(feedKeys::add);
-		}
-		if (feedOffers != null) {
-			feedOffers.stream().map(AggregatedPrice::getFeedKey).filter(Objects::nonNull).forEach(feedKeys::add);
+		for (AggregatedPrices prices : everyMarket()) {
+			if (prices.offers != null) {
+				prices.offers.stream().map(AggregatedPrice::getDatasourceName).filter(Objects::nonNull).forEach(names::add);
+				prices.offers.stream().map(AggregatedPrice::getFeedKey).filter(Objects::nonNull).forEach(feedKeys::add);
+			}
+			if (prices.feedOffers != null) {
+				prices.feedOffers.stream().map(AggregatedPrice::getFeedKey).filter(Objects::nonNull).forEach(feedKeys::add);
+			}
 		}
 		datasources = names;
 		offerFeedKeys = feedKeys;
@@ -399,6 +525,14 @@ public class AggregatedPrices implements Standardisable {
 
 	public void setLastOfferSeen(Map<ProductCondition, Long> lastOfferSeen) {
 		this.lastOfferSeen = lastOfferSeen;
+	}
+
+	public Map<Market, MarketPrices> getMarkets() {
+		return markets;
+	}
+
+	public void setMarkets(Map<Market, MarketPrices> markets) {
+		this.markets = markets;
 	}
 
 

@@ -1046,6 +1046,40 @@ class ProductMappingServiceTest {
         assertThat(dto.offers().bestPrice().price()).isEqualTo(300.0);
     }
 
+    /** GOU-4375: each edition shows the offers, count and history of its market, never those of another one. */
+    @Test
+    void eachEditionShowsTheOffersOfItsMarket() throws Exception {
+        long gtin = 59L;
+        Product product = productWithOffers(gtin, offer("darty.com", 500, ProductCondition.NEW));
+        product.getPrice().getNewPricehistory().add(new PriceHistory(1_000L, 500.0, "darty.com"));
+        AggregatedPrice austrian = offer("mediamarkt.at", 450, ProductCondition.NEW);
+        austrian.setMarket(Market.AT);
+        product.getPrice().addOffer(austrian);
+        AggregatedPrices austrianPrices = product.getPrice().forMarket(Market.AT);
+        austrianPrices.setMinPrice(austrian);
+        austrianPrices.getConditions().add(ProductCondition.NEW);
+        austrianPrices.getNewPricehistory().add(new PriceHistory(1_000L, 450.0, "mediamarkt.at"));
+        product.setOffersCount(Market.AT, 1);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        var french = service.getProduct(gtin, Set.of("offers"), Edition.FR_FR).offers();
+        assertThat(french.offersCount()).isEqualTo(1);
+        assertThat(french.bestPrice().datasourceName()).isEqualTo("darty.com");
+        assertThat(french.offersByCondition().get(ProductCondition.NEW)).hasSize(1);
+        assertThat(french.newHistory().entries()).extracting(entry -> entry.price()).containsExactly(500.0);
+
+        var austria = service.getProduct(gtin, Set.of("offers"), Edition.DE_AT).offers();
+        assertThat(austria.offersCount()).isEqualTo(1);
+        assertThat(austria.bestPrice().datasourceName()).isEqualTo("mediamarkt.at");
+        assertThat(austria.headlineOffer().price()).isEqualTo(450.0);
+        assertThat(austria.newHistory().entries()).extracting(entry -> entry.price()).containsExactly(450.0);
+
+        var belgium = service.getProduct(gtin, Set.of("offers"), Edition.FR_BE).offers();
+        assertThat(belgium.offersCount()).isZero();
+        assertThat(belgium.bestPrice()).isNull();
+        assertThat(belgium.offersByCondition()).isEmpty();
+    }
+
     @Test
     void headlineOfferIsTheNewOfferWithoutOccasionAndNullWithoutOffer() throws Exception {
         long gtin = 57L;

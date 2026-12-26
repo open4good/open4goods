@@ -24,7 +24,9 @@ import java.util.stream.StreamSupport;
 
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.MarketPriceFields;
 import org.open4goods.model.product.BarcodeType;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductPartialUpdateField;
@@ -741,8 +743,8 @@ public class ProductRepository {
 	 */
 
 	/**
-	 * Export the non excluded products of a vertical that belong in the sitemap: a recent
-	 * offer <b>or</b> an impact score (a product without offer but with an impact score
+	 * Export the non excluded products of a vertical that belong in the sitemap of an edition: a recent
+	 * offer on its market <b>or</b> an impact score (a product without offer but with an impact score
 	 * stays listed, GOU-1744). Ordered by impact score descending, products without score last. Read from
 	 * {@link #verticalSearchIndex(String)} (ADR 0026, section 5).
 	 *
@@ -750,21 +752,21 @@ public class ProductRepository {
 	 * {@code docs/impactscore/v2-design.md}, section 4.2), so that the sitemap keeps no product the site shows as
 	 * not rated: in version 1, a score without {@code impactScoreMeta.methodologyVersion} (legacy) or of version 1;
 	 * from version 2, a score of that version only; without offers, a score of the current revision only
-	 * ({@link #currentImpactScoreQuery(int, String)}).
+	 * ({@link #currentImpactScoreQuery(int, String, Collection)}).
 	 *
 	 * @param vertical                   vertical id
+	 * @param market                     market of the edition, whose offers count
 	 * @param currentMethodologyVersion  the vertical's effective ImpactScore methodology version
 	 * @param currentMethodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()},
 	 *                                   {@code null} for no revision rule
+	 * @param cohortMarkets              markets of the ImpactScore cohort ({@code ImpactScoreConfig.getCohortMarkets()})
 	 * @return streaming export, to be closed by the caller
 	 */
-	public Stream<Product> exportVerticalForSitemap(String vertical, int currentMethodologyVersion,
-	        String currentMethodologyRevision) {
+	public Stream<Product> exportVerticalForSitemap(String vertical, Market market, int currentMethodologyVersion,
+	        String currentMethodologyRevision, Collection<Market> cohortMarkets) {
 	    // Native bool query: Criteria cannot express (A AND B) OR C without dropping the AND part.
-	    var recentOffer = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
-	        .must(m -> m.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
-	        .must(m -> m.range(r -> r.number(n -> n.field("offersCount").gt(0.0))))));
-	    var hasScore = currentImpactScoreQuery(currentMethodologyVersion, currentMethodologyRevision);
+	    var recentOffer = recentOfferQuery(List.of(market));
+	    var hasScore = currentImpactScoreQuery(currentMethodologyVersion, currentMethodologyRevision, cohortMarkets);
 	    var query = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
 	        .must(m -> m.term(t -> t.field("vertical").value(vertical)))
 	        .must(m -> m.term(t -> t.field("excluded").value(false)))
@@ -785,7 +787,8 @@ public class ProductRepository {
 	 * Sort key of {@link #currentImpactScoreSort}: 0 for a product holding an ImpactScore of its vertical's current
 	 * methodology, 1 otherwise. Same rule as {@link #currentImpactScoreQuery(Map)} and
 	 * {@code ImpactScoreConfig.isCurrentMethodology}: a vertical missing from the map has no rule (any score counts),
-	 * a product without recorded version is of version 1, a product without offers needs the current revision.
+	 * a product without recorded version is of version 1, a product without offers on a market of the cohort needs the
+	 * current revision ({@code offersCounts}: the paths of their offers counts, by vertical).
 	 */
 	private static final String CURRENT_IMPACT_SCORE_SCRIPT = """
 	    if (!doc.containsKey('scores.ECOSCORE.value') || doc['scores.ECOSCORE.value'].size() == 0) { return 1; }
@@ -795,8 +798,10 @@ public class ProductRepository {
 	        || doc['impactScoreMeta.methodologyVersion'].size() == 0) ? 1 : (int) doc['impactScoreMeta.methodologyVersion'].value;
 	    if (version != (int) current) { return 1; }
 	    def revision = params.revisions.get(doc['vertical'].value);
-	    if (revision == null || (doc.containsKey('offersCount') && doc['offersCount'].size() > 0
-	        && doc['offersCount'].value > 0)) { return 0; }
+	    if (revision == null) { return 0; }
+	    for (def field : params.offersCounts.get(doc['vertical'].value)) {
+	        if (doc.containsKey(field) && doc[field].size() > 0 && doc[field].value > 0) { return 0; }
+	    }
 	    return doc.containsKey('impactScoreMeta.methodologyRevision')
 	        && doc['impactScoreMeta.methodologyRevision'].size() > 0
 	        && doc['impactScoreMeta.methodologyRevision'].value == revision ? 0 : 1;
@@ -829,28 +834,29 @@ public class ProductRepository {
 	 * @return version 1: a score and no recorded version or version 1; otherwise a score of that version
 	 */
 	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion) {
-	    return currentImpactScoreQuery(methodologyVersion, null);
+	    return currentImpactScoreQuery(methodologyVersion, null, List.of(Market.FR));
 	}
 
 	/**
-	 * {@link #currentImpactScoreQuery(int)}, and for a product without offers ({@code offersCount} 0 or missing) a
-	 * score of the given revision of the matrix (GOU-4734): the batch only rescores the products with offers, so one
-	 * without offers keeps the score of an older matrix. Same rule as
+	 * {@link #currentImpactScoreQuery(int)}, and for a product without offers on a market of the cohort
+	 * ({@code offersCount} 0 or missing) a score of the given revision of the matrix (GOU-4734): the batch only
+	 * rescores the products with offers, so one without offers keeps the score of an older matrix. Same rule as
 	 * {@code ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)}.
 	 *
 	 * @param methodologyVersion  the vertical's effective ImpactScore methodology version
 	 * @param methodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()}, {@code null} for no
 	 *                            revision rule
+	 * @param cohortMarkets       markets of the cohort ({@code ImpactScoreConfig.getCohortMarkets()}), not empty
 	 * @return the products a page shows as rated
 	 */
 	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion,
-	        String methodologyRevision) {
+	        String methodologyRevision, Collection<Market> cohortMarkets) {
 	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> {
 	        b.must(m -> m.exists(e -> e.field(IMPACT_SCORE_FIELD)))
 	            .must(currentMethodologyQuery(methodologyVersion));
 	        if (methodologyRevision != null) {
 	            b.must(m -> m.bool(r -> r
-	                .should(s -> s.range(o -> o.number(n -> n.field("offersCount").gt(0.0))))
+	                .should(offeredQuery(cohortMarkets))
 	                .should(s -> s.term(t -> t.field(METHODOLOGY_REVISION_FIELD).value(methodologyRevision)))
 	                .minimumShouldMatch("1")));
 	        }
@@ -879,7 +885,7 @@ public class ProductRepository {
 	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> {
 	        configByVertical.forEach((vertical, config) -> b.should(s -> s.bool(v -> v
 	            .filter(f -> f.term(t -> t.field("vertical").value(vertical)))
-	            .filter(currentImpactScoreQuery(config.effectiveMethodologyVersion(), config.getMethodologyRevision())))));
+	            .filter(currentImpactScoreQuery(config)))));
 	        b.should(s -> s.bool(other -> other
 	            .filter(hasScore)
 	            .mustNot(m -> m.terms(t -> t.field("vertical").terms(tv -> tv.value(ruleless))))));
@@ -888,7 +894,7 @@ public class ProductRepository {
 	}
 
 	/**
-	 * {@link #currentImpactScoreQuery(int, String)} of one vertical, from its configuration.
+	 * {@link #currentImpactScoreQuery(int, String, Collection)} of one vertical, from its configuration.
 	 *
 	 * @param config the vertical's ImpactScore configuration, {@code null} for a vertical without one (no rule: any
 	 *               score counts, as in {@code ImpactScoreConfig.isCurrentMethodology})
@@ -897,7 +903,8 @@ public class ProductRepository {
 	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(ImpactScoreConfig config) {
 	    return config == null
 	        ? co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.exists(e -> e.field(IMPACT_SCORE_FIELD)))
-	        : currentImpactScoreQuery(config.effectiveMethodologyVersion(), config.getMethodologyRevision());
+	        : currentImpactScoreQuery(config.effectiveMethodologyVersion(), config.getMethodologyRevision(),
+	            config.getCohortMarkets());
 	}
 
 	/**
@@ -919,11 +926,30 @@ public class ProductRepository {
 	    return configs;
 	}
 
-	/** Products with a recent offer: same rule as {@link #getRecentPriceQuery()}, as a native query. */
-	private co.elastic.clients.elasticsearch._types.query_dsl.Query recentOfferQuery() {
+	/**
+	 * Products with an offer on one of the markets, whatever its age.
+	 *
+	 * @param markets the markets, not empty
+	 * @return the clause on their offers counts
+	 */
+	private static co.elastic.clients.elasticsearch._types.query_dsl.Query offeredQuery(Collection<Market> markets) {
+	    var counts = markets.stream()
+	        .map(market -> co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.range(r -> r.number(n -> n
+	            .field(MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)).gt(0.0)))))
+	        .toList();
+	    return counts.size() == 1 ? counts.getFirst()
+	        : co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+	            .should(counts).minimumShouldMatch("1")));
+	}
+
+	/**
+	 * Products with a recent offer on one of the markets: same rule as {@link #getRecentPriceQuery()} for France, as a
+	 * native query.
+	 */
+	private co.elastic.clients.elasticsearch._types.query_dsl.Query recentOfferQuery(Collection<Market> markets) {
 	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
 	        .filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
-	        .filter(f -> f.range(r -> r.number(n -> n.field("offersCount").gt(0.0))))));
+	        .filter(offeredQuery(markets))));
 	}
 
 	/**
@@ -933,7 +959,7 @@ public class ProductRepository {
 	private co.elastic.clients.elasticsearch._types.query_dsl.Query ratedWithRecentOfferQuery(
 	        co.elastic.clients.elasticsearch._types.query_dsl.Query currentScore) {
 	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
-	        .filter(recentOfferQuery())
+	        .filter(recentOfferQuery(List.of(Market.FR)))
 	        .filter(f -> f.term(t -> t.field("excluded").value(false)))
 	        .filter(currentScore)));
 	}
@@ -949,16 +975,20 @@ public class ProductRepository {
 	public static SortOptions currentImpactScoreSort(Map<String, ImpactScoreConfig> configByVertical) {
 	    Map<String, Integer> versionByVertical = new HashMap<>();
 	    Map<String, String> revisionByVertical = new HashMap<>();
+	    Map<String, List<String>> offersCountsByVertical = new HashMap<>();
 	    if (configByVertical != null) {
 	        configByVertical.forEach((vertical, config) -> {
 	            versionByVertical.put(vertical, config.effectiveMethodologyVersion());
 	            revisionByVertical.put(vertical, config.getMethodologyRevision());
+	            offersCountsByVertical.put(vertical, config.getCohortMarkets().stream()
+	                .map(market -> MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)).toList());
 	        });
 	    }
 	    var script = co.elastic.clients.elasticsearch._types.Script.of(s -> s
 	        .source(src -> src.scriptString(CURRENT_IMPACT_SCORE_SCRIPT))
 	        .params("versions", co.elastic.clients.json.JsonData.of(versionByVertical))
-	        .params("revisions", co.elastic.clients.json.JsonData.of(revisionByVertical)));
+	        .params("revisions", co.elastic.clients.json.JsonData.of(revisionByVertical))
+	        .params("offersCounts", co.elastic.clients.json.JsonData.of(offersCountsByVertical)));
 	    return SortOptions.of(o -> o.script(ss -> ss
 	        .script(script)
 	        .type(co.elastic.clients.elasticsearch._types.ScriptSortType.Number)
@@ -981,14 +1011,14 @@ public class ProductRepository {
 	 *
 	 * @param vertical           vertical id
 	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
+	 * @param cohortMarkets      markets of the ImpactScore cohort ({@code ImpactScoreConfig.getCohortMarkets()})
 	 * @return the figures, never {@code null}; empty counts when the index cannot be read
 	 */
 	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-	public org.open4goods.model.rating.ImpactScoreVerticalStats impactScoreVerticalStats(String vertical, int methodologyVersion) {
+	public org.open4goods.model.rating.ImpactScoreVerticalStats impactScoreVerticalStats(String vertical, int methodologyVersion,
+	        Collection<Market> cohortMarkets) {
 	    var current = currentMethodologyQuery(methodologyVersion);
-	    var recentOffer = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
-	        .must(m -> m.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
-	        .must(m -> m.range(r -> r.number(n -> n.field("offersCount").gt(0.0))))));
+	    var recentOffer = recentOfferQuery(cohortMarkets);
 	    var cohort = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
 	        .must(m -> m.term(t -> t.field("vertical").value(vertical)))
 	        .must(m -> m.term(t -> t.field("excluded").value(false)))
@@ -1083,27 +1113,27 @@ public class ProductRepository {
 	}
 
 	/**
-	 * Median best price of the products of a vertical that have a recent offer and are not excluded (the cohort of
-	 * {@link #impactScoreVerticalStats}), used by the factual product summary (GOU-2802).
+	 * Median best price, on a market, of the products of a vertical that have a recent offer there and are not
+	 * excluded, read from {@link #verticalSearchIndex(String)}, used by the factual product summary (GOU-2802).
 	 *
 	 * <p>Cached one hour: the median only moves with the offers. The value is the {@code price.minPrice.price}
 	 * percentile 50 (t-digest, approximate on large verticals).
 	 *
 	 * @param vertical vertical id
+	 * @param market   market whose offers and prices are read
 	 * @return the median best price, or {@code null} when the vertical has no priced product or the index cannot be
 	 *         read
 	 */
 	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-	public Double verticalMedianBestPrice(String vertical) {
+	public Double verticalMedianBestPrice(String vertical, Market market) {
 	    if (vertical == null || vertical.isBlank()) {
 	        return null;
 	    }
-	    var priceField = "price.minPrice.price";
+	    var priceField = MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE);
 	    var cohort = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
 	        .must(m -> m.term(t -> t.field("vertical").value(vertical)))
 	        .must(m -> m.term(t -> t.field("excluded").value(false)))
-	        .must(m -> m.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
-	        .must(m -> m.range(r -> r.number(n -> n.field("offersCount").gt(0.0))))
+	        .must(recentOfferQuery(List.of(market)))
 	        .must(m -> m.range(r -> r.number(n -> n.field(priceField).gt(0.0))))));
 	    NativeQueryBuilder queryBuilder = new NativeQueryBuilder()
 	        .withQuery(cohort)
@@ -1111,7 +1141,7 @@ public class ProductRepository {
 	        .withPageable(PageRequest.of(0, 1))
 	        .withSourceFilter(noSourceFilter());
 	    try {
-	        SearchHits<Product> results = search(queryBuilder.build());
+	        SearchHits<Product> results = searchVertical(queryBuilder.build(), vertical);
 	        if (results == null || results.getTotalHits() == 0
 	                || !(results.getAggregations() instanceof ElasticsearchAggregations aggregations)) {
 	            return null;

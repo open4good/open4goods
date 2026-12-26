@@ -33,6 +33,7 @@ import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAgg
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ProductDuplicateGroups;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -915,10 +916,11 @@ public class BatchService {
 		aggregationFacadeService.classificationAggregator(vertical, allProducts);
 		long loaded = System.nanoTime();
 
-		// The living products: with offers, and still in this vertical after the classification. A product moved to
-		// another vertical is indexed without being scored here, its own vertical batch will score it (GOU-2273)
+		// The living products: with offers on a market of the cohort (impactScoreCohortMarkets, GOU-4375), and still in
+		// this vertical after the classification. A product moved to another vertical is indexed without being scored
+		// here, its own vertical batch will score it (GOU-2273)
 		Set<Product> products = allProducts.stream()
-				.filter(e -> e.getOffersCount() != null && e.getOffersCount() > 0)
+				.filter(e -> offeredInCohort(e, vertical))
 				.filter(e -> belongsTo(e, vertical))
 				.collect(Collectors.toSet());
 
@@ -1068,12 +1070,14 @@ public class BatchService {
 	 * Removes the scores a scoring run cannot have refreshed and that must not stay published.
 	 *
 	 * <p>Excluded products and products unmatched from the vertical no longer belong to the scored cohort, so
-	 * all their scores, their ranking and their ImpactScore assessment metadata are removed. Products without offers keep their last score and its assessment
-	 * metadata (they stay in the sitemap, GOU-1744) but lose their ranks, which belong to an earlier cohort (GOU-2071). If that ImpactScore was overwritten by a composite (only that defect sets
-	 * aggregates on it), it is recomputed from the sub-scores the product holds, since the batch does not rescore
-	 * products without offers; it is removed when it cannot be recomputed. That recomputation fixes a methodology V1
-	 * defect only: in V2 a product without offers is neither recomputed nor cleared, the front-api shows it as not
-	 * rated when its score is of another version (design GOU-1878, 2.5).
+	 * all their scores, their ranking and their ImpactScore assessment metadata are removed. Products without offers on
+	 * a market of the cohort ({@code impactScoreCohortMarkets}) keep their last score and its assessment metadata (they
+	 * stay in the sitemap, GOU-1744) but lose their ranks, which belong to an earlier cohort (GOU-2071). If that
+	 * ImpactScore was overwritten by a composite (only that defect sets aggregates on it), it is recomputed from the
+	 * sub-scores the product holds, since the batch does not rescore products without offers; it is removed when it
+	 * cannot be recomputed. That recomputation fixes a methodology V1 defect only: in V2 a product without offers is
+	 * neither recomputed nor cleared, the front-api shows it as not rated when its score is of another version (design
+	 * GOU-1878, 2.5).
 	 *
 	 * <p>A product now in another vertical (moved by the classification or the aggregation) is left untouched: its
 	 * scores are neither cleared nor recomputed with the weights of this vertical, the batch of its new vertical
@@ -1104,10 +1108,19 @@ public class BatchService {
 				}
 			}
 			if (!product.isExcluded() && product.getVertical() != null
-					&& (product.getOffersCount() == null || product.getOffersCount() == 0)) {
+					&& !offeredInCohort(product, vertical)) {
 				clearRanks(product);
 			}
 		}
+	}
+
+	/**
+	 * @return true when the product has offers on a market of the cohort of the vertical, France alone without
+	 *         ImpactScore configuration
+	 */
+	private static boolean offeredInCohort(Product product, VerticalConfig vertical) {
+		return vertical == null || vertical.getImpactScoreConfig() == null ? product.offersCount(Market.FR) > 0
+				: vertical.getImpactScoreConfig().isInCohort(product);
 	}
 
 	/**

@@ -10,6 +10,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
@@ -116,6 +117,28 @@ class ProductDuplicateGroupsTest {
 		Product fresh = offered(page(4_000_000_000_009L, "Valberg", "975370"), 2);
 
 		assertThat(winner(stale, fresh)).isSameAs(fresh);
+	}
+
+	@Test
+	void theOffersOfAnotherMarketNeitherCountNorMakeAPageEligible() {
+		Product austrian = page(8_000_000_000_001L, "Valberg", "975370");
+		for (int i = 0; i < 3; i++) {
+			AggregatedPrice offer = offer("shop-at-" + i, FRESH);
+			offer.setPrice(400.0 + i);
+			offer.setMarket(Market.AT);
+			austrian.getPrice().addOffer(offer);
+		}
+		austrian.setOffersCount(0);
+		Product french = offered(page(8_000_000_000_009L, "Valberg", "975370"), 1);
+
+		assertThat(winner(austrian, french)).isSameAs(french);
+		ProductDuplicateGroups.assign(List.of(austrian, french), vertical("dishwasher", true), NOW, MAX_AGE);
+		assertThat(austrian.getDuplicateGroup().getMasterId()).isEqualTo(french.getId());
+
+		french.getPrice().getOffers().clear();
+		french.setOffersCount(0);
+		ProductDuplicateGroups.assign(List.of(austrian, french), vertical("dishwasher", true), NOW, MAX_AGE);
+		assertThat(austrian.getDuplicateGroup().getMasterId()).as("no page eligible on the French offers").isNull();
 	}
 
 	@Test

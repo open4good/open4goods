@@ -104,7 +104,7 @@ class SitemapGenerationServiceTest {
 		Product duplicate = product(1L, "tv", "1-smart-tv-qe32ls03cbu-32-pouces");
 		Product bareGtinSlug = product(5L, "tv", "3701657201556");
 		Product blankSlug = product(6L, "tv", "  ");
-		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any())).thenReturn(
+		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(1), any(), any())).thenReturn(
 				Stream.of(renamed, other, movedToDishwashers, withoutSlug, duplicate, bareGtinSlug, blankSlug));
 
 		assertThat(service.generate()).isTrue();
@@ -161,7 +161,7 @@ class SitemapGenerationServiceTest {
 		Product withStaleOfferOnly = unscored(4L, "4-stale-offer");
 		withStaleOfferOnly.getPrice().getOffers().add(offer(NOW.minus(Duration.ofDays(3))));
 		Product withNothing = unscored(5L, "5-nothing");
-		when(repository.exportVerticalForSitemap(eq("tv"), eq(2), any()))
+		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(2), any(), any()))
 				.thenReturn(Stream.of(withFreshOffer, withV2Score, withV1ScoreOnly, withOldRevisionScore,
 						withStaleOfferOnly, withNothing));
 
@@ -189,9 +189,9 @@ class SitemapGenerationServiceTest {
 		Product ovenDuplicate = grouped(product(4L, "oven", "4-oven-duplicate"), 3L, 3L, 4L);
 		Product phoneMaster = grouped(product(5L, "smartphones", "5-phone-master"), 5L, 5L, 6L);
 		Product phoneVariant = grouped(product(6L, "smartphones", "6-phone-variant"), 5L, 5L, 6L);
-		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any())).thenReturn(Stream.of(tvMaster, tvDuplicate));
-		when(repository.exportVerticalForSitemap(eq("oven"), eq(1), any())).thenReturn(Stream.of(ovenMaster, ovenDuplicate));
-		when(repository.exportVerticalForSitemap(eq("smartphones"), eq(1), any())).thenReturn(Stream.of(phoneMaster, phoneVariant));
+		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(1), any(), any())).thenReturn(Stream.of(tvMaster, tvDuplicate));
+		when(repository.exportVerticalForSitemap(eq("oven"), any(), eq(1), any(), any())).thenReturn(Stream.of(ovenMaster, ovenDuplicate));
+		when(repository.exportVerticalForSitemap(eq("smartphones"), any(), eq(1), any(), any())).thenReturn(Stream.of(phoneMaster, phoneVariant));
 
 		assertThat(service.generate()).isTrue();
 
@@ -208,7 +208,7 @@ class SitemapGenerationServiceTest {
 		Path productPages = rootFolder.resolve("sitemap/fr/product-pages.xml");
 		Files.createDirectories(productPages.getParent());
 		Files.writeString(productPages, "previous complete sitemap");
-		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any()))
+		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(1), any(), any()))
 				.thenThrow(new NullPointerException("elasticsearchOperations is null"));
 
 		assertThat(service.generate()).isFalse();
@@ -254,9 +254,9 @@ class SitemapGenerationServiceTest {
 		withoutGermanTitle.getNames().getPageTitle().remove("de");
 		Product withoutV2Score = translated(4L, Market.AT);
 		withoutV2Score.getScores().clear();
-		when(repository.exportVerticalForSitemap(eq("tv"), eq(2), any())).thenAnswer(
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(Market.AT), eq(2), any(), any())).thenAnswer(
 				call -> Stream.of(sold, withoutAustrianOffer, withoutGermanTitle, withoutV2Score));
-		when(repository.exportVerticalForSitemap(eq("oven"), eq(1), any())).thenAnswer(
+		when(repository.exportVerticalForSitemap(eq("oven"), any(), eq(1), any(), any())).thenAnswer(
 				call -> Stream.of(product(5L, "oven", "5-four")));
 
 		assertThat(service.generate()).isTrue();
@@ -301,8 +301,10 @@ class SitemapGenerationServiceTest {
 		for (Product product : List.of(french, belgian)) {
 			product.getNames().getPageTitle().put("fr", "TV " + product.getId());
 		}
-		when(repository.exportVerticalForSitemap(eq("tv"), eq(2), any())).thenAnswer(
-				call -> Stream.of(french, belgian));
+		for (Market market : List.of(Market.FR, Market.BE)) {
+			when(repository.exportVerticalForSitemap(eq("tv"), eq(market), eq(2), any(), any())).thenAnswer(
+					call -> Stream.of(french, belgian));
+		}
 
 		assertThat(service.generate()).isTrue();
 
@@ -319,7 +321,7 @@ class SitemapGenerationServiceTest {
 	@Test
 	void aLanguageWithoutEditionWritesNoFileAndIsAFailure() {
 		baseUrls.put("en", "https://nudger.example/");
-		when(repository.exportVerticalForSitemap(any(), any(Integer.class), any())).thenAnswer(call -> Stream.of());
+		when(repository.exportVerticalForSitemap(any(), any(), any(Integer.class), any(), any())).thenAnswer(call -> Stream.of());
 
 		assertThat(service.generate()).isFalse();
 
@@ -344,7 +346,7 @@ class SitemapGenerationServiceTest {
 		product.setImpactScoreMeta(meta(2));
 		AggregatedPrice offer = offer(NOW);
 		offer.setMarket(market);
-		product.getPrice().getOffers().add(offer);
+		product.getPrice().addOffer(offer);
 		return product;
 	}
 
@@ -438,7 +440,7 @@ class SitemapGenerationServiceTest {
 		WikiPageConfig wikiPage = new WikiPageConfig();
 		wikiPage.setVerticalUrl("comment-choisir");
 		tv.i18n("fr").getWikiPages().add(wikiPage);
-		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any())).thenReturn(Stream.of(product(1L, "tv", "1-oled-55")));
+		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(1), any(), any())).thenReturn(Stream.of(product(1L, "tv", "1-oled-55")));
 
 		assertThat(service.generate()).isTrue();
 

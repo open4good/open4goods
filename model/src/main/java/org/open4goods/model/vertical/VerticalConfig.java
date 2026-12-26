@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -373,6 +374,12 @@ public class VerticalConfig {
 	 * (ADR 0025, GOU-5238). Read with {@link #kwhCost(Market)}.
 	 */
 	private Map<Market, Double> averageKwhCostByMarket = new EnumMap<>(Market.class);
+
+	/**
+	 * Markets of the ImpactScore cohort, shared via the default configuration (ADR 0025, section 9): a product offered
+	 * on one of them is scored and ranked, once for every edition. Read with {@link ImpactScoreConfig#isInCohort}.
+	 */
+	private Set<Market> impactScoreCohortMarkets = EnumSet.of(Market.FR);
 
 	/**
 	 * The attribute key holding the power consumption in Watts during usage.
@@ -1040,6 +1047,14 @@ public class VerticalConfig {
 
 	public void setAverageKwhCostByMarket(Map<Market, Double> averageKwhCostByMarket) {
 		this.averageKwhCostByMarket = averageKwhCostByMarket;
+	}
+
+	public Set<Market> getImpactScoreCohortMarkets() {
+		return impactScoreCohortMarkets;
+	}
+
+	public void setImpactScoreCohortMarkets(Set<Market> impactScoreCohortMarkets) {
+		this.impactScoreCohortMarkets = impactScoreCohortMarkets;
 	}
 
 	/**

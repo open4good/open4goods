@@ -61,7 +61,7 @@ class EditionIndexingServiceTest {
     @EnumSource(Edition.class)
     void alternatesAreTheSameInEveryEditionOfTheCluster(Edition edition) {
         openBelgium();
-        product.getPrice().getOffers().add(offer(Market.BE));
+        product.getPrice().addOffer(offer(Market.BE));
 
         assertThat(service.isIndexable(product, vertical, edition)).isTrue();
         assertThat(service.productAlternates(product, vertical, edition)).isEqualTo(PRODUCT_CLUSTER);
@@ -97,7 +97,7 @@ class EditionIndexingServiceTest {
 
     @Test
     void anOfferOfAnotherMarketDoesNotOpenAnEdition() {
-        product.getPrice().getOffers().removeIf(offer -> offer.getMarket() == Market.AT);
+        product.getPrice().forMarketToUpdate(Market.AT).getOffers().clear();
 
         assertThat(service.isIndexable(product, vertical, Edition.DE_AT)).isFalse();
         assertThat(service.isIndexable(product, vertical, Edition.FR_FR)).isTrue();
@@ -203,9 +203,9 @@ class EditionIndexingServiceTest {
         product.getNames().getPageTitle().put("de", "Fernseher 55 Zoll");
         product.getNames().getMetaDescription().put("de", "Fernseher mit 55 Zoll");
         for (Market market : List.of(Market.FR, Market.AT)) {
-            product.getPrice().getOffers().add(offer(market));
+            product.getPrice().addOffer(offer(market));
         }
-        product.setOffersCount(2);
+        product.setOffersCount(1);
         product.getScores().put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 12.0));
         ImpactScoreMeta meta = new ImpactScoreMeta();
         meta.setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V2);

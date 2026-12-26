@@ -12,6 +12,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -167,7 +168,7 @@ class SearchServiceImpactScoreMethodologyIT {
         AggregationRequestDto aggs = new AggregationRequestDto(
                 List.of(new Agg("impact", SCORE_FIELD, AggType.range, 0.0, 20.0, null, 2.0)));
 
-        AggregationResponseDto impact = searchService.search(PageRequest.of(0, 10), "tv", null, aggs, null)
+        AggregationResponseDto impact = searchService.search(PageRequest.of(0, 10), "tv", null, aggs, null, Market.FR)
                 .aggregations().getFirst();
 
         assertThat(impact.buckets()).filteredOn(bucket -> !bucket.missing()).extracting(bucket -> bucket.key())
@@ -183,7 +184,7 @@ class SearchServiceImpactScoreMethodologyIT {
 
     private List<Long> ids(String verticalId, Sort.Direction direction, FilterRequestDto filters) {
         Sort sort = Sort.by(new Sort.Order(direction, SCORE_FIELD));
-        return searchService.search(PageRequest.of(0, 20, sort), verticalId, null, null, filters).hits()
+        return searchService.search(PageRequest.of(0, 20, sort), verticalId, null, null, filters, Market.FR).hits()
                 .getSearchHits().stream().map(SearchHit::getContent).map(Product::getId).toList();
     }
 

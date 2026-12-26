@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.PriceHistory;
@@ -39,15 +40,16 @@ public class ProductTimelineService {
      * Map a domain product to its timeline representation.
      *
      * @param product source product
+     * @param market  market of the edition: its offers and price history give the price events
      * @return populated timeline or {@code null} when no events are available
      */
-    public ProductTimelineDto mapTimeline(Product product) {
+    public ProductTimelineDto mapTimeline(Product product, Market market) {
         if (product == null) {
             return null;
         }
         List<ProductTimelineEventDto> events = new ArrayList<>();
         appendProductImportEvent(product, events);
-        appendPriceHistoryEvents(product, events);
+        appendPriceHistoryEvents(product, market, events);
         appendEprelEvents(product, events);
         if (events.isEmpty()) {
             return null;
@@ -56,11 +58,11 @@ public class ProductTimelineService {
         return new ProductTimelineDto(List.copyOf(events));
     }
 
-    private void appendPriceHistoryEvents(Product product, List<ProductTimelineEventDto> events) {
-        AggregatedPrices prices = product.getPrice();
-        if (prices == null) {
+    private void appendPriceHistoryEvents(Product product, Market market, List<ProductTimelineEventDto> events) {
+        if (product.getPrice() == null) {
             return;
         }
+        AggregatedPrices prices = product.getPrice().forMarket(market);
         addPriceEvent(prices, ProductTimelineEventType.PRICE_FIRST_SEEN_NEW, ProductCondition.NEW, true, events);
         addPriceEvent(prices, ProductTimelineEventType.PRICE_LAST_SEEN_NEW, ProductCondition.NEW, false, events);
         addPriceEvent(prices, ProductTimelineEventType.PRICE_FIRST_SEEN_OCCASION, ProductCondition.OCCASION, true, events);

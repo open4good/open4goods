@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -13,6 +14,7 @@ import java.util.function.Function;
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -46,9 +48,9 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * <ul>
  * <li>a rated product is a product of the vertical's category page ({@link SearchService#verticalProductsQuery})
  * holding {@code scores.ECOSCORE.value}, the absolute ImpactScore on the scale already displayed (0 to 20), of the
- * vertical's current methodology ({@link ProductRepository#currentImpactScoreQuery(int, String)}, the rule of the sitemap):
- * a product the page shows as not rated ({@code OUTDATED_METHOD}) is left out of the count, the mean and the rank
- * (GOU-3556);</li>
+ * vertical's current methodology ({@link ProductRepository#currentImpactScoreQuery(int, String, Collection)}, the rule
+ * of the sitemap): a product the page shows as not rated ({@code OUTDATED_METHOD}) is left out of the count, the mean
+ * and the rank (GOU-3556);</li>
  * <li>the raw {@code BRAND} values go through {@link BrandService#resolve(String)}: values resolving to the same brand
  * (case variants, synonyms of the referential) are merged, their mean weighted by their number of products; the
  * merged raw values are kept, so that a link to the category page can filter on all of them (GOU-3501);</li>
@@ -162,7 +164,9 @@ public class BrandScoreService {
         int methodologyVersion = impactScoreConfig == null ? ImpactScoreConfig.METHODOLOGY_V1
                 : impactScoreConfig.effectiveMethodologyVersion();
         String methodologyRevision = impactScoreConfig == null ? null : impactScoreConfig.getMethodologyRevision();
-        return new CacheKey(vertical.getId(), methodologyVersion, methodologyRevision);
+        Set<Market> cohortMarkets = impactScoreConfig == null ? Set.of(Market.FR)
+                : Set.copyOf(impactScoreConfig.getCohortMarkets());
+        return new CacheKey(vertical.getId(), methodologyVersion, methodologyRevision, cohortMarkets);
     }
 
     /**
@@ -191,7 +195,8 @@ public class BrandScoreService {
         int methodologyVersion = key.methodologyVersion();
         String methodologyRevision = key.methodologyRevision();
         Query cohort = searchService.verticalProductsQuery(verticalId);
-        Query currentScore = ProductRepository.currentImpactScoreQuery(methodologyVersion, methodologyRevision);
+        Query currentScore = ProductRepository.currentImpactScoreQuery(methodologyVersion, methodologyRevision,
+                key.cohortMarkets());
         Query rated = Query.of(q -> q.bool(b -> b.filter(cohort).filter(currentScore)));
         NativeQueryBuilder query = new NativeQueryBuilder()
                 .withQuery(rated)
@@ -300,8 +305,10 @@ public class BrandScoreService {
      * @param verticalId          vertical identifier
      * @param methodologyVersion  effective ImpactScore methodology version
      * @param methodologyRevision matrix fingerprint, {@code null} without configuration
+     * @param cohortMarkets       markets whose offers put a product in the score cohort
      */
-    private record CacheKey(String verticalId, int methodologyVersion, String methodologyRevision) {
+    private record CacheKey(String verticalId, int methodologyVersion, String methodologyRevision,
+            Set<Market> cohortMarkets) {
     }
 
     /**

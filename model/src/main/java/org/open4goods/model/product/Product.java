@@ -4,6 +4,7 @@ package org.open4goods.model.product;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.Iterator;
@@ -32,9 +33,11 @@ import org.open4goods.model.attribute.ProductAttributes;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.exceptions.ValidationException;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.MarketPrices;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.util.ProductModelCandidateHelper;
@@ -854,6 +857,42 @@ public class Product implements Standardisable {
 	 */
 	public Boolean hasAlternateIds() {
 		return akaModels.size() > 0;
+	}
+
+	/**
+	 * Number of offers of a market (ADR 0025, section 4): {@link #getOffersCount()} for France.
+	 *
+	 * @param market the market, {@code null} read as France
+	 * @return its offers count, 0 when the product is not offered on the market
+	 */
+	public int offersCount(Market market) {
+		Integer count = Market.orDefault(market) == Market.FR ? offersCount
+				: price != null && price.forMarket(market) instanceof MarketPrices prices ? prices.getOffersCount() : null;
+		return count == null ? 0 : count;
+	}
+
+	/**
+	 * Sets the number of offers of a market: {@link #setOffersCount(Integer)} for France.
+	 *
+	 * @param market the market, {@code null} read as France
+	 * @param count  its offers count
+	 */
+	public void setOffersCount(Market market, int count) {
+		if (price.forMarketToUpdate(market) instanceof MarketPrices prices) {
+			prices.setOffersCount(count);
+		} else {
+			offersCount = count;
+		}
+	}
+
+	/**
+	 * Whether the product has an offer on one of the markets.
+	 *
+	 * @param markets the markets
+	 * @return {@code true} when one of their {@link #offersCount(Market)} is above 0
+	 */
+	public boolean isOfferedIn(Collection<Market> markets) {
+		return markets.stream().anyMatch(market -> offersCount(market) > 0);
 	}
 
 	public boolean hasOccasions() {

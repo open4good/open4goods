@@ -22,8 +22,8 @@ import org.open4goods.model.vertical.VerticalConfig;
  *       {@code docs/impactscore/v2-design.md}, section 4.2): once a vertical switches to V2 (GOU-1889), only a V2
  *       score counts.</li>
  * </ul>
- * <p>That is the rule of the French site. Each edition has its own {@link ProductIndexRule}, on the offers of its market
- * (ADR 0025).</p>
+ * <p>That is the rule of the French site ({@link ProductIndexRule#OFFER_OR_SCORE}). Each edition has its own
+ * {@link ProductIndexRule}, on the offers of its market (ADR 0025).</p>
  * <p>The product sitemap lists only indexable products and the front-api exposes the same answer to the product
  * page, which renders {@code noindex, follow} otherwise. Vertical-level rules (disabled vertical, uncategorised or
  * excluded product) stay with their callers.</p>
@@ -31,19 +31,6 @@ import org.open4goods.model.vertical.VerticalConfig;
 public final class ProductIndexability {
 
 	private ProductIndexability() {
-	}
-
-	/**
-	 * Whether a product page may be indexed.
-	 *
-	 * @param product     product to check, may be {@code null}
-	 * @param vertical    the product's vertical, {@code null} when unknown
-	 * @param nowMillis   current instant, epoch milliseconds
-	 * @param maxOfferAge maximum age of an active offer
-	 * @return {@code true} when the product has an active offer or a shown ImpactScore
-	 */
-	public static boolean isIndexable(Product product, VerticalConfig vertical, long nowMillis, Duration maxOfferAge) {
-		return hasActiveOffer(product, nowMillis, maxOfferAge) || shownImpactScore(product, vertical) != null;
 	}
 
 	/**
@@ -60,10 +47,7 @@ public final class ProductIndexability {
 	 */
 	public static boolean isIndexable(Product product, VerticalConfig vertical, ProductIndexRule rule, Market market,
 			long nowMillis, Duration maxOfferAge) {
-		AggregatedPrices prices = product == null ? null : product.getPrice();
-		Collection<AggregatedPrice> offers = prices == null ? null : prices.getOffers();
-		boolean offered = offers != null && offers.stream()
-				.anyMatch(offer -> isActiveOffer(offer, nowMillis, maxOfferAge) && offer.getMarket() == market);
+		boolean offered = hasActiveOffer(product, market, nowMillis, maxOfferAge);
 		boolean scored = shownImpactScore(product, vertical) != null;
 		return switch (rule) {
 			case OFFER_OR_SCORE -> offered || scored;
@@ -88,30 +72,30 @@ public final class ProductIndexability {
 	}
 
 	/**
-	 * Whether a product has at least one active offer.
+	 * Whether a product has at least one active offer on a market.
 	 *
 	 * @param product     product to check, may be {@code null}
+	 * @param market      market of the offers
 	 * @param nowMillis   current instant, epoch milliseconds
 	 * @param maxOfferAge maximum age of an active offer
-	 * @return {@code true} when one of the indexed offers is active
+	 * @return {@code true} when one of the indexed offers of the market is active
 	 */
-	public static boolean hasActiveOffer(Product product, long nowMillis, Duration maxOfferAge) {
-		AggregatedPrices prices = product == null ? null : product.getPrice();
-		Collection<AggregatedPrice> offers = prices == null ? null : prices.getOffers();
-		return offers != null && offers.stream().anyMatch(offer -> isActiveOffer(offer, nowMillis, maxOfferAge));
+	public static boolean hasActiveOffer(Product product, Market market, long nowMillis, Duration maxOfferAge) {
+		return activeOffersCount(product, market, nowMillis, maxOfferAge) > 0;
 	}
 
 	/**
-	 * Number of active offers of a product.
+	 * Number of active offers of a product on a market.
 	 *
 	 * @param product     product to check, may be {@code null}
+	 * @param market      market of the offers
 	 * @param nowMillis   current instant, epoch milliseconds
 	 * @param maxOfferAge maximum age of an active offer
-	 * @return the number of indexed offers that are active
+	 * @return the number of indexed offers of the market that are active
 	 */
-	public static int activeOffersCount(Product product, long nowMillis, Duration maxOfferAge) {
+	public static int activeOffersCount(Product product, Market market, long nowMillis, Duration maxOfferAge) {
 		AggregatedPrices prices = product == null ? null : product.getPrice();
-		Collection<AggregatedPrice> offers = prices == null ? null : prices.getOffers();
+		Collection<AggregatedPrice> offers = prices == null ? null : prices.forMarket(market).getOffers();
 		return offers == null ? 0
 				: (int) offers.stream().filter(offer -> isActiveOffer(offer, nowMillis, maxOfferAge)).count();
 	}

@@ -70,7 +70,7 @@ class CategoriesControllerTest {
         when(taxonomy.byId(404)).thenReturn(category);
         SearchHits<Product> noHit = mock(SearchHits.class);
         when(noHit.getSearchHits()).thenReturn(List.of());
-        when(search.search(any(), isNull(), isNull(), isNull(), any()))
+        when(search.search(any(), isNull(), isNull(), isNull(), any(), any()))
                 .thenReturn(new SearchService.SearchResult(noHit, List.of()));
         when(mapping.toCategoryNavigationDto(eq(category), eq(Edition.FR_FR), anyBoolean(), any(), any()))
                 .thenReturn(mock(CategoryNavigationDto.class));
@@ -79,7 +79,7 @@ class CategoriesControllerTest {
         assertThat(controller.navigation(Edition.FR_FR, 404, null).getStatusCode().is2xxSuccessful()).isTrue();
 
         ArgumentCaptor<FilterRequestDto> filters = ArgumentCaptor.forClass(FilterRequestDto.class);
-        verify(search, times(2)).search(any(), isNull(), isNull(), isNull(), filters.capture());
+        verify(search, times(2)).search(any(), isNull(), isNull(), isNull(), filters.capture(), any());
         assertThat(filters.getAllValues())
                 .extracting(CategoriesControllerTest::conditionTerms)
                 .containsExactly(List.of("NEW"), List.of("OCCASION", "REFURBISHED"));

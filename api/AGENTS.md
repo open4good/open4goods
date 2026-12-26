@@ -232,7 +232,8 @@ agrégations, l'index peut garder un `price.minPrice`, un `offersCount` et des `
 environ 4 jours. Le site et le MCP filtrent et trient alors sur un prix qui n'est plus proposé.
 
 - **Sélection** : `lastChange` dans les 2 derniers jours (`VALID_UNTIL_DURATION`), `offersCount` > 0 et
-  `price.minPrice.timeStamp` de plus de 2 jours. Bornes fixées au début de la passe. Le tri commence par la meilleure
+  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France).
+  Bornes fixées au début de la passe. Le tri commence par la meilleure
   offre la plus ancienne (`search_after`). La passe lit seulement `lastChange`, `price` et `offersCount`, par pages de
   `page-size`, et s'arrête à `max-products-per-pass` fiches. Les suivantes attendent la passe d'après.
 - **Calcul** : celui de l'agrégation, `PriceAggregationService.refreshPrices` (tout `onProduct`), sans copie. Il retire
@@ -321,7 +322,8 @@ fichier référencé comme orphelin. Si le tas ne suffit pas, le run s'abandonne
 
 Dans les deux cas, meilleure offre (`price.minPrice`), `offersCount` et `price.conditions` sont recalculés sur les
 offres restantes, sans filtre de fraîcheur, y compris quand seul `minPrice` pointait encore vers la datasource : les
-offres des autres datasources ne sont jamais retirées. Historique et tendances de prix ne sont pas touchés.
+offres des autres datasources ne sont jamais retirées. Historique et tendances de prix ne sont pas touchés. La purge
+retire les offres dans tous les marchés (GOU-4375).
 
 - `<nom>` est le `name` du YAML de la datasource (valeur exacte de `datasourceName` et des clés de
   `datasourceCodes`), pas le nom du fichier : `rakuten.com` pour `rakuten.com-csv.yml`. `Rakuten FR` est une autre
@@ -896,9 +898,30 @@ avec offre par marchand). Testée sur ES réel par `ProductRepositoryOfferDataso
 
 Une offre (`AggregatedPrice`) porte `market`, le marché de sa source (`DataSourceProperties#getMarket`, `FR` par
 défaut), jamais déduit de l'offre. Il passe par `DataFragment#getMarket` ; absent (fiche indexée avant), il se lit `FR`.
-Seul `price.minPrice.market` est dans le mapping, non indexé. Le meilleur prix, l'historique et l'index ne sont pas
-encore séparés par marché (lot 1.2) : n'activer aucune source d'un autre marché avant. Le relevé des commissions
-TradeTracker suit `metriks.affiliation.tradetracker.market` (défaut `FR`, locale du compte).
+`price.minPrice.market` est dans le mapping, non indexé. Le relevé des commissions TradeTracker suit
+`metriks.affiliation.tradetracker.market` (défaut `FR`, locale du compte).
+
+## Prix par marché (GOU-4375, ADR 0025 § 4)
+
+`offersCount` et `price.*` sont ceux de la France ; tout autre marché a les siens sous `price.markets.<PAYS>`
+(`MarketPrices`, son `offersCount` compris). `FR` n'y est jamais une clé et `price.markets` n'est écrit que s'il n'est
+pas vide. Aucune migration : l'existant est la France par définition.
+
+- **Écrire** : `AggregatedPrices.addOffer` range l'offre dans son marché. `PriceAggregationService.refreshPrices` sépare
+  les marchés avant tout calcul, puis calcule chacun seul : doublons par marchand et état, valeurs aberrantes, meilleure
+  offre, `offersCount`, états, historique, tendances. `BatchOfferMerger` fusionne et copie chaque marché.
+- **Lire** : `AggregatedPrices.forMarket(Market)` et `Product.offersCount(Market)`. Un code qui retire ou compte les
+  offres d'une source parcourt `everyMarket()` ou `offersOfEveryMarket()` : `getOffers()` seul ne voit que la France.
+- **Requêter** : `MarketPriceFields.path(marché, champ)`, jamais le chemin à la main. Un marché absent veut dire "aucune
+  offre". `price.offerFeedKeys` et `price.datasources` couvrent tous les marchés.
+- **Nouveau marché** dans l'enum `Market` : ajouter son bloc sous `price.markets` de `product-mappings.json`
+  (`MarketPricesTest` échoue sinon).
+- **Cohorte ImpactScore** : `impactScoreCohortMarkets` (`verticals/_default.yml`), `FR` seul. Le batch ne note pas une
+  fiche offerte seulement hors de la cohorte.
+- **Avant la mise en production de ce lot**, n'activer aucune source d'un autre marché.
+
+Testé sur ES réel par `ProductIndexOfferFeedKeysIT`, `PriceExpirySweepServiceIT`, `FeedReadSweepServiceIT` et
+`DatasourcePurgeServiceIT`.
 
 ## Clé de flux des offres (GOU-4802)
 
