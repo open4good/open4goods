@@ -12,6 +12,8 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
@@ -433,5 +435,58 @@ class RemoteFileCachingServiceTest {
 
     private static void releaseLogs(ListAppender<ILoggingEvent> appender) {
         ((Logger) LoggerFactory.getLogger(RemoteFileCachingService.class)).detachAppender(appender);
+    }
+
+    /**
+     * GOU-5247: cancelling a download deletes its file at once, although the server is silent, and the download that
+     * goes on afterwards does not create it again.
+     */
+    @Test
+    void aCancelledDownloadLeavesNoFile() throws Exception {
+        CountDownLatch released = new CountDownLatch(1);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.sendResponseHeaders(200, 0);
+            try (var out = exchange.getResponseBody()) {
+                out.write("first".getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                released.await(10, TimeUnit.SECONDS);
+                out.write("second".getBytes(StandardCharsets.UTF_8));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        server.start();
+        try {
+            File folder = tempDir.resolve("feeds").toFile();
+            RemoteFileCachingService service = new RemoteFileCachingService(tempDir.resolve("cache").toString(),
+                    new RemoteFileCachingProperties(), folder);
+            DownloadCancellation cancellation = new DownloadCancellation();
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed.csv?key=" + SECRET;
+            FutureTask<File> download = new FutureTask<>(() -> service.downloadToTmpFile(url, "shop", cancellation));
+            Thread.ofPlatform().daemon().start(download);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while ((folder.listFiles().length == 0 || folder.listFiles()[0].length() == 0) && System.nanoTime() < deadline) {
+                Thread.sleep(10);
+            }
+            assertThat(folder.listFiles()).hasSize(1);
+
+            cancellation.cancel();
+            assertThat(folder.listFiles()).isEmpty();
+            assertThat(download.isDone()).isFalse();
+
+            released.countDown();
+            Throwable failure = catchThrowable(() -> download.get(10, TimeUnit.SECONDS));
+            assertThat(failure).hasCauseInstanceOf(IOException.class);
+            assertThat(failure.toString()).doesNotContain(SECRET);
+            assertThat(folder.listFiles()).isEmpty();
+            assertThat(cancellation.handOver()).isFalse();
+            assertThat(catchThrowable(() -> service.downloadToTmpFile(url, "shop", cancellation)))
+                    .isInstanceOf(IOException.class);
+            assertThat(folder.listFiles()).isEmpty();
+        } finally {
+            released.countDown();
+            server.stop(0);
+        }
     }
 }

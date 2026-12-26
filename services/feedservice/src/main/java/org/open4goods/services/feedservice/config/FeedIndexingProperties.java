@@ -25,6 +25,12 @@ public class FeedIndexingProperties {
 
     private int workerPauseDurationMs = 4000;
 
+    /**
+     * Downloads the next feed file while the current one is processed, one file ahead at most (GOU-5247). With several
+     * workers, only between the URLs of one datasource.
+     */
+    private boolean downloadAhead;
+
     public PresumedStock getPresumedStock() {
         return presumedStock;
     }
@@ -47,5 +53,13 @@ public class FeedIndexingProperties {
 
     public void setWorkerPauseDurationMs(int workerPauseDurationMs) {
         this.workerPauseDurationMs = workerPauseDurationMs;
+    }
+
+    public boolean isDownloadAhead() {
+        return downloadAhead;
+    }
+
+    public void setDownloadAhead(boolean downloadAhead) {
+        this.downloadAhead = downloadAhead;
     }
 }

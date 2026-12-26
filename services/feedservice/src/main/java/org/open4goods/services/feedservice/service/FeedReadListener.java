@@ -27,11 +27,11 @@ public interface FeedReadListener {
 	};
 
 	/**
-	 * Called before the download of a feed URL.
+	 * Called when the worker takes a feed URL: before its download, or after the start of a download made ahead (GOU-5247).
 	 *
 	 * @param feedKey              key of the feed ({@link FeedKeys})
 	 * @param datasourceConfigName datasource configuration of the feed
-	 * @param startedAt            start of the read (epoch ms), which identifies it
+	 * @param startedAt            start of the read (epoch ms), which identifies it: the start of the download, even made ahead
 	 * @param passStartedAt        start of the feed pass that queued the read, as given to
 	 *                             {@link FeedIndexingService#start(org.open4goods.commons.config.yml.datasource.DataSourceProperties, String, Long)};
 	 *                             {@code null} for a read queued outside a pass (GOU-4952)
