@@ -3,6 +3,7 @@
     <CategoryHero
       v-if="category"
       :title="heroTitle"
+      :sentence="heroSentence"
       :description="heroDescription"
       :breadcrumbs="heroBreadcrumbs"
     />
@@ -46,9 +47,11 @@
                     class="category-ecoscore__title"
                   >
                     {{
-                      t('category.ecoscorePage.sections.criteria.title', {
-                        category: categoryLabel,
-                      })
+                      methodPagesV2
+                        ? t('category.ecoscorePage.criteriaTable.title')
+                        : t('category.ecoscorePage.sections.criteria.title', {
+                            category: categoryLabel,
+                          })
                     }}
                   </h2>
                   <p class="category-ecoscore__subtitle">
@@ -66,8 +69,12 @@
                   </p>
                 </header>
 
+                <CategoryImpactCriteriaTable
+                  v-if="methodPagesV2 && criteriaCards.length"
+                  :rows="criteriaRows"
+                />
                 <v-row
-                  v-if="criteriaCards.length"
+                  v-else-if="criteriaCards.length"
                   class="category-ecoscore__criteria-grid"
                   dense
                   justify="center"
@@ -144,7 +151,7 @@
                             )
                           }}</span>
                           <span class="category-ecoscore__criteria-coefficient">
-                            {{ formatPercentage(criterion.coefficient) }}
+                            {{ criterion.weightLabel }}
                           </span>
                           <span>{{
                             t(
@@ -224,6 +231,8 @@
                   :category-label="categoryLabel"
                   :criteria-labels="criteriaLabels"
                   :criteria-attributes="criteriaAttributes"
+                  :weight-labels="weightLabels"
+                  :is-new-layout="methodPagesV2"
                   :id-prefix="sectionIds.method"
                 />
               </v-sheet>
@@ -328,8 +337,7 @@
                       <div class="category-ecoscore__community-actions">
                         <v-btn
                           v-if="githubConfigUrl"
-                          class="mb-2"
-                          color="primary"
+                          class="category-ecoscore__link-btn mb-2"
                           variant="tonal"
                           :href="githubConfigUrl"
                           rel="noopener"
@@ -343,7 +351,7 @@
                           }}
                         </v-btn>
                         <v-btn
-                          color="secondary"
+                          class="category-ecoscore__link-btn"
                           variant="text"
                           href="https://github.com/open4good/open4goods/issues/new"
                           rel="noopener"
@@ -419,8 +427,8 @@
                     <tbody>
                       <tr v-for="row in coefficientComparison" :key="row.key">
                         <th scope="row">{{ row.label }}</th>
-                        <td v-if="!isV2">{{ formatDecimal(row.proposed) }}</td>
-                        <td>{{ formatDecimal(row.applied) }}</td>
+                        <td v-if="!isV2">{{ row.proposed }}</td>
+                        <td>{{ row.applied }}</td>
                       </tr>
                     </tbody>
                   </v-table>
@@ -481,12 +489,12 @@
                           {{ card.description }}
                         </p>
                         <v-btn
+                          class="category-ecoscore__link-btn"
                           :to="card.to"
                           :href="card.href"
                           :aria-label="card.aria"
                           :target="card.target"
                           :rel="card.rel"
-                          color="primary"
                           variant="outlined"
                           append-icon="mdi-arrow-right"
                         >
@@ -520,7 +528,11 @@
                 </header>
 
                 <div v-if="isV2" data-test="ai-audit-v1-history">
-                  <p class="category-ecoscore__ai-helper">
+                  <p
+                    v-if="hasStoredAudit"
+                    class="category-ecoscore__ai-helper"
+                    data-test="ai-audit-v1-text"
+                  >
                     {{
                       t('category.ecoscorePage.sections.aiAudit.v1History', {
                         category: categoryLabel,
@@ -530,7 +542,7 @@
                   </p>
                   <v-btn
                     v-if="githubImpactScoreUrl"
-                    color="primary"
+                    class="category-ecoscore__link-btn"
                     variant="tonal"
                     :href="githubImpactScoreUrl"
                     rel="noopener"
@@ -595,6 +607,7 @@ import { useDisplay } from 'vuetify'
 import CategoryBrandRanking from '~/components/category/CategoryBrandRanking.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
 import CategoryImpactBrandPart from '~/components/category/CategoryImpactBrandPart.vue'
+import CategoryImpactCriteriaTable from '~/components/category/CategoryImpactCriteriaTable.vue'
 import CategoryImpactMethod from '~/components/category/CategoryImpactMethod.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import { useCategories } from '~/composables/categories/useCategories'
@@ -605,7 +618,12 @@ import { resolveCategoryEcoscoreSeoMeta } from '~/utils/seo/category-meta'
 import { resolveCategoryRobots } from '~/utils/seo/category-robots'
 import { normalizeLocale } from '~~/shared/utils/localized-routes'
 import { resolveEcoscorePaths } from '~~/shared/utils/hreflang'
-import { BRAND_PART_SECTION_ID } from '~/utils/_impact-score-brand-part'
+import {
+  BRAND_PART_SECTION_ID,
+  resolveImpactCriterionLabel,
+} from '~/utils/_impact-score-brand-part'
+import { roundImpactWeights } from '~/utils/_impact-score-weights'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import type {
   AttributeConfigDto,
   BrandRankingDto,
@@ -621,7 +639,9 @@ definePageMeta({ lazy: true })
 const route = useRoute()
 const requestURL = useRequestURL()
 const { $fetch: csrfFetch } = useNuxtApp()
-const { t, locale } = useI18n()
+const { t, te, n, locale } = useI18n()
+// New layout of the page (GOU-5337); the flag off keeps the former one.
+const methodPagesV2 = useRuntimeConfig().public.methodPagesV2Enabled
 const display = useDisplay()
 const { isLoggedIn } = useAuth()
 
@@ -660,8 +680,19 @@ try {
 
 const siteName = computed(() => String(t('siteIdentity.siteName')))
 
-const heroTitle = computed(
-  () => category.value?.verticalHomeTitle ?? siteName.value
+const heroTitle = computed(() =>
+  methodPagesV2
+    ? t('category.ecoscorePage.hero.title', {
+        category: categoryNameInSentence.value,
+      })
+    : (category.value?.verticalHomeTitle ?? siteName.value)
+)
+const heroSentence = computed(() =>
+  methodPagesV2
+    ? t('category.ecoscorePage.hero.sentence', {
+        category: categoryNameInSentence.value,
+      })
+    : null
 )
 const heroDescription = computed(
   () => category.value?.verticalHomeDescription ?? null
@@ -684,6 +715,10 @@ const categoryLabel = computed(
     category.value?.verticalHomeTitle ??
     category.value?.verticalMetaTitle ??
     siteName.value
+)
+
+const categoryNameInSentence = computed(() =>
+  nameInSentence(categoryLabel.value.trim(), locale.value)
 )
 
 const categorySeoTitle = computed(
@@ -840,14 +875,36 @@ const criteriaKeys = computed(
     ])
 )
 
+// The one name of each criterion on the page. A brand criterion has no attribute: its name is in the brand part.
+const criterionLabel = (key: string) => {
+  const attribute = attributeMap.value.get(key)
+  return resolveImpactCriterionLabel(
+    key,
+    attribute?.scoreTitle ?? attribute?.name,
+    t,
+    te
+  )
+}
+
 const criteriaLabels = computed<Record<string, string>>(() =>
   Object.fromEntries(
-    Array.from(criteriaKeys.value).map(key => {
-      const attribute = attributeMap.value.get(key)
-      return [key, attribute?.scoreTitle ?? attribute?.name ?? key]
-    })
+    Array.from(criteriaKeys.value).map(key => [key, criterionLabel(key)])
   )
 )
+
+const formatWeights = (percents: Record<string, number>) =>
+  Object.fromEntries(
+    Object.entries(percents).map(([key, percent]) => [
+      key,
+      n(percent / 100, { style: 'percent', maximumFractionDigits: 0 }),
+    ])
+  )
+
+// Weights of the matrix as displayed everywhere on the page: they add up to 100 %.
+const weightPercents = computed(() =>
+  roundImpactWeights(impactScoreConfig.value?.criteriasPonderation ?? {})
+)
+const weightLabels = computed(() => formatWeights(weightPercents.value))
 
 const criteriaAttributes = computed<Record<string, AttributeConfigDto>>(() =>
   Object.fromEntries(
@@ -875,8 +932,7 @@ const criteriaCards = computed(() => {
 
   return Array.from(keys).map(key => {
     const attribute = attributeMap.value.get(key)
-    const fallbackTitle =
-      attribute?.scoreTitle ?? availableCriteriaMap.value.get(key)?.label ?? key
+    const label = criterionLabel(key)
     const description =
       attribute?.scoreDescription ||
       availableCriteriaMap.value.get(key)?.description ||
@@ -890,15 +946,30 @@ const criteriaCards = computed(() => {
 
     return {
       key,
-      label: attribute?.scoreTitle ?? attribute?.name ?? fallbackTitle,
+      label,
       description,
       utility,
       coefficient,
+      weightLabel: weightLabels.value[key] ?? '—',
       icon: attribute?.icon ?? defaultCriteriaIcons[key] ?? null,
-      fallback: fallbackTitle.charAt(0).toUpperCase(),
+      fallback: label.charAt(0).toUpperCase(),
     }
   })
 })
+
+// Same criteria, heaviest first; the ones the matrix does not weigh close the table.
+const criteriaRows = computed(() =>
+  criteriaCards.value
+    .map(({ key, label, description, coefficient, weightLabel }) => ({
+      key,
+      label,
+      description,
+      coefficient,
+      weightLabel,
+      percent: coefficient === null ? null : (weightPercents.value[key] ?? 0),
+    }))
+    .sort((a, b) => (b.coefficient ?? -1) - (a.coefficient ?? -1))
+)
 
 // Weights proposed by the stored AI audit (V1 only); the raw prompt and
 // response are internal and no longer exposed by the API.
@@ -915,23 +986,20 @@ const aiCoefficients = computed<Record<string, number>>(() =>
 const coefficientComparison = computed(() => {
   const applied = impactScoreConfig.value?.criteriasPonderation ?? {}
   // V2: the AI proposal covered the V1 matrix, so only applied weights show.
-  const proposed = isV2.value ? {} : (aiCoefficients.value ?? {})
+  const proposed = isV2.value
+    ? {}
+    : formatWeights(roundImpactWeights(aiCoefficients.value))
   const keys = new Set<string>([
-    ...Object.keys(applied ?? {}),
-    ...Object.keys(proposed ?? {}),
+    ...Object.keys(applied),
+    ...Object.keys(proposed),
   ])
 
-  return Array.from(keys).map(key => {
-    const attribute = attributeMap.value.get(key)
-    return {
-      key,
-      label: attribute?.name ?? key,
-      proposed:
-        typeof proposed?.[key] === 'number' ? Number(proposed?.[key]) : null,
-      applied:
-        typeof applied?.[key] === 'number' ? Number(applied?.[key]) : null,
-    }
-  })
+  return Array.from(keys).map(key => ({
+    key,
+    label: criterionLabel(key),
+    proposed: proposed[key] ?? '—',
+    applied: weightLabels.value[key] ?? '—',
+  }))
 })
 
 const navAriaLabel = computed(() =>
@@ -952,7 +1020,9 @@ type SectionId = (typeof sectionIds)[keyof typeof sectionIds]
 const navigationSections = computed(() => [
   {
     id: sectionIds.criteria as SectionId,
-    label: t('category.ecoscorePage.navigation.availableCriteria'),
+    label: methodPagesV2
+      ? t('category.ecoscorePage.criteriaTable.title')
+      : t('category.ecoscorePage.navigation.availableCriteria'),
     icon: 'mdi-format-list-bulleted',
   },
   {
@@ -1153,20 +1223,6 @@ const transparencyCards = computed(() => {
     ),
   }))
 })
-
-function formatPercentage(value: number | null) {
-  if (value == null || Number.isNaN(value)) {
-    return '—'
-  }
-  return `${Math.round(value * 100)}%`
-}
-
-function formatDecimal(value: number | null) {
-  if (value == null || Number.isNaN(value)) {
-    return '—'
-  }
-  return value.toFixed(2)
-}
 
 const canonicalUrl = computed(
   () => buildCanonicalUrl(route.fullPath, requestURL.origin) ?? undefined
@@ -1424,9 +1480,6 @@ useSeoMeta({
   font-weight: 700
   color: rgb(var(--v-theme-accent-supporting))
 
-.category-ecoscore__intro-cta
-  align-self: stretch
-
 .category-ecoscore__intro-cta :deep(.v-btn__content)
   white-space: normal
   line-height: 1.3
@@ -1458,6 +1511,10 @@ useSeoMeta({
   margin: 0
   color: rgba(var(--v-theme-text-neutral-secondary), 0.9)
   line-height: 1.6
+
+// Label, border and tonal tint: `primary` and `secondary` are fills, under AA as a text.
+.category-ecoscore__link-btn
+  color: rgb(var(--v-theme-text-link))
 
 .category-ecoscore__community-actions
   display: flex
@@ -1539,9 +1596,6 @@ useSeoMeta({
   .category-ecoscore__nav
     position: sticky
     top: 112px
-
-  .category-ecoscore__section
-    scroll-margin-top: 140px
 
 @media (max-width: 960px)
   .category-ecoscore__surface

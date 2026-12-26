@@ -422,4 +422,13 @@ useHead(() => ({
   max-width: 72ch;
   margin-block: 0;
 }
+
+/* The grid gap alone sets the space under a title; the default margin of `h2` added to it. */
+.impact-score-page--v2 :is(h2, h3) {
+  margin-block: 0;
+}
+
+.impact-score-page--v2 p a {
+  color: rgb(var(--v-theme-text-link));
+}
 </style>

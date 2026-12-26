@@ -1,5 +1,9 @@
 <template>
-  <div class="impact-method" data-test="impact-method">
+  <div
+    class="impact-method"
+    :class="{ 'impact-method--v2': isNewLayout }"
+    data-test="impact-method"
+  >
     <section
       class="impact-method__block"
       data-test="method-meaning"
@@ -85,34 +89,39 @@
         {{ t('category.ecoscorePage.method.method.redistribution') }}
       </p>
       <div class="impact-method__table-wrap">
-        <table class="impact-method__table" data-test="criteria-table">
-          <caption class="impact-method__sr">
+        <!-- On a phone the rows of the new layout are grids: explicit roles keep the table readable. -->
+        <table
+          class="impact-method__table"
+          role="table"
+          data-test="criteria-table"
+        >
+          <caption class="d-sr-only">
             {{
               t('category.ecoscorePage.method.method.tableCaption')
             }}
           </caption>
-          <thead>
-            <tr>
-              <th scope="col">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">
                 {{ t('category.ecoscorePage.method.method.criterion') }}
               </th>
-              <th scope="col">
+              <th scope="col" role="columnheader">
                 {{ t('category.ecoscorePage.method.method.weight') }}
               </th>
-              <th scope="col">
+              <th scope="col" role="columnheader">
                 {{ t('category.ecoscorePage.method.method.direction') }}
               </th>
-              <th scope="col">
+              <th scope="col" role="columnheader">
                 {{ t('category.ecoscorePage.method.method.why') }}
               </th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="row in criteriaRows" :key="row.key">
-              <th scope="row">{{ row.label }}</th>
-              <td>{{ row.weightLabel }}</td>
-              <td>{{ row.directionLabel }}</td>
-              <td>{{ row.rationale }}</td>
+          <tbody role="rowgroup">
+            <tr v-for="row in criteriaRows" :key="row.key" role="row">
+              <th scope="row" role="rowheader">{{ row.label }}</th>
+              <td role="cell">{{ row.weightLabel }}</td>
+              <td role="cell">{{ row.directionLabel }}</td>
+              <td role="cell">{{ row.rationale }}</td>
             </tr>
           </tbody>
         </table>
@@ -353,7 +362,11 @@ const props = defineProps<{
   criteriaLabels: Record<string, string>
   /** Attribute configuration of each criterion key (direction, texts). */
   criteriaAttributes?: Record<string, AttributeConfigDto>
+  /** Displayed weight of each criterion key, shared with the rest of the page. */
+  weightLabels: Record<string, string>
   idPrefix: string
+  /** Layout behind `methodPagesV2Enabled`. */
+  isNewLayout?: boolean
 }>()
 
 const { t, locale } = useI18n()
@@ -435,9 +448,9 @@ const criteriaRows = computed(() => {
   return Object.entries(weights)
     .filter(([, weight]) => (weight ?? 0) > 0)
     .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
-    .map(([key, weight]) => {
+    .map(([key]) => {
       const label = props.criteriaLabels[key] ?? key
-      const weightLabel = `${Math.round((weight ?? 0) * 100)}%`
+      const weightLabel = props.weightLabels[key] ?? '—'
       if (isV2.value) {
         const attribute = props.criteriaAttributes?.[key]
         return {
@@ -556,13 +569,6 @@ const sourceLinks = computed(() =>
     padding: var(--space-8)
     border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity))
 
-.impact-method__sr
-  position: absolute
-  width: 1px
-  height: 1px
-  overflow: hidden
-  clip: rect(0, 0, 0, 0)
-
 .impact-method__bars
   list-style: none
   padding: 0
@@ -593,6 +599,52 @@ const sourceLinks = computed(() =>
 .impact-method__bar-value
   text-align: right
   font-variant-numeric: tabular-nums
+
+.impact-method--v2 a
+  color: rgb(var(--v-theme-text-link))
+
+// No sideways scroll: name and weight on one line, then the direction, then the reason.
+@media (max-width: 599.98px)
+  .impact-method--v2 .impact-method__table
+    &,
+    thead,
+    tbody
+      display: block
+
+    tr
+      display: grid
+      grid-template-columns: minmax(0, 1fr) auto
+      column-gap: var(--space-12)
+      row-gap: var(--space-4)
+      padding: var(--space-12) 0
+      border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
+
+    th,
+    td
+      padding: 0
+      border: 0
+      overflow-wrap: anywhere
+
+    td:nth-child(2)
+      font-weight: 700
+      font-variant-numeric: tabular-nums
+
+    :is(th, td):nth-child(2)
+      text-align: right
+
+    td:nth-child(n + 3)
+      grid-column: 1 / -1
+
+    td:nth-child(3)
+      font-size: 0.875rem
+      color: rgb(var(--v-theme-text-secondary))
+
+    thead th:nth-child(n + 3)
+      position: absolute
+      width: 1px
+      height: 1px
+      overflow: hidden
+      clip: rect(0, 0, 0, 0)
 
 @media (max-width: 600px)
   .impact-method__bars li

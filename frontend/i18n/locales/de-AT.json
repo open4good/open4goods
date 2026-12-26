@@ -541,6 +541,15 @@
       "postsAria": "Blogartikel zur Kategorie {category}"
     },
     "ecoscorePage": {
+      "hero": {
+        "title": "ImpactScore für {category}",
+        "sentence": "Die Kriterien, aus denen sich die Note für {category} ergibt, ihre Gewichte und die Datenquellen."
+      },
+      "criteriaTable": {
+        "title": "Kriterien der Note",
+        "caption": "Kriterien der Note, Beschreibung und Gewicht",
+        "description": "Beschreibung"
+      },
       "breadcrumbLeaf": "ImpactScore",
       "description": "Wir bereiten einen eigenen Inhalt zum ImpactScore für {category} vor. Er folgt bald.",
       "primaryScoreLabel": "ImpactScore",

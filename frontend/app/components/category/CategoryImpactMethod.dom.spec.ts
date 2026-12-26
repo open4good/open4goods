@@ -118,6 +118,11 @@ const mountMethod = (
         REPAIRABILITY: 'Repairability',
       },
       criteriaAttributes,
+      weightLabels: {
+        POWER: '70%',
+        POWER_DENSITY: '70%',
+        REPAIRABILITY: '30%',
+      },
       idPrefix: 'method',
     },
     global: {
