@@ -630,6 +630,7 @@
             "proposed": "Vorgeschlagener Koeff."
           },
           "tableHelper": "Vergleich zwischen dem von der KI erzeugten Vorschlag und den aktuell angewandten Koeffizienten.",
+          "tableHelperWithoutAudit": "Koeffizienten, die von der Methode v{version} angewandt werden.",
           "tableHelperV2": "Koeffizienten, die von der Methode v{version} angewandt werden. Der Vorschlag der KI bezog sich auf die Matrix V1 (Verlauf) und wurde für die aktuelle Methode nicht erneut erstellt.",
           "tableTitle": "Übersicht der Koeffizienten",
           "title": "Transparenz und Nachvollziehbarkeit",

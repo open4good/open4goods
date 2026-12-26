@@ -630,6 +630,7 @@
             "proposed": "Coef. proposé"
           },
           "tableHelper": "Comparaison entre la proposition générée par l'IA et les coefficients actuellement appliqués.",
+          "tableHelperWithoutAudit": "Coefficients appliqués par la méthode v{version}.",
           "tableHelperV2": "Coefficients appliqués par la méthode v{version}. La proposition de l'IA portait sur la matrice V1 (historique) et n'a pas été refaite pour la méthode actuelle.",
           "tableTitle": "Synthèse des coefficients",
           "title": "Transparence et traçabilité",
