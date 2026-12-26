@@ -35,6 +35,17 @@ const category = {
     },
   ],
 }
+// Texts with links, added by its own test only: the others count the sub-categories.
+const linkedSubCategory = {
+  id: 'tv-32',
+  slug: 'televiseur-32-pouces',
+  h1Title: 'Téléviseurs 32 pouces',
+  description: 'Description : [guide A](/blog/a).',
+  readMore: {
+    shortText: 'Court : [guide B](/blog/b) et [catégorie](/televiseurs).',
+    longText: 'Long : [guide C](/blog/c).',
+  },
+}
 const products = {
   products: {
     data: [1, 2].map(gtin => ({
@@ -623,6 +634,38 @@ describe('CategoryPage (GOU-4714)', () => {
         } else {
           delete nuxtApp.$plausible
         }
+      }
+    }
+  )
+
+  // GOU-5368: the blog is in the fr-FR edition only.
+  it.each([
+    ['fr-BE', []],
+    ['fr-FR', ['/blog/a', '/blog/b', '/blog/c']],
+  ] as const)(
+    'textes éditoriaux en %s : liens vers le blog %j',
+    async (edition, blogLinks) => {
+      const { locale } = useNuxtApp().$i18n
+      const initialLocale = locale.value
+      locale.value = edition
+      category.subCategories.push(linkedSubCategory as never)
+      try {
+        const wrapper = await mountPage(linkedSubCategory.slug)
+        const values = wrapper
+          .findAllComponents({ name: 'MDC' })
+          .map(mdc => String(mdc.props('value')))
+          .join('\n')
+
+        for (const text of ['guide A', 'guide B', 'guide C']) {
+          expect(values).toContain(text)
+        }
+        expect(values).toContain('[catégorie](/televiseurs)')
+        expect(values.match(/\/blog\/\w+/gu) ?? []).toEqual(blogLinks)
+      } finally {
+        // Unmounted first: the page does not re-render on the locale of the next test.
+        mounted.splice(0).forEach(page => page.unmount())
+        category.subCategories.pop()
+        locale.value = initialLocale
       }
     }
   )

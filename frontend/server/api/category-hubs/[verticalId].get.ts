@@ -51,6 +51,6 @@ export default defineEventHandler(
     if (!doc.published) {
       setResponseHeader(event, 'Cache-Control', 'private, no-store')
     }
-    return { hub: toCategoryHubDto(doc) }
+    return { hub: toCategoryHubDto(doc, edition) }
   }
 )

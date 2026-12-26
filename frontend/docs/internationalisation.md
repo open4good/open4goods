@@ -74,6 +74,8 @@ language per domain. Only `fr-FR` is open today.
   questions, legal texts, releases) is `noindex, follow` in the others, out of the sitemap and without hreflang. The list
   names the editions of each page: a page about the French market is not for `fr-BE`, although it is in French. To give
   one of them to an edition, write its version, then add the edition to the list.
+- The editorial texts of a category (hub intro, sub-category texts) are shared by the editions of a language: a link to
+  a page that the edition does not have is shown as plain text (`shared/utils/editorial-links.ts`, GOU-5368).
 - A category or sub-category without its texts in the language of the edition follows the same rule.
 - A backend failure during SSR (product, category, vertical detail) answers 503 with `Retry-After`, never a 200 banner nor a noindex.
 - A client-side failure never replaces a server-rendered page by `error.vue`: a toast is shown (`app/plugins/client-error-toast.client.ts`).

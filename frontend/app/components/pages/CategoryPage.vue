@@ -663,6 +663,7 @@ import {
   matchesCategoryInitialSort,
 } from '~/utils/_category-initial-sort'
 import { hasAdminAccess } from '~~/shared/utils/_roles'
+import { unlinkPagesOutsideEdition } from '~~/shared/utils/editorial-links'
 import { toEditionPaths } from '~~/shared/utils/hreflang'
 import { normalizeLocale } from '~~/shared/utils/localized-routes'
 import { isDesktopRequest } from '~~/shared/utils/ssr-device'
@@ -901,10 +902,13 @@ const pageTitle = computed(
     category.value?.verticalHomeTitle ??
     siteName.value
 )
-const pageDescription = computed(
-  () =>
+const toEditionText = (text: string | null | undefined): string =>
+  unlinkPagesOutsideEdition(text ?? '', normalizeLocale(locale.value))
+const pageDescription = computed(() =>
+  toEditionText(
     activeSubCategory.value?.description ??
-    category.value?.verticalHomeDescription
+      category.value?.verticalHomeDescription
+  )
 )
 const isReadMoreExpanded = ref(false)
 const readMoreHeadingId = useId()
@@ -913,10 +917,12 @@ const readMore = computed(() => activeSubCategory.value?.readMore ?? null)
 const readMoreTitle = computed(
   () => readMore.value?.title?.trim() || pageTitle.value
 )
-const readMoreShortText = computed(
-  () => readMore.value?.shortText?.trim() || ''
+const readMoreShortText = computed(() =>
+  toEditionText(readMore.value?.shortText?.trim())
 )
-const readMoreLongText = computed(() => readMore.value?.longText?.trim() || '')
+const readMoreLongText = computed(() =>
+  toEditionText(readMore.value?.longText?.trim())
+)
 const hasReadMore = computed(
   () => Boolean(readMoreShortText.value) || Boolean(readMoreLongText.value)
 )
