@@ -801,9 +801,12 @@ describe('ProductHeroPricing', () => {
     ],
     ['stock and nothing else', { quantityInStock: 2 }, [], 'Meilleur prix'],
     [
-      'merchant of another country (GOU-5237)',
+      'merchant of another country (GOU-5348)',
       { shippingCost: 0, shippingTimeDays: 1, homeMarket: 'FR' },
-      ['Disponibilité à vérifier chez le marchand'],
+      [
+        'Disponibilité à vérifier chez le marchand',
+        'Marchand situé dans un autre pays',
+      ],
       'Meilleur prix',
     ],
     [

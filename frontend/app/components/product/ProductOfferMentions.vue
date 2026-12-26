@@ -20,12 +20,12 @@ import { resolveOfferShippingLabels } from '~/utils/_offer-shipping'
 const props = withDefaults(
   defineProps<{
     offer: ProductAggregatedPriceDto
-    /** Off where the delivery delay is already written (offers table). */
-    showDelay?: boolean
+    /** Off where the delivery is already written (offers table). */
+    showDelivery?: boolean
     /** Off where the out-of-stock label is already written (hero). */
     showOutOfStock?: boolean
   }>(),
-  { showDelay: true, showOutOfStock: true }
+  { showDelivery: true, showOutOfStock: true }
 )
 
 const { t, n, locale } = useI18n()
@@ -47,10 +47,13 @@ const mentions = computed(() => {
             : null,
     },
     {
-      key: 'delay',
-      label: props.showDelay
-        ? resolveOfferShippingLabels(props.offer, t, n).delay
-        : null,
+      // A merchant of another country is named in place of its delivery (GOU-5348)
+      key: 'delivery',
+      label: !props.showDelivery
+        ? null
+        : props.offer.homeMarket
+          ? t('product.price.foreignMerchant.label')
+          : resolveOfferShippingLabels(props.offer, t, n).delay,
     },
     {
       key: 'checked-at',
