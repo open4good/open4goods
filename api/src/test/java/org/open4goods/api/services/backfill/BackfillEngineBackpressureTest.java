@@ -74,6 +74,27 @@ class BackfillEngineBackpressureTest {
 
 	@Test
 	@SuppressWarnings("unchecked")
+	void rejectedDeletionStopsTheRunWithItsBackupWritten() throws IOException {
+		Hit<Object> invented = Hit.of(h -> h.index("products").id("3004390985838")
+				.source(InventedBarcodePurgeOperationTest.invented()).sort(List.of(FieldValue.of(10L))));
+		when(client.search(any(Function.class), eq(Map.class))).thenReturn(page(invented));
+		when(client.bulk(any(Function.class))).thenReturn(BulkResponse.of(b -> b.took(1).errors(true)
+				.items(BulkResponseItem.of(i -> i.operationType(OperationType.Update).index("products")
+						.id("3004390985838").status(429)
+						.error(e -> e.type("es_rejected_execution_exception").reason("queue full"))))));
+		Path backup = tmp.resolve("backup.jsonl");
+
+		BackfillReport report = engine().run(new InventedBarcodePurgeOperation(),
+				new BackfillOptions(false, 1, 0, false), backup, null, () -> false, r -> { });
+
+		assertThat(report.stopReason()).isEqualTo(BackfillReport.BACKPRESSURE);
+		assertThat(report.writtenProducts()).isZero();
+		assertThat(report.cursor().searchAfter()).isEmpty();
+		assertThat(Files.readAllLines(backup, StandardCharsets.UTF_8)).hasSize(1);
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
 	void rejectedSearchStopsTheRun() throws IOException {
 		when(client.search(any(Function.class), eq(Map.class))).thenThrow(new ElasticsearchException("search",
 				ErrorResponse.of(e -> e.status(429).error(c -> c.type("es_rejected_execution_exception").reason("queue full")))));

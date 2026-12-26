@@ -115,7 +115,7 @@ public class BackfillService implements AutoCloseable {
 			resumeFrom = last.report().cursor();
 			backupFile = last.report().backupFile() == null ? null : Path.of(last.report().backupFile());
 		}
-		if (!options.dryRun() && backupFile == null && operation.restoreScript() != null) {
+		if (!options.dryRun() && backupFile == null && operation.writesBackup()) {
 			backupFile = backupFolder.resolve(operation.name() + "-" + BACKUP_TIMESTAMP.format(Instant.now()) + ".jsonl");
 		}
 		BackfillCursor cursor = resumeFrom;

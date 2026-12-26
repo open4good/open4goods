@@ -12,7 +12,7 @@ import java.util.Map;
  * @param scannedProducts products read from the index (restore: backup lines read)
  * @param matchedProducts products that needed the change (would be or were written); equals the scanned lines in a
  *                        restore
- * @param writtenProducts updates applied by Elasticsearch, always 0 in dry run
+ * @param writtenProducts updates and deletions applied by Elasticsearch, always 0 in dry run
  * @param unchangedProducts updates with nothing left to do: {@code noop} (the product changed since it was read) or
  *                        404 (the product was deleted since)
  * @param failedProducts  updates rejected by Elasticsearch, see the logs
