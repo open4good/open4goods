@@ -33,6 +33,11 @@ export default defineNuxtPlugin(nuxtApp => {
     // Bound to this request's nuxtApp: useRequestEvent() would need the
     // ambient Nuxt context, lost after the caller's first await (GOU-1226).
     getServerContext: () => nuxtApp.ssrContext?.event.context,
+    getServerHost: () => {
+      const headers = nuxtApp.ssrContext?.event.node.req.headers
+      const host = headers?.['x-forwarded-host'] ?? headers?.host
+      return Array.isArray(host) ? host[0] : host
+    },
   })
 
   // An ofetch instance, like Nuxt's own $fetch: Nitro's type only adds the
