@@ -72,22 +72,24 @@
               <div class="text-body-medium mt-2 text-medium-emphasis">
                 {{ t('opensource.live.version.subtitle') }}
               </div>
-              <v-divider class="my-4" />
-              <div class="d-flex align-center ga-3">
-                <v-btn
-                  :to="localePath('releases')"
-                  variant="text"
-                  color="primary"
-                  class="px-0 text-none"
-                >
-                  <template #prepend>
-                    <v-icon icon="mdi-source-repository" size="32" />
-                  </template>
-                  <span class="text-body-medium">
-                    {{ t('opensource.live.version.description') }}
-                  </span>
-                </v-btn>
-              </div>
+              <template v-if="hasReleases">
+                <v-divider class="my-4" />
+                <div class="d-flex align-center ga-3">
+                  <v-btn
+                    :to="localePath('releases')"
+                    variant="text"
+                    color="primary"
+                    class="px-0 text-none"
+                  >
+                    <template #prepend>
+                      <v-icon icon="mdi-source-repository" size="32" />
+                    </template>
+                    <span class="text-body-medium">
+                      {{ t('opensource.live.version.description') }}
+                    </span>
+                  </v-btn>
+                </div>
+              </template>
             </v-card-text>
           </v-card>
         </v-col>
@@ -161,6 +163,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import OpensourcePillarsSection from '~/components/domains/opensource/OpensourcePillarsSection.vue'
 import OpensourceContributionSection from '~/components/domains/opensource/OpensourceContributionSection.vue'
@@ -231,7 +235,9 @@ definePageMeta({
   ssr: true,
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const edition = computed(() => normalizeLocale(locale.value))
+const hasReleases = computed(() => isRouteInEdition('releases', edition.value))
 const requestURL = useRequestURL()
 const localePath = useLocalePath()
 // Same source as the footer badge (LatestReleaseBadge): the latest published release
@@ -336,13 +342,17 @@ const resourceLinks = computed<ResourceLinkDisplay[]>(() => [
     target: '_blank',
     rel: 'noopener',
   },
-  {
-    icon: 'mdi-newspaper-variant-outline',
-    title: String(t('opensource.resources.links.updates.title')),
-    descriptionBlocId: 'webpages:opensource:resources-updates',
-    href: localePath('blog'),
-    ariaLabel: `${String(t('opensource.resources.links.updates.title'))} : ${String(t('opensource.resources.links.updates.ariaLabel'))}`,
-  },
+  ...(isRouteInEdition('blog', edition.value)
+    ? [
+        {
+          icon: 'mdi-newspaper-variant-outline',
+          title: String(t('opensource.resources.links.updates.title')),
+          descriptionBlocId: 'webpages:opensource:resources-updates',
+          href: localePath('blog'),
+          ariaLabel: `${String(t('opensource.resources.links.updates.title'))} : ${String(t('opensource.resources.links.updates.ariaLabel'))}`,
+        },
+      ]
+    : []),
 ])
 
 const contactCta = computed<ContactCtaDisplay>(() => ({

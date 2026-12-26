@@ -1,13 +1,15 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import HomeHeroHighlights from './HomeHeroHighlights.vue'
+
+const locale = vi.hoisted(() => ({ value: 'fr-FR' }))
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string) => key,
-    locale: { value: 'fr-FR' },
+    locale,
   }),
 }))
 
@@ -17,9 +19,13 @@ const slotStub = defineComponent({
   },
 })
 
-const mountEthicsCard = async (openDataMillions?: number) => {
-  const wrapper = await mountSuspended(HomeHeroHighlights, {
-    props: { openDataMillions },
+beforeEach(() => {
+  locale.value = 'fr-FR'
+})
+
+const mountHighlights = (props: Record<string, number | undefined>) =>
+  mountSuspended(HomeHeroHighlights, {
+    props,
     global: {
       stubs: {
         VRow: slotStub,
@@ -30,6 +36,9 @@ const mountEthicsCard = async (openDataMillions?: number) => {
       },
     },
   })
+
+const mountEthicsCard = async (openDataMillions?: number) => {
+  const wrapper = await mountHighlights({ openDataMillions })
   const cards = wrapper.findAll('.home-hero-highlights__description')
   expect(cards).toHaveLength(3)
   const card = cards[2]!
@@ -69,4 +78,48 @@ describe('HomeHeroHighlights open data sentence', () => {
 
     unmount()
   })
+})
+
+// GOU-5346: the counts and the flag belong to the French market.
+describe('HomeHeroHighlights by edition', () => {
+  const mountCards = async (edition: string) => {
+    locale.value = edition
+    const wrapper = await mountHighlights({
+      partnersCount: 321,
+      productsCount: 654,
+    })
+    const [, price, ethics] = wrapper.findAll(
+      '.home-hero-highlights__description'
+    )
+    return { price: price!, ethics: ethics!, wrapper }
+  }
+
+  it('shows the counts and the Breton flag in fr-FR', async () => {
+    const { price, ethics, wrapper } = await mountCards('fr-FR')
+
+    expect(price.text()).toContain('321')
+    expect(price.text()).toContain('654')
+    expect(price.text()).not.toContain('withoutCounts')
+    expect(ethics.find('img[src*="breton-flag"]').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it.each(['fr-BE', 'de-AT'])(
+    'shows neither count nor flag in %s',
+    async edition => {
+      const { price, ethics, wrapper } = await mountCards(edition)
+      const prefix = 'home.promises.price.withoutCounts'
+
+      expect(price.text().replace(/\s+/g, ' ')).toBe(
+        `${prefix}.lead ${prefix}.partners ${prefix}.timing`
+      )
+      expect(price.findAll('a')).toHaveLength(1)
+      expect(price.find('a').text()).toBe(`${prefix}.partners`)
+      expect(ethics.find('img').exists()).toBe(false)
+      expect(ethics.text()).toContain('home.promises.ethics.origin')
+
+      wrapper.unmount()
+    }
+  )
 })

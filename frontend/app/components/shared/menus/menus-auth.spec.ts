@@ -59,6 +59,8 @@ function useCategoryNavigationComposable() {
   }
 }
 
+const menuLocale = ref('en-US')
+
 const vMenuStub = {
   template:
     '<div class="v-menu-stub"><slot name="activator" :props="{}" /><div class="v-menu-stub__content"><slot /></div></div>',
@@ -88,7 +90,7 @@ vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string) => key,
-    locale: ref('en-US'),
+    locale: menuLocale,
   }),
 }))
 
@@ -308,6 +310,7 @@ describe('Shared menu authentication controls', () => {
     requestInstallMock.mockReset()
     useMenuSearchControlsSpy.mockClear()
     menuSearchControlsInstances.length = 0
+    menuLocale.value = 'en-US'
     currentRoute.path = '/'
     currentRoute.fullPath = '/'
 
@@ -345,6 +348,27 @@ describe('Shared menu authentication controls', () => {
     reloadSpy?.mockRestore()
     reloadSpy = undefined
     delete (globalThis as { $fetch?: unknown }).$fetch
+  })
+
+  // GOU-5346: the blog has no page in the other editions.
+  it.each([
+    { edition: 'fr-FR', shown: true },
+    { edition: 'fr-BE', shown: false },
+    { edition: 'de-AT', shown: false },
+  ])('blog entry in $edition: $shown', async ({ edition, shown }) => {
+    menuLocale.value = edition
+
+    const wrappers = [
+      await mountSuspended(TheHeroMenu, heroMountOptions),
+      await mountSuspended(TheMobileMenu, mobileMountOptions),
+    ]
+
+    for (const wrapper of wrappers) {
+      expect(wrapper.html()).toContain('siteIdentity.menu.items.impactScore')
+      expect(wrapper.html().includes('siteIdentity.menu.items.blog')).toBe(
+        shown
+      )
+    }
   })
 
   it('shows the privacy panel when logged out', async () => {

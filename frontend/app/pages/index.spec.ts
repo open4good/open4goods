@@ -505,6 +505,7 @@ describe('Home page', () => {
     fetchCategoriesMock.mockClear()
     fetchArticlesMock.mockClear()
     smAndDownMock.value = false
+    localeRef.value = 'fr-FR'
   })
 
   afterAll(() => {
@@ -609,6 +610,26 @@ describe('Home page', () => {
       'home-assistant',
       'home-promises',
     ])
+  })
+
+  // GOU-5346: neither the section nor its articles in an edition without blog.
+  it.each([
+    { edition: 'fr-FR', shown: true },
+    { edition: 'fr-BE', shown: false },
+    { edition: 'de-AT', shown: false },
+  ])('blog section in $edition: $shown', async ({ edition, shown }) => {
+    localeRef.value = edition
+    const articles = blogArticlesMock.value
+    // Without article in memory, the page asks for them when it has the section.
+    blogArticlesMock.value = []
+    clearNuxtData('home-blog-data')
+
+    const wrapper = await mountHomePage()
+
+    expect(wrapper.find('#home-knowledge-blog').exists()).toBe(shown)
+    expect(fetchArticlesMock).toHaveBeenCalledTimes(shown ? 1 : 0)
+
+    blogArticlesMock.value = articles
   })
 
   it('searches from the banner', async () => {

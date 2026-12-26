@@ -162,7 +162,12 @@
       },
       "price": {
         "merchants": "Partnerhändler. Erkennen Sie den richtigen Kaufzeitpunkt mit dem Verlauf des besten Preises, neu und gebraucht, für",
-        "products": "Produkte."
+        "products": "Produkte.",
+        "withoutCounts": {
+          "lead": "Vergleichen Sie die Preise der",
+          "partners": "Partnerhändler.",
+          "timing": "Erkennen Sie den richtigen Kaufzeitpunkt mit dem Verlauf des besten Preises, neu und gebraucht."
+        }
       },
       "ethics": {
         "millions": "Mio. Produkte als",

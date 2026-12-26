@@ -162,7 +162,12 @@
       },
       "price": {
         "merchants": "marchands partenaires. Repérez le bon moment pour acheter avec l'historique du meilleur prix, neuf et occasion, pour",
-        "products": "produits."
+        "products": "produits.",
+        "withoutCounts": {
+          "lead": "Comparez les prix des",
+          "partners": "marchands partenaires.",
+          "timing": "Repérez le bon moment pour acheter avec l'historique du meilleur prix, neuf et occasion."
+        }
       },
       "ethics": {
         "millions": "M de produits en",
