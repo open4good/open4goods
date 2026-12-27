@@ -57,3 +57,6 @@ feed:
       awin:
         exclude-feed-ids:
           - "88329"
+        # GOU-5376: feeds that Awin has not imported for more than 30 days are not read, in beta only. Not 7 days: the
+        # Rue du Commerce feed 101115 would go too. Prod needs the owner's approval. Rollback: 0, read at the next pass.
+        max-import-age: 30d
