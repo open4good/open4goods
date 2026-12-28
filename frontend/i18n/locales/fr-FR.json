@@ -4621,6 +4621,8 @@
         "claude": {
           "name": "Claude",
           "surface": "claude.ai et application Claude pour ordinateur",
+          "directory": "Ajouter depuis l'annuaire Claude",
+          "customMethod": "Ou ajoutez un connecteur personnalisé",
           "plan": "Offres Free, Pro, Max, Ultra, Team et Enterprise. L'offre gratuite est limitée à un connecteur personnalisé. Sur Team et Enterprise, un propriétaire de l'organisation ajoute le connecteur dans les réglages de l'organisation, puis chaque membre clique sur Connecter.",
           "steps": {
             "s1": "Ouvrez Personnaliser > Connecteurs, cliquez sur + Ajouter, puis sur Ajouter un connecteur personnalisé.",

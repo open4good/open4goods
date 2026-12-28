@@ -12,7 +12,8 @@ import type { AiAssistantClient } from '~/utils/ai-assistant-clients'
 /**
  * Install instructions of one AI client: its own MCP URL (with the client
  * slug), short steps, an optional command or config snippet and a link to the
- * vendor documentation the steps were checked against.
+ * vendor documentation the steps were checked against. A client whose vendor
+ * directory lists Nudger shows that link first.
  */
 const props = defineProps<{
   client: AiAssistantClient
@@ -57,6 +58,25 @@ const deeplinkTarget = computed(() =>
     </v-card-item>
 
     <v-card-text class="ai-install-card__body">
+      <template v-if="client.directoryUrl">
+        <v-btn
+          class="ai-install-card__directory"
+          :href="client.directoryUrl"
+          target="_blank"
+          rel="noopener"
+          color="primary"
+          variant="flat"
+          :append-icon="mdiOpenInNew"
+          data-testid="ai-install-directory"
+        >
+          {{ t(`${prefix}.directory`) }}
+        </v-btn>
+
+        <h4 class="ai-install-card__method">
+          {{ t(`${prefix}.customMethod`) }}
+        </h4>
+      </template>
+
       <p v-if="client.hasPlanNote" class="ai-install-card__plan">
         <v-icon
           :icon="mdiInformationOutline"
@@ -149,9 +169,24 @@ const deeplinkTarget = computed(() =>
   li + li
     margin-top: 4px
 
+.ai-install-card__method
+  margin: 0
+  font-size: var(--font-size-body)
+  font-weight: 600
+
+.ai-install-card__directory,
 .ai-install-card__deeplink
   align-self: flex-start
   text-transform: none
+
+// The German label is wider than the card on a phone: it wraps.
+.ai-install-card__directory
+  max-width: 100%
+  height: auto
+  min-height: 36px
+
+  :deep(.v-btn__content)
+    white-space: normal
 
 .ai-install-card__actions
   padding: 0 8px 8px
