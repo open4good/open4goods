@@ -311,13 +311,13 @@ class ImpactScoreBatchGuardTest {
 	}
 
 	/**
-	 * GOU-4614 on washing-machine, where the matrix still lets a merchant durability index in: the criterion read from
-	 * it while the product holds the official repairability index is reported; a registry durability index, or a
-	 * merchant one without any official index, is not.
+	 * GOU-4614 on a washing-machine that expects an official index (the shipped one no longer does, GOU-5385): the
+	 * criterion read from a merchant durability index while the product holds the official repairability index is
+	 * reported; a registry durability index, or a merchant one without any official index, is not.
 	 */
 	@Test
 	void aMerchantDurabilityIndexOverTheOfficialRepairabilityIndexIsReported() {
-		VerticalConfig washingMachine = VERTICALS.getConfigById("washing-machine");
+		VerticalConfig washingMachine = washingMachineExpectingAnOfficialIndex();
 		List<Product> cohort = cohort(100, i -> i * 0.19, 0.8);
 		Product merchant = indexDerived(cohort.get(0), "DURABILITY_INDEX", "9", "some-merchant.com");
 		indexed(merchant, "REPAIRABILITY_INDEX", "6", "fr-indice-reparabilite");
@@ -381,10 +381,11 @@ class ImpactScoreBatchGuardTest {
 	/**
 	 * The production path (review of #4527): raw attributes aggregated by the real
 	 * {@link AttributeRealtimeAggregationService}, which records the provenance of each elected value, then the real
-	 * scoring chain. The merchant durability index elected beside the registry repairability index is reported.
+	 * scoring chain. On washing-machine the order kept by GOU-4614 reads the merchant durability index before the registry
+	 * repairability index: the guard no longer reports it (GOU-5385).
 	 */
 	@Test
-	void aMerchantDurabilityIndexAggregatedForRealIsReported() throws Exception {
+	void aMerchantDurabilityIndexAggregatedForRealIsNotReportedOnWashingMachine() throws Exception {
 		VerticalConfig washingMachine = VERTICALS.getConfigById("washing-machine");
 		Properties fixtures = new Properties();
 		try (InputStream input = getClass().getClassLoader()
@@ -413,11 +414,10 @@ class ImpactScoreBatchGuardTest {
 				.isEqualTo("REGISTRY:fr-indice-reparabilite");
 		score(washingMachine, machines);
 
-		assertThat(guard.verify(washingMachine, machines).violations())
-				.filteredOn(v -> v.rule().equals("OFFICIAL_OVERRIDDEN")).extracting(Violation::message)
-				.containsExactly(INDEX + ": 1 rated products scored from a non-official source over an EPREL or "
-						+ "registry value, e.g. " + machines.get(0).gtin() + " (DURABILITY_INDEX=MERCHANT over "
-						+ "REPAIRABILITY_INDEX=REGISTRY:fr-indice-reparabilite)");
+		assertThat(machines.get(0).getScores().get(INDEX).getMetadatas())
+				.containsEntry(Attribute2ScoreAggregationService.SCORE_SOURCE_METADATA, "DURABILITY_INDEX");
+		assertThat(guard.verify(washingMachine, machines).violations()).extracting(Violation::rule)
+				.doesNotContain("OFFICIAL_OVERRIDDEN");
 	}
 
 	/**
@@ -426,7 +426,7 @@ class ImpactScoreBatchGuardTest {
 	 */
 	@Test
 	void theProvenanceClassIsReadFirstAndAnUnreadableOneFallsBackToTheDatasources() {
-		VerticalConfig washingMachine = VERTICALS.getConfigById("washing-machine");
+		VerticalConfig washingMachine = washingMachineExpectingAnOfficialIndex();
 		List<Product> cohort = cohort(100, i -> i * 0.19, 0.8);
 		for (int i = 0; i < 3; i++) {
 			indexDerived(cohort.get(i), "DURABILITY_INDEX", "9", "some-merchant.com");
@@ -443,6 +443,14 @@ class ImpactScoreBatchGuardTest {
 				.asString().startsWith(INDEX + ": 2 rated products ")
 				.contains(cohort.get(0).gtin() + " (DURABILITY_INDEX=MERCHANT", cohort.get(1).gtin() + " (")
 				.doesNotContain(cohort.get(2).gtin());
+	}
+
+	/** A copy of its own, so that the shared {@link #VERTICALS} keep the shipped check. */
+	private static VerticalConfig washingMachineExpectingAnOfficialIndex() {
+		VerticalConfig config = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+				new PathMatchingResourcePatternResolver()).getConfigById("washing-machine");
+		config.getImpactScoreConfig().getV2().getCriteriaChecks().get(INDEX).setOfficialSource(true);
+		return config;
 	}
 
 	private static void addRaw(Product product, String name, String value, String datasource) {

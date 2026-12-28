@@ -2094,6 +2094,77 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-5385: a value the ImpactScore batch guard reported as impossible is no longer indexed, a value at the limit of
+	 * the plausible range is, like the real extremes: the 180 L of a washer-dryer, the index 18.2 of the best machine and
+	 * the 2.9 L of a mini dishwasher.
+	 */
+	@ParameterizedTest(name = "{0} {1}: {3} -> {4}")
+	@CsvSource(delimiter = '|', value = {
+			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|20|", // LG 50UK762H
+			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3|3",
+			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3.1|",
+			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|0|0",
+			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|72|", // Gorenje 3838782628047
+			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3|3",
+			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3.1|",
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|1|", // Beko 8690842372339
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|15|15",
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|180|180", // LG F174V92WRH, wash and dry
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|200|200",
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|201|",
+			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|9|", // Cecotec 8435484024693
+			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|15|15",
+			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|18.2|18.2", // Samsung WF90H09C4S
+			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|150|150",
+			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|151|",
+			"dishwasher|WATER_CONSUMPTION|WATERCONS|1.9|", // Cecotec EU01_112754
+			"dishwasher|WATER_CONSUMPTION|WATERCONS|2.5|2.5",
+			"dishwasher|WATER_CONSUMPTION|WATERCONS|2.9|2.9", // DAAN TECH Bob
+			"dishwasher|WATER_CONSUMPTION|WATERCONS|25|25",
+			"dishwasher|WATER_CONSUMPTION|WATERCONS|26|" })
+	void onProductKeepsOnlyThePlausibleValuesOfAnImpactScoreCriterion(String vertical, String key, String rawName,
+			String raw, Double expected) throws Exception {
+		Product product = new Product(123L);
+		addSourcedAttribute(product, rawName, raw, "eprel");
+
+		service.onProduct(product, realVerticals.getConfigById(vertical));
+
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get(key);
+		assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-5385: the impossible value of EPREL, first source of the matrix, gives way to the plausible value of another
+	 * source, whatever the order they are read in.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"tv|POWER_CONSUMPTION_OFF|POWEROFFMODE|110|CONSOMMATION D'ENERGIE (MODE VEILLE)|0.5",
+			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|72|CONSOMMATION D'ENERGIE (MODE VEILLE)|0.5",
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|1|CONSOMMATION D'EAU PAR CYCLE|49",
+			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|9|INDICE D'EFFICACITE ENERGETIQUE|51",
+			"dishwasher|WATER_CONSUMPTION|WATERCONS|1.9|CONSOMMATION D'EAU PAR CYCLE|9.5" })
+	void onProductReplacesAnImpossibleValueWithThePlausibleOneOfAnotherSource(String vertical, String key,
+			String eprelName, String impossible, String otherName, double plausible) throws Exception {
+		for (boolean eprelFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (eprelFirst) {
+				addSourcedAttribute(product, eprelName, impossible, "eprel");
+			}
+			addSourcedAttribute(product, otherName, String.valueOf(plausible), "some-merchant.com");
+			if (!eprelFirst) {
+				addSourcedAttribute(product, eprelName, impossible, "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			assertThat(product.getAttributes().getIndexed().get(key).getNumericValue()).as("EPREL first: %s", eprelFirst)
+					.isEqualTo(plausible);
+		}
+	}
+
+	/**
 	 * GOU-5122: in the TV vertical, an EPREL warranty of 5 years or more equal to the support, software update or
 	 * spare part duration of EPREL is left out, whatever the order of the raw attributes. Everything else is kept.
 	 */

@@ -70,13 +70,16 @@ v2:
   # of the criterion; officialSource: expected from EPREL or a registry. Measures: lot1b-distribution-2026-11.md, 4.2.
   criteriaChecks:
     # Index of Regulation 2019/2014 (A up to 52, F 91 to 102, G above 102); the index of the 2010 label, on its own
-    # scale, falls in the same range.
-    ENERGY_EFFICIENCY_INDEX: {min: 20.0, max: 150.0, officialSource: true}
-    # L/cycle: p2 36, p98 64 on 13/11/2026; the min 1 and max 180 measured then are outside.
-    WATER_CONSUMPTION: {min: 15.0, max: 120.0, officialSource: true}
+    # scale, falls in the same range. The best machine measured on 28/12/2026 is at 18.2 (GOU-5385).
+    ENERGY_EFFICIENCY_INDEX: {min: 15.0, max: 150.0, officialSource: true}
+    # L/cycle: p2 36, p98 64 on 13/11/2026; the min 1 measured then is outside. 130 to 180 is the wash and dry cycle of
+    # a washer-dryer (GOU-5385).
+    WATER_CONSUMPTION: {min: 15.0, max: 200.0, officialSource: true}
     # W: p98 0.5 on 13/11/2026; the max 72 is outside.
     POWER_CONSUMPTION_OFF: {min: 0.0, max: 3.0, officialSource: true}
-    REPAIRABILITY_OR_DURABILITY_INDEX: {min: 0.0, max: 10.0, officialSource: true}
+    # No officialSource: a merchant durability index before the registry repairability index is the order kept by
+    # GOU-4614, not an error (GOU-5385).
+    REPAIRABILITY_OR_DURABILITY_INDEX: {min: 0.0, max: 10.0}
     NOISE_LEVEL: {officialSource: true}
     CLASSE_ENERGY: {officialSource: true}
 yamlPrompt: "---\nkey: \"impactscore-generation\"\naiService: \"GEMINI\"\nsystemPrompt: \"Tu es un agent expert en évaluation\

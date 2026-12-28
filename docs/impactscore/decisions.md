@@ -264,3 +264,24 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Limite** : un fabricant qui offre vraiment 5 ans, avec 5 ans de support, serait écarté à tort. Aucun cas trouvé.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
 - **Retour arrière** : retirer la clé de `tv.yml`, puis le batch suivant.
+
+## TV, lave-linge, lave-vaisselle : valeurs impossibles écartées avant le calcul (28/12/2026)
+
+- **Décision** : carte GOU-5385, demandée après les alertes du garde-fou de GOU-4773. Poids, critères et formule ne
+  changent pas.
+- **Règle** : `parsers.bounds`, comme pour les fours (GOU-4589). Une source hors bornes ne vote pas ; sans autre
+  source plausible, le critère est absent.
+  - Puissance à l'arrêt (TV, lave-linge) : de 0 à 3 W. Écarte 20 et 110 W (veille Icecat de TV LG et Samsung),
+    5 W (Salora, une vraie veille mais pas un arrêt) et 72 W (Gorenje, le bruit saisi au mauvais endroit).
+  - Eau du lave-vaisselle : de 2,5 à 25 L. Écarte 1,9 L pour 16 couverts (Cecotec).
+  - Eau du lave-linge : de 15 à 200 L. Indice d'efficacité du lave-linge : de 15 à 150. Écarte un indice 9 (Cecotec,
+    sa capacité en kg).
+- **Valeurs vraies, plage du garde-fou élargie** : 130 à 180 L (cycle lavage et séchage de lavantes-séchantes) et
+  l'indice 18,2 des Samsung WF90H09C4S/W (0,173 kWh par cycle pour 9 kg). Notes inchangées.
+- **Indice de durabilité marchand avant l'indice de réparabilité officiel** (deux Sharp) : ordre gardé par GOU-4614,
+  sans `officialSource` sur TV et lave-linge. Le garde-fou ne le signale plus.
+- **Effets** (export prod du 28/12, produits avec offres, `ImpactScoreSimulationTest`) : 10 produits changent de note,
+  de +0,30 à +0,46 point, et de -0,83 pour le Cecotec (3e à 51e). Aucun autre produit ne bouge. Notés avant et après :
+  2 079 TV, 2 043 lave-linge, 1 281 lave-vaisselle.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : retirer les bornes des trois YAML et remettre `officialSource`, puis le batch suivant.

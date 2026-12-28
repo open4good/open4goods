@@ -367,21 +367,22 @@ class VerticalYamlValidationTest {
     private static final Map<String, String> FILES_OUT_OF_THE_LAPTOP_LAYER = Map.ofEntries(
         // Last change of every ImpactScore file below: GOU-4773, v2.criteriaChecks read by the post-batch guard only (no
         // score, no methodologyRevision change). Earlier changes are noted on their file.
+        // GOU-5385: dishwasher, tv and washing-machine, ranges and official sources of v2.criteriaChecks only.
         // GOU-5238: dishwasher, oven, refrigerator, tv and washing-machine take auditTextsByEdition, the published audit
         // texts of fr-BE (ADR 0025, D5: same method, same scores), then those of de-AT (GOU-4380).
         // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
         Map.entry("verticals/impactscores/air-conditioner.yml", "5823ca5c16b3969c5204ddebe831df04537b51c86c27f045653745b07cce5b50"),
         // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/dishwasher.yml", "9e73a30223558de18916318f68370604a9e30a2076c6d981572443c108f0339a"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "3c45bffc67216898ac0d37d9cb047ff6ea0003dbfa36e49223c8b42d83f97e7b"),
         Map.entry("verticals/impactscores/freezer.yml", "72aa9c0bd4e55a8057651ff5c60386b2e569695d4de5860ea0eda16595037737"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773
         Map.entry("verticals/impactscores/oven.yml", "c9da976e851d640ed58332263f000608a6271c558d6a6a7dd2c6b0a868527e54"),
         Map.entry("verticals/impactscores/refrigerator.yml", "5e601cf07b8950a5e6d2ff4df875bb2accb0fd3301e456f18daee64a9a5a9816"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
-        Map.entry("verticals/impactscores/tv.yml", "1d77d86d7c5aed61aee12df1c62cb9cb90088d4181277ca8db8b4a2ef6defa47"),
-        Map.entry("verticals/impactscores/washing-machine.yml", "bb551275b026e9abc02004a86a347f17564cb76e4c2d828c356448dd06932803"),
+        Map.entry("verticals/impactscores/tv.yml", "5d980efaac5fb05a136debcc193564d2d08b7e5b82d4b0a66e880cadf5772be2"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "fc95bffbc39066fe62545dd49994d39eac180d2a62ff3c20616306fbb8910730"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT
         Map.entry("attributes/WEIGHT.yml", "57467d96120b92d4c66726d74228d38a49b4b5f4881d99a3b50cce2ddde2aceb"),

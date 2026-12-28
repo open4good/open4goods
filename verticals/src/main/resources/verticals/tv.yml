@@ -40,12 +40,17 @@ parsers:
   # source gives the warranty, else there is none (GOU-5122). Remove the key to switch the rule off.
   warranty:
     eprelIgnoredFromYearsWhenEqualToSupport: 5.0
-  # Plausible ranges (GOU-2707), in the unit of the indexed value: cm, kg. A source outside its range does not
+  # Plausible ranges (GOU-2707), in the unit of the indexed value. A source outside its range does not
   # vote; an elected value outside it is neither shown nor used by the ImpactScore, and is logged.
   bounds:
     WEIGHT:
       min: 1.0
       max: 120.0
+    # GOU-5385: off-mode power (W). Icecat gives a standby of 20 W (LG UK762H) or 110 W (Samsung TU43M72HAU)
+    # where EPREL declares 0.5 W of standby and no off mode. The same range as v2.criteriaChecks.
+    POWER_CONSUMPTION_OFF:
+      min: 0.0
+      max: 3.0
 
 order: 1
 
