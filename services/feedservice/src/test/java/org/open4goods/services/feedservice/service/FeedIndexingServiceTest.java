@@ -1,6 +1,9 @@
 package org.open4goods.services.feedservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 
 import java.nio.file.Path;
@@ -21,6 +24,8 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.model.FeedStockValues;
 import org.open4goods.services.feedservice.model.QueuedFeedSummary;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.event.ContextClosedEvent;
 
 /**
  * Tests the feed queue of {@link FeedIndexingService} (GOU-4801): a datasource already queued or being read is not

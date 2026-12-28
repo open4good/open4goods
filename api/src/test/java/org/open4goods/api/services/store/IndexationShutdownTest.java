@@ -159,10 +159,10 @@ class IndexationShutdownTest {
 		closing.join();
 
 		assertThat(errors()).containsExactly(
-				"Api shutdown: 25 elements of the data fragments queue lost, 0 not handled in time (limit of 30 s for all the queues) and 25 in error",
-				"Api shutdown: 35 elements of the full products queue lost, 0 not handled in time (limit of 30 s for all the queues) and 35 in error",
+				"Api shutdown: 25 elements of the data fragments queue lost, 0 not handled in time (limit of PT30S for all the queues) and 25 in error",
+				"Api shutdown: 35 elements of the full products queue lost, 0 not handled in time (limit of PT30S for all the queues) and 35 in error",
 				// Four bulks of ten products at most, two refused in each
-				"Api shutdown: 8 elements of the partial products queue lost, 0 not handled in time (limit of 30 s for all the queues) and 8 in error");
+				"Api shutdown: 8 elements of the partial products queue lost, 0 not handled in time (limit of PT30S for all the queues) and 8 in error");
 		assertThat(fragments.lostSince("shop.yml | feed", 1_000L)).isTrue();
 	}
 

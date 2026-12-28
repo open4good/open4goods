@@ -2,6 +2,7 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -185,7 +186,8 @@ class BatchServiceSchedulingTest {
         IndexationQueue.Batch<Product> beforeTheBatch = queue.take(1, TimeUnit.SECONDS.toMillis(TIMEOUT_S));
         assertThat(verticalStarted.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
         endOfVertical.countDown();
-        IndexationQueue.Batch<Product> ofTheBatch = queue.take(2, TimeUnit.SECONDS.toMillis(TIMEOUT_S));
+        await().atMost(Duration.ofSeconds(TIMEOUT_S)).until(() -> queue.size() == 2);
+        IndexationQueue.Batch<Product> ofTheBatch = queue.take(2, 0);
         // The feeds go on
         repository.index(new Product(4L));
         queue.done(ofTheBatch, 0);

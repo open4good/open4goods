@@ -190,7 +190,8 @@ restarts, with the passes. Once the reference read has ended `OK`, a restart
 before the next feed pass starts costs nothing. A restart between the start of a
 pass and its last settled read costs the group that night (`RESTART`): a queued
 feed is not read, a running read is `INTERRUPTED`, and an `OK` read not settled
-yet never is, because its queued fragments are lost. Once the pass is complete, a
+yet never is: the wait for its queued fragments is not kept across a restart,
+even when the stop had time to aggregate them (GOU-5092). Once the pass is complete, a
 restart costs nothing more: a sweep not started, or cut before its end, runs
 after it. In `on`, the products such a cut sweep had already written are missing
 from the next `cameBack`.

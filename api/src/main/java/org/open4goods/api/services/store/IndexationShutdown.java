@@ -52,6 +52,7 @@ public class IndexationShutdown implements SmartLifecycle {
 	public void stop() {
 		running = false;
 		long start = System.nanoTime();
+		products.beforeStopIndexation();
 		// The last third is kept for the products: they hold work already done, the next feed read brings the fragments back
 		log(fragments.stopAggregation(timeout.multipliedBy(2).dividedBy(3), timeout.dividedBy(6)));
 		Duration left = timeout.minusNanos(System.nanoTime() - start);
@@ -61,8 +62,8 @@ public class IndexationShutdown implements SmartLifecycle {
 
 	private void log(IndexationQueue.Drained drained) {
 		if (drained.lost() > 0) {
-			logger.error("Api shutdown: {} elements of the {} queue lost, {} not handled in time (limit of {} s for all the "
-					+ "queues) and {} in error", drained.lost(), drained.queue(), drained.pending(), timeout.toSeconds(),
+			logger.error("Api shutdown: {} elements of the {} queue lost, {} not handled in time (limit of {} for all the "
+					+ "queues) and {} in error", drained.lost(), drained.queue(), drained.pending(), timeout,
 					drained.failed());
 		}
 		if (drained.refused() > 0) {

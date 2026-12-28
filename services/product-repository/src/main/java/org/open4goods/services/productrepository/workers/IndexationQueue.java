@@ -38,7 +38,7 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	 *
 	 * @param queue   name of the queue
 	 * @param pending elements still waiting, or held by a worker, at the end of the time given
-	 * @param failed  elements a worker could not handle since the queue closed
+	 * @param failed  elements a worker could not handle since {@link #stopping}, or since the queue closed
 	 * @param refused elements offered since the queue closed, never queued
 	 */
 	public record Drained(String queue, long pending, long failed, long refused) {
@@ -72,9 +72,11 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 
 	private long taken;
 
-	private long failedSinceClosed;
+	private long failedSinceStopping;
 
 	private long refused;
+
+	private boolean stopping;
 
 	private boolean closed;
 
@@ -157,8 +159,8 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 		lock.lock();
 		try {
 			inHand.remove(batch.position());
-			if (closed) {
-				failedSinceClosed += failed;
+			if (stopping) {
+				failedSinceStopping += failed;
 			}
 			progress.signalAll();
 		} finally {
@@ -221,10 +223,21 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 		}
 	}
 
+	/** Counts the failures from now on as losses of the stop. The queue still accepts elements until {@link #close}. */
+	public void stopping() {
+		lock.lock();
+		try {
+			stopping = true;
+		} finally {
+			lock.unlock();
+		}
+	}
+
 	/** Refuses any further element, the producers waiting for a place included. The workers finish the queue, then stop. */
 	public void close() {
 		lock.lock();
 		try {
+			stopping = true;
 			closed = true;
 			notFull.signalAll();
 			notEmpty.signalAll();
@@ -273,7 +286,7 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 				Thread.currentThread().interrupt();
 			}
 			pending += inHand.values().stream().mapToLong(Integer::longValue).sum();
-			return new Drained(name, pending, failedSinceClosed, refused);
+			return new Drained(name, pending, failedSinceStopping, refused);
 		} finally {
 			lock.unlock();
 		}

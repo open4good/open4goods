@@ -1474,6 +1474,17 @@ public class ProductRepository implements DisposableBean {
 	}
 
 	/**
+	 * Tells that {@link #stopIndexation} comes next, once the producers have ended (GOU-5092): the products that cannot be
+	 * written from now on are counted in its losses. Both queues still accept products.
+	 */
+	public void beforeStopIndexation() {
+		if (fullProductQueue != null) {
+			fullProductQueue.stopping();
+			partialProductQueue.stopping();
+		}
+	}
+
+	/**
 	 * Stops the indexation (GOU-5092): both product queues refuse any further product, then the workers write what the
 	 * queues hold and stop. Returns at once when the queues are empty, or without queue (front-api, ui).
 	 *

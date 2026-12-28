@@ -1370,6 +1370,17 @@ Un seul batch à la fois, complet ou d'une verticale (`BatchSlot`, en mémoire, 
   déploiement ; `runAllVerticals()` et `runVertical(vertical)` font le travail, sans verrou. Un traitement interne
   n'appelle jamais une entrée publique.
 - Le batch quotidien pose le marqueur dès l'attente : un redémarrage différé ne passe pas entre les deux batchs.
+- Le marqueur et la place sont gardés jusqu'à l'écriture des produits que le batch a mis en file, échec compris
+  (`ProductRepository.awaitQueuedProductsWritten`, GOU-5092). La borne est `indexation-config.batch-write-timeout`
+  (10 min), avec un WARN dans les timings quand elle est atteinte. La file n'a pas besoin d'être vide : les flux
+  l'alimentent en continu. La place est rendue après l'attente, sinon le batch suivant chargerait la version d'avant.
+
+Arrêt de l'api (`IndexationShutdown`, GOU-5092) : après les tâches planifiées et le serveur web, avant la destruction
+des beans (client Elasticsearch, lecteurs de flux), la file des fragments se ferme et se vide, puis les deux files de
+produits. La borne pour l'ensemble est `indexation-config.shutdown-timeout` (25 s), dont le dernier tiers est réservé
+aux produits. Elle doit rester sous le délai de SIGKILL du déploiement, qui couvre aussi les phases d'avant. Une ERROR
+par file donne ce qui est perdu : non traité à temps, ou en erreur depuis le début de l'arrêt. Une file fermée refuse tout
+ajout, et la lecture d'un flux en cours finit `INTERRUPTED`.
 
 `BatchService.batch(vertical)` (13 h) charge les produits de la verticale, les complète, les agrège et les note, puis
 les met en file d'indexation complète. L'indexation temps réel continue pendant ce temps (GOU-1709) :

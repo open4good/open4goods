@@ -114,8 +114,8 @@ public class FeedReadJournalService implements FeedReadListener {
 	private volatile FragmentProgress fragmentProgress;
 
 	/**
-	 * {@code OK} reads not settled yet, per feed key, guarded by {@code this}. Not persisted: a restart loses the queued
-	 * fragments, so these reads never settle.
+	 * {@code OK} reads not settled yet, per feed key, guarded by {@code this}. Not persisted: a restart can lose
+	 * queued fragments, so these reads never settle.
 	 */
 	private final Map<String, List<PendingRead>> pendingReads = new HashMap<>();
 
