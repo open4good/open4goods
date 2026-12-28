@@ -81,3 +81,14 @@ feed:
         # GOU-5376: feeds that Awin has not imported for more than 30 days are not read, in beta only. Not 7 days: the
         # Rue du Commerce feed 101115 would go too. Prod needs the owner's approval. Rollback: 0, read at the next pass.
         max-import-age: 30d
+        # GOU-5349: the offers of the Cdiscount feed 44863 (its own offers) are also given on the Belgian market, for
+        # smartphones only (ADR 0025 section 4). The evidence page answers 403 to our tools: it is known by a search
+        # engine extract alone, seen on that date. Enough for beta, not for prod: the page itself must be read first.
+        # Rollback: remove the block; the Belgian offers in place expire within 48 hours.
+        second-markets:
+          - program-id: "6948"
+            market: BE
+            feed-ids: ["44863"]
+            verticals: [smartphones]
+            evidence-url: https://www.cdiscount.com/livraison-garantie.html
+            evidence-date: 2026-12-25

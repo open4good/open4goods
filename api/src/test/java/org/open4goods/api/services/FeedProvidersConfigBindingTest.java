@@ -4,18 +4,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.model.localization.Market;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
+import org.open4goods.services.feedservice.config.SecondMarketDeclaration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -191,6 +195,31 @@ class FeedProvidersConfigBindingTest {
         assertThat(awin.getAwin().getExcludeFeedIds()).containsExactly("88329");
         assertThat(awin.getAwin().getMaxImportAge()).isEqualTo(Duration.ofDays(maxImportAgeDays));
         assertThat(awin.getDatasourceKeyAttribute()).isEqualTo("Advertiser Name");
+    }
+
+    /**
+     * GOU-5349: one feed is also declared for Belgium, in beta only, beside the {@code feed.providers.awin} of the
+     * deployed configuration. The feed must not be excluded by its id, or the declaration gives nothing.
+     */
+    @Test
+    void aSecondMarketIsDeclaredInBetaOnly() throws IOException {
+        FeedConfiguration.AwinConfig beta = deployedAwin("application-beta.yml");
+
+        assertThat(beta.getSecondMarkets()).containsExactly(new SecondMarketDeclaration("6948", Market.BE,
+                Set.of("44863"), Set.of("smartphones"), "https://www.cdiscount.com/livraison-garantie.html",
+                LocalDate.of(2026, 12, 25)));
+        assertThat(beta.getSecondMarkets()).allMatch(SecondMarketDeclaration::isComplete);
+        assertThat(beta.getExcludeFeedIds()).doesNotContain("44863");
+        assertThat(deployedAwin("application-prod.yml").getSecondMarkets()).isEmpty();
+    }
+
+    private FeedConfiguration.AwinConfig deployedAwin(String profileFile) throws IOException {
+        StandardEnvironment environment = loadApplicationYml();
+        environment.getPropertySources().addFirst(new MapPropertySource("deployed",
+                Map.of("feed.providers.awin.datasource-key-attribute", "Advertiser Name")));
+        environment.getPropertySources().addAfter("deployed", new YamlPropertySourceLoader()
+                .load(profileFile, new ClassPathResource(profileFile)).getFirst());
+        return Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin").getAwin();
     }
 
     @Test
