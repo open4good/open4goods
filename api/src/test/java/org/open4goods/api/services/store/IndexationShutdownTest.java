@@ -14,9 +14,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
@@ -148,21 +148,25 @@ class IndexationShutdownTest {
 		RuntimeException down = new DataAccessResourceFailureException("down", new ConnectException("Connection refused"));
 		when(elasticsearch.multiGet(any(Query.class), eq(Product.class), any(IndexCoordinates.class))).thenAnswer(failing(down));
 		when(elasticsearch.bulkIndex(anyList(), any(IndexCoordinates.class))).thenAnswer(failing(down));
-		doAnswer(failing(new BulkFailureException("refused",
-				Map.of("101", new FailureDetails(429, "busy"), "102", new FailureDetails(429, "busy")))))
-				.when(elasticsearch).bulkUpdate(anyList(), any(IndexCoordinates.class));
+		// Elasticsearch refuses the odd ids only: 18 of the 35 partial products
+		doAnswer(call -> {
+			answers.await();
+			throw new BulkFailureException("refused", call.<List<UpdateQuery>>getArgument(0).stream().map(UpdateQuery::getId)
+					.filter(id -> Long.parseLong(id) % 2 == 1)
+					.collect(Collectors.toMap(id -> id, id -> new FailureDetails(429, "busy"))));
+		}).when(elasticsearch).bulkUpdate(anyList(), any(IndexCoordinates.class));
 		AbstractApplicationContext context = context(LONG);
 		queue();
 		Thread closing = close(context);
-		Thread.sleep(200);
+		IndexationShutdown shutdown = context.getBean(IndexationShutdown.class);
+		await().atMost(LONG).until(() -> !shutdown.isRunning() && closing.getState() == Thread.State.TIMED_WAITING);
 		answers.countDown();
 		closing.join();
 
 		assertThat(errors()).containsExactly(
 				"Api shutdown: 25 elements of the data fragments queue lost, 0 not handled in time (limit of PT30S for all the queues) and 25 in error",
 				"Api shutdown: 35 elements of the full products queue lost, 0 not handled in time (limit of PT30S for all the queues) and 35 in error",
-				// Four bulks of ten products at most, two refused in each
-				"Api shutdown: 8 elements of the partial products queue lost, 0 not handled in time (limit of PT30S for all the queues) and 8 in error");
+				"Api shutdown: 18 elements of the partial products queue lost, 0 not handled in time (limit of PT30S for all the queues) and 18 in error");
 		assertThat(fragments.lostSince("shop.yml | feed", 1_000L)).isTrue();
 	}
 

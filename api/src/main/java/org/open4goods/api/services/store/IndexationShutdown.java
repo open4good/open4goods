@@ -54,7 +54,7 @@ public class IndexationShutdown implements SmartLifecycle {
 		long start = System.nanoTime();
 		products.beforeStopIndexation();
 		// The last third is kept for the products: they hold work already done, the next feed read brings the fragments back
-		log(fragments.stopAggregation(timeout.multipliedBy(2).dividedBy(3), timeout.dividedBy(6)));
+		log(fragments.stopAggregation(timeout.dividedBy(2), timeout.dividedBy(6)));
 		Duration left = timeout.minusNanos(System.nanoTime() - start);
 		products.stopIndexation(left.isNegative() ? Duration.ZERO : left).forEach(this::log);
 		logger.info("Indexation queues stopped in {} ms", (System.nanoTime() - start) / 1_000_000);

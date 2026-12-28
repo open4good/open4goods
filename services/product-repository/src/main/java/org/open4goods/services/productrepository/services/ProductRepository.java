@@ -1442,12 +1442,12 @@ public class ProductRepository implements DisposableBean {
 		enqueue(partialProductQueue, data);
 	}
 
-	/** Queues elements in order. Once the api stops, or the thread is interrupted, the rest is not queued: one log line. */
+	/** Queues elements in order. Those a closed queue or an interruption leaves out are counted in one log line. */
 	private static <T> void enqueue(IndexationQueue<T> queue, Collection<T> data) {
 		int refused = 0;
 		for (T element : data) {
 			try {
-				if (!queue.put(element)) {
+				if (queue == null || !queue.put(element)) {
 					refused++;
 				}
 			} catch (InterruptedException e) {
@@ -1457,7 +1457,7 @@ public class ProductRepository implements DisposableBean {
 			}
 		}
 		if (refused > 0) {
-			logger.error("{} of {} products not queued for indexation: the api stops", refused, data.size());
+			logger.error("{} of {} products not queued for indexation: the api stops, or has no queue", refused, data.size());
 		}
 	}
 
