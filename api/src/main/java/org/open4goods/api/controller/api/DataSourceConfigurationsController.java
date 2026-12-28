@@ -1,6 +1,5 @@
 package org.open4goods.api.controller.api;
 
-import java.util.Date;
 import java.util.Map;
 
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
@@ -30,8 +29,7 @@ import jakarta.validation.constraints.NotBlank;
  */
 @RestController
 @PreAuthorize("hasAuthority('" + RolesConstants.ROLE_ADMIN + "')")
-@Tag(name = "Datasources", description = "Inspect the configuration of all registered feed datasources "
-        + "and query their next scheduled fetch time.")
+@Tag(name = "Datasources", description = "Inspect the configuration of all registered feed datasources.")
 public class DataSourceConfigurationsController {
 
 	private final DataSourceConfigService datasourceConfigService;
@@ -64,20 +62,5 @@ public class DataSourceConfigurationsController {
 			@Parameter(description = "Exact datasource name as registered in the application configuration", required = true)
 			@PathVariable @NotBlank final String datasourceName) {
 		return datasourceConfigService.getDatasourceConfig(datasourceName);
-	}
-
-	@GetMapping(path = UrlConstants.MASTER_API_DATASOURCE_CONFIG_PREFIX + "{datasourceName}" + UrlConstants.MASTER_API_DATASOURCE_CONFIG_NEXT_SCHEDULE_SUFFIX)
-	@Operation(
-			summary = "Get the next scheduled fetch time for a datasource",
-			description = "Returns the Date at which the scheduler will next trigger a feed fetch for the named datasource. "
-					+ "Useful for diagnosing delayed or stuck feeds.")
-	@ApiResponses({
-			@ApiResponse(responseCode = "200", description = "Next scheduled fetch date for the datasource"),
-			@ApiResponse(responseCode = "404", description = "No datasource with the given name is registered")
-	})
-	public Date datasourceNextSchedule(
-			@Parameter(description = "Exact datasource name as registered in the application configuration", required = true)
-			@PathVariable @NotBlank final String datasourceName) {
-		return datasourceConfigService.getNextSchedule(datasourceName);
 	}
 }

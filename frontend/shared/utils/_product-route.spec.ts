@@ -95,6 +95,16 @@ describe('_product-route', () => {
       })
     })
 
+    it('reads the product of a former barcode image URL, redirected to the product page', () => {
+      expect(
+        matchProductRouteFromSegments(['images', '8806091548818-gtin.png'])
+      ).toEqual({
+        categorySlug: 'images',
+        gtin: '8806091548818',
+        slug: 'gtin.png',
+      })
+    })
+
     it('returns null when the route is empty or contains more than three segments', () => {
       expect(matchProductRouteFromSegments([])).toBeNull()
       expect(matchProductRouteFromSegments(['only-one'])).toBeNull()

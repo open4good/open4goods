@@ -166,18 +166,6 @@ or a provider/feed name; see the
 
 ---
 
-### gtinservice
-
-**Purpose**: GTIN (Global Trade Item Number) validation and lookup.
-
-**Key Responsibilities**:
-- Validate GTIN-8, GTIN-12, GTIN-13, GTIN-14 formats
-- Calculate and verify check digits
-- Normalize GTIN formats
-- Provide GTIN metadata
-
----
-
 ### icecat
 
 **Purpose**: Integration with Icecat product catalog.

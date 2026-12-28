@@ -611,8 +611,8 @@ public class ApiConfig {
 
 	/** The bean providing datasource configurations **/
 	@Bean
-	DataSourceConfigService datasourceConfigService(@Autowired final ApiProperties config) {
-		return new DataSourceConfigService(config.getDatasourcesfolder());
+	DataSourceConfigService datasourceConfigService(final ApiProperties config, final SerialisationService serialisationService) {
+		return new DataSourceConfigService(config.getDatasourcesfolder(), serialisationService);
 	}
 
 	@Bean
