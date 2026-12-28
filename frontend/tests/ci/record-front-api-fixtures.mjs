@@ -38,6 +38,12 @@ const ROUTES = [
     siteRoute: '/api/categories/tv',
   },
   {
+    // Measured figures of `/televiseurs/ecoscore` (tests/ci/hydration-api-failure.spec.ts, GOU-5437).
+    file: 'category-tv-impact-score-stats.json',
+    route: '/category/tv/impact-score-stats',
+    siteRoute: '/api/categories/tv/impact-score-stats',
+  },
+  {
     // Neither subcategory nor budget: the short « Affiner votre choix » column (GOU-5128).
     file: 'category-freezer.json',
     route: '/category/freezer',

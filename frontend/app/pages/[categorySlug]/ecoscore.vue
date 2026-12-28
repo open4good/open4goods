@@ -785,19 +785,31 @@ const methodologyV2Note = computed(() => {
 })
 
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
-const impactScoreStats = ref<ImpactScoreStatsDto | null>(null)
 
-try {
-  if (category.value?.id) {
-    impactScoreStats.value = await csrfFetch<ImpactScoreStatsDto>(
-      `/api/categories/${encodeURIComponent(category.value.id)}/impact-score-stats`,
-      { headers: requestHeaders }
-    )
-  }
-} catch (error) {
-  // The method page stays useful without the measured figures.
-  console.error('Failed to load ImpactScore stats', error)
-}
+// useAsyncData carries the figures to the browser: a bare `await` would ask for them again at hydration and drop
+// them from the page when that call fails (GOU-5437).
+const { data: impactScoreStats } =
+  await useAsyncData<ImpactScoreStatsDto | null>(
+    `category-impact-score-stats-${category.value?.id ?? ''}`,
+    async () => {
+      const verticalId = category.value?.id
+      if (!verticalId) {
+        return null
+      }
+
+      try {
+        return await csrfFetch<ImpactScoreStatsDto>(
+          `/api/categories/${encodeURIComponent(verticalId)}/impact-score-stats`,
+          { headers: requestHeaders }
+        )
+      } catch (error) {
+        // The method page stays useful without the measured figures.
+        console.error('Failed to load ImpactScore stats', error)
+        return null
+      }
+    },
+    { default: () => null }
+  )
 
 // Brands rated in the category (GOU-4664), linked to their page. A failure hides the block, never the page. The time
 // limit is on the front-api call of the route (BRAND_RANKING_TIMEOUT_MS): a `timeout`
