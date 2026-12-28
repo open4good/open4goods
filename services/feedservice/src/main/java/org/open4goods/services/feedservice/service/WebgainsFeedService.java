@@ -70,6 +70,13 @@ public class WebgainsFeedService extends AbstractFeedService
     }
 
     @Override
+    protected boolean expectsDatasources()
+    {
+        // Only the promotions of Webgains are read: its feed list is always empty
+        return false;
+    }
+
+    @Override
     public String getProviderName()
     {
         return "Webgains";

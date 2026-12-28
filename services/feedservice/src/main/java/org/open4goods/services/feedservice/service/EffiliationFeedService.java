@@ -239,6 +239,11 @@ public class EffiliationFeedService extends AbstractFeedService {
         return result;
     }
 
+    @Override
+    protected boolean expectsDatasources() {
+        return isEnabled();
+    }
+
     /**
      * Retrieves the programs the publisher is subscribed to.
      *
