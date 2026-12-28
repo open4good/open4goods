@@ -177,8 +177,10 @@ public class ApiConfig {
 	}
 	@Bean
 	EprelCatalogueService eprelCatalogueService(@Autowired EprelApiClient apiClient,
-			@Autowired ElasticsearchOperations elasticsearchOperations, @Autowired EprelServiceProperties properties) {
-		return new EprelCatalogueService(apiClient, new JsonZipEprelCatalogueParser(), elasticsearchOperations, properties);
+			@Autowired ElasticsearchOperations elasticsearchOperations, @Autowired EprelServiceProperties properties,
+			MeterRegistry meterRegistry) {
+		return new EprelCatalogueService(apiClient, new JsonZipEprelCatalogueParser(), elasticsearchOperations, properties,
+				meterRegistry);
 	}
 
 	@Bean
@@ -612,8 +614,8 @@ public class ApiConfig {
 
 	/** The bean providing datasource configurations **/
 	@Bean
-	DataSourceConfigService datasourceConfigService(@Autowired final ApiProperties config) {
-		return new DataSourceConfigService(config.getDatasourcesfolder());
+	DataSourceConfigService datasourceConfigService(final ApiProperties config, final SerialisationService serialisationService) {
+		return new DataSourceConfigService(config.getDatasourcesfolder(), serialisationService);
 	}
 
 	@Bean

@@ -353,9 +353,7 @@ public class BatchService {
 	 * </ul>
 	 * <p>
 	 * Shard scoping is a filter on layout, not on ownership: anything written through
-	 * {@code ResourceService.getCacheFile(hash)} lands in the same shards and is swept too. Today
-	 * that means the GTIN barcodes of {@code GtinService}, which are not product resources and are
-	 * regenerated on the next request, so their loss is a cache miss and nothing more.
+	 * {@code ResourceService.getCacheFile(hash)} lands in the same shards and is swept too.
 	 *
 	 * @param mode action to apply to the orphans
 	 * @return a report of what was classified and what was actually processed

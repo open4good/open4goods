@@ -151,7 +151,7 @@ class AwinFeedServiceTest
      * An empty catalog is reported without its URL.
      */
     @Test
-    void emptyCatalogWarningNeverLogsTheApiKey() throws Exception
+    void emptyFirstCatalogIsAnErrorThatNeverLogsTheApiKey() throws Exception
     {
         AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "43,,Active,FR,fr," + FEED_URL + "\n"));
 
@@ -165,9 +165,77 @@ class AwinFeedServiceTest
             releaseLogs(appender);
         }
 
-        assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
-                .startsWith("Datasource cache is empty after loading from catalog for provider Awin"));
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).startsWith("Feed list of provider Awin is empty and no former one");
+        });
         assertNoSecretLogged(appender);
+    }
+
+    /**
+     * GOU-5092: an empty catalog, or one that cannot be read, keeps the feeds and the matched exclusions of the former
+     * one with an ERROR; the next filled catalog replaces them.
+     */
+    @Test
+    void anEmptyOrUnreadableCatalogKeepsTheFormerFeedList() throws Exception
+    {
+        String excluded = "43,Excluded,Active,FR,fr," + FEED_URL + "\n";
+        RemoteFileCachingService cacheService = catalogService(CATALOG_HEADER + "42,Shop,Active,FR,fr," + FEED_URL + "\n" + excluded);
+        FeedConfiguration config = feedConfiguration();
+        config.setExcludeFeedKeyContains(Set.of("Excluded"));
+        AwinFeedService service = offlineService(config, cacheService);
+        service.load();
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            catalogService(CATALOG_HEADER);
+            service.load();
+            assertThat(service.reloadDatasources()).isFalse();
+            assertThat(service.getDatasources()).extracting(DataSourceProperties::getFeedKey).containsExactly("Shop");
+            assertThat(service.getMatchedExclusions()).containsExactly("Excluded");
+            assertThat(errors(appender)).containsExactly("Feed list of provider Awin is empty, former one kept (1 feeds)");
+
+            Files.delete(tempDir.resolve("catalog.csv"));
+            service.load();
+            assertThat(service.getDatasources()).extracting(DataSourceProperties::getFeedKey).containsExactly("Shop");
+            assertThat(errors(appender)).last().isEqualTo("Feed list of provider Awin not loaded, former one kept (1 feeds)");
+
+            catalogService(CATALOG_HEADER + "50,Shop Nom,Active,FR,fr," + FEED_URL + "\n");
+            service.load();
+            assertThat(service.getDatasources()).extracting(DataSourceProperties::getFeedKey).containsExactly("Shop Nom");
+
+            // Every feed excluded by configuration: the catalog is not empty and replaces the list
+            catalogService(CATALOG_HEADER + excluded);
+            service.load();
+            assertThat(service.getDatasources()).isEmpty();
+            assertThat(errors(appender)).hasSize(2);
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+        assertNoSecretLogged(appender);
+    }
+
+    @Test
+    void anEmptyCatalogOfTheDisabledNetworkIsNotAnError() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setEnabled(false);
+        AwinFeedService service = offlineService(config, catalogService(CATALOG_HEADER));
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(service.getDatasources()).isEmpty();
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+
+        assertThat(errors(appender)).isEmpty();
     }
 
     @Test
@@ -856,6 +924,12 @@ class AwinFeedServiceTest
         appender.start();
         logger.addAppender(appender);
         return appender;
+    }
+
+    private static List<String> errors(ListAppender<ILoggingEvent> appender)
+    {
+        return appender.list.stream().filter(event -> event.getLevel() == Level.ERROR)
+                .map(ILoggingEvent::getFormattedMessage).toList();
     }
 
     private static void releaseLogs(ListAppender<ILoggingEvent> appender)

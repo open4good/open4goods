@@ -189,6 +189,12 @@ public class CjFeedService extends AbstractFeedService
     }
 
     @Override
+    protected boolean expectsDatasources()
+    {
+        return isEnabled();
+    }
+
+    @Override
     public String getProviderName()
     {
         return "CJ";

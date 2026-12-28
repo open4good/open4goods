@@ -22,9 +22,15 @@ import org.springframework.data.elasticsearch.core.query.UpdateQuery;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.stereotype.Service;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+
 /**
  * Coordinates catalogue retrieval and indexing into Elasticsearch.
- * TODO : HealthChecks, metrics
+ *
+ * <p>The end of the last successful import of this process is the gauge {@code eprel.catalogue.last.success.timestamp}
+ * (epoch seconds, NaN before the first one). An import is successful when at least one product was read and no group nor
+ * bulk request failed (GOU-5092).
  */
 @Service
 public class EprelCatalogueService
@@ -35,6 +41,17 @@ public class EprelCatalogueService
     private final EprelCatalogueParser parser;
     private final ElasticsearchOperations elasticsearchOperations;
     private final EprelServiceProperties properties;
+    private final MeterRegistry meterRegistry;
+
+    /** End of the last successful import in epoch seconds, NaN when none succeeded in this process. */
+    private volatile double lastSuccessEpochSeconds = Double.NaN;
+
+    /** Counts of one import: two imports can overlap (schedule and {@code POST /eprel/index}). */
+    private static final class ImportCounts
+    {
+        private long products;
+        private int failedBulks;
+    }
 
     /**
      * Creates the service.
@@ -43,19 +60,27 @@ public class EprelCatalogueService
      * @param parser                 parser converting catalogues to products
      * @param elasticsearchOperations Elasticsearch operations facade
      * @param properties             module configuration
+     * @param meterRegistry          registry of the last successful import gauge
      */
     public EprelCatalogueService(EprelApiClient apiClient, EprelCatalogueParser parser,
-            ElasticsearchOperations elasticsearchOperations, EprelServiceProperties properties)
+            ElasticsearchOperations elasticsearchOperations, EprelServiceProperties properties,
+            MeterRegistry meterRegistry)
     {
         this.apiClient = apiClient;
         this.parser = parser;
         this.elasticsearchOperations = elasticsearchOperations;
         this.properties = properties;
+        this.meterRegistry = meterRegistry;
+        Gauge.builder("eprel.catalogue.last.success.timestamp", this, service -> service.lastSuccessEpochSeconds)
+                .description("End of the last successful EPREL catalogue import of this process (NaN if none)")
+                .baseUnit("seconds")
+                .register(meterRegistry);
     }
 
     /**
      * Downloads the latest catalogues and re-indexes the EPREL data set. A group that
-     * fails does not prevent the following ones from being refreshed.
+     * fails does not prevent the following ones from being refreshed. A bulk request refused by Elasticsearch does not
+     * stop its group either, but the import is then not a successful one.
      *
      * @throws IOException if at least one group could not be refreshed
      */
@@ -70,6 +95,7 @@ public class EprelCatalogueService
 
         List<String> groupsToIndex = properties.getGroupsToIndex();
         List<String> failedGroups = new ArrayList<>();
+        ImportCounts counts = new ImportCounts();
         for (EprelProductGroup group : groups)
         {
             if (groupsToIndex != null && !groupsToIndex.isEmpty() && !groupsToIndex.contains(group.urlCode()))
@@ -79,7 +105,7 @@ public class EprelCatalogueService
             }
             try
             {
-                processGroup(group);
+                processGroup(group, counts);
             }
             catch (IOException | RuntimeException e)
             {
@@ -91,6 +117,13 @@ public class EprelCatalogueService
         {
             throw new IOException("EPREL catalogue refresh failed for groups " + failedGroups);
         }
+        if (counts.products == 0 || counts.failedBulks > 0)
+        {
+            LOGGER.error("EPREL catalogue import not successful: {} products read, {} bulk requests failed",
+                    counts.products, counts.failedBulks);
+            return;
+        }
+        lastSuccessEpochSeconds = meterRegistry.config().clock().wallTime() / 1000.0;
     }
 
 
@@ -98,7 +131,7 @@ public class EprelCatalogueService
 
     	return apiClient.fetchProductGroups();
     }
-    private void processGroup(EprelProductGroup group) throws IOException
+    private void processGroup(EprelProductGroup group, ImportCounts counts) throws IOException
     {
         Path zipPath = null;
         try
@@ -109,18 +142,19 @@ public class EprelCatalogueService
             Set<String> seen = new HashSet<>();
             parser.parse(zipPath, product ->
             {
+                counts.products++;
                 seen.add(product.getEprelRegistrationNumber());
                 buffer.add(product);
                 if (buffer.size() >= properties.getIndexBulkSize())
                 {
-                    flush(buffer);
+                    flush(buffer, counts);
                 }
             });
             if (!buffer.isEmpty())
             {
-                flush(buffer);
+                flush(buffer, counts);
             }
-            markWithdrawn(group, seen);
+            markWithdrawn(group, seen, counts);
         }
         catch (IOException e)
         {
@@ -151,9 +185,10 @@ public class EprelCatalogueService
      *
      * @param group the refreshed group
      * @param seen registration numbers present in the new catalogue
+     * @param counts counts of the import
      * @return the number of documents flagged
      */
-    int markWithdrawn(EprelProductGroup group, Set<String> seen)
+    int markWithdrawn(EprelProductGroup group, Set<String> seen, ImportCounts counts)
     {
         if (seen.isEmpty())
         {
@@ -187,16 +222,16 @@ public class EprelCatalogueService
                 marked++;
                 if (updates.size() >= properties.getIndexBulkSize())
                 {
-                    bulkUpdate(updates);
+                    bulkUpdate(updates, counts);
                 }
             }
-            bulkUpdate(updates);
+            bulkUpdate(updates, counts);
         }
         LOGGER.info("EPREL group {} : {} documents marked as withdrawn", group.urlCode(), marked);
         return marked;
     }
 
-    private void bulkUpdate(List<UpdateQuery> updates)
+    private void bulkUpdate(List<UpdateQuery> updates, ImportCounts counts)
     {
         if (updates.isEmpty())
         {
@@ -208,6 +243,7 @@ public class EprelCatalogueService
         }
         catch (Exception e)
         {
+            counts.failedBulks++;
             LOGGER.error("Failed to mark EPREL products as withdrawn", e);
         }
         finally
@@ -216,7 +252,7 @@ public class EprelCatalogueService
         }
     }
 
-    private void flush(List<EprelProduct> buffer)
+    private void flush(List<EprelProduct> buffer, ImportCounts counts)
     {
         if (buffer.isEmpty())
         {
@@ -229,6 +265,7 @@ public class EprelCatalogueService
         }
         catch (Exception e)
         {
+            counts.failedBulks++;
             LOGGER.error("Failed to index EPREL products batch", e);
         }
         finally

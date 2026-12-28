@@ -168,6 +168,12 @@ public class TradeTrackerFeedService extends AbstractFeedService
     }
 
     @Override
+    protected boolean expectsDatasources()
+    {
+        return isEnabled();
+    }
+
+    @Override
     public String getProviderName()
     {
         return "TradeTracker";

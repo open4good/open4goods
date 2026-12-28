@@ -9,8 +9,7 @@ built and deployed (`ui-latest.jar`, port 8082) because it does three jobs:
 
 1. **static.nudger.fr resources.** `ResourceController` serves the cached
    product images, PDFs and videos from `/opt/open4goods/.cached`, plus the
-   legacy `/icon`, `/logo`, `/images/marques` and `/images/{gtin}-gtin.png`
-   shapes. `ImageResizeInterceptor` produces the resized `.webp` variants.
+   legacy `/images/marques` shape. `ImageResizeInterceptor` produces the resized `.webp` variants.
    With `web-config.web-authentication: true` (beta), `GET /images/**`,
    `/videos/**` and `/pdfs/**` stay anonymous for the front's IPX; every other
    route needs authentication (`WebSecurityConfig`, GOU-4034).

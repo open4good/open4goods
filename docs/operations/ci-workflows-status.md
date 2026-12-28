@@ -411,7 +411,7 @@ pas.
   `api`, `front-api` ; plus le `pom.xml` racine,
   `integration-tests.yml` et `pr-gate.yml`. Hors périmètre : `frontend/**`,
   `docs/**`, les `.md` des modules, `admin`, `ui`, `mcp-server`,
-  `agent-runner`, `services/gtinservice`.
+  `agent-runner`.
 - **Garde** : une étape fait échouer le job si un module contient une classe
   `*IT` sans être dans une jambe. Une nouvelle dépendance d'un module à IT
   s'ajoute aussi à la liste des chemins de `pr-gate.yml`.

@@ -1466,6 +1466,10 @@ Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGti
 commune `DedicatedLogFile`). Les équivalences de marque acceptées sur modèle égal (GOU-3280) y vont aussi
 (GOU-3629) : ligne `EPREL supplier ... of <n° EPREL> accepted for brand ... on an equal model, vertical ...`, écrite
 par le logger enfant `EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER`, qui hérite du niveau INFO et du fichier.
+Dernier import réussi du catalogue EPREL (GOU-5092) : jauge `eprel.catalogue.last.success.timestamp`
+(`/actuator/metrics`), en secondes depuis 1970, NaN tant qu'aucun import n'a réussi depuis le démarrage de l'api. Elle
+n'avance que si au moins un produit a été lu et qu'aucun groupe ni aucune écriture Elasticsearch n'a échoué ; un groupe
+au catalogue vide parmi d'autres ne laisse qu'un WARN. L'import tourne tous les 2 jours (`eprel.refresh-cron`).
 Appariement EPREL : les règles de précision de GOU-3278 (seuil de 7 caractères sur le mot entier, `promoteModel`
 sur preuve forte seulement, variante sœur nommée par tous les titres), l'équivalence de marque sur modèle égal de
 GOU-3280 (alias, groupes industriels, marques de vendeur), les systèmes split de GOU-3279 (toutes les parties

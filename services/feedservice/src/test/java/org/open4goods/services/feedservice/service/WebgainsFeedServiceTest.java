@@ -102,6 +102,13 @@ class WebgainsFeedServiceTest
         }
     }
 
+    /** Webgains gives promotions only: its empty feed list is normal, even enabled. */
+    @Test
+    void emptyFeedListIsExpected()
+    {
+        assertThat(buildService().expectsDatasources()).isFalse();
+    }
+
     private WebgainsFeedService buildService()
     {
         FeedConfiguration config = feedConfig;

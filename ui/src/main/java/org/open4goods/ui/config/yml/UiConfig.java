@@ -34,12 +34,6 @@ public class UiConfig {
 	private String rootFolder = File.separator + "opt" + File.separator + "open4goods" + File.separator;
 
 	/**
-	 * Folder where datasources definitions are stored.
-	 */
-	private String datasourcesfolder = rootFolder + File.separator + "config" + File.separator + "datasources"
-			+ File.separator;
-
-	/**
 	 * The list of authorized dynamic image resizing suffixes.
 	 */
 	private Set<String> allowedImagesSizeSuffixes = new HashSet<>();
@@ -87,14 +81,6 @@ public class UiConfig {
 
 	public void setRootFolder(String rootFolder) {
 		this.rootFolder = rootFolder;
-	}
-
-	public String getDatasourcesfolder() {
-		return datasourcesfolder;
-	}
-
-	public void setDatasourcesfolder(String datasourcesfolder) {
-		this.datasourcesfolder = datasourcesfolder;
 	}
 
 	public Set<String> getAllowedImagesSizeSuffixes() {

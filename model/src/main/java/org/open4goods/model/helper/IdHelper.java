@@ -233,17 +233,6 @@ public class IdHelper {
 	}
 
 	/**
-	 * Creates a datasource ID by keeping only alphanumeric characters, dots, dashes and underscores.
-	 * @param input the input string
-	 * @return cleaned string
-	 */
-	public static String toDatasourceId(String input) {
-		if (input == null) return null;
-		return stripAccents(input).replaceAll("[^a-zA-Z0-9_.-]", "");
-	}
-
-
-	/**
 	 * Return a clean hashed name
 	 *
 	 * @param name

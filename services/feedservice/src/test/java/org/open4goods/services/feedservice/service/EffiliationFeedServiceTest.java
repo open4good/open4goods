@@ -167,6 +167,25 @@ class EffiliationFeedServiceTest {
     }
 
     @Test
+    void failedProgramsShouldKeepTheFormerFeedList() throws Exception {
+        RemoteFileCachingService cacheService = programsAndFeeds();
+        EffiliationFeedService service = buildService(true, cacheService);
+        assertThat(service.getDatasources()).hasSize(2);
+        // The failure is caught by the service, which then gives an empty list
+        when(cacheService.getResource(argThat(url -> url != null && url.contains("publisher/programs")), anyInt(), anyString()))
+                .thenThrow(new IOException("HTTP 503"));
+
+        List<ILoggingEvent> events = logsOf(service::load);
+
+        assertThat(service.getDatasources()).hasSize(2);
+        assertThat(events).filteredOn(event -> event.getFormattedMessage().startsWith("Feed list of provider")).singleElement()
+                .satisfies(event -> {
+                    assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+                    assertThat(event.getFormattedMessage()).contains("Effiliation", "former one kept (2 feeds)");
+                });
+    }
+
+    @Test
     void paginationShouldStopOnRunawayLastPage() throws Exception {
         RemoteFileCachingService cacheService = mock(RemoteFileCachingService.class);
         when(cacheService.getResource(argThat(url -> url != null && url.contains("publisher/links/productfeeds")), anyInt(), anyString()))

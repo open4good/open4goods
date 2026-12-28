@@ -20,6 +20,13 @@ import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.localization.SecondMarket;
+import org.open4goods.services.feedservice.config.FeedConfiguration;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Tests for FeedService datasource matching.
@@ -160,6 +167,42 @@ class FeedServiceTest
         assertThat(feedService.getPartners()).allSatisfy(partner -> assertThat(partner.getCountryCodes()).isNull());
         when(feedService.getProviders().getFirst().getProviderName()).thenReturn("Awin");
         assertThat(feedService.getPartners("Awin")).isEqualTo(feedService.getPartners());
+    }
+
+    /**
+     * GOU-5092: only an enabled network that gives feeds must have a feed list. Without credentials, the enabled one is
+     * in error; the disabled ones are not.
+     */
+    @Test
+    void onlyAnEnabledNetworkWithoutFeedIsAnError()
+    {
+        Logger logger = (Logger) LoggerFactory.getLogger(FeedService.class.getPackageName());
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try
+        {
+            FeedConfiguration disabled = new FeedConfiguration();
+            disabled.getEffiliation().setEnabled(false);
+            FeedConfiguration enabled = new FeedConfiguration();
+            enabled.getCj().setEnabled(true);
+            new FeedService(List.of(
+                    new EffiliationFeedService(disabled, null, null, null, "key"),
+                    new TradeTrackerFeedService(disabled, null, null, null, "id", "key"),
+                    new KwankoFeedService(disabled, null, null, null, "token"),
+                    new WebgainsFeedService(disabled, null, null, null, "key"),
+                    new CjFeedService(disabled, null, null, null, "token", "publisher", "site"),
+                    new CjFeedService(enabled, null, null, null, "", "", "")), mock(DataSourceConfigService.class));
+        }
+        finally
+        {
+            logger.detachAppender(appender);
+        }
+
+        assertThat(appender.list).filteredOn(event -> event.getFormattedMessage().startsWith("Feed list of provider"))
+                .extracting(ILoggingEvent::getLevel, ILoggingEvent::getFormattedMessage)
+                .containsExactly(tuple(Level.ERROR,
+                        "Feed list of provider CJ is empty and no former one is known: none of its feeds is read"));
     }
 
     private FeedService buildFeedService(Set<DataSourceProperties> datasources)

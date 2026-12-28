@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.open4goods.brand.service.BrandService;
-import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
@@ -71,11 +70,6 @@ public class AppConfig {
 
 
 
-
-	/** The bean providing datasource configurations **/
-	@Bean DataSourceConfigService datasourceConfigService(@Autowired final UiConfig config) {
-		return new DataSourceConfigService(config.getDatasourcesfolder());
-	}
 
 	@Bean
 	ResourceService resourceService() {
