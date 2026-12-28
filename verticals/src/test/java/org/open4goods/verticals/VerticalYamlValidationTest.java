@@ -377,8 +377,8 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/dishwasher.yml", "3c45bffc67216898ac0d37d9cb047ff6ea0003dbfa36e49223c8b42d83f97e7b"),
         Map.entry("verticals/impactscores/freezer.yml", "72aa9c0bd4e55a8057651ff5c60386b2e569695d4de5860ea0eda16595037737"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
-        // GOU-4773
-        Map.entry("verticals/impactscores/oven.yml", "c9da976e851d640ed58332263f000608a6271c558d6a6a7dd2c6b0a868527e54"),
+        // GOU-4773, then GOU-5422 WARRANTY out of the V2 matrix (decision of 28/12)
+        Map.entry("verticals/impactscores/oven.yml", "94baf668f969381513ace5d15bd92265aee3db15246254cf9e9691cfa47b7902"),
         Map.entry("verticals/impactscores/refrigerator.yml", "5e601cf07b8950a5e6d2ff4df875bb2accb0fd3301e456f18daee64a9a5a9816"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
         Map.entry("verticals/impactscores/tv.yml", "5d980efaac5fb05a136debcc193564d2d08b7e5b82d4b0a66e880cadf5772be2"),
