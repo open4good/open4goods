@@ -264,7 +264,7 @@ state `PRESUMED` instead of `INSTOCK`: the feed says in stock, without proof.
 - **Effect**: only an offer in stock becomes `PRESUMED`. It is kept and ranked as before; only
   `front.css.require-confirmed-stock` of front-api leaves it out. A feed cannot give this state itself: the text
   `PRESUMED` in a stock column is not recognised (`UNKNOWN`).
-- **Setting**: `feed.indexation.presumed-stock`, `off` by default, `dry-run` in beta.
+- **Setting**: `feed.indexation.presumed-stock`, `off` by default, `on` in beta (GOU-5441).
   - `off`: nothing changes.
   - `dry-run`: the offers do not change. Each read logs one WARN line in the api log:
     `Presumed stock (DRY_RUN) of <feed key>: <n> offers would be presumed; read OK: <n> filled lines, <n> distinct values,
