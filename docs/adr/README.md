@@ -99,9 +99,10 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   independent review and green CI; a merge deploys beta; production goes
   through the release train after the owner approves the release.
 - [ADR 0019: Dependency maintenance and release policy](0019-dependency-maintenance-policy.md).
-  Renovate opens grouped, scheduled PRs with automerge disabled. Majors wait
-  for a Dependency Dashboard approval, security fixes are handled at once, and
-  every merge is a manual review.
+  Renovate opens grouped, scheduled PRs. Maven and frontend npm patches at least
+  7 days old merge on green CI alone; every other update is reviewed by hand.
+  Majors wait for a Dependency Dashboard approval, and security fixes are handled
+  at once.
 
 ## Deleted records
 

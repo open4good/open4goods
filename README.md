@@ -73,7 +73,8 @@ Contribute to the websites, on the UI, on the content, or on the data aspects. Q
 
 Dependencies across Maven modules, Node projects, Docker/Compose images, and GitHub
 Actions are maintained by [Renovate](https://github.com/renovatebot/renovate). Ordinary
-updates are grouped for manual review every night before 06:00 Europe/Paris time; major
+updates are grouped every night before 06:00 Europe/Paris time and reviewed by hand, except
+Maven and frontend npm patches at least 7 days old, which merge on green CI; major
 updates require Dependency Dashboard approval, and security fixes remain urgent. See the
 [dependency maintenance and deployment runbook](docs/operations/dependency-maintenance.md)
 for the complete review and release policy.
