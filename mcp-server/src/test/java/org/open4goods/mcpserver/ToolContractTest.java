@@ -41,7 +41,9 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code outputSchema}: a nullable component left required turns the answer into an error.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = { "mcp.rate-limit.requests-per-minute=10000", "mcp.rate-limit.global-requests-per-minute=10000" })
+        properties = { "mcp.rate-limit.requests-per-minute=10000", "mcp.rate-limit.global-requests-per-minute=10000",
+                "mcp.rate-limit.global-non-exempt-requests-per-minute=0", "mcp.rate-limit.tool-calls-per-minute=0",
+                "mcp.rate-limit.tool-calls-per-day=0" })
 @ExtendWith(OutputCaptureExtension.class)
 class ToolContractTest {
 

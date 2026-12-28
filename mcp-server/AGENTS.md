@@ -40,6 +40,10 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
   both listeners, and it maps the HTTP statuses to agent-facing errors.
 - Throttle on the listener port and the servlet path, never on the raw request URI: the router
   decodes it (`/%6Dcp` is `/mcp`).
+- The tool call budget (`ToolCallBudget`, ADR 0022, amendment of 2026-12-28) is applied in
+  `ObservedServerTransport`, for the client `RateLimitFilter` identified: never compute the address a
+  second time. Only a published address range exempts a client (`ExemptRanges`), never a header the
+  client writes nor `?client=`. The figures are the owner's.
 - Usage is measured in one place, `ObservedServerTransport` (ADR 0022, amendment of 2026-11-28): never
   add measuring code to a tool method. Its outcome follows the failure class recorded by
   `NudgerTools.guard` (`ToolOutcome`), never the error text. Usage events and metric tags never carry

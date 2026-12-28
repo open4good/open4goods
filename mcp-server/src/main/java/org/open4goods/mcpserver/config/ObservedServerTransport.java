@@ -4,8 +4,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.open4goods.mcpserver.service.ClientChannelResolver;
+import org.open4goods.mcpserver.service.LinkService;
 import org.open4goods.mcpserver.service.McpUsageRecorder;
 import org.open4goods.mcpserver.service.McpUsageRecorder.ToolCall;
+import org.open4goods.mcpserver.service.ToolCallBudget;
 import org.open4goods.mcpserver.service.ToolOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +23,7 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.JSONRPCNotification;
 import io.modelcontextprotocol.spec.McpSchema.JSONRPCRequest;
 import io.modelcontextprotocol.spec.McpSchema.JSONRPCResponse;
+import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import io.modelcontextprotocol.spec.McpStatelessServerTransport;
 import reactor.core.publisher.Mono;
 
@@ -36,6 +39,10 @@ import reactor.core.publisher.Mono;
  * thread. The channel and the internal listener flag come from the transport context ({@link McpTransportConfig}).</p>
  *
  * <p>Observing never changes the answer: a failure of the recorder is logged and ignored.</p>
+ *
+ * <p>It also applies {@link ToolCallBudget} to the {@code tools/call} of the public listener, before the server sees
+ * them, for the client {@link RateLimitFilter} identified; exempt clients ({@link ExemptRanges}) have none. A refusal
+ * is an {@code isError} tool result rather than an HTTP 429, so that the assistant can read it.</p>
  */
 public class ObservedServerTransport implements McpStatelessServerTransport {
 
@@ -43,14 +50,21 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
 
     private final McpStatelessServerTransport delegate;
     private final McpUsageRecorder recorder;
+    private final ToolCallBudget budget;
+    private final LinkService links;
 
     /**
      * @param delegate the WebMVC stateless transport
      * @param recorder usage metrics and events
+     * @param budget   tool call budget per client address
+     * @param links    pages named in a refusal
      */
-    public ObservedServerTransport(McpStatelessServerTransport delegate, McpUsageRecorder recorder) {
+    public ObservedServerTransport(McpStatelessServerTransport delegate, McpUsageRecorder recorder,
+            ToolCallBudget budget, LinkService links) {
         this.delegate = delegate;
         this.recorder = recorder;
+        this.budget = budget;
+        this.links = links;
     }
 
     @Override
@@ -105,6 +119,14 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
             String tool = string(request.params(), "name");
             RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
             long start = System.nanoTime();
+            ToolCallBudget.Refusal refusal = refusal(attributes);
+            if (refusal != null) {
+                JSONRPCResponse answer = new JSONRPCResponse(McpSchema.JSONRPC_VERSION, request.id(),
+                        new CallToolResult(List.of(new TextContent(message(refusal))), true, null, null), null);
+                recorder.recordRefusal(refusal.period());
+                record(context, tool, attributes, start, answer, ToolOutcome.RATE_LIMITED);
+                return Mono.just(answer);
+            }
             Mono<JSONRPCResponse> response;
             try {
                 response = handler.handleRequest(context, request);
@@ -120,10 +142,15 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
 
         private void record(McpTransportContext context, String tool, RequestAttributes attributes, long start,
                 JSONRPCResponse response) {
+            record(context, tool, attributes, start, response,
+                    outcome(response, ToolOutcome.recordedFailure(attributes), ToolOutcome.returned(attributes)));
+        }
+
+        private void record(McpTransportContext context, String tool, RequestAttributes attributes, long start,
+                JSONRPCResponse response, ToolOutcome outcome) {
             try {
                 recorder.recordToolCall(new ToolCall(tool, channel(context), internal(context), userAgent(attributes),
-                        outcome(response, ToolOutcome.recordedFailure(attributes), ToolOutcome.returned(attributes)),
-                        System.nanoTime() - start,
+                        outcome, System.nanoTime() - start,
                         response == null ? null : response.result()));
             }
             catch (RuntimeException e) {
@@ -141,6 +168,30 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
                 LOGGER.warn("MCP initialize not recorded: {}", e.getClass().getSimpleName());
             }
         }
+    }
+
+    /**
+     * @param attributes attributes of the request that carried the call
+     * @return why the call is refused; {@code null} when it is accepted, or has no budget: an exempt client, or the
+     *         internal listener, whose requests {@link RateLimitFilter} does not identify
+     */
+    private ToolCallBudget.Refusal refusal(RequestAttributes attributes) {
+        Object client = attributes == null ? null
+                : attributes.getAttribute(RateLimitFilter.CLIENT_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+        return client instanceof RateLimitFilter.Client(String key, boolean exempt) && !exempt
+                ? budget.tryAcquire(key) : null;
+    }
+
+    /** Facts only, as every text handed to agents: the limit, when it ends, the open data, the contact. */
+    private String message(ToolCallBudget.Refusal refusal) {
+        String limit = switch (refusal.period()) {
+            case MINUTE -> "Limite atteinte : " + refusal.limit() + " appels d'outils par minute et par adresse. "
+                    + "Prochain appel possible dans " + refusal.retryAfterSeconds() + " s.";
+            case DAY -> "Limite atteinte : " + refusal.limit() + " appels d'outils par jour et par adresse. "
+                    + "Prochain appel possible à partir de minuit, heure de Paris.";
+        };
+        return limit + " Données ouvertes de Nudger : " + links.openDataUrl()
+                + " ; contact pour un usage plus important : " + links.contactUrl();
     }
 
     /**

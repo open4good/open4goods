@@ -1,7 +1,8 @@
 # MCP server usage: Plausible, Spring Boot Admin, Kibana
 
 How to read the usage of the public Nudger MCP server (`mcp-server`), what is measured and what is
-never collected. Rules: [ADR 0022](../adr/0022-public-mcp-server.md), amendment of 2026-11-28.
+never collected. Rules: [ADR 0022](../adr/0022-public-mcp-server.md), amendments of 2026-11-28 and
+2026-12-28 (tool call budget).
 Code: `ObservedServerTransport`, `McpUsageRecorder`, `ToolOutcome`, `PlausibleEventSender` and
 `FrontApiMetricsInterceptor` in `mcp-server`.
 
@@ -20,7 +21,7 @@ Code: `ObservedServerTransport`, `McpUsageRecorder`, `ToolOutcome`, `PlausibleEv
 | `tool` | Name of a registered tool, else `unknown` |
 | `client` | Install channel, the `?client=` value of the URL: an assistant or directory slug of `mcp.known-clients`, or `autre` |
 | `clientName` | Client family read from the `User-Agent` header: `claude`, `chatgpt`, `mistral`, `gemini`, `copilot`, `cursor`, `vscode`, `codex`, a directory slug whose app calls the server itself (`cline`, `raycast`, `docker`...), `inspector` (MCP Inspector, tests) or `other` |
-| `outcome` | `ok`; `input_error` (invalid input, unknown product, category or tool); `unavailable` (front-api unreachable, unavailable or refusing the token, or its bulkhead full); `internal_error` (failure of the server) |
+| `outcome` | `ok`; `input_error` (invalid input, unknown product, category or tool); `unavailable` (front-api unreachable, unavailable or refusing the token, or its bulkhead full); `rate_limited` (budget of the address spent, the tool did not run); `internal_error` (failure of the server) |
 | `category` | Covered category of the result (`washing-machine`...), `uncovered` for a category Nudger does not cover, absent otherwise |
 | `results` | Count bucket: `0`, `1`, `2-5`, `6-10`, `11-20`, `>20` (products, categories, filters, used offers or better rated alternatives; `1` for a single answer) |
 | `links` | `true` when the result holds at least one `/contrib/` merchant link |
@@ -60,11 +61,25 @@ local port of the connection, never by a header.
 | `mcp.frontapi.calls` | Timer (percentiles 0.5 and 0.95), until the response headers | `operation` (`product`, `searchProducts`, `categories`..., `other`), `outcome` (`ok`, `not_found`, `bad_request`, `auth_error`, `unavailable`, `io_error`) |
 | `mcp.initialize` | Counter | `client_name` (families above), `channel` |
 | `mcp.analytics.events` | Counter | `result`: `sent`, `rejected` (Plausible answered `x-plausible-dropped: 1`), `failed`, `overflow` (queue full, event dropped) |
+| `mcp.ratelimit.refusals` | Counter | `period`: `minute` or `day`, the budget that refused a tool call |
+| `mcp.ratelimit.openai.ranges.age` | Gauge, seconds | none; time since the last valid reading of OpenAI's ranges, or since the publication of the copy of the JAR before the first one |
 | `cache.gets` | Counter (Caffeine stats) | `cache`, `result` (`hit`, `miss`) |
 
 Every metric also carries `service=mcp-server`. A call refused by the front-api bulkhead makes no
 HTTP call: it shows in `mcp.tool.calls` with `outcome=unavailable`, not in `mcp.frontapi.calls`.
-Requests refused by the rate limit (429) never reach a tool and are not measured.
+Requests refused by the HTTP filter (429) never reach a tool and are not measured.
+
+### Limits
+
+| Limit | Applies to | Over it | Measured |
+|---|---|---|---|
+| 30 `tools/call` per minute, 300 per day (Paris) | One address, Claude and ChatGPT exempt | Tool error "Limite atteinte" | `outcome=rate_limited`, `mcp.ratelimit.refusals` |
+| 300 HTTP requests per minute | One address, exempt or not | HTTP 429 | no |
+| 1,200 HTTP requests per minute, 900 of them for the addresses that are not exempt | All addresses together | HTTP 429 | no |
+
+An IPv6 address counts for its /64. Exempt addresses are the ranges published by Anthropic (setting) and OpenAI (list
+read every 12 hours). Each limit reached logs one WARN per window, without the address. The counters are in memory: they
+restart with the server.
 
 ## Plausible
 
@@ -83,6 +98,10 @@ visits, bounce rate and visit duration, and the weekly reporting.
 - Dashboard of `mcp.nudger.fr`, Goal Conversions: `MCP call` and `MCP init`. Click a goal, then a
   property (`tool`, `client`, `clientName`, `outcome`...) for its breakdown. Use the event counts
   ("Total conversions"), not the visitor counts.
+- Read adoption without the `registry` channel (directory probes: 9,766 of the 10,716 connections from
+  2026-11-28 to 2026-12-25) and without the calls that carry no known channel (`client` = `autre`,
+  mostly price-tracking scripts).
+- Read usage without `outcome` = `rate_limited`: those calls got no data.
 - Filters combine: `Goal is MCP call` and `outcome is unavailable` gives the calls Nudger could not
   answer; `links is true` the calls that handed out merchant links.
 - The Pages report lists the event URLs (`https://mcp.nudger.fr/<tool>`, `/initialize`): another
@@ -151,7 +170,9 @@ curl -s 'http://127.0.0.1:8090/actuator/metrics/mcp.analytics.events?tag=result:
 
 Worth watching: the share of `unavailable` and `internal_error` in `mcp.tool.calls`, the p95 of
 `mcp.tool.calls` per tool, `mcp.frontapi.calls` with `unavailable` or `io_error`, the `miss` share of
-`cache.gets`, and `overflow` or `rejected` in `mcp.analytics.events`.
+`cache.gets`, `overflow` or `rejected` in `mcp.analytics.events`, and `mcp.ratelimit.openai.ranges.age`
+above a day (86,400): two readings in a row failed, and new ChatGPT addresses get the budget. The log says why
+(`OpenAI ranges not read`, WARN).
 
 ## Kibana: clicks
 

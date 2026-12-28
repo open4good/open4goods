@@ -83,6 +83,47 @@
       "defaultValue": 1200
     },
     {
+      "name": "mcp.rate-limit.global-non-exempt-requests-per-minute",
+      "type": "java.lang.Integer",
+      "description": "Part of global-requests-per-minute that the clients outside the ranges of the hosted assistants use together; the rest is kept for the assistants. 0 or less lets them use all of it.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit",
+      "defaultValue": 900
+    },
+    {
+      "name": "mcp.rate-limit.tool-calls-per-minute",
+      "type": "java.lang.Integer",
+      "description": "Accepted tools/call per minute and per client address on the public port, hosted assistants exempt; an IPv6 client counts for its /64. 0 or less disables the budget.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit",
+      "defaultValue": 30
+    },
+    {
+      "name": "mcp.rate-limit.tool-calls-per-day",
+      "type": "java.lang.Integer",
+      "description": "Accepted tools/call per calendar day (Paris) and per client address on the public port, hosted assistants exempt; an IPv6 client counts for its /64. 0 or less disables the budget.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit",
+      "defaultValue": 300
+    },
+    {
+      "name": "mcp.rate-limit.anthropic-ranges",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Published ranges (CIDR) of Claude's servers, exempt from the tool call budget.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit"
+    },
+    {
+      "name": "mcp.rate-limit.openai-ranges-url",
+      "type": "java.lang.String",
+      "description": "Published list of the ranges of ChatGPT's servers, exempt from the tool call budget. Empty keeps the copy bundled in the JAR.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit",
+      "defaultValue": "https://openai.com/chatgpt-connectors.json"
+    },
+    {
+      "name": "mcp.rate-limit.openai-ranges-refresh",
+      "type": "java.time.Duration",
+      "description": "Time between two readings of openai-ranges-url. 0 keeps the copy bundled in the JAR.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties$RateLimit",
+      "defaultValue": "12h"
+    },
+    {
       "name": "mcp.bulkhead.max-concurrent-calls",
       "type": "java.lang.Integer",
       "description": "Concurrent front-api calls allowed, public and internal listeners together.",

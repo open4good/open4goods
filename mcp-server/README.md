@@ -200,9 +200,16 @@ What an agent gets when a call goes wrong (ADR 0022, amendment of 2026-11-28):
 | Unknown product, front-api 404 | Tool error "introuvable" |
 | front-api down, slow, HTTP 429 or 5xx, or HTTP 401/403 (logged at ERROR) | Tool error "momentanément indisponible" |
 | Every front-api permit taken | Tool error "très sollicité, réessaie dans une minute" |
-| Over a rate limit | HTTP 429, JSON-RPC error body, `Retry-After` in seconds left |
+| Tool call budget of the address spent (30 per minute, 300 per day) | Tool error "Limite atteinte" with the limit, when the next call is possible, the open data page and the contact page; front-api is not called |
+| Over a limit of HTTP requests | HTTP 429, JSON-RPC error body, `Retry-After` in seconds left |
 | Malformed message (bad JSON, batch, no `method`) | HTTP 400, JSON-RPC error object only |
 | Browser `Origin` outside `mcp.allowed-origins` | HTTP 403; WARN with the origin, one line per minute at most |
+
+The tool call budget (`ToolCallBudget`, ADR 0022, amendment of 2026-12-28) counts every accepted `tools/call` of the
+public port per client address, an IPv6 address for its /64: a fixed minute, and a calendar day in Paris. `initialize`,
+`tools/list` and the prompts do not use it, and a refused call uses neither counter. Claude and ChatGPT are exempt,
+recognized by the published ranges of their servers only (`ExemptRanges`), never by `User-Agent` or `?client=`. The
+counters are in memory: a restart clears them.
 
 Search engines: every response carries `X-Robots-Tag: noindex, nofollow`, and `GET /robots.txt` answers
 `User-agent: *` / `Disallow: /` in `text/plain`, outside the rate limit (`CrawlerDirectivesFilter`, GOU-3656).
@@ -237,6 +244,12 @@ messages, for any other caller.
 | `mcp.allowed-origins` | | `https://nudger.fr`, `https://beta.nudger.fr`, `https://claude.ai`, `https://claude.com`, `https://chatgpt.com`, `https://chat.openai.com`, `https://chat.mistral.ai` | Browser origins accepted in `Origin`; a request without `Origin` always passes |
 | `mcp.rate-limit.requests-per-minute` | | `300` | Requests per minute and per client on the public port, any path but `/actuator` and `/robots.txt`; IPv6 per /64 |
 | `mcp.rate-limit.global-requests-per-minute` | | `1200` | Requests per minute for all clients: hard cap that protects front-api |
+| `mcp.rate-limit.global-non-exempt-requests-per-minute` | | `900` | Part of the global limit that the clients outside the exempt ranges use together; the rest is kept for the assistants. `0`: all of it |
+| `mcp.rate-limit.tool-calls-per-minute` | | `30` | `tools/call` per minute and per address outside the exempt ranges; `0` disables it |
+| `mcp.rate-limit.tool-calls-per-day` | | `300` | Same, per calendar day in Paris; `0` disables it |
+| `mcp.rate-limit.anthropic-ranges` | | Published ranges of Claude | Exempt from the tool call budget |
+| `mcp.rate-limit.openai-ranges-url` | | `https://openai.com/chatgpt-connectors.json` | Published ranges of ChatGPT, exempt too. An invalid or unreachable list keeps the last valid one, at startup the copy of the JAR (`chatgpt-connectors.json`). Empty: that copy only |
+| `mcp.rate-limit.openai-ranges-refresh` | | `12h` | Time between two readings of that list; `0`: the copy of the JAR only |
 | `mcp.rate-limit.cloudflare-ranges` | | Cloudflare ranges | Edges whose `CF-Connecting-IP` is trusted |
 | `mcp.bulkhead.max-concurrent-calls` | | `32` | Concurrent front-api calls, both listeners together |
 | `mcp.bulkhead.acquire-timeout` | | `1s` | Longest wait for a front-api permit, then "très sollicité" |
@@ -254,7 +267,7 @@ messages, for any other caller.
 
 The internal listener is for trusted internal agents only (the Question pages agent, ADR 0023).
 `RateLimitFilter` skips the requests whose local port is `mcp.internal-listener.port`; the public
-port keeps both limits on every path but `/actuator`. Both listeners share the front-api bulkhead.
+port keeps both limits on every path but `/actuator`. The internal listener has no tool call budget either. Both listeners share the front-api bulkhead.
 
 ## Install URL per client
 

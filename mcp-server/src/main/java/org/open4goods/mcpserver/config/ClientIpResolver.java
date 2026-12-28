@@ -96,8 +96,8 @@ public class ClientIpResolver {
 
         static Cidr parse(String cidr) {
             String[] parts = cidr.trim().split("/");
-            InetAddress address = literal(parts[0]);
-            if (address == null || parts.length != 2) {
+            InetAddress address = parts.length == 2 ? literal(parts[0]) : null;
+            if (address == null) {
                 throw new IllegalArgumentException("Invalid CIDR range: " + cidr);
             }
             int prefix = Integer.parseInt(parts[1]);

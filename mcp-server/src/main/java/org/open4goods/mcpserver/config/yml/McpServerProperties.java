@@ -195,6 +195,27 @@ public class McpServerProperties {
         /** Accepted MCP requests per minute for all clients together; 0 or less disables the limit. */
         private int globalRequestsPerMinute = 1200;
 
+        /**
+         * Part of {@link #globalRequestsPerMinute} that the clients outside the exempt ranges may use together; 0 or
+         * less lets them use all of it.
+         */
+        private int globalNonExemptRequestsPerMinute = 900;
+
+        /** Accepted tool calls per minute and per non exempt client address; 0 or less disables the budget. */
+        private int toolCallsPerMinute = 30;
+
+        /** Accepted tool calls per day (Paris) and per non exempt client address; 0 or less disables the budget. */
+        private int toolCallsPerDay = 300;
+
+        /** Published ranges (CIDR) of Claude's servers, exempt from the tool call budget. */
+        private List<String> anthropicRanges = new ArrayList<>();
+
+        /** Published list of the ranges of ChatGPT's servers, exempt too; empty keeps the copy of the JAR. */
+        private String openaiRangesUrl = "https://openai.com/chatgpt-connectors.json";
+
+        /** Time between two readings of {@link #openaiRangesUrl}; 0 keeps the copy of the JAR. */
+        private Duration openaiRangesRefresh = Duration.ofHours(12);
+
         /** Cloudflare edge ranges (CIDR) whose {@code CF-Connecting-IP} header is trusted. */
         private List<String> cloudflareRanges = new ArrayList<>();
 
@@ -212,6 +233,54 @@ public class McpServerProperties {
 
         public void setGlobalRequestsPerMinute(int globalRequestsPerMinute) {
             this.globalRequestsPerMinute = globalRequestsPerMinute;
+        }
+
+        public int getGlobalNonExemptRequestsPerMinute() {
+            return globalNonExemptRequestsPerMinute;
+        }
+
+        public void setGlobalNonExemptRequestsPerMinute(int globalNonExemptRequestsPerMinute) {
+            this.globalNonExemptRequestsPerMinute = globalNonExemptRequestsPerMinute;
+        }
+
+        public int getToolCallsPerMinute() {
+            return toolCallsPerMinute;
+        }
+
+        public void setToolCallsPerMinute(int toolCallsPerMinute) {
+            this.toolCallsPerMinute = toolCallsPerMinute;
+        }
+
+        public int getToolCallsPerDay() {
+            return toolCallsPerDay;
+        }
+
+        public void setToolCallsPerDay(int toolCallsPerDay) {
+            this.toolCallsPerDay = toolCallsPerDay;
+        }
+
+        public List<String> getAnthropicRanges() {
+            return anthropicRanges;
+        }
+
+        public void setAnthropicRanges(List<String> anthropicRanges) {
+            this.anthropicRanges = anthropicRanges;
+        }
+
+        public String getOpenaiRangesUrl() {
+            return openaiRangesUrl;
+        }
+
+        public void setOpenaiRangesUrl(String openaiRangesUrl) {
+            this.openaiRangesUrl = openaiRangesUrl;
+        }
+
+        public Duration getOpenaiRangesRefresh() {
+            return openaiRangesRefresh;
+        }
+
+        public void setOpenaiRangesRefresh(Duration openaiRangesRefresh) {
+            this.openaiRangesRefresh = openaiRangesRefresh;
         }
 
         public List<String> getCloudflareRanges() {

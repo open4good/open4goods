@@ -31,6 +31,9 @@ public enum ToolOutcome {
     /** front-api is unreachable, unavailable or refusing the token, or its bulkhead is full ({@code BUSY}). */
     UNAVAILABLE("unavailable"),
 
+    /** The client address spent its budget ({@link ToolCallBudget}): the tool did not run. */
+    RATE_LIMITED("rate_limited"),
+
     /**
      * The server failed: an unexpected exception, a request front-api rejected as malformed, or a result the SDK
      * rejected against the tool's {@code outputSchema}.

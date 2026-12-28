@@ -62,6 +62,9 @@ public class McpUsageRecorder {
     /** Counter of the {@code initialize} requests, tags {@code client_name} and {@code channel}. */
     public static final String INITIALIZE_METRIC = "mcp.initialize";
 
+    /** Counter of the tool calls refused by {@link ToolCallBudget}, tag {@code period} ({@code minute}, {@code day}). */
+    public static final String REFUSALS_METRIC = "mcp.ratelimit.refusals";
+
     /** Plausible event (goal) of a tool call. */
     public static final String CALL_EVENT = "MCP call";
 
@@ -183,6 +186,19 @@ public class McpUsageRecorder {
         if (!call.internal() && sender.isEnabled()) {
             sender.submit(callEvent(tool, call));
         }
+    }
+
+    /**
+     * Counts a tool call refused by {@link ToolCallBudget}, on top of its {@link #recordToolCall(ToolCall)}.
+     *
+     * @param period the spent budget
+     */
+    public void recordRefusal(ToolCallBudget.Period period) {
+        Counter.builder(REFUSALS_METRIC)
+                .description("MCP tool calls refused by the budget per client address")
+                .tag("period", period.tag())
+                .register(registry)
+                .increment();
     }
 
     /**

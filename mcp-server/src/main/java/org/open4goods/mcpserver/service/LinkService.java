@@ -80,6 +80,20 @@ public class LinkService {
         return siteBaseUrl + "/impact-score";
     }
 
+    /**
+     * @return URL of the open data page
+     */
+    public String openDataUrl() {
+        return siteBaseUrl + "/opendata";
+    }
+
+    /**
+     * @return URL of the contact page
+     */
+    public String contactUrl() {
+        return siteBaseUrl + "/contact";
+    }
+
     private String sitePath(String path) {
         if (!StringUtils.hasText(path)) {
             return null;

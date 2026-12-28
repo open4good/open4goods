@@ -110,6 +110,20 @@ mcp:
     requests-per-minute: 300
     # All clients together: a hard cap that protects front-api.
     global-requests-per-minute: 1200
+    # Part of it that the clients outside the exempt ranges below use together: the rest is kept for the assistants.
+    global-non-exempt-requests-per-minute: 900
+    # Budget of tools/call per address outside the exempt ranges (IPv6 per /64); the day is a calendar day in Paris.
+    # Owner decision of 2026-12-28 (GOU-5410): never change these figures without the owner.
+    tool-calls-per-minute: 30
+    tool-calls-per-day: 300
+    # Claude's servers (https://platform.claude.com/docs/en/api/ip-addresses, read 2026-12-28).
+    anthropic-ranges:
+      - "160.79.104.0/21"
+      - "153.61.208.0/20"
+    # ChatGPT's servers: the published list, read off the request threads. The JAR holds a copy
+    # (chatgpt-connectors.json) used until the first valid reading; an empty URL keeps it.
+    openai-ranges-url: https://openai.com/chatgpt-connectors.json
+    openai-ranges-refresh: 12h
     # Published ranges (https://www.cloudflare.com/ips-v4 and ips-v6, read 2026-11-28).
     cloudflare-ranges:
       - "173.245.48.0/20"
