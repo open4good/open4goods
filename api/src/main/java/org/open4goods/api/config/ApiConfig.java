@@ -176,8 +176,10 @@ public class ApiConfig {
 	}
 	@Bean
 	EprelCatalogueService eprelCatalogueService(@Autowired EprelApiClient apiClient,
-			@Autowired ElasticsearchOperations elasticsearchOperations, @Autowired EprelServiceProperties properties) {
-		return new EprelCatalogueService(apiClient, new JsonZipEprelCatalogueParser(), elasticsearchOperations, properties);
+			@Autowired ElasticsearchOperations elasticsearchOperations, @Autowired EprelServiceProperties properties,
+			MeterRegistry meterRegistry) {
+		return new EprelCatalogueService(apiClient, new JsonZipEprelCatalogueParser(), elasticsearchOperations, properties,
+				meterRegistry);
 	}
 
 	@Bean

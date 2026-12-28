@@ -38,7 +38,7 @@ public abstract class AbstractFeedService implements AffiliationProvider {
     // TODO (P2, design) : No scheduled reloading of feeds url
     protected Set<DataSourceProperties> datasourceCache;
 
-    // Names of the exclusion list that excluded a feed at the last successful load
+    // Names of the exclusion list that excluded a feed of the list in memory
     private Set<String> matchedExclusions = Set.of();
 
     // Cached programs and promotions
@@ -74,22 +74,30 @@ public abstract class AbstractFeedService implements AffiliationProvider {
     }
 
     /**
-     * Loads (or refreshes) the datasource cache by invoking the concrete implementation.
+     * Loads (or refreshes) the datasource cache by invoking the concrete implementation. A failed load, or an empty
+     * list from a provider that should give one ({@link #expectsDatasources()}), is an ERROR and keeps the feeds
+     * already known.
      */
     public synchronized void load() {
         try {
             // The catalog URL can carry the API key (Awin): only its scheme and host are logged
             logger.info("Loading datasource properties for provider {} from catalog: {}", getProviderName(),
                     RemoteFileCachingService.loggableUrl(feedConfig.getCatalogUrl()));
-            datasourceCache = withoutExclusions(loadDatasources());
-
-            if (datasourceCache.isEmpty()) {
-                logger.warn("Datasource cache is empty after loading from catalog for provider {}: {}", getProviderName(),
-                        RemoteFileCachingService.loggableUrl(feedConfig.getCatalogUrl()));
-                // Optionally, integrate with Spring Actuator health checks here.
+            Set<DataSourceProperties> loaded = loadDatasources();
+            boolean unexpectedlyEmpty = loaded.isEmpty() && expectsDatasources();
+            if (unexpectedlyEmpty && datasourceCache != null && !datasourceCache.isEmpty()) {
+                logger.error("Feed list of provider {} is empty, former one kept ({} feeds)", getProviderName(),
+                        datasourceCache.size());
+            } else {
+                datasourceCache = withoutExclusions(loaded);
+                if (unexpectedlyEmpty) {
+                    logger.error("Feed list of provider {} is empty and no former one is known: none of its feeds is read",
+                            getProviderName());
+                }
             }
         } catch (Exception e) {
-            logger.error("Error loading datasource properties", e);
+            logger.error("Feed list of provider {} not loaded, former one kept ({} feeds)", getProviderName(),
+                    datasourceCache == null ? 0 : datasourceCache.size(), e);
         }
 
         if (getCapabilities().contains(AffiliationCapability.PROGRAMS)) {
@@ -121,8 +129,10 @@ public abstract class AbstractFeedService implements AffiliationProvider {
      */
     public synchronized boolean reloadDatasources() {
         try {
+            Set<String> formerMatchedExclusions = matchedExclusions;
             Set<DataSourceProperties> reloaded = withoutExclusions(loadDatasources());
             if (reloaded.isEmpty()) {
+                matchedExclusions = formerMatchedExclusions;
                 logger.warn("Feed list of provider {} empty at its reload, former one kept", getProviderName());
                 return false;
             }
@@ -235,7 +245,7 @@ public abstract class AbstractFeedService implements AffiliationProvider {
     }
 
     /**
-     * @return the configured names that excluded a feed of this network at its last successful load
+     * @return the configured names that excluded a feed of the list in memory
      */
     synchronized Set<String> getMatchedExclusions() {
         return matchedExclusions;
@@ -248,6 +258,13 @@ public abstract class AbstractFeedService implements AffiliationProvider {
      * @throws Exception if an error occurs during loading
      */
     protected abstract Set<DataSourceProperties> loadDatasources() throws Exception;
+
+    /**
+     * Tells whether an empty result of {@link #loadDatasources()} is a failure.
+     *
+     * @return false when the provider is disabled by configuration, or never gives a feed list
+     */
+    protected abstract boolean expectsDatasources();
 
     /**
      * Instantiates a volatile datasource based on the given feed key and feed URL.

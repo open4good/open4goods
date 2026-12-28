@@ -177,9 +177,6 @@ public class AwinFeedService extends AbstractFeedService {
                 .filter(m -> m.getName() != null)
                 .collect(Collectors.toMap(m -> m.getName().toLowerCase(), Function.identity(), (existing, replacement) -> existing));
 
-
-        // TODO : Add a heavy error / healthchek if it.empty !
-
         Set<Market> activeMarkets = feedConfig.getAwin().getActiveMarkets();
         if (activeMarkets.isEmpty())
         {
@@ -326,6 +323,11 @@ public class AwinFeedService extends AbstractFeedService {
                 activeMarkets, result.size(), skippedByRegion, skippedUnknownRegion, skippedByLanguage, skippedUnknownLanguage);
         logger.info("Awin datasources loaded: {} entries", result.size());
         return result;
+    }
+
+    @Override
+    protected boolean expectsDatasources() {
+        return feedConfig.getAwin().isEnabled();
     }
 
     /**

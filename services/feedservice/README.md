@@ -40,6 +40,15 @@ the rest. With the setting off, `wait` equals `download`.
 - To exclude one Awin feed and keep the others of its merchant, use its `Feed ID` (see "Awin excluded feeds" below).
 - The offers already stored are not removed: they expire 2 days after their last read, and the products stay.
 
+### Empty feed list (GOU-5092)
+
+When a network is loaded (startup, then its cron), its feed list replaces the one in memory. An empty list, or a load that
+fails, keeps the former list and logs one ERROR, `Feed list of provider <network> ...`, with the number of feeds kept. At
+the first load there is no former list: the network has no feed, with an ERROR too. An empty list is normal, without
+ERROR, for a network disabled by configuration (`feed.<network>.enabled`) and for Webgains, read for its promotions only
+(`AbstractFeedService.expectsDatasources()`). A network enabled without its credentials is an ERROR. A list whose feeds
+are all excluded by `exclude-feed-key-contains` is not an empty list.
+
 ## Secrets in feed URLs
 
 The Awin catalog key is a secret, not configuration:

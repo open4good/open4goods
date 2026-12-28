@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
@@ -36,6 +37,10 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.query.Query;
 import org.springframework.data.elasticsearch.core.query.UpdateQuery;
 
+import io.micrometer.core.instrument.MockClock;
+import io.micrometer.core.instrument.simple.SimpleConfig;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 /**
  * Tests for {@link EprelCatalogueService}.
  */
@@ -53,6 +58,10 @@ class EprelCatalogueServiceTest
 
     private EprelServiceProperties properties;
 
+    private final MockClock clock = new MockClock();
+
+    private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry(SimpleConfig.DEFAULT, clock);
+
     private EprelCatalogueService service;
 
     private Path tempZip;
@@ -62,7 +71,7 @@ class EprelCatalogueServiceTest
     {
         properties = new EprelServiceProperties();
         properties.setIndexBulkSize(2);
-        service = new EprelCatalogueService(apiClient, parser, elasticsearchOperations, properties);
+        service = new EprelCatalogueService(apiClient, parser, elasticsearchOperations, properties, meterRegistry);
         tempZip = Files.createTempFile("eprel-service-test", ".zip");
     }
 
@@ -147,6 +156,71 @@ class EprelCatalogueServiceTest
         service.refreshCatalogue();
 
         verify(elasticsearchOperations, never()).searchForStream(any(Query.class), eq(EprelProduct.class));
+    }
+
+    @Test
+    @DisplayName("The gauge gives the date of the last successful import, and keeps it through every kind of failure")
+    @SuppressWarnings("unchecked")
+    void lastSuccessGaugeMovesOnlyWithASuccessfulImport() throws IOException
+    {
+        List<EprelProductGroup> groups = List.of(
+                new EprelProductGroup("A", "dishwashers", "Dishwashers", "r1"),
+                new EprelProductGroup("B", "televisions", "Televisions", "r2"));
+        when(apiClient.fetchProductGroups()).thenReturn(groups);
+        when(apiClient.downloadCatalogueZip(any())).thenReturn(tempZip);
+        doAnswer(inv ->
+        {
+            inv.<Consumer<EprelProduct>>getArgument(1).accept(product("1"));
+            return null;
+        }).when(parser).parse(any(), any());
+        SearchHitsIterator<EprelProduct> stored = org.mockito.Mockito.mock(SearchHitsIterator.class);
+        when(elasticsearchOperations.searchForStream(any(Query.class), eq(EprelProduct.class))).thenReturn(stored);
+
+        // One bulk request refused by Elasticsearch, before any success: the import ends without exception
+        when(elasticsearchOperations.save(any(Iterable.class))).thenThrow(new IllegalStateException("rejected"))
+                .thenAnswer(inv -> inv.getArgument(0));
+        assertThat(lastSuccess()).isNaN();
+        service.refreshCatalogue();
+        assertThat(lastSuccess()).isNaN();
+
+        clock.add(Duration.ofDays(2));
+        service.refreshCatalogue();
+        double success = clock.wallTime() / 1000.0;
+        assertThat(lastSuccess()).isEqualTo(success);
+
+        // One group out of two cannot be downloaded
+        clock.add(Duration.ofDays(2));
+        when(apiClient.downloadCatalogueZip("dishwashers")).thenThrow(new IOException("HTTP 503"));
+        assertThatThrownBy(() -> service.refreshCatalogue()).isInstanceOf(IOException.class);
+        assertThat(lastSuccess()).isEqualTo(success);
+
+        // No configured group in the list, then no list at all (HTTP error caught by the client)
+        properties.setGroupsToIndex(List.of("ovens"));
+        service.refreshCatalogue();
+        assertThat(lastSuccess()).isEqualTo(success);
+        when(apiClient.fetchProductGroups()).thenReturn(List.of());
+        service.refreshCatalogue();
+        assertThat(lastSuccess()).isEqualTo(success);
+
+        // Withdrawn flag not written
+        properties.setGroupsToIndex(List.of("televisions"));
+        when(apiClient.fetchProductGroups()).thenReturn(groups);
+        SearchHit<EprelProduct> gone = hit(stored("2", "televisions"));
+        when(stored.hasNext()).thenReturn(true, false);
+        when(stored.next()).thenReturn(gone);
+        org.mockito.Mockito.doThrow(new IllegalStateException("rejected")).when(elasticsearchOperations)
+                .bulkUpdate(any(), any(IndexCoordinates.class));
+        service.refreshCatalogue();
+        assertThat(lastSuccess()).isEqualTo(success);
+
+        clock.add(Duration.ofDays(2));
+        service.refreshCatalogue();
+        assertThat(lastSuccess()).isEqualTo(clock.wallTime() / 1000.0).isGreaterThan(success);
+    }
+
+    private double lastSuccess()
+    {
+        return meterRegistry.get("eprel.catalogue.last.success.timestamp").gauge().value();
     }
 
     @Test
