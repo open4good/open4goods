@@ -280,7 +280,7 @@ front:
 
   # Id of the AffiliationClick written into the network's reference parameter of the /contrib/
   # redirect (GOU-2522): Awin clickref, TradeTracker r, Effiliation effi_id, Kwanko argsite (mclic
-  # links only), Materiel.net data1 (a_aid in the query only, GOU-3453). Awin, Effiliation (GOU-4245), Kwanko and
+  # and bare token ?P...V4 links, GOU-5436), Materiel.net data1 (a_aid in the query only, GOU-3453). Awin, Effiliation (GOU-4245), Kwanko and
   # TradeTracker (GOU-4259) are on by default, Materiel.net off; a network is switched on by a separate change.
   affiliation-click-ref:
     awin-enabled: ${FRONT_AFFILIATION_CLICK_REF_AWIN_ENABLED:true}
