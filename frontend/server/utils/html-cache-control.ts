@@ -9,7 +9,6 @@ import {
 import { isFiltersCollapsedCookie } from '~~/shared/constants/category-filters'
 import { THEME_PREFERENCE_KEY } from '~~/shared/constants/theme'
 import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
-import { HOTJAR_RECORDING_COOKIE_NAME } from '~~/shared/utils/hotjar-recording'
 
 export const PRIVATE_HTML_CACHE_CONTROL = 'private, no-store'
 export const UNCACHEABLE_HTML_CACHE_CONTROL = 'no-store'
@@ -57,17 +56,15 @@ const CACHEABLE_METHODS = new Set(['GET', 'HEAD'])
 
 /**
  * Cookies that change the server-rendered HTML for a visitor without an
- * account: the dark theme (light is the default render), the collapsed
- * filters of the category page (expanded is the default render) and the Hotjar
- * recording chip.
+ * account: the dark theme (light is the default render) and the collapsed
+ * filters of the category page (expanded is the default render).
  */
 const hasPersonalisedRenderCookie = (
   cookies: HtmlCacheRequest['cookies'],
   { filtersCollapsedCookieName }: HtmlCacheSettings
 ) =>
   cookies[THEME_PREFERENCE_KEY] === 'dark' ||
-  isFiltersCollapsedCookie(cookies[filtersCollapsedCookieName]) ||
-  Boolean(cookies[HOTJAR_RECORDING_COOKIE_NAME])
+  isFiltersCollapsedCookie(cookies[filtersCollapsedCookieName])
 
 /**
  * Cache policy of a server-rendered page (GOU-2700): shared caching for

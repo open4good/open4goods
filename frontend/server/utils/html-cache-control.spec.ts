@@ -44,6 +44,8 @@ describe('resolveHtmlCacheHeaders', () => {
         cookies: {
           csrf_token: 'abc',
           'open4goods-preferred-theme': 'light',
+          // Left in the browser by a feature removed from the site (GOU-5486).
+          retired_feature: 'true',
         },
       },
       settings
@@ -59,7 +61,6 @@ describe('resolveHtmlCacheHeaders', () => {
       'collapsed category filters',
       { cookies: { 'category-page-filters-collapsed': 'true' } },
     ],
-    ['a Hotjar recording', { cookies: { hotjar_record: '1' } }],
     ['a Set-Cookie in the response', { setsCookie: true }],
     ['a page opt-out', { pageOptOut: true }],
     ['a POST', { method: 'POST' }],

@@ -85,9 +85,6 @@ importers:
       vue-echarts:
         specifier: ^8.0.1
         version: 8.4.0(echarts@6.1.0)(vue@3.5.48(typescript@6.0.3))
-      vue-hotjar:
-        specifier: ^1.4.0
-        version: 1.4.0
       vue-pdf-embed:
         specifier: ^2.1.5
         version: 2.1.7(vue@3.5.48(typescript@6.0.3))
@@ -8521,9 +8518,6 @@ packages:
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
-
-  vue-hotjar@1.4.0:
-    resolution: {integrity: sha512-C/4lfjB1R3+eXiC+jSpNn3z0GWicpnADeRWpEHLdP2FSIi/AjupoIBikugHvGV334QYGUueXUyVZz6GHr+3eYQ==}
 
   vue-i18n@11.7.2:
     resolution: {integrity: sha512-yC04guO63eJXLgjFonX6/XUC2zzB8rE6VJRudoSFHg4ukvXpgPGDW+fDEea2uDvsglTGmL19o6ebli3JDNz+MQ==}
@@ -18871,8 +18865,6 @@ snapshots:
       semver: 7.8.6
     transitivePeerDependencies:
       - supports-color
-
-  vue-hotjar@1.4.0: {}
 
   vue-i18n@11.7.2(vue@3.5.48(typescript@6.0.3)):
     dependencies:

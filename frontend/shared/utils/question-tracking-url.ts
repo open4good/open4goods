@@ -8,7 +8,6 @@ import {
  * redacted whatever the host map says.
  */
 const TRACKING_URL_SOURCE = `(${getLocalizedPathPrefixes('questions-suivi-token').join('|')})/[^/?#\\s"]+`
-const TRACKING_URL_PATTERN = new RegExp(TRACKING_URL_SOURCE, 'iu')
 const TRACKING_URLS_PATTERN = new RegExp(TRACKING_URL_SOURCE, 'giu')
 
 const TOKEN_PLACEHOLDER = ':token'
@@ -20,10 +19,6 @@ const TOKEN_PLACEHOLDER = ':token'
  */
 export const redactQuestionToken = (url: string): string =>
   url.replace(TRACKING_URLS_PATTERN, `$1/${TOKEN_PLACEHOLDER}`)
-
-/** Whether a path or URL is the tracking page of a question, token included. */
-export const isQuestionTrackingUrl = (url: string): boolean =>
-  TRACKING_URL_PATTERN.test(url)
 
 /** Same as {@link redactQuestionToken} for a Plausible request body (`u` and `r` fields). */
 export const redactPlausibleBody = (body: string): string => {

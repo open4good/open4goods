@@ -65,7 +65,6 @@
     "vue": "3.5.48",
     "vue-barcode-reader": "^1.0.3",
     "vue-echarts": "^8.0.1",
-    "vue-hotjar": "^1.4.0",
     "vue-pdf-embed": "^2.1.5",
     "vuetify-nuxt-module": "^0.19.5",
     "web-vitals": "^6.2.3"
