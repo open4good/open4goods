@@ -377,8 +377,8 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/dishwasher.yml", "3c45bffc67216898ac0d37d9cb047ff6ea0003dbfa36e49223c8b42d83f97e7b"),
         Map.entry("verticals/impactscores/freezer.yml", "72aa9c0bd4e55a8057651ff5c60386b2e569695d4de5860ea0eda16595037737"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
-        // GOU-4773
-        Map.entry("verticals/impactscores/oven.yml", "c9da976e851d640ed58332263f000608a6271c558d6a6a7dd2c6b0a868527e54"),
+        // GOU-4773, then GOU-5422 WARRANTY out of the V2 matrix (decision of 28/12)
+        Map.entry("verticals/impactscores/oven.yml", "94baf668f969381513ace5d15bd92265aee3db15246254cf9e9691cfa47b7902"),
         Map.entry("verticals/impactscores/refrigerator.yml", "5e601cf07b8950a5e6d2ff4df875bb2accb0fd3301e456f18daee64a9a5a9816"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
         Map.entry("verticals/impactscores/tv.yml", "5d980efaac5fb05a136debcc193564d2d08b7e5b82d4b0a66e880cadf5772be2"),
@@ -725,10 +725,14 @@ class VerticalYamlValidationTest {
     private static final Map<String, Map<String, String>> V2_SPLIT_CRITERIA = Map.of(
         "tv", Map.of("POWER_CONSUMPTION_SDR", "POWER_DENSITY_SDR"));
 
-    /** V1 criteria removed from the V2 matrix, their weight spread pro rata, by vertical (gate 2 of GOU-1877). */
+    /**
+     * V1 criteria removed from the V2 matrix, their weight spread pro rata, by vertical (gate 2 of GOU-1877; oven
+     * warranty: GOU-5422).
+     */
     private static final Map<String, Set<String>> V2_REMOVED_CRITERIA = Map.of(
         "air-conditioner", Set.of("REPAIRABILITY_INDEX"),
-        "tv", Set.of("DIAGONALE_POUCES"));
+        "tv", Set.of("DIAGONALE_POUCES"),
+        "oven", Set.of("WARRANTY"));
 
     /**
      * GOU-1880: every real vertical carries a valid {@code v2} block whose matrix is the V1 matrix without
@@ -878,6 +882,25 @@ class VerticalYamlValidationTest {
         assertThat(oven.getCriteriasPonderation()).as("oven: consumption, not the EEI (GOU-4622)")
             .containsKey("OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT")
             .doesNotContainKeys("OVEN_ENERGY_EFFICIENCY_INDEX", "ENERGY_EFFICIENCY_INDEX");
+    }
+
+    /**
+     * GOU-5422: the warranty no longer rates ovens; it is still an attribute of the vertical, so still read, indexed and
+     * displayed, and still in V1. The other verticals keep it (laptops never had it).
+     */
+    @Test
+    void ovenWarrantyIsDisplayedButNotRated() {
+        VerticalConfig oven = verticalsConfigService.getConfigById("oven");
+        assertThat(oven.getImpactScoreConfig().activeCriteriasPonderation()).containsOnly(
+            Map.entry("OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT", 0.5384615),
+            Map.entry("CLASSE_ENERGY", 0.3076923), Map.entry("WEIGHT", 0.1538462));
+        assertThat(oven.getAttributesConfig().getAttributeConfigByKey("WARRANTY")).isNotNull();
+        assertThat(oven.getImpactScoreConfig().getCriteriasPonderation()).as("V1 matrix unchanged").containsKey("WARRANTY");
+        assertThat(oven.getAvailableImpactScoreCriterias()).as("V1 list unchanged").contains("WARRANTY");
+
+        assertThat(scoredVerticals()).filteredOn(config -> !config.getImpactScoreConfig().getV2()
+                .getCriteriasPonderation().containsKey("WARRANTY"))
+            .extracting(VerticalConfig::getId).containsExactlyInAnyOrder("oven", "laptop");
     }
 
     /**

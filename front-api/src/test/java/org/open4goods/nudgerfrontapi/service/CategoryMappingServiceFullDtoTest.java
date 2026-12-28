@@ -17,6 +17,8 @@ import org.open4goods.model.ai.ImpactScoreAiResult;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.NudgeToolScore;
+import org.open4goods.model.vertical.ParticipatingScoreHelper;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -26,6 +28,7 @@ import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreAuditDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreBrandSourceDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScorePositionLabelDto;
+import org.open4goods.nudgerfrontapi.dto.category.NudgeToolScoreDto;
 import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
 import org.open4goods.model.localization.Edition;
@@ -252,6 +255,30 @@ class CategoryMappingServiceFullDtoTest {
         impactScoreConfig.setAiResult(null);
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit()).isNull();
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig().audit()).isNull();
+    }
+
+    /** GOU-5422: without the warranty, no oven has a DURABILITY score, so the wizard does not offer it. */
+    @Test
+    void ovenWizardOffersOnlyTheScoresOvensHave() throws Exception {
+        VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
+                new PathMatchingResourcePatternResolver());
+        VerticalConfig oven = verticals.getConfigById("oven");
+        List<NudgeToolScore> defaults = verticals.getDefaultConfig().getNudgeToolConfig().getScores();
+        assertThat(oven.getNudgeToolConfig().getScores()).extracting(NudgeToolScore::getScoreName)
+                .containsExactlyElementsOf(defaults.stream().map(NudgeToolScore::getScoreName).toList());
+        assertThat(oven.getNudgeToolConfig().getScores()).as("every score but DURABILITY is inherited")
+                .filteredOn(score -> !"DURABILITY".equals(score.getScoreName()))
+                .usingRecursiveFieldByFieldElementComparator()
+                .containsExactlyElementsOf(defaults.stream()
+                        .filter(score -> !"DURABILITY".equals(score.getScoreName())).toList());
+
+        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(oven, Edition.FR_FR);
+
+        assertThat(dto.nudgeToolConfig().scores()).filteredOn(score -> !Boolean.TRUE.equals(score.disabled()))
+                .extracting(NudgeToolScoreDto::scoreName)
+                .containsExactlyElementsOf(ParticipatingScoreHelper.buildNormalizedParticipatingScores(oven).keySet())
+                .containsExactly("ENERGY_CONSUMPTION");
+        assertThat(dto.nudgeToolConfig().subsets()).as("the rest of the wizard is unchanged").isNotEmpty();
     }
 
     /** GOU-5126: the column of the category page, as the real TV YAML gives it, in the language of the edition. */
