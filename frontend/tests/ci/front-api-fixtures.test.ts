@@ -10,6 +10,8 @@ import {
   CategoryNavigationDtoToJSON,
   GlobalSearchResponseDtoFromJSON,
   GlobalSearchResponseDtoToJSON,
+  ImpactScoreStatsDtoFromJSON,
+  ImpactScoreStatsDtoToJSON,
   OpenDataDatasetDtoFromJSON,
   OpenDataDatasetDtoToJSON,
   OpenDataOverviewDtoFromJSON,
@@ -70,6 +72,10 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
       VerticalConfigFullDtoFromJSON,
       VerticalConfigFullDtoToJSON
     ),
+  },
+  {
+    route: /^\/category\/[^/]+\/impact-score-stats$/,
+    decode: roundTrip(ImpactScoreStatsDtoFromJSON, ImpactScoreStatsDtoToJSON),
   },
   {
     route: /^\/products\/cards$/,

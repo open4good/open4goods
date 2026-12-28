@@ -1,0 +1,56 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/category/tv/impact-score-stats",
+  "source": "https://nudger.fr/api/categories/tv/impact-score-stats",
+  "body": {
+    "verticalId": "tv",
+    "methodologyVersion": 2,
+    "ratedCount": 2079,
+    "notRatedLowCoverageCount": 96,
+    "notRatedNoCriteriaCount": 15,
+    "outdatedCount": 0,
+    "excludedCount": 9202,
+    "brandCount": 64,
+    "coverageByCriterion": {
+      "CLASSE_ENERGY_HDR": 1895,
+      "CLASSE_ENERGY_SDR": 2079,
+      "MINAVAILABILITYSOFTWAREUPDATESYEARS": 2028,
+      "MINAVAILABILITYSPAREPARTSYEARS": 2029,
+      "MINGUARANTEEDSUPPORTYEARS": 2029,
+      "POWER_CONSUMPTION_OFF": 1590,
+      "POWER_CONSUMPTION_SDR": 2079,
+      "POWER_CONSUMPTION_STANDBY_NETWORKD": 1914,
+      "POWER_DENSITY_SDR": 2079,
+      "REPAIRABILITY_OR_DURABILITY_INDEX": 487,
+      "WARRANTY": 2022
+    },
+    "realCriteriaCountDistribution": {
+      "5": 2,
+      "6": 21,
+      "7": 65,
+      "8": 111,
+      "9": 398,
+      "10": 1132,
+      "11": 350
+    },
+    "scoreHistogram": [
+      3,
+      5,
+      26,
+      388,
+      1083,
+      528,
+      44,
+      2,
+      0,
+      0
+    ],
+    "scoreBandWidth": 2,
+    "scoreMin": 1.1,
+    "scoreP5": 6.87,
+    "scoreMedian": 9.13,
+    "scoreP95": 11.41,
+    "scoreMax": 14.11,
+    "lastScoredAt": 1798373084351
+  }
+}

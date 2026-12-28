@@ -106,6 +106,7 @@ const toNavigationExtras = (
  * Composable for categories-related functionality
  */
 export const useCategories = () => {
+  const nuxtApp = useNuxtApp()
   // Reactive state
   const categories = useState<VerticalConfigDto[]>('categories-list', () => [])
   const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
@@ -259,6 +260,31 @@ export const useCategories = () => {
   }
 
   /**
+   * Detail the server rendered the page with, read from `categories-current` at
+   * hydration. Fetching it again would let one failed call replace a page
+   * served in 200 by the error page (GOU-5437).
+   */
+  const readHydratedCategory = (slug: string): VerticalConfigFullDto | null => {
+    const id = currentCategory.value?.id
+    if (
+      !nuxtApp.isHydrating ||
+      !nuxtApp.payload.serverRendered ||
+      !id ||
+      findCategoryBySlug(slug)?.id !== id
+    ) {
+      return null
+    }
+
+    const detail = toRaw(currentCategory.value) as VerticalConfigFullDto
+    // Next pages of the vertical, opened in the app, need no call either.
+    categoryDetailCache.set(`${cacheScope()}:${id}`, {
+      data: detail,
+      timestamp: Date.now(),
+    })
+    return detail
+  }
+
+  /**
    * Select a category based on its slug and load its details
    * @param slug - Category slug to match against verticalHomeUrl
    * @param options.setCurrent - store the detail in the `categories-current`
@@ -271,6 +297,11 @@ export const useCategories = () => {
   ): Promise<VerticalConfigFullDto> => {
     const setCurrent = options?.setCurrent ?? true
     error.value = null
+
+    const hydratedCategory = readHydratedCategory(slug)
+    if (hydratedCategory) {
+      return hydratedCategory
+    }
 
     if (categories.value.length === 0) {
       await fetchCategories()

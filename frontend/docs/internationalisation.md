@@ -78,7 +78,9 @@ language per domain. Only `fr-FR` is open today.
   a page that the edition does not have is shown as plain text (`shared/utils/editorial-links.ts`, GOU-5368).
 - A category or sub-category without its texts in the language of the edition follows the same rule.
 - A backend failure during SSR (product, category, vertical detail) answers 503 with `Retry-After`, never a 200 banner nor a noindex.
-- A client-side failure never replaces a server-rendered page by `error.vue`: a toast is shown (`app/plugins/client-error-toast.client.ts`).
+- A failure during the hydration never replaces a page rendered in 200 by `error.vue`: a static copy of the server HTML
+  stays and a toast is shown (`app/plugins/client-error-toast.client.ts`, GOU-5437). A later in-app navigation to an
+  unknown page shows `error.vue`.
 - `/api/*` answers `X-Robots-Tag: noindex`.
 
 ## hreflang
