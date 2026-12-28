@@ -1,21 +1,19 @@
 package org.open4goods.services.prompt.service;
 
 import java.io.File;
+import java.time.Duration;
 
 import org.open4goods.services.prompt.dto.openai.BatchCreateRequest;
 import org.open4goods.services.prompt.dto.openai.BatchJobResponse;
 import org.open4goods.services.prompt.dto.openai.FileUploadResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 /**
  * Client for interacting with the OpenAI Batch API.
@@ -27,15 +25,22 @@ import org.springframework.web.client.RestTemplate;
 public class OpenAiBatchClient {
 
     private static final Logger logger = LoggerFactory.getLogger(OpenAiBatchClient.class);
-    private final RestTemplate restTemplate;
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration READ_TIMEOUT = Duration.ofMinutes(2);
+
+    private final RestClient restClient;
     private final OpenAiFilesClient filesClient;
     private final Environment environment;
 
+    @Autowired
     public OpenAiBatchClient(OpenAiFilesClient filesClient, Environment environment) {
+        this(filesClient, environment, READ_TIMEOUT);
+    }
+
+    OpenAiBatchClient(OpenAiFilesClient filesClient, Environment environment, Duration readTimeout) {
         this.filesClient = filesClient;
-        this.restTemplate = new RestTemplate();
         this.environment = environment;
-        restTemplate.getMessageConverters().add(new MappingJackson2HttpMessageConverter());
+        this.restClient = OpenAiFilesClient.restClient(CONNECT_TIMEOUT, readTimeout);
     }
 
     public BatchJobResponse submitBatch(File submissionFile) {
@@ -43,13 +48,14 @@ public class OpenAiBatchClient {
         FileUploadResponse uploadResponse = filesClient.uploadFile(submissionFile, "batch");
         String fileId = uploadResponse.getId();
         BatchCreateRequest requestPayload = new BatchCreateRequest(fileId, "/v1/chat/completions", "24h", null);
-        String url = resolveBatchEndpoint();
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Authorization", "Bearer " + resolveApiKey());
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<BatchCreateRequest> requestEntity = new HttpEntity<>(requestPayload, headers);
-        ResponseEntity<BatchJobResponse> response = restTemplate.exchange(url, HttpMethod.POST, requestEntity, BatchJobResponse.class);
-        BatchJobResponse batchJobResponse = response.getBody();
+        BatchJobResponse batchJobResponse = restClient.post()
+                .uri(resolveBatchEndpoint())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + resolveApiKey())
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(requestPayload)
+                .retrieve()
+                .body(BatchJobResponse.class);
         if (batchJobResponse == null) {
             throw new IllegalStateException("Batch job submission failed, null response");
         }
@@ -64,13 +70,13 @@ public class OpenAiBatchClient {
      * @return the BatchJobResponse representing the current status.
      */
     public BatchJobResponse getBatchStatus(String jobId) {
-        String url = resolveBatchEndpoint() + "/" + jobId;
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Authorization", "Bearer " + resolveApiKey());
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
-        ResponseEntity<BatchJobResponse> response = restTemplate.exchange(url, HttpMethod.GET, requestEntity, BatchJobResponse.class);
-        BatchJobResponse statusResponse = response.getBody();
+        BatchJobResponse statusResponse = restClient.get()
+                .uri(resolveBatchEndpoint() + "/" + jobId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + resolveApiKey())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .body(BatchJobResponse.class);
         if (statusResponse == null) {
             throw new IllegalStateException("Failed to retrieve batch status for job " + jobId);
         }

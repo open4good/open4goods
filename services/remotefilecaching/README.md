@@ -19,6 +19,11 @@ archive extraction.
   Download failures, including those of `downloadToTmpFile`, are rethrown
   without the JDK message, which quotes the URL; only the HTTP status code is
   kept. `loggableUrl(url)` is public for callers that log a URL.
+- `downloadTo(user, password, url, dest)` sends a POST with basic
+  authentication and writes the answer to `dest` as it is received. It refuses
+  redirects, so the credentials never leave the requested host, and deletes
+  `dest` when the download fails. `readTimeout` is the longest silence of the
+  server, not the length of the transfer.
 
 ## Cache file names
 

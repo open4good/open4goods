@@ -119,7 +119,6 @@ import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshot
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
-import org.springframework.web.client.RestTemplate;
 import org.xml.sax.SAXException;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -150,17 +149,8 @@ public class ApiConfig {
 
 
 
-	/**
-	 * Plain RestTemplate for outbound REST calls (e.g. the EPREL client).
-	 * Previously supplied transitively by the now-removed xwiki-spring-boot-starter.
-	 */
-	@Bean
-	RestTemplate restTemplate() {
-		return new RestTemplate();
-	}
-
-	@Bean EprelApiClient apiClient(@Autowired  RestTemplate restTemplate, @Autowired  EprelServiceProperties properties) {
-		return new RestEprelApiClient(restTemplate, properties);
+	@Bean EprelApiClient apiClient(@Autowired  EprelServiceProperties properties) {
+		return new RestEprelApiClient(properties);
 	}
 	/**
 	 * Reader of the outbound affiliation clicks written by front-api, used by the Metriks affiliation endpoint.

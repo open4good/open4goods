@@ -8,17 +8,25 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
@@ -32,13 +40,6 @@ import org.open4goods.services.remotefilecaching.config.CacheResourceConfig;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.ClientHttpRequest;
-import org.springframework.http.client.ClientHttpResponse;
-import org.springframework.web.client.RequestCallback;
-import org.springframework.web.client.ResponseExtractor;
-import org.springframework.web.client.RestTemplate;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.exception.ZipException;
@@ -92,7 +93,7 @@ public class RemoteFileCachingService {
 	/** Age above which a feed work file is considered left over by a stopped JVM. */
 	static final Duration STALE_TMP_FILE_AGE = Duration.ofDays(2);
 	
-	private RestTemplate restTemplate = new RestTemplate();
+	private final HttpClient httpClient;
 
 
         public RemoteFileCachingService(final String resourceFolder) {
@@ -111,6 +112,7 @@ public class RemoteFileCachingService {
                 this.resourceFolder = resourceFolder;
                 this.connectionTimeout = properties.getConnectionTimeout();
                 this.readTimeout = properties.getReadTimeout();
+                this.httpClient = httpClient(connectionTimeout);
                 this.tmpFolder = tmpFolder;
                 final File rFolder = new File(resourceFolder);
                 rFolder.mkdirs();
@@ -685,35 +687,84 @@ public class RemoteFileCachingService {
 	
 	
 	/**
-	 * @param user
-	 * @param password
-	 * @param url
-	 * @param dest
-	 * @return
+	 * Downloads the answer of a POST request without body, written to {@code dest} as it is received. Redirects are
+	 * refused rather than followed: the JDK client would send the credentials to whatever host they point to.
+	 *
+	 * @param user     user of the basic authentication, {@code null} for none
+	 * @param password password of the basic authentication, {@code null} for none
+	 * @param url      remote resource URL
+	 * @param dest     file to write, replaced when it exists and deleted when the download fails
+	 * @throws IOException if the server does not answer with a 2xx status, sends nothing during the read timeout or
+	 *         cuts the transfer; the message never quotes the URL (see {@link #redactedCause(Exception)})
 	 */
-	public void downloadTo( String user, String password, String url, File dest ){
-		restTemplate.execute(
-			    url,
-			    HttpMethod.POST,
-			    new RequestCallback() {
-			        @Override
-			        public void doWithRequest(ClientHttpRequest request) throws IOException {
-			        	if (user != null && password != null) {
-			        		request.getHeaders().add("Authorization", "Basic " + Base64.getEncoder().encodeToString((user + ":"+password) .getBytes()));			        		
-			        	}
-			        }
-			    },
-			    new ResponseExtractor<ResponseEntity<Void>>() {
-			        @Override
-			        public ResponseEntity<Void> extractData(ClientHttpResponse response) throws IOException {
-			            FileOutputStream fos = new FileOutputStream(dest);
-			        	IOUtils.copy(response.getBody(), fos);
-			        	fos.close();
-						return null;
-			        }
-			    }
-			);
+	public void downloadTo( String user, String password, String url, File dest ) throws IOException {
+		try {
+			// Accept, Content-Type and User-Agent are those HttpURLConnection sent
+			HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
+					.header("Accept", "*/*")
+					.header("Content-Type", "application/x-www-form-urlencoded")
+					.header("User-Agent", "Java/" + System.getProperty("java.version"))
+					.POST(HttpRequest.BodyPublishers.noBody());
+			if (user != null && password != null) {
+				request.header("Authorization", "Basic "
+						+ Base64.getEncoder().encodeToString((user + ":" + password).getBytes(StandardCharsets.UTF_8)));
+			}
+			HttpResponse<Path> response = awaitDownload(httpClient.sendAsync(request.build(), info -> isSuccess(info.statusCode())
+					? HttpResponse.BodySubscribers.ofFile(dest.toPath(), StandardOpenOption.CREATE,
+							StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)
+					: HttpResponse.BodySubscribers.replacing(null)), dest);
+			if (!isSuccess(response.statusCode())) {
+				throw new IOException("Server returned HTTP response code: " + response.statusCode());
+			}
+		} catch (Exception e) {
+			FileUtils.deleteQuietly(dest);
+			if (e instanceof InterruptedException) {
+				Thread.currentThread().interrupt();
+			}
+			Exception cause = e instanceof ExecutionException && e.getCause() instanceof Exception real ? real : e;
+			throw new IOException("Cannot download resource " + loggableUrl(url), redactedCause(cause));
+		}
+	}
 
+	private static boolean isSuccess(int status) {
+		return status >= 200 && status < 300;
+	}
+
+	/**
+	 * Waits for a download as long as {@code dest} grows. The timeout of {@link HttpRequest} stops at the response
+	 * headers, so a server that goes silent in the middle of the body would block the caller for ever.
+	 */
+	private HttpResponse<Path> awaitDownload(CompletableFuture<HttpResponse<Path>> download, File dest)
+			throws InterruptedException, ExecutionException, TimeoutException {
+		// As for HttpURLConnection, 0 means no timeout
+		long silence = readTimeout > 0 ? readTimeout : Long.MAX_VALUE;
+		long received = 0;
+		try {
+			while (true) {
+				try {
+					return download.get(silence, TimeUnit.MILLISECONDS);
+				} catch (TimeoutException e) {
+					long length = dest.length();
+					if (length == received) {
+						throw e;
+					}
+					received = length;
+				}
+			}
+		} finally {
+			// No effect once completed; otherwise closes the connection
+			download.cancel(true);
+		}
+	}
+
+	private static HttpClient httpClient(int connectionTimeout) {
+		HttpClient.Builder builder = HttpClient.newBuilder()
+				.version(HttpClient.Version.HTTP_1_1)
+				.followRedirects(HttpClient.Redirect.NEVER);
+		if (connectionTimeout > 0) {
+			builder.connectTimeout(Duration.ofMillis(connectionTimeout));
+		}
+		return builder.build();
 	}
 
 }
