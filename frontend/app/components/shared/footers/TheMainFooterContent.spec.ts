@@ -1,12 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-import { useNuxtApp, useRuntimeConfig } from '#app'
-import {
-  HOTJAR_RECORDING_COOKIE_NAME,
-  HOTJAR_RECORDING_COOKIE_VALUE,
-} from '~~/shared/utils/hotjar-recording'
+import { useNuxtApp } from '#app'
 import TheMainFooterContent from './TheMainFooterContent.vue'
 
 vi.mock('~/composables/categories/useVerticalsLinks', () => ({
@@ -77,36 +73,4 @@ describe('TheMainFooterContent', () => {
       locale.value = initialLocale
     }
   )
-
-  describe('recording chip, with the Hotjar cookie set', () => {
-    const hotjarConfig = () => useRuntimeConfig().public.hotjar
-    let initialMode: string
-
-    beforeEach(() => {
-      initialMode = hotjarConfig().mode
-      // As `useCookie` writes it: a bare `true` would be read back as a boolean.
-      const written = encodeURIComponent(
-        JSON.stringify(HOTJAR_RECORDING_COOKIE_VALUE)
-      )
-      document.cookie = `${HOTJAR_RECORDING_COOKIE_NAME}=${written}; path=/`
-    })
-
-    afterEach(() => {
-      hotjarConfig().mode = initialMode
-      document.cookie = `${HOTJAR_RECORDING_COOKIE_NAME}=; path=/; max-age=0`
-    })
-
-    it.each([
-      { mode: 'query', shown: true },
-      { mode: 'never', shown: false },
-    ])('mode $mode: shown = $shown', async ({ mode, shown }) => {
-      hotjarConfig().mode = mode
-      const wrapper = await mountSuspended(TheMainFooterContent, {
-        global: { stubs: { LatestReleaseBadge: true } },
-      })
-      await flushPromises()
-
-      expect(wrapper.findComponent({ name: 'VChip' }).exists()).toBe(shown)
-    })
-  })
 })

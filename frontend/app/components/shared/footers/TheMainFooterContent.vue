@@ -11,7 +11,6 @@ import {
   mdiMessageTextOutline,
   mdiPackageVariantClosed,
   mdiPostOutline,
-  mdiRecordCircleOutline,
   mdiScaleBalance,
   mdiShieldLockOutline,
   mdiSortVariant,
@@ -19,7 +18,6 @@ import {
 } from '@mdi/js'
 import type { RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useCookie, useRuntimeConfig } from '#app'
 
 import { useFooterLogoAsset } from '~~/app/composables/useThemedAsset'
 import LatestReleaseBadge from '~/components/domains/releases/LatestReleaseBadge.vue'
@@ -30,10 +28,6 @@ import {
   resolveLocalizedRoutePath,
 } from '~~/shared/utils/localized-routes'
 import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
-import {
-  HOTJAR_RECORDING_COOKIE_NAME,
-  isHotjarRecordingCookieEnabled,
-} from '~~/shared/utils/hotjar-recording'
 
 type FooterLink = {
   label: string
@@ -151,16 +145,6 @@ const feedbackLinks = computed<FooterLink[]>(() => [
 
 const footerLogo = useFooterLogoAsset()
 const verticalLinks = await useVerticalsLinks()
-
-const hotjarCookie = useCookie(HOTJAR_RECORDING_COOKIE_NAME, {
-  watch: true,
-})
-const hotjarMode = useRuntimeConfig().public.hotjar.mode
-// A browser may still hold the cookie after Hotjar was turned off.
-const isRecording = computed(
-  () =>
-    hotjarMode !== 'never' && isHotjarRecordingCookieEnabled(hotjarCookie.value)
-)
 </script>
 
 <template>
@@ -404,17 +388,6 @@ const isRecording = computed(
           dense
           :scroll-target="releasesPath"
         />
-
-        <v-chip
-          v-if="isRecording"
-          color="state-error-bg"
-          variant="flat"
-          size="small"
-          class="font-weight-bold"
-        >
-          <v-icon start :icon="mdiRecordCircleOutline" class="mr-1" />
-          {{ t('siteIdentity.footer.recordingEnabled') }}
-        </v-chip>
       </v-col>
     </v-row>
   </v-container>

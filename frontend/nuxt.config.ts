@@ -60,13 +60,7 @@ const PLAUSIBLE_API_HOST =
   process.env.PLAUSIBLE_API_HOST || 'https://plausible.nudger.fr'
 const PLAUSIBLE_ENABLED = process.env.NODE_ENV === 'production'
 const PLAUSIBLE_IGNORED_HOSTNAMES = ['localhost', '127.0.0.1']
-const HOTJAR_ENABLED = true
-// ['always', 'never', 'query']
-// Hotjar is off since 2026-12-24 (GOU-5124, owner decision). Set 'query' to turn it back on.
-const HOTJAR_MODE = 'never'
-const HOTJAR_SITE_ID = Number(process.env.HOTJAR_SITE_ID ?? 1332067)
 
-const HOTJAR_SNIPPET_VERSION = Number(process.env.HOTJAR_SNIPPET_VERSION ?? 6)
 const navigationOfflineFallbackPlugin = {
   handlerDidError: async () => {
     // Workbox stores the page under `/offline?__WB_REVISION__=…`: the search part must not count.
@@ -513,7 +507,6 @@ export default defineNuxtConfig({
     optimizeDeps: {
       include: [
         'jwt-decode',
-        'vue-hotjar',
         'lz-string',
         'isomorphic-dompurify',
       ],
@@ -795,12 +788,6 @@ export default defineNuxtConfig({
         autoPageviews: true,
         autoOutboundTracking: true,
         ignoredHostnames: PLAUSIBLE_IGNORED_HOSTNAMES,
-      },
-      hotjar: {
-        enabled: HOTJAR_ENABLED,
-        mode: HOTJAR_MODE,
-        siteId: HOTJAR_SITE_ID,
-        snippetVersion: HOTJAR_SNIPPET_VERSION,
       },
       editionHosts: EDITION_HOSTS,
       // `edition=live|noindex` pairs, read when the server starts (NUXT_PUBLIC_EDITION_STATUSES). Without a pair,

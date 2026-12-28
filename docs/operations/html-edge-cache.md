@@ -14,7 +14,7 @@ Le hook Nitro `render:response` (`frontend/server/plugins/html-cache-control.ts`
 | --- | --- |
 | GET ou HEAD anonyme, statut 200, aucun appel interne en échec | `public, max-age=0, s-maxage=600, stale-while-revalidate=3600` |
 | Cookie `access_token` ou `refresh_token` présent (connecté) | `private, no-store` |
-| Cookie `open4goods-preferred-theme=dark`, `refine-category-page-filters-collapsed=true` ou `hotjar_record` présent | `private, no-store` |
+| Cookie `open4goods-preferred-theme=dark` ou `refine-category-page-filters-collapsed=true` présent | `private, no-store` |
 | La réponse pose un cookie (`Set-Cookie`) | `private, no-store` |
 | Page déclarée par visiteur : `definePageMeta({ htmlCache: false })` (connexion, retour de partage, Metriks) | `private, no-store` |
 | Statut différent de 200, ou appel interne en 5xx ou en erreur réseau pendant le rendu (page peut-être dégradée) | `no-store` |
@@ -66,7 +66,6 @@ couverte par la clé de cache ou par un contournement du cache :
 | État connecté : menu du compte, section admin et audit de la fiche, filtres admin, catégories désactivées visibles, assistant du blog, verticales désactivées du NudgeTool | cookies `access_token` et `refresh_token` lus par `app/plugins/auth-init.server.ts`, qui écrit aussi l'expiration de la session (`expiresAt`) dans la page, jamais un jeton | Contournement (cookie) et `private, no-store` |
 | Thème sombre | cookie `open4goods-preferred-theme` lu au SSR (`app/plugins/vuetify-theme.ts`). Sans cookie ou en `light`, le rendu est le même (clair). Sans cookie, un système sombre bascule la page après l'hydratation et écrit le cookie `dark` (GOU-3961) : ses pages suivantes contournent le cache. Le bouton de thème (GOU-5114) écrit le même cookie, `light` ou `dark` : le HTML reste identique sans cookie et en `light`, les deux balises `theme-color` comprises (une par préférence du système), et suit le thème choisi après l'hydratation | Contournement si `=dark` |
 | Filtres repliés de la page catégorie | cookie `refine-category-page-filters-collapsed` lu au SSR, écrit par le client seulement (action de l'utilisateur). Sans cookie ou en `false`, rendu par défaut (dépliés). Ce nom ne change pas (GOU-5128) : il contient l'ancien, `category-page-filters-collapsed`, que cherche la règle Cloudflare (`contains`). Un visiteur qui garde l'ancien cookie à `true` contourne Cloudflare, mais l'origine lui rend la page publique | Contournement si `=true` |
-| Pastille "enregistrement" du pied de page | cookie `hotjar_record`, en mode Hotjar `query` seulement (arrêté depuis le 24/12/2026, `frontend/docs/hotjar-recording.md`) | Contournement |
 | Requête de recherche | paramètre `q` de `/search` | Clé de cache (chaîne de requête) |
 | Quotas IP | `useIpQuota`, garde `import.meta.client` | Côté client |
 | IP affichée dans la carte de confidentialité | `AccountPrivacyCard.vue`, dans un `v-menu` chargé à l'ouverture | Côté client |
@@ -95,7 +94,6 @@ and not http.cookie contains "access_token="
 and not http.cookie contains "refresh_token="
 and not http.cookie contains "open4goods-preferred-theme=dark"
 and not http.cookie contains "category-page-filters-collapsed=true"
-and not http.cookie contains "hotjar_record="
 ```
 
 Réglages :

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildQuestionTrackingPath,
-  isQuestionTrackingUrl,
   redactPlausibleBody,
   redactQuestionToken,
 } from './question-tracking-url'
@@ -40,16 +39,6 @@ describe('question tracking url', () => {
 
   it('keeps a body that is not JSON', () => {
     expect(redactPlausibleBody('nope')).toBe('nope')
-  })
-
-  it('recognises a tracking page only when it carries a token', () => {
-    expect(isQuestionTrackingUrl('/questions/suivi/abc')).toBe(true)
-    expect(
-      isQuestionTrackingUrl('https://nudger.fr/questions/suivi/abc?x=1')
-    ).toBe(true)
-    expect(isQuestionTrackingUrl('/fragen/verfolgen/abc')).toBe(true)
-    expect(isQuestionTrackingUrl('/questions/suivi/')).toBe(false)
-    expect(isQuestionTrackingUrl('/questions')).toBe(false)
   })
 
   it('builds the tracking path', () => {
