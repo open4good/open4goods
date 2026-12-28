@@ -19,13 +19,6 @@ public class ProductAttribute extends SourcableAttribute implements IAttribute {
 	private String value;
 
 	/**
-	 * The numeric value (if any) of this aggregated attribute
-	 */
-	// TODO(p1, design) : remove after migration
-	private Double numericValue;
-
-	
-	/**
 	 * The attribute raw rawValue
 	 */
 	private Set<Integer> icecatTaxonomyIds = new HashSet<>();
@@ -184,14 +177,6 @@ public class ProductAttribute extends SourcableAttribute implements IAttribute {
 			}
 		}
 		return language;
-	}
-
-	public Double getNumericValue() {
-		return numericValue;
-	}
-
-	public void setNumericValue(Double numericValue) {
-		this.numericValue = numericValue;
 	}
 
 	public Set<Integer> getIcecatTaxonomyIds() {

@@ -227,10 +227,6 @@ public class ProductMappingService {
     public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
             boolean resolveProductReferences) {
 
-    	/*
-    	 * // TODO : this part is CRITICAL for performance.
-    	 * We should add a timer here to monitor the impact of the mapping
-    	 */
     	io.micrometer.core.instrument.Timer.Sample sample = io.micrometer.core.instrument.Timer.start(io.micrometer.core.instrument.Metrics.globalRegistry);
 
         VerticalConfig vConfig = resolveVerticalConfig(product.getVertical());

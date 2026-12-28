@@ -65,7 +65,8 @@ jobs:
           python3 -m unittest scripts/tests/sample_sitemap_urls_test.py scripts/tests/css_search_check_test.py \
             scripts/tests/opendata_mirrors_test.py scripts/tests/opendata_mirrors_zenodo_hf_test.py \
             scripts/tests/check_beta_product_pages_test.py scripts/tests/translation_parity_test.py \
-            scripts/tests/translation_translate_test.py scripts/tests/issue_intake_test.py
+            scripts/tests/translation_translate_test.py scripts/tests/issue_intake_test.py \
+            scripts/tests/check_added_java_todos_test.py
 
       - name: Extended EPREL collect tool tests
         run: |

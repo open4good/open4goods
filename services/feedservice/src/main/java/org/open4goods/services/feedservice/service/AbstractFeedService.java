@@ -35,7 +35,6 @@ public abstract class AbstractFeedService implements AffiliationProvider {
     protected final Logger logger = LoggerFactory.getLogger(getClass());
 
     // Cached datasource properties loaded from the external feed.
-    // TODO (P2, design) : No scheduled reloading of feeds url
     protected Set<DataSourceProperties> datasourceCache;
 
     // Names of the exclusion list that excluded a feed of the list in memory

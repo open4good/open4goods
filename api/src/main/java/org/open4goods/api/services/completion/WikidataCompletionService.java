@@ -408,7 +408,6 @@ public class WikidataCompletionService extends AbstractCompletionService {
         df.setDatasourceName(DATASOURCE_NAME);
         df.setDatasourceConfigName(DATASOURCE_NAME);
         df.setLastIndexationDate(System.currentTimeMillis());
-        df.setCreationDate(System.currentTimeMillis());
         df.addReferentielAttribute(ReferentielKey.GTIN, String.valueOf(data.getId()));
         return df;
     }

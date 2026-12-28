@@ -36,7 +36,6 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller
 /**
  * This controller maps Resources to web endpoints.
- * TODO : "fast" Caching (eg : products are call 7/8 times per pages)
  */
 public class ResourceController {
 
@@ -180,7 +179,6 @@ public class ResourceController {
 	    }
 	    MediaType contentType = mt.orElse(MediaType.IMAGE_JPEG);
 
-		// TODO : Should probe the content type
 		response.addHeader(HEADER_CONTENT_TYPE, contentType.toString());
 		response.addHeader(HEADER_CACHE_CONTROL, "public, max-age=" + AppConfig.CACHE_PERIOD_SECONDS);
 

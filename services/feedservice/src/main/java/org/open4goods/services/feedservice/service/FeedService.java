@@ -47,8 +47,6 @@ public class FeedService {
     // Service to retrieve existing datasource configurations (used for orphan feeds)
     private final DataSourceConfigService dataSourceConfigService;
 
-    private Set<AffiliationPartner> partners = new HashSet<>();
-
     /**
      * Constructor.
      *
@@ -62,9 +60,8 @@ public class FeedService {
         this.dataSourceConfigService = dataSourceConfigService;
 //        this.fetchingService = fetchingService;
 
-        // TODO : Forcing load, in order feeds to be availlable to other service (datasourceconfig)
-        // TODO : Not scheduled
-        partners.addAll(toPartners(getFeedsUrl()));
+        // Loads the feeds at startup: other services need them (datasource configurations)
+        getFeedsUrl();
         warnUnusedExclusions();
     }
 
@@ -184,32 +181,22 @@ public class FeedService {
         return IdHelper.azCharAndDigits(datasourceName).toLowerCase();
     }
 
-
-
-
-	public Set<AffiliationPartner> getPartners() {
-		return partners;
-	}
+    /**
+     * @return the affiliation partners of the feeds currently known
+     */
+    public Set<AffiliationPartner> getPartners() {
+        return getPartners(null);
+    }
 
     /**
-     * Returns affiliation partners, optionally limited to one provider.
+     * Returns the affiliation partners of the feeds currently known, optionally limited to one provider.
      *
      * @param providerName optional affiliation provider name filter
      * @return affiliation partners
      */
     public Set<AffiliationPartner> getPartners(String providerName) {
-        if (isBlank(providerName)) {
-            return partners;
-        }
         return toPartners(getFeedsUrl(providerName));
     }
-
-
-
-
-	public void setPartners(Set<AffiliationPartner> partners) {
-		this.partners = partners;
-	}
 
 	public List<AbstractFeedService> getProviders() {
 		return feedServices;

@@ -195,7 +195,6 @@ public class CategoryMappingService {
                 mapVerticalSubCategories(verticalConfig.getSubCategories(), edition),
                 mapVerticalSubsets(verticalConfig.getSubsets(), edition),
                 mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, edition),
-                mapVerticalSubset(verticalConfig.getBrandsSubset(), edition),
                 verticalConfig.getBarcodeConfig(),
                 verticalConfig.getRecommandationsConfig(),
                 verticalConfig.getDescriptionsAggregationConfig(),

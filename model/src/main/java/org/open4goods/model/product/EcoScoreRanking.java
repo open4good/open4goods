@@ -1,6 +1,5 @@
 package org.open4goods.model.product;
-// TODO : Some fields should be computed / rendered (eg. id's), not stored but so handy....
-// TODO : Add fields
+
 public class EcoScoreRanking {
 	
 	// The position in the whole vertical

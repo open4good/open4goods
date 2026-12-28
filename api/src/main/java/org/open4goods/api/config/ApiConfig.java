@@ -372,7 +372,7 @@ public class ApiConfig {
 
 	@Bean
 	DevModeService devModeService(ProductRepository repository, SerialisationService serialisationService, VerticalsConfigService verticalsConfigService) {
-		return new DevModeService(apiProperties.getDevModeConfig(), repository, serialisationService, verticalsConfigService);
+		return new DevModeService(repository, serialisationService, verticalsConfigService);
 	}
 
 

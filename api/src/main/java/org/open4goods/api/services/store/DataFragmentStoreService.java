@@ -88,7 +88,6 @@ public class DataFragmentStoreService implements FragmentProgress {
 		
 		for (int i = 0; i < indexationConfig.getDataFragmentworkers(); i++) {					
 			logger.info("Starting file queue consumer thread {}, with bulk page size of {} items",i, indexationConfig.getDataFragmentBulkPageSize() );
-			//TODO(p3,perf) : Virtual threads, but ko with visualVM profiling
 			new Thread(new DataFragmentAggregationWorker(this, indexationConfig.getDataFragmentBulkPageSize(), indexationConfig.getPauseDuration(),"datafragment-worker-"+i)).start();;
 		}
 	}

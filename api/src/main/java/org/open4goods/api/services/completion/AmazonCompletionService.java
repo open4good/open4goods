@@ -560,7 +560,6 @@ public class AmazonCompletionService extends AbstractCompletionService {
         fragment.setAffiliatedUrl(url);
         fragment.setUrl(url);
         fragment.setLastIndexationDate(System.currentTimeMillis());
-        fragment.setCreationDate(System.currentTimeMillis());
         fragment.addReferentielAttribute(ReferentielKey.GTIN, String.valueOf(data.getId()));
         return fragment;
     }

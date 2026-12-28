@@ -77,7 +77,6 @@ public class UsageCostAggregationService extends AbstractAggregationService
         Double standbyPowerW = getAttributeValue(data, standbyPowerAttrKey);
 
         if (usagePowerW == null && standbyPowerW == null) {
-        	// TODO : Fallback logic ?
             dedicatedLogger.debug("Skipping usage cost calculation for product {}: missing power attributes defined in config (usage:{}, standby:{}).",
                     data.getId(), usagePowerAttrKey, standbyPowerAttrKey);
             return;
@@ -116,18 +115,7 @@ public class UsageCostAggregationService extends AbstractAggregationService
         if (key == null || product.getAttributes() == null) {
             return null;
         }
-        // Check indexed attributes first
-        if (product.getAttributes().getIndexed().containsKey(key)) {
-            IndexedAttribute attr = product.getAttributes().getIndexed().get(key);
-            return attr.getNumericValue();
-        }
-
-        // Then product attributes
-        if (product.getAttributes().getAll().containsKey(key)) {
-        	org.open4goods.model.attribute.ProductAttribute attr = product.getAttributes().getAll().get(key);
-            return attr.getNumericValue();
-        }
-
-        return null;
+        IndexedAttribute attr = product.getAttributes().getIndexed().get(key);
+        return attr == null ? null : attr.getNumericValue();
     }
 }

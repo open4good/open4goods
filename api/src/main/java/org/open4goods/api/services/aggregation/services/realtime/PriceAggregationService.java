@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Period;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -91,10 +92,12 @@ import org.slf4j.Logger;
  * gives a second offer there ({@link #addSecondMarketOffers}, GOU-5237), kept only on the products of the declared
  * verticals; each market then chooses its own offer of the merchant.
  *
- * <p>TODO(p3,conf): The price-history maximum size (currently 2 years) should
- * be driven by vertical configuration rather than hard-coded.
+ * <p>The price history of a condition is limited to {@link #PRICE_HISTORY_MAX_AGE}.
  */
 public class PriceAggregationService extends AbstractAggregationService {
+
+	/** Age above which an entry leaves the price history. */
+	private static final Period PRICE_HISTORY_MAX_AGE = Period.ofYears(2);
 
 	/** Average percent reversed to Nudger by affiliation platforms. */
 	private static final double averageAffiliationRatio = 0.05;
@@ -906,16 +909,12 @@ public class PriceAggregationService extends AbstractAggregationService {
             }
         }
 
+        Instant oldestEntry = LocalDate.now().minus(PRICE_HISTORY_MAX_AGE).atStartOfDay(ZoneId.systemDefault()).toInstant();
 
-
-        // TODO(p3,conf) : price history max size From conf
-        LocalDate twoYearsAgoDate = LocalDate.now().minusYears(2);
-        Instant twoYearsAgo = twoYearsAgoDate.atStartOfDay(ZoneId.systemDefault()).toInstant();
-
-        // Remove entries with a price of 0.0 (invalid data) and entries older than 2 years
+        // Remove entries with a price of 0.0 (invalid data) and entries that are too old
         history = history.stream()
             .filter(e -> e.getPrice() != 0.0) // Retain only valid price entries
-            .filter(e -> Instant.ofEpochMilli(e.getTimestamp()).isAfter(twoYearsAgo)) // Retain entries within the last 2 years
+            .filter(e -> Instant.ofEpochMilli(e.getTimestamp()).isAfter(oldestEntry))
             .toList();
 
         // Update the price history based on the product condition

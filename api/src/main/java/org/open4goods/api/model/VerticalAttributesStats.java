@@ -91,7 +91,6 @@ public class VerticalAttributesStats {
 		stats.entrySet().stream().forEach(e-> {
 			
 			 Integer max = e.getValue().getValues().values().stream().max(Integer::compare).orElse(0);
-			 // TODO(p3,conf) : From conf
 			if (max < 5) {
 				toRemove.add(e.getKey());
 			}

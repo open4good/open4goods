@@ -92,7 +92,6 @@ public class RemoteFileCachingService {
 	/** Age above which a feed work file is considered left over by a stopped JVM. */
 	static final Duration STALE_TMP_FILE_AGE = Duration.ofDays(2);
 	
-	// TODO(p3,design) : Inject
 	private RestTemplate restTemplate = new RestTemplate();
 
 
@@ -501,8 +500,7 @@ public class RemoteFileCachingService {
     
     
 
-	// TODO : Should not expose the tmpFile
-	public File unzip(final File tmpFile, final File destFile, String fileToKeep) throws ZipException {
+	private File unzip(final File tmpFile, final File destFile, String fileToKeep) throws ZipException {
 		final ZipFile zipFile = new ZipFile(tmpFile);
 		//		File zipedDestFile = File.createTempFile("csv_zipped", dsProperties.getName());
 
@@ -542,7 +540,6 @@ public class RemoteFileCachingService {
 	}
 
 	/**
-	 * TODO : Should use a streamed, threaded pool caped version
 	 * @param url
 	 * @param tmpFile
 	 * @return
@@ -688,7 +685,6 @@ public class RemoteFileCachingService {
 	
 	
 	/**
-	 * TODO : Should mutualize
 	 * @param user
 	 * @param password
 	 * @param url

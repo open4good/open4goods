@@ -22,12 +22,6 @@ public class ProductAttributes  {
 //	private Set<ProductAttribute> featuresCache;
 
 	/**
-	 * The features
-	 * TODO(p3,i18n) : Internationalisation
-	 */
-//	private Set<ProductAttribute> features = new HashSet<ProductAttribute>();
-	
-	/**
 	 * Best effort method to return the string val of an attribute, looking up, by priority in :
 	 * > ReferentielAttributes
 	 * > IndexedAttributes
@@ -80,7 +74,6 @@ public class ProductAttributes  {
 	
 	
 
-	// TODO(p3,perf) : performance
 	public ProductAttribute attributeByFeatureId(Integer featureId) {
 		if (null == featureId) {
 			return null;

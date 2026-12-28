@@ -513,12 +513,6 @@ public class VerticalConfig {
 	@JsonMerge
 	private NudgeToolConfig nudgeToolConfig = new NudgeToolConfig();
 
-	/**
-	 * The subset dedicated to brands; Technical, no yaml def needed TODO(p2,
-	 * design) : move outside
-	 */
-	private VerticalSubset brandsSubset = new VerticalSubset();
-
 //
 //	/**
 //	 * Configuration relativ to ratings aggregation
@@ -775,16 +769,6 @@ public class VerticalConfig {
 		return impactScoreConfig.activeCriteriasPonderation().values().stream().mapToDouble(Double::doubleValue).sum();
 	}
 
-	/**
-	 * Return the name of the product index for this vertical
-	 *
-	 * @return
-	 */
-	// TODO : Local cache, better, store as attribute
-	public String indexName() {
-		return "vertical-" + IdHelper.azCharAndDigits(id, "-").toLowerCase();
-	}
-
 	public String topProductsEndPoint() {
 		return UrlConstants.API_TOP_PRODUCTS;
 	}
@@ -823,17 +807,6 @@ public class VerticalConfig {
 		return ret;
 	}
 
-	/**
-	 * Return the name of the resource index for this capsule
-	 *
-	 * @return
-	 */
-	public String resourceIndex() {
-
-		return indexName() + "-resources";
-	}
-
-	// TODO : Perf, could use a cached map
 	public FeatureGroup getOrCreateByIceCatCategoryFeatureGroup(int categoryFeatureGroupId) {
 
 		Optional<FeatureGroup> existing = featureGroups.stream()
@@ -845,9 +818,6 @@ public class VerticalConfig {
 			featureGroups.add(fg);
 			return fg;
 		}
-//
-//
-//		return .orElse(new FeatureGroup(categoryFeatureGroupId));
 	}
 
 	//////////////////////////////////////
@@ -1567,14 +1537,6 @@ public class VerticalConfig {
 
 	public void setNudgeToolConfig(NudgeToolConfig nudgeToolConfig) {
 		this.nudgeToolConfig = nudgeToolConfig;
-	}
-
-	public VerticalSubset getBrandsSubset() {
-		return brandsSubset;
-	}
-
-	public void setBrandsSubset(VerticalSubset brandsSubset) {
-		this.brandsSubset = brandsSubset;
 	}
 
 	public Integer getOrder() {

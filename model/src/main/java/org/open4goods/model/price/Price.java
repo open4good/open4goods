@@ -25,7 +25,7 @@ import org.open4goods.model.helper.IdHelper;
 public class Price implements Validable, Standardisable, Comparable<Double> {
 
 
-	// TODO(conf): from conf : price valid 3 monthes in microdata
+	/** Validity of a price in the microdata, in milliseconds: 90 days. */
 	public static final long MICRODATA_VALID_UNTIL_DURATION = 1000 * 3600 *24 * 90l;
 
 	private final static Logger logger = LoggerFactory.getLogger(Price.class);

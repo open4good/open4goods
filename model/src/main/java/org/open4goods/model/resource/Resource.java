@@ -58,7 +58,6 @@ public class Resource implements Validable
     private PdfInfo pdfInfo;
 
     // The group (similarity based and popularity ranked) this resource belongs to
-    // TODO: Move into imageinfo
     private Integer group;
 
     private String datasourceName;
@@ -178,7 +177,6 @@ public class Resource implements Validable
     {
         StringBuilder sb = new StringBuilder();
 
-        // TODO: share const with the resourcecontroller
         switch (resourceType)
         {
             case IMAGE:
@@ -191,7 +189,6 @@ public class Resource implements Validable
                 sb.append("/videos/");
                 break;
             default:
-                // TODO: better handling
                 return "/404";
         }
 

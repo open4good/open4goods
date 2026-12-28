@@ -56,6 +56,9 @@ public class DataFragment implements Standardisable, Validable {
 
 	private static final Logger logger = LoggerFactory.getLogger(DataFragment.class);
 
+	/** Length in characters above which an attribute value is dropped. */
+	private static final int MAX_ATTRIBUTE_VALUE_LENGTH = 10_000;
+
 	/** Currencies read in a price text, see {@link Currency#convert(String)}. */
 	private static final String CURRENCY_TOKENS = "(EUROS?|EUR|USD|CNY|€|\\$)";
 
@@ -82,11 +85,6 @@ public class DataFragment implements Standardisable, Validable {
 
 	// If true, is a brand related score, will be discarded before indexation
 	private boolean brandFragment = false;
-
-
-	@NotNull
-	// TODO : Should remove, creation is computed at Product level
-	private Long creationDate;
 
 
 	@NotNull
@@ -193,7 +191,6 @@ public class DataFragment implements Standardisable, Validable {
 
 	@JsonIgnore
 	// For performance. Not exposed, not indexed
-	//TODO(gof) : check if exists in es
 	private Map<String, Attribute> hashedAttributes = null;
 
 	/**
@@ -278,7 +275,6 @@ public class DataFragment implements Standardisable, Validable {
 	}
 
 
-	//TODO(design,P3,0.25) : should be replaced by constructor
 	/**
 	 * Instanciate a new timestamped DataFragment
 	 *
@@ -589,13 +585,6 @@ public class DataFragment implements Standardisable, Validable {
 
 		String val = StringUtils.normalizeSpace(value).toUpperCase();
 
-		//		//TODO(conf, P3,0.25) : Number of spaces from configuration
-		//		// If too many spaces, exit
-		//		if (StringUtils.countMatches(val," ") > 2) {
-		//			logger.warn("Cannot add referentiel attribute, having too many spaces for {}:{} at {}",key,val, this);
-		//			return;
-		//		}
-
 
 		switch (key) {
 		case "BRAND":
@@ -655,8 +644,7 @@ public class DataFragment implements Standardisable, Validable {
 		}
 
 		// Evicting too big values
-		// TODO(p3,conf) : From config
-		if (value.length() > 10000) {
+		if (value.length() > MAX_ATTRIBUTE_VALUE_LENGTH) {
 			logger.warn("Evicting a too big value for attribute {}:{}", name,value.substring(0, 100) + "...");
 			return;
 		}
@@ -665,7 +653,6 @@ public class DataFragment implements Standardisable, Validable {
 
 		// Attributye name normalisation
 		String sanitizedName = IdHelper.normalizeAttributeName(name);
-		// TODO(p2,conf) : From conf, could have the =, ..
 		if (sanitizedName.endsWith(":")) {
 			sanitizedName = sanitizedName.substring(0, sanitizedName.length() -1).trim();
 		}
@@ -836,26 +823,8 @@ public class DataFragment implements Standardisable, Validable {
 		resource.validate();
 
 		// Smart update, time consuming but necessary.
-		// TODO : Involve on a map on the new model
-
-			resources.remove(resource);
-			resources.add(resource);
-
-//
-//		Resource existing = resources.stream().filter(e -> e.getUrl().equals(resource.getUrl()) ).findFirst().orElse(null);
-//
-//		if (null == existing) {
-//			logger.info("Adding new resource : {}",resource);
-//			resources.add(resource);
-//		} else {
-//			logger.info("Updating existing resource : {}",resource);
-//			// Smart update
-//			existing.setTags(resource.getTags());
-//			existing.setHardTags(resource.getHardTags());
-//			existing.setDatasourceName(resource.getDatasourceName());
-//
-//		}
-
+		resources.remove(resource);
+		resources.add(resource);
 	}
 
 	public void addSubSeller(final String subSeller) throws ParseException {
@@ -896,7 +865,6 @@ public class DataFragment implements Standardisable, Validable {
 
 	public void setPrice(final String price, final Locale locale) throws ParseException {
 		if (StringUtils.isEmpty(price)) {
-			//TODO(design,P3,0.25) : throw exception
 			return;
 		}
 
@@ -1347,14 +1315,6 @@ public class DataFragment implements Standardisable, Validable {
 	 */
 	public boolean inMainLanguage() {
 		return language == null || language.equals(market.languages().getFirst());
-	}
-
-	public Long getCreationDate() {
-		return creationDate;
-	}
-
-	public void setCreationDate(Long creationDate) {
-		this.creationDate = creationDate;
 	}
 
 	public boolean isBrandFragment() {

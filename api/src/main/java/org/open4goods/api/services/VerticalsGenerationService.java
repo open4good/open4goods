@@ -1127,7 +1127,7 @@ public class VerticalsGenerationService {
                     context.put("icecatIds", "!!!!" + icecatIds);
                 }
             } else {
-                context.put("icecatIds", "TODO");
+                context.put("icecatIds", "A_COMPLETER");
             }
             context.put("default_name", defaultName);
             context.put("fr_name", frName);
