@@ -54,6 +54,10 @@ eprel-matching:
 # feed 38753, which stays read. The rest of feed.providers.awin comes from open4goods-config.
 # Rollback: remove the id, the feed is read again at the next pass.
 feed:
+  indexation:
+    # GOU-5440: next feed file downloaded while the current one is processed (GOU-5247), checked in beta (GOU-5352:
+    # 137 min less per pass, no read lost). Rollback: false, then restart the api.
+    download-ahead: true
   providers:
     awin:
       awin:
