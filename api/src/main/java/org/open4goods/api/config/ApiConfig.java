@@ -21,6 +21,7 @@ import org.open4goods.api.services.ImpactScoreBatchGuard;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.FeedRereadService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.backfill.BackfillEngine;
@@ -735,6 +736,15 @@ public class ApiConfig {
 		// reads cut by the shutdown are written as INTERRUPTED
 		feedIndexingService.setReadListener(feedReadJournalService);
 		return feedIndexingService;
+	}
+
+	@Bean
+	FeedRereadService feedRereadService(FeedIndexingProperties feedIndexingProperties, AwinFeedService awinFeedService,
+			FeedService feedService, FeedIndexingService feedIndexingService, FeedReadJournalService feedReadJournalService,
+			OfferExpiryByFeedRead offerExpiryByFeedRead,
+			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget) {
+		return new FeedRereadService(feedIndexingProperties.getReread(), awinFeedService, feedService, feedIndexingService,
+				feedReadJournalService, offerExpiryByFeedRead, !reindexTarget.isBlank());
 	}
 
 	@Bean

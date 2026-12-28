@@ -17,7 +17,7 @@ import org.open4goods.services.feedservice.model.FeedStockValues;
  *                      {@code null} before, and forever when the api stopped first (its queued fragments were lost) or
  *                      when one of their batches failed (GOU-4953)
  * @param passStartedAt start of the feed pass that queued the read ({@link FeedPass#startedAt()}, GOU-4952),
- *                      {@code null} for a read queued by hand ({@code POST /feeds/by-key}...)
+ *                      {@code null} for a read queued by hand ({@code POST /feeds/by-key}...) or read again (GOU-5439)
  * @param importedAt    last import of the feed by its network (epoch ms), as its feed list gave it (GOU-5190); {@code null}
  *                      when unknown
  * @param stockValues   summary of the raw stock values of its lines (GOU-5306); {@code null} while it runs, when the api

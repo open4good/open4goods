@@ -81,17 +81,9 @@ public abstract class AbstractFeedService implements AffiliationProvider {
             // The catalog URL can carry the API key (Awin): only its scheme and host are logged
             logger.info("Loading datasource properties for provider {} from catalog: {}", getProviderName(),
                     RemoteFileCachingService.loggableUrl(feedConfig.getCatalogUrl()));
-            Set<DataSourceProperties> initialSources = loadDatasources();
-            // Filtering the excluded datasources
-            Set<String> excludedKeys = feedConfig.getExcludeFeedKeyContains();
-            matchedExclusions = initialSources.stream().map(DataSourceProperties::getFeedKey)
-                    .filter(excludedKeys::contains).collect(Collectors.toSet());
-            // The feed name only: the feed URL can carry an API key
-            matchedExclusions.forEach(key -> EXCLUSION_LOGGER.info("Feed '{}' of provider {} excluded by configuration",
-                    key, getProviderName()));
-            datasourceCache = initialSources.stream().filter(e -> !excludedKeys.contains(e.getFeedKey())).collect(Collectors.toSet());
+            datasourceCache = withoutExclusions(loadDatasources());
 
-            if (datasourceCache == null || datasourceCache.isEmpty()) {
+            if (datasourceCache.isEmpty()) {
                 logger.warn("Datasource cache is empty after loading from catalog for provider {}: {}", getProviderName(),
                         RemoteFileCachingService.loggableUrl(feedConfig.getCatalogUrl()));
                 // Optionally, integrate with Spring Actuator health checks here.
@@ -105,6 +97,42 @@ public abstract class AbstractFeedService implements AffiliationProvider {
         }
         if (getCapabilities().contains(AffiliationCapability.PROMOTIONS)) {
             loadPromotions();
+        }
+    }
+
+    /**
+     * Leaves out the datasources excluded by configuration, and keeps the names that excluded one.
+     */
+    private Set<DataSourceProperties> withoutExclusions(Set<DataSourceProperties> sources) {
+        Set<String> excludedKeys = feedConfig.getExcludeFeedKeyContains();
+        matchedExclusions = sources.stream().map(DataSourceProperties::getFeedKey)
+                .filter(excludedKeys::contains).collect(Collectors.toSet());
+        // The feed name only: the feed URL can carry an API key
+        matchedExclusions.forEach(key -> EXCLUSION_LOGGER.info("Feed '{}' of provider {} excluded by configuration",
+                key, getProviderName()));
+        return sources.stream().filter(e -> !excludedKeys.contains(e.getFeedKey())).collect(Collectors.toSet());
+    }
+
+    /**
+     * Downloads the feed list again, whatever the age of the one in memory (GOU-5439). Unlike {@link #load()}, the
+     * programs and promotions are not loaded, and a failure or an empty list keeps the feeds already known.
+     *
+     * @return true when the feeds in memory come from the list downloaded now
+     */
+    public synchronized boolean reloadDatasources() {
+        try {
+            Set<DataSourceProperties> reloaded = withoutExclusions(loadDatasources());
+            if (reloaded.isEmpty()) {
+                logger.warn("Feed list of provider {} empty at its reload, former one kept", getProviderName());
+                return false;
+            }
+            datasourceCache = reloaded;
+            return true;
+        } catch (Exception e) {
+            // The class only: a message can quote the URL of the list, which carries the API key (Awin)
+            logger.warn("Feed list of provider {} not reloaded, former one kept ({})", getProviderName(),
+                    e.getClass().getSimpleName());
+            return false;
         }
     }
 

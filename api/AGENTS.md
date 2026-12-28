@@ -816,7 +816,9 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   suite : une entrée par URL. Ne pas confondre avec `DataSourceProperties.getFeedKey()` (clé catalogue d'un réseau).
 - **Par flux** : `lastRead` (début, fin, issue, lignes lues, offres indexées ; issue `null` pendant la lecture) et
   `okReads`, les 5 dernières lectures `OK`, la plus récente d'abord : chacune des deux dernières a ainsi les 3
-  lectures `OK` d'avant, dont la médiane juge son volume (GOU-4803), même quand le balayage est reporté. Chaque lecture
+  lectures `OK` d'avant, dont la médiane juge son volume (GOU-4803), même quand le balayage est reporté. Les 5
+  dernières lectures de passes et, entre elles, les 5 dernières hors passe (GOU-5439) : une relecture ne chasse jamais
+  une lecture de passe du journal. Chaque lecture
   terminée porte aussi `stockValues` (GOU-5306), le résumé de ses valeurs brutes de stock (`filledLines`,
   `distinctValues`, `topShare`), `null` pour une lecture interrompue ou antérieure. `lastOkStockValues(clé)` donne celui
   de la dernière lecture `OK` : la référence du stock présumé (`services/feedservice/README.md`).
@@ -850,7 +852,9 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   groupe chez les autres ; une URL absente compte comme un fichier jamais lu (`no URL`).
 - **Lecture par GOU-4803** : `lastRead(clé)`, `okReads(clé)`, `previousOkReads(clé)` (au plus 3 lectures `OK`
   commencées avant la dernière lecture) et `okReadsBefore(clé, début)` (au plus 3 lectures `OK` commencées avant un
-  début donné : une lecture jugée plus tard n'entre jamais dans sa propre médiane).
+  début donné : une lecture jugée plus tard n'entre jamais dans sa propre médiane). Dès qu'une lecture de passe existe
+  avant, elles seules servent de référence (GOU-5439) : deux relectures d'un même fichier tronqué abaisseraient la
+  médiane, et la passe de la nuit ferait expirer les offres manquantes.
 - **Limites pour GOU-4803** : `OK` est posé à la fin du parsing, alors que des fragments de la lecture peuvent encore
   attendre dans la file mémoire de `DataFragmentStoreService` ; un redémarrage à ce moment les perd, la lecture restant
   `OK`. D'où `settledAt` (GOU-4803) : posé par `settleReads()` une fois agrégés tous les fragments mis en file avant la
@@ -871,7 +875,8 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   entre les débuts des deux dernières lectures `OK` ; `maxOkGapMs`, le plus grand écart entre deux lectures `OK` gardées successives ;
   `lastOkAgeMs`, le temps depuis le début de la dernière lecture `OK` (un flux qui n'est plus lu `OK` s'y voit). Au
   niveau du journal, le plus grand de chacun. `maxOkGapMs` est la mesure de GOU-4800 (avant : environ 35 h ; cible :
-  26 h au plus).
+  26 h au plus) ; les lectures hors passe y comptent, donc un flux relu (GOU-5439) montre un écart plus court que celui
+  de ses lectures de passes.
 - `GET /feed/queue` (rôle admin, GOU-4819) renvoie les datasources en file, dans l'ordre de la file (celles en lecture
   n'y sont plus) : `[{ datasourceConfigName, feedKeys, queuedAt }]`, `feedKeys` étant les clés `FeedKeys` de ses URL
   (triées, comme dans `GET /feeds/reads`) et `queuedAt` la date de mise en file en ms. Jamais la datasource ni ses URL,
@@ -883,7 +888,16 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   met sa datasource en tête. Départage par clé de flux : l'ordre ne dépend plus du `HashSet` de
   `FeedService.getFeedsUrl`. Il converge vers un ordre fixe d'une nuit à l'autre (écart entre deux lectures d'un flux
   proche de 24 h) et remet en tête un flux sauté, en échec ou interrompu. Si le tri lève, la passe met tout en file
-  sans ordre (log `ERROR`).
+  sans ordre (log `ERROR`). Seules les lectures de passes comptent, dès qu'il y en a une (GOU-5439) : un flux relu à
+  18:30 garde sa place dans la passe de 23:13 au lieu de partir en fin de file.
+- **Relecture entre deux passes** (GOU-5439, `FeedRereadService`) : aux heures de `feed.indexation.reread.cron` (Paris),
+  la liste Awin est téléchargée de nouveau, puis chaque flux de `feed.indexation.reread.feed-ids` importé par Awin depuis
+  sa dernière lecture `OK` est mis en file **hors passe** : il ne fait expirer aucune offre par absence. Éteint par
+  défaut et en prod ; bêta : 7 flux Darty et 6 Cdiscount à 11:30 et 18:30. Créneau sauté si un flux est en file ou en
+  lecture, pendant une réindexation (`product-index.reindex-target`), si `api.offer-expiry.by-feed-read` est `off`, ou
+  si la liste ne se recharge pas (l'ancienne reste en mémoire). Flux sauté : absent de la liste, date d'import inconnue,
+  ou marchand à un seul flux (toute lecture valide y fait expirer les offres). Un seul `WARN` par créneau, avec le
+  `Feed ID` et l'empreinte `#...` de la clé de flux. Retour arrière : vider la liste.
 - **Pas de doublon en file** : `FeedIndexingService.start` ne remet pas en file une datasource déjà en file ou en
   lecture (log `INFO`, `false` rendu ; la ligne `Feeds queued: N of M` résume la passe). Clé de file : nom de
   configuration et clés `FeedKeys` de ses URL, car un réseau donne une datasource par flux d'un marchand sous le même
@@ -987,7 +1001,7 @@ périmés (`PriceExpirySweepService`).
   compte.
 - **Date d'import du flux (GOU-5190)** : `FeedRead.importedAt` et `AggregatedPrice.importedAt` disent quand le réseau (Awin,
   colonne `Last Imported`, UTC) a importé le fichier. Seconde date, pour l'affichage et le diagnostic : aucune règle
-  d'expiration ne la lit, `timeStamp` reste la date de lecture. La liste Awin est gardée un jour en cache, donc cette
+  d'expiration ne la lit, `timeStamp` reste la date de lecture. La liste Awin en mémoire date de son dernier chargement (01:43, ou un créneau de relecture, GOU-5439), donc cette
   date peut être plus ancienne que celle du fichier lu. Un flux figé, écarté par `max-import-age` (`30d` en bêta, éteint en prod,
   voir `services/feedservice/README.md`), ou un flux écarté par son `Feed ID` (`exclude-feed-ids`, GOU-5257), n'est
   pas attendu par la passe de son marchand, comme un fichier retiré.
@@ -1006,7 +1020,7 @@ périmés (`PriceExpirySweepService`).
   donc sans chute de volume. Une lecture est plafonnée (`FeedRead.capped()`) quand `linesRead` ≥ 10 000 et que
   `linesRead % 10 000` vaut 0 ou 9 999, ou quand `linesRead` va de 999 900 à 1 000 000 (plafond probable, à un nombre
   variable juste sous le million : 999 913, 999 995). Une lecture plafonnée, ou précédée d'une lecture `OK` plafonnée encore gardée au
-  journal (5 par fichier), n'est pas valide : la passe du groupe est incomplète (`NOT_EXHAUSTIVE`), un groupe d'un seul
+  journal (5 de passes par fichier, et 5 hors passe), n'est pas valide : la passe du groupe est incomplète (`NOT_EXHAUSTIVE`), un groupe d'un seul
   fichier n'expire rien non plus, et leurs offres gardent la règle des 2 jours. Une passe marquée ainsi le reste, même
   quand le journal a oublié la lecture plafonnée. Ni liste de marchands ni réglage.
 - **Affichage** : `price.offers` garde une offre par (nom de datasource, état), par la règle d'avant (`currentOffer` :

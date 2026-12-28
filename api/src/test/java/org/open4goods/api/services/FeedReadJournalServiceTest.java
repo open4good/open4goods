@@ -1,6 +1,7 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -16,6 +17,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.dto.FeedReadJournalReport;
+import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.api.model.FeedPass;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.model.PassIncompleteCause;
@@ -308,6 +311,69 @@ class FeedReadJournalServiceTest {
 	}
 
 	/**
+	 * GOU-5439: the feeds read again at 11:30 and 18:30 keep their place in the pass of the night. Ranked by any read,
+	 * they would go to its end, more than 26 hours after their previous read of a pass.
+	 */
+	@Test
+	void aRereadBetweenTwoPassesDoesNotMoveTheFeedInTheReadOrder() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties first = datasource("first.yml", "https://first.example/feed.csv");
+		DataSourceProperties second = datasource("second.yml", "https://second.example/feed.csv");
+		DataSourceProperties third = datasource("third.yml", "https://third.example/feed.csv");
+		for (long day = 0; day < 6; day++) {
+			long pass = day * 24 * HOUR;
+			passRead(journal, key(first), pass + 1, pass, 10);
+			passRead(journal, key(second), pass + 2, pass, 10);
+			passRead(journal, key(third), pass + 3, pass, 10);
+			read(journal, key(first), pass + 12 * HOUR, FeedReadOutcome.OK, 10);
+			read(journal, key(second), pass + 19 * HOUR, FeedReadOutcome.OK, 10);
+
+			assertThat(journal.readOrder(List.of(third, second, first))).containsExactly(first, second, third);
+		}
+	}
+
+	/**
+	 * GOU-5439: with two rereads a day, the last 5 reads of passes stay in the journal, with the 5 last rereads. A reread
+	 * older than them goes with them: a cut one would otherwise keep the passes incomplete for good (GOU-5035).
+	 */
+	@Test
+	void rereadsNeverReplaceTheReadsOfPasses() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		for (long day = 1; day <= 6; day++) {
+			passRead(journal, KEY, day * 100, day * 100, 100);
+			read(journal, KEY, day * 100 + 11, FeedReadOutcome.OK, 100);
+			read(journal, KEY, day * 100 + 18, FeedReadOutcome.OK, 100);
+		}
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::startedAt)
+				.containsExactly(618L, 611L, 600L, 518L, 511L, 500L, 418L, 400L, 300L, 200L);
+
+		for (long day = 7; day <= 11; day++) {
+			passRead(journal, KEY, day * 100, day * 100, 100);
+		}
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::startedAt).containsExactly(1100L, 1000L, 900L, 800L, 700L);
+	}
+
+	/**
+	 * GOU-5439: two rereads of the same truncated file do not become the reference of the volume. The pass of the night
+	 * is judged against the passes before it, so it stays invalid and the missing offers do not expire.
+	 */
+	@Test
+	void rereadsOfATruncatedFileDoNotLowerTheReferenceOfTheNextPass() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		journal.setFragmentProgress(mock(FragmentProgress.class));
+		passRead(journal, KEY, 100, 100, 1000);
+		passRead(journal, KEY, 200, 200, 1000);
+		read(journal, KEY, 211, FeedReadOutcome.OK, 100);
+		read(journal, KEY, 218, FeedReadOutcome.OK, 100);
+		passRead(journal, KEY, 300, 300, 100);
+		journal.settleReads();
+
+		assertThat(journal.previousOkReads(KEY)).extracting(FeedRead::startedAt).containsExactly(200L, 100L);
+		assertThat(new OfferExpiryByFeedRead(Mode.ON, 0.7, journal).lastValidRead(KEY))
+				.get().extracting(FeedRead::startedAt).isEqualTo(200L);
+	}
+
+	/**
 	 * A datasource reads its URLs in turn: one URL never read OK puts it at the head; otherwise its oldest URL ranks
 	 * it.
 	 */
@@ -414,6 +480,11 @@ class FeedReadJournalServiceTest {
 			FeedStockValues stockValues) {
 		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt, null, null);
 		journal.readEnded(key, startedAt, outcome, 100, 100, stockValues);
+	}
+
+	private static void passRead(FeedReadJournalService journal, String key, long startedAt, long pass, long indexed) {
+		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt, pass, null);
+		journal.readEnded(key, startedAt, FeedReadOutcome.OK, indexed, indexed, null);
 	}
 
 	private static void read(FeedReadJournalService journal, String key, long startedAt, FeedReadOutcome outcome, long indexed) {

@@ -49,6 +49,27 @@ feed:
     presumed-stock: dry-run
     # GOU-5247: next feed file downloaded while the current one is processed; also on in prod (GOU-5440).
     download-ahead: true
+    # GOU-5439: at 11:30 and 18:30 (Paris), these feeds are read again when Awin imported them since their last OK read.
+    # They hold the offers of most product pages. Beta only, prod needs the owner's approval. Rollback: empty the list.
+    # Never the feed of a merchant that has only one: its reread would make offers expire (skipped with a WARN).
+    reread:
+      cron: 0 30 11,18 * * ?
+      feed-ids:
+        # Darty (7735)
+        - "116516"
+        - "116517"
+        - "116518"
+        - "116519"
+        - "116520"
+        - "116523"
+        - "116537"
+        # Cdiscount (6948), without its large feeds 38753, 111556, 44739 and 51805
+        - "88636"
+        - "88331"
+        - "88332"
+        - "44863"
+        - "111863"
+        - "88711"
   # GOU-5257: Awin feed 88329 (Cdiscount "Top 500K") is not read in beta: its offers are all in the feed 38753
   # (GOU-5030). The rest of feed.providers.awin comes from open4goods-config. Prod by its own PR.
   providers:

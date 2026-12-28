@@ -76,7 +76,8 @@ public class FeedReadJournalService implements FeedReadListener {
 
 	/**
 	 * {@code OK} reads kept per feed: the last two can each be judged against the {@link #MEDIAN_OK_READS} before
-	 * them, so that a read judged later (deferred sweep) still has its median when a newer read ended {@code OK}.
+	 * them, so that a read judged later (deferred sweep) still has its median when a newer read ended {@code OK}. As many
+	 * reads queued outside a pass are kept between them (GOU-5439): they never replace a read of a pass.
 	 */
 	public static final int KEPT_OK_READS = MEDIAN_OK_READS + 2;
 
@@ -252,11 +253,11 @@ public class FeedReadJournalService implements FeedReadListener {
 	}
 
 	/**
-	 * Whether each feed of a pass has a settled read of it. A feed whose kept {@code OK} reads all started after the pass is
-	 * passed over: its read of the pass may have been replaced by newer ones.
+	 * Whether each feed of a pass has a settled read of it. A feed whose kept {@code OK} reads of passes all started after
+	 * the pass is passed over: its read of the pass may have been replaced by newer ones.
 	 */
 	private boolean allReadsSettled(FeedPass pass) {
-		return pass.feedKeys().stream().map(this::okReads)
+		return pass.feedKeys().stream().map(this::okReads).map(FeedReadJournalService::readsOfPasses)
 				.allMatch(reads -> reads.size() == KEPT_OK_READS && reads.getLast().startedAt() > pass.startedAt()
 						|| reads.stream().anyMatch(read -> Objects.equals(read.passStartedAt(), pass.startedAt())
 								&& read.settledAt() != null));
@@ -310,15 +311,12 @@ public class FeedReadJournalService implements FeedReadListener {
 			if (progress != null) {
 				List<PendingRead> pending = pendingReads.computeIfAbsent(feedKey, key -> new ArrayList<>());
 				pending.add(new PendingRead(startedAt, ended.endedAt(), progress.queuedFragments(), ended.passStartedAt()));
-				// A read no longer among the kept OK reads has nothing left to settle
-				if (pending.size() > KEPT_OK_READS) {
+				// A read no longer among the kept OK reads, of passes and outside them, has nothing left to settle
+				if (pending.size() > 2 * KEPT_OK_READS) {
 					pending.remove(0);
 				}
 			}
-			List<FeedRead> kept = new ArrayList<>(KEPT_OK_READS);
-			kept.add(ended);
-			okReads.stream().limit(KEPT_OK_READS - 1L).forEach(kept::add);
-			okReads = kept;
+			okReads = kept(Stream.concat(Stream.of(ended), okReads.stream()).toList());
 		}
 		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(), ended, okReads));
 		if (ending != FeedReadOutcome.OK) {
@@ -328,6 +326,34 @@ public class FeedReadJournalService implements FeedReadListener {
 		}
 		logger.info("Feed read of {} ended {}: {} lines read, {} offers indexed", feedKey, ending, linesRead, offersIndexed);
 		persist();
+	}
+
+	/**
+	 * Keeps the last {@link #KEPT_OK_READS} reads of passes and, among the reads as recent as them, the last
+	 * {@link #KEPT_OK_READS} queued outside a pass (GOU-5439).
+	 *
+	 * @param okReads {@code OK} reads of a feed, newest first
+	 */
+	private static List<FeedRead> kept(List<FeedRead> okReads) {
+		List<FeedRead> kept = new ArrayList<>(2 * KEPT_OK_READS);
+		int ofPasses = 0;
+		int outsidePasses = 0;
+		for (FeedRead read : okReads) {
+			if (ofPasses == KEPT_OK_READS) {
+				break;
+			}
+			if (read.passStartedAt() != null) {
+				ofPasses++;
+				kept.add(read);
+			} else if (outsidePasses++ < KEPT_OK_READS) {
+				kept.add(read);
+			}
+		}
+		return kept;
+	}
+
+	private static List<FeedRead> readsOfPasses(List<FeedRead> okReads) {
+		return okReads.stream().filter(read -> read.passStartedAt() != null).toList();
 	}
 
 	/**
@@ -430,7 +456,8 @@ public class FeedReadJournalService implements FeedReadListener {
 
 	/**
 	 * @param feedKey key of the feed
-	 * @return the last {@code OK} reads of the feed, newest first, at most {@link #KEPT_OK_READS}
+	 * @return the last {@code OK} reads of the feed, newest first: at most {@link #KEPT_OK_READS} of passes and as many
+	 *         queued outside a pass
 	 */
 	public synchronized List<FeedRead> okReads(String feedKey) {
 		FeedReadHistory history = feedKey == null ? null : histories.get(feedKey);
@@ -456,7 +483,9 @@ public class FeedReadJournalService implements FeedReadListener {
 
 	/**
 	 * Returns the {@code OK} reads started strictly before a read, whose median judges the volume of that read
-	 * (GOU-4803), even when newer reads ended since: the judged read never enters its own median.
+	 * (GOU-4803), even when newer reads ended since: the judged read never enters its own median. Only the reads of
+	 * passes count, once there is one: two rereads of the same truncated file in a day (GOU-5439) would otherwise lower
+	 * the median, and the next pass would make the missing offers expire.
 	 *
 	 * @param feedKey   key of the feed
 	 * @param startedAt start of the judged read (epoch ms)
@@ -467,14 +496,18 @@ public class FeedReadJournalService implements FeedReadListener {
 		if (history == null) {
 			return List.of();
 		}
-		return history.okReads().stream().filter(read -> read.startedAt() < startedAt).limit(MEDIAN_OK_READS).toList();
+		List<FeedRead> before = history.okReads().stream().filter(read -> read.startedAt() < startedAt).toList();
+		List<FeedRead> ofPasses = readsOfPasses(before);
+		return (ofPasses.isEmpty() ? before : ofPasses).stream().limit(MEDIAN_OK_READS).toList();
 	}
 
 	/**
 	 * Orders the datasources of a feed indexation pass (GOU-4801): the oldest last {@code OK} read first, a
 	 * datasource with a URL never read {@code OK} (or without URL) at the head, ties broken by feed key. A datasource
 	 * reads its URLs in turn: it is ranked by the oldest last {@code OK} read of its URLs. The order is the same from
-	 * one pass to the next, and puts a feed skipped, failed or interrupted by a restart back at the head.
+	 * one pass to the next, and puts a feed skipped, failed or interrupted by a restart back at the head. Only the reads
+	 * of passes count, once there is one: a feed read again at 18:30 (GOU-5439) keeps its place in the pass of the night,
+	 * instead of moving to its end.
 	 *
 	 * @param datasources datasources to read
 	 * @return the datasources in reading order
@@ -490,7 +523,7 @@ public class FeedReadJournalService implements FeedReadListener {
 	 * Keys of the feeds of a datasource, sorted. A network can give a null URL (Awin line without the URL column) or no
 	 * URL set: left out.
 	 */
-	private static List<String> feedKeys(DataSourceProperties datasource) {
+	static List<String> feedKeys(DataSourceProperties datasource) {
 		return datasource.getCsvDatasource() == null || datasource.getCsvDatasource().getDatasourceUrls() == null
 				? List.of()
 				: datasource.getCsvDatasource().getDatasourceUrls().stream().filter(StringUtils::isNotBlank)
@@ -510,7 +543,8 @@ public class FeedReadJournalService implements FeedReadListener {
 				oldest = null;
 				break;
 			}
-			oldest = Math.min(oldest, history.okReads().get(0).startedAt());
+			List<FeedRead> ofPasses = readsOfPasses(history.okReads());
+			oldest = Math.min(oldest, (ofPasses.isEmpty() ? history.okReads() : ofPasses).getFirst().startedAt());
 		}
 		return new ReadRank(datasource, oldest, keys.get(0));
 	}
@@ -519,7 +553,7 @@ public class FeedReadJournalService implements FeedReadListener {
 	 * Rank of a datasource in {@link #readOrder(Collection)}.
 	 *
 	 * @param datasource  the datasource
-	 * @param lastOkStart oldest start of the last {@code OK} read of its URLs, {@code null} when one was never read
+	 * @param lastOkStart oldest start of the last {@code OK} pass read of its URLs, {@code null} when one was never read
 	 *                    {@code OK}
 	 * @param key         smallest feed key of its URLs, breaking ties
 	 */

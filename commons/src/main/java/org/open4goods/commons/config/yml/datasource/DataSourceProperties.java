@@ -74,6 +74,11 @@ public class DataSourceProperties {
 	private Long importedAt;
 
 	/**
+	 * Hot time populated: id of the feed at its network (Awin {@code Feed ID}, GOU-5439). {@code null} when unknown.
+	 */
+	private String networkFeedId;
+
+	/**
 	 * Hot time populated
 	 */
 	private String datasourceConfigName;
@@ -677,6 +682,14 @@ public class DataSourceProperties {
 
 	public void setImportedAt(Long importedAt) {
 		this.importedAt = importedAt;
+	}
+
+	public String getNetworkFeedId() {
+		return networkFeedId;
+	}
+
+	public void setNetworkFeedId(String networkFeedId) {
+		this.networkFeedId = networkFeedId;
 	}
 
 	public String getDatasourceConfigName() {

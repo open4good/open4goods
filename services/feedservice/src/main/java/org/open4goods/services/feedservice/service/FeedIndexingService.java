@@ -223,6 +223,13 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
+     * @return true while a feed is queued or being read
+     */
+    public boolean isBusy() {
+        return !queuedOrRead.isEmpty();
+    }
+
+    /**
      * Takes the next queued feed, waiting for one.
      */
     QueuedFeed take() throws InterruptedException {

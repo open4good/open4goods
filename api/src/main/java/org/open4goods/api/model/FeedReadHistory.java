@@ -10,8 +10,8 @@ import java.util.List;
  * @param datasourceConfigName datasource configuration of the feed
  * @param lastRead             last read started, running or ended
  * @param okReads              last {@code OK} reads, newest first, at most
- *                             {@code FeedReadJournalService.KEPT_OK_READS}; the last read is the first one when it
- *                             ended {@code OK}
+ *                             {@code FeedReadJournalService.KEPT_OK_READS} of feed passes and as many queued outside a
+ *                             pass; the last read is the first one when it ended {@code OK}
  */
 public record FeedReadHistory(String feedKey, String datasourceConfigName, FeedRead lastRead, List<FeedRead> okReads) {
 

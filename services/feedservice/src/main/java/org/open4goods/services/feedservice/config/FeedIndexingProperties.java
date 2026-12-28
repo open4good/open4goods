@@ -1,5 +1,8 @@
 package org.open4goods.services.feedservice.config;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -31,6 +34,9 @@ public class FeedIndexingProperties {
      */
     private boolean downloadAhead;
 
+    /** Feeds read again between two feed passes when their network imported them again (GOU-5439). */
+    private Reread reread = new Reread();
+
     public PresumedStock getPresumedStock() {
         return presumedStock;
     }
@@ -61,5 +67,41 @@ public class FeedIndexingProperties {
 
     public void setDownloadAhead(boolean downloadAhead) {
         this.downloadAhead = downloadAhead;
+    }
+
+    public Reread getReread() {
+        return reread;
+    }
+
+    public void setReread(Reread reread) {
+        this.reread = reread;
+    }
+
+    /**
+     * Rereading of a few Awin feeds between two feed passes (GOU-5439), off without feed or without cron.
+     */
+    public static class Reread {
+
+        /** Cron of the slots, Paris time; {@code -} for none. */
+        private String cron = "-";
+
+        /** Awin {@code Feed ID} of the feeds, read in this order. */
+        private Set<String> feedIds = new LinkedHashSet<>();
+
+        public String getCron() {
+            return cron;
+        }
+
+        public void setCron(String cron) {
+            this.cron = cron;
+        }
+
+        public Set<String> getFeedIds() {
+            return feedIds;
+        }
+
+        public void setFeedIds(Set<String> feedIds) {
+            this.feedIds = feedIds;
+        }
     }
 }

@@ -25,6 +25,17 @@
       "defaultValue": false
     },
     {
+      "name": "feed.indexation.reread.cron",
+      "type": "java.lang.String",
+      "description": "GOU-5439. Slots (Paris time) at which the feeds of feed.indexation.reread.feed-ids are read again, when Awin imported them since their last OK read. '-' for none.",
+      "defaultValue": "-"
+    },
+    {
+      "name": "feed.indexation.reread.feed-ids",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "GOU-5439. Awin Feed ID of the feeds read again between two feed passes, empty by default. A merchant with one single feed is refused: its reread would make offers expire."
+    },
+    {
       "name": "feed.exclude-feed-key-contains",
       "type": "java.util.Set<java.lang.String>",
       "description": "Exact feed names excluded from every network, on top of feed.providers.*.exclude-feed-key-contains."
