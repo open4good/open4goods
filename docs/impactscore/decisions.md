@@ -321,7 +321,7 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Ce qui reste** : la durée de garantie est toujours lue, indexée, affichée sur la fiche et publiée en open data. La V1
   la garde.
 - **Conséquence** : `WARRANTY` était le seul critère du score composé `DURABILITY` des fours, qui n'est plus calculé.
-  L'assistant de choix ne propose plus "Durabilité" pour les fours (`nudgeToolConfig.scores` de `oven.yml`).
+  L'assistant de choix ne propose plus "Durabilité" pour les fours (règle commune depuis GOU-5454 : `v2-design.md`, 2.5).
 - **Effets** (calcul hors ligne de la carte sur la prod du 28/12, notes de prod reproduites à 0,01 près sauf une ;
   `ImpactScoreSimulationTest` n'a pas été rejoué, faute d'export) :
   - 2 282 fours notés avant, 2 281 après ; poids couvert moyen de 0,835 à 0,932 ;

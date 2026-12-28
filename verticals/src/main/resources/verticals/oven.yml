@@ -337,22 +337,6 @@ i18n:
 # NUDGE TOOL CONFIGURATION
 #####################################################################################################################################
 nudgeToolConfig:
-  # Merged by scoreName with the scores of _default.yml: this entry replaces DURABILITY, the others are inherited.
-  # DURABILITY only came from WARRANTY, which no longer rates ovens (GOU-5422): no oven has this score, and the wizard
-  # would find no product.
-  scores:
-    - scoreName: "DURABILITY"
-      disabled: true
-      fromPercent: 50
-      mdiIcon: "mdi-archive-outline"
-      title:
-        en: "Durability"
-        fr: "Durabilité"
-        de: "Haltbarkeit"
-      description:
-        en: "Durability (index and warranty)"
-        fr: "Durabilité (indice et garanties)"
-        de: "Haltbarkeit (Index und Garantien)"
   subsetGroups:
     - id: "price"
       mdiIcon: "mdi-currency-eur"

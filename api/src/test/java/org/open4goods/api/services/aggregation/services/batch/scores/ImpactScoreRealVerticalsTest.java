@@ -278,6 +278,45 @@ class ImpactScoreRealVerticalsTest {
     }
 
     /**
+     * GOU-5454: in V2 the batch writes, on a product with every criterion, the composites of the criteria the V2 matrix
+     * weights, even those {@code availableImpactScoreCriterias} (V1) does not hold: smartphones get REPARABILITY from
+     * {@code EU_REPAIRABILITY_INDEX}, air conditioners have none. The front-api offers the same list
+     * ({@code CategoryMappingServiceFullDtoTest}).
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("realVerticals")
+    void v2CompositesComeFromTheWeightedCriteria(VerticalConfig vertical, @TempDir Path logs) throws Exception {
+        withV2(vertical, threshold -> {
+            Map<String, Double> weights = vertical.getImpactScoreConfig().activeCriteriasPonderation();
+            Set<String> expected = new TreeSet<>();
+            vertical.getAttributesConfig().getConfigs().stream()
+                    .filter(attribute -> attribute.isAsScore() && weights.containsKey(attribute.getKey()))
+                    .forEach(attribute -> expected.addAll(attribute.getParticipateInScores()));
+            List<Product> products = products(vertical);
+
+            aggregationFacadeService(logs).getScoringAggregator().score(products, vertical);
+
+            for (Product product : products) {
+                Set<String> composites = new TreeSet<>(product.getScores().keySet());
+                composites.retainAll(vertical.getCompositeScores());
+                composites.remove("ECOSCORE");
+                assertThat(composites).as("composites of product %s", product.getId()).isEqualTo(expected);
+            }
+            if ("smartphones".equals(vertical.getId())) {
+                assertThat(products).allSatisfy(product -> {
+                    Score repairability = product.getScores().get("REPARABILITY");
+                    assertThat(repairability.getAggregates()).isEqualTo(Map.of("EU_REPAIRABILITY_INDEX", 1.0));
+                    assertThat(repairability.getValue()).isCloseTo(
+                            product.getScores().get("EU_REPAIRABILITY_INDEX").getRelativ().getValue(), within(1e-9));
+                    assertThat(repairability.getRanking()).as("read by the wizard filter").isNotNull();
+                });
+            } else if ("air-conditioner".equals(vertical.getId())) {
+                assertThat(expected).doesNotContain("REPARABILITY");
+            }
+        });
+    }
+
+    /**
      * GOU-4405: with the {@code BRAND_RELIABILITY} flag empty, the scoring chain writes exactly what the chain without
      * the service writes, for products of a brand the barometer rates in the vertical: no new field, same ImpactScore.
      * Active, in V1 as in V2, it only adds the score: the criterion is in no matrix yet.

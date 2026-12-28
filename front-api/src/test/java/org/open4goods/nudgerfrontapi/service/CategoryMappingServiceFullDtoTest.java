@@ -9,6 +9,8 @@ import static org.open4goods.nudgerfrontapi.service.ProductDtoFixtures.MAPPER;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,7 +19,6 @@ import org.open4goods.model.ai.ImpactScoreAiResult;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
-import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.ParticipatingScoreHelper;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.ProductI18nElements;
@@ -257,28 +258,55 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig().audit()).isNull();
     }
 
-    /** GOU-5422: without the warranty, no oven has a DURABILITY score, so the wizard does not offer it. */
+    /**
+     * GOU-5454: on the real YAML of every vertical, the wizard offers exactly the composite scores the batch computes
+     * ({@link ParticipatingScoreHelper}), else a choice finds no product (no oven has DURABILITY since GOU-5422, no air
+     * conditioner has REPARABILITY). The expected list is written here so that a vertical that gains or loses a choice
+     * is a visible change.
+     */
     @Test
-    void ovenWizardOffersOnlyTheScoresOvensHave() throws Exception {
+    void wizardOffersExactlyTheCompositeScoresTheBatchComputes() throws Exception {
         VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
                 new PathMatchingResourcePatternResolver());
-        VerticalConfig oven = verticals.getConfigById("oven");
-        List<NudgeToolScore> defaults = verticals.getDefaultConfig().getNudgeToolConfig().getScores();
-        assertThat(oven.getNudgeToolConfig().getScores()).extracting(NudgeToolScore::getScoreName)
-                .containsExactlyElementsOf(defaults.stream().map(NudgeToolScore::getScoreName).toList());
-        assertThat(oven.getNudgeToolConfig().getScores()).as("every score but DURABILITY is inherited")
-                .filteredOn(score -> !"DURABILITY".equals(score.getScoreName()))
-                .usingRecursiveFieldByFieldElementComparator()
-                .containsExactlyElementsOf(defaults.stream()
-                        .filter(score -> !"DURABILITY".equals(score.getScoreName())).toList());
+        Map<String, List<String>> offered = new TreeMap<>();
+        Map<String, Set<String>> computed = new TreeMap<>();
+        for (VerticalConfig vertical : verticals.getConfigsWithoutDefault()) {
+            offered.put(vertical.getId(), offeredScores(vertical));
+            computed.put(vertical.getId(), ParticipatingScoreHelper.buildNormalizedParticipatingScores(vertical).keySet());
+        }
 
-        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(oven, Edition.FR_FR);
+        assertThat(offered).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+                Map.entry("air-conditioner", List.of("ENERGY_CONSUMPTION", "DURABILITY")),
+                Map.entry("dishwasher", List.of("ENERGY_CONSUMPTION", "DURABILITY", "REPARABILITY")),
+                Map.entry("freezer", List.of("ENERGY_CONSUMPTION", "DURABILITY")),
+                Map.entry("laptop", List.of("REPARABILITY")),
+                Map.entry("oven", List.of("ENERGY_CONSUMPTION")),
+                Map.entry("refrigerator", List.of("ENERGY_CONSUMPTION", "DURABILITY")),
+                Map.entry("smartphones", List.of("ENERGY_CONSUMPTION", "DURABILITY", "REPARABILITY")),
+                Map.entry("tv", List.of("ENERGY_CONSUMPTION", "DURABILITY", "REPARABILITY")),
+                Map.entry("washing-machine", List.of("ENERGY_CONSUMPTION", "DURABILITY", "REPARABILITY")),
+                Map.entry("wine-cooler", List.of("ENERGY_CONSUMPTION", "DURABILITY"))));
+        assertThat(computed).allSatisfy((id, scores) -> assertThat(offered.get(id)).as("wizard scores of %s", id)
+                .containsExactlyInAnyOrderElementsOf(scores));
+    }
 
-        assertThat(dto.nudgeToolConfig().scores()).filteredOn(score -> !Boolean.TRUE.equals(score.disabled()))
-                .extracting(NudgeToolScoreDto::scoreName)
-                .containsExactlyElementsOf(ParticipatingScoreHelper.buildNormalizedParticipatingScores(oven).keySet())
-                .containsExactly("ENERGY_CONSUMPTION");
-        assertThat(dto.nudgeToolConfig().subsets()).as("the rest of the wizard is unchanged").isNotEmpty();
+    /** A configuration the batch cannot compute offers no composite score, and the category is still served. */
+    @Test
+    void wizardHidesCompositeScoresTheConfigurationCannotCompute() throws Exception {
+        VerticalConfig tv = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
+                new PathMatchingResourcePatternResolver()).getConfigById("tv");
+        tv.getImpactScoreConfig().setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V1);
+        assertThat(offeredScores(tv)).as("V1").contains("REPARABILITY");
+
+        tv.getImpactScoreConfig().setCriteriasPonderation(Map.of());
+        assertThat(offeredScores(tv)).as("V1 criteria without weight").isEmpty();
+        tv.setImpactScoreConfig(null);
+        assertThat(offeredScores(tv)).as("no ImpactScore").isEmpty();
+    }
+
+    private List<String> offeredScores(VerticalConfig vertical) {
+        return service.toVerticalConfigFullDto(vertical, Edition.FR_FR).nudgeToolConfig().scores().stream()
+                .filter(score -> !Boolean.TRUE.equals(score.disabled())).map(NudgeToolScoreDto::scoreName).toList();
     }
 
     /** GOU-5126: the column of the category page, as the real TV YAML gives it, in the language of the edition. */

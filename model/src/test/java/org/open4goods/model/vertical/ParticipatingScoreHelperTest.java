@@ -170,4 +170,39 @@ class ParticipatingScoreHelperTest {
                 .containsOnlyKeys("DERIVED", "OTHER")
                 .containsEntry("DERIVED", 0.25);
     }
+
+    /**
+     * GOU-5454: in V2 the active matrix decides, not the V1 list: a weighted criterion counts even when the list does not
+     * hold it, a listed criterion the matrix does not weight does not. V1 still follows the list.
+     */
+    @Test
+    void v2CompositesFollowTheActiveMatrixNotTheAvailableList() {
+        AttributeConfig listed = new AttributeConfig();
+        listed.setKey("LISTED");
+        listed.setAsScore(true);
+        listed.setParticipateInScores(Set.of("AGG", "LISTED_ONLY"));
+
+        AttributeConfig weighted = new AttributeConfig();
+        weighted.setKey("WEIGHTED");
+        weighted.setAsScore(true);
+        weighted.setParticipateInScores(Set.of("AGG"));
+
+        ImpactScoreV2Config v2 = new ImpactScoreV2Config();
+        v2.setCriteriasPonderation(Map.of("WEIGHTED", 0.5));
+        ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+        impactScoreConfig.setCriteriasPonderation(Map.of("LISTED", 1.0));
+        impactScoreConfig.setV2(v2);
+
+        VerticalConfig verticalConfig = new VerticalConfig();
+        verticalConfig.setImpactScoreConfig(impactScoreConfig);
+        verticalConfig.setAttributesConfig(new AttributesConfig(List.of(listed, weighted)));
+        verticalConfig.setAvailableImpactScoreCriterias(List.of("LISTED"));
+
+        assertThat(ParticipatingScoreHelper.buildNormalizedParticipatingScores(verticalConfig))
+                .isEqualTo(Map.of("AGG", Map.of("LISTED", 1.0), "LISTED_ONLY", Map.of("LISTED", 1.0)));
+
+        impactScoreConfig.setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V2);
+        assertThat(ParticipatingScoreHelper.buildNormalizedParticipatingScores(verticalConfig))
+                .isEqualTo(Map.of("AGG", Map.of("WEIGHTED", 1.0)));
+    }
 }

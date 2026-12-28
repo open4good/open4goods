@@ -273,6 +273,13 @@ ECOSCORE):
 - `ParticipatingScoresAggregationService` (DURABILITY, REPARABILITY...) in
   V2: same redistribution over real sub-scores, no threshold; the composite is
   absent when none is real.
+- In V2 a participating attribute counts if and only if the active matrix
+  weights it, even when `availableImpactScoreCriterias` (the V1 list) does not
+  hold it: smartphones get `REPARABILITY` from `EU_REPAIRABILITY_INDEX`
+  (GOU-5454). The wizard follows the same rule: front-api
+  (`CategoryMappingService`) disables a composite that
+  `ParticipatingScoreHelper` does not return for the vertical. Never disable
+  one by hand in a vertical YAML for that reason.
 - `recomputeFromStoredSubScores` stays limited to the lot 0 V1 defect
   (composite ECOSCORE). In V2 a product without offers is **not** recomputed:
   when its `impactScoreMeta.methodologyVersion` is not the current version it
@@ -351,10 +358,9 @@ index alone.
   source. `REPAIRABILITY_INDEX` keeps `MINMAX_OBSERVED` for V1.
 - **Label.** `scoreTitle` "Indice de réparabilité ou de durabilité (note
   officielle sur 10)", read by the methodology page and "Why this score?".
-- **Composites.** In V2, `ParticipatingScoreHelper` treats a derived criterion
-  as available through its sources and skips a participating attribute the V2
-  matrix does not weight: `REPARABILITY` uses the derived criterion instead of
-  `REPAIRABILITY_INDEX`. V1 is unchanged.
+- **Composites.** Only the criteria the V2 matrix weights count (2.5):
+  `REPARABILITY` uses the derived criterion instead of `REPAIRABILITY_INDEX`.
+  V1 is unchanged.
 - **Validation.** `ImpactScoreMethodology` refuses a derived V2 criterion
   reading an unknown or derived source, or weighted next to one of its
   sources. `availableImpactScoreCriterias` is unchanged, so `DATA_QUALITY` is
@@ -543,8 +549,8 @@ kWh against the electric kWh of the others.
 
 Decision of 2026-12-28 (`decisions.md`): `WARRANTY` leaves the oven V2 matrix, its weight spread pro rata. It stays an
 attribute (read, displayed, published in open data) and a V1 criterion; `methodologyRevision` goes from `49ab9e22` to
-`9e9b23f6`. It was the only oven criterion of the `DURABILITY` composite, which is no longer computed: `oven.yml` disables
-that score in `nudgeToolConfig.scores`, else the wizard would offer a filter that no oven passes.
+`9e9b23f6`. It was the only oven criterion of the `DURABILITY` composite, which is no longer computed, so the wizard no longer
+offers it for ovens (rule of 2.5).
 
 ## 3. Exclusion
 

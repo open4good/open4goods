@@ -24,6 +24,7 @@ import org.open4goods.model.vertical.SubsetCriteria;
 import org.open4goods.model.vertical.SubsetCriteriaOperator;
 import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.NudgeToolSubsetGroup;
+import org.open4goods.model.vertical.ParticipatingScoreHelper;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
 import org.open4goods.model.vertical.RefineGroup;
@@ -64,6 +65,8 @@ import org.open4goods.nudgerfrontapi.dto.category.VerticalSubsetDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -76,6 +79,8 @@ import org.springframework.util.StringUtils;
  */
 @Service
 public class CategoryMappingService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CategoryMappingService.class);
 
     private static final String IMAGE_PREFIX = "/images/verticals/";
     private static final String CATEGORY_PATH_PREFIX = "/categories/";
@@ -636,8 +641,9 @@ public class CategoryMappingService {
             return null;
         }
 
+        Set<String> computedScores = computedCompositeScores(verticalConfig);
         List<NudgeToolScoreDto> scores = defaultList(nudgeToolConfig.getScores()).stream()
-                .map(score -> mapNudgeToolScore(score, verticalConfig, edition))
+                .map(score -> mapNudgeToolScore(score, verticalConfig, computedScores, edition))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
@@ -646,25 +652,19 @@ public class CategoryMappingService {
                 mapNudgeToolSubsetGroups(nudgeToolConfig.getSubsetGroups(), edition));
     }
 
-    private NudgeToolScoreDto mapNudgeToolScore(NudgeToolScore score, VerticalConfig verticalConfig, Edition edition) {
+    private NudgeToolScoreDto mapNudgeToolScore(NudgeToolScore score, VerticalConfig verticalConfig,
+            Set<String> computedScores, Edition edition) {
         if (score == null) {
             return null;
         }
 
         Boolean disabled = score.getDisabled();
 
-        // Auto-disable composite scores that have no backing attributes active
-        // in the scoring pipeline for this vertical.
-        // A composite score is considered unsupported when none of the attributes
-        // contributing to it (via participateInScores) are listed in the vertical's
-        // availableImpactScoreCriterias.
-        if (!Boolean.TRUE.equals(disabled) && verticalConfig != null && score.getScoreName() != null) {
-            List<String> compositeScores = verticalConfig.getCompositeScores();
-            if (compositeScores != null && compositeScores.contains(score.getScoreName())) {
-                if (!hasActiveContributors(score.getScoreName(), verticalConfig)) {
-                    disabled = Boolean.TRUE;
-                }
-            }
+        // A composite score the batch does not compute for this vertical would filter out every product
+        if (!Boolean.TRUE.equals(disabled) && verticalConfig != null && verticalConfig.getCompositeScores() != null
+                && verticalConfig.getCompositeScores().contains(score.getScoreName())
+                && !computedScores.contains(score.getScoreName())) {
+            disabled = Boolean.TRUE;
         }
 
         return new NudgeToolScoreDto(
@@ -679,33 +679,21 @@ public class CategoryMappingService {
     }
 
     /**
-     * Check whether a composite score has at least one contributing attribute
-     * that is active in the vertical's scoring pipeline.
-     *
-     * @param compositeScoreName the composite score identifier
-     * @param verticalConfig     the vertical configuration
-     * @return {@code true} when at least one attribute feeds the composite score
-     *         and is listed in {@code availableImpactScoreCriterias}
+     * Composite scores the batch computes for a vertical, by its own rule ({@link ParticipatingScoreHelper}). None when
+     * the configuration cannot be scored: the batch then computes none either, and the category stays served.
      */
-    private boolean hasActiveContributors(String compositeScoreName, VerticalConfig verticalConfig) {
-        if (verticalConfig.getAttributesConfig() == null
+    private Set<String> computedCompositeScores(VerticalConfig verticalConfig) {
+        if (verticalConfig == null || verticalConfig.getAttributesConfig() == null
                 || verticalConfig.getAttributesConfig().getConfigs() == null
-                || verticalConfig.getAvailableImpactScoreCriterias() == null) {
-            return false;
+                || verticalConfig.getImpactScoreConfig() == null) {
+            return Set.of();
         }
-
-        List<String> activeCriterias = verticalConfig.getAvailableImpactScoreCriterias();
-
-        for (AttributeConfig attr : verticalConfig.getAttributesConfig().getConfigs()) {
-            if (attr == null || !attr.isAsScore() || attr.getParticipateInScores() == null) {
-                continue;
-            }
-            if (attr.getParticipateInScores().contains(compositeScoreName)
-                    && activeCriterias.contains(attr.getKey())) {
-                return true;
-            }
+        try {
+            return ParticipatingScoreHelper.buildNormalizedParticipatingScores(verticalConfig).keySet();
+        } catch (IllegalStateException e) {
+            LOGGER.warn("No composite score offered for vertical {}: {}", verticalConfig.getId(), e.getMessage());
+            return Set.of();
         }
-        return false;
     }
 
     private List<NudgeToolSubsetGroupDto> mapNudgeToolSubsetGroups(List<NudgeToolSubsetGroup> subsetGroups,
