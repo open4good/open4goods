@@ -132,6 +132,50 @@
       "groupName": "build and infrastructure updates",
       "groupSlug": "build-infrastructure-updates",
       "labels": ["squad:platform", "dependencies:infrastructure"]
+    },
+    {
+      "description": "Split patch from minor updates, so that only patches can be automerged (ADR 0019)",
+      "matchManagers": ["maven", "npm"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Maven patches: automerged through the merge queue once 7 days old and green (ADR 0019)",
+      "matchManagers": ["maven"],
+      "matchUpdateTypes": ["patch"],
+      "matchCurrentVersion": "!/^0/",
+      "groupName": "backend Maven patches",
+      "groupSlug": "backend-maven-patches",
+      "minimumReleaseAge": "7 days",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false,
+      "automergeSchedule": ["* 7-11 * * 1-5"]
+    },
+    {
+      "description": "Frontend npm patches: same rule, without the packages that have their own group above, or Nuxt modules and vitest, which can break the build in a patch",
+      "matchFileNames": ["frontend/**"],
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["patch"],
+      "matchCurrentVersion": "!/^0/",
+      "matchPackageNames": [
+        "!nuxt",
+        "!@nuxt/**",
+        "!@nuxtjs/**",
+        "!shiki",
+        "!@shikijs/**",
+        "!vue-i18n",
+        "!@intlify/**",
+        "!vitest",
+        "!@vitest/**",
+        "!vuetify"
+      ],
+      "groupName": "frontend npm patches",
+      "groupSlug": "frontend-npm-patches",
+      "minimumReleaseAge": "7 days",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false,
+      "automergeSchedule": ["* 7-11 * * 1-5"]
     }
   ]
 }

@@ -9,9 +9,9 @@ audience: PROJECT_SCOPED
 
 ## Context
 
-Renovate maintains dependency versions while retaining human review as the
-safety boundary. Green CI is required evidence for a merge, not permission to
-merge automatically. No ADR or product API change is required for ordinary
+Renovate maintains dependency versions. Human review stays the safety boundary
+for every update except patches at least 7 days old, which merge on green CI
+alone (owner decision, 21/12/2026). No ADR or product API change is required for ordinary
 dependency maintenance.
 
 ## Decision
@@ -31,8 +31,22 @@ dependency maintenance.
   Maven, Python workers, and build/infrastructure (Dockerfiles, Compose, and
   GitHub Actions).
 - Frontend lock-file maintenance is a separate, labelled maintenance PR.
-- Renovate creates PRs immediately so the PR-only CI workflow can run. Automerge
-  is disabled for all updates.
+- Renovate creates PRs immediately so the PR-only CI workflow can run.
+- **Automerge covers Maven and frontend npm patches only.** Patches have their own
+  groups ("backend Maven patches", "frontend npm patches"). Renovate queues such a
+  PR itself once every version in it is 7 days old and all its checks are green,
+  on weekdays between 07:00 and 12:00 Europe/Paris, before the daily batch. The
+  merge queue then runs `PR gate` again.
+  - Reviewed by hand, even for a patch: `0.x` versions, `nuxt`, `@nuxt/*`,
+    `@nuxtjs/*`, Shiki, vue-i18n, vitest and vuetify, which can break the build in
+    a patch, and every minor, major, lock-file, Python, Docker and GitHub Actions
+    update.
+  - `platformAutomerge` stays `false`: the repository's auto-merge setting is off,
+    and GitHub's own automerge would ignore the time window.
+  - The Google mirror dates a Maven version from its copy, up to a few days after
+    its release on Maven Central: the 7 days are a minimum.
+  - To stop it, set `automerge` to `false` in the two patch rules of
+    `renovate.json`.
 - Docker and Compose changes remain review-gated until PR CI also builds the
   affected runtime images; they are not candidates for a future automerge policy
   before that prerequisite is met.
@@ -51,12 +65,14 @@ dependency maintenance.
 1. Review the Dependency Dashboard every week. An "Errored" section, or updates
    without any PR, means that Renovate is blocked: find the cause. Approve a major
    update there only when it is ready for a dedicated review.
-2. Review each Renovate PR, its changelog, and all applicable CI results. Merge
-   it manually only after the evidence is satisfactory.
+2. Review each Renovate PR that is not automerged, its changelog, and all
+   applicable CI results. Merge it manually only after the evidence is
+   satisfactory. A patch PR still open after a week is red or blocked: treat it
+   like the others.
 3. Treat security PRs independently from the ordinary queue. Review and merge
    them manually as soon as their validation is acceptable.
-4. Dependency changes reach `main` only through that manual review, and
-   Renovate automerge stays disabled. The weekly Paperclip routine
+4. Dependency changes reach `main` through that manual review or, for the two
+   patch groups, through automerge. The weekly Paperclip routine
    "Dependances Renovate" (Dev, Tuesday) checks the
    Dependency Dashboard, reviews and merges the ordinary groups through a QA
    sub-issue and lists major updates for the CTO.
@@ -69,4 +85,5 @@ dependency maintenance.
   and its "Errored" section is empty.
 - For generated frontend updates, run `pnpm install --frozen-lockfile`, typecheck, unit tests, and E2E.
   Retain the existing backend, worker, Compose, corpus, and secret-scan CI gates.
-- Confirm Renovate PR metadata reports automerge as disabled.
+- Confirm that Renovate PR metadata reports automerge as enabled on the two patch
+  groups, and as disabled on every other PR.

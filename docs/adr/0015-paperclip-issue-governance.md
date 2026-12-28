@@ -27,7 +27,8 @@ stay in Paperclip.
 Integration is separate from production deployment:
 
 - A PR is merged after an independent review and green CI on its exact SHA. The review order (QA or
-  CTO first) is set in the agents' instructions.
+  CTO first) is set in the agents' instructions. One exception: the dependency patches that Renovate
+  merges on green CI alone ([ADR 0019](0019-dependency-maintenance-policy.md)).
 - A merge on `main` deploys beta (`testAndPublishBeta.yml`; the `BETA_DEPLOY_FREEZE` variable
   suspends it).
 - Production is deployed by `releaseDeployProd.yml` (release tag or manual dispatch), through the

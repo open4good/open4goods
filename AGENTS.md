@@ -205,7 +205,8 @@ A predictable, enforced structure lowers cognitive load for humans and gives lar
 
 Dependencies for Maven modules, the Node project (`frontend`), and GitHub
 Actions workflows are maintained by Renovate. Updates run nightly (before 06:00
-Europe/Paris time); majors wait for a Dependency Dashboard approval. Policy: [ADR 0019](docs/adr/0019-dependency-maintenance-policy.md).
+Europe/Paris time); majors wait for a Dependency Dashboard approval, and patches at least 7 days old merge on green CI
+alone. Policy: [ADR 0019](docs/adr/0019-dependency-maintenance-policy.md).
 
 ## 10  Module-Specific Guides
 
