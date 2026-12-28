@@ -539,6 +539,13 @@ kWh against the electric kWh of the others.
 - **Effect** (production, 2026-12-19, after section 2.12): the consumption bounds go from 0.52 / 1.08 to
   0.52 / 0.98 kWh, the 1.08 being the lowest gas oven; electric median 10.68 to 9.72; gas median 5.33 to 10.05.
 
+### 2.14 Ovens: no warranty in the score (GOU-5422)
+
+Decision of 2026-12-28 (`decisions.md`): `WARRANTY` leaves the oven V2 matrix, its weight spread pro rata. It stays an
+attribute (read, displayed, published in open data) and a V1 criterion; `methodologyRevision` goes from `49ab9e22` to
+`9e9b23f6`. It was the only oven criterion of the `DURABILITY` composite, which is no longer computed: `oven.yml` disables
+that score in `nudgeToolConfig.scores`, else the wizard would offer a filter that no oven passes.
+
 ## 3. Exclusion
 
 - `updateExcludeStatus` adds `missing_eprel` only when

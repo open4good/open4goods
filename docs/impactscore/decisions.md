@@ -308,3 +308,28 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
     0,00 point, médiane de 13,77 à 13,20.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée (`e423dc13`).
 - **Retour arrière** : retirer le synonyme et remettre 200 L dans les deux YAML, puis le batch suivant.
+
+## Fours : la garantie sort de la note (28/12/2026)
+
+- **Décision** : Goulven, 28/12/2026 (GOU-5422). Mesure : document `mesure` de la carte.
+- **Motif** : la garantie pesait 23,5 % de la note sans départager les fours. 98,4 % des garanties connues sont de 2 ans
+  et 51 % seulement des 2 323 fours publiables en ont une ; EPREL n'en donne aucune pour les fours. Comme presque tous
+  ont 2 ans, 2 ans valait 2,51 sur 5 : un bon four perdait des points parce que sa garantie était connue.
+- **Règle, fours seulement** : `WARRANTY` sort de `v2.criteriasPonderation`, son poids va aux autres critères au prorata.
+  `OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT` passe de 0,4117647 à 0,5384615, `CLASSE_ENERGY` de 0,2352941 à 0,3076923,
+  `WEIGHT` de 0,1176471 à 0,1538462. La part marque, les seuils et la règle des critères absents ne changent pas.
+- **Ce qui reste** : la durée de garantie est toujours lue, indexée, affichée sur la fiche et publiée en open data. La V1
+  la garde.
+- **Conséquence** : `WARRANTY` était le seul critère du score composé `DURABILITY` des fours, qui n'est plus calculé.
+  L'assistant de choix ne propose plus « Durabilité » pour les fours (`nudgeToolConfig.scores` de `oven.yml`).
+- **Effets** (calcul hors ligne de la carte sur la prod du 28/12, notes de prod reproduites à 0,01 près sauf une ;
+  `ImpactScoreSimulationTest` n'a pas été rejoué, faute d'export) :
+  - 2 282 fours notés avant, 2 281 après ; poids couvert moyen de 0,835 à 0,932 ;
+  - 1 177 notes bougent, 733 baissent et 444 montent, 839 de plus de 0,5 point ;
+  - garantie de 2 ans : de -1,71 à +2,76 points, -0,10 en moyenne ; 1 an : +2,50 en moyenne ; 3 ans : -1,85 en
+    moyenne ; sans garantie : inchangé ;
+  - 24 fours à la note la plus haute (18,79), contre 13.
+- **Contrepartie acceptée** : l'énergie (consommation et classe) porte 85 % du poids des critères.
+- **Version de méthode** : pas de V3. La matrice change, donc `methodologyRevision` passe de `49ab9e22` à `9e9b23f6` : un
+  four sans offre, noté avec l'ancienne révision, n'affiche plus sa note (GOU-4734).
+- **Retour arrière** : revert de la PR, puis le batch suivant.

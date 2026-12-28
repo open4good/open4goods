@@ -337,6 +337,32 @@ i18n:
 # NUDGE TOOL CONFIGURATION
 #####################################################################################################################################
 nudgeToolConfig:
+  # Replaces the list of _default.yml. DURABILITY only came from WARRANTY, which no longer rates ovens (GOU-5422): no oven
+  # has this score, and the step of the wizard would find no product.
+  scores:
+    - scoreName: "ENERGY_CONSUMPTION"
+      fromPercent: 50
+      mdiIcon: "mdi-lightning-bolt"
+      title:
+        en: "Energy consumption"
+        fr: "Consommation d'énergie"
+        de: "Energieverbrauch"
+      description:
+        en: "Lowest energy consumption"
+        fr: "Consommation d'énergie la plus basse"
+        de: "Niedrigster Energieverbrauch"
+    - scoreName: "DURABILITY"
+      disabled: true
+      fromPercent: 50
+      mdiIcon: "mdi-archive-outline"
+      title:
+        en: "Durability"
+        fr: "Durabilité"
+        de: "Haltbarkeit"
+      description:
+        en: "Durability (index and warranty)"
+        fr: "Durabilité (indice et garanties)"
+        de: "Haltbarkeit (Index und Garantien)"
   subsetGroups:
     - id: "price"
       mdiIcon: "mdi-currency-eur"
