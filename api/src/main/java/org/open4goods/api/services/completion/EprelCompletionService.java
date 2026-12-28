@@ -210,7 +210,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 *
 	 * <p>A product matched by the curated table (GOU-4048) is searched again as soon as its table entry no longer
 	 * gives the same number: the source is off, the entry left the table or changed. The search then removes or
-	 * replaces that match.
+	 * replaces that match. The same holds when the model that entry shows on a product without model is no longer the
+	 * one of the entry, or is missing (GOU-5429), see {@link #isCuratedModelOutdated}.
 	 *
 	 * <p>A product holding the model of the record its table entry gives, learned from the table match before
 	 * GOU-4195, is searched again at once: the search forgets that model, see {@link #curatedRecordModel}.
@@ -231,6 +232,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 		Long curated = data.getDatasourceCodes().get(CURATED_MATCH_CODE);
 		if (curated != null && !curated.equals(curatedEntry(vertical, data).map(EprelCuratedMatchTable.Entry::number)
 				.orElse(null))) {
+			return true;
+		}
+		if (curated != null && isCuratedModelOutdated(vertical, data)) {
 			return true;
 		}
 		if (curatedRecordModel(vertical, data).filter(model -> holdsModel(data, model)).isPresent()) {
@@ -518,7 +522,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 			suffixMatch = selected.isPresent();
 		}
 		if (selected.isEmpty() && !rejectedAsAmbiguous && apiProperties.getEprelMatching().isTitleReferences()) {
-			selected = selectTitleReference(data, data.model(), vertical);
+			selected = selectTitleReference(data, data.provenModel(), vertical);
 			titleMatch = selected.isPresent();
 		}
 		boolean smartphoneMatch = false;
@@ -547,10 +551,17 @@ public class EprelCompletionService extends AbstractCompletionService {
 		// The curated table comes last, ambiguity included: a verified entry settles what the rules leave open. It
 		// replaces no match of another rule: without a safe result, that match is removed below anyway.
 		boolean curatedMatch = false;
+		String curatedModel = null;
 		if (selected.isEmpty()) {
-			selected = selectCuratedMatch(data, vertical);
+			Optional<EprelCuratedMatchTable.Entry> entry = curatedEntry(vertical, data);
+			selected = entry.flatMap(found -> selectCuratedMatch(found, data, vertical));
 			curatedMatch = selected.isPresent();
+			curatedModel = entry.map(EprelCuratedMatchTable.Entry::displayModel).orElse(null);
 		}
+
+		// The model shown by the table leaves with its match, and comes back below with a new one (GOU-5429). An
+		// exception above keeps both.
+		data.forgetCuratedModel();
 
 		if (selected.isEmpty() && noResult) {
 			logger.warn("No EPREL results when completing {}-{}", data.brand(), data.model());
@@ -616,6 +627,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 						numericMatch ? "numeric" : suffixMatch ? "suffixed" : titleMatch ? "titled"
 								: smartphoneMatch ? "smartphone" : "curated", data,
 						eprelData.getEprelRegistrationNumber());
+				if (curatedMatch && data.adoptCuratedModel(curatedModel)) {
+					logger.info("Model {} of {} shown from its curated table entry", data.model(), data);
+				}
 			} else if (strongEvidence || !apiProperties.getEprelMatching().isPromoteModelOnStrongEvidenceOnly()) {
 				data.promoteModel(eprelData.getModelIdentifier(), ModelCandidateSource.EPREL);
 			} else {
@@ -1067,7 +1081,7 @@ public class EprelCompletionService extends AbstractCompletionService {
     private Stream<String> catalogueReferences(Product product, boolean withAkaAndSku)
     {
         List<String> references = new ArrayList<>();
-        references.add(product.model());
+        references.add(product.provenModel());
         if (withAkaAndSku && product.getAkaModels() != null)
         {
             references.addAll(product.getAkaModels());
@@ -1820,30 +1834,27 @@ public class EprelCompletionService extends AbstractCompletionService {
      * Matches a product left without match by every other rule to the EPREL record of its curated table entry
      * (GOU-4048): the record of the registration number, in the EPREL groups of the vertical and not withdrawn.
      *
+     * @param entry table entry of the product
      * @param product product being completed
      * @param vertical vertical giving the EPREL groups
-     * @return the record, or empty without entry or record
+     * @return the record, or empty when absent
      */
-    private Optional<EprelProduct> selectCuratedMatch(Product product, VerticalConfig vertical)
+    private Optional<EprelProduct> selectCuratedMatch(EprelCuratedMatchTable.Entry entry, Product product,
+            VerticalConfig vertical)
     {
-        Optional<EprelCuratedMatchTable.Entry> entry = curatedEntry(vertical, product);
-        if (entry.isEmpty())
-        {
-            return Optional.empty();
-        }
         Optional<EprelProduct> selected = eprelSearchService
-                .searchByRegistrationNumber(entry.get().eprelRegistrationNumber(), vertical.getEprelGroupNames())
+                .searchByRegistrationNumber(entry.eprelRegistrationNumber(), vertical.getEprelGroupNames())
                 .stream().filter(Objects::nonNull).findFirst();
         if (selected.isEmpty())
         {
             logger.warn("No EPREL record {} for the curated match of {}: withdrawn or out of the groups {}",
-                    entry.get().eprelRegistrationNumber(), product, vertical.getEprelGroupNames());
+                    entry.eprelRegistrationNumber(), product, vertical.getEprelGroupNames());
         }
         else
         {
             logger.info("EPREL {} ({}) matched {} by the curated table, verified by {} ({})",
                     selected.get().getEprelRegistrationNumber(), selected.get().getModelIdentifier(), product,
-                    entry.get().verifier(), entry.get().source());
+                    entry.verifier(), entry.source());
         }
         return selected;
     }
@@ -1892,11 +1903,21 @@ public class EprelCompletionService extends AbstractCompletionService {
                 .map(entry -> eprel.getModelIdentifier());
     }
 
+    /**
+     * Whether the model the product shows from its table entry is no longer the one of the entry (GOU-5429): entry
+     * without model any more or with another one, or a product without model whose entry gives one.
+     */
+    private boolean isCuratedModelOutdated(VerticalConfig vertical, Product product)
+    {
+        String expected = curatedEntry(vertical, product).map(EprelCuratedMatchTable.Entry::displayModel).orElse(null);
+        return product.provenModel() == null && !Objects.equals(product.model(), expected);
+    }
+
     /** Whether the product holds the model, as canonical or alternate model, in its EPREL storage form. */
     private static boolean holdsModel(Product product, String model)
     {
         String stored = ProductModelCandidateHelper.cleanForStorage(model, ModelCandidateSource.EPREL);
-        return stored != null && Stream.concat(Stream.of(product.model()), product.getAkaModels().stream())
+        return stored != null && Stream.concat(Stream.ofNullable(product.provenModel()), product.getAkaModels().stream())
                 .map(ProductModelCandidateHelper::cleanForStorage)
                 .anyMatch(stored::equals);
     }
@@ -2047,7 +2068,7 @@ public class EprelCompletionService extends AbstractCompletionService {
         models.forEach(model -> byCompactModel.putIfAbsent(ProductModelCandidateHelper.compactModel(model), model));
         String titled = titledSharedCodeModel(product, product.brand(), vertical, models)
                 .map(ProductModelCandidateHelper::compactModel).orElse(null);
-        return Stream.concat(Stream.ofNullable(product.model()),
+        return Stream.concat(Stream.ofNullable(product.provenModel()),
                 product.getAkaModels() == null ? Stream.empty() : product.getAkaModels().stream())
                 .filter(held -> {
                     String compact = ProductModelCandidateHelper.compactModel(held);
@@ -2193,7 +2214,7 @@ public class EprelCompletionService extends AbstractCompletionService {
             return List.of();
         }
         List<String> codes = new ArrayList<>();
-        codes.add(product.model());
+        codes.add(product.provenModel());
         codes.addAll(product.getAkaModels() == null ? Set.of() : product.getAkaModels());
         return vertical.getEprelModelAliases().stream()
                 .flatMap(table -> table.contradictedCodes(product.brand(), product.getOfferNames(), codes).stream())
@@ -2220,7 +2241,7 @@ public class EprelCompletionService extends AbstractCompletionService {
             return models;
         }
         List<String> labels = new ArrayList<>(product.getOfferNames() == null ? Set.of() : product.getOfferNames());
-        labels.add(product.model());
+        labels.add(product.provenModel());
         labels.addAll(product.getAkaModels() == null ? Set.of() : product.getAkaModels());
         if (product.getExternalIds() != null && product.getExternalIds().getMpn() != null)
         {

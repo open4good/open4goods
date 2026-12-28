@@ -229,7 +229,7 @@ eprel-matching:
   # product matched by the table removes that match, and leaves the other matches alone. On since the beta proof
   # (GOU-4269, GOU-4439); turned off by EPREL_MATCHING_CURATED_MATCHES=false, procedure in the doc above.
   curated-matches: true
-  curated-matches-location: classpath:eprel/eprel-curated-matches-v1.csv
+  curated-matches-location: classpath:eprel/eprel-curated-matches-v2.csv
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.

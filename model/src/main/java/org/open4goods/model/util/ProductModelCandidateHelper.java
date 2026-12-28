@@ -542,7 +542,7 @@ public final class ProductModelCandidateHelper {
             return List.of();
         }
         List<String> candidates = new ArrayList<>();
-        String canonical = cleanForStorage(product.model(), ModelCandidateSource.DATASOURCE_REFERENTIAL);
+        String canonical = cleanForStorage(product.provenModel(), ModelCandidateSource.DATASOURCE_REFERENTIAL);
         if (canonical != null) {
             candidates.add(canonical);
         }

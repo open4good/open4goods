@@ -1,9 +1,11 @@
 package org.open4goods.api.services.completion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.open4goods.api.services.completion.EprelCuratedMatchTableTest.HEADER;
+import static org.open4goods.api.services.completion.EprelCuratedMatchTableTest.airConditionerLine;
 import static org.open4goods.api.services.completion.EprelCuratedMatchTableTest.line;
 import static org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.matching;
 import static org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.product;
@@ -34,8 +36,10 @@ import org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.Fr
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
+import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -52,18 +56,23 @@ import ch.qos.logback.classic.Level;
  * {@link AttributeRealtimeAggregationService} with the {@code smartphones} vertical of the classpath, keeps a table
  * match counted {@code byTable} while the entry stays, and removes the record, the trace and the model learned from
  * it once the table is off or the entry left it. Before GOU-4195, the aggregation added the record model to the
- * product, and the rule by model found the record again before the table (GOU-4194).
+ * product, and the rule by model found the record again before the table (GOU-4194). The model an entry shows on a
+ * product without model follows the same path, on the {@code air-conditioner} vertical (GOU-5429).
  */
 class EprelCuratedMatchReversibilityTest {
 
 	private static final String SMARTPHONES = "smartphonestablets20231669";
+	private static final String AIR_CONDITIONERS = "airconditioners";
+	private static final String BOSCH = "8000001592230";
 	private static final Instant NOW = Instant.parse("2026-12-09T03:00:00Z");
 	private static final long DAY = 24 * 3600;
 
 	/** Records of the GOU-4025 trial (prod connector, 08/12/2026). */
 	private static final List<EprelProduct> RECORDS = List.of(
 			EprelTitleReferenceMatchingTest.record("2725484", "HONOR", "MRK-NX1", SMARTPHONES, 2725484L),
-			EprelTitleReferenceMatchingTest.record("2284559", "Samsung", "SM-F966B/DS", SMARTPHONES, 2284559L));
+			EprelTitleReferenceMatchingTest.record("2284559", "Samsung", "SM-F966B/DS", SMARTPHONES, 2284559L),
+			EprelTitleReferenceMatchingTest.record("1339769", "Bosch", "7733701735", AIR_CONDITIONERS, 1339769L),
+			EprelTitleReferenceMatchingTest.record("1339770", "Bosch", "7733701736", AIR_CONDITIONERS, 1339770L));
 
 	private static VerticalsConfigService realVerticals;
 
@@ -210,6 +219,113 @@ class EprelCuratedMatchReversibilityTest {
 		assertMatchedByTable(honor);
 	}
 
+	/** GOU-5429: the entry of the shipped table gives the record and the model, and the product is published. */
+	@Test
+	void airConditionerWithoutModelIsPublishedByItsTableEntry() throws Exception {
+		Product bosch = bosch();
+		aggregateAirConditioner(bosch);
+		assertThat(bosch.isExcluded()).isTrue();
+		assertThat(bosch.getExcludedCauses()).contains("missing_model");
+
+		EprelMatchingProperties shipped = matching(p -> p.setCuratedMatches(true));
+		batchAirConditioner(shipped, bosch, 0);
+		assertShownByTable(bosch, "1339769", "7733701735");
+
+		batchAirConditioner(shipped, bosch, 3);
+		assertShownByTable(bosch, "1339769", "7733701735");
+	}
+
+	@Test
+	void tableOffRemovesTheShownModelWithTheMatch() throws Exception {
+		Path shown = airConditioners("shown.csv", airConditionerLine(BOSCH, "1339769", "7733701735"));
+		Product bosch = bosch();
+		batchAirConditioner(on(shown), bosch, 0);
+		batchAirConditioner(on(shown), bosch, 3);
+
+		batchAirConditioner(off(shown), bosch, 6);
+		assertWithoutModelNorMatch(bosch);
+
+		batchAirConditioner(off(shown), bosch, 15);
+		assertWithoutModelNorMatch(bosch);
+
+		batchAirConditioner(on(shown), bosch, 16);
+		assertShownByTable(bosch, "1339769", "7733701735");
+	}
+
+	@Test
+	void entryLeavingTheTableRemovesTheShownModelWithTheMatch() throws Exception {
+		Path shown = airConditioners("shown.csv", airConditionerLine(BOSCH, "1339769", "7733701735"));
+		Path left = airConditioners("left.csv", airConditionerLine("8000001592278", "1339770", "7733701736"));
+		Product bosch = bosch();
+		batchAirConditioner(on(shown), bosch, 0);
+
+		batchAirConditioner(on(left), bosch, 1);
+
+		assertWithoutModelNorMatch(bosch);
+	}
+
+	@Test
+	void entryChangingItsShownModelIsReadAtTheNextBatch() throws Exception {
+		Path without = airConditioners("without.csv", airConditionerLine(BOSCH, "1339769", ""));
+		Path first = airConditioners("first.csv", airConditionerLine(BOSCH, "1339769", "7733701735"));
+		Path second = airConditioners("second.csv", airConditionerLine(BOSCH, "1339769", "CLIMATE 3000I 26"));
+		Product bosch = bosch();
+		batchAirConditioner(on(without), bosch, 0);
+		assertThat(bosch.getExternalIds().getEprel()).isEqualTo("1339769");
+		assertThat(bosch.getExcludedCauses()).contains("missing_model");
+
+		// Same day: only the change of the entry makes the search due, and a settled product is not searched again.
+		assertThat(dueForSearch(on(without), bosch)).isFalse();
+		batchAirConditioner(on(first), bosch, 0);
+		assertShownByTable(bosch, "1339769", "7733701735");
+		assertThat(dueForSearch(on(first), bosch)).isFalse();
+		batchAirConditioner(on(second), bosch, 0);
+		assertShownByTable(bosch, "1339769", "CLIMATE 3000I 26");
+		batchAirConditioner(on(without), bosch, 0);
+		assertThat(bosch.model()).isNull();
+		assertThat(bosch.getExternalIds().getEprel()).isEqualTo("1339769");
+	}
+
+	@Test
+	void merchantModelIsKeptOverTheShownOne() throws Exception {
+		Path shown = airConditioners("shown.csv", airConditionerLine(BOSCH, "1339769", "7733701735"));
+		Product named = withMerchantBrand(product(BOSCH, "BOSCH", "CLIMATE3000I", "Climatiseur Bosch Climate 3000i"));
+		batchAirConditioner(on(shown), named, 0);
+		assertThat(named.model()).isEqualTo("CLIMATE3000I");
+		assertThat(named.getAkaModels()).doesNotContain("7733701735");
+		assertThat(named.getDatasourceCodes()).doesNotContainKey(Product.CURATED_MODEL_CODE);
+		assertThat(dueForSearch(on(shown), named)).isFalse();
+
+		// A merchant gives a model later: it takes the place of the shown one, which is not kept as alternate model.
+		Product later = bosch();
+		batchAirConditioner(on(shown), later, 0);
+		later.addModel("CLIMATE3000I");
+		batchAirConditioner(on(shown), later, 3);
+		assertThat(later.model()).isEqualTo("CLIMATE3000I");
+		assertThat(later.getAkaModels()).doesNotContain("7733701735");
+		assertThat(later.getDatasourceCodes()).doesNotContainKey(Product.CURATED_MODEL_CODE);
+		assertThat(later.getExternalIds().getEprel()).isEqualTo("1339769");
+	}
+
+	@Test
+	void failedSearchKeepsTheShownModelAndTheMatch() throws Exception {
+		Path shown = airConditioners("shown.csv", airConditionerLine(BOSCH, "1339769", "7733701735"));
+		Product bosch = bosch();
+		batchAirConditioner(on(shown), bosch, 0);
+
+		EprelSearchService failing = new FrozenEprelSearchService(RECORDS) {
+			@Override
+			public List<EprelProduct> searchByRegistrationNumber(String number, Collection<String> categories) {
+				throw new IllegalStateException("Elasticsearch timeout");
+			}
+		};
+		assertThatThrownBy(() -> service(on(shown), NOW.plusSeconds(3 * DAY), failing)
+				.processProduct(vertical(AIR_CONDITIONERS), bosch)).hasMessage("Elasticsearch timeout");
+		aggregateAirConditioner(bosch);
+
+		assertShownByTable(bosch, "1339769", "7733701735");
+	}
+
 	/** One batch: the EPREL completion when due, then the aggregation, {@code days} after {@link #NOW}. */
 	private static void batch(EprelMatchingProperties matching, Product product, long days) throws Exception {
 		EprelCompletionService service = service(matching, NOW.plusSeconds(days * DAY), RECORDS);
@@ -217,10 +333,62 @@ class EprelCuratedMatchReversibilityTest {
 		aggregate(product);
 	}
 
+	private static void batchAirConditioner(EprelMatchingProperties matching, Product product, long days)
+			throws Exception {
+		service(matching, NOW.plusSeconds(days * DAY), RECORDS).process(vertical(AIR_CONDITIONERS), product);
+		aggregateAirConditioner(product);
+	}
+
+	private static boolean dueForSearch(EprelMatchingProperties matching, Product product) {
+		return service(matching, NOW, RECORDS).shouldProcess(vertical(AIR_CONDITIONERS), product);
+	}
+
 	private static void aggregate(Product product) throws Exception {
-		VerticalConfig smartphones = realVerticals.getConfigById("smartphones");
-		product.setVertical(smartphones.getId());
-		aggregation().onProduct(product, smartphones);
+		aggregate(product, "smartphones");
+	}
+
+	private static void aggregateAirConditioner(Product product) throws Exception {
+		aggregate(product, "air-conditioner");
+	}
+
+	private static void aggregate(Product product, String verticalId) throws Exception {
+		VerticalConfig vertical = realVerticals.getConfigById(verticalId);
+		product.setVertical(vertical.getId());
+		aggregation().onProduct(product, vertical);
+	}
+
+	private Path airConditioners(String name, String... lines) throws IOException {
+		return Files.writeString(dir.resolve(name), HEADER + "\n" + String.join("\n", lines) + "\n");
+	}
+
+	/** Bosch Climate 3000i as in the catalogue (GOU-5427): brand and title, no model. */
+	private static Product bosch() {
+		Product bosch = withMerchantBrand(product(BOSCH, "BOSCH", "",
+				"Bosch - Climatiseur Réversible Mono-split Climate 3000i Rac 2.8 Kw A++"));
+		bosch.getAttributes().getReferentielAttributes().remove(ReferentielKey.MODEL);
+		return bosch;
+	}
+
+	private static void assertShownByTable(Product product, String number, String model) {
+		assertThat(product.getExternalIds().getEprel()).isEqualTo(number);
+		assertThat(product.getDatasourceCodes()).containsEntry(EprelCompletionService.CURATED_MATCH_CODE,
+				Long.valueOf(number));
+		assertThat(product.model()).isEqualTo(model);
+		assertThat(product.provenModel()).as("shown, never evidence for a rule").isNull();
+		assertThat(product.getAkaModels()).doesNotContain(model);
+		assertThat(ProductModelCandidateHelper.expandedCandidates(product)).doesNotContain(model);
+		assertThat(product.getExcludedCauses()).isEmpty();
+		assertThat(product.isExcluded()).isFalse();
+	}
+
+	private static void assertWithoutModelNorMatch(Product product) {
+		assertThat(product.getEprelDatas()).isNull();
+		assertThat(product.getExternalIds().getEprel()).isNull();
+		assertThat(product.getDatasourceCodes()).doesNotContainKeys(EprelCompletionService.CURATED_MATCH_CODE,
+				Product.CURATED_MODEL_CODE);
+		assertThat(product.model()).isNull();
+		assertThat(product.getAkaModels()).isEmpty();
+		assertThat(product.getExcludedCauses()).contains("missing_model");
 	}
 
 	private static void assertMatchedByTable(Product product) {

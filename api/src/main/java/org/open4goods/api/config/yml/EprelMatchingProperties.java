@@ -215,7 +215,7 @@ public class EprelMatchingProperties {
 	 */
 	private boolean curatedMatches = false;
 
-	/** Spring resource location of the curated table, in format 1 ({@link EprelCuratedMatchTable#COLUMNS}). */
+	/** Spring resource location of the curated table, in format 2 ({@link EprelCuratedMatchTable#COLUMNS}). */
 	private String curatedMatchesLocation = EprelCuratedMatchTable.DEFAULT_LOCATION;
 
 	/**

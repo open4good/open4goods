@@ -285,6 +285,10 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			preferReviewedBrand(data);
 		}
 
+		// The model the curated table gives a product without model competes with no other (GOU-5429): it is written again
+		// below, while its match stays and no other model is found.
+		String curatedModel = data.forgetCuratedModel();
+
 		// A brand that publishes no model reference: the stored model and the alternate ones are fragments of titles or
 		// merchant fields, the model just declared by a fragment included. Only the EPREL record and the laptop family
 		// below give a model (GOU-5187).
@@ -327,6 +331,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		// No reference: the laptop family of the titles, when the vertical allows it (GOU-4688)
 		if (vConf.isModelFamilyAsModelFallback()) {
 			adoptModelFamily(data);
+		}
+
+		if (data.getEprelDatas() != null && data.getDatasourceCodes().containsKey(Product.EPREL_CURATED_MATCH_CODE)
+				&& data.adoptCuratedModel(curatedModel)) {
+			dedicatedLogger.info("Model {} of {} kept from its curated EPREL match", data.model(), data);
 		}
 
 		// The Icecat resolver matches on the attribute label alone, so it is only asked

@@ -1454,12 +1454,14 @@ porte un autre numéro de la marque. Elle donne son modèle à une fiche qui n'e
 `datasourceCodes["eprel.gtinReference"]` ; coupée, le batch suivant retire le rattachement et ce modèle.
 Effacer une marque de `gtin-reference-prefixes` dans le YAML ne la retire pas : le défaut Java de
 `EprelMatchingProperties` la contient aussi. Coupe l'interrupteur, ou retire-la aussi du défaut Java. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
-`src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
+`src/main/resources/eprel/eprel-curated-matches-v2.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
 toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut Java, `true` en prod et en bêta depuis GOU-4439), en dernier après toutes les règles ; trace
 `datasourceCodes["eprel.curatedMatch"]` et `byTable=` dans `eprel-match.log` ; coupée, le batch suivant retire ces
 rattachements seulement. Le modèle et la marque d'un enregistrement de la table ne servent pas de preuve (GOU-4195) :
-l'agrégation n'ajoute pas ce modèle, et la recherche oublie ceux qu'un rattachement de la table a appris. Format et procédure d'ajout :
+l'agrégation n'ajoute pas ce modèle, et la recherche oublie ceux qu'un rattachement de la table a appris. La colonne `displayModel` (GOU-5429) donne un modèle affiché à une fiche
+qui n'en a pas, posé et retiré avec le rattachement (`datasourceCodes["model.curated"]`) : une règle d'appariement lit
+`Product.provenModel()`, jamais `Product.model()`. Format et procédure d'ajout :
 [EPREL curated matches](../docs/operations/eprel-curated-matches.md). Tables d'alias : un code de la fiche que tous
 les titres votants contredisent (2 au moins) est oublié avant la recherche, `contradictedModels` (GOU-4854,
 [EPREL smartphones](../docs/datasources/integration/05-eprel-smartphones.md)). Tout levier
