@@ -23,19 +23,17 @@ const CM_PER_INCH = 2.54
 const DIAGONAL_RATIO = Math.sqrt(337)
 
 /**
- * Sub-category (`id` of `verticals/.../tv.yml`) listing the TVs of a standard size. Single source
- * of the size → link mapping: GOU-2715 will point 32", 50" and 75" to their own sub-categories.
- * The URL itself is built from the category detail (`verticalHomeUrl` + sub-category `slug`).
+ * Sub-category (`id` of `verticals/.../categories/tv/tv_*_inches.yml`) listing the TVs of a standard
+ * size. A size without its own sub-category (40", 85") is left out: the calculator then links to the
+ * TV category page. The URL is built from the category detail (`verticalHomeUrl` + `slug`).
  */
-export const TV_SIZE_SUBCATEGORY: Record<number, string> = {
-  32: 'medium_screens',
-  40: 'medium_screens',
-  43: 'medium_screens',
-  50: 'medium_screens',
-  55: 'large_screens',
-  65: 'large_screens',
-  75: 'large_screens',
-  85: 'large_screens',
+export const TV_SIZE_SUBCATEGORY: Partial<Record<number, string>> = {
+  32: 'tv_32_inches',
+  43: 'tv_43_inches',
+  50: 'tv_50_inches',
+  55: 'tv_55_inches',
+  65: 'tv_65_inches',
+  75: 'tv_75_inches',
 }
 
 export interface TvSizeResult {

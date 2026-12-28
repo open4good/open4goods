@@ -112,7 +112,8 @@
         "below": "(votre recul est court pour les tailles courantes : choisissez la plus petite)"
       },
       "dimensions": "Largeur x hauteur : {width} x {height} cm (écran 16:9)",
-      "link": "Voir les TV de cette taille"
+      "link": "Voir les TV de cette taille",
+      "linkAll": "Voir toutes les TV"
     }
   },
   "home": {

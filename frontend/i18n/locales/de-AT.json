@@ -112,7 +112,8 @@
         "below": "(Ihr Sitzabstand ist für die gängigen Größen kurz: Wählen Sie die kleinste)"
       },
       "dimensions": "Breite x Höhe: {width} x {height} cm (Bildschirm 16:9)",
-      "link": "Fernseher dieser Größe ansehen"
+      "link": "Fernseher dieser Größe ansehen",
+      "linkAll": "Alle Fernseher ansehen"
     }
   },
   "home": {
