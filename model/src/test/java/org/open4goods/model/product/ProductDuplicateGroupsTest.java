@@ -232,7 +232,7 @@ class ProductDuplicateGroupsTest {
 		ProductDuplicateGroups.Report report = ProductDuplicateGroups.assign(List.of(a, b, alone), vertical, NOW,
 				MAX_AGE);
 
-		assertThat(report).isEqualTo(new ProductDuplicateGroups.Report(1, 2, 1, 0, 0, 0));
+		assertThat(report).isEqualTo(new ProductDuplicateGroups.Report(1, 2, 1, 0, 0, 0, 0));
 		assertThat(alone.getDuplicateGroup()).isNull();
 		for (Product member : List.of(a, b)) {
 			ProductDuplicateGroup group = member.getDuplicateGroup();
@@ -385,7 +385,213 @@ class ProductDuplicateGroupsTest {
 		assertThat(ProductDuplicateGroups.isEnabled(null, Set.of("tv"))).isFalse();
 	}
 
+	// Pages of a key that are not the product of the group (GOU-5381, titles and prices read in production)
+
+	@Test
+	void aBundleLeavesTheGroupOfItsAppliance() {
+		Product appliance = sold(8_806_096_116_470L, "LG", "F94N15WHS", 399,
+				"Lg - Ll 9 Kg - 1400 Tr/min - Blanc F94n15whs",
+				"LL FRONT 9 kg - 1400 tours - Moteur Direct Drive énergie A vapeur to LG - F94N15WHS");
+		Product compact = sold(3_497_670_252_209L, "LG", "F94N15WHS", 429,
+				"Lg - Lave Linge Compact F94n15whs - 9 Kg - 1400 Tr/Min - Classe A - Moteur Induction");
+		// More offers than the appliance: it was the master
+		Product pack = offered(sold(3_665_476_719_534L, "LG", "F94N15WHS", 1179,
+				"Pack Lave-linge F94N15WHS 9 kg 1400 tr/min + Sèche-linge LG RH8N15WH 8 kg Pompe à Chaleur",
+				"PACK LG Lave-linge 9kg 1400trs/min + Sèche-linge 8kg Pompe à Chaleur + Kit de superposition"), 5);
+		Product otherPack = sold(3_665_476_919_675L, "LG", "F94N15WHS", 1039,
+				"PACK Lave-linge 9kg 1400trs/min Smart Inverter + Sèche-linge 8kg Pompe à Chaleur",
+				"Lave linge hublot F94N15WHS 9 kg 1350 tr/min 60 cm");
+
+		ProductDuplicateGroups.Report report = assign("washing-machine", appliance, compact, pack, otherPack);
+
+		assertGrouped(appliance, compact);
+		assertAlone(pack, otherPack);
+		assertThat(appliance.getDuplicateGroup().getMasterId()).isNotEqualTo(pack.getId());
+		assertThat(report.outsiders()).isEqualTo(2);
+	}
+
+	@Test
+	void aSecondModelCodeAfterTheApplianceIsABundle() {
+		Product oven = sold(746_052_588_416L, "KAISER", "EH 6427 ELFAD", 1350,
+				"Four encastrable multifonction 66 L pyrolyse blanc EH 6427 ElfAD",
+				"Four à encastrer - Kaiser - EH 6427 ElfAD - 73L - Verre ivoire - Pyrolyse");
+		Product sameOven = sold(735_654_857_334L, "KAISER", "EH 6427 ELFAD", 1350,
+				"Four encastrable 66 L EH 6427 ElfAD. Blanc");
+		Product plus = offered(sold(9_507_267_419_923L, "KAISER", "EH 6427 ELFAD", 1837,
+				"multifonction 66 L blanc EH 6427 ElfAD",
+				"Four encastrable - KAISER - EH 6427 ElfAD+KCT 6715 F - 73L - Pyrolyse - Ivoire"), 4);
+		Product et = sold(9_504_848_886_235L, "KAISER", "EH 6427 ELFAD", 2198,
+				"Four à encastrer EH 6427 ElfAD et KCT 7797 FI Table de cuisson à induction");
+		Product set = sold(746_052_588_607L, "KAISER", "EH 6427 ELFAD", 1828,
+				"Four Set EH 6427 ElfAD et KG 6325 ElfEm Retro Pyrolyse");
+
+		assign("oven", oven, sameOven, plus, et, set);
+
+		assertGrouped(oven, sameOven);
+		assertAlone(plus, et, set);
+	}
+
+	@Test
+	void aConnectorWithoutASecondModelIsNotABundle() {
+		Product a = sold(4_000_000_000_001L, "BOSCH", "KGN33NLEB", 599,
+				"Bosch KGN33NLEB Réfrigérateur combiné avec congélateur 60 cm");
+		Product b = sold(4_000_000_000_002L, "BOSCH", "KGN33NLEB", 650,
+				"Réfrigérateur KGN33NLEB + livraison", "BOSCH KGN33NLEB froid ventilé et LED, 14 couverts");
+
+		assign("refrigerator", a, b);
+
+		assertGrouped(a, b);
+	}
+
+	@Test
+	void aPageOfAnotherNatureIsNeverTheMasterOfATv() {
+		// The barcode is the one of a CD: its only offer carries the titles of the TV
+		Product cd = sold(602_508_412_882L, "PHILIPS", "65PUS8600/12", 15.34,
+				"Téléviseur Philips Ambilight 65PUS8600 65 pouces 4K Ultra HD Wifi Gris");
+		Product tv = scored(page(8_718_863_046_630L, "PHILIPS", "65PUS8600/12"), 2, 11);
+		tv.setOfferNames(Set.of("Television philips 65PUS8600/12 65 pouces 4K QLEDLCD"));
+		Product sameTv = sold(8_718_863_046_647L, "PHILIPS", "65PUS8600/12", 799, "Philips 65PUS8600/12");
+		Product another = sold(8_806_096_000_001L, "LG", "55UA75006LA", 449, "LG 55UA75006LA");
+
+		assign("tv", cd, tv, sameTv, another);
+
+		assertAlone(cd);
+		assertGrouped(tv, sameTv);
+	}
+
+	@Test
+	void aLowPriceAloneNeverSeparatesAPage() {
+		Product isNew = sold(8_806_096_000_010L, "LG", "55UA75006LA", 899, "LG 55UA75006LA");
+		Product higher = sold(8_806_096_000_027L, "LG", "65UA75006LA", 999, "LG 65UA75006LA");
+		// Same company prefix as a page at a normal price
+		Product veryCheap = sold(8_806_096_000_034L, "LG", "55UA75006LA", 49, "LG 55UA75006LA - Reconditionné");
+		// Another company, far under the price of the new one but not under a tenth of the usual price
+		Product refurbished = sold(3_701_693_515_495L, "LG", "55UA75006LA", 129, "LG 55UA75006LA - Reconditionné");
+
+		assign("tv", isNew, higher, veryCheap, refurbished);
+
+		assertGrouped(isNew, veryCheap, refurbished);
+	}
+
+	@Test
+	void aFinishCodeSharedByARangeIsNotTheModel() {
+		String model = "967847 SBS 532 F X625C";
+		Product sbs548 = sold(3_497_670_037_394L, "VALBERG", model, 450, "Refrigerateur Americain Valberg Sbs 548 E X625c");
+		Product fourDoors = sold(3_497_670_071_510L, "VALBERG", model, 780, "Refrigerateur 4 Portes Valberg 4d 513 D Wd X625c");
+		Product combined = sold(3_497_670_151_861L, "VALBERG", model, 500, "Refrigerateur Combine Valberg Cnf 443 C X625c");
+		Product sbs592 = sold(3_497_679_907_377L, "VALBERG", model, 930, "Refrigerateur Americain Valberg Sbs 592 A X625c");
+
+		assign("refrigerator", sbs548, fourDoors, combined, sbs592);
+		assertThat(List.of(sbs548, fourDoors, combined, sbs592)).filteredOn(page -> page.getDuplicateGroup() != null)
+				.isEmpty();
+
+		// The page that carries the designation of the model stays with its duplicate
+		Product sbs532 = sold(3_497_670_000_015L, "VALBERG", model, 600, "Réfrigérateur américain VALBERG SBS 532 F X625C");
+		Product sameSbs532 = sold(3_497_670_000_022L, "VALBERG", model, 620, "Valberg SBS532F X625C 532 L");
+		assign("refrigerator", sbs548, fourDoors, combined, sbs592, sbs532, sameSbs532);
+		assertGrouped(sbs532, sameSbs532);
+		assertAlone(sbs548, fourDoors, combined, sbs592);
+	}
+
+	@Test
+	void aModelReducedToItsFinishCodeOnlyGroupsTheSameDesignation() {
+		Product wf714 = sold(3_497_670_000_114L, "VALBERG", "W566C", 330, "Lave linge hublot VALBERG WF 714 A W566C");
+		Product sameWf714 = sold(3_497_670_000_121L, "VALBERG", "W566C", 340, "Valberg WF 714 A W566C 7 kg");
+		Product wf914 = sold(3_497_670_000_138L, "VALBERG", "W566C", 380, "Lave linge hublot VALBERG WF 914 B W566C");
+
+		assign("washing-machine", wf714, sameWf714, wf914);
+
+		assertGrouped(wf714, sameWf714);
+		assertAlone(wf914);
+	}
+
+	@Test
+	void aPageWhoseTitlesNameAnotherModelLeavesTheGroup() {
+		Product rf65 = sold(8_806_095_000_019L, "SAMSUNG", "RF65DG9H0ESR", 1999, "Samsung RF65DG9H0ESR multi-portes");
+		Product sameRf65 = sold(8_806_095_000_026L, "SAMSUNG", "RF65DG9H0ESR", 2099, "SAMSUNG RF65DG9H0ESR/EF");
+		Product rf48 = sold(8_806_095_057_934L, "SAMSUNG", "RF65DG9H0ESR", 1299, "Samsung RF48A401EB4 488 L",
+				"SAMSUNGRF48A401EB4 Réfrigérateur 4 portes", "Samsung RF65DG9H0ESR");
+
+		assign("refrigerator", rf65, sameRf65, rf48);
+
+		assertGrouped(rf65, sameRf65);
+		assertAlone(rf48);
+	}
+
+	@Test
+	void suffixesProductNumbersAndSpecificationsDoNotSeparateTheSameProduct() {
+		Product bare = sold(7_332_543_000_016L, "ELECTROLUX", "ESM48310SX 911434567", 520, "Electrolux ESM48310SX");
+		Product withNumber = sold(7_332_543_000_023L, "ELECTROLUX", "ESM48310SX 911434567", 540,
+				"Lave-vaisselle 911434567 ESM48310SX 14 couverts 1950W 44dB");
+		Product split = sold(7_332_543_000_030L, "ELECTROLUX", "ESM48310SX 911434567", 540, "ELECTROLUX ESM 48310 SX-EU");
+		Product shortened = sold(7_332_543_000_047L, "ELECTROLUX", "ESM48310SX 911434567", 540, "ELECTROLUX ESM48310 60cm");
+		Product specifications = sold(7_332_543_000_054L, "ELECTROLUX", "ESM48310SX 911434567", 540,
+				"Lave-vaisselle encastrable 14COUVERTS 1400TRMIN 60X60CM");
+		Product untitled = page(7_332_543_000_061L, "ELECTROLUX", "ESM48310SX 911434567");
+
+		assertThat(assign("dishwasher", bare, withNumber, split, shortened, specifications, untitled).outsiders()).isZero();
+
+		assertGrouped(bare, withNumber, split, shortened, specifications, untitled);
+	}
+
+	@Test
+	void theTechnicalNameWrittenNextToTheModelIsAnAlias() {
+		Product both = sold(8_003_437_000_010L, "WHIRLPOOL", "ZENTDLRBX6252BSFR", 420,
+				"Whirlpool ZENTDLRBX6252BSFR (TDLRBX6252)");
+		Product technical = sold(8_003_437_000_027L, "WHIRLPOOL", "ZENTDLRBX6252BSFR", 410, "Whirlpool Z6252BSX",
+				"Lave-linge Z6252BSX 6 kg");
+		Product link = sold(8_003_437_000_034L, "WHIRLPOOL", "ZENTDLRBX6252BSFR", 415,
+				"Whirlpool ZENTDLRBX6252BSFR Z6252BSX");
+
+		assign("washing-machine", both, technical, link);
+
+		assertGrouped(both, technical, link);
+	}
+
+	@Test
+	void aMasterThatIsNotTheProductIsReplacedAtOnce() {
+		Product appliance = offered(sold(8_806_096_116_470L, "LG", "F94N15WHS", 399), 1);
+		Product same = sold(3_497_670_252_209L, "LG", "F94N15WHS", 429);
+		Product pack = offered(sold(3_665_476_719_534L, "LG", "F94N15WHS", 1179), 5);
+		assign("washing-machine", appliance, same, pack);
+		assertThat(appliance.getDuplicateGroup().getMasterId()).isEqualTo(pack.getId());
+
+		pack.setOfferNames(Set.of("PACK LG Lave-linge F94N15WHS + Sèche-linge RH8N15WH"));
+		assign("washing-machine", appliance, same, pack);
+
+		assertThat(appliance.getDuplicateGroup().getMasterId()).isEqualTo(appliance.getId());
+		assertThat(appliance.getDuplicateGroup().getChallengerId()).isNull();
+		assertAlone(pack);
+	}
+
 	// Helpers
+
+	private static ProductDuplicateGroups.Report assign(String vertical, Product... pages) {
+		List.of(pages).forEach(page -> page.setVertical(vertical));
+		return ProductDuplicateGroups.assign(List.of(pages), vertical(vertical, true), NOW, MAX_AGE);
+	}
+
+	private static void assertGrouped(Product... pages) {
+		String[] gtins = List.of(pages).stream().map(Product::gtin).toArray(String[]::new);
+		assertThat(pages).allSatisfy(page -> {
+			assertThat(page.getDuplicateGroup()).isNotNull();
+			assertThat(page.getDuplicateGroup().getGtins()).containsExactlyInAnyOrder(gtins);
+		});
+	}
+
+	private static void assertAlone(Product... pages) {
+		assertThat(pages).allSatisfy(page -> assertThat(page.getDuplicateGroup()).isNull());
+	}
+
+	/** A page with one active offer at a price, and the titles of its offers. */
+	private static Product sold(long id, String brand, String model, double price, String... titles) {
+		Product product = offered(page(id, brand, model), 1);
+		AggregatedPrice offer = product.getPrice().getOffers().iterator().next();
+		offer.setPrice(price);
+		product.getPrice().setMinPrice(offer);
+		product.setOfferNames(Set.of(titles));
+		return product;
+	}
 
 	private static Product winner(Product... pages) {
 		VerticalConfig vertical = vertical("dishwasher", true);

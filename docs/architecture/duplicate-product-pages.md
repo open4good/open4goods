@@ -20,6 +20,30 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
     (`/EF`, `.AEU`, `/DS`), normalised like the brand.
   - A page without brand or model is in no group. The `akaModels` never extend
     a group: they merge different products (L2, rejected).
+- **Pages left out of their group** (`DuplicateGroupOutsiders`, GOU-5381). The
+  referential `MODEL` can be wrong, so the pages of a key are checked against
+  their offer titles, price and GTIN. A page left out stands alone: it has no
+  `duplicateGroup`, is never the master, keeps its own canonical.
+  - Bundle: at least a quarter of the titles sell several products, with a set
+    word (`PACK`, `SET`, `ENSEMBLE`, `LOT`) or a second model code right after
+    the first one (`EH 6427 ElfAD + KCT 6715 F`).
+  - Other product: more titles carry another model code than the model of the
+    group. A code written next to the model in a title is an alias of it. A
+    regional suffix, a shortened model, a product number after the model or an
+    article number before it do not separate pages.
+  - Finish code: when the model ends with the finish code of a range (VALBERG
+    `967847 SBS 532 F X625C`), the designation written before the finish code
+    is compared (`SBS 548 E` is another product than `SBS 532 F`).
+  - Not an appliance: the best price is under a tenth of the median price of
+    the vertical, and no page at a normal price has the same GTIN company
+    prefix (first 7 digits). Case of a CD or a spare part whose offer has the
+    title of the appliance.
+  - A price alone never separates two pages: a refurbished product stays with
+    the new one. A page without title, or without model code in its titles,
+    stays in its group.
+  - Known limits: a title that writes the model of a close variant differently
+    can stay grouped (`BS 48SB6-S` with `GD48SB6S`), and the pages left out are
+    not grouped again under their own model: the `MODEL` must be fixed.
 - **Master page**, chosen among the pages that are indexable under D2
   (`ProductIndexability`), in this order:
   1. the most active offers;
@@ -58,7 +82,7 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   new vertical, and the readers ignore a group of another vertical. The batch
   log line `Duplicate groups of vertical ...` gives the counts per vertical
   (groups, pages, canonicalised pages, groups without master, master changes,
-  pending challengers). It is written in INFO on the `timings` logger
+  pending challengers, pages left out of a group). It is written in INFO on the `timings` logger
   (`org.open4goods.api.services.BatchService.timings`, next to `Batch of
   vertical ...`), so it shows in beta and production where `org.open4goods`
   is at `warn`.

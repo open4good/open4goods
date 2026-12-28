@@ -28,7 +28,9 @@ import org.open4goods.model.vertical.VerticalConfig;
  * upper-cased, the vertical brand aliases ({@code brandsAlias}) are applied, then only letters and digits are kept
  * and the group aliases of {@link #BRAND_ALIASES} are applied. The base model is the referential {@code MODEL} cut at
  * its first {@code /}, {@code .} or {@code #} (distributor or regional suffix such as {@code /EF}, {@code .AEU}),
- * normalised like the brand. The {@code akaModels} never extend a group: they merge different products.</p>
+ * normalised like the brand. The {@code akaModels} never extend a group: they merge different products. The model can
+ * be wrong, so the pages of a key that sell a bundle, another product or no appliance at all leave the group and stand
+ * alone ({@link DuplicateGroupOutsiders}, GOU-5381); they can then be neither its master nor canonicalised to it.</p>
  *
  * <p><b>Master page.</b> Chosen among the members that are indexable ({@link ProductIndexability}, D2), in this
  * order: the most active offers on the French market; then the ImpactScore (of the vertical's current methodology
@@ -100,12 +102,13 @@ public final class ProductDuplicateGroups {
 	 * @param groupsWithoutMaster groups without indexable member, left to D2
 	 * @param masterChanges      groups whose master changed in this computation
 	 * @param pendingChallengers groups whose master was beaten once, and changes if beaten again by the next batch
+	 * @param outsiders          pages left out of the group of their key ({@link DuplicateGroupOutsiders})
 	 */
 	public record Report(int groups, int groupedPages, int canonicalisedPages, int groupsWithoutMaster,
-			int masterChanges, int pendingChallengers) {
+			int masterChanges, int pendingChallengers, int outsiders) {
 
 		/** Report of a vertical that is not concerned. */
-		public static final Report EMPTY = new Report(0, 0, 0, 0, 0, 0);
+		public static final Report EMPTY = new Report(0, 0, 0, 0, 0, 0, 0);
 	}
 
 	/**
@@ -258,7 +261,8 @@ public final class ProductDuplicateGroups {
 	/**
 	 * Compute the groups of a vertical and store them on its pages.
 	 *
-	 * <p>Every page of the cohort gets its group, or {@code null} when it is alone in its group or has no group key.
+	 * <p>Every page of the cohort gets its group, or {@code null} when it is alone in its group, has no group key or is
+	 * not the product of the group.
 	 * The previous groups, read on the pages, feed the stability rule. A vertical that is not concerned
 	 * ({@link #isConcerned}) gets no group at all.</p>
 	 *
@@ -290,14 +294,19 @@ public final class ProductDuplicateGroups {
 		int withoutMaster = 0;
 		int masterChanges = 0;
 		int pending = 0;
+		int outsiders = 0;
+		Set<Product> notAppliances = DuplicateGroupOutsiders.notAppliances(cohort);
 		for (Map.Entry<String, List<Product>> entry : byKey.entrySet()) {
 			List<Product> members = entry.getValue();
+			String[] keyParts = StringUtils.split(entry.getKey(), KEY_SEPARATOR);
+			String base = keyParts[2];
+			if (members.size() > 1) {
+				outsiders += removeOutsiders(members, notAppliances, keyParts[1]);
+			}
 			if (members.size() < 2) {
 				members.forEach(product -> product.setDuplicateGroup(null));
 				continue;
 			}
-			members.sort(Comparator.comparing(Product::getId, Comparator.nullsLast(Comparator.naturalOrder())));
-			String base = entry.getKey().substring(entry.getKey().lastIndexOf(KEY_SEPARATOR) + 1);
 
 			List<Product> eligible = members.stream()
 					.filter(product -> ProductIndexability.isIndexable(product, vertical, ProductIndexRule.OFFER_OR_SCORE,
@@ -333,7 +342,26 @@ public final class ProductDuplicateGroups {
 						group(entry.getKey(), vertical.getId(), master, election.challengerId(), gtins, member));
 			}
 		}
-		return new Report(groups, groupedPages, canonicalised, withoutMaster, masterChanges, pending);
+		return new Report(groups, groupedPages, canonicalised, withoutMaster, masterChanges, pending, outsiders);
+	}
+
+	/**
+	 * Sort the pages of a key by id, then take out those that do not sell the product of the group and clear their
+	 * stored group.
+	 *
+	 * @return the number of pages taken out
+	 */
+	private static int removeOutsiders(List<Product> members, Set<Product> notAppliances, String brand) {
+		int before = members.size();
+		members.sort(Comparator.comparing(Product::getId, Comparator.nullsLast(Comparator.naturalOrder())));
+		List<Product> outsiders = new ArrayList<>(members.stream().filter(notAppliances::contains).toList());
+		members.removeAll(outsiders);
+		if (members.size() > 1) {
+			outsiders.addAll(DuplicateGroupOutsiders.of(members, brand));
+			members.removeAll(outsiders);
+		}
+		outsiders.forEach(product -> product.setDuplicateGroup(null));
+		return before - members.size();
 	}
 
 	/**

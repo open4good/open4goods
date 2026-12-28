@@ -1030,10 +1030,11 @@ public class BatchService {
 			ProductDuplicateGroups.Report report = ProductDuplicateGroups.assign(cohort, vertical,
 					System.currentTimeMillis(), Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
 			timings.info("Duplicate groups of vertical {} (canonical to the master {}) : {} groups, {} pages, {} pages "
-					+ "canonicalised, {} groups without indexable page, {} master changes, {} pending challengers",
+					+ "canonicalised, {} groups without indexable page, {} master changes, {} pending challengers, "
+					+ "{} pages left out of a group (bundle, other product)",
 					vertical.getId(), ProductDuplicateGroups.isEnabled(vertical, null) ? "enabled" : "disabled",
 					report.groups(), report.groupedPages(), report.canonicalisedPages(), report.groupsWithoutMaster(),
-					report.masterChanges(), report.pendingChallengers());
+					report.masterChanges(), report.pendingChallengers(), report.outsiders());
 		} catch (RuntimeException e) {
 			logger.error("Duplicate groups could not be computed for vertical {} : previous groups kept",
 					vertical.getId(), e);
