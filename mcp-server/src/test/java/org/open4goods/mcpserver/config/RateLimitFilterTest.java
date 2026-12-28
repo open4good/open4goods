@@ -3,6 +3,8 @@ package org.open4goods.mcpserver.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -12,6 +14,7 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -112,6 +115,43 @@ class RateLimitFilterTest {
         assertThat(call(filter, "203.0.113.1", "/actuator/health").getStatus()).isEqualTo(200);
     }
 
+    @Test
+    void nonExemptClientsLeaveAPartOfTheGlobalLimitToTheAssistants() throws Exception {
+        AtomicLong now = new AtomicLong();
+        RateLimitFilter filter = filter(propertiesWithAnthropic("198.51.100.0/24"), now);
+
+        // Default limits: 300 per client, 1,200 in total, 900 of them for the non exempt clients together. An
+        // assistant's requests do not use the scripts' part.
+        assertThat(accepted(filter, "198.51.100.1", 100)).isEqualTo(100);
+        assertThat(accepted(filter, "203.0.113.1", 300)).isEqualTo(300);
+        assertThat(accepted(filter, "203.0.113.2", 300)).isEqualTo(300);
+        now.set(TimeUnit.SECONDS.toNanos(20));
+        assertThat(accepted(filter, "203.0.113.3", 300)).isEqualTo(300);
+        MockHttpServletResponse refused = call(filter, "203.0.113.4");
+        assertThat(refused.getStatus()).isEqualTo(429);
+        assertThat(refused.getHeader("Retry-After")).isEqualTo("40");
+
+        // The 200 requests left are the assistants', up to the cap.
+        assertThat(accepted(filter, "198.51.100.2", 250)).isEqualTo(200);
+        now.set(TimeUnit.SECONDS.toNanos(60));
+        assertThat(call(filter, "203.0.113.4").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void anExemptAddressKeepsTheLimitPerClient() throws Exception {
+        RateLimitFilter filter = filter(propertiesWithAnthropic("198.51.100.0/24"), new AtomicLong());
+
+        assertThat(accepted(filter, "198.51.100.1", 310)).isEqualTo(300);
+    }
+
+    private static int accepted(RateLimitFilter filter, String peer, int calls) throws Exception {
+        int accepted = 0;
+        for (int call = 0; call < calls; call++) {
+            accepted += call(filter, peer).getStatus() == 200 ? 1 : 0;
+        }
+        return accepted;
+    }
+
     private static RateLimitFilter filter(int perClient, int global) {
         return filter(perClient, global, new AtomicLong());
     }
@@ -120,7 +160,18 @@ class RateLimitFilterTest {
         McpServerProperties properties = new McpServerProperties();
         properties.getRateLimit().setRequestsPerMinute(perClient);
         properties.getRateLimit().setGlobalRequestsPerMinute(global);
-        return new RateLimitFilter(properties, new ClientIpResolver(properties), now::get);
+        return filter(properties, now);
+    }
+
+    private static RateLimitFilter filter(McpServerProperties properties, AtomicLong now) {
+        return new RateLimitFilter(properties, new ClientIpResolver(properties), new ExemptRanges(properties,
+                JsonMapper.builder().build(), Clock.systemUTC(), new SimpleMeterRegistry()), now::get);
+    }
+
+    private static McpServerProperties propertiesWithAnthropic(String range) {
+        McpServerProperties properties = new McpServerProperties();
+        properties.getRateLimit().setAnthropicRanges(List.of(range));
+        return properties;
     }
 
     private static MockHttpServletResponse call(RateLimitFilter filter, String peer) throws Exception {

@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.FrontApiClient;
 import org.open4goods.mcpserver.config.ClientIpResolver;
+import org.open4goods.mcpserver.config.ExemptRanges;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.service.CategoryFilterService;
 import org.open4goods.mcpserver.service.CategoryStatsService;
@@ -49,6 +50,9 @@ class McpServerApplicationTest {
 
     @Autowired
     private ClientIpResolver clientIpResolver;
+
+    @Autowired
+    private ExemptRanges exemptRanges;
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
@@ -123,6 +127,17 @@ class McpServerApplicationTest {
         request.addHeader("X-Real-Ip", "173.245.48.1");
         request.addHeader("CF-Connecting-IP", "203.0.113.9");
         assertThat(clientIpResolver.clientIp(request)).isEqualTo("203.0.113.9");
+    }
+
+    @Test
+    void bindsTheToolCallBudgetAndExemptsThePublishedRangesOfClaude() {
+        McpServerProperties.RateLimit rateLimit = properties.getRateLimit();
+        assertThat(rateLimit.getToolCallsPerMinute()).isEqualTo(30);
+        assertThat(rateLimit.getToolCallsPerDay()).isEqualTo(300);
+        assertThat(rateLimit.getGlobalNonExemptRequestsPerMinute()).isEqualTo(900);
+        assertThat(rateLimit.getAnthropicRanges()).hasSize(2).allSatisfy(range ->
+                assertThat(exemptRanges.contains(range.substring(0, range.indexOf('/')))).isTrue());
+        assertThat(exemptRanges.contains("203.0.113.7")).isFalse();
     }
 
     @Test

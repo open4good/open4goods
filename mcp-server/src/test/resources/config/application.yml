@@ -1,0 +1,4 @@
+# Merged over src/main/resources/application.yml in tests: they never call OpenAI, the bundled copy of its list is used.
+mcp:
+  rate-limit:
+    openai-ranges-url: ""

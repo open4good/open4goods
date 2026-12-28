@@ -1,6 +1,8 @@
 package org.open4goods.mcpserver.config;
 
+import org.open4goods.mcpserver.service.LinkService;
 import org.open4goods.mcpserver.service.McpUsageRecorder;
+import org.open4goods.mcpserver.service.ToolCallBudget;
 import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStatelessServerTransport;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,12 +22,14 @@ public class McpUsageConfig {
     /**
      * @param transport the WebMVC stateless transport
      * @param recorder  usage metrics and events
+     * @param budget    tool call budget per client address
+     * @param links     pages named in a refusal
      * @return the transport the MCP server uses
      */
     @Bean
     @Primary
     public McpStatelessServerTransport observedServerTransport(WebMvcStatelessServerTransport transport,
-            McpUsageRecorder recorder) {
-        return new ObservedServerTransport(transport, recorder);
+            McpUsageRecorder recorder, ToolCallBudget budget, LinkService links) {
+        return new ObservedServerTransport(transport, recorder, budget, links);
     }
 }

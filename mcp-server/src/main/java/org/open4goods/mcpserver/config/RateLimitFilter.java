@@ -43,9 +43,14 @@ import jakarta.servlet.http.HttpServletResponse;
  * <p>Hosted connectors (Claude, ChatGPT) call from their vendor's servers, so one address may carry many users:
  * the per client limit is generous and only stops a single abuser. The client is the address from
  * {@link ClientIpResolver}, an IPv6 address counting for its whole /64 (one subscriber's prefix). The global
- * limit is a hard cap that protects front-api; its counter lives outside the size-bounded per client cache, so it
- * is never evicted. A request rejected by one limit consumes neither. A rejected request gets HTTP 429, a JSON-RPC
- * error body and a {@code Retry-After} equal to the seconds left in the window that rejected it.</p>
+ * limit is a hard cap that protects front-api, of which the clients outside {@link ExemptRanges} (the hosted
+ * assistants) only use a part, so that scripts never take the assistants' room; its counter lives outside the
+ * size-bounded per client cache, so it is never evicted. A request rejected by one limit consumes neither. A rejected
+ * request gets HTTP 429, a JSON-RPC error body and a {@code Retry-After} equal to the seconds left in the window that
+ * rejected it.</p>
+ *
+ * <p>The filter resolves the client once and leaves it in the request ({@link #CLIENT_ATTRIBUTE}) for the budget of
+ * tool calls, which {@link ObservedServerTransport} applies once the JSON-RPC message is parsed.</p>
  *
  * <p>Client addresses are in-memory keys only, never logged.</p>
  */
@@ -55,6 +60,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     /** Implementation-defined JSON-RPC server error code of a throttled request. */
     static final int RATE_LIMITED_CODE = -32000;
 
+    /** Request attribute holding the {@link Client} of a request of the public port. */
+    static final String CLIENT_ATTRIBUTE = RateLimitFilter.class.getName() + ".client";
+
     private static final Logger LOGGER = LoggerFactory.getLogger(RateLimitFilter.class);
     private static final String ACTUATOR_PATH = "/actuator";
     private static final long WINDOW_NANOS = TimeUnit.MINUTES.toNanos(1);
@@ -62,10 +70,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private final int requestsPerMinute;
     private final int globalRequestsPerMinute;
+    private final int nonExemptRequestsPerMinute;
     private final int internalPort;
     private final ClientIpResolver clientIpResolver;
+    private final ExemptRanges exemptRanges;
     private final LongSupplier nanoTime;
-    private final Window global = new Window("all clients");
+    private final GlobalWindow global = new GlobalWindow();
     private final Cache<String, Window> clients = Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofMinutes(2))
             .maximumSize(100_000)
@@ -74,23 +84,29 @@ public class RateLimitFilter extends OncePerRequestFilter {
     /**
      * @param properties       server settings ({@code mcp.rate-limit.*}, {@code mcp.internal-listener.*})
      * @param clientIpResolver client address resolution
+     * @param exemptRanges     addresses of the hosted assistants
      */
     @Autowired
-    public RateLimitFilter(McpServerProperties properties, ClientIpResolver clientIpResolver) {
-        this(properties, clientIpResolver, System::nanoTime);
+    public RateLimitFilter(McpServerProperties properties, ClientIpResolver clientIpResolver,
+            ExemptRanges exemptRanges) {
+        this(properties, clientIpResolver, exemptRanges, System::nanoTime);
     }
 
     /**
      * @param properties       server settings
      * @param clientIpResolver client address resolution
+     * @param exemptRanges     addresses of the hosted assistants
      * @param nanoTime         monotonic time source, replaced in tests
      */
-    RateLimitFilter(McpServerProperties properties, ClientIpResolver clientIpResolver, LongSupplier nanoTime) {
+    RateLimitFilter(McpServerProperties properties, ClientIpResolver clientIpResolver, ExemptRanges exemptRanges,
+            LongSupplier nanoTime) {
         this.requestsPerMinute = properties.getRateLimit().getRequestsPerMinute();
         this.globalRequestsPerMinute = properties.getRateLimit().getGlobalRequestsPerMinute();
+        this.nonExemptRequestsPerMinute = properties.getRateLimit().getGlobalNonExemptRequestsPerMinute();
         McpServerProperties.InternalListener internalListener = properties.getInternalListener();
         this.internalPort = internalListener.isEnabled() ? internalListener.getPort() : -1;
         this.clientIpResolver = clientIpResolver;
+        this.exemptRanges = exemptRanges;
         this.nanoTime = nanoTime;
     }
 
@@ -116,14 +132,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         long now = nanoTime.getAsLong();
-        Window client = requestsPerMinute > 0 ? clients.get(key(clientIpResolver.clientIp(request)),
-                unused -> new Window("one client")) : null;
+        String address = clientIpResolver.clientIp(request);
+        Client caller = new Client(key(address), exemptRanges.contains(address));
+        request.setAttribute(CLIENT_ATTRIBUTE, caller);
+        Window client = requestsPerMinute > 0 ? clients.get(caller.key(), unused -> new Window()) : null;
         long clientWait = client == null ? 0 : client.tryAcquire(now, requestsPerMinute);
         if (clientWait > 0) {
             reject(response, clientWait);
             return;
         }
-        long globalWait = globalRequestsPerMinute > 0 ? global.tryAcquire(now, globalRequestsPerMinute) : 0;
+        long globalWait = globalRequestsPerMinute > 0 ? global.tryAcquire(now, caller.exempt()) : 0;
         if (globalWait > 0) {
             if (client != null) {
                 // The request is not served: it must not use the client's budget either.
@@ -159,22 +177,62 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     /**
-     * A fixed one-minute window that starts with its first request. It counts accepted requests only.
+     * The client of a request, in memory only.
+     *
+     * @param key    throttling key of its address
+     * @param exempt whether its address belongs to a hosted assistant ({@link ExemptRanges})
+     */
+    record Client(String key, boolean exempt) {
+    }
+
+    /**
+     * The window of all clients together. One window for the cap and the part of the non exempt clients: with a window
+     * each, scripts could spend two parts within one window of the cap.
+     */
+    private final class GlobalWindow {
+
+        private long start;
+        private int count;
+        private int nonExemptCount;
+        private boolean started;
+        private boolean warned;
+
+        synchronized long tryAcquire(long now, boolean exempt) {
+            if (!started || now - start >= WINDOW_NANOS) {
+                started = true;
+                start = now;
+                count = 0;
+                nonExemptCount = 0;
+                warned = false;
+            }
+            boolean partSpent = !exempt && nonExemptRequestsPerMinute > 0
+                    && nonExemptCount >= nonExemptRequestsPerMinute;
+            if (partSpent || count >= globalRequestsPerMinute) {
+                if (!warned) {
+                    warned = true;
+                    LOGGER.warn("MCP rate limit of {} requests per minute reached by {}",
+                            partSpent ? nonExemptRequestsPerMinute : globalRequestsPerMinute,
+                            partSpent ? "all non exempt clients" : "all clients");
+                }
+                return Math.max(1, start + WINDOW_NANOS - now);
+            }
+            count++;
+            if (!exempt) {
+                nonExemptCount++;
+            }
+            return 0;
+        }
+    }
+
+    /**
+     * The fixed one-minute window of one client, which starts with its first request. It counts accepted requests only.
      */
     static final class Window {
 
-        private final String scope;
         private long start;
         private int count;
         private boolean started;
         private boolean warned;
-
-        /**
-         * @param scope who the window counts, for the log
-         */
-        Window(String scope) {
-            this.scope = scope;
-        }
 
         /**
          * @param now   current {@link System#nanoTime()}
@@ -191,7 +249,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             if (count >= limit) {
                 if (!warned) {
                     warned = true;
-                    LOGGER.warn("MCP rate limit of {} requests per minute reached by {}", limit, scope);
+                    LOGGER.warn("MCP rate limit of {} requests per minute reached by one client", limit);
                 }
                 return Math.max(1, start + WINDOW_NANOS - now);
             }

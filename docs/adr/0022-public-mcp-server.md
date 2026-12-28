@@ -257,3 +257,22 @@ Constraints known on 2026-11-28:
   - Up to three pages and that count. When they leave the limit unmet, the answer says the list is partial, never that
     nothing else exists. The ImpactScore order stays front-api's: the checks only remove products.
   - `search_products.filters` accepts the keys `list_category_filters` lists and no other.
+- 2026-12-28: tool call budget per address (owner decision, GOU-5410). Normative:
+  - An address makes at most 30 `tools/call` per minute and 300 per calendar day in Paris on the public port. The
+    figures are the owner's. Every accepted call counts, even one that fails; a refused call uses neither counter.
+    `initialize`, `tools/list`, notifications and prompts do not count, and the internal listener has no budget.
+  - Claude and ChatGPT are exempt, since one of their addresses carries many users: they keep the limit of 300 HTTP
+    requests per minute. Only the address exempts, among the ranges their vendors publish, resolved as for the other
+    limits (`ClientIpResolver`); never the `User-Agent` nor `?client=`, which any script can copy.
+  - Anthropic's ranges are a setting. OpenAI's list is read every 12 hours, off the request threads, and taken whole or
+    not at all: an unreachable, invalid, empty or too large list, or a prefix wider than /16 (IPv4) or /32 (IPv6), keeps
+    the last valid one. The JAR holds a copy, so a start does not depend on OpenAI.
+  - A refusal is a tool error (`isError`), not an HTTP 429, so that the assistant can read it: the limit, when the next
+    call is possible, the open data and the contact page, as facts. It is applied where usage is measured
+    (`ObservedServerTransport`), before the tool and front-api, and measured as `rate_limited`.
+  - The global limit is no longer shared without distinction, which revises "The global limit stays a hard cap" of the
+    first amendment of 2026-11-28: of its 1,200 requests per minute, the addresses that are not exempt use at most 900
+    together, so that scripts never shut the assistants out. The cap itself does not move.
+  - The counters stay in memory. No address is written, logged, measured nor sent.
+  - Accepted: a client that changes address escapes the budget, a restart clears it, and the users of a hosted service
+    that is not exempt share the budget of its address.

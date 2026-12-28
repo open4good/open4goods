@@ -28,6 +28,7 @@ import org.springframework.test.util.TestSocketUtils;
 
 import de.codecentric.boot.admin.client.registration.ApplicationRegistrator;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -35,12 +36,14 @@ import tools.jackson.databind.json.JsonMapper;
  * Boots the server as prod (the only profile that sends events) with Plausible pointed at a stub, front-api
  * unreachable and the internal listener on, then speaks MCP over HTTP: the transport decorator records
  * {@code initialize} and every {@code tools/call} with the right outcome, in Micrometer and in Plausible, without any
- * argument of the calls; internal calls stay out of Plausible.
+ * argument of the calls; internal calls stay out of Plausible. The budget of four tool calls per address refuses the
+ * fifth.
  */
 @ActiveProfiles("prod")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = { "mcp.front-api-url=http://127.0.0.1:1", "mcp.analytics.plausible.enabled=true",
-                "mcp.internal-listener.enabled=true" })
+                "mcp.internal-listener.enabled=true", "mcp.rate-limit.tool-calls-per-minute=4",
+                "mcp.rate-limit.anthropic-ranges=198.51.100.0/24" })
 class McpUsageObservabilityTest {
 
     private static final StubHttpServer PLAUSIBLE = StubHttpServer.start();
@@ -90,6 +93,27 @@ class McpUsageObservabilityTest {
         // The Question pages agent, through the internal listener: metrics only.
         JsonNode internal = post(INTERNAL_PORT, call(6, "explain_impact_score", "{}"));
 
+        // The budget of 4 calls is spent: initialize and tools/list do not use it and still pass, the fifth call is
+        // refused before front-api, an exempt address (given by Caddy) is served.
+        long frontApiCalls = frontApiCalls();
+        assertThat(post(port, "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/list\"}").path("result").path("tools")
+                .isEmpty()).isFalse();
+        JsonNode refused = post(port, call(8, "list_categories", "{}"));
+        assertThat(refused.path("id").asInt()).isEqualTo(8);
+        assertThat(refused.has("error")).isFalse();
+        assertThat(refused.path("result").path("isError").asBoolean()).isTrue();
+        assertThat(refused.path("result").path("content").path(0).path("text").asString())
+                .startsWith("Limite atteinte : 4 appels d'outils par minute et par adresse. Prochain appel possible dans ")
+                .endsWith(" s. Données ouvertes de Nudger : https://nudger.fr/opendata ; contact pour un usage plus "
+                        + "important : https://nudger.fr/contact");
+        assertThat(frontApiCalls()).isEqualTo(frontApiCalls);
+        assertThat(timerCount("list_categories", "claude", "rate_limited")).isEqualTo(1);
+        assertThat(registry.get(McpUsageRecorder.REFUSALS_METRIC).tag("period", "minute").counter().count())
+                .isEqualTo(1);
+        post(port, call(9, "compare_products", "{\"gtins\":[\"4242005321452\",\"4242005999999\"]}"),
+                "X-Real-Ip", "198.51.100.9");
+        assertThat(timerCount("compare_products", "claude", "unavailable")).isEqualTo(1);
+
         assertThat(ok.path("result").path("isError").asBoolean()).isFalse();
         assertThat(internal.path("result").path("isError").asBoolean()).isFalse();
         assertThat(frontApiDown.path("result").path("isError").asBoolean()).isTrue();
@@ -106,20 +130,21 @@ class McpUsageObservabilityTest {
         assertThat(registry.get(McpUsageRecorder.INITIALIZE_METRIC).tag("client_name", "claude")
                 .tag("channel", "claude").counter().count()).isEqualTo(1);
 
-        await().atMost(Duration.ofSeconds(10)).until(() -> PLAUSIBLE.received().size() == 5);
+        await().atMost(Duration.ofSeconds(10)).until(() -> PLAUSIBLE.received().size() == 7);
         List<StubHttpServer.Received> requests = PLAUSIBLE.received();
         assertThat(requests).allSatisfy(request -> {
             assertThat(request.headers()).containsEntry("user-agent", "Nudger-MCP-Server/0.1.0")
                     .containsEntry("x-forwarded-for", "127.0.0.1");
             assertThat(request.body()).doesNotContain(USER_TEXT, BAD_GTIN, BAD_TOOL, "Claude-User", "127.0.0.1",
-                    "internal");
+                    "198.51.100", "internal");
         });
         Map<String, JsonNode> events = requests.stream()
                 .map(request -> jsonMapper.readTree(request.body()))
                 .collect(Collectors.toMap(event -> event.path("url").asString(), event -> event));
         assertThat(events).containsOnlyKeys("https://mcp.nudger.fr/initialize",
                 "https://mcp.nudger.fr/explain_impact_score", "https://mcp.nudger.fr/search_products",
-                "https://mcp.nudger.fr/get_product", "https://mcp.nudger.fr/unknown");
+                "https://mcp.nudger.fr/get_product", "https://mcp.nudger.fr/unknown",
+                "https://mcp.nudger.fr/list_categories", "https://mcp.nudger.fr/compare_products");
 
         JsonNode initEvent = events.get("https://mcp.nudger.fr/initialize");
         assertThat(initEvent.path("name").asString()).isEqualTo("MCP init");
@@ -140,6 +165,8 @@ class McpUsageObservabilityTest {
         assertThat(explainEvent.path("props").path("links").asString()).isEqualTo("false");
         assertThat(events.get("https://mcp.nudger.fr/get_product").path("props").path("outcome").asString())
                 .isEqualTo("input_error");
+        assertThat(events.get("https://mcp.nudger.fr/list_categories").path("props").path("outcome").asString())
+                .isEqualTo("rate_limited");
     }
 
     @Test
@@ -152,6 +179,10 @@ class McpUsageObservabilityTest {
         assertThat(jsonMapper.readTree(metrics.body()).path("names").toString()).contains("mcp.analytics.events");
     }
 
+    private long frontApiCalls() {
+        return registry.get(FrontApiMetricsInterceptor.METRIC).timers().stream().mapToLong(Timer::count).sum();
+    }
+
     private long timerCount(String tool, String channel, String outcome) {
         return registry.get(McpUsageRecorder.TOOL_CALLS_METRIC).tag("tool", tool).tag("channel", channel)
                 .tag("outcome", outcome).timer().count();
@@ -162,14 +193,17 @@ class McpUsageObservabilityTest {
                 + "\",\"arguments\":" + arguments + "}}";
     }
 
-    private JsonNode post(int targetPort, String body) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder(
+    private JsonNode post(int targetPort, String body, String... headers) throws Exception {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(
                 URI.create("http://127.0.0.1:" + targetPort + "/mcp?client=claude"))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
                 .header("User-Agent", "Claude-User/1.0")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+        if (headers.length > 0) {
+            builder.headers(headers);
+        }
+        HttpRequest request = builder.build();
         HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(200);
         return jsonMapper.readTree(response.body());

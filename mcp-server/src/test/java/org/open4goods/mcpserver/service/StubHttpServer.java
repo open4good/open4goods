@@ -20,7 +20,8 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 /**
- * Loopback HTTP stub: records every request and answers 202 with an empty body, like the Plausible Events API. It can
+ * Loopback HTTP stub: records every request and answers 202 with an empty body, like the Plausible Events API, or the
+ * {@link #answer(int, String)} it is given. It can
  * hold requests, to play a slow Plausible or a slow front-api, and flag events as dropped by Plausible.
  */
 public final class StubHttpServer implements AutoCloseable {
@@ -30,6 +31,8 @@ public final class StubHttpServer implements AutoCloseable {
     private final AtomicInteger arrivals = new AtomicInteger();
     private volatile CountDownLatch gate = new CountDownLatch(0);
     private volatile boolean dropping;
+    private volatile int status = 202;
+    private volatile byte[] answer = new byte[0];
 
     private StubHttpServer(HttpServer server) {
         this.server = server;
@@ -89,6 +92,15 @@ public final class StubHttpServer implements AutoCloseable {
         this.dropping = dropping;
     }
 
+    /**
+     * @param newStatus status of the next answers
+     * @param body      their body
+     */
+    public void answer(int newStatus, String body) {
+        this.answer = body.getBytes(StandardCharsets.UTF_8);
+        this.status = newStatus;
+    }
+
     @Override
     public void close() {
         release();
@@ -114,7 +126,11 @@ public final class StubHttpServer implements AutoCloseable {
         if (dropping) {
             exchange.getResponseHeaders().add("x-plausible-dropped", "1");
         }
-        exchange.sendResponseHeaders(202, -1);
+        byte[] content = answer;
+        exchange.sendResponseHeaders(status, content.length == 0 ? -1 : content.length);
+        if (content.length > 0) {
+            exchange.getResponseBody().write(content);
+        }
         exchange.close();
     }
 
