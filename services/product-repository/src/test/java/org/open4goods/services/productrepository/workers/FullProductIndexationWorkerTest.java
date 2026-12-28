@@ -13,7 +13,6 @@ import java.net.ConnectException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
@@ -156,10 +155,10 @@ class FullProductIndexationWorkerTest {
 		return new DataAccessResourceFailureException(message, new RuntimeException(message, new IOException(message)));
 	}
 
-	private void queue(Long... ids) {
-		LinkedBlockingQueue<Product> queue = new LinkedBlockingQueue<>();
+	private void queue(Long... ids) throws InterruptedException {
+		IndexationQueue<Product> queue = new IndexationQueue<>("full products", ids.length);
 		for (Long id : ids) {
-			queue.add(new Product(id));
+			queue.put(new Product(id));
 		}
 		ReflectionTestUtils.setField(repository, "fullProductQueue", queue);
 	}

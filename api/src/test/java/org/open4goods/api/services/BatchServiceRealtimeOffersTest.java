@@ -92,9 +92,13 @@ class BatchServiceRealtimeOffersTest {
 		doAnswer(inv -> Stream.of(loadedProduct())).when(repository).getProductsMatchingVerticalId(vertical);
 
 		completionFacadeService = mock(CompletionFacadeService.class);
+		// No worker writes the queue: the batch must not wait for it
+		indexationConfig.setBatchWriteTimeout(Duration.ZERO);
+		ApiProperties properties = mock(ApiProperties.class);
+		when(properties.getIndexationConfig()).thenReturn(indexationConfig);
 		batchService = new BatchService(mock(AggregationFacadeService.class), completionFacadeService,
 				mock(VerticalsConfigService.class), repository, mock(FeedIndexingService.class), mock(FeedService.class),
-				mock(SerialisationService.class), mock(ResourceService.class), mock(ApiProperties.class));
+				mock(SerialisationService.class), mock(ResourceService.class), properties);
 	}
 
 	/** The product as the batch loads it: one offer, never updated since {@link #LOADED_AT}. */

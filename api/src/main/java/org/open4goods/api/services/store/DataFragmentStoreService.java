@@ -1,16 +1,13 @@
 package org.open4goods.api.services.store;
 
+import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.services.AggregationFacadeService;
@@ -29,6 +26,7 @@ import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.open4goods.services.productrepository.workers.FullProductIndexationWorker;
+import org.open4goods.services.productrepository.workers.IndexationQueue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,11 +55,7 @@ public class DataFragmentStoreService implements FragmentProgress {
 	//	// DataFragmentRepository
 	//	private final AtomicBoolean dequeueEnabled = new AtomicBoolean(true);
 
-	// Queue worker shutdown condition
-	private final AtomicBoolean serviceShutdown = new AtomicBoolean(false);
-
-	// The queue implementation
-	private BlockingQueue<DataFragment> queue;
+	private final IndexationQueue<DataFragment> queue;
 
 	private ProductRepository aggregatedDataRepository;
 
@@ -72,17 +66,8 @@ public class DataFragmentStoreService implements FragmentProgress {
 	/** Dates the last offer of each datasource (GOU-2037). */
 	private final DatasourceOfferActivityService offerActivityService;
 
-	/** Fragments queued, counted before they enter the queue (GOU-4803). */
-	private final AtomicLong queuedFragments = new AtomicLong();
-
-	/** Fragments taken from the queue, guarded by {@link #batchesInFlight}. */
-	private long takenFragments;
-
-	/** Queue position of the first fragment of each batch being aggregated, guarded by itself. */
-	private final TreeSet<Long> batchesInFlight = new TreeSet<>();
-
-	/** Date of the last fragment of each feed lost with a failed batch (GOU-4953), guarded by {@link #batchesInFlight}. */
-	private final Map<String, Long> lostFragments = new HashMap<>();
+	/** Date of the last fragment of each feed lost, with a failed batch (GOU-4953) or at the shutdown (GOU-5092). */
+	private final Map<String, Long> lostFragments = new ConcurrentHashMap<>();
 
 
 	/**
@@ -99,7 +84,7 @@ public class DataFragmentStoreService implements FragmentProgress {
 		this.barcodeValidationService = barcodeValidationService;
 		this.offerActivityService = offerActivityService;
 		
-		this.queue =  new LinkedBlockingQueue<>(indexationConfig.getDatafragmentQueueMaxSize());
+		this.queue =  new IndexationQueue<>("data fragments", indexationConfig.getDatafragmentQueueMaxSize());
 		
 		for (int i = 0; i < indexationConfig.getDataFragmentworkers(); i++) {					
 			logger.info("Starting file queue consumer thread {}, with bulk page size of {} items",i, indexationConfig.getDataFragmentBulkPageSize() );
@@ -109,8 +94,9 @@ public class DataFragmentStoreService implements FragmentProgress {
 	}
 
 	
+	/** Closes the queue, so that the workers end when the context stops without {@link #stopAggregation}. */
 	public @PreDestroy void destroy() {
-		serviceShutdown.set(true);
+		queue.close();
 	}
 	
 	
@@ -196,85 +182,66 @@ public class DataFragmentStoreService implements FragmentProgress {
 	 * @param df
 	 */
 	void enqueue(final DataFragment df) {
-		// Counted first: the count is never below the position of a queued fragment (GOU-4803)
-		queuedFragments.incrementAndGet();
 		try {
-			queue.put(df);
-		} catch (Exception e) {
-			queuedFragments.decrementAndGet();
-			logger.error("Exception while adding in the queue, ",e);			
-		}	
-	}
-
-	/**
-	 * Takes a batch of fragments from the queue, to aggregate then end with {@link #batchAggregated(long)} or
-	 * {@link #batchLost(long, Collection)}.
-	 *
-	 * @param buffer receives the fragments
-	 * @param max    fragments taken at most
-	 * @return the queue position of the batch, {@code -1} when the queue is empty
-	 */
-	long takeBatch(Collection<DataFragment> buffer, int max) {
-		synchronized (batchesInFlight) {
-			int taken = queue.drainTo(buffer, max);
-			if (taken == 0) {
-				return -1;
+			if (!queue.put(df)) {
+				// The api stops: counted by the queue, logged once at its end (GOU-5092)
+				recordLost(df);
 			}
-			long position = takenFragments;
-			takenFragments += taken;
-			batchesInFlight.add(position);
-			return position;
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			recordLost(df);
+			logger.error("Interrupted while adding a fragment to the queue: {} is lost", df);
 		}
 	}
 
 	/**
-	 * Ends a batch taken by {@link #takeBatch} and aggregated: its fragments no longer wait.
+	 * Ends a batch taken from the queue: its fragments no longer wait. When its aggregation failed (GOU-4953), the reads
+	 * they come from are never settled.
 	 *
-	 * @param position queue position of the batch
+	 * @param batch      the batch
+	 * @param aggregated false when the aggregation failed
 	 */
-	void batchAggregated(long position) {
-		synchronized (batchesInFlight) {
-			batchesInFlight.remove(position);
+	void batchEnded(IndexationQueue.Batch<DataFragment> batch, boolean aggregated) {
+		if (!aggregated) {
+			// Before the position passes the batch: see FragmentProgress.lostSince
+			batch.items().forEach(this::recordLost);
 		}
+		queue.done(batch, aggregated ? 0 : batch.items().size());
 	}
 
-	/**
-	 * Ends a batch taken by {@link #takeBatch} whose aggregation failed (GOU-4953): its fragments no longer wait, and
-	 * the reads they come from are never settled.
-	 *
-	 * @param position queue position of the batch
-	 * @param batch    fragments of the batch
-	 */
-	void batchLost(long position, Collection<DataFragment> batch) {
-		synchronized (batchesInFlight) {
-			for (DataFragment df : batch) {
-				if (df.getFeedKey() != null) {
-					long readAt = df.getLastIndexationDate() == null ? System.currentTimeMillis() : df.getLastIndexationDate();
-					lostFragments.merge(df.getFeedKey(), readAt, Math::max);
-				}
-			}
-			batchesInFlight.remove(position);
+	private void recordLost(DataFragment df) {
+		if (df.getFeedKey() != null) {
+			long readAt = df.getLastIndexationDate() == null ? System.currentTimeMillis() : df.getLastIndexationDate();
+			lostFragments.merge(df.getFeedKey(), readAt, Math::max);
 		}
 	}
 
 	@Override
 	public boolean lostSince(String feedKey, long since) {
-		synchronized (batchesInFlight) {
-			Long lost = lostFragments.get(feedKey);
-			return lost != null && lost >= since;
-		}
+		Long lost = lostFragments.get(feedKey);
+		return lost != null && lost >= since;
 	}
 
 	@Override
 	public long queuedFragments() {
-		return queuedFragments.get();
+		return queue.queued();
 	}
 
 	@Override
 	public long aggregatedThrough() {
-		synchronized (batchesInFlight) {
-			return batchesInFlight.isEmpty() ? takenFragments : batchesInFlight.first();
-		}
+		return queue.settledThrough();
+	}
+
+	/**
+	 * Stops the aggregation (GOU-5092): the queue refuses any further fragment, then the workers aggregate what it holds
+	 * into the product queues and stop.
+	 *
+	 * @param timeout longest wait; the fragments still waiting after it are dropped
+	 * @param grace   longest wait, after it, for the batches being aggregated
+	 * @return what was lost
+	 */
+	public IndexationQueue.Drained stopAggregation(Duration timeout, Duration grace) {
+		return queue.drain(timeout, grace);
 	}
 
 
@@ -418,23 +385,7 @@ public class DataFragmentStoreService implements FragmentProgress {
 	}
 
 
-	public AtomicBoolean getServiceShutdown() {
-		return serviceShutdown;
-	}
-
-
-	public BlockingQueue<DataFragment> getQueue() {
+	public IndexationQueue<DataFragment> getQueue() {
 		return queue;
 	}
-
-
-	public void setQueue(BlockingQueue<DataFragment> queue) {
-		this.queue = queue;
-	}
-
-
-
-
-
-
 }

@@ -7,6 +7,18 @@
       "defaultValue": "0 0 13 * * ?"
     },
     {
+      "name": "indexation-config.shutdown-timeout",
+      "type": "java.time.Duration",
+      "description": "Longest time the api takes at shutdown to empty the fragment queue, then the product queues, before its Elasticsearch client closes. Keep it below the time the deployment leaves before a SIGKILL, which also covers the running scheduled tasks and requests. When it is over, an ERROR per queue gives what is lost (GOU-5092).",
+      "defaultValue": "25s"
+    },
+    {
+      "name": "indexation-config.batch-write-timeout",
+      "type": "java.time.Duration",
+      "description": "Longest time a batch keeps its running marker and its place, once computed, until the products it queued are written. When it is over, a WARN gives the products left (GOU-5092).",
+      "defaultValue": "10m"
+    },
+    {
       "name": "open-data-config.impact-export-page-size",
       "type": "java.lang.Integer",
       "description": "Products per Elasticsearch page of the impact pass, which reads only the products of the impact verticals after the GTIN and ISBN pass (its sources weigh tens of KB per product, GOU-2556). The GTIN and ISBN pass uses export-page-size. Never raise the client buffer instead (GOU-2327).",

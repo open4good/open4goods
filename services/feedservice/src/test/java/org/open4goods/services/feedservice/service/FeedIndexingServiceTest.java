@@ -241,6 +241,26 @@ class FeedIndexingServiceTest {
         assertThat(outcomes).containsExactly(FeedReadOutcome.OK, FeedReadOutcome.INTERRUPTED, FeedReadOutcome.INTERRUPTED);
     }
 
+    /** The end of the context counts as the stop of the api, before any bean is destroyed (GOU-5092). */
+    @Test
+    void aReadEndingOnceTheContextClosesIsInterrupted() {
+        List<FeedReadOutcome> outcomes = new ArrayList<>();
+        FeedReadListener listener = mock(FeedReadListener.class);
+        doAnswer(ended -> outcomes.add(ended.getArgument(2))).when(listener)
+                .readEnded(any(), anyLong(), any(), anyLong(), anyLong(), any());
+        service.setReadListener(listener);
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(FeedIndexingService.class, () -> service);
+            context.refresh();
+            service.feedReadEnded("shop.yml | https://shop.example #abc", 1L, FeedReadOutcome.OK, 3, 2, null);
+
+            context.publishEvent(new ContextClosedEvent(context));
+            service.feedReadEnded("shop.yml | https://shop.example #abc", 2L, FeedReadOutcome.OK, 3, 2, null);
+        }
+
+        assertThat(outcomes).containsExactly(FeedReadOutcome.OK, FeedReadOutcome.INTERRUPTED);
+    }
+
     /**
      * Once the api stops, the queued feeds end without being read (they release the deployment marker), and a worker
      * takes no new feed and ends.

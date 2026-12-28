@@ -37,6 +37,7 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -744,17 +745,43 @@ public class BatchService {
 	/**
 	 * Runs a batch that holds the {@link #slot}, under the marker, then releases both, failure included: a failed batch
 	 * must neither refuse the next ones nor hold the deployments until the marker gets stale.
+	 *
+	 * <p>Both are held until the products queued by the batch are written (GOU-5092): the marker so that a deployment
+	 * does not stop the api on them, the place so that the next batch does not load, then score, their previous version.
 	 */
 	private void runAndRelease(Runnable batch) {
 		try {
 			batchRunningMarker.begin();
 			try {
-				batch.run();
+				try {
+					batch.run();
+				} finally {
+					awaitProductsWritten();
+				}
 			} finally {
 				batchRunningMarker.end();
 			}
 		} finally {
 			slot.release();
+		}
+	}
+
+	/**
+	 * Waits until the products queued so far are written, without those the feeds queue meanwhile, at most
+	 * {@code indexation-config.batch-write-timeout}.
+	 */
+	private void awaitProductsWritten() {
+		IndexationConfig conf = apiProperties == null ? null : apiProperties.getIndexationConfig();
+		Duration timeout = (conf == null ? new IndexationConfig() : conf).getBatchWriteTimeout();
+		try {
+			long left = dataRepository.awaitQueuedProductsWritten(timeout);
+			if (left > 0) {
+				timings.warn("Batch over, but up to {} products queued before its end are not written (wait of {} s at most)",
+						left, timeout.toSeconds());
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			timings.warn("Batch over, wait for the write of its products interrupted: the api stops");
 		}
 	}
 

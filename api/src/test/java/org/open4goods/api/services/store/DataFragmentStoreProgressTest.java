@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
@@ -43,29 +42,26 @@ class DataFragmentStoreProgressTest {
 	}
 
 	@Test
-	void aPositionIsPassedOnceEveryFragmentBeforeItIsAggregated() {
+	void aPositionIsPassedOnceEveryFragmentBeforeItIsAggregated() throws InterruptedException {
 		for (int i = 0; i < 5; i++) {
 			service.enqueue(new DataFragment());
 		}
 		assertThat(service.queuedFragments()).isEqualTo(5);
 		assertThat(service.aggregatedThrough()).isZero();
 
-		List<DataFragment> first = new ArrayList<>();
-		List<DataFragment> second = new ArrayList<>();
-		List<DataFragment> third = new ArrayList<>();
-		long firstBatch = service.takeBatch(first, 2);
-		long secondBatch = service.takeBatch(second, 2);
-		long thirdBatch = service.takeBatch(third, 2);
-		assertThat(List.of(firstBatch, secondBatch, thirdBatch)).containsExactly(0L, 2L, 4L);
-		assertThat(third).hasSize(1);
-		assertThat(service.takeBatch(new ArrayList<>(), 2)).isEqualTo(-1L);
+		var first = service.getQueue().take(2, 0);
+		var second = service.getQueue().take(2, 0);
+		var third = service.getQueue().take(2, 0);
+		assertThat(List.of(first.position(), second.position(), third.position())).containsExactly(0L, 2L, 4L);
+		assertThat(third.items()).hasSize(1);
+		assertThat(service.getQueue().take(2, 0)).isNull();
 
 		// The second worker ends first: the fragments of the first batch still wait
-		service.batchAggregated(secondBatch);
+		service.batchEnded(second, true);
 		assertThat(service.aggregatedThrough()).isZero();
-		service.batchAggregated(firstBatch);
+		service.batchEnded(first, true);
 		assertThat(service.aggregatedThrough()).isEqualTo(4);
-		service.batchAggregated(thirdBatch);
+		service.batchEnded(third, true);
 		assertThat(service.aggregatedThrough()).isEqualTo(5);
 	}
 
