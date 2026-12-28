@@ -302,7 +302,7 @@ feed:
     cron: 19 13 23 * * ?
     # GOU-5306: off, dry-run or on. Before on, front-api and ui must read PRESUMED everywhere (feedservice README).
     presumed-stock: off
-    # GOU-5247: next feed file downloaded while the current one is processed. Beta first (application-beta.yml).
+    # GOU-5247: next feed file downloaded while the current one is processed. On in beta and prod.
     download-ahead: false
   # Exact feed names, every network. GOU-5308: these two feeds give a new barcode to each item at every export.
   exclude-feed-key-contains:

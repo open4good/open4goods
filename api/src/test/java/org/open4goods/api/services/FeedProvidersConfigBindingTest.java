@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
@@ -113,20 +114,21 @@ class FeedProvidersConfigBindingTest {
         assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.ON);
     }
 
-    /** GOU-5247: off in application.yml, on in beta, read by the {@code FeedIndexingProperties} bean of ApiConfig. */
-    @Test
-    void theNextFeedFileIsDownloadedAheadInBetaOnly() throws IOException {
+    /**
+     * GOU-5247, GOU-5440: off in application.yml, on in beta and in prod, read by the {@code FeedIndexingProperties}
+     * bean of ApiConfig. A single worker, so that the next feed of the queue is covered too.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"application-beta.yml", "application-prod.yml"})
+    void theNextFeedFileIsDownloadedAheadInBetaAndProd(String profileFile) throws IOException {
         StandardEnvironment environment = loadApplicationYml();
         assertThat(boundIndexing(environment).isDownloadAhead()).isFalse();
-        assertThat(boundIndexing(environment).getConcurrentFetcherTask()).isEqualTo(1);
 
-        new YamlPropertySourceLoader().load("application-prod.yml", new ClassPathResource("application-prod.yml"))
+        new YamlPropertySourceLoader().load(profileFile, new ClassPathResource(profileFile))
                 .forEach(environment.getPropertySources()::addFirst);
-        assertThat(boundIndexing(environment).isDownloadAhead()).isFalse();
 
-        new YamlPropertySourceLoader().load("application-beta.yml", new ClassPathResource("application-beta.yml"))
-                .forEach(environment.getPropertySources()::addFirst);
         assertThat(boundIndexing(environment).isDownloadAhead()).isTrue();
+        assertThat(boundIndexing(environment).getConcurrentFetcherTask()).isEqualTo(1);
     }
 
     private static FeedIndexingProperties boundIndexing(StandardEnvironment environment) {
