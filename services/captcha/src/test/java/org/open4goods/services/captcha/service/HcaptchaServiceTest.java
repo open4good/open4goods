@@ -1,83 +1,111 @@
 package org.open4goods.services.captcha.service;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.net.SocketTimeoutException;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.open4goods.services.captcha.config.HcaptchaProperties;
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseActions;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
 
 public class HcaptchaServiceTest {
 
-    private RestTemplate restTemplate;
-    private RestTemplateBuilder restTemplateBuilder;
-    private HcaptchaProperties captchaProperties;
+    private static final String ROLE = "ROLE_CAPTCHA_VERIFIED";
+
+    private MockRestServiceServer server;
     private HcaptchaService hcaptchaService;
 
     @BeforeEach
     public void setUp() {
-        captchaProperties = new HcaptchaProperties();
+        HcaptchaProperties captchaProperties = new HcaptchaProperties();
         captchaProperties.setSecretKey("dummySecret");
-        captchaProperties.setValidRole("ROLE_CAPTCHA_VERIFIED");
+        captchaProperties.setValidRole(ROLE);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("user", "pass", new ArrayList<>()));
 
-        restTemplate = Mockito.mock(RestTemplate.class);
-        restTemplateBuilder = Mockito.mock(RestTemplateBuilder.class);
-        when(restTemplateBuilder.build()).thenReturn(restTemplate);
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+        hcaptchaService = new HcaptchaService(captchaProperties, builder);
+    }
 
-        // Set up a dummy authentication in the security context
-        Authentication auth = new UsernamePasswordAuthenticationToken("user", "pass", new ArrayList<>());
-        SecurityContextHolder.getContext().setAuthentication(auth);
-
-        hcaptchaService = new HcaptchaService(captchaProperties, restTemplateBuilder);
+    @AfterEach
+    public void tearDown() {
+        SecurityContextHolder.clearContext();
+        server.verify();
     }
 
     @Test
     public void testVerifyRecaptchaSuccess() {
-        // Prepare a mock response for a successful captcha verification
-        Map<String, Object> responseMap = new HashMap<>();
-        responseMap.put("success", true);
-        ResponseEntity<Map> responseEntity = ResponseEntity.ok(responseMap);
-        when(restTemplate.postForEntity(anyString(), any(), eq(Map.class), any(Map.class)))
-                .thenReturn(responseEntity);
+        expectVerification()
+                .andExpect(content().json("{\"secret\":\"dummySecret\",\"response\":\"dummyResponse\",\"remoteip\":\"127.0.0.1\"}"))
+                .andRespond(withSuccess("{\"success\":true,\"hostname\":\"nudger.fr\"}", MediaType.APPLICATION_JSON));
 
-        assertDoesNotThrow(() -> hcaptchaService.verifyRecaptcha("127.0.0.1", "dummyResponse"));
+        assertThatCode(this::verify).doesNotThrowAnyException();
 
-        // Check that the role has been assigned
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean hasRole = auth.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_CAPTCHA_VERIFIED"));
-        assertTrue(hasRole);
+        assertThat(authorities()).containsExactly(ROLE);
     }
 
     @Test
     public void testVerifyRecaptchaFailure() {
-        // Prepare a mock response for a failed captcha verification
-        Map<String, Object> responseMap = new HashMap<>();
-        responseMap.put("success", false);
-        responseMap.put("error-codes", Arrays.asList("missing-input-response"));
-        ResponseEntity<Map> responseEntity = ResponseEntity.ok(responseMap);
-        when(restTemplate.postForEntity(anyString(), any(), eq(Map.class), any(Map.class)))
-                .thenReturn(responseEntity);
+        expectVerification().andRespond(withSuccess(
+                "{\"success\":false,\"error-codes\":[\"missing-input-response\"]}", MediaType.APPLICATION_JSON));
 
-        SecurityException exception = assertThrows(SecurityException.class,
-                () -> hcaptchaService.verifyRecaptcha("127.0.0.1", "dummyResponse"));
-        assertTrue(exception.getMessage().contains("missing-input-response"));
+        assertThatThrownBy(this::verify).isInstanceOf(SecurityException.class)
+                .hasMessageContaining("missing-input-response");
+        assertThat(authorities()).isEmpty();
+    }
+
+    /** An unavailable hCaptcha is not a refused captcha: callers answer 400 to a SecurityException only. */
+    @Test
+    public void testHttpErrorIsNotACaptchaRefusal() {
+        expectVerification().andRespond(withServerError());
+
+        assertThatThrownBy(this::verify).isInstanceOf(HttpServerErrorException.InternalServerError.class);
+        assertThat(authorities()).isEmpty();
+    }
+
+    @Test
+    public void testTimeoutIsNotACaptchaRefusal() {
+        expectVerification().andRespond(withException(new SocketTimeoutException("Read timed out")));
+
+        assertThatThrownBy(this::verify).isInstanceOf(ResourceAccessException.class)
+                .hasCauseInstanceOf(SocketTimeoutException.class);
+        assertThat(authorities()).isEmpty();
+    }
+
+    private ResponseActions expectVerification() {
+        return server.expect(requestTo("https://api.hcaptcha.com/siteverify"
+                        + "?secret=dummySecret&response=dummyResponse&remoteip=127.0.0.1"))
+                .andExpect(method(HttpMethod.POST));
+    }
+
+    private void verify() {
+        hcaptchaService.verifyRecaptcha("127.0.0.1", "dummyResponse");
+    }
+
+    private static List<String> authorities() {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority).toList();
     }
 }

@@ -9,15 +9,14 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.services.captcha.config.HcaptchaProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 /**
  * Service that performs hCaptcha Recaptcha validation and assigns a spring role to users
@@ -36,17 +35,18 @@ public class HcaptchaService{
     private static final Logger logger = LoggerFactory.getLogger(HcaptchaService.class);
 
     private final HcaptchaProperties captchaProperties;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
 
     /**
-     * Constructor that initializes the service with externalized captcha properties and a RestTemplate.
+     * Constructor that initializes the service with externalized captcha properties and a RestClient.
      *
      * @param captchaProperties the configuration properties for captcha verification
-     * @param restTemplateBuilder the builder to create a RestTemplate instance
+     * @param restClientBuilder the builder auto-configured by Spring Boot, which selects the HTTP client and applies
+     *        the {@code spring.http.clients} settings of the application
      */
-    public HcaptchaService(HcaptchaProperties captchaProperties, RestTemplateBuilder restTemplateBuilder) {
+    public HcaptchaService(HcaptchaProperties captchaProperties, RestClient.Builder restClientBuilder) {
         this.captchaProperties = captchaProperties;
-        this.restTemplate = restTemplateBuilder.build();
+        this.restClient = restClientBuilder.build();
     }
 
     /**
@@ -63,11 +63,12 @@ public class HcaptchaService{
         body.put("response", recaptchaResponse);
         body.put("remoteip", ip);
 
-        final ResponseEntity<Map> recaptchaResponseEntity = restTemplate.postForEntity(
-                H_RECAPTCHA_VERIFY_URL + "?secret={secret}&response={response}&remoteip={remoteip}",
-                body, Map.class, body);
-
-        final Map<String, Object> responseBody = recaptchaResponseEntity.getBody();
+        final Map<String, Object> responseBody = restClient.post()
+                .uri(H_RECAPTCHA_VERIFY_URL + "?secret={secret}&response={response}&remoteip={remoteip}", body)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
         final boolean recaptchaSuccess = (Boolean) responseBody.get("success");
 
         if (!recaptchaSuccess) {

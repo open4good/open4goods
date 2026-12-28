@@ -12,9 +12,12 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,6 +31,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
 /**
@@ -487,6 +491,147 @@ class RemoteFileCachingServiceTest {
         } finally {
             released.countDown();
             server.stop(0);
+        }
+    }
+
+    /**
+     * Ensures {@code downloadTo} writes the answer as it is received (the first block is on disk while the server
+     * still holds the rest) and keeps the request its server knows: a POST with basic authentication.
+     */
+    @Test
+    void downloadToWritesTheAnswerAsItIsReceived() throws Exception {
+        CountDownLatch released = new CountDownLatch(1);
+        List<String> requests = new CopyOnWriteArrayList<>();
+        HttpServer server = startServer(exchange -> {
+            requests.add(exchange.getRequestMethod() + " " + exchange.getProtocol() + " "
+                    + exchange.getRequestHeaders().getFirst("Authorization") + " "
+                    + exchange.getRequestHeaders().getFirst("Content-Type"));
+            exchange.sendResponseHeaders(200, 0);
+            exchange.getResponseBody().write("first".getBytes(StandardCharsets.UTF_8));
+            exchange.getResponseBody().flush();
+            await(released);
+            exchange.getResponseBody().write("second".getBytes(StandardCharsets.UTF_8));
+        });
+        try {
+            // Longer than the answer: nothing of the former content may remain
+            Path dest = Files.writeString(tempDir.resolve("dest"), "former content, longer than the answer");
+            FutureTask<Void> download = new FutureTask<>(() -> {
+                newService().downloadTo("user", "pwd", serverUrl(server), dest.toFile());
+                return null;
+            });
+            Thread.ofPlatform().daemon().start(download);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (!"first".equals(Files.readString(dest)) && System.nanoTime() < deadline) {
+                Thread.sleep(10);
+            }
+            assertThat(dest).hasContent("first");
+            assertThat(download.isDone()).isFalse();
+
+            released.countDown();
+            download.get(10, TimeUnit.SECONDS);
+            assertThat(dest).hasContent("firstsecond");
+            assertThat(requests).containsExactly("POST HTTP/1.1 Basic dXNlcjpwd2Q= application/x-www-form-urlencoded");
+        } finally {
+            released.countDown();
+            server.stop(0);
+        }
+    }
+
+    /**
+     * Ensures {@code downloadTo} neither follows a redirect, which would hand the credentials to its target, nor takes
+     * the body of the redirect for the file.
+     */
+    @Test
+    void downloadToRefusesRedirects() throws Exception {
+        AtomicInteger targetCalls = new AtomicInteger();
+        HttpServer target = startServer(exchange -> {
+            targetCalls.incrementAndGet();
+            exchange.sendResponseHeaders(200, -1);
+        });
+        HttpServer server = startServer(exchange -> {
+            exchange.getResponseHeaders().set("Location", serverUrl(target));
+            exchange.sendResponseHeaders(302, 5);
+            exchange.getResponseBody().write("moved".getBytes(StandardCharsets.UTF_8));
+        });
+        try {
+            assertDownloadToFails(server, new RemoteFileCachingProperties(), "HTTP 302");
+            assertThat(targetCalls).hasValue(0);
+        } finally {
+            server.stop(0);
+            target.stop(0);
+        }
+    }
+
+    /**
+     * Ensures {@code downloadTo} fails without leaving a file nor quoting the URL on an HTTP error, a transfer cut
+     * before its end and a server that goes silent in the middle of the body.
+     */
+    @Test
+    void downloadToFailuresLeaveNoFile() throws Exception {
+        CountDownLatch released = new CountDownLatch(1);
+        HttpServer refusing = startServer(exchange -> {
+            exchange.sendResponseHeaders(403, 6);
+            exchange.getResponseBody().write("denied".getBytes(StandardCharsets.UTF_8));
+        });
+        HttpServer cutting = startServer(exchange -> {
+            exchange.sendResponseHeaders(200, 100);
+            exchange.getResponseBody().write("partial".getBytes(StandardCharsets.UTF_8));
+            exchange.getResponseBody().flush();
+        });
+        HttpServer silent = startServer(exchange -> {
+            exchange.sendResponseHeaders(200, 100);
+            exchange.getResponseBody().write("partial".getBytes(StandardCharsets.UTF_8));
+            exchange.getResponseBody().flush();
+            await(released);
+        });
+        try {
+            assertDownloadToFails(refusing, new RemoteFileCachingProperties(), "HTTP 403");
+            assertDownloadToFails(cutting, new RemoteFileCachingProperties(), "IOException");
+            RemoteFileCachingProperties impatient = new RemoteFileCachingProperties();
+            impatient.setReadTimeout(200);
+            assertDownloadToFails(silent, impatient, "TimeoutException");
+        } finally {
+            released.countDown();
+            refusing.stop(0);
+            cutting.stop(0);
+            silent.stop(0);
+        }
+    }
+
+    private void assertDownloadToFails(HttpServer server, RemoteFileCachingProperties properties, String cause) {
+        Path dest = tempDir.resolve("dest");
+        RemoteFileCachingService service = new RemoteFileCachingService(cacheFolder().toString(), properties, workFolder().toFile());
+
+        Throwable thrown = catchThrowable(() -> service.downloadTo("user", "pwd", serverUrl(server) + SECRET, dest.toFile()));
+
+        assertThat(thrown).isInstanceOf(IOException.class);
+        assertThat(thrown.getCause()).hasMessageContaining(cause);
+        StringWriter trace = new StringWriter();
+        thrown.printStackTrace(new PrintWriter(trace));
+        assertThat(trace.toString()).doesNotContain(SECRET);
+        assertThat(dest).doesNotExist();
+    }
+
+    private static HttpServer startServer(HttpHandler handler) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            try (exchange) {
+                handler.handle(exchange);
+            }
+        });
+        server.start();
+        return server;
+    }
+
+    private static String serverUrl(HttpServer server) {
+        return "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(30, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 }
