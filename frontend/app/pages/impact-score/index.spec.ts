@@ -1,15 +1,6 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { useRuntimeConfig } from '#app'
 
 import deAT from '../../../i18n/locales/de-AT.json'
 import enUS from '../../../i18n/locales/en-US.json'
@@ -60,8 +51,6 @@ const mountPage = async () => {
     global: {
       stubs: {
         ImpactScoreHero: stub('ImpactScoreHero'),
-        ImpactScoreMethodology: stub('ImpactScoreMethodology'),
-        ImpactScoreAvailableCriteria: stub('ImpactScoreAvailableCriteria'),
         ImpactScore: stub('ImpactScoreDemo'),
         ImpactScoreNote: stub('ImpactScoreNoteDemo'),
         NuxtLink: defineComponent({
@@ -146,40 +135,15 @@ describe.each([
   })
 })
 
-describe('/impact-score page behind methodPagesV2Enabled (GOU-5335)', () => {
-  let flagByDefault: boolean | undefined
-  beforeAll(() => {
-    flagByDefault = useRuntimeConfig().public.methodPagesV2Enabled as boolean
-  })
-  const setFlag = (isEnabled: boolean) => {
-    const flags = useRuntimeConfig().public as { methodPagesV2Enabled: boolean }
-    flags.methodPagesV2Enabled = isEnabled
-  }
-
-  beforeEach(() => setFlag(false))
-
+describe('/impact-score anchors and links to the method pages (GOU-5335)', () => {
   afterEach(() => {
-    setFlag(true)
     state.locale = 'fr-FR'
     state.verticals = []
-  })
-
-  it('is on by default', () => {
-    expect(flagByDefault).toBe(true)
-  })
-
-  it('keeps the former page with the flag off', async () => {
-    const wrapper = await mountPage()
-
-    expect(wrapper.find('.ImpactScoreMethodology').exists()).toBe(true)
-    expect(wrapper.find('.ImpactScoreAvailableCriteria').exists()).toBe(true)
-    expect(wrapper.find('.impact-score-toc').exists()).toBe(false)
   })
 
   it.each(['fr-FR', 'de-AT', 'en-US'])(
     'has one translated "On this page" entry per section, in order (%s)',
     async locale => {
-      setFlag(true)
       state.locale = locale
       const wrapper = await mountPage()
 
@@ -194,8 +158,7 @@ describe('/impact-score page behind methodPagesV2Enabled (GOU-5335)', () => {
     }
   )
 
-  it('replaces the criteria by a sentence and the carousel by links to the method pages', async () => {
-    setFlag(true)
+  it('sends to the method page of each category for its criteria', async () => {
     state.verticals = [
       {
         id: 'tv',
@@ -206,8 +169,6 @@ describe('/impact-score page behind methodPagesV2Enabled (GOU-5335)', () => {
     ]
     const wrapper = await mountPage()
 
-    expect(wrapper.find('.ImpactScoreMethodology').exists()).toBe(false)
-    expect(wrapper.find('.ImpactScoreAvailableCriteria').exists()).toBe(false)
     const section = wrapper.find('#methodology')
     expect(section.text()).toContain(
       'Les critères de chaque catégorie, avec leur poids, sont détaillés sur sa page méthode.'
@@ -218,7 +179,6 @@ describe('/impact-score page behind methodPagesV2Enabled (GOU-5335)', () => {
   })
 
   it('says the categories are coming when none is open', async () => {
-    setFlag(true)
     const wrapper = await mountPage()
 
     expect(wrapper.find('#methodology nav').exists()).toBe(false)

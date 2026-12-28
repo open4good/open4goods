@@ -1,8 +1,8 @@
 import type { VerticalConfigDto } from '~~/shared/api-client'
 
 /**
- * Vertical fields /impact-score reads, for `ImpactScoreMethodology` (three image sizes) and the illustrated grid
- * (`imageSmall`, `mdiIcon`): the rest of the configuration stays out of `__NUXT_DATA__` (GOU-5335).
+ * Vertical fields /impact-score reads, for the illustrated grid: the rest of the configuration stays out of
+ * `__NUXT_DATA__` (GOU-5335).
  */
 const METHODOLOGY_VERTICAL_KEYS = [
   'id',
@@ -11,8 +11,6 @@ const METHODOLOGY_VERTICAL_KEYS = [
   'verticalHomeTitle',
   'verticalHomeUrl',
   'imageSmall',
-  'imageMedium',
-  'imageLarge',
   'mdiIcon',
 ] as const satisfies readonly (keyof VerticalConfigDto)[]
 

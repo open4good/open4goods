@@ -562,7 +562,6 @@
       "navigation": {
         "aiAudit": "AI audit",
         "ariaLabel": "Impact Score section navigation",
-        "availableCriteria": "Available criteria",
         "criteria": "Criteria",
         "overview": "Overview",
         "purpose": "Purpose & data",
@@ -581,12 +580,7 @@
         },
         "criteria": {
           "empty": "Criteria will be published soon.",
-          "title": "Available criteria for {category}",
-          "subtitle": "Each criterion is weighted to highlight the most useful signals for comparing {category}.",
-          "coefficientPrefix": "Counts for",
-          "coefficientSuffix": "in the overall score",
-          "utilityLabel": "Utility",
-          "utilityAria": "Show criterion utility"
+          "subtitle": "Each criterion is weighted to highlight the most useful signals for comparing {category}."
         },
         "availableCriteria": {
           "title": "Available criteria for {category}",
@@ -1632,11 +1626,6 @@
       "link": "Method version history",
       "why": "<em>Why V2?</em> With V1 a missing criterion received the category average: a product could be scored on data that did not exist. V2 scores what is known, says what is missing, and abstains otherwise."
     },
-    "availableCriteria": {
-      "eyebrow": "Criteria",
-      "title": "Available criteria",
-      "subtitle": "Explore the criteria used for each category."
-    },
     "toc": {
       "title": "On this page",
       "items": {
@@ -1654,15 +1643,8 @@
         "criteria": "The criteria of each category, with their weights, are detailed on its method page.",
         "gridAria": "Method pages by category",
         "empty": "Categories will be published soon.",
-        "eyebrow": "Methodology",
         "intro": "The calculation rules are detailed on every product page, in the Environmental impact section. Each product category has its own criteria and weights. These categories are currently covered:",
-        "title": "How is the Impact Score calculated?",
-        "verticalCarouselAria": "Browse the Impact Score categories carousel",
-        "verticalCardAria": "Open the {vertical} category",
-        "verticalCta": "Explore products",
-        "verticalCtaAria": "Explore products in the {vertical} category",
-        "verticalImageAlt": "Illustration for the {vertical} category",
-        "verticalLabel": "Category"
+        "title": "How is the Impact Score calculated?"
       }
     }
   },
@@ -3947,18 +3929,6 @@
   "navigation": {
     "home": "Home",
     "breadcrumbAriaLabel": "Breadcrumb"
-  },
-  "impactScoreCriteriaPanel": {
-    "filters": {
-      "label": "Filter by vertical",
-      "all": "All criteria"
-    },
-    "table": {
-      "name": "Name",
-      "utility": "Utility",
-      "icon": "Icon"
-    },
-    "empty": "No criteria available yet."
   },
   "docs": {
     "figure": {

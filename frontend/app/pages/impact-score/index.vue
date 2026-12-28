@@ -1,12 +1,9 @@
 <template>
-  <div class="impact-score-page" :class="{ 'impact-score-page--v2': isV2 }">
+  <div class="impact-score-page">
     <ImpactScoreHero />
 
-    <v-container
-      class="impact-score-page__sections page-column"
-      :class="isV2 ? 'py-4 py-md-6' : 'py-12 py-md-16'"
-    >
-      <ImpactScoreToc v-if="isV2" :items="tocItems" />
+    <v-container class="impact-score-page__sections page-column py-4 py-md-6">
+      <ImpactScoreToc :items="tocItems" />
 
       <section
         id="what"
@@ -28,7 +25,6 @@
       </section>
 
       <section
-        v-if="isV2"
         id="methodology"
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-methodology-title"
@@ -55,13 +51,6 @@
           {{ t('impactScorePage.sections.methodology.empty') }}
         </p>
       </section>
-      <template v-else>
-        <ImpactScoreMethodology
-          class="impact-score-page__section"
-          :verticals="verticals"
-        />
-        <ImpactScoreAvailableCriteria class="impact-score-page__section" />
-      </template>
 
       <section
         id="not"
@@ -219,9 +208,7 @@ import type {
 } from '~~/shared/api-client'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
-import ImpactScoreAvailableCriteria from '~/components/impact-score/ImpactScoreAvailableCriteria.vue'
 import ImpactScoreHero from '~/components/impact-score/ImpactScoreHero.vue'
-import ImpactScoreMethodology from '~/components/impact-score/ImpactScoreMethodology.vue'
 import ImpactScoreToc from '~/components/impact-score/ImpactScoreToc.vue'
 import CategoryIllustratedGrid from '~/components/shared/navigation/CategoryIllustratedGrid.vue'
 
@@ -231,8 +218,8 @@ import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
 import { pickMethodologyVerticalFields } from '~/utils/_impact-score-verticals'
 import { isRatedVertical } from '~/utils/rated-verticals'
 
-/** Sections of the page behind `methodPagesV2Enabled`, in order: one « Sur cette page » entry each. */
-const V2_SECTION_IDS = [
+/** Sections of the page, in order: one « Sur cette page » entry each. */
+const SECTION_IDS = [
   'what',
   'methodology',
   'not',
@@ -282,9 +269,8 @@ const { t, locale } = useI18n()
 const canonicalUrl = useCanonicalUrl()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
-const isV2 = useRuntimeConfig().public.methodPagesV2Enabled
 const tocItems = computed(() =>
-  V2_SECTION_IDS.map(id => ({
+  SECTION_IDS.map(id => ({
     id,
     label: t(`impactScorePage.toc.items.${id}`),
   }))
@@ -341,28 +327,25 @@ useHead(() => ({
 </script>
 
 <style scoped>
+/* Neutral background, sections set apart by a line (GOU-5335). */
 .impact-score-page {
-  background: linear-gradient(
-    120deg,
-    rgba(var(--v-theme-hero-gradient-end), 0.85) 0%,
-    rgba(var(--v-theme-hero-gradient-start), 0.9) 55%,
-    rgba(var(--v-theme-hero-gradient-mid), 0.85) 100%
-  );
+  background: rgb(var(--v-theme-surface-page));
 }
 
 .impact-score-page__sections {
   display: grid;
   /* An implicit `auto` track grows to its widest child: 486 px at 390 px (GOU-3463). */
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(2.5rem, 4vw, 3.5rem);
 }
 
 .impact-score-page__section {
-  padding: clamp(1.8rem, 2vw + 1rem, 2.4rem);
-  background: rgb(var(--v-theme-surface-default));
-  border-radius: var(--radius-card);
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.24);
-  box-shadow: var(--shadow-1);
+  /* SECTION_SCROLL_OFFSET_PX: an anchor without JavaScript stops where the router scrolls to. */
+  scroll-margin-top: 96px;
+  padding: var(--space-32) 0;
+}
+
+.impact-score-page__section ~ .impact-score-page__section {
+  border-top: 1px solid rgb(var(--v-theme-border-subtle));
 }
 
 .impact-score-page__block {
@@ -393,42 +376,17 @@ useHead(() => ({
   justify-items: start;
 }
 
-/* Behind `methodPagesV2Enabled` (GOU-5335): neutral background, sections set apart by a line. */
-.impact-score-page--v2 {
-  background: rgb(var(--v-theme-surface-page));
-}
-
-.impact-score-page--v2 .impact-score-page__sections {
-  gap: 0;
-}
-
-.impact-score-page--v2 .impact-score-page__section {
-  /* SECTION_SCROLL_OFFSET_PX: an anchor without JavaScript stops where the router scrolls to. */
-  scroll-margin-top: 96px;
-  padding: var(--space-32) 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.impact-score-page--v2
-  .impact-score-page__section
-  ~ .impact-score-page__section {
-  border-top: 1px solid rgb(var(--v-theme-border-subtle));
-}
-
-.impact-score-page--v2 :is(p, .impact-score-page__list) {
+.impact-score-page :is(p, .impact-score-page__list) {
   max-width: 72ch;
   margin-block: 0;
 }
 
 /* The grid gap alone sets the space under a title; the default margin of `h2` added to it. */
-.impact-score-page--v2 :is(h2, h3) {
+.impact-score-page :is(h2, h3) {
   margin-block: 0;
 }
 
-.impact-score-page--v2 p a {
+.impact-score-page p a {
   color: rgb(var(--v-theme-text-link));
 }
 </style>

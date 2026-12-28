@@ -6,8 +6,8 @@ import { defineConfig, devices } from '@playwright/test'
 // `*.test.ts` are Vitest tests.
 const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
 const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
-// Same build with the flags off, for the previous pages until each flag goes: the « Affiner votre choix » column
-// (GOU-5272) and the pages of the method (GOU-5337).
+// Same build with the flag of the « Affiner votre choix » column off, for the previous page until the flag goes
+// (GOU-5272).
 const FORMER_APP_PORT = Number(process.env.CI_FORMER_APP_PORT ?? 4103)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
 
@@ -78,7 +78,6 @@ export default defineConfig({
     appServer(APP_PORT, 'ci-app-server.log'),
     appServer(FORMER_APP_PORT, 'ci-former-app-server.log', {
       NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED: 'false',
-      NUXT_PUBLIC_METHOD_PAGES_V2_ENABLED: 'false',
     }),
   ],
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
