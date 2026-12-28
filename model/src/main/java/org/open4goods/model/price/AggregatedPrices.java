@@ -418,8 +418,13 @@ public class AggregatedPrices implements Standardisable {
 		return minPrice;
 	}
 
+	/**
+	 * @param minPrice the best offer, {@code null} when none. One read outside a feed pass is copied without
+	 *                 {@link AggregatedPrice#getLastPassSeenAt()}, which the strict mapping of {@code price.minPrice}
+	 *                 would refuse (GOU-5438)
+	 */
 	public void setMinPrice(AggregatedPrice minPrice) {
-		this.minPrice = minPrice;
+		this.minPrice = minPrice == null ? null : minPrice.withoutLastPass();
 	}
 
 

@@ -34,10 +34,13 @@ import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.Price;
 import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
@@ -697,6 +700,233 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(offers).noneMatch(expiry::isExpired);
 		assertThat(expiry.isExpired(offer("darty.yml", ProductCondition.NEW, 9, night, FeedKeys.of("darty.yml", dartyUrl))))
 				.isTrue();
+	}
+
+	/** GOU-5438: 11 hours after the pass, so within the window of its offers, the price read again replaces the old one. */
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void aPriceReadAgainAfterThePassReplacesTheOneOfItsFeedWhenItRises(Mode mode) {
+		Product product = new Product(123L);
+		passRead(mode, product, FEED_A, 100, hoursAgo(11));
+
+		readAgain(mode, product, FEED_A, 120, hoursAgo(0));
+
+		assertShown(product, 120, FEED_A);
+		assertThat(product.getPrice().getFeedOffers()).isEmpty();
+		// Read once more, the price falls, then rises: each read corrects the one before
+		readAgain(mode, product, FEED_A, 110, hoursAgo(0) + 1);
+		assertShown(product, 110, FEED_A);
+		readAgain(mode, product, FEED_A, 130, hoursAgo(0) + 2);
+		assertShown(product, 130, FEED_A);
+	}
+
+	/** GOU-5438: more than 12 hours after the pass, the offers of the other feeds keep their place in its run. */
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void aFeedReadAgainNeverPushesOutTheCheaperOfferOfAnotherFeed(Mode mode) {
+		Product product = new Product(123L);
+		passRead(mode, product, FEED_B, 100, hoursAgo(18));
+		passRead(mode, product, FEED_A, 90, hoursAgo(17));
+		assertShown(product, 90, FEED_A);
+
+		readAgain(mode, product, FEED_A, 120, hoursAgo(0));
+
+		assertShown(product, 100, FEED_B);
+		assertThat(product.getPrice().getFeedOffers()).extracting(AggregatedPrice::getPrice).containsExactly(120d);
+		// Computed again without any new offer (sweeps, batch)
+		aggregation(mode).refreshPrices(product, NOW_REAL);
+		assertShown(product, 100, FEED_B);
+		readAgain(mode, product, FEED_A, 95, hoursAgo(0) + 1);
+		assertShown(product, 95, FEED_A);
+	}
+
+	/** GOU-5438: an offer the last pass had already left behind does not come back when its successor is corrected. */
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void aFeedReadAgainNeverBringsBackAnOfferOfAnEarlierPass(Mode mode) {
+		Product product = new Product(123L);
+		passRead(mode, product, FEED_B, 80, hoursAgo(41));
+		passRead(mode, product, FEED_A, 100, hoursAgo(17));
+		assertShown(product, 100, FEED_A);
+
+		readAgain(mode, product, FEED_A, 120, hoursAgo(0));
+
+		assertShown(product, 120, FEED_A);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void aLowerPriceReadAgainIsShownAtOnce(Mode mode) {
+		Product product = new Product(123L);
+		passRead(mode, product, FEED_B, 90, hoursAgo(18));
+		passRead(mode, product, FEED_A, 100, hoursAgo(17));
+
+		// Two rows of the product in the same read: the lowest wins, as in a pass
+		long startedAt = hoursAgo(1);
+		aggregate(mode, product, fragment(FEED_A, 80, startedAt + 10, startedAt));
+		aggregate(mode, product, fragment(FEED_A, 85, startedAt + 20, startedAt));
+
+		assertShown(product, 80, FEED_A);
+	}
+
+	/**
+	 * GOU-5438: after the next pass, nothing is left of the read in between, whether feed A still gives the product or
+	 * feed B gives it instead (ManoMano).
+	 */
+	@ParameterizedTest
+	@CsvSource({ "DRY_RUN, true", "DRY_RUN, false", "ON, true", "ON, false" })
+	void theNextPassGivesTheSamePriceAsWithoutTheReadInBetween(Mode mode, boolean moved) {
+		for (double priceReadAgain : new double[] { 50, 70, 150 }) {
+			Product readAgain = new Product(123L);
+			Product passesOnly = new Product(123L);
+			for (Product product : List.of(readAgain, passesOnly)) {
+				passRead(mode, product, FEED_A, 60, hoursAgo(26));
+			}
+			readAgain(mode, readAgain, FEED_A, priceReadAgain, hoursAgo(9));
+			assertShown(readAgain, priceReadAgain, FEED_A);
+			for (Product product : List.of(readAgain, passesOnly)) {
+				if (!moved) {
+					passRead(mode, product, FEED_A, 95, hoursAgo(2));
+				}
+				passRead(mode, product, FEED_B, 99, hoursAgo(1));
+			}
+
+			assertShown(readAgain, moved ? 99 : 95, moved ? FEED_B : FEED_A);
+			assertThat(readAgain.getPrice().getOffers()).usingRecursiveFieldByFieldElementComparator()
+					.containsExactlyElementsOf(passesOnly.getPrice().getOffers());
+		}
+	}
+
+	/** GOU-5438: a pass over the feed soon after it was read again leaves nothing of that read either. */
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void aPassSoonAfterAFeedWasReadAgainReplacesItsPrice(Mode mode) {
+		Product product = new Product(123L);
+		readAgain(mode, product, FEED_A, 80, hoursAgo(3));
+		assertShown(product, 80, FEED_A);
+		passRead(mode, product, FEED_B, 90, hoursAgo(2));
+		readAgain(mode, product, FEED_A, 70, hoursAgo(1));
+		assertShown(product, 70, FEED_A);
+
+		passRead(mode, product, FEED_A, 100, hoursAgo(0));
+
+		assertShown(product, 90, FEED_B);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void aRowOutOfStockReadAgainLosesItsOffer(Mode mode) {
+		Product product = new Product(123L);
+		passRead(mode, product, FEED_A, 100, hoursAgo(17));
+		DataFragment outOfStock = fragment(FEED_A, 100, hoursAgo(0), hoursAgo(0));
+		outOfStock.setInStock(InStock.OUTOFSTOCK);
+
+		aggregate(mode, product, outOfStock);
+
+		assertThat(product.getPrice().getOffers()).isEmpty();
+		assertThat(product.getPrice().getMinPrice()).isNull();
+	}
+
+	/** GOU-5438: the offer a row also gives in Belgium follows the same rule, in the prices of that market. */
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void theOfferOfASecondMarketReadAgainFollowsTheSameRule(Mode mode) {
+		Product product = new Product(123L);
+		product.setVertical("tv");
+		for (DataFragment fragment : List.of(fragment(FEED_B, 100, hoursAgo(18), null),
+				fragment(FEED_A, 90, hoursAgo(17), null), fragment(FEED_A, 120, hoursAgo(0), hoursAgo(0)))) {
+			fragment.setSecondMarkets(List.of(new SecondMarket(Market.BE, Set.of("tv"))));
+			aggregate(mode, product, fragment);
+		}
+
+		assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(100);
+		assertThat(product.getPrice().forMarket(Market.BE).getOffers()).extracting(AggregatedPrice::getPrice)
+				.containsExactly(100d);
+		assertThat(product.getPrice().forMarket(Market.BE).getMinPrice().getPrice()).isEqualTo(100);
+	}
+
+	/** GOU-5438: off, the offers of the other feeds are not known, and a feed read again is read as in a pass. */
+	@Test
+	void aFeedReadAgainChangesNothingInOff() {
+		Product readAgain = new Product(123L);
+		Product passesOnly = new Product(123L);
+		for (Product product : List.of(readAgain, passesOnly)) {
+			passRead(Mode.OFF, product, FEED_B, 100, hoursAgo(12));
+			passRead(Mode.OFF, product, FEED_A, 90, hoursAgo(11));
+			// Left by an earlier dry run
+			product.getPrice().getOffers().iterator().next().setLastPassSeenAt(product == readAgain ? 1L : null);
+		}
+
+		readAgain(Mode.OFF, readAgain, FEED_A, 120, hoursAgo(0));
+		passRead(Mode.OFF, passesOnly, FEED_A, 120, hoursAgo(0));
+
+		assertShown(readAgain, 90, FEED_A);
+		assertThat(readAgain.getPrice()).usingRecursiveComparison().isEqualTo(passesOnly.getPrice());
+	}
+
+	/**
+	 * GOU-5438, GOU-3211: the history of a merchant keeps one entry per day, however often a feed is read again. In the
+	 * history of the best price, the last entry may repeat a day until the next aggregation, as before.
+	 */
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void aFeedReadAgainKeepsOneHistoryEntryPerDay(Mode mode) {
+		Product product = new Product(123L);
+		product.setVertical("tv");
+		passRead(mode, product, FEED_B, 95, hoursAgo(30));
+		passRead(mode, product, FEED_A, 90, hoursAgo(29));
+		int price = 100;
+		for (int hour = 20; hour >= 0; hour -= 2) {
+			readAgain(mode, product, FEED_A, price += hour % 4 == 0 ? 7 : -9, hoursAgo(hour));
+		}
+
+		assertThat(product.getPrice().getNewMerchantPricehistory()).isNotEmpty().extracting(PriceHistory::getDay)
+				.doesNotHaveDuplicates();
+		List<PriceHistory> bestPrices = product.getPrice().getNewPricehistory();
+		assertThat(bestPrices.subList(0, bestPrices.size() - 1)).isNotEmpty().extracting(PriceHistory::getDay)
+				.doesNotHaveDuplicates();
+	}
+
+	/** Date of the tests that aggregate fragments, which the aggregation compares with the current time. */
+	private static final long NOW_REAL = System.currentTimeMillis();
+
+	private static long hoursAgo(int hours) {
+		return NOW_REAL - hours * HOUR;
+	}
+
+	private void passRead(Mode mode, Product product, String feedKey, double price, long seenAt) {
+		aggregate(mode, product, fragment(feedKey, price, seenAt, null));
+	}
+
+	private void readAgain(Mode mode, Product product, String feedKey, double price, long seenAt) {
+		aggregate(mode, product, fragment(feedKey, price, seenAt, seenAt));
+	}
+
+	private void aggregate(Mode mode, Product product, DataFragment fragment) {
+		try {
+			aggregation(mode).onDataFragment(fragment, product, null);
+		} catch (AggregationSkipException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static DataFragment fragment(String feedKey, double price, long seenAt, Long offPassReadStartedAt) {
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName("darty.com");
+		fragment.setFeedKey(feedKey);
+		fragment.setUrl("https://darty.com/" + Math.abs(feedKey.hashCode()));
+		fragment.setPrice(new Price(price, Currency.EUR));
+		fragment.setProductState(ProductCondition.NEW);
+		fragment.setLastIndexationDate(seenAt);
+		fragment.setOffPassReadStartedAt(offPassReadStartedAt);
+		return fragment;
+	}
+
+	private static void assertShown(Product product, double price, String feedKey) {
+		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getPrice, AggregatedPrice::getFeedKey)
+				.containsExactly(tuple(price, feedKey));
+		assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(price);
+		assertThat(product.getOffersCount()).isEqualTo(1);
 	}
 
 	private static DataSourceProperties datasource(String configName, String url) {

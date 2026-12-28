@@ -12,6 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.price.Currency;
 
 /**
@@ -75,5 +77,36 @@ class DataFragmentPriceTest {
 
 		assertThat(new AggregatedPrice(fragment).getImportedAt()).isEqualTo(1_000L);
 		assertThat(new AggregatedPrice(fragment).getTimeStamp()).isEqualTo(2_000L);
+	}
+
+	/** GOU-5438: the best offer is a full copy of an offer read outside a pass, without the field its mapping refuses. */
+	@Test
+	void theBestOfferLeavesOutTheLastPassAndNothingElse() throws ParseException {
+		DataFragment fragment = new DataFragment();
+		fragment.setPriceAndCurrency("12.99 EUR", Locale.FRANCE);
+		fragment.setLastIndexationDate(2_000L);
+		fragment.setImportedAt(1_000L);
+		fragment.setDatasourceName("darty.com");
+		fragment.setFeedKey("darty.yml | feed");
+		fragment.setUrl("https://darty.com/1");
+		fragment.setQuantityInStock(3);
+		fragment.setShippingCost(4.99);
+		fragment.setShippingTime(2);
+		fragment.setProductState(ProductCondition.NEW);
+		AggregatedPrice offer = new AggregatedPrice(fragment);
+		offer.setCompensation(0.5);
+		offer.setOfferName("TV");
+		AggregatedPrices prices = new AggregatedPrices();
+		prices.setMinPrice(offer);
+		assertThat(prices.getMinPrice()).as("read in a pass").isSameAs(offer);
+
+		offer.setLastPassSeenAt(1_500L);
+		prices.setMinPrice(offer);
+
+		assertThat(prices.getMinPrice().getLastPassSeenAt()).isNull();
+		assertThat(offer.getLastPassSeenAt()).isEqualTo(1_500L);
+		assertThat(prices.getMinPrice()).usingRecursiveComparison().ignoringFields("lastPassSeenAt").isEqualTo(offer);
+		prices.setMinPrice(null);
+		assertThat(prices.getMinPrice()).isNull();
 	}
 }

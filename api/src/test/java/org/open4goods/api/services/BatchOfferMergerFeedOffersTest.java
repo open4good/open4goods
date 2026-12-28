@@ -1,24 +1,45 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.MarketPrices;
+import org.open4goods.model.price.Price;
 import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.services.ProductRepository.OfferState;
+import org.slf4j.LoggerFactory;
 
 /**
  * GOU-4803: the batch merges the offers kept for another feed of their name ({@code price.feedOffers}) apart from the
  * shown ones, so a batch write never drops them nor makes them candidates to the display in dry run.
  */
 class BatchOfferMergerFeedOffersTest {
+
+	@TempDir
+	Path folder;
 
 	@Test
 	void theCopyOfTheRealtimePricesKeepsTheOffersOfTheOtherFeeds() {
@@ -45,6 +66,49 @@ class BatchOfferMergerFeedOffersTest {
 
 		assertThat(BatchOfferMerger.offersAddedSince(product, 1_000L)).containsExactly(added);
 		assertThat(BatchOfferMerger.feedOffersAddedSince(product, 1_000L)).containsExactly(addedApart);
+	}
+
+	/**
+	 * GOU-5438: a feed read again during the batch. The batch, which loaded the product before and added an Amazon offer,
+	 * computes the prices of the realtime offers again and gives the same offer of the merchant.
+	 */
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void theBatchGivesTheSameOfferAsTheRealtimeWhenAFeedWasReadAgain(Mode mode) throws Exception {
+		long hour = 3_600_000L;
+		long now = System.currentTimeMillis();
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), Clock.systemUTC());
+		PriceAggregationService aggregation = new PriceAggregationService(LoggerFactory.getLogger(getClass()), null,
+				new OfferExpiryByFeedRead(mode, 0.7, journal));
+		Product realtime = new Product(1L);
+		aggregation.onDataFragment(fragment("darty.yml | b", 100, now - 18 * hour, null), realtime, null);
+		aggregation.onDataFragment(fragment("darty.yml | a", 90, now - 17 * hour, null), realtime, null);
+		Product batch = new Product(1L);
+		batch.setLastChange(now - 2 * hour);
+		batch.setPrice(BatchOfferMerger.copyOf(realtime.getPrice()));
+		batch.getPrice().addOffer(offer("amazon.fr", 130, now - hour));
+		aggregation.onDataFragment(fragment("darty.yml | a", 120, now - hour, now - hour), realtime, null);
+		ProductRepository repository = mock(ProductRepository.class);
+		when(repository.newerOfferStates(any(), any()))
+				.thenReturn(Map.of(1L, new OfferState(now, realtime.getPrice(), realtime.getOffersCount())));
+
+		new BatchOfferMerger(repository, aggregation).apply(List.of(batch), Map.of());
+
+		assertThat(realtime.getPrice().getOffers()).extracting(AggregatedPrice::getPrice).containsExactly(100d);
+		assertThat(batch.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName, AggregatedPrice::getPrice)
+				.containsExactlyInAnyOrder(tuple("darty.com", 100d), tuple("amazon.fr", 130d));
+		assertThat(batch.getPrice().getMinPrice().getPrice()).isEqualTo(100);
+		assertThat(batch.getPrice().getFeedOffers()).containsExactlyElementsOf(realtime.getPrice().getFeedOffers());
+	}
+
+	private static DataFragment fragment(String feedKey, double price, long seenAt, Long offPassReadStartedAt) {
+		DataFragment fragment = new DataFragment();
+		fragment.setDatasourceName("darty.com");
+		fragment.setFeedKey(feedKey);
+		fragment.setPrice(new Price(price, Currency.EUR));
+		fragment.setLastIndexationDate(seenAt);
+		fragment.setOffPassReadStartedAt(offPassReadStartedAt);
+		return fragment;
 	}
 
 	/** GOU-4375: the copy carries the prices of every market, and a change of the copy leaves the original as it is. */

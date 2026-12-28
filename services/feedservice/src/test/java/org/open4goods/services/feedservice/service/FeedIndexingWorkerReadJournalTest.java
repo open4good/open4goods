@@ -143,6 +143,22 @@ class FeedIndexingWorkerReadJournalTest {
                 new FeedStockValues(0, 0, 0));
     }
 
+    /** GOU-5438: the fragments of a feed read outside a pass carry the start of the read, those of a pass nothing. */
+    @Test
+    void theFragmentsOfAFeedReadOutsideAPassCarryTheStartOfTheRead() {
+        DataSourceProperties datasource = datasource(baseUrl() + "/ok/feed.csv");
+        List<DataFragment> offers = new ArrayList<>();
+        FeedIndexingWorker worker = newWorker((fragment, name) -> offers.add(fragment));
+
+        worker.fetch(datasource);
+        worker.fetch(datasource, 100L);
+
+        ArgumentCaptor<Long> started = ArgumentCaptor.forClass(Long.class);
+        verify(csvService, times(2)).feedReadStarted(anyString(), anyString(), started.capture(), any(), any());
+        Long byHand = started.getAllValues().getFirst();
+        assertThat(offers).extracting(DataFragment::getOffPassReadStartedAt).containsExactly(byHand, byHand, null, null);
+    }
+
     /** GOU-5190: the import date of the feed goes with the read and with its offers. */
     @Test
     void theImportDateOfTheFeedGoesWithTheReadAndItsOffers() {

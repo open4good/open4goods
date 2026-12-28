@@ -7,10 +7,17 @@ name: ManoMano has 36 of them and moves its products between them every night
 (GOU-4952). It has three modes:
 
 - `off` (default): the 48-hour rule, nothing else runs.
-- `dry-run`: the display is unchanged. After each complete pass over a group,
-  the api counts the offers of the group that would expire and writes nothing.
+- `dry-run`: the display after a feed pass is unchanged. After each complete pass
+  over a group, the api counts the offers of the group that would expire and
+  writes nothing.
 - `on`: the same sweep removes those offers from the products and recomputes
   their prices.
+
+Reading one feed again between two passes (`POST /feeds/by-key`...) needs at
+least `dry-run` (GOU-5438). There, the new price replaces the one of the same
+feed, up or down, and the cheaper offers of the other feeds of the merchant stay.
+In `off`, the read counts as a new pass: a price rise stays hidden for 12 hours
+after the pass, and later than that the other feeds lose their offers.
 
 The rule, the complete pass, the valid read and the settings are described in the
 "Expiration des offres par lecture de flux" section of

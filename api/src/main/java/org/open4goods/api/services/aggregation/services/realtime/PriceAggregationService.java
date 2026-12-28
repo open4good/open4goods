@@ -18,6 +18,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
@@ -67,7 +68,9 @@ import org.slf4j.Logger;
  *       recent offer), the lowest price, the most recent one on equal prices. An offer
  *       of an earlier run is superseded, even when it was cheaper. In dry run and on (GOU-4803), the current offer
  *       of each other feed of the pair is kept in {@code price.feedOffers}, never shown: a shadow for the measure in
- *       dry run, candidates again at the next aggregation in mode on.</li>
+ *       dry run, candidates again at the next aggregation in mode on. An offer read outside a feed pass replaces, in
+ *       these two modes, the one its feed gave to the pair, and competes as part of the last pass
+ *       ({@link #addReadOffer}, GOU-5438).</li>
  *   <li>On a product of a vertical, drop the aberrant offers: facade, high and low prices against the median of the
  *       other offers of the same condition ({@link #dropOutlierOffers}, GOU-4683), and purge their history
  *       entries.</li>
@@ -107,7 +110,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * same feed run. Feeds are indexed once a day ({@code feed.indexation.cron}, 23:13) and the batch completions
 	 * (Amazon offers) once a day: one run of a datasource lasts a few hours, and the previous run is about a day
 	 * older. Within a run, several rows of a datasource (sellers, listings) compete and the lowest price wins;
-	 * across runs, the latest run supersedes the earlier one.
+	 * across runs, the latest run supersedes the earlier one. A feed read again between two passes opens no run
+	 * ({@link #runAt}, GOU-5438).
 	 */
 	static final long FEED_RUN_WINDOW = Duration.ofHours(12).toMillis();
 
@@ -159,7 +163,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		if (isOffer(fragment)) {
 			AggregatedPrice aggPrice = new AggregatedPrice(fragment);
 			if (!dropOfferOfAnotherNature(fragment, aggPrice, aggregatedData, vConf)) {
-				aggregatedData.getPrice().addOffer(aggPrice);
+				addReadOffer(fragment, aggPrice, aggregatedData);
 				addSecondMarketOffers(fragment, aggPrice, aggregatedData);
 			}
 		} else {
@@ -203,9 +207,53 @@ public class PriceAggregationService extends AbstractAggregationService {
 								&& Objects.equals(stored.getDatasourceName(), offer.getDatasourceName())
 								&& seenAt(stored) <= seenAt(offer));
 			} else if (offer.getCurrency() == second.market().currency()) {
-				data.getPrice().addOffer(offer.forSecondMarket(second));
+				addReadOffer(fragment, offer.forSecondMarket(second), data);
 			}
 		}
+	}
+
+	/**
+	 * Adds the offer of a fragment to the prices of its market. In dry run and on, where the offer of each feed is
+	 * stored, a read outside a feed pass (GOU-5438) corrects what its feed gave to the (datasource, condition) pair:
+	 * <ul>
+	 *   <li>read outside a pass, the offer replaces those its feed gave before that read, whether the price goes up or
+	 *       down (the rows of the read itself still compete), and carries the date of the last run of the pair
+	 *       ({@link AggregatedPrice#getLastPassSeenAt()}): it competes with the offers of the other feeds seen in that
+	 *       run, without moving their window ({@link #runAt});</li>
+	 *   <li>read in a pass, the offer replaces those its feed gave outside a pass, and the pair is chosen again among the
+	 *       offers of every feed: one of them may have hidden the offer another feed gave in the same pass.</li>
+	 * </ul>
+	 * Off, the offers of the other feeds are not known: the offer is added as any other.
+	 *
+	 * @param fragment the incoming data fragment
+	 * @param offer    its offer on one market
+	 * @param data     the product, its offers updated in place
+	 */
+	private void addReadOffer(DataFragment fragment, AggregatedPrice offer, Product data) {
+		if (feedReadExpiry.storesOfferPerFeed() && offer.getFeedKey() != null) {
+			AggregatedPrices prices = data.getPrice().forMarketToUpdate(offer.getMarket());
+			String pair = pricMerchanteKey(offer);
+			Predicate<AggregatedPrice> samePair = stored -> pair.equals(pricMerchanteKey(stored));
+			Predicate<AggregatedPrice> sameFeed = samePair.and(stored -> offer.getFeedKey().equals(stored.getFeedKey()));
+			Long readStartedAt = fragment.getOffPassReadStartedAt();
+			if (readStartedAt == null) {
+				if (removeRow(prices, sameFeed.and(stored -> stored.getLastPassSeenAt() != null
+						&& seenAt(stored) <= seenAt(offer)))) {
+					poolFeedOffers(prices, pair::equals);
+				}
+			} else {
+				offer.setLastPassSeenAt(shownAndFeedOffers(prices)
+						.filter(samePair.and(stored -> stored.inMainLanguage() == offer.inMainLanguage()))
+						.mapToLong(PriceAggregationService::runAt).max().orElse(0L));
+				removeRow(prices, sameFeed.and(stored -> seenAt(stored) < readStartedAt));
+			}
+		}
+		data.getPrice().addOffer(offer);
+	}
+
+	/** @return the shown offers of a market and those kept for its other feeds */
+	private static Stream<AggregatedPrice> shownAndFeedOffers(AggregatedPrices prices) {
+		return Stream.of(prices.getOffers(), prices.getFeedOffers()).filter(Objects::nonNull).flatMap(Set::stream);
 	}
 
 	/** Removes the offers of a row from the offers of a market and from those kept for its other feeds. */
@@ -371,10 +419,16 @@ public class PriceAggregationService extends AbstractAggregationService {
 		AggregatedPrices prices = data.getPrice();
 		prices.separateMarkets();
 
-		// Mode on: the offers of the other feeds of a datasource name are candidates as well (GOU-4803). Off and dry run
-		// compute the shown offers from price.offers alone, as before
+		// Mode on: the offers of the other feeds of a datasource name are candidates as well (GOU-4803). Dry run computes
+		// the shown offers from price.offers alone, but for the pairs read again since the last pass (GOU-5438). Off
+		// always does
 		if (feedReadExpiry.expiresOffers()) {
-			prices.everyMarket().forEach(PriceAggregationService::poolFeedOffers);
+			prices.everyMarket().forEach(market -> poolFeedOffers(market, pair -> true));
+		} else if (feedReadExpiry.storesOfferPerFeed()) {
+			prices.everyMarket().forEach(market -> poolFeedOffers(market, pairsReadOutsideAPass(market)::contains));
+		} else {
+			prices.everyMarket().stream().flatMap(PriceAggregationService::shownAndFeedOffers)
+					.forEach(offer -> offer.setLastPassSeenAt(null));
 		}
 
 		///////////////////
@@ -689,6 +743,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * lower price until it expires. Only offers of equal price and timestamp can make the result depend on the
 	 * order of {@code offers}.
 	 *
+	 * <p>An offer read outside a feed pass belongs to the run of the last pass, whenever it was read ({@link #runAt},
+	 * GOU-5438): it does not push out the offers of the other feeds, and leaves with that run at the next pass.
+	 *
 	 * <p>On a market with several languages, a merchant can have a feed per language (GOU-5237): when one of the offers
 	 * is in the main language of the market, only those in that language are candidates, whatever the prices and the
 	 * dates. All the offers of a market with one language are.
@@ -699,9 +756,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 	static AggregatedPrice currentOffer(Collection<AggregatedPrice> offers) {
 		List<AggregatedPrice> inMainLanguage = offers.stream().filter(AggregatedPrice::inMainLanguage).toList();
 		Collection<AggregatedPrice> candidates = inMainLanguage.isEmpty() ? offers : inMainLanguage;
-		long latestRun = candidates.stream().mapToLong(PriceAggregationService::seenAt).max().orElse(0L);
+		long latestRun = candidates.stream().mapToLong(PriceAggregationService::runAt).max().orElse(0L);
 		return candidates.stream()
-				.filter(offer -> latestRun - seenAt(offer) <= FEED_RUN_WINDOW)
+				.filter(offer -> latestRun - runAt(offer) <= FEED_RUN_WINDOW)
 				.reduce(PriceAggregationService::preferredOffer)
 				.orElseThrow();
 	}
@@ -712,6 +769,15 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 */
 	private static long seenAt(AggregatedPrice offer) {
 		return offer.getTimeStamp() == null ? 0L : offer.getTimeStamp();
+	}
+
+	/**
+	 * @param offer an offer
+	 * @return the date that places the offer in a run of its (datasource, condition) pair: when it was seen or, read
+	 *         outside a feed pass, when the last pass saw the pair (GOU-5438)
+	 */
+	private static long runAt(AggregatedPrice offer) {
+		return offer.getLastPassSeenAt() == null ? seenAt(offer) : offer.getLastPassSeenAt();
 	}
 
 	/**
@@ -894,29 +960,53 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * @param df
 	 * @return
 	 */
-	private String pricMerchanteKey(final AggregatedPrice df) {
+	private static String pricMerchanteKey(final AggregatedPrice df) {
 		// Not hashing offerdame bypass the sellers (nice for min price logic)
 		return df.getDatasourceName() + (df.getProductState() == null ? "" : df.getProductState());
 	}
 
 	/**
 	 * Moves the offers kept for the other feeds of their datasource name ({@link AggregatedPrices#getFeedOffers()},
-	 * GOU-4803) back among the offers, so that the aggregation chooses again among all of them. In mode on only.
+	 * GOU-4803) back among the offers, so that the aggregation chooses again among all of them.
 	 *
 	 * @param prices the product prices, updated in place
+	 * @param pairs  the (datasource, condition) pairs to choose again ({@link #pricMerchanteKey}): all of them in mode
+	 *               on, {@link #pairsReadOutsideAPass} in dry run
 	 */
-	private static void poolFeedOffers(AggregatedPrices prices) {
-		if (prices.getFeedOffers() != null && !prices.getFeedOffers().isEmpty()) {
-			prices.getOffers().addAll(prices.getFeedOffers());
-			prices.getFeedOffers().clear();
+	private static void poolFeedOffers(AggregatedPrices prices, Predicate<String> pairs) {
+		if (prices.getFeedOffers() != null) {
+			prices.getFeedOffers().stream().filter(offer -> pairs.test(pricMerchanteKey(offer)))
+					.forEach(prices.getOffers()::add);
+			// By pair, never by removeAll: two offers of the same price are equal
+			prices.getFeedOffers().removeIf(offer -> pairs.test(pricMerchanteKey(offer)));
 		}
+	}
+
+	/**
+	 * Pairs whose latest run holds an offer read outside a feed pass (GOU-5438). In dry run, their shown offer is chosen
+	 * among the offers of every feed: the price read again may be above the one of another feed, kept apart until then.
+	 * The next pass opens a new run, and the pair goes back to {@code price.offers} alone.
+	 *
+	 * @param prices the product prices on one market
+	 * @return the keys of these pairs ({@link #pricMerchanteKey})
+	 */
+	private static Set<String> pairsReadOutsideAPass(AggregatedPrices prices) {
+		if (shownAndFeedOffers(prices).allMatch(offer -> offer.getLastPassSeenAt() == null)) {
+			return Set.of();
+		}
+		Map<String, Long> latestRuns = new HashMap<>();
+		shownAndFeedOffers(prices).forEach(offer -> latestRuns.merge(pricMerchanteKey(offer), runAt(offer), Math::max));
+		return shownAndFeedOffers(prices)
+				.filter(offer -> offer.getLastPassSeenAt() != null
+						&& latestRuns.get(pricMerchanteKey(offer)) - runAt(offer) <= FEED_RUN_WINDOW)
+				.map(PriceAggregationService::pricMerchanteKey).collect(Collectors.toSet());
 	}
 
 	/**
 	 * Offers of the other feeds (GOU-4803): per (datasource, condition) pair, the current offer ({@link #currentOffer})
 	 * of each feed other than the feed of the shown offer, among the valid candidates (48 h, and the expiry by feed read
-	 * in mode on). Never shown: in dry run they are only stored for the measure, in mode on they are candidates again
-	 * at the next aggregation.
+	 * in mode on). Never shown: in dry run they are only stored for the measure and for the reads outside a pass
+	 * (GOU-5438), in mode on they are candidates again at the next aggregation.
 	 *
 	 * @param prices the product prices: {@code offers} still the candidates, {@code feedOffers} those of the last
 	 *               aggregation (empty in mode on, pooled)

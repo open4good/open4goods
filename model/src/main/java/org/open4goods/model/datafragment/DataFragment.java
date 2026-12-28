@@ -116,6 +116,13 @@ public class DataFragment implements Standardisable, Validable {
 	private Long importedAt;
 
 	/**
+	 * Start of the read of the feed (epoch ms) when it was read outside a feed pass: by hand, or again between two passes
+	 * (GOU-5438). {@code null} for a read of a pass, and for a fragment that comes from no feed. The offer of such a read
+	 * replaces the one its feed gave before, instead of opening a new run of its merchant.
+	 */
+	private Long offPassReadStartedAt;
+
+	/**
 	 * Market of the source of the fragment (ADR 0025): never guessed from the offer itself.
 	 */
 	private Market market = Market.FR;
@@ -1287,6 +1294,18 @@ public class DataFragment implements Standardisable, Validable {
 
 	public void setImportedAt(final Long importedAt) {
 		this.importedAt = importedAt;
+	}
+
+	/**
+	 * @return the start of the read of the feed when it was outside a feed pass (epoch ms), {@code null} otherwise (see
+	 *         {@link #offPassReadStartedAt})
+	 */
+	public Long getOffPassReadStartedAt() {
+		return offPassReadStartedAt;
+	}
+
+	public void setOffPassReadStartedAt(final Long offPassReadStartedAt) {
+		this.offPassReadStartedAt = offPassReadStartedAt;
 	}
 
 	/**

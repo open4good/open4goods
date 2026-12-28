@@ -35,7 +35,7 @@ class IndexationControllerTest {
 				.content("""
 						{"url": "https://shop.example.org/p/1", "datasourceName": "shop.example.org",
 						 "feedKey": "shop.yml | https://feeds.example.org #0123456789ab",
-						 "importedAt": 123}"""))
+						 "importedAt": 123, "offPassReadStartedAt": 123}"""))
 				.andExpect(status().isOk());
 
 		ArgumentCaptor<DataFragment> queued = ArgumentCaptor.forClass(DataFragment.class);
@@ -43,5 +43,6 @@ class IndexationControllerTest {
 		assertThat(queued.getValue().getUrl()).as("the body is read").isEqualTo("https://shop.example.org/p/1");
 		assertThat(queued.getValue().getFeedKey()).isNull();
 		assertThat(queued.getValue().getImportedAt()).isNull();
+		assertThat(queued.getValue().getOffPassReadStartedAt()).isNull();
 	}
 }

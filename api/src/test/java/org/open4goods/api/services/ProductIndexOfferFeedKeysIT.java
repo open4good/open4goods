@@ -82,6 +82,8 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * before is read with none, and an index made before gets the field at the next api startup.</li>
  * <li>GOU-4375: the prices of a market other than France ({@code price.markets}) are searchable under that market only;
  * an index made before gets the field at the next api startup.</li>
+ * <li>GOU-5438: the last pass of an offer read outside a feed pass is stored with the offers only, without any new
+ * mapping.</li>
  * </ul>
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
  * {@code mvn -Pit verify -pl api -am -Dit.test=ProductIndexOfferFeedKeysIT -Dtest=NONE
@@ -378,6 +380,54 @@ class ProductIndexOfferFeedKeysIT {
         AggregatedPrices readBefore = operations.get("1", Product.class).getPrice();
         assertThat(readBefore.getMinPrice().getMarket()).isEqualTo(Market.FR);
         assertThat(readBefore.getOffers()).extracting(AggregatedPrice::getMarket).containsExactly(Market.FR);
+    }
+
+    /**
+     * GOU-5438: the last pass of an offer read outside a pass is stored with the offers of the product and with those of
+     * its other feeds, by a full write and by a partial update, without any new mapping: the best offer goes without it.
+     * An offer indexed before has none.
+     */
+    @Test
+    void theLastPassOfAnOfferReadAgainIsStoredWithoutANewMapping() throws IOException {
+        assertThat(runner().applyMapping()).contains(Action.CREATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.CREATED);
+        String verticalIndex = concreteIndex(VerticalIndexManager.alias(VERTICAL));
+        long lastPass = 1_766_000_000_000L;
+        AggregatedPrice readAgain = offer("darty.com", 489.0, FEED_A);
+        readAgain.setLastPassSeenAt(lastPass);
+        AggregatedPrice otherFeed = offer("darty.com", 499.0, FEED_B);
+        otherFeed.setLastPassSeenAt(lastPass);
+        AggregatedPrices darty = prices(readAgain);
+        darty.getFeedOffers().add(otherFeed);
+        ProductRepository repository = new ProductRepository(operations, List.of(VERTICAL));
+
+        repository.store(List.of(product(1L, darty), product(2L, prices()), product(3L, prices(offer("fnac.com", 519.0, FEED_C)))));
+        ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(2L, VERTICAL);
+        partial.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
+        partial.addChange(ProductPartialUpdateField.PRICE, darty);
+        repository.bulkUpdateDocument(List.of(partial));
+        client.indices().refresh(r -> r.index(Product.DEFAULT_REPO, verticalIndex));
+
+        for (String index : List.of(Product.DEFAULT_REPO, verticalIndex)) {
+            assertThat(client.indices().getMapping(m -> m.index(index)).toString()).doesNotContain("lastPassSeenAt");
+            for (String id : List.of("1", "2")) {
+                Map<?, ?> source = client.get(g -> g.index(index).id(id), Map.class).source();
+                Map<?, ?> price = (Map<?, ?>) source.get("price");
+                assertThat(((Map<?, ?>) price.get("minPrice")).get("price")).as(index + " " + id).isEqualTo(489.0);
+                assertThat(((Map<?, ?>) price.get("minPrice")).containsKey("lastPassSeenAt")).as(index + " " + id).isFalse();
+            }
+        }
+        for (String id : List.of("1", "2")) {
+            AggregatedPrices read = operations.get(id, Product.class).getPrice();
+            assertThat(read.getOffers()).as(id).extracting(AggregatedPrice::getLastPassSeenAt).containsExactly(lastPass);
+            assertThat(read.getFeedOffers()).as(id).extracting(AggregatedPrice::getLastPassSeenAt).containsExactly(lastPass);
+            assertThat(read.getMinPrice().getFeedKey()).as(id).isEqualTo(FEED_A);
+        }
+        Map<?, ?> before = client.get(g -> g.index(Product.DEFAULT_REPO).id("3"), Map.class).source();
+        assertThat(before.toString()).as("as indexed before").contains("fnac.com").doesNotContain("lastPassSeenAt");
+        assertThat(operations.get("3", Product.class).getPrice().getOffers())
+                .extracting(AggregatedPrice::getLastPassSeenAt).containsOnlyNulls();
     }
 
     /** GOU-5190: the import date of the offers is stored, and a product indexed before has none. */

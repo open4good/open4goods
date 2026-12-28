@@ -729,6 +729,8 @@ public class FeedIndexingWorker implements Runnable {
 						// Before the parsing, which removes the columns it reads from the line
 						stockValues.add(rawStockValue(line, config));
 						DataFragment df = parseCsvLine(dsProperties, line, dsConfName, dedicatedLogger, feedLabel);
+						// Read outside a pass (GOU-5438): its offers correct those of the feed, without opening a run
+						df.setOffPassReadStartedAt(passStartedAt == null ? read.startedAt() : null);
 						boolean presumed = stockProvesNothing && announcedInStock(df);
 						if (presumed && presumedStock == PresumedStock.ON) {
 							df.setInStock(InStock.PRESUMED);

@@ -121,6 +121,8 @@ public class FeedController {
             summary = "Trigger feeds matching a given feed key",
             description = "Fetches and indexes only the feeds whose key matches the supplied feedKey string. "
                     + "Feed keys are logical identifiers defined in the datasource configuration YAML (e.g. 'rakuten-fr'). "
+                    + "The offers read replace those of the same feed only when api.offer-expiry.by-feed-read is dry-run "
+                    + "or on; in off, they compete with the older ones, as those of a new pass. "
                     + "Optionally restrict to a single provider.")
     @ApiResponse(responseCode = "200", description = "Matching feeds triggered for indexation")
     public void feedByKey(

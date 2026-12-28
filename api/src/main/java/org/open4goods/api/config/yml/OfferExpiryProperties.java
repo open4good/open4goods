@@ -16,7 +16,10 @@ public class OfferExpiryProperties {
 	public enum Mode {
 		/** Nothing: the 48 h rule only, as before GOU-4803. */
 		OFF,
-		/** Offers are stored per feed, nothing expires by feed read: the measure runs before the activation. */
+		/**
+		 * Offers are stored per feed, nothing expires by feed read: the measure runs before the activation. The lowest
+		 * mode in which a feed can be read again between two passes (GOU-5438).
+		 */
 		DRY_RUN,
 		/**
 		 * Offers are stored per feed, and an offer older than the last complete pass over the feeds of its
