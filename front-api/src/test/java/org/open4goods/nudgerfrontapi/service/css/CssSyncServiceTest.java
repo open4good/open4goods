@@ -791,6 +791,39 @@ class CssSyncServiceTest {
     }
 
     /**
+     * GOU-5407: turning on the allowed sources deletes every held product with another one at the top, beyond the ratio
+     * of the other deletes and with the partners not loaded; the others are left alone.
+     */
+    @Test
+    void heldProductsOfAMerchantOutOfTheAllowedOnesAreDeletedWithoutGuard() throws IOException {
+        properties.getSync().setMaxDeleteRatio(new CssProperties().getSync().getMaxDeleteRatio());
+        IntStream.rangeClosed(1, 10).forEach(i -> putHeadline(i, "shop-a.fr", 1));
+        IntStream.rangeClosed(11, 20).forEach(i -> putHeadline(i, "shop-b.fr", 1));
+        assertThat(service().run().inserted()).isEqualTo(20);
+
+        // shop-z.fr, the second merchant of every product, is out of the list: it changes nothing
+        properties.setAllowedHeadlineMerchants(Set.of("shop-a.fr", "SHOP-B.fr "));
+        clock.advance(Duration.ofHours(1));
+        CssSyncReport allAllowed = service().run();
+        assertThat(allAllowed.unchanged()).isEqualTo(20);
+        assertThat(allAllowed.deleted()).isZero();
+
+        properties.setAllowedHeadlineMerchants(Set.of("SHOP-B.fr "));
+        partnersLoaded = false;
+        clock.advance(Duration.ofHours(1));
+        CssSyncReport report = service().run();
+        assertThat(client.deleted())
+                .containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, 10).mapToObj(CssSyncServiceTest::gtin).toList());
+        assertThat(report.offerDeleted()).isEqualTo(10);
+        assertThat(report.offerDeleteAlert()).isTrue();
+        assertThat(report.deletesWithheld()).isZero();
+        assertThat(report.deleteGuard()).isNull();
+        assertThat(report.deliveryBySource()).isEqualTo(allAllowed.deliveryBySource());
+        assertThat(savedState())
+                .containsOnlyKeys(IntStream.rangeClosed(11, 20).mapToObj(CssSyncServiceTest::gtin).toList());
+    }
+
+    /**
      * GOU-4949: the counts by source and delivery time cover the closed list only when there is one, and do not depend
      * on the settings; those of the stock (GOU-4907) do not either.
      */

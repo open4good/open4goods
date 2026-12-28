@@ -219,6 +219,25 @@ class CssDryRunServiceTest {
         assertThat(service().run().verticals().get("tv").deliveryBySource()).isEmpty();
     }
 
+    /** GOU-5407: the allowed sources change the eligible products and their lines, never the counts by source. */
+    @Test
+    void reportCountsTheHeadlineOffersWhateverTheAllowedMerchants() throws Exception {
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(deliveredFrom("shop-a.fr", 3),
+                deliveredFrom("shop-b.fr", 3), deliveredFrom("shop-b.fr", null)));
+
+        CssDryRunReport.VerticalReport off = service().run().verticals().get("tv");
+        properties.setAllowedHeadlineMerchants(Set.of("SHOP-A.fr "));
+        CssDryRunReport.VerticalReport on = service().run().verticals().get("tv");
+
+        assertThat(off.eligible()).isEqualTo(3);
+        assertThat(on.eligible()).isEqualTo(1);
+        assertThat(Files.readAllLines(tmp.resolve("tv.ndjson"))).hasSize(1);
+        assertThat(on.exclusions()).containsExactly(Map.entry(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT, 2L));
+        assertThat(on.deliveryBySource()).isEqualTo(off.deliveryBySource()).containsOnlyKeys("shop-a.fr", "shop-b.fr");
+        assertThat(on.headlineStock()).isEqualTo(off.headlineStock());
+        assertThat(on.unconfirmedBySource()).isEqualTo(off.unconfirmedBySource());
+    }
+
     /** An eligible product whose headline offer, the cheapest, comes from {@code source} in this many days. */
     private static Product deliveredFrom(String source, Integer days) {
         return CssTestFixtures.product(CssTestFixtures.delivered(source, 100, days),

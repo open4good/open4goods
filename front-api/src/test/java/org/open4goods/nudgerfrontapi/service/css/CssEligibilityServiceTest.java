@@ -278,6 +278,75 @@ class CssEligibilityServiceTest {
         assertThat(result.deliveryMeasured()).isFalse();
     }
 
+    /** The merchant rules alone, with these accepted sources and these excluded ones. */
+    private static CssEligibility evaluateAllowed(Product p, List<String> allowed, String... excluded) {
+        CssProperties properties = new CssProperties();
+        properties.setAllowedHeadlineMerchants(new LinkedHashSet<>(allowed));
+        properties.setExcludedHeadlineMerchants(new LinkedHashSet<>(Arrays.asList(excluded)));
+        return CssTestFixtures.eligibility(properties).evaluate(p, CssTestFixtures.vertical(),
+                CssTestFixtures.resolver());
+    }
+
+    /** GOU-5407: a source nobody checked is refused as soon as it is the cheapest, the checked one never replaces it. */
+    @Test
+    void headlineOfferOfAMerchantOutOfTheAllowedOnesIsExcludedWithoutFallback() {
+        AggregatedPrice headline = offer("shop-a.fr", 100);
+        Product p = product(headline, offer("shop-b.fr", 120));
+
+        CssEligibility off = evaluate(p);
+        CssEligibility on = evaluateAllowed(p, List.of("shop-b.fr"));
+
+        assertThat(off.eligible()).isTrue();
+        assertThat(on.reasons()).containsExactly(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
+        assertThat(on.rejectedForHeadlineOffer()).isTrue();
+        assertThat(on.merchantDomains()).containsExactly("shop-a.fr", "shop-b.fr");
+        for (CssEligibility result : List.of(off, on)) {
+            assertThat(result.headlineOffer()).isSameAs(headline);
+            assertThat(result.deliveryMeasured()).isTrue();
+            assertThat(result.stockMeasured()).isTrue();
+        }
+    }
+
+    /** GOU-5407: spaces and case matter neither in the source ("MDA Electromenager " in the index) nor in the list. */
+    @ParameterizedTest
+    @ValueSource(strings = { "shop-a.fr", "SHOP-A.fr", "  Shop-A.FR " })
+    void headlineOfferOfAnAllowedMerchantIsKeptUnlessItIsExcludedToo(String name) {
+        Product listedOtherwise = product(offer("shop-a.fr", 100), offer("shop-b.fr", 120));
+        AggregatedPrice headline = offer("shop-a.fr", 100);
+        headline.setDatasourceName(name);
+        Product namedOtherwise = product(headline, offer("shop-b.fr", 120));
+
+        assertThat(evaluateAllowed(listedOtherwise, List.of("shop-z.fr", name)).eligible()).isTrue();
+        assertThat(evaluateAllowed(namedOtherwise, List.of("shop-a.fr")).reasons())
+                .isEqualTo(evaluate(namedOtherwise).reasons())
+                .doesNotContain(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
+        assertThat(evaluateAllowed(listedOtherwise, List.of("shop-a.fr"), name).reasons())
+                .containsExactly(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
+    }
+
+    /** GOU-5407: below the top, a source out of the list still makes the second merchant and the second offer. */
+    @Test
+    void merchantOutOfTheAllowedOnesThatIsNotTheHeadlineOfferChangesNothing() {
+        Product p = product(offer("shop-a.fr", 100), offer("shop-b.fr", 120));
+
+        CssEligibility on = evaluateAllowed(p, List.of("shop-a.fr"));
+
+        assertThat(on).isEqualTo(evaluate(p));
+        assertThat(on.eligible()).isTrue();
+        assertThat(on.merchantDomains()).containsExactly("shop-a.fr", "shop-b.fr");
+    }
+
+    /** GOU-5407: blank entries alone are an empty list, never a list that refuses, and deletes, every product. */
+    @Test
+    void allowedMerchantsWithBlankEntriesOnlyAcceptEverySource() {
+        Product p = product(offer("shop-a.fr", 100), offer("shop-b.fr", 120));
+
+        assertThat(evaluateAllowed(p, List.of()).eligible()).isTrue();
+        assertThat(evaluateAllowed(p, Arrays.asList("", " ", null)).eligible()).isTrue();
+        assertThat(evaluateAllowed(p, Arrays.asList("", "shop-b.fr", null)).reasons())
+                .containsExactly(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
+    }
+
     /** GOU-4949: with a limit of 14 days, only a known delivery time above it is refused; no limit by default. */
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({ ",true", "0,true", "14,true", "15,false", "60,false" })

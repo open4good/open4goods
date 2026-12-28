@@ -855,7 +855,10 @@ page read it.
   insensitive, whose offer at the top gives `UNRELIABLE_HEADLINE_MERCHANT` (the source name, not the resolved domain,
   so the reason does not depend on the affiliation partners); `front.css.headline-max-shipping-days` (not set, at
   least 1 or front-api does not start) gives `SLOW_HEADLINE_DELIVERY` above that number of days, never for an unknown
-  delivery time. A listed source keeps counting in `sentOffers` and in the merchant domains, and stays on the site.
+  delivery time. `front.css.allowed-headline-merchants` (GOU-5407, empty = every source accepted) lists the only sources
+  accepted at the top, with the same comparison: any other one gives `UNRELIABLE_HEADLINE_MERCHANT` too, and so does a
+  source of both lists. Blank entries are ignored: with nothing else, the list is empty. A refused source keeps counting
+  in `sentOffers` and in the merchant domains, and stays on the site.
   Offers are read
   through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
@@ -909,18 +912,20 @@ page read it.
   vertical those whose headline offer is announced in stock, presumed (GOU-5306), of unknown stock, out of stock or never read
   (`headlineStock`), and by source (`datasourceName`) those not announced in stock (`unconfirmedBySource`). The counts
   are the same with `front.css.require-confirmed-stock` on or off: `inStock` is the number of products left with it on,
-  as long as the two rules below are off, since these counts ignore them too. Both are `null` (`-` in `report.md`) in a
-  report written before them.
+  as long as the merchant and delivery rules below are off, since these counts ignore them too. Both are `null` (`-` in
+  `report.md`) in a report written before them.
 - Source and delivery time of the headline offers (GOU-4949): among the products that pass every other rule
   (`front.css.require-confirmed-stock` included when it is on), the report counts per vertical and by source
   (`datasourceName`) the headline offers of unknown delivery time, of 7 days or less, 8 to 14, 15 to 30 and more than
   30 days (`deliveryBySource`; `report.md` adds the verticals up). The counts are the same with
-  `front.css.excluded-headline-merchants` and `front.css.headline-max-shipping-days` set or not: with both off,
-  the total of a source is the number of products lost by listing it. `null` in a report written before them.
+  `front.css.excluded-headline-merchants`, `front.css.allowed-headline-merchants` and
+  `front.css.headline-max-shipping-days` set or not: with all three off, the total of a source is the number of products
+  lost by excluding it, or by leaving it out of the allowed sources. `null` in a report written before them.
 - The sources are named by the dry run report (site editor endpoint and files of the host) and by the history and the
   log of the synchronisation on the host, never by Metriks.
-- **Before setting `front.css.excluded-headline-merchants` or `front.css.headline-max-shipping-days`**: read these
-  counts. The synchronisation deletes the refused products it holds with no guard ("Deletes" below).
+- **Before setting `front.css.excluded-headline-merchants`, `front.css.allowed-headline-merchants` or
+  `front.css.headline-max-shipping-days`**: read these counts. The synchronisation deletes the refused products it holds
+  with no guard ("Deletes" below).
 - **Before turning `front.css.require-confirmed-stock` on**: wait for a complete read of the feeds by an api that keeps
   the stock state (GOU-4896), then read these counts. An offer not read since counts as never read, so its product is
   refused, and the synchronisation deletes the refused products it holds with no guard ("Deletes" below).
