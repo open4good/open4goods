@@ -249,7 +249,7 @@ Props:
 - `categoryId`, `categorySlug`
 - `action` (e.g., `manual-updated`, `subset-enabled`, `cleared`; from the "Affiner votre choix" column,
   `subcategory-opened` and `parent-opened` when a link opens a sub-category or goes back to its category)
-- `source` (e.g., `sidebar`, `drawer`, `fast-filters`, `active-filters`, `refine` for the choices of the
+- `source` (e.g., `sidebar`, `drawer`, `active-filters`, `refine` for the choices of the
   "Affiner votre choix" column, GOU-5128; its folded filters keep `sidebar` or `drawer`)
 - `subCategoryId` (sub-category opened, with `subcategory-opened` only)
 - `filtersCount`

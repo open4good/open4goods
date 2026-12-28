@@ -15,16 +15,16 @@ Source : lot D de la phase 3 de la DA (GOU-3625) ; décisions de Goulven du 07/1
 | Page | Haut de page |
 |---|---|
 | Accueil | dégradé cyan |
-| Catégorie et sous-catégorie | **bandeau de catégorie sur le dégradé** : modèle commun ci-dessous, couleurs de [`couleurs.md`](couleurs.md) § 4.2 (texte `text.on-gradient`, puces à contour 1 px `text.on-gradient`, exigé) |
+| Catégorie et sous-catégorie | **bandeau de catégorie sur le dégradé** : modèle commun ci-dessous, couleurs de [`couleurs.md`](couleurs.md) § 4.2 (texte `text.on-gradient`, carte de sous-catégorie à contour 1 px `text.on-gradient`, exigé) |
 | Comparateur, recherche, pages ImpactScore (y compris la page ImpactScore d'une catégorie, `/{catégorie}/ecoscore`), contenus (articles, guides, pages éditoriales) | **bandeau blanc à filet** (A) |
 | Toute autre page, hors fiche produit | bandeau blanc à filet (A) |
 | Fiche produit v3 | inchangée (gel), sauf deux exceptions acceptées par Goulven : le bloc de note de l'en-tête, remplacé par la pastille ronde (choix 14), et le titre de la fiche en 700 au lieu de 800 (choix 6) ; voir [`note-et-score.md`](note-et-score.md) § 2 |
 
 Le bandeau de catégorie est aujourd'hui un seul composant, `CategoryHero`. `frontend/app/components/pages/CategoryPage.vue` l'affiche pour une catégorie et pour ses sous-catégories : les deux prennent le dégradé (réponse de Goulven du 07/12/2026). `frontend/app/pages/[categorySlug]/ecoscore.vue` l'affiche aussi, pour la page ImpactScore d'une catégorie, qui garde le bandeau blanc à filet (pages ImpactScore, choix 9 A). Le dégradé se choisit donc par page (prop ou variante de `CategoryHero`), jamais dans le composant pour tous ses usages.
 
-Depuis GOU-5129, avec la colonne " Affiner votre choix " (`categoryRefineColumnEnabled`, allumé par défaut depuis GOU-5272), le bandeau d'une catégorie tient en trois éléments : fil d'Ariane, titre, une phrase (nombre de produits et critères comparés). Les puces disparaissent : la colonne et le pied de page portent les liens.
+Depuis GOU-5129, avec la colonne " Affiner votre choix ", le bandeau d'une catégorie tient en trois éléments : fil d'Ariane, titre, une phrase (nombre de produits et critères comparés). Les puces disparaissent : la colonne et le pied de page portent les liens.
 
-Sur une sous-catégorie, le bandeau n'a pas de puces, comme aujourd'hui (`CategoryPage.vue` ne les passe pas) ; le fil d'Ariane ramène à la catégorie. La carte d'information d'une sous-catégorie (`heroBlock`, passée à `CategoryHero` en `right-info-card`) tombe en revanche sur le dégradé : elle n'est ni maquettée ni mesurée ici. Le lot Fondations (GOU-3854) la mesure avant de la livrer, avec la même règle que la puce (fond `surface.card` opaque, contour 1 px `text.on-gradient`). **Mesurée par GOU-3886** (`contraste-degrade.mjs`, [`matrice-degrade.md`](maquettes/couleurs/matrice-degrade.md)) : contour 1 px `text.on-gradient` au plus faible 4,90:1 en clair et 7,36:1 en sombre A ; titre `text.primary` 9,72:1 et 13,92:1, corps `text.secondary` 7,40:1 et 8,94:1, icône `text.accent` 5,45:1 et 9,14:1 sur `surface.card` ; 0 échec.
+Sur une sous-catégorie, le bandeau n'a pas de puces non plus ; le fil d'Ariane ramène à la catégorie. La carte d'information d'une sous-catégorie (`heroBlock`, passée à `CategoryHero` en `right-info-card`) tombe en revanche sur le dégradé : elle n'est ni maquettée ni mesurée ici. Le lot Fondations (GOU-3854) la mesure avant de la livrer, avec la même règle que la puce (fond `surface.card` opaque, contour 1 px `text.on-gradient`). **Mesurée par GOU-3886** (`contraste-degrade.mjs`, [`matrice-degrade.md`](maquettes/couleurs/matrice-degrade.md)) : contour 1 px `text.on-gradient` au plus faible 4,90:1 en clair et 7,36:1 en sombre A ; titre `text.primary` 9,72:1 et 13,92:1, corps `text.secondary` 7,40:1 et 8,94:1, icône `text.accent` 5,45:1 et 9,14:1 sur `surface.card` ; 0 échec.
 
 ## Constat et modèle
 
@@ -37,11 +37,11 @@ Sur une sous-catégorie, le bandeau n'a pas de puces, comme aujourd'hui (`Catego
 - fil d'Ariane, puis un h1 aligné à gauche qui nomme le sujet de la page ;
 - une ligne de méta, qui ne passe jamais sur deux lignes à 390 px ;
 - une intro de 2 lignes au plus ;
-- une seule action : puces de sous-catégories défilantes, champ de recherche, ou lien vers les produits de l'article ;
+- une seule action : champ de recherche, ou lien vers les produits de l'article ;
 - ni image de fond, ni sur-titre en capitales, ni titre centré, ni animation d'entrée ; seul fond décoratif : le dégradé de l'accueil et du bandeau de catégorie ;
 - le premier lien vers une offre reste dans le premier écran à 390 × 844.
 
-**Bandeau blanc à filet (A)** : fond `surface.card`, filet `border.subtle` en bas ; fil d'Ariane, méta et intro en `text.secondary`, titre et page courante du fil en `text.primary` ; puces `surface.card` à contour `border.control`, puce active pleine en `text.primary`.
+**Bandeau blanc à filet (A)** : fond `surface.card`, filet `border.subtle` en bas ; fil d'Ariane, méta et intro en `text.secondary`, titre et page courante du fil en `text.primary`.
 
 | Gabarit | Largeur | Bandeau prod | A | B | 1er lien prod | A | B |
 |---|---|---|---|---|---|---|---|

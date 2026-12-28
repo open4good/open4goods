@@ -5,7 +5,6 @@ import { createVuetify } from 'vuetify'
 import { defineComponent, h } from 'vue'
 
 import ProductSizeGuide from './ProductSizeGuide.vue'
-import CategorySizeGuideLink from '../category/CategorySizeGuideLink.vue'
 import { inchesToCm } from '~/constants/vertical-size-guide'
 
 vi.mock('#i18n', () => ({ useLocalePath: () => (path: string) => path }))
@@ -13,7 +12,6 @@ vi.mock('#i18n', () => ({ useLocalePath: () => (path: string) => path }))
 const messages = {
   verticalSizeGuide: {
     tv: {
-      categoryLink: 'Quelle taille de TV choisir pour son salon ?',
       productTitle: 'Quelle taille choisir ?',
       productText: 'Texte sans diagonale.',
       productTextWithDiagonal: 'Diagonale {cm} cm.',
@@ -82,24 +80,6 @@ describe('ProductSizeGuide', () => {
   })
 })
 
-describe('CategorySizeGuideLink', () => {
-  it('links to the post for tv only', () => {
-    const tv = mount(CategorySizeGuideLink, {
-      props: { verticalId: 'tv' },
-      global,
-    })
-    expect(tv.find('a').attributes('href')).toBe(
-      '/blog/quelle-taille-de-tv-choisir-pour-son-salon'
-    )
-    expect(tv.text()).toContain('Quelle taille de TV choisir pour son salon ?')
-    const other = mount(CategorySizeGuideLink, {
-      props: { verticalId: 'fridge' },
-      global,
-    })
-    expect(other.find('a').exists()).toBe(false)
-  })
-})
-
 describe.each(['de-AT', 'fr-BE'] as const)(
   'size guide in %s, without blog',
   locale => {
@@ -110,14 +90,6 @@ describe.each(['de-AT', 'fr-BE'] as const)(
       })
       expect(wrapper.text()).toContain('Texte sans diagonale.')
       expect(wrapper.find('a').exists()).toBe(false)
-    })
-
-    it('leaves out the link of the category page', () => {
-      const wrapper = mount(CategorySizeGuideLink, {
-        props: { verticalId: 'tv' },
-        global: globalIn(locale),
-      })
-      expect(wrapper.find('p').exists()).toBe(false)
     })
   }
 )

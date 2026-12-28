@@ -1,7 +1,7 @@
 import { createApp, eventHandler, setResponseHeader, toWebHandler } from 'h3'
 import { describe, expect, it } from 'vitest'
 
-import { resolveFiltersCollapsedCookieName } from '~~/shared/constants/category-filters'
+import { FILTERS_COLLAPSED_COOKIE_NAME } from '~~/shared/constants/category-filters'
 
 import {
   applyErrorCacheHeaders,
@@ -84,10 +84,10 @@ describe('resolveHtmlCacheHeaders', () => {
     }
   )
 
-  it('follows the cookie of the « Affiner votre choix » column when it is on', () => {
+  it('follows the cookie of the « Affiner votre choix » column', () => {
     const refineSettings = {
       ...settings,
-      filtersCollapsedCookieName: resolveFiltersCollapsedCookieName(true),
+      filtersCollapsedCookieName: FILTERS_COLLAPSED_COOKIE_NAME,
     }
     const cacheControl = (cookies: Record<string, string>) =>
       resolveHtmlCacheHeaders({ ...anonymous, cookies }, refineSettings)

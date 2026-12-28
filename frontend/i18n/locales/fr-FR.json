@@ -740,27 +740,12 @@
       }
     },
     "fastFilters": {
-      "activeClauses": "Filtres de sous-ensemble appliqués",
-      "groupDefault": "Autres filtres rapides",
-      "groups": {
-        "default": "Autres filtres rapides",
-        "price": "Prix",
-        "screen_size": "Taille d'écran",
-        "impactscore": "Impact Score",
-        "capacity": "Capacité",
-        "features": "Équipements",
-        "installation": "Installation",
-        "noise": "Bruit",
-        "storage": "Stockage",
-        "volume": "Volume"
-      },
       "operator": {
         "greaterThan": "≥ {value}",
         "lowerThan": "≤ {value}",
         "strictlyGreaterThan": "> {value}",
         "strictlyLowerThan": "< {value}"
-      },
-      "reset": "Réinitialiser les filtres rapides"
+      }
     },
     "filters": {
       "advanced": "Filtres avancés",
@@ -818,8 +803,7 @@
         }
       },
       "toggle": {
-        "hide": "Masquer la colonne des filtres",
-        "show": "Afficher la colonne des filtres"
+        "hide": "Masquer la colonne des filtres"
       },
       "ecoscore": {
         "title": "Impact Score",
@@ -875,7 +859,6 @@
     "hero": {
       "breadcrumbAriaLabel": "Fil d'Ariane des catégories",
       "breadcrumbDivider": "/",
-      "allSubcategories": "Tous",
       "missingBreadcrumbTitle": "Catégorie",
       "infoCardToggle": "Afficher le texte complet",
       "infoCardCollapse": "Réduire le texte",
@@ -4766,7 +4749,6 @@
   },
   "verticalSizeGuide": {
     "tv": {
-      "categoryLink": "Quelle taille de TV choisir pour son salon ?",
       "productTitle": "Quelle taille choisir ?",
       "productText": "La bonne diagonale dépend de la distance de visionnage et de la pièce.",
       "productTextWithDiagonal": "Ce téléviseur mesure {cm} cm de diagonale : la bonne taille dépend de la distance de visionnage et de la pièce.",

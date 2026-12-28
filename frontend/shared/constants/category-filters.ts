@@ -1,19 +1,11 @@
-const FILTERS_COLLAPSED_COOKIE_NAME = 'category-page-filters-collapsed'
-
 /**
- * Cookie of the « Affiner votre choix » column (GOU-5128): a new name, so that a column collapsed before it existed
- * opens again. It ends with the previous name on purpose: the Cloudflare rule bypasses the cache on
- * `category-page-filters-collapsed=true` wherever it is in the cookies (docs/operations/html-edge-cache.md).
+ * Cookie the category page reads and writes, in the SSR and in the HTML cache policy alike. Never rename it: the
+ * Cloudflare rule bypasses the cache on `category-page-filters-collapsed=true` wherever it is in the cookies
+ * (docs/operations/html-edge-cache.md). The `refine-` prefix dates from the « Affiner votre choix » column (GOU-5128):
+ * a column collapsed before it existed opened again.
  */
-const REFINE_COLUMN_COLLAPSED_COOKIE_NAME = `refine-${FILTERS_COLLAPSED_COOKIE_NAME}`
-
-/** Cookie the category page reads and writes, in the SSR and in the HTML cache policy alike. */
-export const resolveFiltersCollapsedCookieName = (
-  isRefineColumnEnabled: boolean
-): string =>
-  isRefineColumnEnabled
-    ? REFINE_COLUMN_COLLAPSED_COOKIE_NAME
-    : FILTERS_COLLAPSED_COOKIE_NAME
+export const FILTERS_COLLAPSED_COOKIE_NAME =
+  'refine-category-page-filters-collapsed'
 
 /**
  * Single rule for the collapsed state of the category filters: collapsed if

@@ -8,16 +8,8 @@
       :breadcrumbs="pageBreadcrumbs"
       banner="gradient"
       compact
-      :reduced="isRefineColumnEnabled && isSubCategoryPage"
+      :reduced="isSubCategoryPage"
       :right-info-card="activeSubCategory?.heroBlock ?? null"
-      :subcategories="
-        isSubCategoryPage || isBannerReduced ? null : relatedSubCategories
-      "
-      :parent-url="
-        !isSubCategoryPage && category?.verticalHomeUrl
-          ? `/${category.verticalHomeUrl}`
-          : null
-      "
     />
 
     <v-dialog
@@ -42,77 +34,6 @@
       fluid
       class="category-page__container category-page__container--column pt-4 pb-6"
     >
-      <CategorySizeGuideLink
-        v-if="!isRefineColumnEnabled && !isSubCategoryPage"
-        class="mb-2"
-        :vertical-id="category.id"
-      />
-
-      <div
-        v-if="
-          !isRefineColumnEnabled &&
-          !isSubCategoryPage &&
-          (hasFastFilters || isDesktop)
-        "
-        class="category-page__fast-filters mb-3"
-        :class="{
-          'category-page__fast-filters--desktop-only': !hasFastFilters,
-        }"
-      >
-        <div class="category-page__fast-filters-row">
-          <v-tooltip v-if="isDesktop" :text="filtersToggleLabel">
-            <template #activator="{ props: tooltipProps }">
-              <v-btn
-                class="category-page__fast-filters-toggle"
-                :class="{
-                  'category-page__fast-filters-toggle--collapsed':
-                    filtersCollapsed,
-                  'category-page__fast-filters-toggle--expanded':
-                    !filtersCollapsed,
-                }"
-                icon
-                variant="text"
-                v-bind="tooltipProps"
-                :aria-label="filtersToggleLabel"
-                :aria-pressed="(!filtersCollapsed).toString()"
-                @click="onToggleFiltersVisibility"
-              >
-                <v-icon
-                  icon="mdi-filter-variant"
-                  size="40"
-                  class="category-page__fast-filters-toggle-icon"
-                  :class="{
-                    'category-page__fast-filters-toggle-icon--collapsed':
-                      filtersCollapsed,
-                    'category-page__fast-filters-toggle-icon--expanded':
-                      !filtersCollapsed,
-                  }"
-                />
-              </v-btn>
-            </template>
-          </v-tooltip>
-          <span
-            v-if="isDesktop"
-            class="category-page__fast-filters-label text-label-large font-weight-bold text-medium-emphasis cursor-pointer text-no-wrap"
-            role="button"
-            tabindex="0"
-            @click="onToggleFiltersVisibility"
-            @keydown.enter="onToggleFiltersVisibility"
-            @keydown.space.prevent="onToggleFiltersVisibility"
-          >
-            {{ $t('category.filters.advanced') }}
-          </span>
-
-          <CategoryFastFilters
-            class="category-page__fast-filters-groups"
-            :subsets="category.subsets ?? []"
-            :active-subset-ids="activeSubsetIds"
-            @toggle-subset="onToggleSubset"
-            @reset="onResetSubsets"
-          />
-        </div>
-      </div>
-
       <!--
         The mobile drawer sits outside the layout grid: the empty placeholder
         <ClientOnly> renders on the server would be a grid row and push the
@@ -302,9 +223,7 @@
             :sort-field="sortField"
             :sort-order="sortOrder"
             :show-filters-button="true"
-            :show-reopen-button="
-              isRefineColumnEnabled && isDesktop && filtersCollapsed
-            "
+            :show-reopen-button="isDesktop && filtersCollapsed"
             :filters-count="activeFiltersCount"
             :active-filters-count="activeFiltersCount"
             :loading="loadingProducts"
@@ -604,12 +523,10 @@ import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 
 import CategoryActiveFilters from '~/components/category/CategoryActiveFilters.vue'
-import CategoryFastFilters from '~/components/category/CategoryFastFilters.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
 import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
 import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock.vue'
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
-import CategorySizeGuideLink from '~/components/category/CategorySizeGuideLink.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
 import CategoryResultsNote from '~/components/category/CategoryResultsNote.vue'
 import { shouldShowNotRatedAfterRatedNotice } from '~/utils/_impact-score-v2'
@@ -670,10 +587,10 @@ import { isDesktopRequest } from '~~/shared/utils/ssr-device'
 import {
   FILTERS_CLOSE_BUTTON_ID,
   FILTERS_COLLAPSE_BUTTON_ID,
+  FILTERS_COLLAPSED_COOKIE_NAME,
   FILTERS_DRAWER_BUTTON_ID,
   FILTERS_REOPEN_BUTTON_ID,
   isFiltersCollapsedCookie,
-  resolveFiltersCollapsedCookieName,
 } from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
 import { resolveCategoryRobots } from '~/utils/seo/category-robots'
@@ -876,10 +793,6 @@ if (subCategorySlug && !activeSubCategory.value) {
     statusMessage: 'Sub-category not found',
   })
 }
-
-const hasFastFilters = computed(
-  () => (category.value?.subsets?.length ?? 0) > 0
-)
 
 const heroImage = computed(() => {
   if (!category.value) {
@@ -1095,10 +1008,6 @@ const runtimeConfig = useRuntimeConfig()
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
-// « Affiner votre choix » column in place of the fast filters (GOU-5128).
-const isRefineColumnEnabled = Boolean(
-  runtimeConfig.public.categoryRefineColumnEnabled
-)
 
 const productError = ref<string | null>(null)
 
@@ -1201,12 +1110,8 @@ const sortOptions = computed(() =>
   normalizeFieldOptionsResponse(sortOptionsData.value)
 )
 
-const FILTERS_VISIBILITY_STORAGE_KEY = resolveFiltersCollapsedCookieName(
-  isRefineColumnEnabled
-)
-
 const filtersVisibilityCookie = useCookie<string | null>(
-  FILTERS_VISIBILITY_STORAGE_KEY,
+  FILTERS_COLLAPSED_COOKIE_NAME,
   {
     sameSite: 'lax',
     path: '/',
@@ -1217,7 +1122,7 @@ const filtersVisibilityCookie = useCookie<string | null>(
 )
 
 const filtersCollapsedState = useStorage<boolean>(
-  FILTERS_VISIBILITY_STORAGE_KEY,
+  FILTERS_COLLAPSED_COOKIE_NAME,
   isFiltersCollapsedCookie(filtersVisibilityCookie.value),
   undefined,
   {
@@ -1250,11 +1155,6 @@ const filtersCollapsed = computed<boolean>({
     filtersCollapsedState.value = value
   },
 })
-const filtersToggleLabel = computed(() =>
-  filtersCollapsed.value
-    ? t('category.filters.toggle.show')
-    : t('category.filters.toggle.hide')
-)
 const isFiltersColumnVisible = computed(
   () => isDesktop.value && !filtersCollapsed.value
 )
@@ -1445,10 +1345,6 @@ watch(filtersCollapsed, collapsed => {
   }
 })
 
-const onToggleFiltersVisibility = () => {
-  filtersCollapsed.value = !filtersCollapsed.value
-}
-
 /** Once the button that had the focus is gone, the one that undoes its action takes it. */
 const focusOnceShown = async (id: string) => {
   await nextTick()
@@ -1457,9 +1353,7 @@ const focusOnceShown = async (id: string) => {
 
 const onCollapseFilters = () => {
   filtersCollapsed.value = true
-  if (isRefineColumnEnabled) {
-    focusOnceShown(FILTERS_REOPEN_BUTTON_ID)
-  }
+  focusOnceShown(FILTERS_REOPEN_BUTTON_ID)
 }
 
 const onReopenFilters = () => {
@@ -1467,15 +1361,11 @@ const onReopenFilters = () => {
   focusOnceShown(FILTERS_COLLAPSE_BUTTON_ID)
 }
 
-if (isRefineColumnEnabled) {
-  watch(filtersDrawer, isOpen => {
-    if (!isDesktop.value) {
-      focusOnceShown(
-        isOpen ? FILTERS_CLOSE_BUTTON_ID : FILTERS_DRAWER_BUTTON_ID
-      )
-    }
-  })
-}
+watch(filtersDrawer, isOpen => {
+  if (!isDesktop.value) {
+    focusOnceShown(isOpen ? FILTERS_CLOSE_BUTTON_ID : FILTERS_DRAWER_BUTTON_ID)
+  }
+})
 
 const viewMode = ref<CategoryViewMode>(CATEGORY_DEFAULT_VIEW_MODE)
 const pageNumber = ref(initialPageNumber)
@@ -2013,11 +1903,9 @@ const hubRankedTotal = computed(
   () => initialProductsData.value?.products?.page?.totalElements ?? null
 )
 
-// GOU-5129: with the column, the banner of a category holds one sentence. The column and the footer carry its
+// GOU-5129: the banner of a category holds one sentence. The column and the footer carry its
 // links, the block under the list its text.
-const isBannerReduced = computed(
-  () => isRefineColumnEnabled && !isSubCategoryPage.value
-)
+const isBannerReduced = computed(() => !isSubCategoryPage.value)
 const bannerSentence = computed(() => {
   const criteria = category.value?.comparisonCriteria?.trim()
   if (!isBannerReduced.value || !criteria) {
@@ -2200,20 +2088,16 @@ const filterFieldMap = computed<Record<string, FieldMetadataDto>>(() => {
       return accumulator
     },
     // The choices of the column filter on fields the filters API does not list.
-    isRefineColumnEnabled && category.value
-      ? buildAttributeFieldMap(category.value)
-      : {}
+    category.value ? buildAttributeFieldMap(category.value) : {}
   )
 })
 
 const refineFields = computed(() =>
-  isRefineColumnEnabled && category.value
-    ? buildRefineFields(category.value, filterOptions.value)
-    : []
+  category.value ? buildRefineFields(category.value, filterOptions.value) : []
 )
 
 const refineColumn = computed(() =>
-  isRefineColumnEnabled && category.value
+  category.value
     ? {
         category: category.value,
         activeSubCategoryId: activeSubCategory.value?.id ?? null,
@@ -2720,40 +2604,6 @@ watch(subsetMap, () => {
   }
 })
 
-const onToggleSubset = (subsetId: string, active: boolean) => {
-  const subset = subsetMap.value.get(subsetId)
-  const next = new Set(activeSubsetIds.value)
-
-  if (active) {
-    if (subset) {
-      const targetGroup = getSubsetGroupKey(subset)
-
-      next.forEach(id => {
-        if (id === subsetId) {
-          return
-        }
-
-        const candidate = subsetMap.value.get(id)
-        if (candidate && getSubsetGroupKey(candidate) === targetGroup) {
-          next.delete(id)
-        }
-      })
-    }
-
-    next.add(subsetId)
-  } else {
-    next.delete(subsetId)
-  }
-
-  const nextActiveSubsets = normalizeActiveSubsetIds(Array.from(next))
-  activeSubsetIds.value = nextActiveSubsets
-  emitFilterChange({
-    action: active ? 'subset-enabled' : 'subset-disabled',
-    source: 'fast-filters',
-    subsetIds: nextActiveSubsets,
-  })
-}
-
 const onRemoveSubsetClause = (clause: CategorySubsetClause) => {
   activeSubsetIds.value = normalizeActiveSubsetIds(
     activeSubsetIds.value.filter(id => id !== clause.subsetId)
@@ -2798,10 +2648,6 @@ const onRemoveManualFilter = (
     source: 'active-filters',
     filterFields: field ? [field] : undefined,
   })
-}
-
-const onResetSubsets = () => {
-  activeSubsetIds.value = []
 }
 
 const onFiltersChange = (filters: FilterRequestDto) => {
@@ -2913,72 +2759,6 @@ const clearAllFilters = () => {
   // banner (GOU-4020).
   &__container--column
     max-width: calc(var(--layout-content-max-width) - 2 * var(--space-16) + 2 * var(--category-page-gutter))
-
-  &__fast-filters
-    display: flex
-    flex-direction: column
-    gap: var(--space-12)
-    margin-top: var(--space-12)
-
-  &__fast-filters-row
-    display: flex
-    align-items: center
-    gap: var(--space-12)
-
-  &__fast-filters-toggle
-    flex: 0 0 auto
-    align-self: center
-    width: 48px
-    height: 48px
-    min-width: 48px
-    border-radius: var(--radius-pill, 999px)
-    background: rgb(var(--v-theme-surface-card))
-    box-shadow: var(--shadow-1, 0 14px 28px -24px rgba(var(--v-theme-shadow-primary-600), 0.4))
-    color: rgb(var(--v-theme-text-secondary))
-    display: inline-flex
-    align-items: center
-    justify-content: center
-    transition: background-color var(--duration-medium) var(--ease-standard), box-shadow var(--duration-medium) var(--ease-standard), transform var(--duration-medium) var(--ease-standard)
-
-    :deep(.v-btn__overlay)
-      opacity: 0
-
-    &:hover
-      transform: translateY(-1px)
-
-    &:active
-      transform: translateY(0)
-
-    &:focus-visible
-      outline: 2px solid rgb(var(--v-theme-accent-primary-highlight))
-      outline-offset: 3px
-
-  &__fast-filters-toggle--collapsed
-    background: rgba(var(--v-theme-surface-primary-080), 0.85)
-    color: rgb(var(--v-theme-action-secondary))
-
-  &__fast-filters-toggle--expanded
-    color: rgb(var(--v-theme-text-secondary))
-
-  &__fast-filters-toggle-icon
-    color: inherit
-    transform-origin: center
-    transition: transform var(--duration-long) var(--ease-standard)
-    will-change: transform
-
-  &__fast-filters-toggle-icon--collapsed
-    transform: rotate(90deg)
-
-  &__fast-filters-toggle-icon--expanded
-    transform: rotate(-90deg)
-
-  @media (prefers-reduced-motion: reduce)
-    &__fast-filters-toggle-icon
-      transition: none
-
-  &__fast-filters-groups
-    flex: 1 1 auto
-    min-width: 0
 
   &__sort
     display: flex
@@ -3213,9 +2993,6 @@ const clearAllFilters = () => {
     column-gap: var(--filters-column-gap)
 
 @media (max-width: 1144.98px)
-  .category-page__fast-filters--desktop-only,
-  .category-page__fast-filters-toggle,
-  .category-page__fast-filters-label,
   .category-page__filters-surface
     display: none
 
@@ -3227,10 +3004,6 @@ const clearAllFilters = () => {
     display: flex
 
 @media (max-width: 959px)
-  .category-page__fast-filters
-    flex-direction: column
-    align-items: stretch
-
   .category-page__layout
     grid-template-columns: minmax(0, 1fr)
 
@@ -3245,14 +3018,6 @@ const clearAllFilters = () => {
 // banner and the content spans the window, with the banner padding as edge (16, then 24 px).
 .category-page
   --layout-content-max-width: 100vw
-
-  // The size guide reads as a link of the page (text.link), not in the browser blue, on a 24 px target.
-  :deep(.category-size-guide-link__anchor)
-    display: inline-flex
-    align-items: center
-    min-height: 24px
-    color: rgb(var(--v-theme-text-link))
-    text-underline-offset: 2px
 
   // GOU-4817. Full width, the running text of the hub keeps a reading measure of about 80 characters (72ch, the "0"
   // of the font, gives 96); its grid stays full width.

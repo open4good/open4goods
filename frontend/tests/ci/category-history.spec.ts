@@ -4,7 +4,6 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { CATEGORY_DEFAULT_VIEW_MODE } from '../../app/constants/category'
 import { buildCategoryHash } from '../../app/utils/_category-filter-state'
-import { holdNavigation } from './hold-navigation'
 
 /**
  * Only a gesture of the visitor adds a history entry on a category (GOU-5082). The page wrote its default view and
@@ -17,8 +16,6 @@ const SUBCATEGORY = '/televiseurs/televiseur-32-pouces'
 const PRICE = 'price.minPrice.price'
 const IMPACT = 'scores.ECOSCORE.value'
 const SUBSET = 'price_lower_500'
-/** Server with the « Affiner votre choix » column off (playwright.ci.config.ts). Removed with the flag. */
-const FORMER_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
 /** A page loaded on demand, then its list: more than the 5 s of Playwright on a busy machine. */
 const SLOW = 15_000
 
@@ -250,44 +247,6 @@ test('a filter picked on page 3 is one entry, on page 1', async ({ page }) => {
   expect(address(page)).toEqual({ path: `${CATEGORY}?page=3`, hash: '' })
   expect(list.last()?.pageNumber).toBe(2)
   expect(isFiltered(list.last())).toBe(false)
-})
-
-test('a fast filter removed before its address is written stays removed, without entry nor scroll', async ({
-  page,
-}) => {
-  // The fast filters are on the former page only; category-refine-column.spec.ts does the same for the column.
-  const list = await watchListRequests(page)
-  await list.after(() => page.goto(`${FORMER_URL}${CATEGORY}`))
-  const length = await historyLength(page)
-  const chip = page
-    .locator('.category-fast-filters__chip', { hasText: '500' })
-    .first()
-  const scrollY = await chip.evaluate(element => {
-    window.scrollTo({
-      top: element.getBoundingClientRect().top + window.scrollY - 200,
-      behavior: 'instant',
-    })
-    return window.scrollY
-  })
-  expect(scrollY).toBeGreaterThan(0)
-  const release = await holdNavigation(page)
-
-  // The loading overlay of a long navigation takes the mouse, not the keyboard.
-  await chip.press('Enter')
-  await expect(activeCount(page)).toBeVisible()
-  await chip.press('Enter')
-  await expect(activeCount(page)).toHaveCount(0)
-  await release()
-
-  await expect(activeCount(page)).toHaveCount(0)
-  expect(address(page)).toEqual({ path: CATEGORY, hash: '' })
-  expect(await historyLength(page)).toBe(length)
-  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY)
-
-  // The next gesture is one entry again.
-  await list.after(() => chip.click())
-  expect(address(page).hash).toMatch(/^#state-/)
-  expect(await historyLength(page)).toBe(length + 1)
 })
 
 for (const [label, state] of [

@@ -789,10 +789,6 @@ export default defineNuxtConfig({
       // Visitor questions funnel (ADR 0023, GOU-2818). Off by default; NUXT_PUBLIC_QUESTIONS_ENABLED=true
       // on beta only, same switch as front.questions.enabled on front-api.
       questionsEnabled: false,
-      // Category pages, lot 10 (GOU-5101): 10d (GOU-5128) puts the choices of the category at the top of the filters
-      // column (« Affiner votre choix »), 10e (GOU-5129) reduces the banner to one sentence. On by default;
-      // NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=false brings the previous page back, until the last lot removes both.
-      categoryRefineColumnEnabled: true,
       // Pages of the method (DA phase 4, lot 8): neutral background, « Sur cette page » anchors and real links to the
       // method pages on /impact-score (8a, GOU-5335), title and table of the criteria on the method page of each category
       // (8b, GOU-5337). On by default; NUXT_PUBLIC_METHOD_PAGES_V2_ENABLED=false brings the previous pages back.

@@ -6,13 +6,12 @@ import { holdNavigation } from './hold-navigation'
 import { CHECKS, THEME_COOKIE, type Theme } from './page-matrix-checks'
 
 /**
- * « Affiner votre choix » column of a category (GOU-5128), on by default (GOU-5272): the server of
- * playwright.ci.config.ts sets no variable for it. The number of products of each choice is answered here: the API computes it.
+ * « Affiner votre choix » column of a category (GOU-5128). The number of products of each choice is answered here: the API
+ * computes it.
  */
 const MOBILE_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
 const APP_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
-const FORMER_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
 const CATEGORY = '/televiseurs'
 const SUBCATEGORY = '/televiseurs/televiseur-55-pouces'
 const COLLAPSED_COOKIE = 'refine-category-page-filters-collapsed'
@@ -555,12 +554,11 @@ test.describe('reduced banner', () => {
   }
 })
 
-/** GOU-5272: the column needs no variable, `NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=false` removes it. */
-test('the server renders the column by default, the former page with the variable off', async ({
+test('the server renders the column; its collapsed state is never cached', async ({
   request,
 }) => {
-  const read = async (server: string, cookie = '') => {
-    const response = await request.get(`${server}${CATEGORY}`, {
+  const read = async (cookie = '') => {
+    const response = await request.get(`${APP_URL}${CATEGORY}`, {
       headers: { cookie },
     })
     const html = await response.text()
@@ -577,20 +575,13 @@ test('the server renders the column by default, the former page with the variabl
   }
   const collapsed = 'category-page-filters-collapsed=true'
 
-  expect((await read(APP_URL)).blocks).toEqual([
+  expect((await read()).blocks).toEqual([
     'data-testid="refine-column"',
     'category-hero__sentence',
   ])
-  expect((await read(FORMER_URL)).blocks).toEqual([
-    'category-page__fast-filters',
-    'page-banner__chip',
-  ])
-  // Each page has its own collapsed state, never cached.
-  expect((await read(APP_URL, collapsed)).cacheControl).toMatch(/^public/)
-  expect((await read(APP_URL, `refine-${collapsed}`)).cacheControl).toBe(
-    'private, no-store'
-  )
-  expect((await read(FORMER_URL, collapsed)).cacheControl).toBe(
+  // The cookie of the page before the column is ignored: its visitors get the public page.
+  expect((await read(collapsed)).cacheControl).toMatch(/^public/)
+  expect((await read(`refine-${collapsed}`)).cacheControl).toBe(
     'private, no-store'
   )
 })
