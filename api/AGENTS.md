@@ -829,11 +829,11 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
     (décompression, ouverture, flux XML) ; aucune offre (en-tête seul, page d'erreur servie en HTTP 200, clé
     refusée), sans quoi la lecture ferait tomber la médiane du lot 3 à 0. Une erreur sur une ligne (validation,
     mapping) n'en fait pas un échec. Le log du flux dit pourquoi (`Read FAILED in the feed read journal: ...`).
-  - `INTERRUPTED` : l'api s'arrête pendant la lecture (`FeedIndexingService.destroy`). La fin que le worker atteint
-    ensuite est ignorée : une lecture se termine une fois. Une lecture qui se termine une fois l'arrêt lancé est aussi
-    `INTERRUPTED`. Les workers ne prennent plus de flux : ceux encore en file sont retirés et terminés sans lecture
-    (ils relâchent le marqueur de déploiement, GOU-3118), et aucun flux n'est plus mis en file. Une lecture encore en
-    cours dans le fichier relu au démarrage (JVM tuée sans arrêt propre) est relue `INTERRUPTED`.
+  - `INTERRUPTED` : l'api s'arrête pendant la lecture. Le worker quitte son fichier dès le début de l'arrêt, ou
+    `FeedIndexingService.destroy` le déclare s'il télécharge encore. La fin que le worker atteint ensuite est ignorée :
+    une lecture se termine une fois. Une lecture qui se termine une fois l'arrêt lancé est aussi `INTERRUPTED`.
+    Les workers ne prennent plus de flux : ceux encore en file sont retirés et terminés sans lecture (ils relâchent
+    le marqueur de déploiement, GOU-3118), et aucun flux n'est plus mis en file. Une lecture encore en cours dans le fichier relu au démarrage (JVM tuée sans arrêt propre) est relue `INTERRUPTED`.
 - **Fichier** : `feed-read-journal-file` (défaut `<root-folder>/batch-reports/feed-read-journal.json`), écrit à
   chaque début et fin de lecture par un `.tmp` renommé, relu au démarrage. Un fichier illisible est renommé
   `<nom>.corrupt-<epoch ms>` (log `ERROR`) et le journal repart vide. Pas de purge : une clé qui n'est plus lue reste
@@ -1375,12 +1375,18 @@ Un seul batch à la fois, complet ou d'une verticale (`BatchSlot`, en mémoire, 
   (10 min), avec un WARN dans les timings quand elle est atteinte. La file n'a pas besoin d'être vide : les flux
   l'alimentent en continu. La place est rendue après l'attente, sinon le batch suivant chargerait la version d'avant.
 
-Arrêt de l'api (`IndexationShutdown`, GOU-5092) : après les tâches planifiées et le serveur web, avant la destruction
+Arrêt de l'api (`IndexationShutdown`, GOU-5092) : après le serveur web puis les tâches planifiées, avant la destruction
 des beans (client Elasticsearch, lecteurs de flux), la file des fragments se ferme et se vide, puis les deux files de
 produits. La borne pour l'ensemble est `indexation-config.shutdown-timeout` (25 s), dont le dernier tiers est réservé
-aux produits. Elle doit rester sous le délai de SIGKILL du déploiement, qui couvre aussi les phases d'avant. Une ERROR
+aux produits. Elle doit rester sous le délai de SIGKILL du déploiement, qui couvre aussi les phases d'avant et la
+destruction des beans. Une ERROR
 par file donne ce qui est perdu : non traité à temps, ou en erreur depuis le début de l'arrêt. Une file fermée refuse tout
-ajout, et la lecture d'un flux en cours finit `INTERRUPTED`.
+ajout. Le lecteur de flux quitte son fichier dès le début de l'arrêt, et sa lecture finit `INTERRUPTED`.
+
+La phase d'`IndexationShutdown` est juste sous celle des exécuteurs de Spring : un exécuteur Spring qui alimente ces files
+garde sa phase par défaut. L'attente des tâches en cours est bornée par `spring.lifecycle.timeout-per-shutdown-phase`
+(30 s par défaut). Au-delà, par exemple pendant un batch, les produits qu'elles ajoutent sont refusés, avec une ERROR. Les
+threads créés hors de Spring ne sont pas attendus : seule la projection des références alimente ainsi la file complète.
 
 `BatchService.batch(vertical)` (13 h) charge les produits de la verticale, les complète, les agrège et les note, puis
 les met en file d'indexation complète. L'indexation temps réel continue pendant ce temps (GOU-1709) :
@@ -1443,8 +1449,8 @@ redémarrage, ce fichier survit aux redémarrages.
 (`FullProductIndexationWorker`, par exemple `400 Limit of total fields [1500] has been exceeded`) n'est pas réessayé ;
 `ProductRepository.getFullIndexationRejections()` le compte par cause (statut et début de la raison, 80 caractères).
 La ligne `Batch of vertical <id> : end in ...` finit par `rejected=N`, les refus comptés depuis le début de la
-verticale (file asynchrone : la fin d'une verticale peut tomber sur la suivante), et la fin du batch écrit un `WARN`
-`Batch : N products rejected by Elasticsearch ...` avec les causes si N > 0.
+verticale (file asynchrone : la fin d'une verticale peut tomber sur la suivante), et chaque batch, une fois
+ses produits écrits, écrit un `WARN` `Batch : N products rejected by Elasticsearch ...` avec les causes si N > 0.
 Requête ou réponse au-dessus de 100 Mo (GOU-4852) : un bulk refusé en 413 (`http.max_content_length`) est renvoyé en
 deux moitiés, dans l'ordre et sans séparer les opérations d'une fiche, avec un `WARN` `Bulk of N products ...` qui nomme
 les 3 fiches les plus lourdes ; une fiche refusée seule est comptée sous la cause `413 product alone above ...`. Quelques

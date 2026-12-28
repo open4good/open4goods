@@ -748,15 +748,18 @@ public class BatchService {
 	 *
 	 * <p>Both are held until the products queued by the batch are written (GOU-5092): the marker so that a deployment
 	 * does not stop the api on them, the place so that the next batch does not load, then score, their previous version.
+	 * The products refused by Elasticsearch are logged after that wait, so that the last ones are counted.
 	 */
 	private void runAndRelease(Runnable batch) {
 		try {
 			batchRunningMarker.begin();
 			try {
+				IndexationRejections.Snapshot rejectionsAtStart = rejections();
 				try {
 					batch.run();
 				} finally {
 					awaitProductsWritten();
+					logRejections(rejectionsAtStart);
 				}
 			} finally {
 				batchRunningMarker.end();
@@ -793,7 +796,6 @@ public class BatchService {
 	void runAllVerticals() {
 		long start = System.nanoTime();
 		timings.info("Start of batch");
-		IndexationRejections.Snapshot rejectionsAtStart = rejections();
 		/////////////////////////////////////////////
 		// On each vertical, products are in memory loaded
 		/////////////////////////////////////////////
@@ -812,7 +814,6 @@ public class BatchService {
 		clearScoresOutsideVerticals();
 		sanitizeExcludedBrandsOutsideVerticals();
 
-		logRejections(rejectionsAtStart);
 		timings.info("End of batch in {} s", seconds(start));
 	}
 
@@ -825,11 +826,11 @@ public class BatchService {
 	/**
 	 * Logs in WARN on the {@link #TIMINGS_LOGGER} the products Elasticsearch refused to index since the start of the
 	 * batch, by cause (GOU-4535): a refused bulk item is not retried, the product keeps its previous version in the
-	 * index. The indexation queue being asynchronous, the last products queued may still be waiting.
+	 * index. Called once the products of the batch are written: only those left by a wait that ran out are missing.
 	 *
 	 * @param atStart the rejections counted at the start of the batch
 	 */
-	void logRejections(IndexationRejections.Snapshot atStart) {
+	private void logRejections(IndexationRejections.Snapshot atStart) {
 		IndexationRejections.Snapshot rejected = rejections().since(atStart);
 		if (rejected.total() > 0) {
 			timings.warn("Batch : {} products rejected by Elasticsearch since the start of batch, not written : {}",
@@ -961,7 +962,7 @@ public class BatchService {
 	 *
 	 * <p>The {@code end} line of the timings ends with {@code rejected=N}: the products Elasticsearch refused to index
 	 * from the full queue since the start of this vertical (GOU-4535). The queue being asynchronous, the tail of a
-	 * vertical can be counted on the next one; {@link #runAllVerticals()} warns of the total.
+	 * vertical can be counted on the next one; {@link #logRejections} warns of the total, once all are written.
 	 *
 	 * <p>The caller holds the {@link #slot} and the marker.
 	 *

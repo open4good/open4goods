@@ -313,6 +313,47 @@ class FeedIndexingWorkerReadJournalTest {
         }
     }
 
+    /**
+     * GOU-5092: once the api stops, the worker leaves the file, whose next offers would be refused, and says so once.
+     * Neither the "Done" line of a complete import nor the next URL of the datasource follows.
+     */
+    @Test
+    void aReadLeavesItsFileOnceTheApiStops() {
+        String url = baseUrl() + "/ok/feed.csv";
+        DataSourceProperties ds = datasource(url);
+        ds.getCsvDatasource().setDatasourceUrls(new LinkedHashSet<>(List.of(url, baseUrl() + "/ok/next.csv")));
+        AtomicInteger offers = new AtomicInteger();
+        when(csvService.isStopping()).thenAnswer(call -> offers.get() > 0);
+        FeedIndexingWorker worker = newWorker((fragment, datasource) -> offers.incrementAndGet());
+        List<Logger> loggers = List.of((Logger) LoggerFactory.getLogger(FeedIndexingWorker.class),
+                (Logger) LoggerFactory.getLogger("feed-read-journal-test"));
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        loggers.forEach(logger -> logger.addAppender(appender));
+        try {
+            worker.fetch(ds);
+            // The shutdown, reached afterwards, finds nothing left to report
+            worker.logImportInterruptedByShutdown();
+        } finally {
+            loggers.forEach(logger -> logger.detachAppender(appender));
+        }
+
+        assertThat(offers).hasValue(1);
+        verify(csvService, times(1)).feedReadStarted(anyString(), anyString(), anyLong(), any(), any());
+        verify(csvService, times(1)).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(),
+                eq(FeedReadOutcome.INTERRUPTED), eq(1L), eq(1L), any());
+        verify(csvService, times(1)).feedReadEnded(anyString(), anyLong(), any(), anyLong(), anyLong(), any());
+        assertThat(appender.list).filteredOn(event -> event.getLevel() == Level.ERROR)
+                .extracting(ILoggingEvent::getLoggerName, ILoggingEvent::getFormattedMessage)
+                .allSatisfy(line -> assertThat(line.toList().get(1).toString())
+                        .startsWith("Feed import interrupted by the api shutdown: shop.yml - ")
+                        .contains("(1 rows read, 1 indexed)"))
+                .extracting(line -> line.toList().get(0))
+                .containsExactly(FeedIndexingWorker.class.getName(), "feed-read-journal-test");
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+                .noneMatch(line -> line.startsWith("Done: ") || line.startsWith("Read FAILED"));
+    }
+
     /** GOU-5306: only the mode on writes the presumed stock, and only on an offer in stock. */
     @ParameterizedTest
     @EnumSource(PresumedStock.class)

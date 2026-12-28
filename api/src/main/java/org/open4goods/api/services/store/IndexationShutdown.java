@@ -7,22 +7,27 @@ import org.open4goods.services.productrepository.workers.IndexationQueue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
+import org.springframework.scheduling.concurrent.ExecutorConfigurationSupport;
 
 /**
  * Empties the indexation queues when the api stops (GOU-5092): first the fragments, whose aggregation feeds the product
  * queues, then the products. Each queue refuses any further element once its turn comes.
  *
- * <p>Spring stops the lifecycle beans before it destroys any bean: the Elasticsearch client, the feed workers and the
- * scheduler are still up. {@link #stop()} blocks until the queues are empty or the timeout is over, so
+ * <p>Spring stops the lifecycle beans before it destroys any bean: the Elasticsearch client and the feed workers are
+ * still up. {@link #stop()} blocks until the queues are empty or the timeout is over, so
  * {@code spring.lifecycle.timeout-per-shutdown-phase}, which only bounds the asynchronous stops, never cuts it.
+ *
+ * <p>That property does bound the phases before this one. A scheduled task still running at its end (a long batch) is
+ * no longer waited for: the products it queues afterwards are refused. The threads the api starts outside Spring
+ * (reference projection) are not waited for either.
  */
 public class IndexationShutdown implements SmartLifecycle {
 
 	/**
-	 * Below the scheduler ({@code DEFAULT_PHASE}) and the web server ({@code DEFAULT_PHASE - 1024} and {@code - 2048}):
-	 * what the last scheduled tasks and requests queue is still written.
+	 * Just below the executors and schedulers of Spring, themselves far below the web server: phases stop from the
+	 * highest to the lowest, so what the last requests and scheduled tasks queue is still written.
 	 */
-	static final int PHASE = DEFAULT_PHASE - 4096;
+	static final int PHASE = ExecutorConfigurationSupport.DEFAULT_PHASE - 1;
 
 	private static final Logger logger = LoggerFactory.getLogger(IndexationShutdown.class);
 

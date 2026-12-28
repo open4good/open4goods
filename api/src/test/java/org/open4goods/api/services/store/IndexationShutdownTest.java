@@ -11,11 +11,13 @@ import static org.mockito.Mockito.when;
 
 import java.net.ConnectException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
@@ -210,6 +212,52 @@ class IndexationShutdownTest {
 		assertThat(fragments.lostSince("shop.yml | feed", 1_000L)).isTrue();
 	}
 
+	/** The scheduled task in progress ends first: every product it queues while the context closes is written. */
+	@Test
+	void aScheduledTaskEndingInItsPhaseTimeoutLosesNothing() throws Exception {
+		answers.countDown();
+		AbstractApplicationContext context = context(LONG, LONG.toMillis());
+		CountDownLatch ended = scheduleProductsDuringTheClose(context);
+
+		context.close();
+
+		assertThat(ended.getCount()).isZero();
+		assertThat(events).filteredOn(event -> event.startsWith("full")).containsExactlyElementsOf(
+				LongStream.rangeClosed(1, 20).mapToObj(id -> "full " + id).toList());
+		assertThat(events).endsWith("Elasticsearch client destroyed");
+		assertThat(levels()).doesNotContain(Level.ERROR, Level.WARN);
+	}
+
+	/** The wait for the scheduled tasks is bounded by the phase timeout of Spring: beyond it, the queues refuse. */
+	@Test
+	void aScheduledTaskLongerThanItsPhaseTimeoutIsRefused() throws Exception {
+		answers.countDown();
+		AbstractApplicationContext context = context(LONG, 1);
+		CountDownLatch ended = scheduleProductsDuringTheClose(context);
+
+		context.close();
+
+		assertThat(ended.await(10, TimeUnit.SECONDS)).isTrue();
+		assertThat(events).filteredOn(event -> event.startsWith("full")).hasSizeLessThan(20);
+	}
+
+	/** Runs a task of the scheduler that queues the products 1 to 20, one every 25 ms, once the context closes. */
+	private CountDownLatch scheduleProductsDuringTheClose(AbstractApplicationContext context) throws InterruptedException {
+		CountDownLatch started = new CountDownLatch(1);
+		CountDownLatch ended = new CountDownLatch(1);
+		context.getBean(ThreadPoolTaskScheduler.class).schedule(() -> {
+			started.countDown();
+			await().atMost(LONG).until(context::isClosed);
+			LongStream.rangeClosed(1, 20).forEach(id -> {
+				LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(25));
+				repository.addToFullindexationQueue(List.of(new Product(id)));
+			});
+			ended.countDown();
+		}, Instant.now());
+		assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+		return ended;
+	}
+
 	/** Criterion 3: no wait for empty queues, idle workers (pause of 4 s) included, nor without queue (front-api, ui). */
 	@Test
 	void emptyQueuesDoNotDelayTheStop() {
@@ -247,10 +295,15 @@ class IndexationShutdownTest {
 
 	/** The indexation beans of the api, wired as in ApiConfig, with a scheduler and the beans that must outlive them. */
 	private AbstractApplicationContext context(Duration timeout) {
+		return context(timeout, 1);
+	}
+
+	/** @param phaseTimeoutMs {@code spring.lifecycle.timeout-per-shutdown-phase} */
+	private AbstractApplicationContext context(Duration timeout, long phaseTimeoutMs) {
 		AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
 		context.registerBean("lifecycleProcessor", DefaultLifecycleProcessor.class, () -> {
 			DefaultLifecycleProcessor processor = new DefaultLifecycleProcessor();
-			processor.setTimeoutPerShutdownPhase(1);
+			processor.setTimeoutPerShutdownPhase(phaseTimeoutMs);
 			return processor;
 		});
 		context.registerBean(ThreadPoolTaskScheduler.class, ThreadPoolTaskScheduler::new);
