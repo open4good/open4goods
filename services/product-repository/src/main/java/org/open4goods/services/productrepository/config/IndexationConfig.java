@@ -1,5 +1,7 @@
 package org.open4goods.services.productrepository.config;
 
+import java.time.Duration;
+
 public class IndexationConfig {
 	
 	/**
@@ -51,8 +53,30 @@ public class IndexationConfig {
 	 * Several writers (partial and full workers, score cleanup) touch the same document.
 	 */
 	int updateRetryOnConflict = 3;
-	
-	
+
+	/**
+	 * Longest time the api takes at shutdown to empty the fragment and product queues (GOU-5092). It must stay below
+	 * the time the deployment leaves before a SIGKILL, which also covers the running scheduled tasks and requests.
+	 */
+	private Duration shutdownTimeout = Duration.ofSeconds(25);
+
+	/**
+	 * Longest time a batch keeps its marker, once computed, for the products it queued to be written (GOU-5092).
+	 */
+	private Duration batchWriteTimeout = Duration.ofMinutes(10);
+
+	public Duration getShutdownTimeout() {
+		return shutdownTimeout;
+	}
+	public void setShutdownTimeout(Duration shutdownTimeout) {
+		this.shutdownTimeout = shutdownTimeout;
+	}
+	public Duration getBatchWriteTimeout() {
+		return batchWriteTimeout;
+	}
+	public void setBatchWriteTimeout(Duration batchWriteTimeout) {
+		this.batchWriteTimeout = batchWriteTimeout;
+	}
 	public int getDataFragmentBulkPageSize() {
 		return dataFragmentbulkPageSize;
 	}

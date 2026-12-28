@@ -1,6 +1,9 @@
 package org.open4goods.services.feedservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 
 import java.nio.file.Path;
@@ -21,6 +24,8 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.model.FeedStockValues;
 import org.open4goods.services.feedservice.model.QueuedFeedSummary;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.event.ContextClosedEvent;
 
 /**
  * Tests the feed queue of {@link FeedIndexingService} (GOU-4801): a datasource already queued or being read is not
@@ -239,6 +244,26 @@ class FeedIndexingServiceTest {
         service.feedReadEnded("shop.yml | https://shop.example #abc", 3L, FeedReadOutcome.FAILED, 0, 0, null);
 
         assertThat(outcomes).containsExactly(FeedReadOutcome.OK, FeedReadOutcome.INTERRUPTED, FeedReadOutcome.INTERRUPTED);
+    }
+
+    /** The end of the context counts as the stop of the api, before any bean is destroyed (GOU-5092). */
+    @Test
+    void aReadEndingOnceTheContextClosesIsInterrupted() {
+        List<FeedReadOutcome> outcomes = new ArrayList<>();
+        FeedReadListener listener = mock(FeedReadListener.class);
+        doAnswer(ended -> outcomes.add(ended.getArgument(2))).when(listener)
+                .readEnded(any(), anyLong(), any(), anyLong(), anyLong(), any());
+        service.setReadListener(listener);
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(FeedIndexingService.class, () -> service);
+            context.refresh();
+            service.feedReadEnded("shop.yml | https://shop.example #abc", 1L, FeedReadOutcome.OK, 3, 2, null);
+
+            context.publishEvent(new ContextClosedEvent(context));
+            service.feedReadEnded("shop.yml | https://shop.example #abc", 2L, FeedReadOutcome.OK, 3, 2, null);
+        }
+
+        assertThat(outcomes).containsExactly(FeedReadOutcome.OK, FeedReadOutcome.INTERRUPTED);
     }
 
     /**

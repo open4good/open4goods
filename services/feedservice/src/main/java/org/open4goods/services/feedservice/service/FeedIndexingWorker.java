@@ -336,12 +336,6 @@ public class FeedIndexingWorker implements Runnable {
 	private volatile long linesRead;
 	private volatile long offersIndexed;
 
-	/** Feed log of the import in progress, {@code null} between imports. */
-	private volatile Logger currentFeedLogger;
-
-	/** Datasource and feed label of the import in progress, {@code null} between imports. */
-	private volatile String currentFeed;
-
 	/** Read of the feed URL in progress, {@code null} between reads and once its end is reported (GOU-4801). */
 	private final AtomicReference<CurrentRead> currentRead = new AtomicReference<>();
 
@@ -597,7 +591,7 @@ public class FeedIndexingWorker implements Runnable {
 		
 		List<String> orderedUrls = new ArrayList<>(urls);
 		for (int urlIndex = 0; urlIndex < orderedUrls.size(); urlIndex++) {
-			if (downloadAhead && csvService.isStopping()) {
+			if (csvService.isStopping()) {
 				// The next URL is not read, so not reported to the read journal
 				break;
 			}
@@ -632,10 +626,9 @@ public class FeedIndexingWorker implements Runnable {
 			File destFile = null;
 			boolean xmlFeed = config.getFeedFormat() == FeedFormat.XML;
 			boolean xmlColumnsLogged = false;
-			currentFeedLogger = dedicatedLogger;
-			currentFeed = dsConfName + " - " + feedLabel;
 			// Read journal (GOU-4801): FAILED unless the file is read to its end
-			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), startedAt);
+			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), startedAt,
+					dsConfName + " - " + feedLabel, dedicatedLogger);
 			currentRead.set(read);
 			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt(), passStartedAt, dsProperties.getImportedAt());
 			// Presumed stock (GOU-5306), judged on the previous OK read of this feed
@@ -647,6 +640,7 @@ public class FeedIndexingWorker implements Runnable {
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
 			// Exceptions of the reader itself (unclosed quote...): the rest of the file may be lost
 			int readerErrors = 0;
+			boolean interrupted = false;
 			try {
 				NextFeedFile.Ready ready = null;
 				try {
@@ -687,6 +681,12 @@ public class FeedIndexingWorker implements Runnable {
 				rows = xmlFeed ? openXmlRows(config, destFile, dedicatedLogger) : openCsvRows(config, destFile, dedicatedLogger);
 
 				while (true) {
+					if (csvService.isStopping()) {
+						// The fragment queue closes: the next offers would be refused (GOU-5092)
+						interrupted = true;
+						logImportInterruptedByShutdown();
+						break;
+					}
 					Map<String, String> line = null;
 					try {
 
@@ -772,7 +772,9 @@ public class FeedIndexingWorker implements Runnable {
 				// OK only when read to its end and with offers: a file without offers (a header alone, an error page)
 				// or cut by a reader error gives no picture of the feed
 				outcome = readerErrors == 0 && offersIndexed > 0 ? FeedReadOutcome.OK : FeedReadOutcome.FAILED;
-				if (outcome == FeedReadOutcome.FAILED) {
+				if (interrupted) {
+					outcome = FeedReadOutcome.INTERRUPTED;
+				} else if (outcome == FeedReadOutcome.FAILED) {
 					dedicatedLogger.warn("Read FAILED in the feed read journal: {} lines read, {} offers indexed, {} reader errors - {}",
 							linesRead, offersIndexed, readerErrors, feedLabel);
 				}
@@ -799,10 +801,12 @@ public class FeedIndexingWorker implements Runnable {
 				dedicatedLogger.warn("Feed timings: download={}ms wait={}ms processing={}ms ahead={} - {}",
 						ahead == null ? waitMs : aheadDownloadMs, waitMs,
 						fileReady == 0 ? 0 : TimeUnit.NANOSECONDS.toMillis(end - fileReady), ahead != null, feedLabel);
-				currentFeed = null;
-				currentFeedLogger = null;
 			}
 
+			if (interrupted) {
+				// Its counts are in the interruption line
+				break;
+			}
 			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, skipped_unknown_condition: {}, skipped_foreign_currency: {}, refurbished_from_name: {}, refurbished_over_new_state: {}, occasion_from_utm_campaign: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
 					dsConfName, okItems, errorItems, validationFailedItems, unknownConditionItems, foreignCurrencyItems, refurbishedFromNameItems, refurbishedOverNewStateItems, occasionFromUtmItems,
 					trackingRewrittenItems, untrackedRejectedItems, feedLabel);
@@ -913,27 +917,24 @@ public class FeedIndexingWorker implements Runnable {
 	}
 
 	/**
-	 * Logs, in the main log and in the feed log, the import this worker runs when the api shuts down. The JVM stops
-	 * before the import ends: without this line the feed log stops with no error (GOU-3118). The read in progress is
-	 * reported {@link FeedReadOutcome#INTERRUPTED} to the read listener, and its own end, if the JVM still reaches it,
-	 * is no longer reported (GOU-4801). Does nothing between imports.
+	 * Logs, in the main log and in the feed log, the import this worker runs when the api shuts down: without this line
+	 * the feed log stops with no error (GOU-3118). Called by the worker when it leaves the file before its end, and by the
+	 * shutdown for a worker that has not (a download in progress): the first call wins. The read in progress is reported
+	 * {@link FeedReadOutcome#INTERRUPTED} to the read listener, and its own end, if the JVM still reaches it, is no
+	 * longer reported (GOU-4801). Does nothing between imports.
 	 */
 	void logImportInterruptedByShutdown() {
-		Logger feedLogger = currentFeedLogger;
-		String feed = currentFeed;
 		CurrentRead read = currentRead.getAndSet(null);
 		long rows = linesRead;
 		long indexed = offersIndexed;
-		if (read != null) {
-			csvService.feedReadEnded(read.feedKey(), read.startedAt(), FeedReadOutcome.INTERRUPTED, rows, indexed, null);
-		}
-		if (feedLogger == null || feed == null) {
+		if (read == null) {
 			return;
 		}
+		csvService.feedReadEnded(read.feedKey(), read.startedAt(), FeedReadOutcome.INTERRUPTED, rows, indexed, null);
 		logger.error("Feed import interrupted by the api shutdown: {} ({} rows read, {} indexed). The feed keeps its previous offers until the next feed indexation",
-				feed, rows, indexed);
-		feedLogger.error("Feed import interrupted by the api shutdown: {} ({} rows read, {} indexed). The feed keeps its previous offers until the next feed indexation",
-				feed, rows, indexed);
+				read.feed(), rows, indexed);
+		read.feedLogger().error("Feed import interrupted by the api shutdown: {} ({} rows read, {} indexed). The feed keeps its previous offers until the next feed indexation",
+				read.feed(), rows, indexed);
 	}
 
 	/**
@@ -2316,8 +2317,9 @@ public class FeedIndexingWorker implements Runnable {
 	}
 
 	/**
-	 * Read of a feed URL in progress: its {@link FeedKeys} key and its start (epoch ms), which identifies it.
+	 * Read of a feed URL in progress: its {@link FeedKeys} key and its start (epoch ms), which identifies it, its
+	 * datasource and feed label for the logs, and its feed log.
 	 */
-	private record CurrentRead(String feedKey, long startedAt) {
+	private record CurrentRead(String feedKey, long startedAt, String feed, Logger feedLogger) {
 	}
 }

@@ -3,14 +3,15 @@ package org.open4goods.services.productrepository.services;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.StringReader;
+import java.time.Duration;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -188,17 +189,11 @@ class ProductIndexWriterIT {
 		config.setPartialProductWorkers(0);
 		config.setPauseDuration(50);
 		Set<Thread> workers = ConcurrentHashMap.newKeySet();
-		AtomicBoolean stopped = new AtomicBoolean();
 		ProductRepository repository = new ProductRepository(config, operations, List.of("tv")) {
-			/** Read by the worker only. Its loop has no exit and logs every exception: an error ends its thread. */
 			@Override
-			public BlockingQueue<Product> getFullProductQueue() {
+			public void store(Collection<Product> data) {
 				workers.add(Thread.currentThread());
-				if (stopped.get()) {
-					Thread.currentThread().setUncaughtExceptionHandler((thread, end) -> { });
-					throw new Error("worker stopped by the test");
-				}
-				return super.getFullProductQueue();
+				super.store(data);
 			}
 		};
 		try {
@@ -215,12 +210,35 @@ class ProductIndexWriterIT {
 			assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
 		} finally {
 			// No thread may outlive the class on the cluster shared by the JVM
-			stopped.set(true);
+			repository.destroy();
 			for (Thread worker : workers) {
 				worker.join(10_000);
 			}
 		}
 		assertThat(workers).noneMatch(Thread::isAlive);
+	}
+
+	/** GOU-5092: every product queued, full or partial, is on Elasticsearch when the stop returns. */
+	@Test
+	void stopOfTheIndexationWritesTheQueuedProducts() throws Exception {
+		IndexationConfig config = new IndexationConfig();
+		config.setProductWorkers(1);
+		config.setPartialProductWorkers(1);
+		config.setProductsbulkPageSize(100);
+		ProductRepository repository = new ProductRepository(config, operations, List.of("tv"));
+		Product updated = product("tv");
+		repository.getIndexWriter().index(List.of(updated), GLOBAL);
+		ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(updated.getId(), "tv");
+		partial.addChange(ProductPartialUpdateField.OFFERS_COUNT, 7);
+		List<Product> products = Stream.generate(() -> product("tv")).limit(1_000).toList();
+		repository.addToFullindexationQueue(products);
+		repository.addToPartialIndexationQueue(List.of(partial));
+
+		assertThat(repository.stopIndexation(Duration.ofSeconds(60))).hasSize(2)
+				.allSatisfy(drained -> assertThat(drained.lost()).isZero());
+
+		assertThat(products).allMatch(product -> holds(Product.INDEX_ALIAS, product) && holds("products-v-tv", product));
+		assertThat(offersCount(Product.INDEX_ALIAS, updated)).isEqualTo(7);
 	}
 
 	@Test

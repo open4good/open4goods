@@ -26,6 +26,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 
 import ch.qos.logback.classic.Level;
 import jakarta.annotation.PreDestroy;
@@ -48,7 +50,7 @@ public class FeedIndexingService implements HealthIndicator {
     private final Set<String> queuedOrRead = ConcurrentHashMap.newKeySet();
     private volatile FeedIndexingActivityListener activityListener = FeedIndexingActivityListener.NONE;
     private volatile FeedReadListener readListener = FeedReadListener.NONE;
-    /** Set by {@link #destroy()}: workers take no new feed, and reads ending afterwards are INTERRUPTED (GOU-4801). */
+    /** Set by {@link #contextClosed()} and {@link #destroy()}: workers take no new feed, and reads ending afterwards are INTERRUPTED (GOU-4801). */
     private volatile boolean stopping;
     private final FeedIndexingProperties.PresumedStock presumedStock;
     /** Number of workers taking feeds from the queue. */
@@ -216,7 +218,7 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
-     * @return true once the api stops ({@link #destroy()}): workers take no new feed
+     * @return true once the api stops ({@link #contextClosed()}): workers leave their file and take no new feed
      */
     boolean isStopping() {
         return stopping;
@@ -303,6 +305,15 @@ public class FeedIndexingService implements HealthIndicator {
             level = Level.toLevel(datasourceConfig.getDedicatedLogLevel(), Level.WARN);
         }
         return GenericFileLogger.initLogger(datasourceConfigName, level, logDir);
+    }
+
+    /**
+     * Takes no new feed as soon as the api stops, well before {@link #destroy()}: the fragment queue then refuses the
+     * fragments of the reads in progress, so none of these reads may end {@link FeedReadOutcome#OK} (GOU-5092).
+     */
+    @EventListener(ContextClosedEvent.class)
+    public void contextClosed() {
+        stopping = true;
     }
 
     /**

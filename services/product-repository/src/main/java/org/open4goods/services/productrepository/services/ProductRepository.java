@@ -13,8 +13,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import java.util.function.UnaryOperator;
@@ -39,10 +37,12 @@ import org.open4goods.model.vertical.SubsetCriteriaOperator;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.workers.FullProductIndexationWorker;
+import org.open4goods.services.productrepository.workers.IndexationQueue;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.services.productrepository.workers.PartialProductIndexationWorker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -93,7 +93,7 @@ import co.elastic.clients.elasticsearch._types.ScriptSortType;
  * @author goulven
  *
  */
-public class ProductRepository {
+public class ProductRepository implements DisposableBean {
 
         private static final Logger logger = LoggerFactory.getLogger(ProductRepository.class);
 
@@ -276,10 +276,10 @@ public class ProductRepository {
 
 
 	// The file queue implementation for Full products (no partial updates)
-	private BlockingQueue<Product> fullProductQueue;
+	private IndexationQueue<Product> fullProductQueue;
 
 	// The file queue implementation for Full products (no partial updates)
-	private BlockingQueue<ProductPartialUpdateHolder> partialProductQueue;
+	private IndexationQueue<ProductPartialUpdateHolder> partialProductQueue;
 
 
 
@@ -359,8 +359,8 @@ public class ProductRepository {
 				nextGlobal);
 		this.updateRetryOnConflict = indexationConfig.getUpdateRetryOnConflict();
 
-		this.fullProductQueue = new LinkedBlockingQueue<>(indexationConfig.getProductsQueueMaxSize());
-		this.partialProductQueue = new LinkedBlockingQueue<>(indexationConfig.getPartialProductsQueueMaxSize());
+		this.fullProductQueue = new IndexationQueue<>("full products", indexationConfig.getProductsQueueMaxSize());
+		this.partialProductQueue = new IndexationQueue<>("partial products", indexationConfig.getPartialProductsQueueMaxSize());
 
 		for (int i = 0; i < indexationConfig.getProductWorkers(); i++) {
 			new Thread((new FullProductIndexationWorker(this, indexationConfig.getProductsbulkPageSize(), indexationConfig.getPauseDuration(),"full-products-worker-"+i))).start();
@@ -1403,13 +1403,7 @@ public class ProductRepository {
 	public void index(final Product p) {
 
 		logger.info("Queuing single product : {}", p.gtin());
-
-		try {
-			fullProductQueue.put(p);
-		} catch (Exception e) {
-			logger.error("Cannot enqueue product {}",p,e);
-		}
-
+		enqueue(fullProductQueue, List.of(p));
 	}
 
 //	/**
@@ -1439,31 +1433,81 @@ public class ProductRepository {
 	public void addToFullindexationQueue(Collection<Product> data) {
 
 		logger.info("Queuing {} products", data.size());
-
-		data.forEach(e -> {
-
-			try {
-				fullProductQueue.put(e) ;
-			} catch (Exception e1) {
-				logger.error("!!!! exception, cannot enqueue product {}",e);
-			}
-
-		});
+		enqueue(fullProductQueue, data);
 	}
 
 	public void addToPartialIndexationQueue(Collection<ProductPartialUpdateHolder> data) {
 
 		logger.info("Queuing {} products", data.size());
+		enqueue(partialProductQueue, data);
+	}
 
-		data.forEach(e -> {
-
+	/** Queues elements in order. Those a closed queue or an interruption leaves out are counted in one log line. */
+	private static <T> void enqueue(IndexationQueue<T> queue, Collection<T> data) {
+		int refused = 0;
+		for (T element : data) {
 			try {
-				partialProductQueue.put(e) ;
-			} catch (Exception e1) {
-				logger.error("!!!! exception, cannot enqueue product {}",e);
+				if (queue == null || !queue.put(element)) {
+					refused++;
+				}
+			} catch (InterruptedException e) {
+				// The next elements are queued as long as the queue has a free place
+				Thread.currentThread().interrupt();
+				refused++;
 			}
+		}
+		if (refused > 0) {
+			logger.error("{} of {} products not queued for indexation: the api stops, or has no queue", refused, data.size());
+		}
+	}
 
-		});
+	/**
+	 * Waits until the products queued for full indexation before this call are written, or refused by Elasticsearch
+	 * (GOU-5092). Those queued afterwards by the feeds are not waited for.
+	 *
+	 * @param timeout longest wait
+	 * @return 0 once they are, else the products left at most
+	 * @throws InterruptedException if interrupted while waiting
+	 */
+	public long awaitQueuedProductsWritten(Duration timeout) throws InterruptedException {
+		return fullProductQueue == null ? 0 : fullProductQueue.awaitSettled(timeout);
+	}
+
+	/**
+	 * Tells that {@link #stopIndexation} comes next, once the producers have ended (GOU-5092): the products that cannot be
+	 * written from now on are counted in its losses. Both queues still accept products.
+	 */
+	public void beforeStopIndexation() {
+		if (fullProductQueue != null) {
+			fullProductQueue.stopping();
+			partialProductQueue.stopping();
+		}
+	}
+
+	/**
+	 * Stops the indexation (GOU-5092): both product queues refuse any further product, then the workers write what the
+	 * queues hold and stop. Returns at once when the queues are empty, or without queue (front-api, ui).
+	 *
+	 * @param timeout longest wait for both queues; the products left after it are dropped
+	 * @return what was lost, by queue
+	 */
+	public List<IndexationQueue.Drained> stopIndexation(Duration timeout) {
+		if (fullProductQueue == null) {
+			return List.of();
+		}
+		long end = System.nanoTime() + timeout.toNanos();
+		destroy();
+		return List.of(fullProductQueue.drain(timeout, Duration.ZERO),
+				partialProductQueue.drain(Duration.ofNanos(Math.max(0, end - System.nanoTime())), Duration.ZERO));
+	}
+
+	/** Closes the queues, so that the workers end when the context stops without {@link #stopIndexation}. */
+	@Override
+	public void destroy() {
+		if (fullProductQueue != null) {
+			fullProductQueue.close();
+			partialProductQueue.close();
+		}
 	}
 
 	/**
@@ -2557,7 +2601,7 @@ public class ProductRepository {
 //		});
 	}
 
-	public BlockingQueue<Product> getFullProductQueue() {
+	public IndexationQueue<Product> getFullProductQueue() {
 		return fullProductQueue;
 	}
 
@@ -2569,7 +2613,7 @@ public class ProductRepository {
 		return fullIndexationRejections;
 	}
 
-	public BlockingQueue<ProductPartialUpdateHolder> getPartialProductQueue() {
+	public IndexationQueue<ProductPartialUpdateHolder> getPartialProductQueue() {
 		return partialProductQueue;
 	}
 

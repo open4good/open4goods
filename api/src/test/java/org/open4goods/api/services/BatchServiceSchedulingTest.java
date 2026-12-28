@@ -2,6 +2,7 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -10,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -28,9 +30,15 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.brand.service.BrandService;
+import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.workers.IndexationQueue;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -163,6 +171,83 @@ class BatchServiceSchedulingTest {
         assertThat(events).containsExactly("marker+", "tv start", "marker+", "marker-", "tv end", "marker-");
         service.batch();
         verify(service).runAllVerticals();
+    }
+
+    /**
+     * GOU-5092: the marker and the place are kept until the products of the batch are written, not until the queue is
+     * empty, and a failed batch waits for what it queued too.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void theMarkerIsKeptUntilTheProductsOfTheBatchAreWritten(boolean failed) throws Exception {
+        ProductRepository repository = queueingBatch(Duration.ofSeconds(TIMEOUT_S), failed);
+        Future<?> batch = threads.submit(() -> service.batch(tv));
+        IndexationQueue<Product> queue = repository.getFullProductQueue();
+        IndexationQueue.Batch<Product> beforeTheBatch = queue.take(1, TimeUnit.SECONDS.toMillis(TIMEOUT_S));
+        assertThat(verticalStarted.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+        endOfVertical.countDown();
+        await().atMost(Duration.ofSeconds(TIMEOUT_S)).until(() -> queue.size() == 2);
+        IndexationQueue.Batch<Product> ofTheBatch = queue.take(2, 0);
+        // The feeds go on
+        repository.index(new Product(4L));
+        queue.done(ofTheBatch, 0);
+        Thread.sleep(200);
+
+        assertThat(events).containsExactly("marker+", "tv end");
+        assertThatThrownBy(service::batch).isInstanceOf(BatchAlreadyRunningException.class);
+
+        repository.index(new Product(5L));
+        queue.done(beforeTheBatch, 0);
+        if (failed) {
+            assertThatThrownBy(() -> batch.get(TIMEOUT_S, TimeUnit.SECONDS)).hasRootCauseMessage("vertical failed");
+        } else {
+            batch.get(TIMEOUT_S, TimeUnit.SECONDS);
+        }
+        assertThat(events).containsExactly("marker+", "tv end", "marker-");
+        assertThat(queue).hasSize(2);
+        assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    void theMarkerIsRemovedWithAWarningWhenTheProductsAreNotWrittenInTime() throws Exception {
+        queueingBatch(Duration.ofMillis(100), false);
+        endOfVertical.countDown();
+
+        service.batch(tv);
+
+        assertThat(events).containsExactly("marker+", "tv end", "marker-");
+        assertThat(warnings).singleElement().asString()
+                .startsWith("Batch over, but up to 3 products queued before its end are not written");
+        service.batch();
+    }
+
+    /** A batch whose vertical queues two products, behind one of the feeds, on a repository whose worker is the test. */
+    private ProductRepository queueingBatch(Duration writeTimeout, boolean failed) {
+        IndexationConfig config = new IndexationConfig();
+        config.setProductWorkers(0);
+        config.setPartialProductWorkers(0);
+        config.setBatchWriteTimeout(writeTimeout);
+        ApiProperties properties = mock(ApiProperties.class);
+        when(properties.getIndexationConfig()).thenReturn(config);
+        ProductRepository repository = new ProductRepository(config);
+        repository.index(new Product(1L));
+        service = spy(new BatchService(null, null, mock(VerticalsConfigService.class), repository, null, null, null, null,
+                properties));
+        BatchRunningMarker marker = mock(BatchRunningMarker.class);
+        doAnswer(call -> events.add("marker+")).when(marker).begin();
+        doAnswer(call -> events.add("marker-")).when(marker).end();
+        service.setBatchRunningMarker(marker);
+        doAnswer(call -> {
+            verticalStarted.countDown();
+            assertThat(endOfVertical.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+            repository.addToFullindexationQueue(List.of(new Product(2L), new Product(3L)));
+            events.add("tv end");
+            if (failed) {
+                throw new IllegalStateException("vertical failed");
+            }
+            return null;
+        }).when(service).runVertical(tv);
+        return repository;
     }
 
     @Test

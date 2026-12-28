@@ -98,19 +98,23 @@ class BatchServiceRejectionsTest {
 		assertThat(appender.list).noneMatch(event -> event.getLevel() == Level.WARN);
 	}
 
+	/** Those refused while the batch waits for the write of its last products are counted (GOU-5092). */
 	@Test
-	void endOfBatchWarnsOfTheRefusedProductsByCause() {
+	void endOfBatchWarnsOfTheRefusedProductsByCause() throws Exception {
 		rejections.record(TWO_REFUSED);
 		BatchService service = spy(service(verticals()));
 		doAnswer(i -> rejections.record(TWO_REFUSED)).when(service).runVertical(any(VerticalConfig.class));
+		when(repository.awaitQueuedProductsWritten(any())).thenAnswer(i -> {
+			rejections.record(TWO_REFUSED);
+			return 0L;
+		});
 
 		service.batch();
 
 		assertThat(appender.list).filteredOn(event -> event.getLevel() == Level.WARN)
 				.extracting(ILoggingEvent::getFormattedMessage)
-				.containsExactly("Batch : 2 products rejected by Elasticsearch since the start of batch, not written : "
-						+ "{400 Limit of total fields [1500] has been exceeded=2}");
-		assertThat(appender.list.getLast().getFormattedMessage()).startsWith("End of batch in ");
+				.containsExactly("Batch : 4 products rejected by Elasticsearch since the start of batch, not written : "
+						+ "{400 Limit of total fields [1500] has been exceeded=4}");
 	}
 
 	@Test

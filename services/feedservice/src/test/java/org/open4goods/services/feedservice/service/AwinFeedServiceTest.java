@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
@@ -218,12 +219,14 @@ class AwinFeedServiceTest
         assertNoSecretLogged(appender);
     }
 
+    /** GOU-5092: neither the catalog nor the merchants of the disabled network are downloaded, without any ERROR. */
     @Test
-    void anEmptyCatalogOfTheDisabledNetworkIsNotAnError() throws Exception
+    void theDisabledNetworkDownloadsNothing() throws Exception
     {
         FeedConfiguration config = feedConfiguration();
         config.getAwin().setEnabled(false);
-        AwinFeedService service = offlineService(config, catalogService(CATALOG_HEADER));
+        RemoteFileCachingService cacheService = catalogService(CATALOG_HEADER + "42,Shop,Active,FR,fr," + FEED_URL + "\n");
+        AwinFeedService service = offlineService(config, cacheService);
 
         ListAppender<ILoggingEvent> appender = captureLogs();
         try
@@ -235,6 +238,7 @@ class AwinFeedServiceTest
             releaseLogs(appender);
         }
 
+        verifyNoInteractions(cacheService);
         assertThat(errors(appender)).isEmpty();
     }
 

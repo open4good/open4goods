@@ -59,6 +59,16 @@ Stream<Product> all = repo.exportAll();
 Stream<Product> keys = repo.exportAll(new String[] {"gtinInfos"});
 ```
 
+## Queues and shutdown
+
+`IndexationQueue` follows the products until their bulk has ended, not until a worker has taken them (GOU-5092):
+
+- `awaitQueuedProductsWritten(timeout)` waits for the products queued before the call, never for those queued after it.
+  It returns the number of products left, 0 when all are written or refused by Elasticsearch.
+- `stopIndexation(timeout)` closes both queues, lets the workers write what they hold, then drops what is left and
+  returns the losses by queue. The api calls it before its Elasticsearch client closes (`IndexationShutdown`).
+- A repository built without `IndexationConfig` (front-api, ui) has no queue: both return at once.
+
 ## Partial updates
 
 The realtime aggregation queues a `ProductPartialUpdateHolder` (`lastChange`, `price`, `offersCount`) when a

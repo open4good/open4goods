@@ -104,7 +104,8 @@ Un déploiement bêta ou une release prod ne coupe plus un batch de l'api, compl
   Un arrêt de l'api pendant un import écrit `Feed import interrupted by the api
   shutdown` dans le log principal et dans celui du flux ;
 - l'api écrit `/opt/open4goods/run/api-batch.marker` (`pid=`, `started=`) au
-  début du batch et le supprime à la fin, échec compris (propriété
+  début du batch et le supprime une fois ses produits écrits (GOU-5092), échec
+  compris (propriété
   `batch-running-marker` de la configuration de l'environnement dans
   open4goods-config ; sans elle, aucun marqueur et rien n'est différé) ;
 - le job `deploy` appelle `publish-jars.sh beta`, et l'étape `🔁 Start Applications`

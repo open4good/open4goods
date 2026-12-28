@@ -391,11 +391,10 @@ class ReferenceProjectionServiceIT {
 	}
 
 	/** Writes the indexation queue as its worker does, in order, then reads the product in the expected state. */
-	private static Product indexed(String gtin, Predicate<Product> condition) {
-		List<Product> queued = new ArrayList<>();
-		repository.getFullProductQueue().drainTo(queued);
-		if (!queued.isEmpty()) {
-			repository.store(queued);
+	private static Product indexed(String gtin, Predicate<Product> condition) throws InterruptedException {
+		var queued = repository.getFullProductQueue().take(Integer.MAX_VALUE, 0);
+		if (queued != null) {
+			repository.store(queued.items());
 		}
 		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 		Product product = operations.get(gtin, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));

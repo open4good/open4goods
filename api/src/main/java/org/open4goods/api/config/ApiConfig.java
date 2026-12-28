@@ -34,6 +34,7 @@ import org.open4goods.api.services.completion.ResourceCompletionService;
 import org.open4goods.api.services.completion.WikidataCompletionService;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
 import org.open4goods.api.services.store.DataFragmentStoreService;
+import org.open4goods.api.services.store.IndexationShutdown;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.commons.helper.DevModeService;
 import org.open4goods.commons.services.BarcodeForensicsService;
@@ -655,6 +656,14 @@ public class ApiConfig {
 		// A feed read is settled once its queued fragments are aggregated (GOU-4803)
 		feedReadJournalService.setFragmentProgress(store);
 		return store;
+	}
+
+	/** Empties the fragment queue, then the product queues, before the context destroys its beans (GOU-5092). */
+	@Bean
+	IndexationShutdown indexationShutdown(DataFragmentStoreService dataFragmentStoreService, ProductRepository productRepository,
+			ApiProperties config) {
+		return new IndexationShutdown(dataFragmentStoreService, productRepository,
+				config.getIndexationConfig().getShutdownTimeout());
 	}
 
 	/**

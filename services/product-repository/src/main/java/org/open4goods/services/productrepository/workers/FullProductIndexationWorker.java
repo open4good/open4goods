@@ -1,8 +1,6 @@
 package org.open4goods.services.productrepository.workers;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -48,14 +46,14 @@ public class FullProductIndexationWorker implements Runnable {
 	@Override
 	public void run() {
 
-		// TODO : exit thread condition
-		while (true) {
+		while (!service.getFullProductQueue().isFinished()) {
 			try {
 				indexNextPage();
 			} catch (final Exception e) {
 				logger.error("Error while dequeing DataFragments",e);
 			}
 		}
+		logger.info("{} thread terminated", workerName);
 	}
 
 	/**
@@ -67,20 +65,21 @@ public class FullProductIndexationWorker implements Runnable {
 	 * @throws InterruptedException if interrupted while waiting for a product
 	 */
 	void indexNextPage() throws InterruptedException {
-		Product firstItem = service.getFullProductQueue().poll(pauseDuration, TimeUnit.MILLISECONDS);
-		if (firstItem == null) {
+		final IndexationQueue<Product> queue = service.getFullProductQueue();
+		// The batch keeps the queue order: two updates of a product in one bulk apply in the order they were queued
+		final IndexationQueue.Batch<Product> batch = queue.take(dequeuePageSize, pauseDuration);
+		if (batch == null) {
 			return;
 		}
-		// A list keeps the queue order: two updates of a product in one bulk apply in the order they were queued
-		final List<Product> buffer = new ArrayList<>();
-		buffer.add(firstItem);
-		service.getFullProductQueue().drainTo(buffer, dequeuePageSize - 1);
-
+		final List<Product> buffer = batch.items();
+		int notWritten = buffer.size();
 		try {
 			service.store(buffer);
-			logger.info ("{} has indexed {} products. {} Remaining in queue",workerName,  buffer.size(), service.getFullProductQueue().size());
+			notWritten = 0;
+			logger.info ("{} has indexed {} products. {} Remaining in queue",workerName,  buffer.size(), queue.size());
 		} catch (final BulkFailureException e) {
 			int rejected = service.getFullIndexationRejections().record(e);
+			notWritten = rejected;
 			// No stack: the ids and the reasons tell enough
 			logger.error("{}: {} of {} products rejected by Elasticsearch, not written: {}", workerName, rejected,
 					buffer.size(), e.getFailedDocuments());
@@ -88,6 +87,8 @@ public class FullProductIndexationWorker implements Runnable {
 			service.getFullIndexationRejections().record(buffer.size(), e);
 			logger.error("Error while dequeing DataFragments, {}: up to {} products not written", workerName,
 					buffer.size(), e);
+		} finally {
+			queue.done(batch, notWritten);
 		}
 	}
 }

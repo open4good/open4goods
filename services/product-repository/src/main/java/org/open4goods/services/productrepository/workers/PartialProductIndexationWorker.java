@@ -1,9 +1,5 @@
 package org.open4goods.services.productrepository.workers;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
-
 import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
@@ -48,27 +44,34 @@ public class PartialProductIndexationWorker implements Runnable {
 	@Override
 	public void run() {
 
-		// TODO : exit thread condition
-		while (true) {
+		final IndexationQueue<ProductPartialUpdateHolder> queue = service.getPartialProductQueue();
+		while (!queue.isFinished()) {
 			try {
-				ProductPartialUpdateHolder firstItem = service.getPartialProductQueue().poll(pauseDuration, TimeUnit.MILLISECONDS);
-				if (firstItem != null) {
-					// A list keeps the queue order: two updates of a product in one bulk apply in the order they were queued
-					final List<ProductPartialUpdateHolder> buffer = new ArrayList<>();
-					buffer.add(firstItem);
-					service.getPartialProductQueue().drainTo(buffer, dequeuePageSize - 1);
-					
-					service.bulkUpdateDocument(buffer);
-					
-					logger.info ("{} has indexed {} products. {} Remaining in queue",workerName,  buffer.size(), service.getPartialProductQueue().size());
+				// The batch keeps the queue order: two updates of a product in one bulk apply in the order they were queued
+				final IndexationQueue.Batch<ProductPartialUpdateHolder> batch = queue.take(dequeuePageSize, pauseDuration);
+				if (batch != null) {
+					update(queue, batch);
 				}
-			} catch (final BulkFailureException e) {
-				// Only the failed elements are lost: the others of the bulk are written. No stack, the ids tell enough
-				logger.warn("{}: {} products not written by the partial bulk (id={}), they stay stale until the next update",
-						workerName, e.getFailedDocuments() == null ? 0 : e.getFailedDocuments().size(), e.getFailedDocuments());
 			} catch (final Exception e) {
 				logger.error("Error while dequeing DataFragments",e);
 			}
+		}
+		logger.info("{} thread terminated", workerName);
+	}
+
+	private void update(IndexationQueue<ProductPartialUpdateHolder> queue, IndexationQueue.Batch<ProductPartialUpdateHolder> batch) {
+		int notWritten = batch.items().size();
+		try {
+			service.bulkUpdateDocument(batch.items());
+			notWritten = 0;
+			logger.info ("{} has indexed {} products. {} Remaining in queue",workerName,  batch.items().size(), queue.size());
+		} catch (final BulkFailureException e) {
+			// Only the failed elements are lost: the others of the bulk are written. No stack, the ids tell enough
+			notWritten = e.getFailedDocuments() == null ? 0 : e.getFailedDocuments().size();
+			logger.warn("{}: {} products not written by the partial bulk (id={}), they stay stale until the next update",
+					workerName, notWritten, e.getFailedDocuments());
+		} finally {
+			queue.done(batch, notWritten);
 		}
 	}
 }

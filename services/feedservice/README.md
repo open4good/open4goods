@@ -210,9 +210,11 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 A feed holds the api deployment marker (`FeedIndexingActivityListener`, wired to
 `BatchRunningMarker` in the api) from its entry in the queue to the end of its
 import, so a deployment defers the api restart instead of cutting the import
-(GOU-3118). If the api stops anyway, `FeedIndexingService.destroy()` logs
-`Feed import interrupted by the api shutdown` in the main log and in the feed
-log, and the number of queued feeds left. An `Error` (`OutOfMemoryError`...)
+(GOU-3118). If the api stops anyway, the worker leaves its file as soon as the
+context closes and logs `Feed import interrupted by the api shutdown` in the main
+log and in the feed log, instead of the `Done` line (GOU-5092).
+`FeedIndexingService.destroy()` logs it for a worker still downloading, and the
+number of queued feeds left. An `Error` (`OutOfMemoryError`...)
 during an import is logged as a `Critical exception` in the feed log, the run
 ends with its `Done` line and the worker keeps importing the next feeds.
 
@@ -227,8 +229,8 @@ URL. The outcome (`FeedReadOutcome`) is:
   reading of a CSV file before its end), an exception or `Error` that stopped the read, or no offer at all (a header
   alone, an error page served with HTTP 200); errors on single lines do not fail the read, the feed log says why
   (`Read FAILED in the feed read journal: ...`);
-- `INTERRUPTED`: reported by `FeedIndexingService.destroy()` for the read in progress at the api shutdown; the end of
-  that read, if the JVM still reaches it, is not reported. Once `destroy()` ran, any read that ends is `INTERRUPTED`,
+- `INTERRUPTED`: the read in progress when the api stops, reported once: by the worker when it leaves the file, or by
+  `FeedIndexingService.destroy()`. Once the context closes, any read that ends is `INTERRUPTED`. Once `destroy()` ran,
   the feeds left in the queue are removed and ended without being read (they release the deployment marker), no feed
   is queued any more and the workers stop.
 

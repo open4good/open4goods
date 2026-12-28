@@ -150,6 +150,10 @@ public class AwinFeedService extends AbstractFeedService {
     @Override
     protected Set<DataSourceProperties> loadDatasources() throws Exception {
         Set<DataSourceProperties> result = new HashSet<>();
+        if (!expectsDatasources()) {
+            logger.info("Awin feed service is disabled. No feed list downloaded.");
+            return result;
+        }
 
         // Use RemoteFileCachingService to download and cache the CSV catalog file (with a one-day refresh).
         CacheResourceConfig cacheConfig = new CacheResourceConfig();
