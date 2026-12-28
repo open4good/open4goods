@@ -191,7 +191,7 @@ lignes d'un même flux, vendeurs), et à prix égal l'offre la plus récente : u
 sa date (GOU-1699). Une offre d'un passage antérieur est écartée même moins chère : une hausse de prix s'affiche au
 passage suivant, au lieu d'être masquée par l'ancien prix bas jusqu'à son expiration. La fenêtre suppose des flux
 indexés une fois par jour (`feed.indexation.cron`) ; elle doit rester sous l'intervalle entre deux passages d'une
-datasource. Avant de retirer les offres expirées, on enregistre par état la date de la dernière offre vue
+datasource. Un flux relu entre deux passes n'ouvre pas de passage (GOU-5438, "Lecture hors passe" plus bas). Avant de retirer les offres expirées, on enregistre par état la date de la dernière offre vue
 (`price.lastOfferSeen`, qui ne recule jamais). front-api s'en sert pour dater le dernier prix d'une fiche sans offre.
 Une offre qui change d'état d'un passage à l'autre (neuf lu `REFURBISHED` au passage suivant) forme un nouveau couple :
 l'offre du nouvel état s'ajoute tout de suite, l'ancienne reste servie jusqu'à son expiration, 2 jours après son dernier
@@ -1012,15 +1012,30 @@ périmés (`PriceExpirySweepService`).
 - **Affichage** : `price.offers` garde une offre par (nom de datasource, état), par la règle d'avant (`currentOffer` :
   ancre sur l'offre la plus récente, fenêtre de 12 h, prix le plus bas).
   - `off` et `dry-run` : calculée depuis `price.offers` seul, exactement comme avant GOU-4803 ; `minPrice`,
-    `offersCount` et les historiques aussi.
+    `offersCount` et les historiques aussi. Exception en `dry-run` : un couple relu hors passe (ci-dessous).
   - `on` : un seul `currentOffer` sur toutes les offres valides du couple, celles de `price.feedOffers` comprises.
     Quand la passe d'un groupe expire son offre, celle d'un autre flux du même nom peut prendre sa place.
 - **Offres des autres flux** (`price.feedOffers`, `enabled: false`, jamais servi par front-api) : en `dry-run` et
   `on`, par (nom, état), l'offre courante de chaque flux autre que celui de l'offre affichée, parmi les offres
-  valides (2 jours ; plus l'expiration par lecture en `on`). En `dry-run`, simple stockage pour la mesure de la PR 2,
-  jamais candidat à l'affichage ; en `on`, candidates à l'agrégation suivante. `price.offerFeedKeys` compte aussi
+  valides (2 jours ; plus l'expiration par lecture en `on`). En `dry-run`, stockage pour la mesure de la PR 2,
+  candidat à l'affichage seulement pour un couple relu hors passe ; en `on`, candidates à l'agrégation suivante. `price.offerFeedKeys` compte aussi
   leurs clés (dans les deux modes). En `off`, rien n'y est gardé : celles d'un ancien `dry-run` sont ignorées et le
   champ est vidé à la prochaine agrégation, pour que leurs clés ne restent pas dans `offerFeedKeys`.
+- **Lecture hors passe** (GOU-5438 ; `passStartedAt` nul : `POST /feeds/by-key`..., relecture ciblée) : **exige au moins
+  `dry-run`**. En `off`, les offres des autres flux ne sont pas connues : l'offre relue compte comme une nouvelle passe,
+  à moins de 12 h l'ancien prix bas masque une hausse, au-delà les offres des autres flux du marchand sortent de la
+  fenêtre. En `dry-run` et `on` (`PriceAggregationService.addReadOffer`) :
+  - l'offre relue remplace, pour son couple, celle de **son flux** (`feedKey`), en hausse comme en baisse ; les lignes
+    d'une même lecture restent en concurrence (`DataFragment.offPassReadStartedAt`, début de la lecture) ;
+  - elle porte `AggregatedPrice.lastPassSeenAt`, la date de la dernière offre du couple lue par une passe (0 : aucune),
+    et se place à cette date dans la fenêtre de 12 h (`runAt`), sans déplacer celle des autres flux. Le moins cher de
+    l'offre relue et des offres des autres flux dans la fenêtre s'affiche. Son `timeStamp` reste sa vraie date : la
+    règle des 2 jours, l'expiration par lecture et l'historique ne changent pas ;
+  - à la passe suivante, l'offre relue part avec la fenêtre de la passe d'avant, ou est remplacée par celle que la passe
+    lit dans son flux ;
+  - `lastPassSeenAt` n'est que dans le `_source` de `price.offers` et `price.feedOffers` (`enabled: false`) :
+    `setMinPrice` l'enlève de `price.minPrice`, au mapping strict. Aucun changement de mapping. Une offre sans
+    `feedKey` (crawl, complétion) n'est pas concernée.
 - **Écart de catégorie** : une offre d'une ligne d'une autre nature (GOU-4682) est aussi retirée de
   `price.feedOffers`, sans toucher l'historique.
 - **Purge** : `DatasourcePurgeService` retire aussi de `price.feedOffers` les offres de la datasource purgée.
@@ -1029,7 +1044,7 @@ Propriétés `api.offer-expiry.*` (`OfferExpiryProperties`) :
 
 | Propriété | Défaut | Rôle |
 |---|---|---|
-| `by-feed-read` | `off` | `off` : comportement d'avant (une offre par nom et état, 2 jours) ; `dry-run` : affichage d'avant, offres des autres flux stockées à part, rien n'expire par lecture ; `on` : offres de tous les flux candidates et expiration par lecture |
+| `by-feed-read` | `off` | `off` : comportement d'avant (une offre par nom et état, 2 jours) ; `dry-run` : affichage d'avant, offres des autres flux stockées à part, un flux relu hors passe remplace son offre, rien n'expire par lecture ; `on` : offres de tous les flux candidates et expiration par lecture |
 | `min-volume-ratio` | `0.7` | part de la médiane des lectures `OK` d'avant qu'une lecture valide atteint |
 | `settle-timeout` | `PT6H` | attente maximale, après la fin d'une lecture `OK`, de l'agrégation de ses fragments ; au-delà, la lecture n'est jamais réglée (`WARN` `deferred to the next read`), sa passe reste incomplète et le balayage attend la passe suivante |
 | `sweep-interval` | `PT5M` | délai entre deux passages du balayage par lecture (et avant le premier) |

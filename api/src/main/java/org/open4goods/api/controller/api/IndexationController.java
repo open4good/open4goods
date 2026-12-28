@@ -41,6 +41,8 @@ public class IndexationController {
 		data.setFeedKey(null);
 		// Same for the import date of the feed (GOU-5190)
 		data.setImportedAt(null);
+		// Same for a read outside a feed pass (GOU-5438)
+		data.setOffPassReadStartedAt(null);
 		storeService.queueDataFragment(data);
 		return new IndexationResponse();
 	}

@@ -12,6 +12,7 @@ import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.util.TimeAgoFormatter;
+import org.springframework.beans.BeanUtils;
 import org.springframework.data.annotation.Transient;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -56,6 +57,17 @@ public class AggregatedPrice extends Price {
 	 * expiry of an offer never depends on it. Stored in {@code _source} only.
 	 */
 	private Long importedAt;
+
+	/**
+	 * Only for an offer read outside a feed pass (GOU-5438): when a pass last saw an offer of the same merchant and
+	 * condition (epoch ms), 0 when none did. The offer competes as if it was seen in that pass, so that reading one feed
+	 * again never pushes out the offers of the other feeds; {@link #getTimeStamp()} stays the date it was really seen.
+	 * {@code null} for an offer read in a pass, for one that comes from no feed, and for one stored before GOU-5438.
+	 * Stored in {@code _source} of {@code price.offers} and {@code price.feedOffers} only, which are not mapped:
+	 * {@link AggregatedPrices#setMinPrice} leaves it out of {@code price.minPrice}, whose mapping is strict.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Long lastPassSeenAt;
 
 	/**
 	 * Market the offer is shown on (ADR 0025), copied from {@link DataFragment#getMarket()}: that of its source, except
@@ -158,6 +170,18 @@ public class AggregatedPrice extends Price {
 		copy.productState = productState;
 		copy.stockStatus = InStock.UNKNOWN;
 		copy.setTimeStamp(getTimeStamp());
+		return copy;
+	}
+
+	/**
+	 * @return this offer, or a copy of it without {@link #lastPassSeenAt} when it has one
+	 */
+	AggregatedPrice withoutLastPass() {
+		if (lastPassSeenAt == null) {
+			return this;
+		}
+		AggregatedPrice copy = new AggregatedPrice();
+		BeanUtils.copyProperties(this, copy, "lastPassSeenAt");
 		return copy;
 	}
 
@@ -294,6 +318,18 @@ public class AggregatedPrice extends Price {
 
 	public void setImportedAt(Long importedAt) {
 		this.importedAt = importedAt;
+	}
+
+	/**
+	 * @return when a pass last saw an offer of the same merchant and condition, for an offer read outside a pass only
+	 *         (see {@link #lastPassSeenAt})
+	 */
+	public Long getLastPassSeenAt() {
+		return lastPassSeenAt;
+	}
+
+	public void setLastPassSeenAt(Long lastPassSeenAt) {
+		this.lastPassSeenAt = lastPassSeenAt;
 	}
 
 	/**
