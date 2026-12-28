@@ -34,13 +34,20 @@ dependency maintenance.
 - Renovate creates PRs immediately so the PR-only CI workflow can run.
 - **Automerge covers Maven and frontend npm patches only.** Patches have their own
   groups ("backend Maven patches", "frontend npm patches"). Renovate queues such a
-  PR itself once every version in it is 7 days old and all its checks are green,
-  on weekdays between 07:00 and 12:00 Europe/Paris, before the daily batch. The
-  merge queue then runs `PR gate` again.
-  - Reviewed by hand, even for a patch: `0.x` versions, `nuxt`, `@nuxt/*`,
-    `@nuxtjs/*`, Shiki, vue-i18n, vitest and vuetify, which can break the build in
+  PR itself once every version it proposes is 7 days old and all its checks are
+  green, on weekdays between 07:00 and 12:00 Europe/Paris, before the daily batch.
+  The merge queue then runs `PR gate` again.
+  - The 7 days cover the packages named in `package.json` and the POMs, not the
+    transitive packages that an npm patch adds to the lock file.
+  - `updateNotScheduled` is `true` on these two groups: outside the nightly
+    schedule, Renovate otherwise skips an existing branch and never reaches its
+    automerge.
+  - Reviewed by hand, even for a patch: `0.x` versions, every package with `nuxt`
+    in its name, Shiki, vue-i18n, vitest and vuetify, which can break the build in
     a patch, and every minor, major, lock-file, Python, Docker and GitHub Actions
     update.
+  - Renovate queues a PR again each morning if the merge queue rejects it: fix it
+    or close it.
   - `platformAutomerge` stays `false`: the repository's auto-merge setting is off,
     and GitHub's own automerge would ignore the time window.
   - The Google mirror dates a Maven version from its copy, up to a few days after

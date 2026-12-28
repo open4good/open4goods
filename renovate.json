@@ -134,12 +134,28 @@
       "labels": ["squad:platform", "dependencies:infrastructure"]
     },
     {
-      "description": "Split patch from minor updates, so that only patches can be automerged (ADR 0019)",
-      "matchManagers": ["maven", "npm"],
+      "description": "Split patch from minor Maven updates, so that only patches can be automerged (ADR 0019)",
+      "matchManagers": ["maven"],
       "separateMinorPatch": true
     },
     {
-      "description": "Maven patches: automerged through the merge queue once 7 days old and green (ADR 0019)",
+      "description": "Same split for the npm packages whose patches are automerged; the other npm groups stay whole",
+      "matchFileNames": ["frontend/**"],
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "!/nuxt/",
+        "!shiki",
+        "!@shikijs/**",
+        "!vue-i18n",
+        "!@intlify/**",
+        "!vitest",
+        "!@vitest/**",
+        "!vuetify"
+      ],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Maven patches: automerged through the merge queue once 7 days old and green (ADR 0019). Without updateNotScheduled, Renovate skips an existing branch outside the nightly schedule and never reaches its automerge",
       "matchManagers": ["maven"],
       "matchUpdateTypes": ["patch"],
       "matchCurrentVersion": "!/^0/",
@@ -149,18 +165,17 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": false,
-      "automergeSchedule": ["* 7-11 * * 1-5"]
+      "automergeSchedule": ["* 7-11 * * 1-5"],
+      "updateNotScheduled": true
     },
     {
-      "description": "Frontend npm patches: same rule, without the packages that have their own group above, or Nuxt modules and vitest, which can break the build in a patch",
+      "description": "Frontend npm patches: same rule, without Nuxt and its modules, vitest and the packages that have their own group above, which can break the build in a patch",
       "matchFileNames": ["frontend/**"],
       "matchManagers": ["npm"],
       "matchUpdateTypes": ["patch"],
       "matchCurrentVersion": "!/^0/",
       "matchPackageNames": [
-        "!nuxt",
-        "!@nuxt/**",
-        "!@nuxtjs/**",
+        "!/nuxt/",
         "!shiki",
         "!@shikijs/**",
         "!vue-i18n",
@@ -175,7 +190,8 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": false,
-      "automergeSchedule": ["* 7-11 * * 1-5"]
+      "automergeSchedule": ["* 7-11 * * 1-5"],
+      "updateNotScheduled": true
     }
   ]
 }
