@@ -160,7 +160,6 @@ project/
 - `eslint.config.mjs` and `.prettierrc` - linting and formatting rules
 - `vitest.config.mts` - test runner configuration (projects `node`, `happy-dom` and `nuxt`, see `AGENTS.md`)
 - `tokens.config.json` - design tokens pulled from Figma
-- `.releaserc.json` - Semantic Release setup
 - `renovate.json` - Renovate bot configuration
 - `package.json` - scripts and dependencies
 - `openapitools.json` - pinned OpenAPI generator version used by `generate:api`
