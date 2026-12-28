@@ -218,7 +218,7 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
-     * @return true once the api stops ({@link #destroy()}): workers take no new feed
+     * @return true once the api stops ({@link #contextClosed()}): workers leave their file and take no new feed
      */
     boolean isStopping() {
         return stopping;
