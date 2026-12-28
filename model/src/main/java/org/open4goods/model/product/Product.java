@@ -192,6 +192,12 @@ public class Product implements Standardisable {
 	 */
 	public static final String MODEL_FAMILY_CODE = "model.family";
 
+	/**
+	 * Key of {@link #datasourceCodes} marking a model written from the curated EPREL table (GOU-5429), valued with the
+	 * hash code of the value written, see {@link #adoptCuratedModel(String)}. Absent for every other model.
+	 */
+	public static final String CURATED_MODEL_CODE = "model.curated";
+
 	/** Datasource name of the EPREL completion ({@code EprelCompletionService.EPREL_DS_NAME}). */
 	private static final String EPREL_DATASOURCE = "eprel";
 
@@ -206,13 +212,14 @@ public class Product implements Standardisable {
 
 	/**
 	 * Technical keys written in {@link #datasourceCodes} by the api completions, which are not datasources:
-	 * the EPREL search signature, the Wikidata negative cache (GOU-2099), the Icecat negative cache and the marker of a
-	 * model read from the laptop family (GOU-4688). Single list,
+	 * the EPREL search signature, the Wikidata negative cache (GOU-2099), the Icecat negative cache and the markers of a
+	 * model read from the laptop family (GOU-4688) or from the curated EPREL table (GOU-5429). Single list,
 	 * shared by the completions, {@link #refreshSources()} and the front-api, which lists the product sources
 	 * publicly (GOU-2302).
 	 */
 	public static final Set<String> TECHNICAL_DATASOURCE_CODES = Set.of(EPREL_SEARCH_SIGNATURE_CODE,
-			EPREL_CURATED_MATCH_CODE, EPREL_GTIN_REFERENCE_CODE, WIKIDATA_MISS_CODE, ICECAT_MISS_CODE, MODEL_FAMILY_CODE);
+			EPREL_CURATED_MATCH_CODE, EPREL_GTIN_REFERENCE_CODE, WIKIDATA_MISS_CODE, ICECAT_MISS_CODE, MODEL_FAMILY_CODE,
+			CURATED_MODEL_CODE);
 
 	/**
 	 * The sources contributing to this product: the keys of {@link #datasourceCodes} minus
@@ -1168,6 +1175,8 @@ public class Product implements Standardisable {
 			return false;
 		}
 
+		// Another source gives the model: the one of the curated table never becomes an alternate model (GOU-5429).
+		forgetCuratedModel();
 		String existing = ProductModelCandidateHelper.cleanForStorage(model());
 		if (StringUtils.isNotEmpty(existing) && ProductModelCandidateHelper.isSiblingDrift(existing, promoted)
 				&& !ProductModelCandidateHelper.isStrongSource(source)) {
@@ -1209,6 +1218,8 @@ public class Product implements Standardisable {
 			pruneAkaModels();
 			return;
 		}
+		// The model of the curated table competes with no other, and comes back when none is elected (GOU-5429).
+		String curatedModel = forgetCuratedModel();
 		String existing = ProductModelCandidateHelper.cleanForStorage(model());
 		if (StringUtils.isNotEmpty(existing) && ProductModelCandidateHelper.isSiblingDrift(existing, model)
 				&& !ProductModelCandidateHelper.isStrongSource(source)) {
@@ -1246,6 +1257,7 @@ public class Product implements Standardisable {
 			akaModels.remove(existing);
 		}
 		pruneAkaModels();
+		adoptCuratedModel(curatedModel);
 	}
 
 	/**
@@ -1346,6 +1358,60 @@ public class Product implements Standardisable {
 	}
 
 	/**
+	 * Sets the verified model of a curated EPREL table entry as canonical model of a product without model (GOU-5429),
+	 * and marks it with {@link #CURATED_MODEL_CODE}. The value is shown, it proves nothing: {@link #provenModel()}
+	 * leaves it out, it is never added as alternate model, and {@link #forgetCuratedModel()} removes it with the table
+	 * match. Nothing changes when the product has a model or when
+	 * {@link ProductModelCandidateHelper#cleanEprelRecordModel(String)} refuses the value.
+	 *
+	 * @param displayModel model of the table entry, may be {@code null}
+	 * @return {@code true} when the canonical model was set
+	 */
+	public boolean adoptCuratedModel(String displayModel) {
+		String model = ProductModelCandidateHelper.cleanEprelRecordModel(displayModel);
+		if (model == null || StringUtils.isNotEmpty(model())) {
+			return false;
+		}
+		attributes.getReferentielAttributes().put(ReferentielKey.MODEL, model);
+		datasourceCodes.put(CURATED_MODEL_CODE, (long) model.hashCode());
+		return true;
+	}
+
+	/**
+	 * Removes the model {@link #adoptCuratedModel(String)} wrote (GOU-5429) and its mark; the best alternate model, if
+	 * any, takes its place. A model another source wrote since is kept.
+	 *
+	 * @return the model removed, to be adopted again while the table match stays; {@code null} when none was held
+	 */
+	public String forgetCuratedModel() {
+		String curatedModel = provenModel() == null ? model() : null;
+		datasourceCodes.remove(CURATED_MODEL_CODE);
+		if (curatedModel == null) {
+			return null;
+		}
+		attributes.getReferentielAttributes().remove(ReferentielKey.MODEL);
+		String elected = electCanonicalModel(null, null);
+		if (elected != null) {
+			attributes.getReferentielAttributes().put(ReferentielKey.MODEL, elected);
+			akaModels.remove(elected);
+		}
+		return curatedModel;
+	}
+
+	/**
+	 * The canonical model as evidence for a matching rule (GOU-5429): the model of the product, unless the curated
+	 * EPREL table gave it. That one is only shown: a rule reading it would find the record, or another source, again
+	 * by itself, and the match could no longer be removed with its table entry.
+	 *
+	 * @return the canonical model, {@code null} when absent or given by the curated table
+	 */
+	public String provenModel() {
+		String model = model();
+		Long code = datasourceCodes.get(CURATED_MODEL_CODE);
+		return code != null && model != null && model.hashCode() == code ? null : model;
+	}
+
+	/**
 	 * Removes the brand EPREL alone gives (GOU-4195), see {@link #isBrandOnlyFromEprel()}: the alternate brand of the
 	 * first other datasource, in name order, takes its place, if any. The aggregation offers the EPREL brand again
 	 * as long as the product holds its record.
@@ -1368,7 +1434,7 @@ public class Product implements Standardisable {
 	/**
 	 * Removes a model candidate learned from a source that no longer proves it (GOU-4195): the alternate model of
 	 * the same storage form, and the canonical model when equal, which is then elected again among the alternate
-	 * models left.
+	 * models left. The model the curated table gives stays: only {@link #forgetCuratedModel()} removes it.
 	 *
 	 * @param value model candidate to remove
 	 * @param source evidence source the candidate was added with
@@ -1380,7 +1446,7 @@ public class Product implements Standardisable {
 			return false;
 		}
 		boolean removed = akaModels.removeIf(candidate -> forgotten.equals(ProductModelCandidateHelper.cleanForStorage(candidate)));
-		if (forgotten.equals(ProductModelCandidateHelper.cleanForStorage(model()))) {
+		if (forgotten.equals(ProductModelCandidateHelper.cleanForStorage(provenModel()))) {
 			attributes.getReferentielAttributes().remove(ReferentielKey.MODEL);
 			String elected = electCanonicalModel(null, null);
 			if (elected != null) {
@@ -1424,14 +1490,15 @@ public class Product implements Standardisable {
 	}
 
 	/**
-	 * Removes the canonical model, every alternate model and the family mark of {@link #adoptModelFamily(String)},
-	 * without electing another model: for a brand that publishes no model reference (GOU-5187), an alternate model is
-	 * another fragment of the same titles.
+	 * Removes the canonical model, every alternate model and the marks of {@link #adoptModelFamily(String)} and
+	 * {@link #adoptCuratedModel(String)}, without electing another model: for a brand that publishes no model reference
+	 * (GOU-5187), an alternate model is another fragment of the same titles.
 	 *
 	 * @return {@code true} when a canonical or alternate model was removed
 	 */
 	public boolean forgetAllModels() {
 		datasourceCodes.remove(MODEL_FAMILY_CODE);
+		datasourceCodes.remove(CURATED_MODEL_CODE);
 		boolean removed = attributes.getReferentielAttributes().remove(ReferentielKey.MODEL) != null
 				|| !akaModels.isEmpty();
 		akaModels = new HashSet<>();

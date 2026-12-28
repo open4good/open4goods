@@ -475,7 +475,7 @@ public class ReferenceMatcher {
 
 	private static List<String> titles(Product product) {
 		List<String> titles = new ArrayList<>();
-		titles.add(product.model());
+		titles.add(product.provenModel());
 		if (product.getOfferNames() != null) {
 			titles.addAll(product.getOfferNames());
 		}

@@ -30,32 +30,37 @@ import tools.jackson.dataformat.csv.CsvSchema;
 
 /**
  * Curated table of EPREL matches (lever 9, GOU-4048): a GTIN, or a brand and a model, that the automatic rules do not
- * match, with the EPREL registration number a proposer found and an independent verifier confirmed. Format 1, CSV
+ * match, with the EPREL registration number a proposer found and an independent verifier confirmed. Format 2, CSV
  * with the exact header {@link #COLUMNS}; the procedure is in {@code docs/operations/eprel-curated-matches.md}.
  * Applied by {@code EprelCompletionService} after every other rule, under {@code eprel-matching.curated-matches}.
  *
  * <p>An entry is refused at load, with an error log, when: its key is not exactly a GTIN (8 to 14 digits) or a brand
  * and a model; the registration number is not numeric; the product group, the proposer or the verifier is blank; the
- * verifier is the proposer; the proof is not an http(s) URL; the date is not {@code yyyy-MM-dd}; another entry has
- * the same key. A table whose header is not {@link #COLUMNS} is refused whole.
+ * verifier is the proposer; the proof is not an http(s) URL; the date is not {@code yyyy-MM-dd}; the display model is
+ * set but not one a product can store; another entry has the same key. A table whose header is not {@link #COLUMNS} is
+ * refused whole.
  */
 public final class EprelCuratedMatchTable {
 
 	private static final Logger logger = LoggerFactory.getLogger(EprelCuratedMatchTable.class);
 
 	/** Location of the table shipped with the api. */
-	public static final String DEFAULT_LOCATION = "classpath:eprel/eprel-curated-matches-v1.csv";
+	public static final String DEFAULT_LOCATION = "classpath:eprel/eprel-curated-matches-v2.csv";
 
-	/** Columns of format 1, in order. */
+	/** Columns of format 2, in order. */
 	public static final List<String> COLUMNS = List.of("gtin", "brand", "model", "label", "eprelRegistrationNumber",
-			"productGroup", "proofUrl", "date", "proposer", "verifier", "source");
+			"productGroup", "proofUrl", "date", "proposer", "verifier", "source", "displayModel");
 
 	private static final Pattern GTIN = Pattern.compile("\\d{8,14}");
 	private static final Pattern REGISTRATION_NUMBER = Pattern.compile("\\d{1,18}");
 
-	/** One verified match. Either {@code gtin}, or {@code brand} and {@code model}, is set. */
+	/**
+	 * One verified match. Either {@code gtin}, or {@code brand} and {@code model}, is set. {@code displayModel} is the
+	 * model shown on a product without model while the match stays (GOU-5429), {@code null} for none.
+	 */
 	public record Entry(String gtin, String brand, String model, String label, String eprelRegistrationNumber,
-			String productGroup, String proofUrl, LocalDate date, String proposer, String verifier, String source) {
+			String productGroup, String proofUrl, LocalDate date, String proposer, String verifier, String source,
+			String displayModel) {
 
 		/** @return the registration number as the value of the product trace */
 		public long number() {
@@ -109,7 +114,7 @@ public final class EprelCuratedMatchTable {
 	}
 
 	/**
-	 * Reads a table in format 1.
+	 * Reads a table in format 2.
 	 *
 	 * @param input CSV content
 	 * @return the valid entries and the rejections
@@ -175,7 +180,7 @@ public final class EprelCuratedMatchTable {
 		}
 		return new Entry(gtin, brand, model, StringUtils.trimToNull(row.get(3)), number, required(row, 5),
 				proofUrl(required(row, 6)), date(required(row, 7)), proposer, verifier,
-				StringUtils.trimToNull(row.get(10)));
+				StringUtils.trimToNull(row.get(10)), displayModel(StringUtils.trimToNull(row.get(11))));
 	}
 
 	private static String required(List<String> row, int column) {
@@ -197,6 +202,14 @@ public final class EprelCuratedMatchTable {
 			// Refused below
 		}
 		throw new IllegalArgumentException("proofUrl is not an http(s) URL: " + value);
+	}
+
+	private static String displayModel(String value) {
+		String model = ProductModelCandidateHelper.cleanEprelRecordModel(value);
+		if (value != null && model == null) {
+			throw new IllegalArgumentException("displayModel cannot be stored as a model: " + value);
+		}
+		return model;
 	}
 
 	private static LocalDate date(String value) {

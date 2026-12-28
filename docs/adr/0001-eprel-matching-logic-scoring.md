@@ -353,12 +353,18 @@ shorter model are not re-examined.
 ## Amendment (GOU-4048, 09/12/2026): curated table, a distinct source
 
 Second step of lever 9: matches found by web search and verified blind by someone else are written in a versioned
-table (`api/src/main/resources/eprel/eprel-curated-matches-v1.csv`, format 1), read by `EprelCuratedMatchTable`.
+table (`api/src/main/resources/eprel/eprel-curated-matches-v2.csv`, format 2), read by `EprelCuratedMatchTable`.
 Switch `eprel-matching.curated-matches` (Java default `false`, `true` in prod and beta since GOU-4439). The table comes after
 every other rule, ambiguity rejections included, and never replaces their match; the product model is not replaced.
 The match keeps its source (`datasourceCodes["eprel.curatedMatch"]`, technical code); turned off or its entry
 removed, the next batch searches such a product again and removes the match when no rule gives one. The search
 signature gains the table number of the product. Format, validation and procedure: [EPREL curated matches](../operations/eprel-curated-matches.md).
+
+GOU-5429 (28/12/2026): format 2 adds `displayModel`, the verified model shown on a matched product that has none, which
+would otherwise stay excluded (`missing_model`). It is written and removed with the match
+(`datasourceCodes["model.curated"]`), and it is no evidence: every rule of this ADR reads `Product.provenModel()`, not
+`Product.model()`. Were it evidence, the exact model rule would find the record by itself, and the match could no
+longer be removed (GOU-4195). First entries: 74 air conditioners (verdict GOU-5428). Scoring is unchanged.
 
 ## Amendment (GOU-4178, 13/12/2026): conflicting product codes
 

@@ -468,6 +468,46 @@ class ProductTest
 	}
 
 	@Test
+	void curatedModelIsShownButNeverProvenNorAlternate() {
+		Product product = new Product(1L);
+
+		assertFalse(product.adoptCuratedModel(null));
+		assertTrue(product.adoptCuratedModel("7733701735"));
+
+		assertEquals("7733701735", product.model());
+		assertNull(product.provenModel());
+		assertTrue(product.getAkaModels().isEmpty());
+		product.forgetModel("7733701735", ModelCandidateSource.EPREL);
+		assertEquals("7733701735", product.model(), "only forgetCuratedModel removes it");
+		assertEquals("7733701735", product.forgetCuratedModel());
+		assertNull(product.model());
+		assertFalse(product.getDatasourceCodes().containsKey(Product.CURATED_MODEL_CODE));
+		assertNull(product.forgetCuratedModel());
+	}
+
+	@Test
+	void anotherSourceTakesThePlaceOfTheCuratedModel() {
+		// the same value from a merchant is evidence, and no longer leaves with the table
+		for (String model : new String[] { "MSAGAU-09HRDN8", "CLIMATE3000I" }) {
+			Product added = new Product(1L);
+			added.adoptCuratedModel("CLIMATE3000I");
+			added.addModel(model, ModelCandidateSource.DATASOURCE_REFERENTIAL);
+			Product promoted = new Product(2L);
+			promoted.adoptCuratedModel("CLIMATE3000I");
+			promoted.promoteModel(model, ModelCandidateSource.EPREL);
+
+			for (Product product : new Product[] { added, promoted }) {
+				assertEquals(model, product.model());
+				assertEquals(model, product.provenModel());
+				assertTrue(product.getAkaModels().isEmpty());
+				assertNull(product.forgetCuratedModel());
+				assertFalse(product.adoptCuratedModel("ALYS NET 50 MUA1"));
+				assertEquals(model, product.model());
+			}
+		}
+	}
+
+	@Test
 	void adoptEprelRecordModelNeverReplacesAModel() {
 		Product product = withEprelRecord("C69");
 		product.addModel("OUKITEL-C69-EU", ModelCandidateSource.DATASOURCE_REFERENTIAL);

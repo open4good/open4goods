@@ -653,7 +653,8 @@ keeps `missing_model` although its EPREL record is attached: 140 smartphones wit
 (trimmed, upper-cased, two letters or digits at least) as model of a product without model
 (`Product.adoptEprelRecordModel`). Limits:
 
-- only the record attached to the product, never a record naming another GTIN, nor a curated table match;
+- only the record attached to the product, never a record naming another GTIN, nor a curated table match (its entry may give a
+  model to show instead, [`displayModel`](../docs/operations/eprel-curated-matches.md), GOU-5429);
 - never over a model already elected, never as alternate model;
 - not a search key: the EPREL searches by model and the title rules still clean the stored model with the strict
   rules, and the duplicate groups (`masterCanonical`) need the brand.
