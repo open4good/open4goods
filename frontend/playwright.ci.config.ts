@@ -6,15 +6,11 @@ import { defineConfig, devices } from '@playwright/test'
 // `*.test.ts` are Vitest tests.
 const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
 const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
-// Same build with the flag of the pages of the method off, for the previous pages until it goes (GOU-5337).
+// Same build with the other editions closed, their default: edition-guides.spec.ts and edition-indexing.spec.ts.
 const FORMER_APP_PORT = Number(process.env.CI_FORMER_APP_PORT ?? 4103)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
 
-const appServer = (
-  port: number,
-  log: string,
-  env: Record<string, string> = {}
-) => ({
+const appServer = (port: number, log: string) => ({
   // The server log goes to the artifact: unstubbed routes (product grids) log long stacks.
   command: `mkdir -p test-results && node .output/server/index.mjs > test-results/${log} 2>&1`,
   url: `http://127.0.0.1:${port}/robots.txt`,
@@ -39,7 +35,6 @@ const appServer = (
     ...(port === APP_PORT && {
       NUXT_PUBLIC_EDITION_STATUSES: 'de-AT=live,fr-BE=live',
     }),
-    ...env,
   },
 })
 
@@ -75,9 +70,7 @@ export default defineConfig({
       timeout: 30000,
     },
     appServer(APP_PORT, 'ci-app-server.log'),
-    appServer(FORMER_APP_PORT, 'ci-former-app-server.log', {
-      NUXT_PUBLIC_METHOD_PAGES_V2_ENABLED: 'false',
-    }),
+    appServer(FORMER_APP_PORT, 'ci-former-app-server.log'),
   ],
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],

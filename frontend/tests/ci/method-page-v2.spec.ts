@@ -4,11 +4,10 @@ import { scrollThrough } from './scroll-through'
 import { readContrastFailures } from './text-contrast'
 
 /**
- * Method page of a category (GOU-5337): the weights add up to 100 % and read the same in the three places of the page,
- * on both sides of `methodPagesV2Enabled`; behind the flag, titles, criteria table and phone layout.
+ * Method page of a category (GOU-5337): the weights add up to 100 % and read the same in the three places of the page;
+ * titles, criteria table and phone layout.
  */
-const V2_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
-const V1_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
+const APP_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
 const PATH = '/televiseurs/ecoscore'
 
 const readJson = (path: string) =>
@@ -39,70 +38,35 @@ const readWeights = (
       [name, weight] as const
     )
 
-for (const { state, url, criteria } of [
-  {
-    state: 'on',
-    url: V2_URL,
-    criteria: [
+test.describe('server HTML', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the weights add up to 100 % and are the same in the three places', async ({
+    page,
+  }) => {
+    await page.goto(`${APP_URL}${PATH}`)
+
+    const shown = await readWeights(
+      page,
       '[data-test="impact-criteria-row"]',
       'th',
-      '.impact-criteria-table__weight',
-    ],
-  },
-  {
-    state: 'off',
-    url: V1_URL,
-    criteria: [
-      '[data-test="impact-criteria-card"]',
-      'h3',
-      '.category-ecoscore__criteria-coefficient',
-    ],
-  },
-] as const) {
-  test.describe(`server HTML, flag ${state}`, () => {
-    test.use({ javaScriptEnabled: false })
+      '.impact-criteria-table__weight'
+    )
+    const labels = Object.values(shown)
+    expect(labels).toHaveLength(CRITERIA_COUNT)
+    expect(
+      labels.reduce((total, label) => total + Number.parseInt(label, 10), 0)
+    ).toBe(100)
+    // French format: a no-break space before the sign.
+    for (const label of labels) expect(label).toMatch(/^\d+[\u00a0\u202f]%$/)
 
-    test('the weights add up to 100 % and are the same in the three places', async ({
-      page,
-    }) => {
-      await page.goto(`${url}${PATH}`)
-
-      const shown = await readWeights(page, ...criteria)
-      const labels = Object.values(shown)
-      expect(labels).toHaveLength(CRITERIA_COUNT)
+    for (const table of ['criteria-table', 'comparison-table']) {
       expect(
-        labels.reduce((total, label) => total + Number.parseInt(label, 10), 0)
-      ).toBe(100)
-      // French format: a no-break space before the sign.
-      for (const label of labels) expect(label).toMatch(/^\d+[\u00a0\u202f]%$/)
-
-      for (const table of ['criteria-table', 'comparison-table']) {
-        expect(
-          await readWeights(
-            page,
-            `[data-test="${table}"] tbody tr`,
-            'th',
-            'td'
-          ),
-          table
-        ).toEqual(shown)
-      }
-    })
+        await readWeights(page, `[data-test="${table}"] tbody tr`, 'th', 'td'),
+        table
+      ).toEqual(shown)
+    }
   })
-}
-
-test('the flag off keeps the title of the category and the cards', async ({
-  page,
-}) => {
-  await page.goto(`${V1_URL}${PATH}`)
-
-  await expect(page.locator('h1')).toHaveText('Téléviseurs')
-  await expect(page.locator('[data-test="impact-criteria-card"]')).toHaveCount(
-    CRITERIA_COUNT
-  )
-  await expect(page.locator('[data-test="impact-criteria-table"]')).toHaveCount(
-    0
-  )
 })
 
 for (const [host, locale, path, h1] of [
@@ -116,7 +80,7 @@ for (const [host, locale, path, h1] of [
   ],
 ] as const) {
   test(`${host} has its title and its texts`, async ({ request }) => {
-    const response = await request.get(`${V2_URL}${path}`, {
+    const response = await request.get(`${APP_URL}${path}`, {
       headers: { host, 'x-forwarded-host': host, 'x-forwarded-proto': 'https' },
     })
     expect(response.status()).toBe(200)
@@ -148,21 +112,21 @@ for (const theme of [
   { cookie: 'dark', vuetify: 'dark-v1' },
 ] as const) {
   for (const width of [390, 1440]) {
-    for (const { state, url, path } of [
-      { state: 'on', url: V2_URL, path: PATH },
-      { state: 'off', url: V1_URL, path: PATH },
-      { state: 'on', url: V2_URL, path: '/impact-score' },
-    ]) {
-      test(`${path} has no text under AA in ${theme.vuetify} (${width} px), flag ${state}`, async ({
+    for (const path of [PATH, '/impact-score']) {
+      test(`${path} has no text under AA in ${theme.vuetify} (${width} px)`, async ({
         page,
         context,
       }) => {
         await context.addCookies([
-          { name: 'open4goods-preferred-theme', value: theme.cookie, url },
+          {
+            name: 'open4goods-preferred-theme',
+            value: theme.cookie,
+            url: APP_URL,
+          },
         ])
         await page.emulateMedia({ colorScheme: theme.cookie })
         await page.setViewportSize({ width, height: 900 })
-        await page.goto(`${url}${path}`, { waitUntil: 'networkidle' })
+        await page.goto(`${APP_URL}${path}`, { waitUntil: 'networkidle' })
         await expect(page.locator('.v-application')).toHaveClass(
           new RegExp(`v-theme--${theme.vuetify}`)
         )
@@ -184,7 +148,7 @@ for (const width of [390, 360]) {
     test('no table scrolls sideways and the descriptions go under the names', async ({
       page,
     }) => {
-      await page.goto(`${V2_URL}${PATH}`, { waitUntil: 'networkidle' })
+      await page.goto(`${APP_URL}${PATH}`, { waitUntil: 'networkidle' })
 
       const cut = await page.evaluate(() =>
         [document.documentElement, ...document.querySelectorAll('table')]
@@ -230,7 +194,7 @@ for (const width of [390, 360]) {
       })
       // The metrics of the fallback font depend on the machine: without the web font, the shift left is the page's.
       await page.route('**/*.woff2', route => route.abort())
-      await page.goto(`${V2_URL}${PATH}`, { waitUntil: 'networkidle' })
+      await page.goto(`${APP_URL}${PATH}`, { waitUntil: 'networkidle' })
       expect(
         await page.evaluate(
           () => (window as unknown as { __cls: number }).__cls

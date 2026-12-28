@@ -107,23 +107,22 @@
 /api/products/counts`) are asked by the browser while the column is on screen and the choices never wait for them. The
   collapsed state is in the cookie `refine-category-page-filters-collapsed`: keep this name, the Cloudflare rule looks
   for `category-page-filters-collapsed=true` in it (`docs/operations/html-edge-cache.md`).
-  `tests/ci/category-refine-column.spec.ts` runs the column on the main server; the second one (`CI_FORMER_APP_PORT`, 4103) has `methodPagesV2Enabled` off (below).
+  `tests/ci/category-refine-column.spec.ts` runs the column on the main server; the second one (`CI_FORMER_APP_PORT`,
+  4103) keeps the other editions closed, for `edition-guides.spec.ts` and `edition-indexing.spec.ts`.
   The banner of a category (GOU-5129) is reduced to its trail, its title and one plain sentence
   (`category.hero.comparison`): the server total of the category, which the filters never change, and the
   `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
   under the list only when the category has no hub file. A sub-category keeps its description and its card, with
   tighter gaps (`reduced`).
-- Pages of the method (DA phase 4, lot 8), behind `runtimeConfig.public.methodPagesV2Enabled` (on by default,
-  `NUXT_PUBLIC_METHOD_PAGES_V2_ENABLED=false` brings the former ones back). `/impact-score` (GOU-5335): neutral
-  background, sections set apart by a line, `ImpactScoreToc` ("Sur cette page", plain anchors: a section added to the
-  page goes in `V2_SECTION_IDS` with its label in `impactScorePage.toc.items`), and `CategoryIllustratedGrid` with
-  `to-method-pages` instead of the carousel and of the list of criteria (`ImpactScoreMethodology`,
-  `ImpactScoreAvailableCriteria`, kept for the flag-off page). With or without the flag, `pickMethodologyVerticalFields`
-  keeps the category configurations out of its `__NUXT_DATA__`: a field the page starts to read is added there.
+- Pages of the method (DA phase 4, lot 8). `/impact-score` (GOU-5335): neutral background, sections set apart by a
+  line, `ImpactScoreToc` ("Sur cette page", plain anchors: a section added to the page goes in `SECTION_IDS` with its
+  label in `impactScorePage.toc.items`), and `CategoryIllustratedGrid` with `to-method-pages`: the criteria are only on
+  the method pages. `pickMethodologyVerticalFields` keeps the category configurations out of its `__NUXT_DATA__`: a
+  field the page starts to read is added there.
   Method page of a category, `/{category}/ecoscore` (GOU-5337): title and sentence `category.ecoscorePage.hero`, and
-  `CategoryImpactCriteriaTable` (criterion, description, weight) instead of the cards. With or without the flag, every
-  weight shown goes through `roundImpactWeights` (`app/utils/_impact-score-weights.ts`), so that the page adds up to
-  100 % and shows one value per criterion, and every name through `resolveImpactCriterionLabel` with its `scoreTitle`.
+  `CategoryImpactCriteriaTable` (criterion, description, weight). Every weight shown goes through `roundImpactWeights`
+  (`app/utils/_impact-score-weights.ts`), so that the page adds up to 100 % and shows one value per criterion, and
+  every name through `resolveImpactCriterionLabel` with its `scoreTitle`.
 - Open data and team pages (DA phase 4, lot 9a, GOU-5340): the cards of `components/domains/opendata/` and
   `components/domains/team/` are flat (`surface-card`, one `border-subtle` rule, `--radius-card`, no shadow, no gradient),
   text and buttons on the left. Inside a card, a top rule separates the items, never a second card. The style lives in
@@ -407,13 +406,13 @@ never on a build that is deployed.
   JSON-LD (GOU-5106). The sub-category comes from the loaded attributes, without a search; when several hold the
   product, `ATTRIBUTE_PRIORITY` of `app/utils/_product-sub-category.ts` decides: add there the attribute of a new
   kind of sub-category.
-- `tests/ci/impact-score-v2.spec.ts` (GOU-5335) opens `/impact-score` with `methodPagesV2Enabled` on (main server)
-  and fails when the server HTML lacks an anchor or the method page of an open category, when `__NUXT_DATA__` exceeds
-  40 000 bytes or carries a category configuration (flag off too), when a target is under 24 px or the page wider than
-  the screen, when an anchor hides its title under the site header, or when `nudger.at` or `nudger.be` misses a text.
-- `tests/ci/method-page-v2.spec.ts` (GOU-5337) opens `/televiseurs/ecoscore` with the flag on and off and fails when the
-  weights do not add up to 100 % or differ between the three places, when a text falls under AA in light or dark
-  (`/impact-score` too, `text-contrast.ts`), when a table scrolls sideways on a phone, or when an edition misses a text.
+- `tests/ci/impact-score-v2.spec.ts` (GOU-5335) opens `/impact-score` and fails when the server HTML lacks an anchor or
+  the method page of an open category, when `__NUXT_DATA__` exceeds 40 000 bytes or carries a category configuration,
+  when a target is under 24 px or the page wider than the screen, when an anchor hides its title under the site header,
+  or when `nudger.at` or `nudger.be` misses a text.
+- `tests/ci/method-page-v2.spec.ts` (GOU-5337) opens `/televiseurs/ecoscore` and fails when the weights do not add up to
+  100 % or differ between the three places, when a text falls under AA in light or dark (`/impact-score` too,
+  `text-contrast.ts`), when a table scrolls sideways on a phone, or when an edition misses a text.
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the

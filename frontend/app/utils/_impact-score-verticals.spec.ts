@@ -11,6 +11,7 @@ describe('pickMethodologyVerticalFields', () => {
       verticalHomeTitle: 'Téléviseurs',
       verticalHomeUrl: 'televiseurs',
       verticalHomeDescription: 'Une longue description',
+      imageSmall: '/tv-small.webp',
       imageMedium: '/tv-medium.webp',
       aggregatedScores: [{ key: 'ENERGY' }],
     } as unknown as VerticalConfigDto
@@ -21,7 +22,7 @@ describe('pickMethodologyVerticalFields', () => {
       order: 1,
       verticalHomeTitle: 'Téléviseurs',
       verticalHomeUrl: 'televiseurs',
-      imageMedium: '/tv-medium.webp',
+      imageSmall: '/tv-small.webp',
     })
   })
 })

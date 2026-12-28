@@ -42,7 +42,6 @@ const messages: Record<string, string> = {
   'category.ecoscorePage.breadcrumbLeaf': 'Impact Score',
   'category.ecoscorePage.navigation.ariaLabel':
     'Impact Score section navigation',
-  'category.ecoscorePage.navigation.availableCriteria': 'Available criteria',
   'category.ecoscorePage.navigation.overview': 'Overview',
   'category.ecoscorePage.navigation.purpose': 'Purpose & data',
   'category.ecoscorePage.navigation.criteria': 'Criteria',
@@ -95,18 +94,10 @@ const messages: Record<string, string> = {
   'category.ecoscorePage.sections.purpose.dataTitle': 'Available data',
   'category.ecoscorePage.sections.purpose.dataFallback':
     'Detailed data for each criterion will be available soon.',
-  'category.ecoscorePage.sections.criteria.title':
-    'Available criteria for {category}',
   'category.ecoscorePage.sections.criteria.subtitle':
     'Each criterion is weighted to highlight the most useful signals for {category}.',
-  'category.ecoscorePage.sections.criteria.coefficientPrefix': 'Counts for',
-  'category.ecoscorePage.sections.criteria.coefficientSuffix':
-    'in the overall score',
   'category.ecoscorePage.sections.criteria.empty':
     'Criteria will be published soon.',
-  'category.ecoscorePage.sections.criteria.utilityLabel': 'Utility',
-  'category.ecoscorePage.sections.criteria.utilityAria':
-    'Display criterion utility',
   'category.ecoscorePage.sections.transparency.title':
     'Transparency and traceability',
   'category.ecoscorePage.sections.transparency.criticalReviewTitle':
@@ -402,16 +393,6 @@ const vuetifyStubs = {
     },
   }),
   'v-divider': { template: '<hr class="v-divider-stub" />' },
-  'v-tooltip': defineComponent({
-    name: 'VTooltipStub',
-    setup(_props, { slots }) {
-      return () =>
-        h('div', { class: 'v-tooltip-stub' }, [
-          slots.activator?.({ props: {} }),
-          slots.default?.(),
-        ])
-    },
-  }),
   'v-skeleton-loader': { template: '<div class="v-skeleton-loader-stub" />' },
 }
 
@@ -448,14 +429,7 @@ beforeAll(() => {
   globalThis.IntersectionObserver = MockIntersectionObserver
 })
 
-/** `methodPagesV2Enabled`: the page reads it at setup. */
-const setNewLayout = (isEnabled: boolean) => {
-  const flags = useRuntimeConfig().public as { methodPagesV2Enabled: boolean }
-  flags.methodPagesV2Enabled = isEnabled
-}
-
 beforeEach(() => {
-  setNewLayout(false)
   route.params.categorySlug = 'televisions'
   route.fullPath = '/televisions/ecoscore'
   mdAndDown.value = false
@@ -496,7 +470,7 @@ describe('Category ecosystem Impact Score page', () => {
     const navItems = wrapper.findAll('.sticky-nav-stub__item')
     expect(navItems).toHaveLength(4)
     expect(navItems.map(item => item.text())).toEqual([
-      'Available criteria',
+      'Score criteria',
       'Method',
       'Transparency',
       'AI audit',
@@ -504,25 +478,10 @@ describe('Category ecosystem Impact Score page', () => {
     // No brand criterion active in the category: no brand part section.
     expect(wrapper.find('#category-impact-brand-part').exists()).toBe(false)
 
-    const criteriaCards = wrapper.findAll('[data-test="impact-criteria-card"]')
-    expect(criteriaCards).toHaveLength(3)
-    expect(criteriaCards[0]!.text()).toContain('Energy efficiency')
-    expect(criteriaCards[0]!.text()).toContain('30%')
-
-    const criteriaIcons = wrapper
-      .findAll('.category-ecoscore__criteria-card .v-icon-stub')
-      .map(icon => icon.attributes('data-icon'))
-    expect(criteriaIcons).toContain('mdi-flash')
-    expect(criteriaIcons).toContain('mdi-tools')
-    expect(criteriaIcons).toContain('mdi-database-check-outline')
-
-    const utilityButtons = wrapper.findAll(
-      '.category-ecoscore__criteria-utility-trigger'
-    )
-    expect(utilityButtons).toHaveLength(3)
-    expect(utilityButtons[0]?.attributes('aria-label')).toBe(
-      'Display criterion utility'
-    )
+    const criteria = wrapper.findAll('[data-test="impact-criteria-row"]')
+    expect(criteria).toHaveLength(3)
+    expect(criteria[0]!.text()).toContain('Energy efficiency')
+    expect(criteria[0]!.text()).toContain('30%')
 
     expect(impactScoreStatsMock).toHaveBeenCalledOnce()
     expect(wrapper.find('[data-test="impact-method"]').exists()).toBe(true)
@@ -661,7 +620,7 @@ describe('Category ecosystem Impact Score page', () => {
     expect(wrapper.find('#category-impact-ai-audit').exists()).toBe(false)
     expect(
       wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
-    ).toEqual(['Available criteria', 'Method', 'Transparency'])
+    ).toEqual(['Score criteria', 'Method', 'Transparency'])
 
     const helper = wrapper.get('#category-impact-transparency-table-helper')
     expect(helper.text()).toBe('Coefficients applied by method v2.')
@@ -715,8 +674,7 @@ describe('Category ecosystem Impact Score page', () => {
     const wrapper = await mountPage()
     await flushPromises()
 
-    const cards = wrapper.findAll('[data-test="impact-criteria-card"]')
-    expect(cards.map(card => card.text())).toHaveLength(2)
+    expect(wrapper.findAll('[data-test="impact-criteria-row"]')).toHaveLength(2)
     expect(wrapper.text()).not.toContain('Data quality')
 
     const rows = wrapper.findAll('[data-test="criteria-table"] tbody tr')
@@ -785,7 +743,7 @@ describe('Category ecosystem Impact Score page', () => {
     expect(
       wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
     ).toEqual([
-      'Available criteria',
+      'Score criteria',
       'Method',
       'Brand part',
       'Transparency',
@@ -849,60 +807,38 @@ describe('Category ecosystem Impact Score page', () => {
           .map(item => [item.get(name).text(), item.get(weight).text()])
       )
 
-    it.each([
-      {
-        isNewLayout: false,
-        criteria: [
-          '[data-test="impact-criteria-card"]',
-          'h3',
-          '.category-ecoscore__criteria-coefficient',
-        ],
-      },
-      {
-        isNewLayout: true,
-        criteria: [
-          '[data-test="impact-criteria-row"]',
+    it('shows the same names and a total of 100 % in the three places', async () => {
+      mockWashingMachines()
+
+      const wrapper = await mountPage()
+      await flushPromises()
+
+      const shown = readRows(wrapper, [
+        '[data-test="impact-criteria-row"]',
+        'th',
+        '.impact-criteria-table__weight',
+      ])
+      expect(Object.keys(shown).sort()).toEqual(NAMES)
+      expect(
+        Object.values(shown).reduce(
+          (total, label) => total + Number.parseInt(label, 10),
+          0
+        )
+      ).toBe(100)
+      expect(
+        readRows(wrapper, ['[data-test="criteria-table"] tbody tr', 'th', 'td'])
+      ).toEqual(shown)
+      expect(
+        readRows(wrapper, [
+          '[data-test="comparison-table"] tbody tr',
           'th',
-          '.impact-criteria-table__weight',
-        ],
-      },
-    ] as const)(
-      'shows the same names and a total of 100 % in the three places, new layout $isNewLayout',
-      async ({ isNewLayout, criteria }) => {
-        setNewLayout(isNewLayout)
-        mockWashingMachines()
+          'td',
+        ])
+      ).toEqual(shown)
+      expect(wrapper.text()).not.toContain('Attribute ')
+    })
 
-        const wrapper = await mountPage()
-        await flushPromises()
-
-        const shown = readRows(wrapper, criteria)
-        expect(Object.keys(shown).sort()).toEqual(NAMES)
-        expect(
-          Object.values(shown).reduce(
-            (total, label) => total + Number.parseInt(label, 10),
-            0
-          )
-        ).toBe(100)
-        expect(
-          readRows(wrapper, [
-            '[data-test="criteria-table"] tbody tr',
-            'th',
-            'td',
-          ])
-        ).toEqual(shown)
-        expect(
-          readRows(wrapper, [
-            '[data-test="comparison-table"] tbody tr',
-            'th',
-            'td',
-          ])
-        ).toEqual(shown)
-        expect(wrapper.text()).not.toContain('Attribute ')
-      }
-    )
-
-    it('names the score in the title and lists the criteria from the heaviest, new layout on', async () => {
-      setNewLayout(true)
+    it('names the score in the title and lists the criteria from the heaviest', async () => {
       mockWashingMachines()
 
       const wrapper = await mountPage()
@@ -917,9 +853,6 @@ describe('Category ecosystem Impact Score page', () => {
       )
       expect(wrapper.get('.sticky-nav-stub__item').text()).toBe(
         'Score criteria'
-      )
-      expect(wrapper.find('[data-test="impact-criteria-card"]').exists()).toBe(
-        false
       )
 
       const table = wrapper.get('[data-test="impact-criteria-table"]')
@@ -941,19 +874,6 @@ describe('Category ecosystem Impact Score page', () => {
       expect(
         rows[0]!.get('.impact-criteria-table__bar').attributes('style')
       ).toContain('width: 100%')
-    })
-
-    it('keeps the former title and intro with the flag off', async () => {
-      const wrapper = await mountPage()
-      await flushPromises()
-
-      expect(wrapper.get('h1').text()).toBe('Televisions')
-      expect(wrapper.get('[data-test="hero-intro"]').text()).toBe(
-        'Find eco responsible televisions.'
-      )
-      expect(wrapper.find('[data-test="impact-criteria-table"]').exists()).toBe(
-        false
-      )
     })
   })
 
@@ -995,7 +915,7 @@ describe('Category ecosystem Impact Score page', () => {
       expect(
         wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
       ).toEqual([
-        'Available criteria',
+        'Score criteria',
         'Method',
         'Rated brands',
         'Transparency',
