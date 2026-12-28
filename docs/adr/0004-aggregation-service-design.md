@@ -120,6 +120,8 @@ scoring chain once Step 1 is done.
 
 ## Related
 
-- TODO in `AggregationFacadeService`: state machine to prevent concurrent vertical launches.
+- Concurrent batch launches (GOU-5091): no state machine. `BatchService` runs a single batch at a time, complete or
+  of one vertical, guarded in memory (one api instance): `POST /batch` and `POST /batch/{vertical}` answer 409 while
+  one runs, the daily batch waits for its end.
 - `AbstractScoreAggregationService.init()` currently doubles as a reset guard; it will
   be simplified once context is extracted.

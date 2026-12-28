@@ -1360,6 +1360,17 @@ fabricant nommé par les autres sources. Sans marque revue en face, la marque é
 
 ## Batch des verticales et indexation temps réel
 
+Un seul batch à la fois, complet ou d'une verticale (`BatchSlot`, en mémoire, GOU-5091) :
+
+- `POST /batch` et `POST /batch/{vertical}` répondent `409` pendant un batch ; `detail` nomme le batch en cours.
+- Le batch quotidien (`BatchService.scheduledBatch`, `batch.cron`, 13 h par défaut) n'est pas sauté : il attend la fin
+  du batch en cours, avec un WARN dans les timings (`Batch waiting: ...`), et passe avant toute demande suivante. Il
+  occupe pendant l'attente le fil du pool `@Scheduled` (5 fils) qu'il occupe ensuite pour tourner.
+- Les entrées publiques (`batch()`, `batch(vertical)`, `scheduledBatch()`) prennent la place et le marqueur de
+  déploiement ; `runAllVerticals()` et `runVertical(vertical)` font le travail, sans verrou. Un traitement interne
+  n'appelle jamais une entrée publique.
+- Le batch quotidien pose le marqueur dès l'attente : un redémarrage différé ne passe pas entre les deux batchs.
+
 `BatchService.batch(vertical)` (13 h) charge les produits de la verticale, les complète, les agrège et les note, puis
 les met en file d'indexation complète. L'indexation temps réel continue pendant ce temps (GOU-1709) :
 

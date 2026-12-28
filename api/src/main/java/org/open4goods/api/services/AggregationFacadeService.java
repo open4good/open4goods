@@ -67,9 +67,6 @@ import org.slf4j.LoggerFactory;
  * <p>The standard chain is shared between threads (the fragment worker, up to {@code api.completion-concurrency}
  * completion threads, the batch): it and its services hold no mutable state (GOU-2280). Its services write to the
  * {@code realtime} aggregation log, whatever the caller.
- *
- * <p>TODO: Maintain a state machine to prevent concurrent batch launches on the
- * same vertical. See docs/adr/ for the proposed design.
  */
 public class AggregationFacadeService {
 

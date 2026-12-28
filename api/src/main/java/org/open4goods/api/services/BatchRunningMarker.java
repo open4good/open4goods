@@ -12,7 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * File present on disk while a full batch, an open data generation pass or a feed import runs (GOU-2106, GOU-2298,
+ * File present on disk while a batch (complete or of one vertical), an open data generation pass or a feed import runs (GOU-2106, GOU-2298,
  * GOU-3118).
  *
  * <p>The beta deployment ({@code publish-jars.sh} of open4goods-config) reads it before restarting the api: while it

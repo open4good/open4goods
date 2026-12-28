@@ -349,8 +349,8 @@ public class ApiProperties {
 	private String feedReadJournalFile;
 
 	/**
-	 * File present while a full batch runs (GOU-2106), read by the beta deployment to postpone the api restart until
-	 * the end of the batch. Absent or blank, no marker is written.
+	 * File present while a batch runs, complete or of one vertical (GOU-2106), read by the deployments to postpone the
+	 * api restart until the end of the batch. Absent or blank, no marker is written.
 	 */
 	private String batchRunningMarker;
 

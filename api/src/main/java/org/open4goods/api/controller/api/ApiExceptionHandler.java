@@ -1,5 +1,6 @@
 package org.open4goods.api.controller.api;
 
+import org.open4goods.api.services.BatchAlreadyRunningException;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -25,6 +26,20 @@ public class ApiExceptionHandler
     {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problemDetail.setTitle("Resource Not Found");
+        return problemDetail;
+    }
+
+    /**
+     * Handles {@link BatchAlreadyRunningException} and returns a 409 Conflict response naming the batch in progress.
+     *
+     * @param ex the exception to handle
+     * @return the RFC 9457 problem detail representation
+     */
+    @ExceptionHandler(BatchAlreadyRunningException.class)
+    public ProblemDetail handleBatchAlreadyRunningException(BatchAlreadyRunningException ex)
+    {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problemDetail.setTitle("Batch Already Running");
         return problemDetail;
     }
 }

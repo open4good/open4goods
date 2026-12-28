@@ -1,26 +1,202 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.brand.service.BrandService;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.AppenderBase;
+
 /**
- * Verifies the schedules of the api: feed indexation remains externally configurable, and the brand referential is
- * reloaded outside the batch.
+ * Verifies the schedules of the api: the batch and the feed indexation remain externally configurable, the brand
+ * referential is reloaded outside the batch, and the scheduled batch waits for a batch already running (GOU-5091).
  */
 class BatchServiceSchedulingTest {
+
+    private static final long TIMEOUT_S = 30;
+
+    private final Logger timings = (Logger) LoggerFactory.getLogger(BatchService.TIMINGS_LOGGER);
+
+    private final ExecutorService threads = Executors.newCachedThreadPool();
+
+    /** Marker holders and batches, in the order they start and end. */
+    private final List<String> events = Collections.synchronizedList(new ArrayList<>());
+
+    private final List<String> warnings = Collections.synchronizedList(new ArrayList<>());
+
+    /** Released by the WARN written when the scheduled batch starts to wait. */
+    private final CountDownLatch waiting = new CountDownLatch(1);
+
+    private final CountDownLatch verticalStarted = new CountDownLatch(1);
+
+    private final CountDownLatch endOfVertical = new CountDownLatch(1);
+
+    private final VerticalConfig tv = new VerticalConfig();
+
+    private final AppenderBase<ILoggingEvent> appender = new AppenderBase<>() {
+        @Override
+        protected void append(ILoggingEvent event) {
+            if (event.getLevel() == Level.WARN) {
+                warnings.add(event.getFormattedMessage());
+                waiting.countDown();
+            }
+        }
+    };
+
+    private BatchService service;
+
+    @BeforeEach
+    void setUp() {
+        appender.start();
+        timings.addAppender(appender);
+        tv.setId("tv");
+        service = spy(new BatchService(null, null, mock(VerticalsConfigService.class), mock(ProductRepository.class), null,
+                null, null, null, null));
+        BatchRunningMarker marker = mock(BatchRunningMarker.class);
+        doAnswer(call -> events.add("marker+")).when(marker).begin();
+        doAnswer(call -> events.add("marker-")).when(marker).end();
+        service.setBatchRunningMarker(marker);
+        doAnswer(call -> {
+            events.add("tv start");
+            verticalStarted.countDown();
+            assertThat(endOfVertical.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+            events.add("tv end");
+            return null;
+        }).when(service).runVertical(tv);
+        doAnswer(call -> events.add("full")).when(service).runAllVerticals();
+    }
+
+    @AfterEach
+    void tearDown() {
+        endOfVertical.countDown();
+        threads.shutdownNow();
+        timings.detachAppender(appender);
+    }
+
+    @Test
+    void batchUsesConfigurableCron() throws NoSuchMethodException {
+        Scheduled scheduled = BatchService.class.getMethod("scheduledBatch").getAnnotation(Scheduled.class);
+
+        assertThat(scheduled.cron()).isEqualTo("${batch.cron:0 0 13 * * ?}");
+    }
+
+    /** The marker is taken before the end of the first batch: no deployment restarts the api between the two. */
+    @Test
+    void scheduledBatchWaitsForTheVerticalThenRuns() throws Exception {
+        Future<?> vertical = threads.submit(() -> service.batch(tv));
+        assertThat(verticalStarted.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+        Future<?> scheduled = threads.submit(service::scheduledBatch);
+        assertThat(waiting.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+
+        verify(service, never()).runAllVerticals();
+        assertThatThrownBy(service::batch).isInstanceOf(BatchAlreadyRunningException.class)
+                .hasMessage("A batch is already running: batch of vertical tv");
+
+        endOfVertical.countDown();
+        vertical.get(TIMEOUT_S, TimeUnit.SECONDS);
+        scheduled.get(TIMEOUT_S, TimeUnit.SECONDS);
+
+        assertThat(warnings)
+                .containsExactly("Batch waiting: scheduled full batch starts at the end of batch of vertical tv");
+        assertThat(events).startsWith("marker+", "tv start", "marker+", "tv end", "marker-").contains("full")
+                .endsWith("marker-", "marker-");
+        assertThat(events).filteredOn("full"::equals).hasSize(1);
+        assertThat(events).filteredOn("marker+"::equals).hasSameSizeAs(
+                events.stream().filter("marker-"::equals).toList());
+        service.batch();
+        verify(service, times(2)).runAllVerticals();
+    }
+
+    /** Stop of the api: the wait ends without a batch, and leaves neither the place nor the marker taken. */
+    @Test
+    void scheduledBatchInterruptedWhileItWaitsDoesNotRun() throws Exception {
+        Future<?> vertical = threads.submit(() -> service.batch(tv));
+        assertThat(verticalStarted.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+        Thread scheduled = new Thread(service::scheduledBatch);
+        scheduled.start();
+        assertThat(waiting.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+
+        scheduled.interrupt();
+        scheduled.join(TimeUnit.SECONDS.toMillis(TIMEOUT_S));
+
+        assertThat(scheduled.isAlive()).isFalse();
+        verify(service, never()).runAllVerticals();
+        endOfVertical.countDown();
+        vertical.get(TIMEOUT_S, TimeUnit.SECONDS);
+        assertThat(events).containsExactly("marker+", "tv start", "marker+", "marker-", "tv end", "marker-");
+        service.batch();
+        verify(service).runAllVerticals();
+    }
+
+    @Test
+    void aFailedBatchLetsTheNextOneStart() {
+        doThrow(new IllegalStateException("vertical failed")).when(service).runVertical(any());
+        doThrow(new IllegalStateException("full failed")).when(service).runAllVerticals();
+
+        assertThatThrownBy(() -> service.batch(tv)).hasMessage("vertical failed");
+        assertThatThrownBy(service::batch).hasMessage("full failed");
+        assertThatThrownBy(service::scheduledBatch).hasMessage("full failed");
+        assertThatThrownBy(() -> service.batch(tv)).hasMessage("vertical failed");
+    }
+
+    /** The place just released goes to the waiting batch: requests in a row never delay the daily batch. */
+    @Test
+    void theWaitingBatchGoesBeforeALaterRequest() throws Exception {
+        BatchSlot slot = new BatchSlot();
+        slot.claim("batch of vertical tv");
+        Future<?> scheduled = threads.submit(() -> {
+            slot.waitAndClaim("scheduled full batch", timings);
+            return null;
+        });
+        assertThat(waiting.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+
+        // The monitor keeps the waiting thread from waking up between the release and the request
+        synchronized (slot) {
+            slot.release();
+            assertThatThrownBy(() -> slot.claim("batch of vertical oven"))
+                    .hasMessage("A batch is already running: scheduled full batch");
+        }
+
+        scheduled.get(TIMEOUT_S, TimeUnit.SECONDS);
+        assertThatThrownBy(() -> slot.claim("batch of vertical oven")).isInstanceOf(BatchAlreadyRunningException.class);
+    }
 
     @Test
     void fetchFeedsUsesConfigurableCron() throws NoSuchMethodException {
@@ -36,11 +212,11 @@ class BatchServiceSchedulingTest {
     @Test
     void brandReferentialIsReloadedEveryDayShortlyBeforeTheBatch() throws Exception {
         Scheduled reload = BrandService.class.getMethod("reloadReferential").getAnnotation(Scheduled.class);
-        Scheduled batch = BatchService.class.getMethod("batch").getAnnotation(Scheduled.class);
+        Scheduled batch = BatchService.class.getMethod("scheduledBatch").getAnnotation(Scheduled.class);
         LocalDateTime midnight = LocalDate.of(2026, 12, 24).atStartOfDay();
 
         LocalDateTime reloadAt = next(applicationYml().resolveRequiredPlaceholders(reload.cron()), midnight);
-        LocalDateTime batchAt = next(batch.cron(), midnight);
+        LocalDateTime batchAt = next(applicationYml().resolveRequiredPlaceholders(batch.cron()), midnight);
 
         assertThat(Duration.between(reloadAt, batchAt)).isBetween(Duration.ofHours(1), Duration.ofHours(4));
         assertThat(next(applicationYml().resolveRequiredPlaceholders(reload.cron()), reloadAt))
