@@ -73,8 +73,8 @@ v2:
     # scale, falls in the same range. The best machine measured on 28/12/2026 is at 18.2 (GOU-5385).
     ENERGY_EFFICIENCY_INDEX: {min: 15.0, max: 150.0, officialSource: true}
     # L/cycle: p2 36, p98 64 on 13/11/2026; the min 1 measured then is outside. 130 to 180 is the wash and dry cycle of
-    # a washer-dryer (GOU-5385).
-    WATER_CONSUMPTION: {min: 15.0, max: 200.0, officialSource: true}
+    # a washer-dryer, not comparable with a washing cycle (GOU-5390).
+    WATER_CONSUMPTION: {min: 15.0, max: 100.0, officialSource: true}
     # W: p98 0.5 on 13/11/2026; the max 72 is outside.
     POWER_CONSUMPTION_OFF: {min: 0.0, max: 3.0, officialSource: true}
     # No officialSource: a merchant durability index before the registry repairability index is the order kept by

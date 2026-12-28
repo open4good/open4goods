@@ -382,7 +382,8 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/refrigerator.yml", "5e601cf07b8950a5e6d2ff4df875bb2accb0fd3301e456f18daee64a9a5a9816"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
         Map.entry("verticals/impactscores/tv.yml", "5d980efaac5fb05a136debcc193564d2d08b7e5b82d4b0a66e880cadf5772be2"),
-        Map.entry("verticals/impactscores/washing-machine.yml", "fc95bffbc39066fe62545dd49994d39eac180d2a62ff3c20616306fbb8910730"),
+        // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
+        Map.entry("verticals/impactscores/washing-machine.yml", "66640c90e5bac8b9c0b1dc9c411e30e85adc00657436ae538693dda4c2a5c05f"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT
         Map.entry("attributes/WEIGHT.yml", "57467d96120b92d4c66726d74228d38a49b4b5f4881d99a3b50cce2ddde2aceb"),

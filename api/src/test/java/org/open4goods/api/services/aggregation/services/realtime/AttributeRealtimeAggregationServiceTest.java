@@ -2095,8 +2095,8 @@ class AttributeRealtimeAggregationServiceTest {
 
 	/**
 	 * GOU-5385: a value the ImpactScore batch guard reported as impossible is no longer indexed, a value at the limit of
-	 * the plausible range is, like the real extremes: the 180 L of a washer-dryer, the index 18.2 of the best machine and
-	 * the 2.9 L of a mini dishwasher.
+	 * the plausible range is, like the real extremes: the index 18.2 of the best machine and the 2.9 L of a mini
+	 * dishwasher. GOU-5390: above 100 L, the water of a washing machine is the one of a wash and dry cycle.
 	 */
 	@ParameterizedTest(name = "{0} {1}: {3} -> {4}")
 	@CsvSource(delimiter = '|', value = {
@@ -2109,9 +2109,11 @@ class AttributeRealtimeAggregationServiceTest {
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3.1|",
 			"washing-machine|WATER_CONSUMPTION|WATERCONS|1|", // Beko 8690842372339
 			"washing-machine|WATER_CONSUMPTION|WATERCONS|15|15",
-			"washing-machine|WATER_CONSUMPTION|WATERCONS|180|180", // LG F174V92WRH, wash and dry
-			"washing-machine|WATER_CONSUMPTION|WATERCONS|200|200",
-			"washing-machine|WATER_CONSUMPTION|WATERCONS|201|",
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|80|80",
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|100|100",
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|101|",
+			"washing-machine|WATER_CONSUMPTION|WATERCONS|140|",
+			"washing-machine|WATER_CONSUMPTION|CONSOMMATION D'EAU PAR CYCLE|180|", // LG F174V92WRH, wash and dry
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|9|", // Cecotec 8435484024693
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|15|15",
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|18.2|18.2", // Samsung WF90H09C4S
@@ -2131,6 +2133,39 @@ class AttributeRealtimeAggregationServiceTest {
 
 		IndexedAttribute indexed = product.getAttributes().getIndexed().get(key);
 		assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-5390: the water of a washer-dryer is the EPREL one of the washing cycle, not the merchant one, plausible or
+	 * not, nor the EPREL one of the wash and dry cycle, whatever the order they are read in. A washing machine keeps
+	 * its {@code WATERCONS}.
+	 */
+	@ParameterizedTest(name = "{0} {1}, merchant {2} -> {1}")
+	@CsvSource(delimiter = '|', value = {
+			"WATERCONSUMPTIONWASH|44|115", // Candy 8059019005980, merchant value of the wash and dry cycle
+			"WATERCONSUMPTIONWASH|68|90", // both plausible: only the order of the sources decides
+			"WATERCONS|45|49" }) // washingmachines2019
+	void onProductReadsTheWashOnlyWaterOfEprelBeforeTheMerchantOne(String eprelName, String wash, String merchant)
+			throws Exception {
+		for (boolean eprelFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (eprelFirst) {
+				addSourcedAttribute(product, eprelName, wash, "eprel");
+			}
+			addSourcedAttribute(product, "CONSOMMATION D'EAU PAR CYCLE", merchant, "darty.com");
+			if (!eprelFirst) {
+				addSourcedAttribute(product, eprelName, wash, "eprel");
+			}
+			if ("WATERCONSUMPTIONWASH".equals(eprelName)) {
+				addSourcedAttribute(product, "WATERCONSUMPTIONWASHANDDRY", "95", "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+			assertThat(product.getAttributes().getIndexed().get("WATER_CONSUMPTION").getNumericValue())
+					.as("EPREL read first: %s", eprelFirst).isEqualTo(Double.valueOf(wash));
+		}
 	}
 
 	/**

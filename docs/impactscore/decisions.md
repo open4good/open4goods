@@ -285,3 +285,26 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   2 079 TV, 2 043 lave-linge, 1 281 lave-vaisselle.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Retour arrière** : retirer les bornes des trois YAML et remettre `officialSource`, puis le batch suivant.
+
+## Lavantes-séchantes : eau du lavage seul (28/12/2026)
+
+- **Décision** : approbation board `2fd9edf2-6fb0-44c9-a2bc-c7e3f33a1e4d`, Goulven, 28/12/2026. Simulation et mise en
+  œuvre : GOU-5390. Poids, critères et formule ne changent pas.
+- **Motif** : EPREL déclare deux eaux pour une lavante-séchante, le lavage seul et le cycle lavage et séchage. Aucune
+  n'était lue : 230 des 315 fiches avec offres n'avaient pas d'eau, et des marchands donnaient le cycle complet
+  (Candy 8059019005980 : 115 L, pour 44 L au lavage).
+- **Règle** : `WATERCONSUMPTIONWASH` d'EPREL est un synonyme de `WATER_CONSUMPTION`. EPREL passe avant les marchands,
+  comme pour les autres lave-linge. Même principe que l'indice d'efficacité du lavage seul (GOU-3095).
+- **Borne** : le maximum passe de 200 à 100 L, dans `parsers.bounds` et dans `v2.criteriaChecks`. Il remplace celui de
+  l'entrée précédente : au-delà de 100 L, c'est un cycle lavage et séchage.
+- **Non retenu** : la classe énergie reste celle du cycle complet. L'eau annuelle de l'ancienne étiquette n'est pas
+  convertie en litres par cycle.
+- **Effets** (export prod du 28/12, produits avec offres, `ImpactScoreSimulationTest` avec
+  `-Dimpactscore.simulation.reparse=WATER_CONSUMPTION,POWER_CONSUMPTION_OFF,ENERGY_EFFICIENCY_INDEX`) :
+  - 2 043 lave-linge notés avant, 2 039 après. Quatre lavantes-séchantes de l'ancienne étiquette n'ont plus d'eau
+    plausible et passent en "Non noté" : 7332543610914, 8806087867909, 8806098241880, 8806098430895.
+  - 315 lavantes-séchantes : de -3,73 à +3,05 points, médiane de 10,93 à 10,39.
+  - 1 722 lave-linge : leur eau ne change pas, mais les bornes de la catégorie bougent avec la cohorte. De -1,10 à
+    0,00 point, médiane de 13,77 à 13,20.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée (`e423dc13`).
+- **Retour arrière** : retirer le synonyme et remettre 200 L dans les deux YAML, puis le batch suivant.

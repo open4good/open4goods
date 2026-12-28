@@ -45,6 +45,7 @@ import org.open4goods.commons.services.textgen.BlablaService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -89,8 +90,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Optional {@code -Dimpactscore.simulation.verticals=tv,oven} restricts the run.
  * Optional {@code -Dimpactscore.simulation.reparse=WARRANTY}: the indexed value of these attributes is elected again
  * from its stored sources by the parser of the attribute, with the vertical configuration of the working tree (a
- * parser change, GOU-3097), in every copy. The stored V1 can then no longer be reproduced: waive the fidelity check
- * of the verticals concerned.
+ * parser change, GOU-3097), in every copy. An attribute without parser class goes through the real aggregation, over
+ * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390). The stored
+ * V1 can then no longer be reproduced: waive the fidelity check of the verticals concerned.
  *
  * <p>Outputs in {@code -Dimpactscore.simulation.output} (default {@code target/impactscore-simulation}), read by
  * {@code scripts/impactscore/simulation_report.py}: {@code <vertical>-products.csv} (every product with offers, plus
@@ -455,10 +457,22 @@ class ImpactScoreSimulationTest {
 	 * Reads one product of the export, then elects again the attributes of {@code -Dimpactscore.simulation.reparse}
 	 * as the aggregation does: the parser of the attribute over its sources, a NUMERIC source whose cleaned value was
 	 * rejected and an EPREL warranty equal to a support duration (GOU-5122) left out. An attribute the parser no longer reads is removed.
+	 * An attribute without parser class is taken from {@link #aggregated}.
 	 */
 	private static Product read(String line, VerticalConfig conf) throws Exception {
 		Product product = EXPORT_READER.readValue(line, Product.class);
 		for (String key : System.getProperty("impactscore.simulation.reparse", "").split(",")) {
+			AttributeConfig parserless = key.isBlank() ? null
+					: conf.getAttributesConfig().getAttributeConfigByKey(key.trim());
+			if (parserless != null && !hasParserClass(parserless)) {
+				IndexedAttribute elected = aggregated(product, parserless, conf);
+				if (elected == null) {
+					product.getAttributes().getIndexed().remove(parserless.getKey());
+				} else {
+					product.getAttributes().getIndexed().put(parserless.getKey(), elected);
+				}
+				continue;
+			}
 			IndexedAttribute indexed = key.isBlank() ? null : product.getAttributes().getIndexed().get(key.trim());
 			AttributeConfig attributeConfig = indexed == null ? null
 					: conf.getAttributesConfig().getAttributeConfigByKey(key.trim());
@@ -480,6 +494,35 @@ class ImpactScoreSimulationTest {
 			}
 		}
 		return product;
+	}
+
+	private static boolean hasParserClass(AttributeConfig attributeConfig) {
+		return attributeConfig.getParser() != null && attributeConfig.getParser().getClazz() != null
+				&& !attributeConfig.getParser().getClazz().isBlank();
+	}
+
+	/**
+	 * The indexed attribute the aggregation elects from the raw attributes of the export and from the sources already
+	 * indexed for this attribute: an export may hold only some of the raw attributes, and an old source has no name.
+	 */
+	private static IndexedAttribute aggregated(Product product, AttributeConfig attributeConfig, VerticalConfig conf)
+			throws Exception {
+		Product scratch = new Product(product.getId());
+		Map<String, ProductAttribute> all = scratch.getAttributes().getAll();
+		all.putAll(product.getAttributes().getAll());
+		IndexedAttribute indexed = product.getAttributes().getIndexed().get(attributeConfig.getKey());
+		for (SourcedAttribute source : indexed == null ? Set.<SourcedAttribute>of() : indexed.getSource()) {
+			String name = source.getName() == null ? attributeConfig.getSynonyms().get("all").iterator().next()
+					: source.getName();
+			ProductAttribute raw = all.computeIfAbsent(name, ignored -> new ProductAttribute());
+			raw.setName(name);
+			if (raw.getSource().stream()
+					.noneMatch(known -> Objects.equals(known.getDataSourcename(), source.getDataSourcename()))) {
+				raw.addSourceAttribute(source);
+			}
+		}
+		AGGREGATION.onProduct(scratch, conf);
+		return scratch.getAttributes().getIndexed().get(attributeConfig.getKey());
 	}
 
 	/** The durations the aggregation compares an EPREL warranty with (GOU-5122), read from the indexed attributes. */
