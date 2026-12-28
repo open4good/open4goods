@@ -19,6 +19,9 @@ class InventedBarcodePurgeOperationTest {
 	/** 2026-12-10T21:18:28Z */
 	static final long CREATED = 1_796_937_508_410L;
 
+	/** 2025-12-01T00:00:00Z: created at the bound, deleted */
+	static final long AT_BOUND = InventedBarcodePurgeOperation.CREATED_SINCE.toEpochMilli();
+
 	private final InventedBarcodePurgeOperation operation = new InventedBarcodePurgeOperation();
 
 	@Test
@@ -79,13 +82,30 @@ class InventedBarcodePurgeOperationTest {
 						KeptReason.OTHER_OFFERS),
 				Arguments.of("vertical", with("vertical", "tv"), KeptReason.HAS_VERTICAL),
 				Arguments.of("not excluded", with("excluded", false), KeptReason.NOT_EXCLUDED),
-				Arguments.of("no excluded", with("excluded", null), KeptReason.UNEXPECTED_SHAPE));
+				Arguments.of("no excluded", with("excluded", null), KeptReason.UNEXPECTED_SHAPE),
+				Arguments.of("no creationDate", with("creationDate", null), KeptReason.UNEXPECTED_SHAPE),
+				Arguments.of("creationDate not a number", with("creationDate", String.valueOf(CREATED)),
+						KeptReason.UNEXPECTED_SHAPE),
+				Arguments.of("created 1 ms before the bound", with("creationDate", AT_BOUND - 1),
+						KeptReason.CREATED_BEFORE));
 	}
 
 	@Test
-	void productWithoutCreationDateIsKept() {
-		assertThat(operation.plan("1", with("creationDate", null))).isEmpty();
-		assertThat(kept()).isEqualTo(Map.of("UNEXPECTED_SHAPE", 1L));
+	void productCreatedAtTheBoundIsDeleted() {
+		BackfillChange change = operation.plan("1", with("creationDate", AT_BOUND)).orElseThrow();
+
+		assertThat(change.labels()).containsExactly("created=2025-12");
+		assertThat(change.params()).containsEntry("createdSince", AT_BOUND);
+	}
+
+	/** Evaluated last, so that the other counts compare with the dry run of 28/12/2026. */
+	@Test
+	void creationDateIsTheLastReason() {
+		Map<String, Object> old = with("creationDate", AT_BOUND - 1);
+		old.put("excluded", false);
+		assertThat(operation.plan("1", old)).isEmpty();
+
+		assertThat(kept()).isEqualTo(Map.of("NOT_EXCLUDED", 1L));
 	}
 
 	private Object kept() {

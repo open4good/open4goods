@@ -21,12 +21,17 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  *
  * <p>A product is deleted only when all of this is true: {@code gtinInfos.gs1Prefix} is {@value #GS1_PREFIX}, every
  * key of {@code datasourceCodes} (not empty) is one of {@link #MERCHANTS}, no offer of {@code price.offers} or
- * {@code price.feedOffers} comes from elsewhere, it has no {@code vertical} and {@code excluded} is true. Anything
- * missing or of an unexpected shape keeps the product. {@code datasourceCodes} is not searchable, so every product of
+ * {@code price.feedOffers} comes from elsewhere, it has no {@code vertical}, {@code excluded} is true and
+ * {@code creationDate} is not before {@link #CREATED_SINCE}. Anything missing or of an unexpected shape keeps the
+ * product. {@code datasourceCodes} is not searchable, so every product of
  * the prefix is read and the dry run is the count.
  *
  * <p>{@link #DELETE_SCRIPT} checks the same conditions again on the document Elasticsearch is about to delete: a
  * product changed since it was read is kept when it no longer meets them.
+ *
+ * <p>The products created before {@link #CREATED_SINCE} are kept (GOU-5477): in the dry run of 28/12/2026 in
+ * production, 36 of the 2,228 read kept in {@code attributes.all.*.source} the trace of another merchant, absent from
+ * {@code datasourceCodes}; none of the 1,788 created since.
  *
  * <p>The deletion is irreversible: the backup holds what identifies the product (creation date, SKU, URL of its
  * offers), not the document, and there is no restore.
@@ -42,6 +47,9 @@ public class InventedBarcodePurgeOperation implements BackfillOperation {
 	/** GS1 prefix of the invented barcodes. */
 	public static final String GS1_PREFIX = "300";
 
+	/** Products created before this instant (UTC) are kept: {@link KeptReason#CREATED_BEFORE}. */
+	public static final Instant CREATED_SINCE = Instant.parse("2025-12-01T00:00:00Z");
+
 	/** Number of mixed products reported as examples. */
 	static final int EXAMPLES_SIZE = 20;
 
@@ -51,7 +59,8 @@ public class InventedBarcodePurgeOperation implements BackfillOperation {
 			+ "&& s.gtinInfos instanceof Map && s.gtinInfos.gs1Prefix == params.prefix "
 			+ "&& s.datasourceCodes instanceof Map && !s.datasourceCodes.isEmpty() "
 			+ "&& params.merchants.containsAll(s.datasourceCodes.keySet()) "
-			+ "&& s.price instanceof Map && s.price.offers != null; "
+			+ "&& s.price instanceof Map && s.price.offers != null "
+			+ "&& s.creationDate instanceof Number && s.creationDate.longValue() >= params.createdSince; "
 			+ "if (delete) { for (def offers : [s.price.offers, s.price.feedOffers]) { "
 			+ "if (offers == null) { continue; } "
 			+ "if (!(offers instanceof List)) { delete = false; break; } "
@@ -59,7 +68,8 @@ public class InventedBarcodePurgeOperation implements BackfillOperation {
 			+ "if (!(offer instanceof Map) || !params.merchants.contains(offer.datasourceName)) { delete = false; } } } } "
 			+ "ctx.op = delete ? 'delete' : 'noop';";
 
-	private static final Map<String, Object> SCRIPT_PARAMS = Map.of("prefix", GS1_PREFIX, "merchants", MERCHANTS);
+	private static final Map<String, Object> SCRIPT_PARAMS = Map.of("prefix", GS1_PREFIX, "merchants", MERCHANTS,
+			"createdSince", CREATED_SINCE.toEpochMilli());
 
 	/** Why a product of the prefix is kept: the first reason met, in this order. */
 	enum KeptReason {
@@ -72,7 +82,12 @@ public class InventedBarcodePurgeOperation implements BackfillOperation {
 		/** Only the two merchants in {@code datasourceCodes}, but an offer from elsewhere */
 		OTHER_OFFERS,
 		HAS_VERTICAL,
-		NOT_EXCLUDED
+		NOT_EXCLUDED,
+		/**
+		 * Created before {@link #CREATED_SINCE}. Last, so that the other counts compare with the dry runs made before
+		 * GOU-5477
+		 */
+		CREATED_BEFORE
 	}
 
 	private final Map<String, Long> kept = new TreeMap<>();
@@ -144,7 +159,12 @@ public class InventedBarcodePurgeOperation implements BackfillOperation {
 		if (source.get("vertical") != null) {
 			return KeptReason.HAS_VERTICAL;
 		}
-		return excluded ? null : KeptReason.NOT_EXCLUDED;
+		if (!excluded) {
+			return KeptReason.NOT_EXCLUDED;
+		}
+		return ((Number) source.get("creationDate")).longValue() < CREATED_SINCE.toEpochMilli()
+				? KeptReason.CREATED_BEFORE
+				: null;
 	}
 
 	/** The offers of {@code price.offers} and {@code price.feedOffers}, whose shape is already checked. */

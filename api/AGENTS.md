@@ -688,7 +688,10 @@ ont donné un nouveau code-barres par article à chaque passe (GOU-5307).
 - `gtinInfos.gs1Prefix` = `300` ;
 - `datasourceCodes` non vide, avec seulement ces deux marchands comme clés ;
 - aucune offre d'un autre marchand dans `price.offers` ni `price.feedOffers` ;
-- `vertical` absent et `excluded` = `true`.
+- `vertical` absent et `excluded` = `true` ;
+- `creationDate` au 1er décembre 2025 (UTC) ou après (GOU-5477) : avant cette date, la fiche est gardée
+  (`CREATED_BEFORE`). Au passage à blanc du 28/12/2026 en prod, 36 de ces fiches anciennes sur 2 228 lues gardaient
+  dans `attributes.all.*.source` la trace d'un autre marchand ; aucune sur les 1 788 créées depuis.
 
 Un champ absent ou d'une forme inattendue garde la fiche (`UNEXPECTED_SHAPE`), sauf `price.feedOffers`, absent des
 fiches écrites avant GOU-4803. Le script de suppression revérifie ces conditions sur le document courant : une fiche
@@ -699,7 +702,8 @@ compte.
 - `matchedProducts` : fiches à supprimer ; `labelCounts` : les mêmes par mois de création (`created=2026-12`, UTC) ;
   `sampleIds` : 20 GTIN.
 - `details.kept` : fiches gardées par motif. `MIXED` compte les fiches de l'un de ces marchands et d'une autre source,
-  jamais touchées ; `details.mixedExamples` en donne 20.
+  jamais touchées ; `details.mixedExamples` en donne 20. Le premier motif rencontré compte ; `CREATED_BEFORE` vient en
+  dernier, pour que les autres motifs restent comparables au passage à blanc du 28/12/2026.
 - En suppression, `writtenProducts` compte les fiches supprimées.
 
 **La suppression est irréversible** : elle demande l'approbation de Goulven, avec le compte du passage à blanc, une fois
@@ -712,7 +716,8 @@ curl -H "Authorization: $O4G_INTERNAL_API_KEY" https://api.nudger.fr/batch/backf
 ```
 
 `InventedBarcodePurgeIT` (Testcontainers, job de PR "Integration tests") couvre le passage à blanc, la suppression, le
-second passage, l'arrêt suivi de la reprise et les gardes du script.
+second passage, l'arrêt suivi de la reprise, la borne de création (fiche créée à la borne supprimée, 1 ms avant gardée)
+et les gardes du script (dont `creationDate` absente, non numérique ou avant la borne).
 
 ### Texte ajouté sur les images (GOU-4567)
 

@@ -171,10 +171,11 @@ public class BackfillController {
 	@PostMapping("/batch/backfill/invented-barcode-purge")
 	@Operation(summary = "Delete the products created by the invented barcodes of maxxess.fr and moto-axxe.fr",
 			description = "Scans the products of GS1 prefix 300 and deletes those known only by these two merchants "
-					+ "(datasourceCodes and offers), without vertical and excluded; the conditions are checked again on the "
+					+ "(datasourceCodes and offers), without vertical, excluded and created since 2025-12-01 (UTC); the conditions are checked again on the "
 					+ "current document at deletion. Anything missing or unexpected keeps the product. dryRun=true (default) "
 					+ "writes nothing and gives the count: products to delete per creation month (labelCounts), 20 examples "
-					+ "(sampleIds), products kept per reason, MIXED being those shared with another merchant (details). "
+					+ "(sampleIds), products kept per reason, MIXED being those shared with another merchant and CREATED_BEFORE those created before 2025-12-01 "
+					+ "(details). "
 					+ "dryRun=false is IRREVERSIBLE and needs the owner's approval: the JSONL backup only holds the id, "
 					+ "creation date, SKU and offer URLs, there is no restore. Stop and resume as the other backfills. The "
 					+ "run is asynchronous: this call answers 202.")

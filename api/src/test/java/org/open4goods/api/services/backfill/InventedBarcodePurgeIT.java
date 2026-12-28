@@ -104,8 +104,9 @@ class InventedBarcodePurgeIT {
 		assertThat(report.labelCounts()).isEqualTo(Map.of("created=2026-12", (long) INVENTED));
 		assertThat(report.sampleIds()).hasSize(INVENTED);
 		// The neighbours without prefix 300 are not even read
-		assertThat(report.details().get("kept")).isEqualTo(Map.of("HAS_VERTICAL", 1L, "MIXED", 1L, "NOT_EXCLUDED", 1L,
-				"OTHER_DATASOURCES", 1L, "OTHER_OFFERS", 2L, "UNEXPECTED_SHAPE", (long) neighbours.size() - 8));
+		assertThat(report.details().get("kept")).isEqualTo(Map.of("CREATED_BEFORE", 1L, "HAS_VERTICAL", 1L, "MIXED", 1L,
+				"NOT_EXCLUDED", 1L, "OTHER_DATASOURCES", 1L, "OTHER_OFFERS", 2L, "UNEXPECTED_SHAPE",
+				(long) neighbours.size() - 9));
 		assertThat(report.backupFile()).isNull();
 		assertThat(invented()).hasSize(INVENTED);
 		assertNeighboursUntouched();
@@ -132,7 +133,32 @@ class InventedBarcodePurgeIT {
 		assertThat(second.writtenProducts()).isZero();
 	}
 
-	/** Each product meets the conditions when read, then loses one before the bulk: the script alone keeps it. */
+	/** GOU-5477: a product created at the bound is deleted, one created 1 ms before is kept. */
+	@Test
+	void keepsTheProductsCreatedBeforeTheBound() throws IOException {
+		String atBound = String.valueOf(FIRST_ID + INVENTED);
+		String before = String.valueOf(FIRST_ID + INVENTED + 1);
+		index(atBound, InventedBarcodePurgeOperationTest.with("creationDate", InventedBarcodePurgeOperationTest.AT_BOUND));
+		index(before,
+				InventedBarcodePurgeOperationTest.with("creationDate", InventedBarcodePurgeOperationTest.AT_BOUND - 1));
+		refresh();
+
+		BackfillReport report = engine().run(new InventedBarcodePurgeOperation(), options(false),
+				tmp.resolve("purge.jsonl"), null, () -> false, r -> { });
+
+		assertThat(report.writtenProducts()).isEqualTo(INVENTED + 1);
+		assertThat(report.labelCounts()).isEqualTo(Map.of("created=2026-12", (long) INVENTED, "created=2025-12", 1L));
+		// The neighbour created 1 ms before the bound, and this one
+		assertThat(((Map<?, ?>) report.details().get("kept")).get("CREATED_BEFORE")).isEqualTo(2L);
+		assertThat(invented()).containsExactly(before);
+		assertThat(client.get(r -> r.index(INDEX).id(before), Map.class).version()).isEqualTo(1L);
+		assertNeighboursUntouched();
+	}
+
+	/**
+	 * Each product meets the conditions when read, then loses one before the bulk: the script alone keeps it. Among
+	 * them (GOU-5477): created 1 ms before the bound, without creationDate, creationDate not a number.
+	 */
 	@Test
 	void productChangedSinceItWasReadIsKept() throws IOException {
 		List<Map<String, Object>> changes = neighbourSources();
