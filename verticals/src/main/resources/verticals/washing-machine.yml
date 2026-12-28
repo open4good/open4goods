@@ -40,7 +40,7 @@ parsers:
   weight:
     minKg: 20.0
     maxKg: 130.0
-  # Plausible ranges (GOU-2707), in the unit of the indexed value: cm, kg. A source outside its range does not
+  # Plausible ranges (GOU-2707), in the unit of the indexed value. A source outside its range does not
   # vote; an elected value outside it is neither shown nor used by the ImpactScore, and is logged.
   bounds:
     WEIGHT:
@@ -55,6 +55,21 @@ parsers:
     DEPTH:
       min: 30.0
       max: 90.0
+    # GOU-5385: off-mode power (W). EPREL declares 72 W for three Gorenje, their noise level typed in the
+    # wrong field. The same range as v2.criteriaChecks.
+    POWER_CONSUMPTION_OFF:
+      min: 0.0
+      max: 3.0
+    # GOU-5385: water (L/cycle). Up to 200 because a washer-dryer declares its wash and dry cycle (LG F174V92WRH: 180 L,
+    # EPREL); 1 L is a typing error. The same range as v2.criteriaChecks.
+    WATER_CONSUMPTION:
+      min: 15.0
+      max: 200.0
+    # GOU-5385: the index 18.2 of the Samsung WF90H09C4S/W is right (0.173 kWh per cycle, 9 kg); the 9 of a Cecotec is
+    # its capacity (0.49 kWh per cycle, 9 kg: about 51). The same range as v2.criteriaChecks.
+    ENERGY_EFFICIENCY_INDEX:
+      min: 15.0
+      max: 150.0
 
 # The associated google taxonomyID. (Ex : FR - https://www.google.com/basepages/producttype/taxonomy-with-ids.fr-FR.txt)
 # SHOULD be set, it will then force this taxonomy for all products in this vertical

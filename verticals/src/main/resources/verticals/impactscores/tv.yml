@@ -96,7 +96,9 @@ v2:
     # W: p98 0.5 (off) and 2 (networked standby, 5.7 at most) on 13/11/2026; the 110 W off measured then is outside.
     POWER_CONSUMPTION_OFF: {min: 0.0, max: 3.0, officialSource: true}
     POWER_CONSUMPTION_STANDBY_NETWORKD: {min: 0.0, max: 10.0, officialSource: true}
-    REPAIRABILITY_OR_DURABILITY_INDEX: {min: 0.0, max: 10.0, officialSource: true}
+    # No officialSource: a merchant durability index before the registry repairability index is the order kept by
+    # GOU-4614, not an error (GOU-5385).
+    REPAIRABILITY_OR_DURABILITY_INDEX: {min: 0.0, max: 10.0}
     CLASSE_ENERGY_SDR: {officialSource: true}
     CLASSE_ENERGY_HDR: {officialSource: true}
     MINAVAILABILITYSPAREPARTSYEARS: {officialSource: true}

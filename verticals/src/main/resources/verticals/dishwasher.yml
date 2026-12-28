@@ -28,7 +28,7 @@ parsers:
   weight:
     minKg: 15.0
     maxKg: 80.0
-  # Plausible ranges (GOU-2707), in the unit of the indexed value: cm, kg. A source outside its range does not
+  # Plausible ranges (GOU-2707), in the unit of the indexed value. A source outside its range does not
   # vote; an elected value outside it is neither shown nor used by the ImpactScore, and is logged.
   bounds:
     WEIGHT:
@@ -43,6 +43,11 @@ parsers:
     DEPTH:
       min: 40.0
       max: 70.0
+    # GOU-5385: water (L/cycle). 1.9 L for 16 place settings (Cecotec EU01_112754, EPREL) is a typing error; a mini
+    # dishwasher uses 2.9 L (DAAN TECH Bob). The same range as v2.criteriaChecks.
+    WATER_CONSUMPTION:
+      min: 2.5
+      max: 25.0
 
 # The associated google taxonomyID. (Ex : FR - https://www.google.com/basepages/producttype/taxonomy-with-ids.fr-FR.txt)
 # SHOULD be set, it will then force this taxonomy for all products in this vertical
