@@ -2,6 +2,7 @@ package org.open4goods.commons.services;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
@@ -13,7 +14,6 @@ import tools.jackson.databind.MappingIterator;
 import tools.jackson.dataformat.csv.CsvMapper;
 import tools.jackson.dataformat.csv.CsvReadFeature;
 import tools.jackson.dataformat.csv.CsvSchema;
-import com.ibm.icu.util.ULocale;
 
 /**
  * This service renders the GS1 country associated for a bar code
@@ -50,8 +50,8 @@ public class Gs1PrefixService {
 
 		Map<String, String> countryNames = new HashMap<>();
 
-		for (String loc : ULocale.getISOCountries()) {
-			String country = new ULocale("", loc).getDisplayCountry(ULocale.US);
+		for (String loc : Locale.getISOCountries()) {
+			String country = Locale.of("", loc).getDisplayCountry(Locale.US);
 			countryNames.put(country.toLowerCase(), loc);
 			logger.info("Adding locale country : {} > {}", country, loc);
 		}

@@ -14,22 +14,6 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.amazon.paapi5</groupId>
-            <artifactId>paapi5-java-sdk</artifactId>
-            <version>1.1.0</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>io.swagger</groupId>
-                    <artifactId>swagger-annotations</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>com.squareup.okio</groupId>
-                    <artifactId>okio</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-
-        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-configuration-processor</artifactId>
             <optional>true</optional>
@@ -74,12 +58,6 @@
             <groupId>ai.djl.pytorch</groupId>
             <artifactId>pytorch-native-cpu</artifactId>
             <version>2.7.1</version>
-        </dependency>
-
-        <dependency>
-            <groupId>ai.djl.huggingface</groupId>
-            <artifactId>tokenizers</artifactId>
-            <version>0.41.0</version>
         </dependency>
 
         <!-- Text added to the product images (GOU-4567) -->
@@ -250,10 +228,11 @@
             <version>${global.version}</version>
         </dependency>
 
+        <!-- ResourceCompletionService downloads the product images with it -->
         <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>runtime</scope>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>fluent-hc</artifactId>
+            <version>4.5.14</version>
         </dependency>
 
         <!-- Google Search Console (Metriks SEO metrics) -->
@@ -300,10 +279,6 @@
                         <dependency>
                             <groupId>ai.djl.pytorch</groupId>
                             <artifactId>pytorch-engine</artifactId>
-                        </dependency>
-                        <dependency>
-                            <groupId>ai.djl.huggingface</groupId>
-                            <artifactId>tokenizers</artifactId>
                         </dependency>
                         <dependency>
                             <groupId>ai.djl.pytorch</groupId>

@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
-import org.open4goods.api.services.completion.AmazonCompletionService;
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
 import org.open4goods.api.services.completion.ResourceCompletionService;
@@ -40,7 +39,6 @@ public class CompletionFacadeService {
 	private final IcecatCompletionService icecatCompletionService;
 	private final EprelCompletionService eprelCompletionService;
 	private final WikidataCompletionService wikidataCompletionService;
-	private final AmazonCompletionService amazonCompletionService;
 	private final ApiProperties apiProperties;
 
 	public CompletionFacadeService(
@@ -48,13 +46,11 @@ public class CompletionFacadeService {
 			IcecatCompletionService icecatCompletionService,
 			EprelCompletionService eprelCompletionService,
 			WikidataCompletionService wikidataCompletionService,
-			AmazonCompletionService amazonCompletionService,
 			ApiProperties apiProperties) {
 		this.resourceCompletionService = resourceCompletionService;
 		this.icecatCompletionService = icecatCompletionService;
 		this.eprelCompletionService = eprelCompletionService;
 		this.wikidataCompletionService = wikidataCompletionService;
-		this.amazonCompletionService = amazonCompletionService;
 		this.apiProperties = apiProperties;
 	}
 
@@ -148,7 +144,7 @@ public class CompletionFacadeService {
 	 */
 	private List<AbstractCompletionService> completionServices() {
 		return List.of(resourceCompletionService, icecatCompletionService, eprelCompletionService,
-				wikidataCompletionService, amazonCompletionService);
+				wikidataCompletionService);
 	}
 
 	///////////////////////////////////
@@ -164,14 +160,6 @@ public class CompletionFacadeService {
 	///////////////////////////////////
 
 
-
-	///////////////////////////////////
-	// Amazon completion
-	///////////////////////////////////
-	public void amazonCompletionAll() throws InvalidParameterException, IOException {
-		logger.warn("Completing verticals with amazon");
-		amazonCompletionService.completeAll(amazonCompletionService.getAmazonConfig().getMaxCallsPerBatch(), false);
-	}
 
 	///////////////////////////////////
 	// Eprel completion

@@ -162,7 +162,7 @@ public class BatchController {
     @Operation(
             summary = "Run the full batch pipeline for a specific vertical",
             description = "Runs the 13:00 batch for the named vertical only: loads the products assigned to it, "
-                    + "completes (resources, Icecat, EPREL, Wikidata, Amazon), aggregates and scores them, runs the "
+                    + "completes (resources, Icecat, EPREL, Wikidata), aggregates and scores them, runs the "
                     + "ImpactScore checks, then queues them for full indexation with the newest realtime offers. "
                     + "No feed is fetched. This is the on-demand way to recompute the scores of a vertical. A "
                     + "single batch runs at a time, complete or of one vertical; the 13:00 batch waits for the end of this "

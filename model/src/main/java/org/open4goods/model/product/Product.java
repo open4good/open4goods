@@ -42,7 +42,6 @@ import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSource;
-import org.open4goods.model.util.TimeAgoFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.annotation.Id;
@@ -1090,15 +1089,6 @@ public class Product implements Standardisable {
 	 */
 	public String shortestCategory() {
 		return datasourceCategories.stream().min(Comparator.comparingInt(String::length)).orElse(null);
-	}
-
-	/**
-	 * @return a localised formated duration of when the product was last indexed
-	 */
-	public String ago(Locale locale) {
-
-		long duration = System.currentTimeMillis() - lastChange;
-		return TimeAgoFormatter.formatDuration(locale, duration);
 	}
 
 	/**

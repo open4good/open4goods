@@ -279,8 +279,7 @@ valeur de plus suffit.
 - **Autres flux, tous non vérifiés** : Rakuten reconditionné, Fnac et Darty "seconde vie",
   Certideal, Recommerce. Certideal et Underdog apparaissent déjà comme marchands occasion des
   verticales (mesure interne du 2026-10-03), donc un flux existe déjà pour eux (réseau
-  **non vérifié**). Amazon Renewed passe déjà par `AmazonCompletionService` (état "Refurbished"
-  rangé en `REFURBISHED` depuis GOU-4580).
+  **non vérifié**). Amazon Renewed n'a plus de source : la complétion Amazon (PA-API 5) a été retirée.
 - Questions au propriétaire :
   1. Qui lance la mesure du flux Back Market (stock par GTIN) ? Elle décide si l'appariement par
      titre vaut M jours de travail.

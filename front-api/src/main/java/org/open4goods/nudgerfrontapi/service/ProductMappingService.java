@@ -113,8 +113,6 @@ import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import com.ibm.icu.util.ULocale;
-
 /**
  * Maps {@link Product} domain entities to DTOs consumed by the frontend API.
  * <p>
@@ -1231,7 +1229,7 @@ public class ProductMappingService {
             return new ProductGtinInfoDto(upcType, null, null, null);
         }
 
-        String countryName = new ULocale("", countryCode).getDisplayCountry(ULocale.forLanguageTag(edition.language()));
+        String countryName = Locale.of("", countryCode).getDisplayCountry(Locale.forLanguageTag(edition.language()));
         String countryFlagUrl = "/images/flags/" + countryCode.toLowerCase(Locale.ROOT) + ".webp";
 
         return new ProductGtinInfoDto(upcType, countryCode, countryName, countryFlagUrl);

@@ -103,12 +103,6 @@
     </dependency>
 
     <dependency>
-      <groupId>com.ibm.icu</groupId>
-      <artifactId>icu4j</artifactId>
-      <version>78.3</version>
-    </dependency>
-
-    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
@@ -141,12 +135,6 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
-    </dependency>
-
-     <dependency>
-      <groupId>com.h2database</groupId>
-      <artifactId>h2</artifactId>
-      <scope>runtime</scope>
     </dependency>
 
     <dependency>
@@ -214,16 +202,6 @@
           <layers>
             <enabled>true</enabled>
           </layers>
-          <requiresUnpack>
-            <dependency>
-              <groupId>ai.djl.huggingface</groupId>
-              <artifactId>tokenizers</artifactId>
-            </dependency>
-            <dependency>
-              <groupId>ai.djl.pytorch</groupId>
-              <artifactId>pytorch-native-cpu</artifactId>
-            </dependency>
-          </requiresUnpack>
         </configuration>
       </plugin>
       <!--
