@@ -109,13 +109,17 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final String UNIT_NOT_THE_PRODUCT_BEFORE =
 			"(?<!\\b(sans|without|senza|sin|ohne|no|pour|per|para|for|fur) )";
 	private static final String UNIT_NOT_INCLUDED_AFTER = "(?! (non|not|no|nicht) (incl|enthalten))";
+	/** Reference between a unit and the elided one: "unité intérieure FTXF20E et extérieure RXF20E" (GOU-5430). */
+	private static final String REFERENCE_AND = "(?: \\w+){0,4} et (?:l )?";
 	/** Indoor unit sold as the product, named in a normalized offer title (French, Italian, Spanish, English, German). */
 	private static final Pattern INDOOR_UNIT = Pattern.compile(UNIT_NOT_THE_PRODUCT_BEFORE
-			+ "\\b(unite interieure|unita interna|unidad interior|indoor unit|innengerat|innenteil)\\b"
+			+ "\\b(unite interieure|unita interna|unidad interior|indoor unit|innengerat|innenteil"
+			+ "|unite exterieure" + REFERENCE_AND + "interieure)\\b"
 			+ UNIT_NOT_INCLUDED_AFTER);
 	/** Outdoor unit sold as the product, named in a normalized offer title. */
 	private static final Pattern OUTDOOR_UNIT = Pattern.compile(UNIT_NOT_THE_PRODUCT_BEFORE
-			+ "\\b(unite exterieure|unita esterna|unidad exterior|outdoor unit|aussengerat|groupe exterieur)\\b"
+			+ "\\b(unite exterieure|unita esterna|unidad exterior|outdoor unit|aussengerat|groupe exterieur"
+			+ "|unite interieure" + REFERENCE_AND + "exterieure)\\b"
 			+ UNIT_NOT_INCLUDED_AFTER);
 	/** Purely numeric reference long enough to be a manufacturer code rather than a size ({@code 01928}). */
 	private static final Pattern NUMERIC_MODEL_PATTERN = Pattern.compile("\\d{5,}");
@@ -769,7 +773,8 @@ public class EprelCompletionService extends AbstractCompletionService {
      * {@code MSZ-HR25VFK} variant. Records outside the {@code split-system-groups} are kept as they are.
      *
      * <p>An indoor or outdoor unit sold alone, named by the offer titles, has no record of its own: EPREL registers
-     * the system. Its system records are removed.
+     * the system. Its system records are removed, except those another title names by all their parts (GOU-5430):
+     * "Adt71ux4rcl8 + Auw71u4rj7" sells the set, whatever unit the other titles describe.
      *
      * @param results EPREL candidates
      * @param product product being completed
@@ -786,9 +791,22 @@ public class EprelCompletionService extends AbstractCompletionService {
         }
         if (isUnitSoldAlone(product.getOfferNames()))
         {
-            logger.warn("Leaving {} EPREL system records for {}: its titles name an indoor or outdoor unit sold alone",
-                    systems.size(), product);
-            return results.stream().filter(candidate -> !isInSplitSystemGroup(candidate)).toList();
+            List<EprelProduct> named = systems.stream()
+                    .filter(system -> isSetNamedByTitle(system, product.getOfferNames()))
+                    .toList();
+            if (named.size() < systems.size())
+            {
+                logger.warn("Leaving {} of {} EPREL system records for {}: its titles name an indoor or outdoor unit "
+                        + "sold alone", systems.size() - named.size(), systems.size(), product);
+            }
+            results = results.stream()
+                    .filter(candidate -> !isInSplitSystemGroup(candidate) || named.contains(candidate))
+                    .toList();
+            if (named.isEmpty())
+            {
+                return results;
+            }
+            systems = named;
         }
         Set<String> knownParts = knownSplitParts(systems, modelCandidates);
         if (knownParts.isEmpty())
@@ -805,6 +823,20 @@ public class EprelCompletionService extends AbstractCompletionService {
                     results.size());
         }
         return kept;
+    }
+
+    /**
+     * Tells whether an offer title names every part of a split system as a whole phrase, without calling one a unit:
+     * "unité intérieure MSZ-HR25VF compatible MUZ-HR25VF" still sells one unit.
+     */
+    private boolean isSetNamedByTitle(EprelProduct system, Collection<String> offerNames)
+    {
+        List<String> parts = splitParts(system).stream().distinct().toList();
+        return parts.size() > 1 && offerNames.stream()
+                .map(ProductModelCandidateHelper::normalizePhrase)
+                .filter(Objects::nonNull)
+                .filter(title -> !INDOOR_UNIT.matcher(title).find() && !OUTDOOR_UNIT.matcher(title).find())
+                .anyMatch(title -> parts.stream().allMatch(part -> containsWholePhrase(title, part)));
     }
 
     /**

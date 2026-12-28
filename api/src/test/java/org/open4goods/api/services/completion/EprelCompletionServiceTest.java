@@ -965,6 +965,45 @@ class EprelCompletionServiceTest {
                 .isTrue();
     }
 
+    /** GOU-5430, prod 28/12/2026: the second unit is elided ("et extérieure"). */
+    @Test
+    void unitsNamedTogetherWithAnElidedNounAreASet()
+    {
+        // 761062321211, EPREL 1685827
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Daikin - Climatiseur réversible Mono-split FTXF20E + RXF20E + kit de pose 3 mètres bluevolution a++",
+                "Daikin – Climatiseur Réversible Mono-split 2000w A++ – Unité Intérieure Ftxf20e Et Extérieure Rxf20e – Kit De Pose 3 Mètres Inclus – Niveau Sonore 20db")))
+                .isFalse();
+        // 8033408153216
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Set Climatiseur Astra Mono-split R32 Unité Intérieure Et Extérieure Puissance : 9000 Btu"))).isFalse();
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Climatiseur unité extérieure RXF20E et intérieure FTXF20E"))).isFalse();
+        assertThat(EprelCompletionService.isUnitSoldAlone(List.of(
+                "Unité intérieure murale FTXF20E pour climatisation, unité extérieure non incluse"))).isTrue();
+    }
+
+    /** A title calling one reference a unit sells that unit, even when it quotes the other one of the system. */
+    @Test
+    void processProductLeavesSystemRecordOfAUnitQuotingItsCounterpart()
+    {
+        vertical.setEprelGroupNames(List.of("airconditioners"));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Mitsubishi Electric");
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "MSZ-HR25VF");
+        product.getOfferNames().add("Mitsubishi Electric unité intérieure MSZ-HR25VF compatible MUZ-HR25VF");
+        EprelProduct system = airConditioner("system", "Mitsubishi Electric", "MSZ-HR25VF / MUZ-HR25VF");
+        when(eprelSearchService.search(anyString(), anyList(), anyCollection())).thenReturn(List.of(system));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isNull();
+
+        product.getOfferNames().add("Climatiseur Mitsubishi Electric MSZ-HR25VF + MUZ-HR25VF");
+        service.processProduct(vertical, product);
+
+        assertThat(product.getExternalIds().getEprel()).isEqualTo("system");
+    }
+
     @Test
     void indoorAndOutdoorUnitsNamedTogetherAreASet()
     {

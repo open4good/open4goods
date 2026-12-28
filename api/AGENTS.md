@@ -1412,8 +1412,8 @@ par le logger enfant `EprelMatchMetrics.BRAND_EQUIVALENCE_LOGGER`, qui hérite d
 Appariement EPREL : les règles de précision de GOU-3278 (seuil de 7 caractères sur le mot entier, `promoteModel`
 sur preuve forte seulement, variante sœur nommée par tous les titres), l'équivalence de marque sur modèle égal de
 GOU-3280 (alias, groupes industriels, marques de vendeur), les systèmes split de GOU-3279 (toutes les parties
-connues du produit dans la fiche, ex æquo sans partie identique rejeté, unité vendue seule non rattachée ; groupes
-dans `split-system-groups`), GOU-3281 (référence numérique d'au moins 5 chiffres à marque identique, modèle EPREL
+connues du produit dans la fiche, ex æquo sans partie identique rejeté, unité vendue seule non rattachée, sauf si
+un titre nomme toutes les unités de la fiche, GOU-5430 ; groupes dans `split-system-groups`), GOU-3281 (référence numérique d'au moins 5 chiffres à marque identique, modèle EPREL
 contenu dans `A01_EU01_117901`) et GOU-3282 (suffixes de couleur, de marché ou de finition retirés selon la liste
 fermée `brand-reference-suffixes`, fournisseur nommant la marque catalogue en mots entiers sans groupe, ex æquo de
 plusieurs modèles rejetés, jamais après un rejet pour ambiguïté, `-FR` préféré), GOU-3639 (code produit PNC AEG ou

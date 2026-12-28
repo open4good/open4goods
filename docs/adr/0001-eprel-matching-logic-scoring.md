@@ -444,3 +444,31 @@ it. Erasing the brand from the YAML does not remove it: turn the switch off, or 
 Side effect: a new EPREL record also confirms a vertical. A product that merchants file under two verticals of the same
 EPREL group goes to the first of them by id: a 46 L mini-fridge (8435484036177, `ONE_COMPARTMENT`, `FRESH_FOOD`) with one
 "congélateur coffre" category moved from `refrigerator` to `freezer` in beta. The record is right, the vertical is not.
+
+## Amendment (GOU-5430, 28/12/2026): sets taken for a unit sold alone, no market suffix rule
+
+Three split air conditioners stayed excluded in prod although EPREL holds their system:
+
+| Product | Cause | Result |
+|---------|-------|--------|
+| 00761062321211 `FTXF20E5V1B / RXF20E5V1B` | One title elides the second noun ("Unité Intérieure Ftxf20e Et Extérieure Rxf20e"), so the GOU-3279 rule read an indoor unit sold alone and left every system record, even 1685827 with the identical model | 1685827 |
+| 03770022905009 `RXC60C`, `FTXC60C` | Same title defect. The market suffix (`FTXC60CV1B`) was not the obstacle: a part of at least 7 characters is already found inside the EPREL model | 1177859 |
+| 04548848246953 `FTXZ25N` | Two systems share this indoor unit: 218083 (`RXZ25NV1B`) and 1842276 (`RXZ25NV1B9`). No title names the outdoor unit | No match, as intended |
+
+Two corrections to "Unit sold alone", under the same switch `split-system-references`:
+
+1. A French title that elides the second noun ("unité intérieure [reference] et extérieure", or the reverse, with at
+   most 4 words between) names both units.
+2. When the titles still look like a unit sold alone, the records whose every part is named by one offer title are
+   kept, if that title calls neither reference a unit: "Adt71ux4rcl8 + Auw71u4rj7" sells the set (06946087364793, 2773110).
+   "Unité intérieure MSZ-HR25VF compatible MUZ-HR25VF" does not.
+
+An identical MODEL is not enough: it can come from a former EPREL match. Olimpia `OS-SENEH09EI` carries the model of the
+system and is an indoor unit sold alone.
+
+Rejected: a rule for the market suffixes of the units. On the 559 excluded prod air conditioners with offers
+(28/12/2026), it would bring at most 6 products to one single system: 3 whose EPREL model holds a longer reference and
+3 Samsung references that end with `EU` in the catalogue only. The threshold set for the rule was 10. The correction
+above gains 3 products, and 5 of the 83 products read as a unit sold alone are now read as a set.
+
+Limit: a set whose titles never name both units stays without match (Panasonic 05025232946327, "Kit-bz25-xke").
