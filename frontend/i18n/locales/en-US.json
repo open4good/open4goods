@@ -112,7 +112,8 @@
         "below": "(your distance is short for the usual sizes: pick the smallest one)"
       },
       "dimensions": "Width x height: {width} x {height} cm (16:9 screen)",
-      "link": "See TVs of this size"
+      "link": "See TVs of this size",
+      "linkAll": "See all TVs"
     }
   },
   "home": {

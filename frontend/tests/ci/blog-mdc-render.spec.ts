@@ -141,6 +141,15 @@ test('serves a payload without the TV category nor the offers by condition', asy
   )
 })
 
+// GOU-5413: the article asks for 2 m in 4K, so 55 inches.
+test('serves the calculator link to the TVs of the default size', async ({
+  request,
+}) => {
+  const html = await (await request.get(TV_SIZE)).text()
+  const link = /<a [^>]*data-test="tv-size-link"[^>]*>/.exec(html)?.[0] ?? ''
+  expect(attribute(link, 'href')).toBe('/televiseurs/televiseur-55-pouces')
+})
+
 // GOU-4321: the widgets sit under the first screen and hydrate on scroll, with the server data.
 test('hydrates the widgets on scroll without fetching their data again', async ({
   page,

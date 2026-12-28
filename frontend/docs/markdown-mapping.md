@@ -269,7 +269,8 @@ see `shared/utils/blog-product-widget.ts`). All attributes are optional: distanc
 value falls back to the default. Set `heading-level="2"` when the calculator comes before the first H2
 of the article (outline h1 → h2, GOU-4617): the title looks the same, and stays out of the table of
 contents, which lists the `##` titles of the Markdown only.
-The size → sub-category link table is `TV_SIZE_SUBCATEGORY` in `app/utils/tv-size.ts`.
+The size → sub-category link table is `TV_SIZE_SUBCATEGORY` in `app/utils/tv-size.ts`; a size without an
+exposed sub-category (40 and 85 inches) links to the TV category page.
 Plausible event: `calculateur_tv` (see `docs/analytics-events.md`).
 
 In a guide Markdown file:

@@ -97,13 +97,13 @@
     </div>
 
     <NuxtLink
-      v-if="linkUrl"
-      :to="linkUrl"
+      v-if="link"
+      :to="link.url"
       class="tv-size-calculator__link"
       data-test="tv-size-link"
       @click="onLinkClick"
     >
-      {{ t('blog.tvSizeCalculator.link') }}
+      {{ link.label }}
     </NuxtLink>
   </section>
 </template>
@@ -205,16 +205,22 @@ const { data: category } = await useAsyncData<CalculatorCategory | null>(
   { getCachedData: getLazyHydrationCachedData }
 )
 
-const linkUrl = computed(() => {
-  const subcategoryId = TV_SIZE_SUBCATEGORY[result.value.recommendedInches]
-  const slug = category.value?.subCategories
-    ?.find(candidate => candidate.id === subcategoryId)
-    ?.slug?.trim()
-  if (!slug) {
+// A size without an exposed sub-category links to the TV category page, with a label that says so (GOU-5413).
+const link = computed(() => {
+  const home = category.value?.verticalHomeUrl?.replace(/^\/+|\/+$/g, '')
+  if (!home) {
     return null
   }
-  const home = category.value?.verticalHomeUrl?.replace(/^\/+|\/+$/g, '') ?? ''
-  return `/${home ? `${home}/` : ''}${slug.replace(/^\/+/, '')}`
+  const subcategoryId = TV_SIZE_SUBCATEGORY[result.value.recommendedInches]
+  const slug =
+    subcategoryId &&
+    category.value?.subCategories
+      .find(({ id }) => id === subcategoryId)
+      ?.slug?.trim()
+      .replace(/^\/+/, '')
+  return slug
+    ? { url: `/${home}/${slug}`, label: t('blog.tvSizeCalculator.link') }
+    : { url: `/${home}`, label: t('blog.tvSizeCalculator.linkAll') }
 })
 
 const track = (action: 'calcul' | 'clic_sous_categorie') =>

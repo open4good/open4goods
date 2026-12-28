@@ -20,8 +20,13 @@ describe('TvSizeCalculator', () => {
     fetchCategoryByIdMock.mockResolvedValue({
       verticalHomeUrl: 'televiseurs',
       subCategories: [
-        { id: 'medium_screens', slug: 'ecrans-moyens' },
-        { id: 'large_screens', slug: 'grands-ecrans' },
+        { id: 'tv_32_inches', slug: 'televiseur-32-pouces' },
+        { id: 'tv_43_inches', slug: 'televiseur-43-pouces' },
+        { id: 'tv_50_inches', slug: 'televiseur-50-pouces' },
+        { id: 'tv_55_inches', slug: 'televiseur-55-pouces' },
+        { id: 'tv_65_inches', slug: 'televiseur-65-pouces' },
+        { id: 'tv_75_inches', slug: 'televiseur-75-pouces' },
+        { id: 'tv_oled', slug: 'televiseur-oled' },
       ],
     })
   })
@@ -123,15 +128,45 @@ describe('TvSizeCalculator', () => {
     })
   })
 
-  it('links to the sub-category of the size and tracks the click', async () => {
-    const wrapper = await mountSuspended(TvSizeCalculator)
+  // Distances (4K) covering every standard size.
+  it.each([
+    [1.1, 32, '/televiseurs/televiseur-32-pouces'],
+    [1.35, 40, '/televiseurs'],
+    [1.5, 43, '/televiseurs/televiseur-43-pouces'],
+    [1.7, 50, '/televiseurs/televiseur-50-pouces'],
+    [2, 55, '/televiseurs/televiseur-55-pouces'],
+    [2.2, 65, '/televiseurs/televiseur-65-pouces'],
+    [2.6, 75, '/televiseurs/televiseur-75-pouces'],
+    [3, 85, '/televiseurs'],
+  ])('at %s m (%s") links to %s and tracks the click', async (d, size, url) => {
+    const wrapper = await mountSuspended(TvSizeCalculator, {
+      props: { defaultDistance: d },
+    })
     await flushPromises()
     const link = wrapper.get('[data-test="tv-size-link"]')
-    expect(link.attributes('href')).toBe('/televiseurs/grands-ecrans')
+    expect(link.attributes('href')).toBe(url)
+    expect(link.text()).toBe(
+      url === '/televiseurs'
+        ? 'Voir toutes les TV'
+        : 'Voir les TV de cette taille'
+    )
     await link.trigger('click')
     expect(trackEventMock).toHaveBeenCalledWith('calculateur_tv', {
-      props: { action: 'clic_sous_categorie', taille: 85, resolution: '4k' },
+      props: { action: 'clic_sous_categorie', taille: size, resolution: '4k' },
     })
+  })
+
+  it('links to the TV category when the sub-category is no longer exposed', async () => {
+    fetchCategoryByIdMock.mockResolvedValue({
+      verticalHomeUrl: 'televiseurs',
+      subCategories: [{ id: 'tv_oled', slug: 'televiseur-oled' }],
+    })
+    const wrapper = await mountSuspended(TvSizeCalculator, {
+      props: { defaultDistance: 2 },
+    })
+    const link = wrapper.get('[data-test="tv-size-link"]')
+    expect(link.attributes('href')).toBe('/televiseurs')
+    expect(link.text()).toBe('Voir toutes les TV')
   })
 
   // GOU-4321: the full TV category weighed 95 KB in the payload of the article.
@@ -142,9 +177,9 @@ describe('TvSizeCalculator', () => {
       attributesConfig: { configs: [{ key: 'DIAGONALE_POUCES' }] },
       subCategories: [
         {
-          id: 'large_screens',
-          slug: 'grands-ecrans',
-          title: 'Grands écrans',
+          id: 'tv_55_inches',
+          slug: 'televiseur-55-pouces',
+          title: 'Téléviseurs 55 pouces',
           activatedFilters: [{ key: 'DIAGONALE_POUCES' }],
         },
       ],
@@ -153,7 +188,7 @@ describe('TvSizeCalculator', () => {
 
     expect(useNuxtApp().payload.data['tv-size-calculator:category']).toEqual({
       verticalHomeUrl: 'televiseurs',
-      subCategories: [{ id: 'large_screens', slug: 'grands-ecrans' }],
+      subCategories: [{ id: 'tv_55_inches', slug: 'televiseur-55-pouces' }],
     })
   })
 

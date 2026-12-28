@@ -1,3 +1,6 @@
+import { globSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 import {
   clampDistance,
@@ -77,9 +80,17 @@ describe('computeTvSize', () => {
     expect(computeTvSize(12, '4k').distanceM).toBe(6)
   })
 
-  it('maps every standard size to a sub-category', () => {
-    for (const size of TV_STANDARD_SIZES) {
-      expect(TV_SIZE_SUBCATEGORY[size]).toBeTruthy()
+  // GOU-5413: the table kept ids that the category no longer had, so the link was missing.
+  it('maps sizes to sub-categories that exist in the TV vertical', () => {
+    const subCategories = resolve(
+      __dirname,
+      '../../../verticals/src/main/resources/categories/tv'
+    )
+    const ids = globSync(`${subCategories}/*.yml`).map(
+      file => /^id: "?([\w-]+)"?$/m.exec(readFileSync(file, 'utf8'))?.[1]
+    )
+    for (const id of Object.values(TV_SIZE_SUBCATEGORY)) {
+      expect(ids).toContain(id)
     }
   })
 })

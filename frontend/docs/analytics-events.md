@@ -280,7 +280,8 @@ after the user changes the distance or the resolution.
 
 Props:
 
-- `action` (`calcul`, `clic_sous_categorie`)
+- `action` (`calcul`, `clic_sous_categorie`: click on the link, also when it leads to the TV category
+  page because the size has no sub-category)
 - `taille` (recommended size, in inches)
 - `resolution` (`4k`, `full-hd`)
 
