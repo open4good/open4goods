@@ -45,9 +45,10 @@ the rest. With the setting off, `wait` equals `download`.
 When a network is loaded (startup, then its cron), its feed list replaces the one in memory. An empty list, or a load that
 fails, keeps the former list and logs one ERROR, `Feed list of provider <network> ...`, with the number of feeds kept. At
 the first load there is no former list: the network has no feed, with an ERROR too. An empty list is normal, without
-ERROR, for a network disabled by configuration (`feed.<network>.enabled`) and for Webgains, read for its promotions only
-(`AbstractFeedService.expectsDatasources()`). A network enabled without its credentials is an ERROR. A list whose feeds
-are all excluded by `exclude-feed-key-contains` is not an empty list.
+ERROR, for Webgains, read for its promotions only, and for a network disabled by configuration
+(`feed.providers.<network>.<network>.enabled`, or `feed.<network>.enabled` when `feed.providers.<network>` is not
+defined), see `AbstractFeedService.expectsDatasources()`. A network enabled without its credentials is an ERROR. A list
+whose feeds are all excluded by `exclude-feed-key-contains` is not an empty list.
 
 ## Secrets in feed URLs
 
