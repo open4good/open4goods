@@ -1155,7 +1155,7 @@ retries; neither the startup nor the redirects are affected. See
 
 `/contrib/` redirects can carry the `AffiliationClick` id in the network's
 reference parameter (Awin `clickref`, TradeTracker `r`, Effiliation `effi_id`,
-Kwanko `argsite` on `mclic` links, Materiel.net `data1` on `a_aid` links), so that
+Kwanko `argsite` on `mclic` and bare token `?P...V4` links, Materiel.net `data1` on `a_aid` links), so that
 sales can be joined to clicks
 (GOU-2522). Awin is on by default since 2026-11-21 (GOU-2526), Effiliation (GOU-4245), Kwanko and TradeTracker (GOU-4259) since 2026-12-14; Materiel.net is off by default: the redirect is then the token URL. See
 [docs/architecture/affiliation-clicks.md](../docs/architecture/affiliation-clicks.md).

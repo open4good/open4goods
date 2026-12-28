@@ -121,7 +121,7 @@ public enum AffiliationNetwork {
      * @param url the URL, possibly {@code null}
      * @return {@code true} when the token is present
      */
-    static boolean hasKwankoSignature(String url) {
+    public static boolean hasKwankoSignature(String url) {
         String query = queryOf(url);
         if (query == null) {
             return false;

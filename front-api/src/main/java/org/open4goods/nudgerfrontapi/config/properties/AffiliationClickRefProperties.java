@@ -23,7 +23,7 @@ public class AffiliationClickRefProperties {
     /** Write the click id into {@code effi_id} on Effiliation links. */
     private boolean effiliationEnabled;
 
-    /** Write the click id into {@code argsite} on Kwanko {@code mclic} links. */
+    /** Write the click id into {@code argsite} on Kwanko {@code mclic} and bare token ({@code ?P...V4}) links. */
     private boolean kwankoEnabled;
 
     /** Write the click id into {@code data1} on Materiel.net links carrying {@code a_aid} in their query. */
