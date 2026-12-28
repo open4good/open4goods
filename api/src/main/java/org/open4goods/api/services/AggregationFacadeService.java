@@ -55,7 +55,7 @@ import org.slf4j.LoggerFactory;
  * <ul>
  *   <li><strong>StandardAggregator</strong> — the full chain of the 7 realtime services, built once and shared
  *       ({@link #getStandardAggregator()}) by the realtime ingestion ({@link #updateOne(DataFragment, Product)}),
- *       the completion services (Icecat, EPREL, Wikidata, Amazon), the batch
+ *       the completion services (Icecat, EPREL, Wikidata), the batch
  *       ({@link #aggregateProducts(VerticalConfig, Set)}) and the on-demand sanitisation
  *       ({@link #sanitizeVertical(VerticalConfig)}). A second instance, also built once, runs the identity and
  *       taxonomy services only ({@link #classificationAggregator(VerticalConfig, Set)}).</li>

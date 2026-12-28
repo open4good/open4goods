@@ -1398,7 +1398,7 @@ les met en file d'indexation complète. L'indexation temps réel continue pendan
 
 - La file complète n'est jamais vidée : une mise à jour temps réel en file avant les produits du batch est indexée
   avant eux (les workers gardent l'ordre de la file dans un bulk).
-- Le batch avance `lastChange` : les complétions (EPREL, Icecat, Wikidata, Amazon) agrègent leurs fragments par la
+- Le batch avance `lastChange` : les complétions (EPREL, Icecat, Wikidata) agrègent leurs fragments par la
   chaîne standard, dont `IdentityAggregationService.onDataFragment` met `lastChange` à l'heure courante. C'est voulu :
   `lastChange` date la dernière donnée reçue, publiée comme `last_updated` par l'open data. La classification,
   l'agrégation (`onProduct`) et la notation ne le touchent pas.
@@ -1407,7 +1407,7 @@ les met en file d'indexation complète. L'indexation temps réel continue pendan
   plus récent (index, file complète, file partielle) dont le `lastChange` est plus récent que ce relevé, jamais que
   celui qu'une complétion a réécrit :
   - sans offre ajoutée par le batch, cet état remplace `price` et `offersCount` ;
-  - avec des offres ajoutées par le batch (offres de la complétion Amazon, datées après le chargement), elles sont
+  - avec des offres ajoutées par le batch (par une complétion, aucune aujourd'hui, datées après le chargement), elles sont
     réunies avec une copie des offres temps réel, puis `PriceAggregationService.onProduct` recalcule la meilleure offre
     par (datasource, état) selon la règle du dernier passage de flux, le prix minimal, le nombre d'offres, les états
     et l'historique. Si ce calcul échoue, les offres temps réel sont gardées.
@@ -1605,7 +1605,7 @@ Preuve : `AggregationFacadeServiceSanitizeVerticalTest`, `AggregationControllerT
 GOU-2280. `AggregationFacadeService` construit **une seule** `StandardAggregator` avec les 7 services temps réel
 (identité, taxonomie, attributs, coût d'usage, noms, prix, médias), et une chaîne réduite identité + taxonomie pour la
 classification du batch. `getStandardAggregator()` renvoie cette instance à l'ingestion temps réel (`updateOne`), aux
-4 complétions (Icecat, EPREL, Wikidata, Amazon), au batch (`aggregateProducts`) et à `sanitizeVertical`.
+3 complétions (Icecat, EPREL, Wikidata), au batch (`aggregateProducts`) et à `sanitizeVertical`.
 
 - Elle est appelée en parallèle (worker de fragments, `api.completion-concurrency` threads de complétion, batch) :
   un service de cette chaîne ne doit garder **aucun état modifiable** (champs `final` vers des collaborateurs

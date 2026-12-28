@@ -955,7 +955,7 @@ public class BatchService {
 	 * products gets the offers written in realtime since its load ({@link BatchOfferMerger}) just before being
 	 * queued: an offer update indexed or queued during the batch is never overwritten by the offers loaded at its
 	 * start (GOU-1709). The completions move {@code lastChange}, so the realtime states are compared with the
-	 * {@code lastChange} read at load time; offers added by the batch (Amazon completion) are merged with the
+	 * {@code lastChange} read at load time; offers added by the batch (by a completion) are merged with the
 	 * realtime ones.
 	 *
 	 * <p>The {@code end} line of the timings ends with {@code rejected=N}: the products Elasticsearch refused to index

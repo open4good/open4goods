@@ -249,7 +249,7 @@ class BatchServiceRealtimeOffersTest {
 		doAnswer(inv -> {
 			indexed.put(GTIN, realtime);
 			for (Product product : (Set<Product>) inv.getArgument(0)) {
-				// AmazonCompletionService: the standard chain, identity (moves lastChange) then price
+				// A completion that brings an offer: the standard chain, identity (moves lastChange) then price
 				DataFragment amazon = merchantOffer("amazon.fr", 489.0, now - Duration.ofMinutes(10).toMillis());
 				identity.onDataFragment(amazon, product, vertical);
 				PRICES.onDataFragment(amazon, product, vertical);

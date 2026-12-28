@@ -1,9 +1,6 @@
 package org.open4goods.model.price;
 
 import java.util.List;
-import java.util.Locale;
-
-import org.open4goods.model.util.TimeAgoFormatter;
 
 /**
  * Represents the price trend of a product, including price variation,
@@ -99,26 +96,6 @@ public record PriceTrend(
                 }
                 return priced.size() > 1 ? priced.get(priced.size() - 2) : null;
         }
-
-	/**
-	 * Formats the duration since the last price change in a localized format.
-	 *
-	 * @return A localized string describing the time since the last price change.
-	 */
-        public String formatedDuration() {
-                return ago(Locale.getDefault(), period);
-        }
-
-	/**
-	 * Localized "ago" time formatter.
-	 *
-	 * @param locale   The locale to use for formatting.
-	 * @param duration The duration in milliseconds.
-	 * @return A localized string like "2 days", "3 minutes", etc.
-	 */
-	public String ago(Locale locale, long duration) {
-		return TimeAgoFormatter.formatDuration(locale, duration);
-	}
 
 	/**
 	 * @return The absolute value of the price variation.

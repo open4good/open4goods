@@ -2,7 +2,6 @@ package org.open4goods.api.controller.api;
 
 import java.io.IOException;
 
-import org.open4goods.api.services.completion.AmazonCompletionService;
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
 import org.open4goods.api.services.completion.ResourceCompletionService;
@@ -28,31 +27,28 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 
 /**
- * Admin endpoints for triggering on-demand data completion runs (resource, Amazon, Icecat, EPREL).
+ * Admin endpoints for triggering on-demand data completion runs (resource, Icecat, EPREL).
  */
 @RestController
 @PreAuthorize("hasAuthority('" + RolesConstants.ROLE_ADMIN + "')")
 @Tag(name = "Completion", description = "Trigger on-demand data completion runs from external sources: "
-        + "resource/image fetching, Amazon product data, Icecat specs and EPREL energy labels. "
+        + "resource/image fetching, Icecat specs and EPREL energy labels. "
         + "Each source has endpoints scoped to all verticals, a single vertical, or a single product by GTIN.")
 public class CompletionController {
 
     private final VerticalsConfigService verticalConfigService;
     private final ResourceCompletionService resourceCompletionService;
-    private final AmazonCompletionService amazonCompletionService;
     private final IcecatCompletionService iceCatService;
     private final EprelCompletionService eprelCompletionService;
     private final ProductRepository repository;
 
     public CompletionController(VerticalsConfigService verticalsConfigService,
             ResourceCompletionService resourceCompletionService,
-            AmazonCompletionService amazonCompletionService,
             IcecatCompletionService iceCatService,
             EprelCompletionService eprelCompletionService,
             ProductRepository repository) {
         this.verticalConfigService = verticalsConfigService;
         this.resourceCompletionService = resourceCompletionService;
-        this.amazonCompletionService = amazonCompletionService;
         this.iceCatService = iceCatService;
         this.eprelCompletionService = eprelCompletionService;
         this.repository = repository;
@@ -104,57 +100,6 @@ public class CompletionController {
             @PathVariable final Long gtin) {
         Product data = loadProduct(gtin);
         resourceCompletionService.completeAndIndexProduct(
-                verticalConfigService.getConfigByIdOrDefault(data.getVertical()), data);
-    }
-
-    ///////////////////////////////////
-    // Amazon completion
-    ///////////////////////////////////
-
-    @PostMapping("/completion/amazon")
-    @Operation(
-            summary = "Run Amazon completion on all verticals",
-            description = "Enriches products across all active verticals with data fetched from the Amazon Product "
-                    + "Advertising API (title, description, specs, images). The batch size is capped by the "
-                    + "configured maxCallsPerBatch limit to stay within API quotas.")
-    @ApiResponse(responseCode = "200", description = "Amazon completion run started for all verticals")
-    public void amazonCompletionAll() throws InvalidParameterException, IOException {
-        amazonCompletionService.completeAll(amazonCompletionService.getAmazonConfig().getMaxCallsPerBatch(), false);
-    }
-
-    @PostMapping("/completion/amazon/{vertical}")
-    @Operation(
-            summary = "Run Amazon completion on a specific vertical",
-            description = "Enriches products in the named vertical with Amazon Product Advertising API data. "
-                    + "An optional max parameter overrides the default per-batch API call limit.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Amazon completion run started for the vertical"),
-            @ApiResponse(responseCode = "404", description = "Vertical not found")
-    })
-    public void amazonCompletionVertical(
-            @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop')", required = true)
-            @PathVariable @NotBlank final String vertical,
-            @Parameter(description = "Maximum number of Amazon API calls to make; defaults to the configured maxCallsPerBatch")
-            @RequestParam(required = false) Integer max)
-            throws InvalidParameterException, IOException {
-        int limit = max == null ? amazonCompletionService.getAmazonConfig().getMaxCallsPerBatch() : max;
-        amazonCompletionService.complete(verticalConfigService.getConfigById(vertical), limit, false);
-    }
-
-    @PostMapping("/completion/amazon/gtin/{gtin}")
-    @Operation(
-            summary = "Run Amazon completion on a single product",
-            description = "Queries the Amazon Product Advertising API for the product with the given GTIN "
-                    + "and re-indexes it with the enriched data.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Amazon completion run for the product"),
-            @ApiResponse(responseCode = "404", description = "No product with the given GTIN found in the index")
-    })
-    public void amazonCompletionProduct(
-            @Parameter(description = "GTIN (EAN-13) of the product to enrich via Amazon", required = true)
-            @PathVariable final Long gtin) {
-        Product data = loadProduct(gtin);
-        amazonCompletionService.completeAndIndexProduct(
                 verticalConfigService.getConfigByIdOrDefault(data.getVertical()), data);
     }
 

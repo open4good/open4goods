@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  * Gives the products of a vertical batch the offers written in realtime since the batch loaded them, without losing
  * the offers the batch added itself.
  *
- * <p>The batch completes its products (EPREL, Icecat, Wikidata, Amazon) through the standard aggregation chain,
+ * <p>The batch completes its products (EPREL, Icecat, Wikidata) through the standard aggregation chain,
  * whose identity service moves {@code lastChange}: the realtime states are therefore compared with the
  * {@code lastChange} each product had when the batch loaded it, never with the one the completion wrote. For a
  * product written in realtime since its load (index, full queue or partial queue,
@@ -32,8 +32,8 @@ import org.slf4j.LoggerFactory;
  * <ul>
  *   <li>without offer added by the batch, the realtime {@code price} and {@code offersCount} replace the batch ones
  *       (GOU-1709);</li>
- *   <li>with offers added by the batch (the Amazon completion), those offers join a copy of the realtime offers, and
- *       {@link PriceAggregationService#onProduct} recomputes the best offer per (datasource, condition) with its
+ *   <li>with offers added by the batch (by a completion, none does today), those offers join a copy of the realtime
+ *       offers, and {@link PriceAggregationService#onProduct} recomputes the best offer per (datasource, condition) with its
  *       latest feed run rule, the minimal price, the count, the conditions and the history. An offer joins its own
  *       market, and every market is copied (GOU-4375).</li>
  * </ul>

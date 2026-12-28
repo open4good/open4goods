@@ -98,8 +98,7 @@ source.
 Aucun attribut : eBay n'apporte que des offres.
 
 Une réponse produit au plus trois `DataFragment`, un par état (neuf, occasion,
-reconditionné), chacun portant l'annonce la moins chère de cet état. C'est déjà ce
-que fait `AmazonCompletionService.offerFragments` (l'offre la moins chère de chaque état), et
+reconditionné), chacun portant l'annonce la moins chère de cet état :
 `PriceAggregationService.pricMerchanteKey` ne garde de toute façon qu'une offre par couple
 (source, état).
 
@@ -130,13 +129,12 @@ Mapping ES : aucun changement. `price.offers` est déjà non indexé (`enabled: 
      `marketplace: EBAY_FR`, `campaign-id`, `daily-budget: 5000`, `offer-ttl: 6h`, `cron`.
 2. **Completion** (à créer) : `EbayCompletionService extends AbstractCompletionService`, dans
    `api/.../services/completion/`, câblé dans `ApiConfig.completionFacadeService` comme
-   `AmazonCompletionService`.
+   `IcecatCompletionService`.
    - `getDatasourceName()` : `"ebay"` ; `shouldProcess` : dernier appel il y a plus de 6 h
      (horodatage dans `Product.datasourceCodes`).
    - `processProduct` : appel, garde-fous de la section 3, fragments, puis
      `aggregator.onDatafragment(df, product)` ; horodatage même en l'absence de résultat.
-   - `completeAll` surchargé avec un budget global, sur le modèle
-     d'`AmazonCompletionService.completeAll`.
+   - `completeAll` surchargé avec un budget global d'appels, partagé entre les verticales.
 3. **`PriceAggregationService`** (prérequis transverse) :
    - entrée inchangée : `onDataFragment` crée `new AggregatedPrice(fragment)`, dont `url` vaut
      `fragment.affiliatedUrlIfPossible()`, donc `itemAffiliateWebUrl`, et `productState` l'état

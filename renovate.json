@@ -31,9 +31,9 @@
 
   "packageRules": [
     {
-      "description": "Not on Maven Central (reactor modules, withdrawn paapi5): every run asked for them again, and one 429 put all groups in error",
+      "description": "Not on Maven Central (reactor modules): every run asked for them again, and one 429 put all groups in error",
       "matchDatasources": ["maven"],
-      "matchPackageNames": ["org.open4goods:**", "com.amazon.paapi5:paapi5-java-sdk"],
+      "matchPackageNames": ["org.open4goods:**"],
       "enabled": false
     },
     {

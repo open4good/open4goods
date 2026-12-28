@@ -81,7 +81,7 @@ Hors périmètre de cette série (pas de GTIN ni d'ISBN dans la source) :
 - Open Repair Alliance : statistiques par catégorie, sans produit.
 - Registre DPP (ESPR) : non accessible aux tiers avant les actes délégués.
 
-Sources déjà branchées et non replanifiées ici : Open Icecat, Amazon PA-API, flux d'affiliation,
+Sources déjà branchées et non replanifiées ici : Open Icecat, flux d'affiliation,
 EPREL (groupes actuels), Wikidata.
 
 ## 2. Ce qui existe aujourd'hui (et ne convient pas tel quel)
@@ -91,7 +91,7 @@ EPREL (groupes actuels), Wikidata.
 | Voie | Classes | Ce qu'elle fait | Limite pour les nouvelles sources |
 |---|---|---|---|
 | Flux CSV | `FeedIndexingService`, `FeedIndexingWorker` (`services/feedservice`), `DataFragmentStoreService.queueDataFragment` (`api/.../services/store/`) | télécharge, parse, crée un `DataFragment` par ligne, agrège en temps réel | `DataFragment.validate()` exige une `url` : une ligne sans URL est rejetée. Chaque GTIN inconnu **crée un produit**. CSV uniquement (XML, JSON, RDF, API : rien de générique). |
-| Completion | `AbstractCompletionService` (`commons/.../services/`), `EprelCompletionService`, `IcecatCompletionService`, `WikidataCompletionService`, `AmazonCompletionService` (`api/.../services/completion/`) | parcourt les produits **d'une verticale ayant des offres**, appelle la source, construit un `DataFragment` synthétique passé à `StandardAggregator.onDatafragment(df, product)` | ne visite jamais les produits hors verticale : livres, alimentaire, produits non classés. Câblage manuel dans `ApiConfig.completionFacadeService`. |
+| Completion | `AbstractCompletionService` (`commons/.../services/`), `EprelCompletionService`, `IcecatCompletionService`, `WikidataCompletionService` (`api/.../services/completion/`) | parcourt les produits **d'une verticale ayant des offres**, appelle la source, construit un `DataFragment` synthétique passé à `StandardAggregator.onDatafragment(df, product)` | ne visite jamais les produits hors verticale : livres, alimentaire, produits non classés. Câblage manuel dans `ApiConfig.completionFacadeService`. |
 | Catalogue de référence | `EprelCatalogueService`, `EprelSearchService` (`services/eprel-service`), index ES `eprel-products` | télécharge un catalogue complet dans un index dédié, puis la completion apparie par GTIN, puis par marque et modèle | spécifique à EPREL, upserts sans suppression des fiches disparues ni bascule d'alias. |
 
 Point vérifié : la voie completion appelle `aggregator.onDatafragment(df, data)` directement

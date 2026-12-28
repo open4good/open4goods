@@ -155,11 +155,6 @@ public class ApiProperties {
 	private String aggregationLogLevel = "INFO";
 
 	/**
-	 * The configuration for amazon completion
-	 */
-	private AmazonCompletionConfig amazonConfig = new AmazonCompletionConfig();
-
-	/**
 	 * The configuration for icecat
 	 */
 	private IcecatCompletionConfig icecatCompletionConfig = new IcecatCompletionConfig();
@@ -203,16 +198,6 @@ public class ApiProperties {
 	 */
 
 	private VerticalsGenerationConfig verticalsGenerationConfig = new VerticalsGenerationConfig();
-
-	public AmazonCompletionConfig getAmazonConfig() {
-		return amazonConfig;
-	}
-
-
-
-	public void setAmazonConfig(AmazonCompletionConfig amazonConfig) {
-		this.amazonConfig = amazonConfig;
-	}
 
 	public Level aggLogLevel() {
 		return Level.toLevel(aggregationLogLevel);

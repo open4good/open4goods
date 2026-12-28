@@ -3,7 +3,6 @@ package org.open4goods.model.price;
 
 import java.text.DecimalFormat;
 import java.util.Comparator;
-import java.util.Locale;
 import java.util.Set;
 
 import org.open4goods.model.datafragment.DataFragment;
@@ -11,7 +10,6 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.localization.SecondMarket;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
-import org.open4goods.model.util.TimeAgoFormatter;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.annotation.Transient;
 
@@ -253,20 +251,6 @@ public class AggregatedPrice extends Price {
 		setPrice(price);
 
 	}
-
-	/**
-	 * @return a localised formated duration of when the product was last indexed
-	 */
-	public String ago(Locale locale) {
-
-		long duration = System.currentTimeMillis() - getTimeStamp();
-		return TimeAgoFormatter.formatDuration(locale, duration);
-	}
-
-	public String formatedDuration() {
-		return ago(Locale.getDefault());
-	}
-
 
 	/**
 	 * A human readable price (2 decimals max, skipped if int)

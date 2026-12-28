@@ -13,7 +13,6 @@ import java.util.Set;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.api.config.yml.ApiProperties;
-import org.open4goods.api.services.completion.AmazonCompletionService;
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
 import org.open4goods.api.services.completion.ResourceCompletionService;
@@ -30,7 +29,6 @@ class CompletionFacadeServiceTest {
 	private final IcecatCompletionService icecat = mock(IcecatCompletionService.class);
 	private final EprelCompletionService eprel = mock(EprelCompletionService.class);
 	private final WikidataCompletionService wikidata = mock(WikidataCompletionService.class);
-	private final AmazonCompletionService amazon = mock(AmazonCompletionService.class);
 
 	@ParameterizedTest
 	@ValueSource(ints = { 1, 4 })
@@ -50,7 +48,7 @@ class CompletionFacadeServiceTest {
 	}
 
 	/**
-	 * GOU-2273: an Icecat failure used to skip EPREL, Wikidata and Amazon for the product.
+	 * GOU-2273: an Icecat failure used to skip EPREL and Wikidata for the product.
 	 */
 	@ParameterizedTest
 	@ValueSource(ints = { 1, 4 })
@@ -70,13 +68,12 @@ class CompletionFacadeServiceTest {
 				.contains(eprelName + ": processed 1 (failed 0");
 		verify(eprel).process(any(), eq(product));
 		verify(wikidata).process(any(), eq(product));
-		verify(amazon).process(any(), eq(product));
 	}
 
 	private CompletionFacadeService facade(int concurrency) {
 		ApiProperties properties = new ApiProperties();
 		properties.setCompletionConcurrency(concurrency);
-		return new CompletionFacadeService(resource, icecat, eprel, wikidata, amazon, properties);
+		return new CompletionFacadeService(resource, icecat, eprel, wikidata, properties);
 	}
 
 	private static VerticalConfig vertical() {

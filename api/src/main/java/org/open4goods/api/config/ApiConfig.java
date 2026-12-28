@@ -27,7 +27,6 @@ import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.backfill.BackfillEngine;
 import org.open4goods.api.services.backfill.BackfillService;
 import org.open4goods.api.services.VerticalsGenerationService;
-import org.open4goods.api.services.completion.AmazonCompletionService;
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
 import org.open4goods.api.services.completion.ResourceCompletionService;
@@ -245,14 +244,6 @@ public class ApiConfig {
 		return new EprelCompletionService(verticalConfigService, productRepository, apiProperties, eprelSearchService,aggregationFacade );
 	}
 
-	@Bean
-	AmazonCompletionService amazonCompletionService(ProductRepository productRepository,
-			VerticalsConfigService verticalConfigService, DataSourceConfigService dataSourceConfigService,
-			AggregationFacadeService aggregationFacade) {
-		return new AmazonCompletionService(productRepository, verticalConfigService, apiProperties,
-				dataSourceConfigService, aggregationFacade);
-	}
-
 	/** Storage of the monthly ImpactScore snapshots written by the batch (GOU-1896). */
 	@Bean
 	ImpactScoreSnapshotRepository impactScoreSnapshotRepository(ElasticsearchOperations elasticsearchOperations) {
@@ -360,9 +351,9 @@ public class ApiConfig {
 	@Bean
 	CompletionFacadeService completionFacadeService(ResourceCompletionService resourceCompletionService,
 			IcecatCompletionService icecatCompletionService, EprelCompletionService eprelCompletionService,
-			WikidataCompletionService wikidataCompletionService, AmazonCompletionService amazonCompletionService) {
+			WikidataCompletionService wikidataCompletionService) {
 		return new CompletionFacadeService(resourceCompletionService, icecatCompletionService, eprelCompletionService,
-				wikidataCompletionService, amazonCompletionService, apiProperties);
+				wikidataCompletionService, apiProperties);
 	}
 
 	@Bean
