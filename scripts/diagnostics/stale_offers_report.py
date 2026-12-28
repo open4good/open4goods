@@ -39,7 +39,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = REPO / "api/src/main/resources/application-devsec.yml"
-DEFAULT_INDEX = "products-moustik"
+DEFAULT_INDEX = "products"
 VALID_UNTIL_MS = 2 * 24 * 3600 * 1000
 DAY_MS = 24 * 3600 * 1000
 PAGE = 2000
