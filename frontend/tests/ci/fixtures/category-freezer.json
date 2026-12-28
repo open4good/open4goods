@@ -2438,9 +2438,6 @@
       "subsets": [],
       "subsetGroups": []
     },
-    "brandsSubset": {
-      "criterias": []
-    },
     "barcodeConfig": {
       "qrCodeSize": 300,
       "gtinSize": 300,

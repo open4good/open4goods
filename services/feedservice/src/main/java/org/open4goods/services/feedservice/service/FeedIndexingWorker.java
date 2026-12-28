@@ -113,7 +113,7 @@ public class FeedIndexingWorker implements Runnable {
 
 	private static final String CLASSPATH_PREFIX = "classpath:";
 
-	// TODO : Should be fully from yaml config. And definitions should be case insensitive
+	// Default columns; a source can declare its own
 	private static final List<String> DEFAULT_URL_COLUMNS = List.of(
 	        "product_url",
 	        "product URL",
@@ -1531,7 +1531,6 @@ public class FeedIndexingWorker implements Runnable {
 	        	
 				if (ResourceHelper.isResource(attr.getValue())) {
 					Resource r = new Resource(attr.getValue());
-					// TODO (p2, feature) : handle COVERS
 					dataFragment.addResource(r);
 					toRemove.add( attr.getKey());
 				}

@@ -106,8 +106,6 @@ public record VerticalConfigFullDto(
         List<VerticalSubsetDto> subsets,
         @Schema(description = "Configuration supporting the guided nudge tool for this vertical.")
         NudgeToolConfigDto nudgeToolConfig,
-        @Schema(description = "Subset dedicated to brand exploration with localised labels.")
-        VerticalSubsetDto brandsSubset,
         @Schema(description = "Barcode aggregation configuration.")
         BarcodeAggregationProperties barcodeConfig,
         @Schema(description = "Recommendation engine configuration.")

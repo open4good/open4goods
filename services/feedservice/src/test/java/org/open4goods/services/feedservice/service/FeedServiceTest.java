@@ -169,6 +169,19 @@ class FeedServiceTest
         assertThat(feedService.getPartners("Awin")).isEqualTo(feedService.getPartners());
     }
 
+    @Test
+    void partnersFollowTheFeedListsInMemory() {
+        FeedService feedService = buildFeedService(Set.of(datasource("former.fr", "Former")));
+        assertThat(feedService.getPartners()).extracting(AffiliationPartner::getName).containsExactly("former.fr");
+
+        // The provider downloaded its feed list again
+        when(feedService.getProviders().getFirst().getDatasources())
+                .thenReturn(Set.of(datasource("former.fr", "Former"), datasource("new.fr", "New")));
+
+        assertThat(feedService.getPartners()).extracting(AffiliationPartner::getName)
+                .containsExactlyInAnyOrder("former.fr", "new.fr");
+    }
+
     /**
      * GOU-5092: only an enabled network that gives feeds must have a feed list. Without credentials, the enabled one is
      * in error; the disabled ones are not.

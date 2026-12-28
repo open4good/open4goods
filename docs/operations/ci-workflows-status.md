@@ -351,6 +351,12 @@ le workflow ni ce job.
 
 Une modification de `pr-gate.yml` lance tous les workflows.
 
+Le job `java-todos` tourne aussi sur toute PR (GOU-5093) : il refuse un `TODO`
+ou un `FIXME` **ajouté** dans un fichier `.java` et affiche le fichier et la
+ligne. Un marqueur déjà présent sur la base ne compte pas, même si sa ligne se
+décale ou si le fichier est renommé. En local :
+`python3 scripts/github/check_added_java_todos.py origin/main HEAD`.
+
 - Le filtre `frontend` couvre tous les chemins de `frontend-ci.yml`, dont le
   build d'après merge ne passe plus ni lint ni tests (GOU-4807) : `docs/**`
   (Nuxt rend les docs) et `scripts/deploy/**`.

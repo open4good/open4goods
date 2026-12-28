@@ -25,7 +25,6 @@ public class StrictVariableExpressionEvaluator implements IStandardVariableExpre
 
 	@Override
 	public Object evaluate(IExpressionContext context, IStandardVariableExpression expression, StandardExpressionExecutionContext expContext) {
-		// TODO Auto-generated method stub
 		Object result = delegate.evaluate(context, expression, expContext);
 		if (result == null) {
 			throw new TemplateEvaluationException("Unresolved variable in expression: " + expression);

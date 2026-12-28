@@ -6,9 +6,6 @@ public class ResourceHelper {
 
 	/**
 	 * Check if an url is an image
-	 * 
-	 *  TODO : extensions from conf
-	 *  TODO : move to service
 	 * @param value
 	 * @return
 	 */

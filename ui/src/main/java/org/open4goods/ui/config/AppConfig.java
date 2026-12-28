@@ -45,9 +45,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 @Configuration
 public class AppConfig {
 
-
-
-	// TODO : Cache period pageNumber conf
+	/** Public cache duration of the static resources: 7 days. */
 	public static final int CACHE_PERIOD_SECONDS = 3600*24*7;
 	private final UiConfig config;
 
@@ -91,12 +89,10 @@ public class AppConfig {
 		return new ProductRepository(elasticsearchOperations, verticalIndexes);
 	}
 
-	// TODO : should not be required at ui side
         @Bean RemoteFileCachingService remoteFileCachingService(RemoteFileCachingProperties remoteFileCachingProperties) {
                 return new RemoteFileCachingService(config.getRemoteCachingFolder(), remoteFileCachingProperties);
         }
 
-    // TODO : should not be required at ui side
         @Bean
     GoogleTaxonomyService googleTaxonomyService(@Autowired RemoteFileCachingService remoteFileCachingService) {
                 GoogleTaxonomyService gts = new GoogleTaxonomyService(remoteFileCachingService);

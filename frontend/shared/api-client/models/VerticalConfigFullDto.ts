@@ -301,10 +301,6 @@ export interface VerticalConfigFullDto {
    */
   nudgeToolConfig?: NudgeToolConfigDto
   /**
-   * Subset dedicated to brand exploration with localised labels.
-   */
-  brandsSubset?: VerticalSubsetDto
-  /**
    * Barcode aggregation configuration.
    */
   barcodeConfig?: BarcodeAggregationProperties
@@ -494,10 +490,6 @@ export function VerticalConfigFullDtoFromJSONTyped(
       json['nudgeToolConfig'] == null
         ? undefined
         : NudgeToolConfigDtoFromJSON(json['nudgeToolConfig']),
-    brandsSubset:
-      json['brandsSubset'] == null
-        ? undefined
-        : VerticalSubsetDtoFromJSON(json['brandsSubset']),
     barcodeConfig:
       json['barcodeConfig'] == null
         ? undefined
@@ -639,7 +631,6 @@ export function VerticalConfigFullDtoToJSONTyped(
         ? undefined
         : (value['subsets'] as Array<any>).map(VerticalSubsetDtoToJSON),
     nudgeToolConfig: NudgeToolConfigDtoToJSON(value['nudgeToolConfig']),
-    brandsSubset: VerticalSubsetDtoToJSON(value['brandsSubset']),
     barcodeConfig: BarcodeAggregationPropertiesToJSON(value['barcodeConfig']),
     recommandationsConfig: RecommandationsConfigToJSON(
       value['recommandationsConfig']

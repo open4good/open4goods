@@ -24,7 +24,6 @@ import java.util.stream.Collectors;
 
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
-import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
@@ -724,11 +723,11 @@ public class ProductFactualSummaryService {
                 || kwhCost == null) {
             return null;
         }
-        Double usageWatts = powerAttribute(product, vConfig.getUsagePowerAttribute());
+        Double usageWatts = numericAttribute(product, vConfig.getUsagePowerAttribute());
         if (usageWatts == null || usageWatts <= 0) {
             return null;
         }
-        Double standbyWatts = powerAttribute(product, vConfig.getStandbyPowerAttribute());
+        Double standbyWatts = numericAttribute(product, vConfig.getStandbyPowerAttribute());
         BigDecimal days = BigDecimal.valueOf(365);
         BigDecimal kwh = BigDecimal.valueOf(usageWatts).divide(BigDecimal.valueOf(1000), 5, RoundingMode.HALF_UP)
                 .multiply(BigDecimal.valueOf(hours)).multiply(days);
@@ -1016,20 +1015,6 @@ public class ProductFactualSummaryService {
         }
         IndexedAttribute attribute = product.getAttributes().getIndexed().get(key);
         return attribute == null || !StringUtils.hasText(attribute.getValue()) ? null : attribute.getValue().trim();
-    }
-
-    /**
-     * A power attribute, read like {@code UsageCostAggregationService}: indexed first, then all attributes.
-     */
-    private static Double powerAttribute(Product product, String key) {
-        Double indexed = numericAttribute(product, key);
-        if (indexed != null || key == null || product.getAttributes() == null
-                || product.getAttributes().getAll() == null) {
-            return indexed;
-        }
-        ProductAttribute attribute = product.getAttributes().getAll().get(key);
-        Double value = attribute == null ? null : attribute.getNumericValue();
-        return isFinite(value) ? value : null;
     }
 
     private static Double indexValue(Product product, String key) {

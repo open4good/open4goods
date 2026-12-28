@@ -37,7 +37,6 @@ public class DataFragmentCompletionService {
         if (dataFragment.getPrice() != null && dataFragment.getPrice().getTimeStamp() == null) {
             dataFragment.getPrice().setTimeStamp(currentTimeMillis);
         }
-        dataFragment.setCreationDate(currentTimeMillis);
         dataFragment.setProviderSupportType(ProviderSupportType.CSV);
         dataFragment.setDatasourceConfigName(datasourceConfigName);
         dataFragment.setReferentielData(datasourceProperties.getReferentiel());

@@ -149,7 +149,6 @@ public class IndexedAttribute extends SourcableAttribute{
 //		return ret;
 //	}
 
-	// TODO : Simple, but does not allow to handle conflicts, and so on
 	@Override
 	public int hashCode() {
 		return name.hashCode();
@@ -163,82 +162,6 @@ public class IndexedAttribute extends SourcableAttribute{
 		}
 		return false;
 	}
-
-//	/**
-//	 * Add a "matched" attribute, with dynamic type detection
-//	 *
-//	 * @param parsed Should handle language ?
-//	 */
-//	public void addSourceAttribute(Attribute attr, AttributeConfig attrConfig, UnindexedKeyValTimestamp sourcedValue)
-//			throws NumberFormatException {
-//
-//		// Guard
-//		if (this.name != null && !name.equals(this.name)) {
-//			// TODO
-//			System.out.println("ERROR : Name mismatch in add attribute");
-//		}
-//
-//		this.name = attr.getName();
-//		sources.add(sourcedValue);
-//
-//		value = bestValue();
-//
-//		if (attrConfig.getType().equals(AttributeType.NUMERIC)) {
-//			numericValue = numericOrNull(value);
-//		}
-//	}
-//
-//	public void addAttribute(Attribute attr, UnindexedKeyValTimestamp sourcedValue) {
-//		// Guard
-//		if (this.name != null && !name.equals(this.name)) {
-//			// TODO
-//			System.out.println("ERROR : Name mismatch in add attribute");
-//		}
-//
-//		this.name = attr.getName();
-//		sources.add(sourcedValue);
-//
-//		value = bestValue();
-//
-//	}
-//
-//	/**
-//	 *
-//	 * @return the best value
-//	 */
-//	public String bestValue() {
-//
-//		// Count values by unique keys... NOTE : Should have a java8+ nice solution here
-//		// !
-//		Map<String, Integer> valueCounter = new HashMap<>();
-//
-//		for (UnindexedKeyValTimestamp source : sources) {
-//
-//			valueCounter.merge(source.getValue(), 1, Integer::sum);
-//		}
-//
-//		// sort this map by values
-//
-//		Map<String, Integer> result = valueCounter.entrySet().stream()
-//				.sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
-//
-//				.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (oldValue, newValue) -> oldValue,
-//						LinkedHashMap::new));
-//
-//		// Take the first one : will be the "most recommanded" if discriminant number of
-//		// datasources, a random value otherwise
-//
-//		return result.entrySet().stream().findFirst().get().getKey();
-//	}
-//
-//	/**
-//	 * Return the number of distinct values
-//	 *
-//	 * @return
-//	 */
-//	public long ponderedvalues() {
-//		return sources.stream().map(UnindexedKeyVal::getValue).distinct().count();
-//	}
 
 	@Override
 	public String toString() {

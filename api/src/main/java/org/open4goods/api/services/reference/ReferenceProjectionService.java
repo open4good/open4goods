@@ -703,9 +703,7 @@ public class ReferenceProjectionService {
 		fragment.setDatasourceName(sourceId);
 		fragment.setDatasourceConfigName(sourceId);
 		fragment.setReferentielData(true);
-		long now = System.currentTimeMillis();
-		fragment.setLastIndexationDate(now);
-		fragment.setCreationDate(now);
+		fragment.setLastIndexationDate(System.currentTimeMillis());
 		fragment.addReferentielAttribute(ReferentielKey.GTIN, String.valueOf(product.getId()));
 		record.attributes().forEach((name, value) -> fragment.addAttribute(name, value,
 				SourcedAttribute.UNDETERMINED_LANGUAGE, null));

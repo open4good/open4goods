@@ -78,7 +78,6 @@ public class GoogleTaxonomyService {
 
 		localizedTaxonomy.put(language, new HashMap<>());
 
-//    	TODO(p3,conf) : Freshness from conf
 		File taxonFile = fileCachingService.getResource(url,7);
 
 		List<String> lines = Files.readAllLines(taxonFile.toPath());
@@ -121,10 +120,7 @@ public class GoogleTaxonomyService {
 			// Traitement de la catégorie trouvée
 			if (foundCategory != null) {
 				String fcc = IdHelper.azCharAndDigits(foundCategory).toLowerCase();
-				if (lastCategoriesId.containsKey(fcc)) {
-					// TODO : logger.error
-//					System.err.println("Category exists : " + foundCategory);
-				} else {
+				if (!lastCategoriesId.containsKey(fcc)) {
 					List<String> cats = new ArrayList<>();
 //					cats.add(foundCategory);
 					// Utilisation d'une boucle améliorée pour la récupération des catégories

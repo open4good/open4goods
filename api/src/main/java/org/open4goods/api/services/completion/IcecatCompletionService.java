@@ -109,7 +109,6 @@ public class IcecatCompletionService extends AbstractCompletionService {
 
 	public IcecatCompletionService(ProductRepository dataRepository, VerticalsConfigService verticalConfigService,
 			ApiProperties apiProperties, DataSourceConfigService dataSourceConfigService, AggregationFacadeService aggregationFacadeService)  {
-		// TODO : Should set a specific log level here (not "agg(regation)" one)
 		super(dataRepository, verticalConfigService, apiProperties.logsFolder(), apiProperties.aggLogLevel());
 		
 		this.aggregator = aggregationFacadeService.getStandardAggregator();
@@ -119,7 +118,6 @@ public class IcecatCompletionService extends AbstractCompletionService {
 
         @Override
         public boolean shouldProcess(VerticalConfig vertical, Product data) {
-                // TODO(p2,perf) : should adda check on unprocessed resources
                 long now = System.currentTimeMillis();
 
                 Long lastSuccess = data.getDatasourceCodes().get(getDatasourceName());
@@ -241,23 +239,6 @@ public class IcecatCompletionService extends AbstractCompletionService {
 		completeReasonsToBuy(nullToEmpty(iceItem.reasonsToBuy), df, language);
 		completeVariants(nullToEmpty(iceItem.variants), df, language);
 
-
-        nullToEmpty(iceItem.taxonomyDescriptions).forEach(e->{
-
-            // TODO : Handle taxonomy
-        });
-
-
-
-        nullToEmpty(iceItem.productRelated).forEach(e-> {
-            // TODO : HAndle related products
-            //System.out.println("RELATED : " + e.icecatID);
-        });
-// TODO
-//TaxonomyDescriptions
-//ProductRelated
-
-
 		return df;
 	}
 
@@ -315,8 +296,7 @@ public class IcecatCompletionService extends AbstractCompletionService {
 		String shortened = null;
 		int marker = url.indexOf("?access");
 		if (marker != -1) {
-			// TODO(P1,design) : Remove when tested
-			logger.error("Got an access protected resource from icecat : {} - {}",url,p );
+			logger.debug("Got an access protected resource from icecat for GTIN {}", p.gtin());
 			shortened = url.substring(0,marker);
 		}
 		
@@ -540,11 +520,9 @@ public class IcecatCompletionService extends AbstractCompletionService {
 	 */
 	private DataFragment initDataFragment( Product data) {
 		DataFragment df = new DataFragment();
-		// TODO(p3,conf) : Constants
 		df.setDatasourceName("icecat.biz");
 		df.setDatasourceConfigName("icecat.biz.yml");
 		df.setLastIndexationDate(System.currentTimeMillis());
-		df.setCreationDate(System.currentTimeMillis());
 		df.addReferentielAttribute(ReferentielKey.GTIN, String.valueOf(data.getId()));
 		return df;
 	}

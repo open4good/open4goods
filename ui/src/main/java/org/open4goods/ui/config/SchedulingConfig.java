@@ -21,8 +21,6 @@ public class SchedulingConfig implements SchedulingConfigurer {
 
     @Bean(destroyMethod = "shutdown")
     Executor taskExecutor() {
-		// TODO : Virtual threads not working
-//		return Executors.newScheduledThreadPool(5, Thread.ofVirtual().factory());
 		return Executors.newScheduledThreadPool(5);
 	}
 }

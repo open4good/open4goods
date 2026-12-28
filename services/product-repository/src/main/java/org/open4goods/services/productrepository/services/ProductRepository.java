@@ -87,8 +87,7 @@ import co.elastic.clients.elasticsearch._types.ScriptSortType;
 
 
 /**
- * The Elastic Data Access Object for products TODO : Could maintain the elastic
- * buffer queue for ingestion here ?
+ * The Elastic Data Access Object for products
  *
  * @author goulven
  *
@@ -287,7 +286,6 @@ public class ProductRepository implements DisposableBean {
 	 * !!!MAJOR CONST !!! Duration in ms where a price is considered to be valid. Only data with a
 	 * price greater than this one will be returned to the user. Also defines the caching TTL of redis
 	 **/
-	// TODO(p1, conf) : Major constant, from conf
 	public final static long VALID_UNTIL_DURATION = 1000 * 3600 * 24 * 2;
 
 
@@ -326,14 +324,10 @@ public class ProductRepository implements DisposableBean {
 		this.indexWriter = new ProductIndexWriter(elasticsearchOperations, verticalIndexes, fullIndexationRejections);
 	}
 
-//	private ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-
-	//TODO(p3,perf) : Virtual threads, but ko with visualVM profiling
 	public ProductRepository(IndexationConfig indexationConfig) {
 		this(indexationConfig, null);
 	}
 
-	//TODO(p3,perf) : Virtual threads, but ko with visualVM profiling
 	public ProductRepository(IndexationConfig indexationConfig, ElasticsearchOperations elasticsearchOperations) {
 		this(indexationConfig, elasticsearchOperations, List.of());
 	}
@@ -634,10 +628,6 @@ public class ProductRepository implements DisposableBean {
                 }
         }
 
-
-
-	// TODO(P2,design) : in a stat service
-
 	/**
 	 * Return the scores coverage stats for a vertical
 	 * @param vConf
@@ -656,7 +646,6 @@ public class ProductRepository implements DisposableBean {
 
                         Long count = countMainIndexHavingScore(criteriaKey,vConf.getId());
 
-                        // TODO(p2, conf) : threshold from conf
                         if (count > 10) {
                                 ret.put(criteriaKey ,  count);
                         } else {
@@ -2150,7 +2139,6 @@ public class ProductRepository implements DisposableBean {
 	 * @param v the vertical
 	 * @return the products, streamed
 	 */
-	// TODO : Could add datasourcename in a virtual "all", then apply the logic filter to batch get all categories matching....
 	public Stream<Product> getProductsMatchingCategoriesOrVerticalId(VerticalConfig v) {
 
 		// We match larger, on all matching categories cause those fields are not indexed

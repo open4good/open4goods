@@ -68,9 +68,6 @@ import org.slf4j.LoggerFactory;
  * (default 7 days) or as soon as its search inputs change (GOU-2099), both less
  * {@code api.eprelRefreshMarginHours} (GOU-3421), see
  * {@link #shouldProcess(VerticalConfig, Product)}.
- *
- * <p>Known debt: EPREL category attributes are applied without per-vertical
- * filtering — see the inline TODO for details.
  */
 public class EprelCompletionService extends AbstractCompletionService {
 
@@ -182,7 +179,6 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 */
 	public EprelCompletionService(VerticalsConfigService verticalConfigService, ProductRepository dataRepository, ApiProperties apiProperties, EprelSearchService eprelSearchService, AggregationFacadeService aggregationFacade, Clock clock) {
 
-		// TODO(p3,conf) : Should set a specific log level here (not "agg(regation)" one)
 		super(dataRepository, verticalConfigService, apiProperties.logsFolder(), apiProperties.aggLogLevel());
 
 		this.apiProperties = apiProperties;
@@ -652,8 +648,6 @@ public class EprelCompletionService extends AbstractCompletionService {
 					logger.error("Error occurs during EPREL aggregation", e);
 				}
 			}
-
-			// TODO : Filter per vertical
 
 			// Setting the computed flag
 			markCompletionAttempt(data);
@@ -2639,7 +2633,6 @@ public class EprelCompletionService extends AbstractCompletionService {
 		df.setDatasourceName(EPREL_DS_NAME);
 		df.setDatasourceConfigName(EPREL_DS_NAME);
 		df.setLastIndexationDate(System.currentTimeMillis());
-		df.setCreationDate(System.currentTimeMillis());
 		df.addReferentielAttribute(ReferentielKey.GTIN, String.valueOf(data.getId()));
 		return df;
 	}

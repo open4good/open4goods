@@ -299,11 +299,7 @@ If using any kind of IDE (tested with Eclipse and Intellij), please import as ma
 
 ## Loading some datas
 
-For now, you have an up and running open4good platform. You will like to play with some datasets, and like it's not so easy to get them, we provide some live datas directly from our websites.
-
-### Products auto-loading
-
-A [special service](https://github.com/open4good/open4goods/blob/main/commons/src/main/java/org/open4goods/helper/DevModeService.java) will automaticaly load sample datas on applications startup, allowing you to easily play with the project.
+Nothing is loaded at startup. The API exports a sample of its products (up to 100 per vertical, one JSON object per line) at `/devmode/products`, see [DevModeExportController](api/src/main/java/org/open4goods/api/controller/ui/DevModeExportController.java).
 
 ## A note on the work directory
 

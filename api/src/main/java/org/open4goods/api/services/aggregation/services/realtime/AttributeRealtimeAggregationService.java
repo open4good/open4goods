@@ -93,20 +93,12 @@ import io.micrometer.core.instrument.Metrics;
  *   <li>Merges descriptions from all datasources into the product.</li>
  * </ul>
  *
- * <p>TODO(p3,perf): Attribute exclusions in {@code onProduct} currently scan
- * and mutate the product attribute map on every realtime sanitisation pass,
- * even when neither the product attributes nor the vertical exclusion set
- * changed. This is useful while running cleanup batches because old indexed
- * products may still carry attributes that were excluded after ingestion. In
- * steady-state realtime aggregation, we can avoid the repeated map mutation
- * once products carry a sanitisation/config marker such as the vertical
- * exclusion version or hash. A safe optimization would be: run a one-time
- * cleanup batch for existing products, stamp products after exclusions are
- * applied, and skip this block only when the stamp matches the current vertical
- * config. Without that marker, skipping here can leave stale excluded
- * attributes in products that were indexed before a config change.
- * <p>TODO: Add BRAND / MODEL from attribute-match candidates (currently only
- * title-extraction is used).
+ * <p>Attribute exclusions in {@code onProduct} scan the product attribute map on
+ * every sanitisation pass, even when neither the attributes nor the vertical
+ * exclusion set changed: an indexed product may still carry an attribute that was
+ * excluded after its ingestion. Skipping this pass needs a marker stamped on the
+ * product (version or hash of the vertical exclusions) and a cleanup of the
+ * existing products; without it, stale excluded attributes would stay.
  */
 public class AttributeRealtimeAggregationService extends AbstractAggregationService {
 

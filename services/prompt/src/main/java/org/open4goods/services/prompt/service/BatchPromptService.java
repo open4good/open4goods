@@ -210,8 +210,6 @@ public class BatchPromptService implements HealthIndicator {
         }
         String userEvaluated = evaluationService.thymeleafEval(variables, promptConfig.getUserPrompt());
 
-
-        // TODO(p2, perf) : cache
         var outputConverter = new BeanOutputConverter<>(type);
         var jsonSchema = outputConverter.getJsonSchema();
         Map<String, String> instructions = AiFieldScanner.getGenAiInstruction(type);

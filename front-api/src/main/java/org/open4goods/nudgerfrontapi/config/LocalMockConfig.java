@@ -68,7 +68,6 @@ public class LocalMockConfig {
 
 			@Override
 			public GHIssueComment createIssueComment(int issueNumber, String commentBody) throws IOException {
-				// TODO Auto-generated method stub
 				return null;
 			}
         };

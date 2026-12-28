@@ -925,7 +925,6 @@ public class VerticalsConfigService {
 		inputStream.close();
 		rejectRetiredFields(yaml, source);
 
-		// TODO(p3,perf) : chould be cached
 		VerticalConfig copy = serialisationService.fromYaml(serialisationService.toYaml(defaul), VerticalConfig.class);
 		ObjectReader objectReader = serialisationService.getYamlMapper().readerForUpdating(copy);
 		VerticalConfig ret = objectReader.readValue(yaml);
@@ -2092,40 +2091,6 @@ public class VerticalsConfigService {
 	}
 
 	/**
-	 * Splits the VerticalConfig objects into buckets of a specified size, limiting
-	 * the total number of buckets.
-	 * This is UI HELPER METHOD
-	 *
-	 * @param bucketSize the size of each bucket (number of VerticalConfig objects
-	 *                   per bucket).
-	 * @param maxBucket  the maximum number of buckets to return.
-	 * @return a list of buckets, where each bucket is a list of VerticalConfig
-	 *         objects.
-	 */
-	// TODO(p1, perf) : cache
-	public List<List<VerticalConfig>> getImpactScoreVerticalsByBuckets(int bucketSize, int maxBucket) {
-		// Get the map of VerticalConfig objects
-		Map<String, VerticalConfig> theConfigs = getConfigs();
-
-		// Create a list to hold all VerticalConfig objects
-		List<VerticalConfig> configList = new ArrayList<>(getConfigsWithoutDefault());
-
-		// Create a list to hold the final buckets
-		List<List<VerticalConfig>> buckets = new ArrayList<>();
-
-		// Iterate and create buckets
-		for (int i = 0; i < configList.size() && buckets.size() < maxBucket; i += bucketSize) {
-			// Create a sublist for the current bucket
-			List<VerticalConfig> bucket = configList.subList(i, Math.min(i + bucketSize, configList.size()));
-
-			// Add the bucket to the list of buckets
-			buckets.add(new ArrayList<>(bucket)); // Use a new ArrayList to ensure immutability of sublists
-		}
-
-		return buckets;
-	}
-
-	/**
 	 *
 	 * @return
 	 * @throws IOException
@@ -2218,7 +2183,6 @@ public class VerticalsConfigService {
 	 *         verticals,
 	 *         and returns the list ordered by the VerticalConfig.order field.
 	 */
-	// TODO (p1, perf): cache
 	public List<VerticalConfig> getConfigsWithoutDefault(boolean onlyEnabled) {
 		return getConfigs().values().stream()
 				.filter(config -> !onlyEnabled || config.isEnabled())

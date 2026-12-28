@@ -3334,16 +3334,6 @@
         }
       ]
     },
-    "brandsSubset": {
-      "id": null,
-      "group": null,
-      "criterias": [],
-      "image": null,
-      "url": null,
-      "caption": null,
-      "title": null,
-      "description": null
-    },
     "barcodeConfig": {
       "qrCodeSize": 300,
       "gtinSize": 300,

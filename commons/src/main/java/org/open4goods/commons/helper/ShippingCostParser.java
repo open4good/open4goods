@@ -23,7 +23,6 @@ import ch.qos.logback.classic.Level;
  */
 public class ShippingCostParser {
 
-	// TODO : Path from conf
 	private static final Logger logger = GenericFileLogger.initLogger("product-shipping-cost-parser", Level.INFO, "/opt/open4goods/logs/");
 
 	/** Matches Awin-style {@code COUNTRY:::} prefix, e.g. {@code "FR:::"}, {@code "DE:::"}. */

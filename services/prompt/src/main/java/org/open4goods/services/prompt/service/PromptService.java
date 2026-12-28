@@ -103,13 +103,6 @@ public class PromptService implements HealthIndicator {
         this.meterRegistry = meterRegistry;
         this.providerRegistry = providerRegistry;
 
-        // Check if the service is enabled (if supported by configuration)
-        // TODO : Better handle the enabled / disabled
-//        if (!genAiConfig.isEnabled()) {
-//            logger.error("GenAiService is disabled via configuration.");
-//            return;
-//        }
-
         // Load prompt templates and initialize chat models
         loadPrompts(genAiConfig.getPromptsTemplatesFolder());
     }
@@ -411,7 +404,6 @@ public class PromptService implements HealthIndicator {
 
         PromptResponse<T> ret = new PromptResponse<T>();
 
-        // TODO(p2, perf) : should cache instructions scanner and bean output converter
         var outputConverter = new BeanOutputConverter<>(type);
         var jsonSchema = outputConverter.getJsonSchema();
         logger.info("Deducted json schema for prompt {} with type {} is {}", promptKey, type, jsonSchema);

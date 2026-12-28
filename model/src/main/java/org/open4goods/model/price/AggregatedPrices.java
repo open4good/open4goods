@@ -56,15 +56,7 @@ public class AggregatedPrices implements Standardisable {
 	/** Price history of each merchant for occasion offers (GOU-3211), as {@link #newMerchantPricehistory}. */
 	private List<PriceHistory> occasionMerchantPricehistory = new ArrayList<>();
 
-	// Price evolution trend :
-	// 0 -> equals
-	// 1 -> Increasing
-	// -1 -> Decreasing
-	// TODO(perf, p2) : Remove, migration on trends
-//	private Integer trend= 0;
-
-
-	/** Trends by product condition **/
+	/** Trends by product condition: 0 for equal prices, 1 for an increase, -1 for a decrease. */
 	private Map<ProductCondition, Integer> trends = new HashMap<>();
 
 

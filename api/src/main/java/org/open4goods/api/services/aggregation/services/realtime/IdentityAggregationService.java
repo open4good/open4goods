@@ -24,11 +24,6 @@ import org.slf4j.Logger;
  *
  * <p>An invalid or missing GTIN causes an {@link AggregationSkipException} so that
  * downstream services never receive malformed identity data.
- *
- * <p>TODO(p3, frontend): The GTIN type is stored in {@code gtinInfos.upcType} (see
- * {@link #onProduct}) but short barcodes (e.g. UPC-A / EAN-8) lose leading zeros
- * when the numeric {@code id} is rendered as a {@code Long}. Padding to the
- * canonical digit count should be applied at display/serialisation time.
  */
 public class IdentityAggregationService extends AbstractAggregationService {
 

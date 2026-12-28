@@ -242,7 +242,6 @@ public class FaviconServiceImpl implements FaviconService, HealthIndicator {
     private FaviconResponse fetchFaviconAndDetectType(String resourceLocation) throws IOException, InvalidParameterException {
         File faviconFile;
         if (resourceLocation.startsWith("http")) {
-//        	TODO(p3,conf) : Freshness from conf
             faviconFile = remoteFileCachingService.getResource(resourceLocation, 1);
         } else if (resourceLocation.startsWith("file:")) {
             faviconFile = new File(resourceLocation.substring(5));

@@ -9,7 +9,6 @@ import java.util.HashMap;
 
 import org.apache.commons.lang3.ArrayUtils;
 import org.open4goods.services.feedservice.config.AffiliationConfig;
-import org.open4goods.commons.config.yml.DevModeConfiguration;
 import org.open4goods.icecat.config.yml.IcecatCompletionConfig;
 import org.open4goods.icecat.config.yml.IcecatConfiguration;
 import org.open4goods.services.wikidataservice.config.WikidataServiceProperties;
@@ -145,11 +144,6 @@ public class ApiProperties {
 	private boolean operatesLanguageDetection = false;
 
 	private AffiliationConfig affiliationConfig = new AffiliationConfig();
-
-	/**
-	 * The configuration for developpement mode services
-	 */
-	private DevModeConfiguration devModeConfig = new DevModeConfiguration();
 
 	/** Map of language to Google taxonomy URL */
 	private Map<String, String> googleTaxonomy = new HashMap<>();
@@ -730,14 +724,6 @@ public class ApiProperties {
 
 	public void setTestKeys(List<String> testKeys) {
 		this.testKeys = testKeys;
-	}
-
-	public DevModeConfiguration getDevModeConfig() {
-		return devModeConfig;
-	}
-
-	public void setDevModeConfig(DevModeConfiguration devModeConfig) {
-		this.devModeConfig = devModeConfig;
 	}
 
 	public Map<String, String> getGoogleTaxonomy() {

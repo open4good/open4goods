@@ -120,6 +120,27 @@ jobs:
             echo "integration_tests=$integration_tests"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # A job of its own, not a step of `changes`: its failure must not skip the other checks.
+  java-todos:
+    name: No TODO added in Java
+    runs-on: ubuntu-latest
+    steps:
+      # Same commits as in `changes`.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+
+      - name: Refuse a TODO or FIXME added in a .java file
+        env:
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          base=HEAD^1
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            git fetch --no-tags --depth=1 origin "$MERGE_GROUP_BASE_SHA"
+            base=$MERGE_GROUP_BASE_SHA
+          fi
+          python3 scripts/github/check_added_java_todos.py "$base" HEAD
+
   lint:
     name: Lint
     needs: changes
@@ -159,7 +180,7 @@ jobs:
     name: PR gate
     # always(): a skipped required check counts as passed, the gate must report every time.
     if: always()
-    needs: [changes, lint, backend, frontend, config, agent-runner, integration-tests]
+    needs: [changes, java-todos, lint, backend, frontend, config, agent-runner, integration-tests]
     runs-on: ubuntu-latest
     steps:
       - name: Check the results of the called workflows

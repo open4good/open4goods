@@ -36,8 +36,7 @@ import jakarta.validation.constraints.NotBlank;
 public class DataSourceProperties {
 
 	/**
-	 * TODO(gof) :; should be from a global conf The mapping of attributes that must
-	 * be indexed as referentiel attributes
+	 * Mapping of the attributes indexed as referentiel attributes
 	 */
 	private static Map<String, ReferentielKey> defaultReferentielAttributes = new HashMap<>();
 
@@ -268,8 +267,6 @@ public class DataSourceProperties {
 	 */
 	private CsvDataSourceProperties csvDatasource;
 
-	private ApiDataSourceProperties apiDatasource;
-
 	/**
 	 * Return a well formatted cron expression from cron OR from a DAILY / WEEKLY /
 	 * MONTHLY
@@ -284,16 +281,8 @@ public class DataSourceProperties {
 
 		String c = null;
 		if (org.apache.commons.lang3.StringUtils.isEmpty(cronRefresh)) {
-
-			if (null != apiDatasource) {
-				logger.info("Undefined cronReferesh for apidatasource {}. Defaulting to every day", name);
-				cronRefresh = TimeConstants.CRON_DAY;
-
-			} else {
-				logger.info("Undefined cronReferesh for csvdatasource {}. Defaulting to every day", name);
-				cronRefresh = TimeConstants.CRON_DAY;
-
-			}
+			logger.info("Undefined cronRefresh for datasource {}. Defaulting to every day", name);
+			cronRefresh = TimeConstants.CRON_DAY;
 
 		}
 
@@ -603,14 +592,6 @@ public class DataSourceProperties {
 
 	public void setInternalCron(final String internalCron) {
 		this.internalCron = internalCron;
-	}
-
-	public ApiDataSourceProperties getApiDatasource() {
-		return apiDatasource;
-	}
-
-	public void setApiDatasource(final ApiDataSourceProperties apiDatasource) {
-		this.apiDatasource = apiDatasource;
 	}
 
 	public static void setDefaultReferentielAttributes(final Map<String, ReferentielKey> defaultReferentielAttributes) {
