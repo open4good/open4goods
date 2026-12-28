@@ -47,22 +47,6 @@
         <div v-if="$slots.intro" class="page-banner__intro text-body-large">
           <slot name="intro" />
         </div>
-        <nav
-          v-if="chips.length"
-          class="page-banner__chips"
-          :aria-label="chipsAriaLabel"
-        >
-          <NuxtLink
-            v-for="chip in chips"
-            :key="chip.to"
-            :to="chip.to"
-            class="page-banner__chip text-body-medium"
-            :class="{ 'page-banner__chip--current': chip.current }"
-            :aria-current="chip.current ? 'page' : undefined"
-          >
-            {{ chip.label }}
-          </NuxtLink>
-        </nav>
         <div v-if="$slots.action" class="page-banner__action">
           <slot name="action" />
         </div>
@@ -83,7 +67,6 @@ import CategoryNavigationBreadcrumbs from '~/components/category/navigation/Cate
 // Common page banner of the DA v1 (docs/design/bandeau-en-tete.md): breadcrumb, h1 on the left, one meta
 // line, an intro of 2 lines at most and one action. `plain` is the white banner with a rule (choice 9 A);
 // `gradient` the category banner on the brand gradient (docs/design/couleurs.md § 4.2), chosen by the page.
-export type PageBannerChip = { label: string; to: string; current?: boolean }
 
 withDefaults(
   defineProps<{
@@ -104,8 +87,6 @@ withDefaults(
     metaLive?: boolean
     // Link before the meta, in the same line: the category of the comparator (GOU-4977). None by default.
     metaLink?: { label: string; to: string } | null
-    chips?: PageBannerChip[]
-    chipsAriaLabel?: string
   }>(),
   {
     headingLevel: 'h1',
@@ -116,8 +97,6 @@ withDefaults(
     meta: null,
     metaLive: false,
     metaLink: null,
-    chips: () => [],
-    chipsAriaLabel: '',
   }
 )
 
@@ -200,19 +179,7 @@ const hasAside = computed(() => Boolean(slots.aside))
     color: rgb(var(--v-theme-text-link))
     text-underline-offset: 2px
 
-  &__chips
-    display: flex
-    flex-wrap: nowrap
-    gap: var(--space-8)
-    margin-top: var(--space-12)
-    // Room for the 2 px focus ring offset by 2 px, cut otherwise by the scroll container; the negative margin
-    // puts the first chip on the content edge, as the h1 (GOU-4010).
-    margin-inline: calc(-1 * var(--space-4))
-    padding: var(--space-4)
-    overflow-x: auto
-    scrollbar-width: none
-
-  // One action besides the chips: search field, link to the article products, back link.
+  // One action: search field, link to the article products, back link.
   &__action
     margin-top: var(--space-12)
     max-width: 720px
@@ -235,23 +202,6 @@ const hasAside = computed(() => Boolean(slots.aside))
       color: rgb(var(--v-theme-text-secondary))
       opacity: 1
 
-  &__chip
-    flex: none
-    display: inline-flex
-    align-items: center
-    min-height: 32px
-    padding: var(--space-4) var(--space-12)
-    border: 1px solid rgb(var(--v-theme-border-control))
-    border-radius: var(--radius-pill, 999px)
-    background: rgb(var(--v-theme-surface-card))
-    color: rgb(var(--v-theme-text-primary))
-    text-decoration: none
-
-  &__chip--current
-    background: rgb(var(--v-theme-text-primary))
-    border-color: rgb(var(--v-theme-text-primary))
-    color: rgb(var(--v-theme-surface-card))
-
   &__aside
     align-self: center
     padding: var(--space-16)
@@ -261,8 +211,7 @@ const hasAside = computed(() => Boolean(slots.aside))
     color: rgb(var(--v-theme-text-secondary))
 
   :deep(a:focus-visible),
-  :deep(.category-navigation-breadcrumbs__link:focus-visible),
-  &__chip:focus-visible
+  :deep(.category-navigation-breadcrumbs__link:focus-visible)
     outline: 2px solid rgb(var(--v-theme-focus-ring))
     outline-offset: 2px
 
@@ -271,8 +220,8 @@ const hasAside = computed(() => Boolean(slots.aside))
 .page-banner--plain:not(.page-banner--detached)
   box-shadow: 0 calc(-1 * var(--app-bar-radius)) 0 rgb(var(--v-theme-surface-card))
 
-// Category banner on the gradient: two stops, #0088D6 retired. Every text takes `text.on-gradient`; chips and
-// the sub-category card keep an opaque `surface.card` with a 1 px `text.on-gradient` outline (required).
+// Category banner on the gradient: two stops, #0088D6 retired. Every text takes `text.on-gradient`; the
+// sub-category card keeps an opaque `surface.card` with a 1 px `text.on-gradient` outline (required).
 .page-banner--gradient
   // Under the corners of the app bar, a shadow cannot carry the gradient: it is painted under a transparent top
   // border, whose height the margin takes back.
@@ -291,17 +240,11 @@ const hasAside = computed(() => Boolean(slots.aside))
   .page-banner__breadcrumbs :deep(.category-navigation-breadcrumbs__link--interactive:hover)
     color: inherit
 
-  .page-banner__chip,
   .page-banner__aside
     border-color: rgb(var(--v-theme-text-on-gradient))
 
-  .page-banner__chip--current
-    background: rgb(var(--v-theme-text-on-gradient))
-    color: rgb(var(--v-theme-surface-card))
-
   :deep(a:focus-visible),
-  :deep(.category-navigation-breadcrumbs__link:focus-visible),
-  .page-banner__chip:focus-visible
+  :deep(.category-navigation-breadcrumbs__link:focus-visible)
     outline-color: rgb(var(--v-theme-text-on-gradient))
 
 @media (min-width: 960px)
@@ -311,7 +254,4 @@ const hasAside = computed(() => Boolean(slots.aside))
   .page-banner__inner--aside
     grid-template-columns: minmax(0, 1fr) minmax(220px, 300px)
     gap: var(--space-32)
-
-  .page-banner__chips
-    flex-wrap: wrap
 </style>

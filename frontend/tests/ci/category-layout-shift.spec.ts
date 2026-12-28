@@ -13,13 +13,7 @@ const MOBILE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 
 const PATH = '/televiseurs'
-/** Server with the « Affiner votre choix » column off: it keeps the quick filters. Removed with the flag (GOU-5272). */
-const FORMER_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
-const WATCHED = [
-  'category-page__results',
-  'category-fast-filters',
-  'category-results-toolbar__sort',
-]
+const WATCHED = ['category-page__results', 'category-results-toolbar__sort']
 
 type Shift = { value: number; sources: string[] }
 
@@ -53,11 +47,9 @@ const readShifts = (page: Page) =>
     () => (window as unknown as { __shifts: Shift[] }).__shifts
   ) as Promise<Shift[]>
 
-for (const [label, userAgent, url] of [
-  ['desktop User-Agent', DESKTOP_UA, PATH],
-  ['mobile User-Agent', MOBILE_UA, PATH],
-  ['desktop User-Agent, former page', DESKTOP_UA, `${FORMER_URL}${PATH}`],
-  ['mobile User-Agent, former page', MOBILE_UA, `${FORMER_URL}${PATH}`],
+for (const [label, userAgent] of [
+  ['desktop User-Agent', DESKTOP_UA],
+  ['mobile User-Agent', MOBILE_UA],
 ] as const) {
   test.describe(`390 px screen, ${label}`, () => {
     test.use({ viewport: { width: 390, height: 844 }, userAgent })
@@ -71,7 +63,7 @@ for (const [label, userAgent, url] of [
       })
       await recordShifts(page)
 
-      const response = await page.goto(url)
+      const response = await page.goto(PATH)
       expect(response?.status()).toBe(200)
       // The drawer is client-only: once it is in the DOM, the page is hydrated.
       await expect(
@@ -84,9 +76,6 @@ for (const [label, userAgent, url] of [
         page.getByTestId('results-toolbar-filter-button')
       ).toBeVisible()
       await expect(page.getByTestId('results-toolbar-view-toggle')).toBeHidden()
-      await expect(
-        page.locator('.category-page__fast-filters-toggle')
-      ).toBeHidden()
 
       const shifts = await readShifts(page)
       const total = shifts.reduce((sum, shift) => sum + shift.value, 0)

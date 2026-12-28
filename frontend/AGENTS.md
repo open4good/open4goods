@@ -97,21 +97,18 @@
 - `CategoryFilterNumeric.vue` (GOU-5170) applies its own grid and keys to `v-range-slider` (no `step`, `no-keyboard`):
   Vuetify emits no `end` from the keyboard, and rounds to `step` a bound set by a bar or a link. Key presses are grouped
   into one filter (400 ms, Enter or loss of focus). The step comes from the baseline aggregation, as the bounds do.
-- "Affiner votre choix" column of the category pages (GOU-5128), behind `runtimeConfig.public.categoryRefineColumnEnabled`
-  (on by default since GOU-5272, `NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=false` brings the former page back; it goes
-  away with the last lot of the category redesign). On, `CategoryFiltersSidebar` renders `components/category/refine/CategoryRefineColumn.vue` instead of
-  `CategoryFiltersPanel`, on desktop and in the mobile drawer; `CategoryFastFilters` and the size guide link are not
-  rendered. `buildRefineColumn` (`app/utils/_category-refine.ts`, pure) turns `refineGroups` and the state of the page
+- "Affiner votre choix" column of the category pages (GOU-5128): `CategoryFiltersSidebar` renders
+  `components/category/refine/CategoryRefineColumn.vue`, on desktop and in the mobile drawer (`CategoryFiltersPanel`
+  only without its `refine` prop, which `CategoryPage` always gives). `buildRefineColumn` (`app/utils/_category-refine.ts`, pure) turns `refineGroups` and the state of the page
   into choices: a sub-category is a bare `<a href>` on its category page and in the group of the page on a sub-category
   page, a filter in place elsewhere; `CategoryPage` adds the other choices to the address on a plain click. The folded
   filters come from `attributesConfig` (`app/utils/_refine-fields.ts`), not from the filters API, which leaves some out;
   one without value, or already offered by a group, is not shown. The numbers (`useRefineCounts`, `POST
 /api/products/counts`) are asked by the browser while the column is on screen and the choices never wait for them. The
-  collapsed state has its own cookie, whose name contains the former one: the Cloudflare rule reads both
-  (`docs/operations/html-edge-cache.md`). `tests/ci/category-refine-column.spec.ts` runs it on the main server; the
-  second one (`CI_FORMER_APP_PORT`, 4103) has the flag off, for the tests of the former page (and `methodPagesV2Enabled`
-  off, below).
-  The same flag reduces the banner of a category (GOU-5129) to its trail, its title and one plain sentence
+  collapsed state is in the cookie `refine-category-page-filters-collapsed`: keep this name, the Cloudflare rule looks
+  for `category-page-filters-collapsed=true` in it (`docs/operations/html-edge-cache.md`).
+  `tests/ci/category-refine-column.spec.ts` runs the column on the main server; the second one (`CI_FORMER_APP_PORT`, 4103) has `methodPagesV2Enabled` off (below).
+  The banner of a category (GOU-5129) is reduced to its trail, its title and one plain sentence
   (`category.hero.comparison`): the server total of the category, which the filters never change, and the
   `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
   under the list only when the category has no hub file. A sub-category keeps its description and its card, with
@@ -178,8 +175,7 @@
   `#state-` link from another page (GOU-5133). The server never sees the hash: the pagination links get it after
   hydration.
 - Category and sub-category pages (DA phase 4, lot 4b, GOU-4714; the only render since GOU-4717): one-line `CategoryResultsToolbar`
-  and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
-  `CategoryResultsNote` under the list and its pagination (GOU-4817), with the "not rated" notice that stood above it.
+  (no list search; a search term in the hash is ignored), and `CategoryResultsNote` under the list and its pagination (GOU-4817), with the "not rated" notice that stood above it.
   Full width as the search page (set on the root `category-page`, edge 16 then 24 px); the intro and FAQ answers of
   the hub keep a reading measure (60ch, about 80 characters), and the Top 5 links, the offer links of the price rows
   and their offers menu are 24 px targets (GOU-4817).
@@ -428,9 +424,8 @@ never on a build that is deployed.
   link loses the filters, when "back" does not find the list, its page and its position, or when a `#state-` link is
   rewritten. `page.goBack()` ignores the protection of Chrome against entries added without a gesture: only
   `history.length` shows them.
-  It also holds the navigation (`tests/ci/hold-navigation.ts`, GOU-5164) and fails when a filter picked then removed
-  before its address is written comes back, adds an entry or scrolls the page; `category-refine-column.spec.ts` does the
-  same for a choice of the column. The filters, the sort and the page number change the address through `writeAddress` of `CategoryPage.vue` only.
+  `category-refine-column.spec.ts` holds the navigation (`tests/ci/hold-navigation.ts`, GOU-5164) and fails when a choice
+  of the column picked then removed before its address is written comes back, adds an entry or scrolls the page. The filters, the sort and the page number change the address through `writeAddress` of `CategoryPage.vue` only.
 - `tests/ci/categories-page-v2.spec.ts` (GOU-4715) opens `/categories` on the default CI server, at 390 and 1440 px. It fails when the white banner, its h1 or the count
   of the rated categories goes, when the grid of the rated categories leaves the vertical order or the first screen,
   when the category search stops filtering the grid, when its meta does not count the results ("1 résultat", "Aucun

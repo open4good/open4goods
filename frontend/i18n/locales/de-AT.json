@@ -740,27 +740,12 @@
       }
     },
     "fastFilters": {
-      "activeClauses": "Angewandte Teilmengenfilter",
-      "groupDefault": "Weitere Schnellfilter",
-      "groups": {
-        "default": "Weitere Schnellfilter",
-        "price": "Preis",
-        "screen_size": "Bildschirmgröße",
-        "impactscore": "ImpactScore",
-        "capacity": "Kapazität",
-        "features": "Ausstattung",
-        "installation": "Installation",
-        "noise": "Lautstärke",
-        "storage": "Speicher",
-        "volume": "Volumen"
-      },
       "operator": {
         "greaterThan": "≥ {value}",
         "lowerThan": "≤ {value}",
         "strictlyGreaterThan": "> {value}",
         "strictlyLowerThan": "< {value}"
-      },
-      "reset": "Schnellfilter zurücksetzen"
+      }
     },
     "filters": {
       "advanced": "Erweiterte Filter",
@@ -818,8 +803,7 @@
         }
       },
       "toggle": {
-        "hide": "Filterspalte ausblenden",
-        "show": "Filterspalte anzeigen"
+        "hide": "Filterspalte ausblenden"
       },
       "ecoscore": {
         "title": "ImpactScore",
@@ -875,7 +859,6 @@
     "hero": {
       "breadcrumbAriaLabel": "Brotkrumennavigation der Kategorien",
       "breadcrumbDivider": "/",
-      "allSubcategories": "Alle",
       "missingBreadcrumbTitle": "Kategorie",
       "infoCardToggle": "Gesamten Text anzeigen",
       "infoCardCollapse": "Text einklappen",
@@ -4766,7 +4749,6 @@
   },
   "verticalSizeGuide": {
     "tv": {
-      "categoryLink": "Welche Fernsehergröße passt ins Wohnzimmer?",
       "productTitle": "Welche Größe wählen?",
       "productText": "Die passende Bildschirmdiagonale hängt vom Sitzabstand und vom Raum ab.",
       "productTextWithDiagonal": "Dieser Fernseher hat eine Bildschirmdiagonale von {cm} cm: Die passende Größe hängt vom Sitzabstand und vom Raum ab.",

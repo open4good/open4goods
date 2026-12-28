@@ -1,4 +1,4 @@
-import { resolveFiltersCollapsedCookieName } from '~~/shared/constants/category-filters'
+import { FILTERS_COLLAPSED_COOKIE_NAME } from '~~/shared/constants/category-filters'
 
 import {
   applyErrorCacheHeaders,
@@ -19,9 +19,7 @@ export default defineNitroPlugin(nitroApp => {
       config.public.tokenCookieName,
       config.public.refreshCookieName,
     ].filter((name): name is string => Boolean(name)),
-    filtersCollapsedCookieName: resolveFiltersCollapsedCookieName(
-      config.public.categoryRefineColumnEnabled
-    ),
+    filtersCollapsedCookieName: FILTERS_COLLAPSED_COOKIE_NAME,
   }
 
   nitroApp.hooks.hook('render:response', (response, { event }) => {

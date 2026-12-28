@@ -12,10 +12,6 @@
     :breadcrumbs="heroBreadcrumbs"
     :breadcrumb-aria-label="t('category.hero.breadcrumbAriaLabel')"
     :meta="meta"
-    :chips="bannerChips"
-    :chips-aria-label="
-      t('categories.navigation.verticals.subcategoriesAriaLabel')
-    "
   >
     <template v-if="sentence || description" #intro>
       <p v-if="sentence" class="category-hero__sentence">{{ sentence }}</p>
@@ -77,12 +73,10 @@ import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   CategoryBreadcrumbItemDto,
-  VerticalSubCategoryDto,
   VerticalSubCategoryHeroBlockDto,
 } from '~~/shared/api-client'
 
 import PageBanner from '~/components/shared/hero/PageBanner.vue'
-import type { PageBannerChip } from '~/components/shared/hero/PageBanner.vue'
 
 type HeroBreadcrumbItem = {
   title: string
@@ -97,8 +91,6 @@ const props = withDefaults(
     sentence?: string | null
     breadcrumbs?: CategoryBreadcrumbItemDto[]
     rightInfoCard?: VerticalSubCategoryHeroBlockDto | null
-    subcategories?: VerticalSubCategoryDto[] | null
-    parentUrl?: string | null
     // The page picks the gradient, never the component for all its uses.
     banner?: 'plain' | 'gradient'
     meta?: string | null
@@ -114,8 +106,6 @@ const props = withDefaults(
     sentence: null,
     breadcrumbs: () => [],
     rightInfoCard: null,
-    subcategories: null,
-    parentUrl: null,
     banner: 'plain',
     meta: null,
     compact: false,
@@ -182,28 +172,6 @@ const heroBreadcrumbs = computed<HeroBreadcrumbItem[]>(() => {
     ...item,
     link: index === items.length - 1 ? undefined : item.link,
   }))
-})
-
-// v1 chips: « Tous » (current page) then every sub-category, scrolled sideways on mobile.
-const bannerChips = computed<PageBannerChip[]>(() => {
-  const parentUrl = props.parentUrl?.trim().replace(/\/+$/, '')
-  if (!parentUrl || !props.subcategories?.length) {
-    return []
-  }
-
-  return [
-    {
-      label: t('category.hero.allSubcategories'),
-      to: parentUrl,
-      current: true,
-    },
-    ...props.subcategories
-      .filter(sub => Boolean(sub.slug?.trim()))
-      .map(sub => ({
-        label: sub.h1Title?.trim() || sub.slug || '',
-        to: `${parentUrl}/${sub.slug?.trim().replace(/^\/+/, '')}`,
-      })),
-  ]
 })
 
 defineExpose({ headingId, t })

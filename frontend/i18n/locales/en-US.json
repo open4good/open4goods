@@ -740,27 +740,12 @@
       }
     },
     "fastFilters": {
-      "activeClauses": "Applied subset filters",
-      "groupDefault": "Other quick filters",
-      "groups": {
-        "default": "Other quick filters",
-        "price": "Price",
-        "screen_size": "Screen size",
-        "impactscore": "Impact Score",
-        "capacity": "Capacity",
-        "features": "Features",
-        "installation": "Installation",
-        "noise": "Noise",
-        "storage": "Storage",
-        "volume": "Volume"
-      },
       "operator": {
         "greaterThan": "≥ {value}",
         "lowerThan": "≤ {value}",
         "strictlyGreaterThan": "> {value}",
         "strictlyLowerThan": "< {value}"
-      },
-      "reset": "Clear fast filters"
+      }
     },
     "filters": {
       "advanced": "Advanced",
@@ -818,8 +803,7 @@
         }
       },
       "toggle": {
-        "hide": "Hide filters column",
-        "show": "Show filters column"
+        "hide": "Hide filters column"
       },
       "ecoscore": {
         "title": "Discover the Impact Score",
@@ -875,7 +859,6 @@
     "hero": {
       "breadcrumbAriaLabel": "Category navigation breadcrumb",
       "breadcrumbDivider": "/",
-      "allSubcategories": "All",
       "missingBreadcrumbTitle": "Category",
       "infoCardToggle": "Show the full text",
       "infoCardCollapse": "Collapse the text",
@@ -4766,7 +4749,6 @@
   },
   "verticalSizeGuide": {
     "tv": {
-      "categoryLink": "Which TV size to choose for your living room?",
       "productTitle": "Which size to choose?",
       "productText": "The right screen size depends on your viewing distance and the room.",
       "productTextWithDiagonal": "This TV has a {cm} cm diagonal: the right size depends on your viewing distance and the room.",

@@ -9,7 +9,7 @@
 export interface VerticalSizeGuideConfig {
   /** Blog route of the article, without locale prefix. */
   readonly postPath: string
-  /** i18n namespace holding `categoryLink`, `productTitle`, `productText`, `productTextWithDiagonal`, `productLink`. */
+  /** i18n namespace holding `productTitle`, `productText`, `productTextWithDiagonal`, `productLink`. */
   readonly i18nPrefix: string
   /** Indexed attribute holding the screen diagonal, in inches. */
   readonly diagonalInchesAttribute: string
