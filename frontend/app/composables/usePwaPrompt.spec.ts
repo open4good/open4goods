@@ -1,7 +1,13 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 
-type RegisterOptions = { onNeedReload?: () => void }
+import PwaInstallPrompt from '../components/pwa/PwaInstallPrompt.vue'
+
+type RegisterOptions = {
+  onNeedReload?: () => void
+  onOfflineReady?: () => void
+}
 
 const useRegisterSW = vi.hoisted(() => vi.fn())
 
@@ -25,5 +31,26 @@ describe('usePwaPrompt', () => {
     // Without this handler, the plugin calls `window.location.reload()` itself.
     const options = useRegisterSW.mock.calls[0]?.[0] as RegisterOptions
     expect(options.onNeedReload).toBeTypeOf('function')
+  })
+
+  it('shows nothing when the service worker is ready', async () => {
+    const offlineReady = ref(false)
+    useRegisterSW.mockReturnValue({
+      needRefresh: ref(false),
+      offlineReady,
+      updateServiceWorker: async () => {},
+    })
+    const wrapper = await mountSuspended(PwaInstallPrompt)
+
+    const options = useRegisterSW.mock.calls[0]?.[0] as RegisterOptions
+    options.onOfflineReady?.()
+    offlineReady.value = true
+    await nextTick()
+
+    expect(wrapper.find('.pwa-prompts').exists()).toBe(true)
+    expect(wrapper.text()).toBe('')
+    expect(wrapper.find('.v-alert').exists()).toBe(false)
+    // Closed or open: the removed message waited for an idle page before it opened (GOU-5474).
+    expect(wrapper.findComponent({ name: 'VSnackbar' }).exists()).toBe(false)
   })
 })

@@ -138,6 +138,13 @@ test('the first visit registers the service worker after `load`, for the offline
   releaseImage()
   await waitForWorker(page)
   await expectOnlyOfflinePage(page)
+
+  // The ready worker says nothing: a message covered the products and became the LCP (GOU-5474). Counted once, not
+  // retried: a message that closes by itself must fail too.
+  await page.waitForTimeout(1000)
+  expect(
+    await page.locator('.v-snackbar__wrapper, .pwa-prompts > *').count()
+  ).toBe(0)
 })
 
 test('a navigation without network shows the offline page', async ({

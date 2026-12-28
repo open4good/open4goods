@@ -689,89 +689,59 @@ const themeButton = async ({ page, path, theme }: Visit) => {
   await choose(theme)
 }
 
-// GOU-4137: the offline-ready snackbar shows once the service worker has cached the app, too late or too early
-// for the page checks above depending on the run. It is forced here, through the state the service worker sets
-// (`useState('pwa-offline-ready')`), and must keep the state surface of couleurs.md: no light surface in dark A.
-// GOU-4139: the client error toast of `app.vue` (`useState('client-error-toast')`) shows only on an error; it is
-// forced the same way and takes the error state surface.
-const stateSnackbar =
-  (snackbarCase: {
-    selector: string
-    stateKey: string
-    value: boolean | string
-    state: 'success' | 'error'
-  }) =>
-  async ({ page, theme }: Visit) => {
-    await expect(page.locator('.v-application')).toHaveClass(
-      new RegExp(THEME_CLASSES[theme])
-    )
-    await page.waitForFunction(() => {
-      const root = document.querySelector('#__nuxt') as
-        | (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } })
-        | null
-      return root?.__vue_app__?.$nuxt?.isHydrating === false
-    })
-    await page.evaluate(({ stateKey: key, value }) => {
-      const root = document.querySelector('#__nuxt') as Element & {
-        __vue_app__: {
-          $nuxt: { payload: { state: Record<string, unknown> } }
-        }
+// GOU-4139: the client error toast of `app.vue` (`useState('client-error-toast')`) shows only on an error. It is forced
+// here through that state, and must keep the error state surface of couleurs.md: no light surface in dark A.
+const errorToast = async ({ page, theme }: Visit) => {
+  await expect(page.locator('.v-application')).toHaveClass(
+    new RegExp(THEME_CLASSES[theme])
+  )
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#__nuxt') as
+      (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } }) | null
+    return root?.__vue_app__?.$nuxt?.isHydrating === false
+  })
+  await page.evaluate(() => {
+    const root = document.querySelector('#__nuxt') as Element & {
+      __vue_app__: {
+        $nuxt: { payload: { state: Record<string, unknown> } }
       }
-      root.__vue_app__.$nuxt.payload.state[key] = value
-    }, snackbarCase)
-
-    const snackbar = page.locator(snackbarCase.selector)
-    await expect(snackbar).toBeVisible()
-    const roles = COLOUR_ROLES[theme === 'dark' ? 'sombre-a' : 'clair']!
-    const rgb = (hex: string) =>
-      `rgb(${[1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
-    await expect(snackbar).toHaveCSS(
-      'background-color',
-      rgb(roles[`state.${snackbarCase.state}.bg`]!)
-    )
-    await expect(snackbar).toHaveCSS(
-      'color',
-      rgb(roles[`state.${snackbarCase.state}.text`]!)
-    )
-    // The colours are final before the entrance transition ends: the text is measured once fully opaque.
-    await expect
-      .poll(() =>
-        snackbar.evaluate(element => {
-          let value = 1
-          for (
-            let node: Element | null = element;
-            node;
-            node = node.parentElement
-          ) {
-            value *= Number(getComputedStyle(node).opacity)
-          }
-          return value
-        })
-      )
-      .toBe(1)
-    if (theme === 'dark') {
-      await expectDarkA(page)
     }
+    root.__vue_app__.$nuxt.payload.state['$sclient-error-toast'] =
+      'Erreur de test (GOU-4139)'
+  })
+
+  const snackbar = page.locator(
+    '[data-test="client-error-toast"] .v-snackbar__wrapper'
+  )
+  await expect(snackbar).toBeVisible()
+  const roles = COLOUR_ROLES[theme === 'dark' ? 'sombre-a' : 'clair']!
+  const rgb = (hex: string) =>
+    `rgb(${[1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+  await expect(snackbar).toHaveCSS(
+    'background-color',
+    rgb(roles['state.error.bg']!)
+  )
+  await expect(snackbar).toHaveCSS('color', rgb(roles['state.error.text']!))
+  // The colours are final before the entrance transition ends: the text is measured once fully opaque.
+  await expect
+    .poll(() =>
+      snackbar.evaluate(element => {
+        let value = 1
+        for (
+          let node: Element | null = element;
+          node;
+          node = node.parentElement
+        ) {
+          value *= Number(getComputedStyle(node).opacity)
+        }
+        return value
+      })
+    )
+    .toBe(1)
+  if (theme === 'dark') {
+    await expectDarkA(page)
   }
-
-const offlineSnackbar = async (visit: Visit) => {
-  const selector = '[data-test="pwa-offline-ready"] .v-snackbar__wrapper'
-  await stateSnackbar({
-    selector,
-    stateKey: '$spwa-offline-ready',
-    value: true,
-    state: 'success',
-  })(visit)
-  // It closes by itself (4 s) and would be measured with the error toast, forced next on the same page.
-  await visit.page.locator(selector).waitFor({ state: 'hidden' })
 }
-
-const errorToast = stateSnackbar({
-  selector: '[data-test="client-error-toast"] .v-snackbar__wrapper',
-  stateKey: '$sclient-error-toast',
-  value: 'Erreur de test (GOU-4139)',
-  state: 'error',
-})
 
 // ---------------------------------------------------------------------------------------------------------------
 // Page banner of the DA v1 (docs/design/bandeau-en-tete.md, choice 9 A, GOU-3887)
@@ -1580,10 +1550,6 @@ export const CHECKS = {
   notFoundPlaceholder: {
     title: '404 search placeholder at AA',
     run: notFoundPlaceholder,
-  },
-  offlineSnackbar: {
-    title: 'offline-ready snackbar on its state surface',
-    run: offlineSnackbar,
   },
   errorToast: {
     title: 'client error toast on its state surface',

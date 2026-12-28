@@ -3796,8 +3796,6 @@
       "updateTitle": "Aktualisierung verfügbar",
       "updateDescription": "Eine neue Version von Nudger ist bereit. Laden Sie neu, um die neuesten Kennzahlen zu erhalten.",
       "updateCta": "Neu laden",
-      "offlineReady": "Nudger ist bereit",
-      "offlineReadyDescription": "Ohne Netz erhalten Sie einen Hinweis. Seiten und Preise benötigen eine Verbindung.",
       "success": "Nudger ist installiert. Sie finden es auf Ihrem Startbildschirm.",
       "error": "Die Installation ist fehlgeschlagen. Bitte versuchen Sie es erneut."
     },
