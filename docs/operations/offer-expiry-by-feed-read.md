@@ -121,7 +121,7 @@ api and move the file away.
   | `SETTLE_TIMEOUT` | the fragments of a read were not aggregated within `settle-timeout` |
   | `VOLUME_DROP` | a read indexed fewer offers than `min-volume-ratio` of the median before it |
   | `NO_REFERENCE` | a read has no earlier `OK` read to be judged against |
-  | `NOT_EXHAUSTIVE` | a read, or an `OK` read before it still in the journal, stopped at a round number of lines (a multiple of 10 000, or one less) or from 999 900 to 1 000 000 lines: the network cut the file (GOU-5035). The group keeps the 48-hour rule until the fifth `OK` read of the feed after the last cut one |
+  | `NOT_EXHAUSTIVE` | a read, or an `OK` read before it still in the journal, stopped at a round number of lines (a multiple of 10 000, or one less) or from 999 900 to 1 000 000 lines: the network cut the file (GOU-5035). The group keeps the 48-hour rule until the fifth `OK` pass read of the feed after the last cut one, or until five later rereads when the cut one was a reread (GOU-5439) |
   | `NO_URL` | the network gave a feed without URL |
   | `NOT_READ` | a newer pass started while a feed had no settled read of this one |
 
@@ -154,7 +154,8 @@ api and move the file away.
   - it was still queued or being read by the previous pass when this one
     started: its read carries the `passStartedAt` of the previous pass, which it
     completes;
-  - it was only read by hand (`POST /feeds/by-key`...): its read has no
+  - it was only read by hand (`POST /feeds/by-key`...) or read again between two
+    passes (`feed.indexation.reread`, GOU-5439): its read has no
     `passStartedAt` and completes no pass, except for a group of one feed;
   - it is its first `OK` read in the journal: no WARN, `okReads` of the feed
     holds a single read and `okGapMs` is absent. If the journal starts empty,

@@ -280,6 +280,7 @@ public class AwinFeedService extends AbstractFeedService {
             ds.setSecondMarkets(secondMarkets(secondMarkets, line, market));
 
             ds.setImportedAt(importAges.importedAt(line));
+            ds.setNetworkFeedId(StringUtils.trimToNull(feedId));
             // A feed excluded by name stays in the list: load() drops it, and checks that each excluded name matches a feed
             if (!feedConfig.getExcludeFeedKeyContains().contains(ds.getFeedKey())) {
                 // Left out here, a feed is not expected by the feed pass of its merchant either

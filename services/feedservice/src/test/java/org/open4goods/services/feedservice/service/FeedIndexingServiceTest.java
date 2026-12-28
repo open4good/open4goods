@@ -61,7 +61,9 @@ class FeedIndexingServiceTest {
         DataSourceProperties darty = datasource("darty.yml", "https://darty.example/feed.csv");
         DataSourceProperties fnac = datasource("fnac.yml", "https://fnac.example/feed.csv");
 
+        assertThat(service.isBusy()).isFalse();
         assertThat(service.start(darty, "darty.yml")).isTrue();
+        assertThat(service.isBusy()).isTrue();
         assertThat(service.start(fnac, "fnac.yml")).isTrue();
         // Queued: not doubled
         assertThat(service.start(fnac, "fnac.yml")).isFalse();
@@ -76,9 +78,16 @@ class FeedIndexingServiceTest {
         service.ended(reading);
         assertThat(service.start(darty, "darty.yml")).isTrue();
         assertThat(queuedNames()).containsExactly("fnac.yml", "darty.yml");
+        // Busy until the end of the last read, not only while a feed waits
+        service.ended(service.take());
+        FeedIndexingService.QueuedFeed last = service.take();
+        assertThat(service.isQueueEmpty()).isTrue();
+        assertThat(service.isBusy()).isTrue();
+        service.ended(last);
+        assertThat(service.isBusy()).isFalse();
         // The deployment marker counts each queued feed once, and the end of each read
         assertThat(queuedNotifications).hasValue(3);
-        assertThat(endedNotifications).hasValue(1);
+        assertThat(endedNotifications).hasValue(3);
     }
 
     /**

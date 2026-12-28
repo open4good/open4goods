@@ -172,7 +172,7 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 - **Awin import date (GOU-5190).** The feed list column `Last Imported` (UTC) says when Awin last imported the file of the
   merchant. It is kept as `importedAt` with the read (feed read journal) and with each offer, beside the read date, and
   the product page dates the price by it. An absent, unreadable or future date is unknown and changes nothing. The feed
-  list is cached for a day, so the date can be older than the file that was read: use it to judge a feed over days,
+  list in memory dates from its last load (01:43, or a slot of GOU-5439), so the date can be older than the file that was read: use it to judge a feed over days,
   never for the 48 hours of an offer.
   Each load of the list logs (`AwinImportAges`, INFO) the feeds imported more than 48 hours, 7 days and 30 days ago with
   their number of products, then one line per feed older than 48 hours.
@@ -186,6 +186,14 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   feed. Each excluded feed gives one INFO line per load of the list, without its URL. An id absent from the Awin list is
   named in a WARN: remove it. Beta and prod exclude `88329` (Cdiscount "Top 500K"), whose offers are all in the feed
   `38753`: keep that one read.
+- **Awin feeds read again (GOU-5439).** Awin imports some feeds several times a day. At each slot of
+  `feed.indexation.reread.cron` (Paris time, `-` by default), the api (`FeedRereadService`) downloads the feed list again
+  (`AbstractFeedService.reloadDatasources()`, which keeps the former list on a failure or an empty list) and queues,
+  outside a feed pass, each feed of `feed.indexation.reread.feed-ids` whose `Last Imported` is newer than the one of its
+  last `OK` read. The list of ids is empty by default. Beta reads 7 Darty and 6 Cdiscount feeds again at 11:30 and 18:30;
+  prod reads none. The feed of a merchant with one single feed is refused, as its reread would make offers expire. Each
+  slot logs one WARN: feeds read again, unchanged and skipped with the reason. See `api/AGENTS.md`. Rollback: empty the
+  list.
 
 ## Interrupted imports
 
@@ -215,11 +223,11 @@ URL. The outcome (`FeedReadOutcome`) is:
   is queued any more and the workers stop.
 
 The api keeps the journal in a file (`FeedReadJournalService`, see `api/AGENTS.md`) and queues the feeds of each
-pass from the oldest last `OK` read to the most recent.
+pass from the oldest last `OK` read of a pass to the most recent.
 
 `FeedIndexingService.start(datasource, name, passStartedAt)` queues a datasource for a feed pass: the start of the pass is
 given back to the listener with each read (`readStarted`), so the api knows which reads belong to one pass (GOU-4952). It
-is `null` for a datasource queued by hand, and a datasource already queued keeps the pass that queued it. The fragments of
+is `null` for a datasource queued by hand or read again between two passes (GOU-5439), and a datasource already queued keeps the pass that queued it. The fragments of
 such a read carry its start (`DataFragment.offPassReadStartedAt`), for the api to replace the offers of that feed only
 (GOU-5438).
 
@@ -229,7 +237,8 @@ of a merchant under the same configuration name.
 
 The queue is served by `FeedIndexingService.queuedFeeds()` (`QueuedFeedSummary`: configuration name, `FeedKeys` keys
 and queue date, GOU-4819), never by the queued `DataSourceProperties`, whose URLs carry API keys. The service never
-gives the queued datasources; `isQueueEmpty()` tells whether feeds are waiting. It keeps no statistics of the reads: the
+gives the queued datasources; `isQueueEmpty()` tells whether feeds are waiting, `isBusy()` whether one is waiting or being
+read. It keeps no statistics of the reads: the
 read journal above does (`GET /feeds/reads` of the api).
 
 ## Presumed stock (GOU-5306)

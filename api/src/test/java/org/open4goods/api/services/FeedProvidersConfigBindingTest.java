@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -23,6 +24,8 @@ import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.support.CronExpression;
 
 /**
  * Reproduces the GOU-173 binding gap: application.yml declares the per-network
@@ -129,6 +132,30 @@ class FeedProvidersConfigBindingTest {
 
         assertThat(boundIndexing(environment).isDownloadAhead()).isTrue();
         assertThat(boundIndexing(environment).getConcurrentFetcherTask()).isEqualTo(1);
+    }
+
+    /** GOU-5439: no feed and no slot by default nor in prod; in beta 7 Darty and 6 Cdiscount feeds, twice a day. */
+    @Test
+    void feedsAreReadAgainBetweenTwoPassesInBetaOnly() throws Exception {
+        StandardEnvironment prod = loadApplicationYml();
+        new YamlPropertySourceLoader().load("prod", new ClassPathResource("application-prod.yml"))
+                .forEach(prod.getPropertySources()::addFirst);
+        StandardEnvironment beta = loadApplicationYml();
+        new YamlPropertySourceLoader().load("beta", new ClassPathResource("application-beta.yml"))
+                .forEach(beta.getPropertySources()::addFirst);
+        Scheduled slot = FeedRereadService.class.getMethod("rereadChangedFeeds").getAnnotation(Scheduled.class);
+
+        assertThat(boundIndexing(prod).getReread().getFeedIds()).isEmpty();
+        assertThat(prod.resolveRequiredPlaceholders(slot.cron())).isEqualTo(Scheduled.CRON_DISABLED);
+        assertThat(new StandardEnvironment().resolveRequiredPlaceholders(slot.cron())).isEqualTo(Scheduled.CRON_DISABLED);
+
+        assertThat(boundIndexing(beta).getReread().getFeedIds()).containsExactly("116516", "116517", "116518", "116519",
+                "116520", "116523", "116537", "88636", "88331", "88332", "44863", "111863", "88711");
+        CronExpression cron = CronExpression.parse(beta.resolveRequiredPlaceholders(slot.cron()));
+        LocalDateTime first = cron.next(LocalDateTime.of(2026, 12, 29, 0, 0));
+        assertThat(first).isEqualTo(LocalDateTime.of(2026, 12, 29, 11, 30));
+        assertThat(cron.next(first)).isEqualTo(LocalDateTime.of(2026, 12, 29, 18, 30));
+        assertThat(slot.zone()).isEqualTo("Europe/Paris");
     }
 
     private static FeedIndexingProperties boundIndexing(StandardEnvironment environment) {
