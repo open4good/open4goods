@@ -4621,6 +4621,8 @@
         "claude": {
           "name": "Claude",
           "surface": "claude.ai and the Claude desktop application",
+          "directory": "Add from the Claude directory",
+          "customMethod": "Or add a custom connector",
           "plan": "Free, Pro, Max, Ultra, Team and Enterprise plans. The free plan is limited to one custom connector. On Team and Enterprise, an owner of the organisation adds the connector in the organisation settings, then each member clicks Connect.",
           "steps": {
             "s1": "Open Customize > Connectors, click + Add, then Add custom connector.",

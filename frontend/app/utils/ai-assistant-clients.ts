@@ -41,6 +41,12 @@ export interface AiAssistantClient {
   hasPlanNote: boolean
   /** Official documentation of the procedure */
   docsUrl: string
+  /**
+   * Nudger listing in the vendor directory, shown first; the plan note and the
+   * steps then follow as the second method. Labelled by `directory` and
+   * `customMethod` under `aiAssistantPage.install.clients.<id>`.
+   */
+  directoryUrl?: string
   snippets?: readonly AiAssistantClientSnippet[]
   /** One-click install link, labelled by `aiAssistantPage.install.clients.<id>.deeplink` */
   deeplink?: (installUrl: string) => string
@@ -63,6 +69,8 @@ export const AI_ASSISTANT_CLIENTS: readonly AiAssistantClient[] = [
     hasPlanNote: true,
     docsUrl:
       'https://support.claude.com/fr/articles/11175166-commencer-avec-les-connecteurs-personnalises-utilisant-mcp-distant',
+    // Answers 403 to automated clients (Cloudflare): not a dead link.
+    directoryUrl: 'https://claude.ai/directory/nudger',
   },
   {
     id: 'chatgpt',

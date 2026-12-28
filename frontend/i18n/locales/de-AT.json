@@ -4621,6 +4621,8 @@
         "claude": {
           "name": "Claude",
           "surface": "claude.ai und die Claude-Anwendung für den Computer",
+          "directory": "Aus dem Claude-Verzeichnis hinzufügen",
+          "customMethod": "Oder einen benutzerdefinierten Konnektor hinzufügen",
           "plan": "Tarife Free, Pro, Max, Ultra, Team und Enterprise. Der kostenlose Tarif ist auf einen benutzerdefinierten Konnektor beschränkt. Bei Team und Enterprise fügt ein Eigentümer der Organisation den Konnektor in den Einstellungen der Organisation hinzu, dann klickt jedes Mitglied auf Verbinden.",
           "steps": {
             "s1": "Öffnen Sie Customize > Connectors, klicken Sie auf + Hinzufügen und dann auf Benutzerdefinierten Connector hinzufügen.",

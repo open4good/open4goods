@@ -178,6 +178,35 @@ describe('/assistant-ia page (ADR 0022)', () => {
     })
   })
 
+  it('links the Claude card, and no other, to its directory listing before the custom connector steps', async () => {
+    const wrapper = await mountPage()
+    const card = wrapper.find('[data-testid="ai-install-card-claude"]')
+    const link = card.find('a[data-testid="ai-install-directory"]')
+
+    expect(link.text()).toBe("Ajouter depuis l'annuaire Claude")
+    expect(link.attributes()).toMatchObject({
+      href: 'https://claude.ai/directory/nudger',
+      target: '_blank',
+      rel: 'noopener',
+    })
+    expect(
+      wrapper.findAll('[data-testid="ai-install-directory"]')
+    ).toHaveLength(1)
+
+    // The free plan limit applies to custom connectors only: the note follows
+    // the title of the second method.
+    const positions = ['directory', 'customMethod', 'plan', 'steps.s1'].map(
+      key =>
+        card
+          .text()
+          .indexOf(
+            String(messages[`aiAssistantPage.install.clients.claude.${key}`])
+          )
+    )
+    expect(positions).not.toContain(-1)
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+  })
+
   it('offers the bare endpoint for assistants not listed', async () => {
     const wrapper = await mountPage()
     const other = wrapper.find('[data-testid="ai-assistant-other-client"]')
