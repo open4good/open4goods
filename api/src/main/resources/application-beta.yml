@@ -44,9 +44,10 @@ image-text:
   enabled: true
 
 feed:
-  # GOU-5306: presumed stock counted in the log in beta, nothing written in the offers. "on" is a card of its own.
+  # GOU-5441: in beta, the offers in stock of a feed that says in stock on every line are written PRESUMED (GOU-5306).
+  # Rollback and deploy order: "Presumed stock" of services/feedservice/README.md. Prod by its own card.
   indexation:
-    presumed-stock: dry-run
+    presumed-stock: on
     # GOU-5247: next feed file downloaded while the current one is processed; also on in prod (GOU-5440).
     download-ahead: true
     # GOU-5439: at 11:30 and 18:30 (Paris), these feeds are read again when Awin imported them since their last OK read.
