@@ -151,6 +151,7 @@ class BatchServiceScoreCleanupTest {
 		batch.setFrozenForReindex(true);
 
 		batch.batch();
+		batch.scheduledBatch();
 
 		verifyNoInteractions(repository);
 	}

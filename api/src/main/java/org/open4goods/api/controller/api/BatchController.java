@@ -147,8 +147,13 @@ public class BatchController {
             description = "Executes scoring, aggregation and AI completion batch in the same order as the nightly "
                     + "@Scheduled run. Use this to trigger a full refresh outside the normal schedule "
                     + "(e.g. after a major configuration change or a manual data import). "
-                    + "Prefer /batch/{vertical} to limit the scope to a single category.")
-    @ApiResponse(responseCode = "200", description = "Full batch pipeline completed")
+                    + "Prefer /batch/{vertical} to limit the scope to a single category. A single batch runs at a time, "
+                    + "complete or of one vertical.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Full batch pipeline completed"),
+            @ApiResponse(responseCode = "409", description = "A batch already runs, nothing is started: the detail of the "
+                    + "problem names it")
+    })
     public void batch() throws InvalidParameterException, IOException, InterruptedException {
         batchService.batch();
     }
@@ -159,11 +164,14 @@ public class BatchController {
             description = "Runs the 13:00 batch for the named vertical only: loads the products assigned to it, "
                     + "completes (resources, Icecat, EPREL, Wikidata, Amazon), aggregates and scores them, runs the "
                     + "ImpactScore checks, then queues them for full indexation with the newest realtime offers. "
-                    + "No feed is fetched. This is the on-demand way to recompute the scores of a vertical; do not "
-                    + "run it while the 13:00 batch runs.")
+                    + "No feed is fetched. This is the on-demand way to recompute the scores of a vertical. A "
+                    + "single batch runs at a time, complete or of one vertical; the 13:00 batch waits for the end of this "
+                    + "one.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Batch pipeline completed for the vertical"),
-            @ApiResponse(responseCode = "404", description = "Vertical not found")
+            @ApiResponse(responseCode = "404", description = "Vertical not found"),
+            @ApiResponse(responseCode = "409", description = "A batch already runs, nothing is started: the detail of the "
+                    + "problem names it")
     })
     public void batchVertical(
             @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop', 'air-conditioner')", required = true)

@@ -115,8 +115,8 @@ Expected among them: `7333394145372` (Electrolux E62LB200S) and
    `POST $API/aggregate/gtin/{gtin}` (recomputes `excluded` and the slug).
    Run them sequentially, with a pause between products.
 4. Scores are rebuilt by the 13:00 batch of the vertical, or on request with
-   `POST $API/batch/{vertical}`. Do not run it while the nightly batch runs,
-   nor before the queue of step 1 has drained: it loads the products by their
+   `POST $API/batch/{vertical}`, which answers 409 while another batch runs
+   (GOU-5091). Do not run it before the queue of step 1 has drained: it loads the products by their
    `vertical` field in the index, so a product still queued is not scored.
 5. Check on `/api/products/{gtin}`: `vertical` set, `eprel` and `scores`
    present, `excluded: false`, then the presence of the URL in

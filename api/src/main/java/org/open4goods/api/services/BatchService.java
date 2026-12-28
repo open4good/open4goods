@@ -101,7 +101,7 @@ public class BatchService {
 	/** Storage of the monthly ImpactScore snapshots; {@code null} disables them. */
 	private ImpactScoreSnapshotRepository impactScoreSnapshotRepository;
 
-	/** File present while a full batch runs, read by the beta deployment (GOU-2106). */
+	/** File present while a batch runs, complete or of one vertical, read by the deployments (GOU-2106). */
 	private BatchRunningMarker batchRunningMarker;
 
 	/** Journal of the feed reads, giving the reading order of the feeds (GOU-4801); {@code null} keeps the order given. */
@@ -113,6 +113,8 @@ public class BatchService {
 	/** True during a clean reindex of the global index: the nightly batch does not run (ADR 0026, section 6). */
 	private boolean frozenForReindex;
 
+	/** One batch at a time, complete or of one vertical (GOU-5091). */
+	private final BatchSlot slot = new BatchSlot();
 
 	public BatchService(AggregationFacadeService aggregationFacadeService,
 			CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository dataRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ApiProperties apiProperties) {
@@ -685,43 +687,103 @@ public class BatchService {
 	}
 
 	/**
-	 * Nightly batch of every vertical, then the score cleanup outside verticals. A vertical that fails is logged
-	 * (ERROR, and a {@code failed} line on the {@link #TIMINGS_LOGGER}) and skipped: the next verticals and the
-	 * cleanup still run (GOU-2273).
+	 * Daily batch of every vertical ({@code batch.cron}, 13:00 by default). It is never skipped because of another
+	 * batch: it waits for its end, with a WARN, then runs (GOU-5091).
+	 *
+	 * <p>The marker is held from the wait on: a deployment postponed by the batch in progress would otherwise restart
+	 * the api between the two batches, and the daily one would be lost.
 	 */
-	// TODO(p3,conf) : schedule from conf
-	@Scheduled(cron = "0 0 13 * * ?")
-	public void batch() {
-		if (frozenForReindex) {
-			timings.info("Batch skipped: clean reindex of the global index in progress (product-index.reindex-target)");
+	@Scheduled(cron = "${batch.cron:0 0 13 * * ?}")
+	public void scheduledBatch() {
+		if (skippedForReindex()) {
 			return;
 		}
-		long start = System.nanoTime();
-		timings.info("Start of batch");
-		IndexationRejections.Snapshot rejectionsAtStart = rejections();
-		// Deleted in finally: a failed batch must not hold the beta deployments until the marker gets stale.
 		batchRunningMarker.begin();
 		try {
-			/////////////////////////////////////////////
-			// On each vertical, products are in memory loaded
-			/////////////////////////////////////////////
-			for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
-				// A failing vertical (loading, completion, aggregation) must not stop the next ones nor the
-				// score cleanup outside verticals (GOU-2273)
-				long verticalStart = System.nanoTime();
-				try {
-					batch(vertical);
-				} catch (RuntimeException e) {
-					logger.error("Batch of vertical {} failed, moving on to the next vertical", vertical.getId(), e);
-					timings.info("Batch of vertical {} : failed, {} s", vertical.getId(), seconds(verticalStart));
-				}
-			}
-
-			clearScoresOutsideVerticals();
-			sanitizeExcludedBrandsOutsideVerticals();
+			slot.waitAndClaim("scheduled full batch", timings);
+			runAndRelease(this::runAllVerticals);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			timings.warn("Scheduled full batch not run: the api stopped while it waited for the batch in progress");
 		} finally {
 			batchRunningMarker.end();
 		}
+	}
+
+	/**
+	 * Runs the batch of every vertical on demand.
+	 *
+	 * @throws BatchAlreadyRunningException if a batch runs, complete or of one vertical: nothing is run
+	 */
+	public void batch() {
+		if (skippedForReindex()) {
+			return;
+		}
+		slot.claim("full batch");
+		runAndRelease(this::runAllVerticals);
+	}
+
+	/**
+	 * Runs the batch of one vertical on demand.
+	 *
+	 * @param vertical the vertical to batch
+	 * @throws BatchAlreadyRunningException if a batch runs, complete or of one vertical: nothing is run
+	 */
+	public void batch(VerticalConfig vertical) {
+		slot.claim("batch of vertical " + vertical.getId());
+		runAndRelease(() -> runVertical(vertical));
+	}
+
+	private boolean skippedForReindex() {
+		if (frozenForReindex) {
+			timings.info("Batch skipped: clean reindex of the global index in progress (product-index.reindex-target)");
+		}
+		return frozenForReindex;
+	}
+
+	/**
+	 * Runs a batch that holds the {@link #slot}, under the marker, then releases both, failure included: a failed batch
+	 * must neither refuse the next ones nor hold the deployments until the marker gets stale.
+	 */
+	private void runAndRelease(Runnable batch) {
+		try {
+			batchRunningMarker.begin();
+			try {
+				batch.run();
+			} finally {
+				batchRunningMarker.end();
+			}
+		} finally {
+			slot.release();
+		}
+	}
+
+	/**
+	 * Batch of every vertical, then the score cleanup outside verticals. A vertical that fails is logged (ERROR, and a
+	 * {@code failed} line on the {@link #TIMINGS_LOGGER}) and skipped: the next verticals and the cleanup still run
+	 * (GOU-2273). The caller holds the {@link #slot} and the marker.
+	 */
+	void runAllVerticals() {
+		long start = System.nanoTime();
+		timings.info("Start of batch");
+		IndexationRejections.Snapshot rejectionsAtStart = rejections();
+		/////////////////////////////////////////////
+		// On each vertical, products are in memory loaded
+		/////////////////////////////////////////////
+		for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+			// A failing vertical (loading, completion, aggregation) must not stop the next ones nor the
+			// score cleanup outside verticals (GOU-2273)
+			long verticalStart = System.nanoTime();
+			try {
+				runVertical(vertical);
+			} catch (RuntimeException e) {
+				logger.error("Batch of vertical {} failed, moving on to the next vertical", vertical.getId(), e);
+				timings.info("Batch of vertical {} : failed, {} s", vertical.getId(), seconds(verticalStart));
+			}
+		}
+
+		clearScoresOutsideVerticals();
+		sanitizeExcludedBrandsOutsideVerticals();
 
 		logRejections(rejectionsAtStart);
 		timings.info("End of batch in {} s", seconds(start));
@@ -872,11 +934,13 @@ public class BatchService {
 	 *
 	 * <p>The {@code end} line of the timings ends with {@code rejected=N}: the products Elasticsearch refused to index
 	 * from the full queue since the start of this vertical (GOU-4535). The queue being asynchronous, the tail of a
-	 * vertical can be counted on the next one; {@link #batch()} warns of the total.
+	 * vertical can be counted on the next one; {@link #runAllVerticals()} warns of the total.
+	 *
+	 * <p>The caller holds the {@link #slot} and the marker.
 	 *
 	 * @param vertical the vertical to batch
 	 */
-	public void batch(VerticalConfig vertical) {
+	void runVertical(VerticalConfig vertical) {
 		Set<Product> allProducts = new HashSet<>();
 		long start = System.nanoTime();
 		timings.info("Batch of vertical {} : start", vertical.getId());

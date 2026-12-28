@@ -18,8 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * This service is in charge of building Product in realtime mode TODO :
- * Maintain a state machine to disable multiple launching
+ * This service is in charge of building Product in realtime mode
  *
  * @author goulven
  *

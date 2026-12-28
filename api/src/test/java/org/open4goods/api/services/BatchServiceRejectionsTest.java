@@ -102,7 +102,7 @@ class BatchServiceRejectionsTest {
 	void endOfBatchWarnsOfTheRefusedProductsByCause() {
 		rejections.record(TWO_REFUSED);
 		BatchService service = spy(service(verticals()));
-		doAnswer(i -> rejections.record(TWO_REFUSED)).when(service).batch(any(VerticalConfig.class));
+		doAnswer(i -> rejections.record(TWO_REFUSED)).when(service).runVertical(any(VerticalConfig.class));
 
 		service.batch();
 
@@ -117,7 +117,7 @@ class BatchServiceRejectionsTest {
 	void endOfBatchWithoutRejectionDoesNotWarn() {
 		rejections.record(TWO_REFUSED);
 		BatchService service = spy(service(verticals()));
-		doAnswer(i -> null).when(service).batch(any(VerticalConfig.class));
+		doAnswer(i -> null).when(service).runVertical(any(VerticalConfig.class));
 
 		service.batch();
 

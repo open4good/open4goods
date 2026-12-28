@@ -43,7 +43,7 @@ import ch.qos.logback.core.read.ListAppender;
 import com.sun.net.httpserver.HttpServer;
 
 /**
- * Marker read by the beta deployment to postpone the api restart during a full batch (GOU-2106).
+ * Marker read by the deployments to postpone the api restart during a batch, complete or of one vertical (GOU-2106).
  */
 class BatchRunningMarkerTest {
 
@@ -120,7 +120,7 @@ class BatchRunningMarkerTest {
 		doAnswer(invocation -> {
 			presentDuringVertical.add(Files.exists(file));
 			return null;
-		}).when(service).batch(any(VerticalConfig.class));
+		}).when(service).runVertical(any(VerticalConfig.class));
 
 		service.batch();
 
@@ -130,7 +130,7 @@ class BatchRunningMarkerTest {
 		// A failing vertical is logged and skipped (GOU-2273): the batch ends normally
 		doAnswer(invocation -> {
 			throw new IllegalStateException("vertical failed");
-		}).when(service).batch(any(VerticalConfig.class));
+		}).when(service).runVertical(any(VerticalConfig.class));
 
 		service.batch();
 		assertThat(file).doesNotExist();
@@ -139,6 +139,32 @@ class BatchRunningMarkerTest {
 
 		assertThatThrownBy(service::batch).isInstanceOf(IllegalStateException.class);
 		assertThat(file).doesNotExist();
+	}
+
+	/** The batch of one vertical, run on demand, is not cut by a deployment either (GOU-5091). */
+	@Test
+	void verticalBatchHoldsTheMarkerAndRemovesItEvenOnFailure() {
+		Path file = dir.resolve("api-batch.marker");
+		VerticalConfig tv = new VerticalConfig();
+		tv.setId("tv");
+		BatchService service = spy(new BatchService(null, null, mock(VerticalsConfigService.class),
+				mock(ProductRepository.class), null, null, null, null, null));
+		service.setBatchRunningMarker(new BatchRunningMarker(file.toString()));
+		List<Boolean> presentDuringVertical = new ArrayList<>();
+		doAnswer(invocation -> {
+			presentDuringVertical.add(Files.exists(file));
+			return null;
+		}).doAnswer(invocation -> {
+			presentDuringVertical.add(Files.exists(file));
+			throw new IllegalStateException("vertical failed");
+		}).when(service).runVertical(tv);
+
+		service.batch(tv);
+		assertThat(file).doesNotExist();
+
+		assertThatThrownBy(() -> service.batch(tv)).hasMessage("vertical failed");
+		assertThat(file).doesNotExist();
+		assertThat(presentDuringVertical).containsExactly(true, true);
 	}
 
 	/**

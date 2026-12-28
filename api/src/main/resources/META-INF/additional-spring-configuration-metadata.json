@@ -1,6 +1,12 @@
 {
   "properties": [
     {
+      "name": "batch.cron",
+      "type": "java.lang.String",
+      "description": "Cron of the daily batch of every vertical (BatchService.scheduledBatch), in the time zone of the server. It waits for the end of a batch already running, then runs (GOU-5091).",
+      "defaultValue": "0 0 13 * * ?"
+    },
+    {
       "name": "open-data-config.impact-export-page-size",
       "type": "java.lang.Integer",
       "description": "Products per Elasticsearch page of the impact pass, which reads only the products of the impact verticals after the GTIN and ISBN pass (its sources weigh tens of KB per product, GOU-2556). The GTIN and ISBN pass uses export-page-size. Never raise the client buffer instead (GOU-2327).",
