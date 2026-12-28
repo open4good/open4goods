@@ -41,10 +41,25 @@ class LinkServiceTest {
 
     @Test
     void sitePathsAcceptBothSlugForms() {
-        assertThat(links.productUrl("/tv/samsung-x")).isEqualTo("https://nudger.fr/tv/samsung-x");
-        assertThat(links.categoryUrl("televiseurs")).isEqualTo("https://nudger.fr/televiseurs");
+        assertThat(links.productUrl("/tv/samsung-x")).isEqualTo("https://nudger.fr/tv/samsung-x?utm_source=mcp&utm_medium=mcp");
+        assertThat(links.categoryUrl("televiseurs")).isEqualTo("https://nudger.fr/televiseurs?utm_source=mcp&utm_medium=mcp");
         assertThat(links.productUrl(null)).isNull();
+        assertThat(links.categoryUrl(" ")).isNull();
+    }
+
+    @Test
+    void visitTagsExtendAnExistingQuery() {
+        assertThat(links.productUrl("/tv/samsung-x?a=1"))
+                .isEqualTo("https://nudger.fr/tv/samsung-x?a=1&utm_source=mcp&utm_medium=mcp");
+        assertThat(links.categoryUrl("televiseurs?a=1"))
+                .isEqualTo("https://nudger.fr/televiseurs?a=1&utm_source=mcp&utm_medium=mcp");
+    }
+
+    @Test
+    void theOtherPagesCarryNoVisitTag() {
         assertThat(links.methodologyUrl()).isEqualTo("https://nudger.fr/impact-score");
+        assertThat(links.openDataUrl()).isEqualTo("https://nudger.fr/opendata");
+        assertThat(links.contactUrl()).isEqualTo("https://nudger.fr/contact");
     }
 
     @Test
