@@ -55,8 +55,9 @@ public enum CssExclusionReason {
 
     /**
      * The source of the headline offer ({@code datasourceName}) is listed in
-     * {@code front.css.excluded-headline-merchants} (GOU-4949). No other offer is sent instead. The source name, never
-     * the resolved domain: the reason must not depend on the affiliation partners.
+     * {@code front.css.excluded-headline-merchants} (GOU-4949), or missing from
+     * {@code front.css.allowed-headline-merchants} when it is set (GOU-5407). No other offer is sent instead. The
+     * source name, never the resolved domain: the reason must not depend on the affiliation partners.
      */
     UNRELIABLE_HEADLINE_MERCHANT,
 

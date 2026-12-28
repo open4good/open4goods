@@ -41,7 +41,8 @@ import org.springframework.util.StringUtils;
  * valid GTIN and a canonical URL. Its headline offer, the one the top of the product page puts forward, must have a
  * merchant link, have been seen less than {@code front.css.headline-max-age} ago (GOU-4562) and, with
  * {@code front.css.require-confirmed-stock}, be announced in stock (GOU-4907). When the settings ask for it, its
- * source must not be in {@code front.css.excluded-headline-merchants} nor its delivery time exceed
+ * source must not be in {@code front.css.excluded-headline-merchants}, must be in
+ * {@code front.css.allowed-headline-merchants} (GOU-5407), and its delivery time must not exceed
  * {@code front.css.headline-max-shipping-days} (GOU-4949). Its condition
  * bucket must hold at least {@value #MIN_SENT_OFFERS} offers in its currency ({@link #sentOffers}, GOU-4732). A product excluded from the catalogue is never sent (GOU-4536): its vertical is
  * not proven, so Google would receive a projector as a television.
@@ -256,7 +257,7 @@ public class CssEligibilityService {
         if (properties.isRequireConfirmedStock() && headline.getStockStatus() != InStock.INSTOCK) {
             reasons.add(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK);
         }
-        if (isExcludedMerchant(headline.getDatasourceName())) {
+        if (isRefusedMerchant(headline.getDatasourceName())) {
             reasons.add(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
         }
         Integer maxShippingDays = properties.getHeadlineMaxShippingDays();
@@ -270,10 +271,16 @@ public class CssEligibilityService {
         return headline;
     }
 
-    private boolean isExcludedMerchant(String datasourceName) {
+    /** Listed as excluded, or missing from the allowed sources when there are some: the exclusion wins (GOU-5407). */
+    private boolean isRefusedMerchant(String datasourceName) {
+        Set<String> allowed = properties.getAllowedHeadlineMerchants();
+        return isListed(properties.getExcludedHeadlineMerchants(), datasourceName)
+                || allowed.stream().anyMatch(StringUtils::hasText) && !isListed(allowed, datasourceName);
+    }
+
+    private static boolean isListed(Set<String> merchants, String datasourceName) {
         String name = datasourceName.trim();
-        return properties.getExcludedHeadlineMerchants().stream()
-                .anyMatch(m -> m != null && m.trim().equalsIgnoreCase(name));
+        return merchants.stream().anyMatch(m -> m != null && m.trim().equalsIgnoreCase(name));
     }
 
     private static boolean isOutOfStock(AggregatedPrice offer) {

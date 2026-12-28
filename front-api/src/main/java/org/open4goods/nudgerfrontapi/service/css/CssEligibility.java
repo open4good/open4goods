@@ -54,8 +54,8 @@ public record CssEligibility(Set<CssExclusionReason> reasons, Set<String> mercha
     /**
      * Tells whether the headline offer counts in the measure by source and delivery time ({@link CssHeadlineDelivery},
      * GOU-4949): the product passes every other rule, {@code front.css.require-confirmed-stock} included when it is on,
-     * so the answer does not depend on {@code front.css.excluded-headline-merchants} nor on
-     * {@code front.css.headline-max-shipping-days}.
+     * so the answer does not depend on {@code front.css.excluded-headline-merchants},
+     * {@code front.css.allowed-headline-merchants} nor {@code front.css.headline-max-shipping-days}.
      *
      * @return true when no rule failed, these two aside; {@link #headlineOffer()} is then never null and has a source
      */

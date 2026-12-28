@@ -96,25 +96,29 @@ class CssContextStartupTest {
         });
     }
 
-    /** GOU-4949: both rules on the headline offer are off by default, and with an empty environment variable. */
+    /** GOU-4949, GOU-5407: the rules on the headline offer are off by default, and with an empty environment variable. */
     @ParameterizedTest
     @ValueSource(strings = { "front.css.enabled=true",
-            "front.css.excluded-headline-merchants=|front.css.headline-max-shipping-days=" })
+            "front.css.excluded-headline-merchants=|front.css.allowed-headline-merchants="
+                    + "|front.css.headline-max-shipping-days=" })
     void merchantAndDeliveryRulesAreOffWithoutValue(String values) {
         runner.withPropertyValues(values.split("[|]")).run(context -> {
             CssProperties properties = context.getBean(CssProperties.class);
             assertThat(properties.getExcludedHeadlineMerchants()).isEmpty();
+            assertThat(properties.getAllowedHeadlineMerchants()).isEmpty();
             assertThat(properties.getHeadlineMaxShippingDays()).isNull();
         });
     }
 
     @Test
-    void merchantListAndDeliveryLimitAreRead() {
+    void merchantListsAndDeliveryLimitAreRead() {
         runner.withPropertyValues("front.css.enabled=true",
                 "front.css.excluded-headline-merchants=shop-a.fr, shop-b.fr",
+                "front.css.allowed-headline-merchants=MDA Electromenager , shop-c.fr",
                 "front.css.headline-max-shipping-days=1").run(context -> {
                     CssProperties properties = context.getBean(CssProperties.class);
                     assertThat(properties.getExcludedHeadlineMerchants()).containsExactly("shop-a.fr", "shop-b.fr");
+                    assertThat(properties.getAllowedHeadlineMerchants()).containsExactly("MDA Electromenager", "shop-c.fr");
                     assertThat(properties.getHeadlineMaxShippingDays()).isEqualTo(1);
                 });
     }

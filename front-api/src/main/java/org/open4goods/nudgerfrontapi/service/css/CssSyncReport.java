@@ -34,7 +34,8 @@ import java.util.Map;
  *                        {@code front.css.require-confirmed-stock} (GOU-4907); null in the runs written before this
  *                        field and in a run that failed before reading its state
  * @param deliveryBySource delivery times announced for the headline offers of the products read by the run, by source
- *                        ({@code datasourceName}), whatever {@code front.css.excluded-headline-merchants} and
+ *                        ({@code datasourceName}), whatever {@code front.css.excluded-headline-merchants},
+ *                        {@code front.css.allowed-headline-merchants} and
  *                        {@code front.css.headline-max-shipping-days} (GOU-4949); null in the same runs as
  *                        {@code headlineStock}, and in those written before this field
  */

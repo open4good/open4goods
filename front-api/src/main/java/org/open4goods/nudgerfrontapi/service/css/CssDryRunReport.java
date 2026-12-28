@@ -23,7 +23,8 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
      * @param unconfirmedBySource headline offers of {@code headlineStock} not announced in stock, by source
      *                            ({@code datasourceName}); null in a report written before GOU-4907
      * @param deliveryBySource    delivery times announced for the headline offers, by source ({@code datasourceName}),
-     *                            whatever {@code front.css.excluded-headline-merchants} and
+     *                            whatever {@code front.css.excluded-headline-merchants},
+     *                            {@code front.css.allowed-headline-merchants} and
      *                            {@code front.css.headline-max-shipping-days}; null in a report written before GOU-4949
      */
     public record VerticalReport(long examined, long eligible, Map<CssExclusionReason, Long> exclusions,
@@ -81,7 +82,8 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
                 .append(" |\n"));
         md.append("\n## Stock of the headline offers\n\n")
                 .append("Products that pass every other rule, whatever `front.css.require-confirmed-stock`, "
-                        + "`front.css.excluded-headline-merchants` and `front.css.headline-max-shipping-days`.\n\n")
+                        + "`front.css.excluded-headline-merchants`, `front.css.allowed-headline-merchants` and "
+                        + "`front.css.headline-max-shipping-days`.\n\n")
                 .append("| Vertical | In stock | Presumed | Unknown | Out of stock | Never read |\n|---|---:|---:|---:|---:|---:|\n");
         Map<String, Long> bySource = new TreeMap<>();
         verticals.forEach((id, v) -> {
@@ -107,8 +109,8 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
             return;
         }
         md.append("\n## Source and delivery time of the headline offers\n\n")
-                .append("Products that pass every other rule, whatever `front.css.excluded-headline-merchants` and "
-                        + "`front.css.headline-max-shipping-days`.\n\n")
+                .append("Products that pass every other rule, whatever `front.css.excluded-headline-merchants`, "
+                        + "`front.css.allowed-headline-merchants` and `front.css.headline-max-shipping-days`.\n\n")
                 .append("| Source | Products | Unknown | 7 days or less | 8-14 days | 15-30 days | Over 30 days |\n"
                         + "|---|---:|---:|---:|---:|---:|---:|\n");
         Map<String, CssHeadlineDelivery> bySource = new TreeMap<>();

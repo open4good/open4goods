@@ -102,6 +102,16 @@ public class CssProperties {
     private Set<String> excludedHeadlineMerchants = new LinkedHashSet<>();
 
     /**
+     * Only sources ({@code datasourceName}, compared as {@link #excludedHeadlineMerchants}) accepted as headline offer
+     * (GOU-5407): with any other one at the top of the page, the product is not sent and no other offer replaces it.
+     * Empty by default, as with blank entries only: every source is accepted. A source of both lists is refused. Below
+     * the top of the page, a source out of the list changes nothing. Same counts to read first as
+     * {@link #excludedHeadlineMerchants}: every held product whose source is missing here is deleted from Google with
+     * no guard, a misspelt name included.
+     */
+    private Set<String> allowedHeadlineMerchants = new LinkedHashSet<>();
+
+    /**
      * Longest delivery time of the headline offer, in days (GOU-4949): above it the product is not sent and no other
      * offer replaces it. An unknown delivery time is accepted. Not set by default: no limit. At least 1, otherwise
      * front-api does not start: 0 would refuse, and delete from Google with no guard, nearly every product of known
@@ -266,6 +276,14 @@ public class CssProperties {
 
     public void setExcludedHeadlineMerchants(Set<String> excludedHeadlineMerchants) {
         this.excludedHeadlineMerchants = excludedHeadlineMerchants;
+    }
+
+    public Set<String> getAllowedHeadlineMerchants() {
+        return allowedHeadlineMerchants;
+    }
+
+    public void setAllowedHeadlineMerchants(Set<String> allowedHeadlineMerchants) {
+        this.allowedHeadlineMerchants = allowedHeadlineMerchants;
     }
 
     public Integer getHeadlineMaxShippingDays() {
