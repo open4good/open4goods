@@ -7,6 +7,8 @@ import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.nudgerfrontapi.config.properties.ContactProperties;
 import org.open4goods.nudgerfrontapi.dto.contact.ContactRequestDto;
 import org.open4goods.nudgerfrontapi.config.properties.MailTemplateProperties;
@@ -79,7 +81,37 @@ class ContactServiceTest {
         contactService.submit(request, "10.0.0.1", Edition.FR_FR);
 
         verify(hcaptchaService).verifyRecaptcha("10.0.0.1", "token");
-        verify(contactMailService).send("agents@nudger.fr", "Corps Bonjour", "Sujet Marie", "marie@example.com");
+        verify(contactMailService).send("agents@nudger.fr", "Corps Bonjour", "nudger.fr > Sujet Marie",
+                "marie@example.com");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Une question", "nudger.fr > Une question", "  nudger.fr > Une question"})
+    void submitShouldPrefixVisitorSubjectOnce(String visitorSubject) throws Exception {
+        contactService.submit(requestWithSubject(null, visitorSubject), "127.0.0.1", Edition.FR_FR);
+
+        verify(contactMailService).send("contact@nudger.fr", "Bonjour", "nudger.fr > Une question",
+                "jean@example.com");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{{subject}}", "nudger.fr > {{subject}}"})
+    void submitShouldPrefixTemplateSubjectOnce(String templateSubject) throws Exception {
+        MailTemplate template = new MailTemplate();
+        template.setId("question");
+        template.setSubject(java.util.Map.of("fr", templateSubject));
+        template.setBody(java.util.Map.of("fr", "{{message}}"));
+        mailTemplateProperties.setTemplates(java.util.List.of(template));
+
+        contactService.submit(requestWithSubject("question", "Une question"), "127.0.0.1", Edition.FR_FR);
+
+        verify(contactMailService).send("contact@nudger.fr", "Bonjour", "nudger.fr > Une question",
+                "jean@example.com");
+    }
+
+    private static ContactRequestDto requestWithSubject(String templateId, String subject) {
+        return new ContactRequestDto("Jean", "jean@example.com", "Bonjour", "token", templateId, subject, null, null,
+                null);
     }
 
     @Test

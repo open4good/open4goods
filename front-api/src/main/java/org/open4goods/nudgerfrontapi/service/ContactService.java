@@ -22,7 +22,7 @@ import org.springframework.util.StringUtils;
 @Service
 public class ContactService {
 
-    private static final String SUBJECT_PREFIX = "nudger.fr > Message de ";
+    private static final String SUBJECT_PREFIX = "nudger.fr > ";
 
     private final ContactMailService contactMailService;
     private final ContactProperties contactProperties;
@@ -49,7 +49,7 @@ public class ContactService {
         hcaptchaService.verifyRecaptcha(clientIp, request.captchaResponse());
 
         String targetEmail = contactProperties.getEmail();
-        String subject = SUBJECT_PREFIX + request.name();
+        String subject = "Message de " + request.name();
         String body = request.message();
 
         Optional<MailTemplate> resolvedTemplate = resolveTemplate(request.templateId());
@@ -65,7 +65,13 @@ public class ContactService {
             subject = request.subject();
         }
 
-        contactMailService.send(targetEmail, body, subject, request.email());
+        contactMailService.send(targetEmail, body, withSubjectPrefix(subject), request.email());
+    }
+
+    /** Every contact email starts with {@link #SUBJECT_PREFIX}, once, so that the mailbox can recognise it. */
+    private static String withSubjectPrefix(String subject) {
+        String trimmed = subject.strip();
+        return trimmed.startsWith(SUBJECT_PREFIX) ? trimmed : SUBJECT_PREFIX + trimmed;
     }
 
     private Optional<MailTemplate> resolveTemplate(String templateId) {
