@@ -886,6 +886,12 @@ class ImpactScoreRealVerticalsTest {
                     product.getAttributes().getIndexed().put(attribute.getKey(),
                             new IndexedAttribute(attribute.getKey(), value(attribute, i)));
                 }
+                // An electric oven: without its energy type it has no consumption criterion, and the energy class and the
+                // weight alone stay below the V2 coverage threshold (GOU-5422)
+                if (attribute.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT) {
+                    String energy = attribute.getScoreSources().get(2);
+                    product.getAttributes().getIndexed().put(energy, new IndexedAttribute(energy, "ELECTRIC"));
+                }
             }
             products.add(product);
         }
