@@ -99,17 +99,14 @@ class FeedProvidersConfigBindingTest {
                 .getMaxImportAge()).isEqualTo(Duration.ofDays(30));
     }
 
-    /** GOU-5306: off by default, dry-run in beta; YAML reads off and on as booleans. The api bean gets the value. */
+    /** GOU-5306: off by default, on in beta (GOU-5441); YAML reads off and on as booleans. The api bean gets the value. */
     @Test
-    void thePresumedStockIsOffByDefaultAndADryRunInBeta() throws IOException {
+    void thePresumedStockIsOffByDefaultAndOnInBeta() throws IOException {
         assertThat(new FeedIndexingProperties().getPresumedStock()).isEqualTo(PresumedStock.OFF);
         StandardEnvironment environment = loadApplicationYml();
         assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.OFF);
         new YamlPropertySourceLoader().load("beta", new ClassPathResource("application-beta.yml"))
                 .forEach(environment.getPropertySources()::addFirst);
-        assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.DRY_RUN);
-        environment.getPropertySources().addFirst(new MapPropertySource("on",
-                Map.of("feed.indexation.presumed-stock", true)));
         assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.ON);
     }
 
