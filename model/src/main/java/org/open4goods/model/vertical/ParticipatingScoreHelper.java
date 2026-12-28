@@ -39,9 +39,9 @@ public final class ParticipatingScoreHelper {
      *                       impact score ponderations
      * @return a map keyed by aggregate name containing normalised ponderations of
      *         participating scores
-     * <p>In V2 a derived criterion is available through its sources
-     * ({@link AttributeConfig#getScoreSources()}), and a participating
-     * attribute the V2 matrix does not weight is skipped (GOU-2041).
+     * <p>In V2 the active matrix alone decides: a participating attribute counts
+     * if and only if the matrix weights it, whether or not
+     * {@code availableImpactScoreCriterias}, the V1 list, holds it (GOU-5454).
      *
      * @throws IllegalStateException in V1, if a participating score has no
      *                               ponderation defined in {@code impactScoreConfig}
@@ -61,7 +61,7 @@ public final class ParticipatingScoreHelper {
                 continue;
             }
 
-            if (!isAvailable(attribute, availableImpactScoreCriterias, v2)) {
+            if (!isAvailable(attribute, availableImpactScoreCriterias, criteriasPonderation, v2)) {
                 continue;
             }
 
@@ -72,11 +72,6 @@ public final class ParticipatingScoreHelper {
 
             Double ponderation = criteriasPonderation.get(attribute.getKey());
             if (ponderation == null) {
-                if (v2) {
-                    // Not a criterion of the V2 matrix, which ImpactScoreMethodology validates: for instance a
-                    // source replaced by a derived criterion
-                    continue;
-                }
                 throw new IllegalStateException("Missing ponderation for participating score " + attribute.getKey());
             }
 
@@ -103,15 +98,13 @@ public final class ParticipatingScoreHelper {
     }
 
     /**
-     * Whether an attribute is an available ImpactScore criterion: listed in {@code availableImpactScoreCriterias},
-     * or, in V2 only, derived from a listed source.
+     * Whether an attribute is an available ImpactScore criterion: weighted by the active matrix in V2 (which excludes,
+     * for instance, a source replaced by a derived criterion), listed in {@code availableImpactScoreCriterias} in V1.
      */
-    private static boolean isAvailable(AttributeConfig attribute, Set<String> availableImpactScoreCriterias, boolean v2) {
-        if (availableImpactScoreCriterias.contains(attribute.getKey())) {
-            return true;
-        }
-        return v2 && attribute.isDerivedScore()
-                && attribute.getScoreSources().stream().anyMatch(availableImpactScoreCriterias::contains);
+    private static boolean isAvailable(AttributeConfig attribute, Set<String> availableImpactScoreCriterias,
+            Map<String, Double> criteriasPonderation, boolean v2) {
+        return v2 ? criteriasPonderation.get(attribute.getKey()) != null
+                : availableImpactScoreCriterias.contains(attribute.getKey());
     }
 
     private static Set<String> resolveAvailableImpactScoreCriterias(VerticalConfig verticalConfig) {
