@@ -35,8 +35,6 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 
-import io.jsonwebtoken.security.Keys;
-
 /**
  * Web security configuration for the frontend API.
  * <p>
@@ -66,8 +64,7 @@ public class WebSecurityConfig {
 
     @Bean
     JwtEncoder jwtEncoder() {
-        SecretKey key = new SecretKeySpec(securityProperties.getJwtSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        JWKSource<SecurityContext> jwkSource = new ImmutableSecret<>(key);
+        JWKSource<SecurityContext> jwkSource = new ImmutableSecret<>(signingKey());
         return new NimbusJwtEncoder(jwkSource);
     }
 
@@ -94,8 +91,12 @@ public class WebSecurityConfig {
     }
 
     private NimbusJwtDecoder newJwtDecoder() {
-        SecretKey key = Keys.hmacShaKeyFor(securityProperties.getJwtSecret().getBytes(StandardCharsets.UTF_8));
-        return NimbusJwtDecoder.withSecretKey(key).build();
+        return NimbusJwtDecoder.withSecretKey(signingKey()).build();
+    }
+
+    /** Key shared by the encoder and the decoders. {@link SecurityProperties} rejects a secret under 256 bits. */
+    private SecretKey signingKey() {
+        return new SecretKeySpec(securityProperties.getJwtSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
     @Bean
