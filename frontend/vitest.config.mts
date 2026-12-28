@@ -45,8 +45,14 @@ const nuxt = await defineVitestProject({
   },
   resolve: {
     alias: {
-      '@plausible-analytics/tracker':
-        '@plausible-analytics/tracker/plausible.js',
+      // Vite finds no entry in tracker 0.4.5 (only a `module` field) and 0.4.6+ exports no `./plausible.js`: the file
+      // path works with both. Remove this alias when the lockfile holds 0.4.6 or later.
+      '@plausible-analytics/tracker': fileURLToPath(
+        new URL(
+          './node_modules/.pnpm/node_modules/@plausible-analytics/tracker/plausible.js',
+          import.meta.url
+        )
+      ),
       // Nuxt Content sets this alias for Nitro only: same file as the Nitro 2 server build (GOU-4904)
       '#content/server-fetch': fileURLToPath(
         new URL(
