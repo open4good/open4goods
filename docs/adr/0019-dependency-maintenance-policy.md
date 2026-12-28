@@ -43,11 +43,12 @@ dependency maintenance.
     schedule, Renovate otherwise skips an existing branch and never reaches its
     automerge.
   - Reviewed by hand, even for a patch: `0.x` versions, every package with `nuxt`
-    in its name, Shiki, vue-i18n, vitest and vuetify, which can break the build in
-    a patch, and every minor, major, lock-file, Python, Docker and GitHub Actions
+    in its name, VueUse, Shiki, vue-i18n, vitest and vuetify, which can break the
+    build in a patch, and every minor, major, lock-file, Python, Docker and GitHub Actions
     update.
-  - Renovate queues a PR again each morning if the merge queue rejects it: fix it
-    or close it.
+  - Renovate queues a PR again each morning if the merge queue rejects it. Fix its
+    branch and merge it by hand (a human commit stops the automerge), or block the
+    version with `allowedVersions`; Renovate reopens a grouped PR that is closed.
   - `platformAutomerge` stays `false`: the repository's auto-merge setting is off,
     and GitHub's own automerge would ignore the time window.
   - The Google mirror dates a Maven version from its copy, up to a few days after

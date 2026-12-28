@@ -139,11 +139,12 @@
       "separateMinorPatch": true
     },
     {
-      "description": "Same split for the npm packages whose patches are automerged; the other npm groups stay whole",
+      "description": "Same split for the npm packages whose patches can be automerged; the groups of their own above stay whole",
       "matchFileNames": ["frontend/**"],
       "matchManagers": ["npm"],
       "matchPackageNames": [
         "!/nuxt/",
+        "!@vueuse/**",
         "!shiki",
         "!@shikijs/**",
         "!vue-i18n",
@@ -169,13 +170,14 @@
       "updateNotScheduled": true
     },
     {
-      "description": "Frontend npm patches: same rule, without Nuxt and its modules, vitest and the packages that have their own group above, which can break the build in a patch",
+      "description": "Frontend npm patches: same rule, without Nuxt and its modules, VueUse (its Nuxt module pins the core), vitest and the packages that have their own group above, which can break the build in a patch",
       "matchFileNames": ["frontend/**"],
       "matchManagers": ["npm"],
       "matchUpdateTypes": ["patch"],
       "matchCurrentVersion": "!/^0/",
       "matchPackageNames": [
         "!/nuxt/",
+        "!@vueuse/**",
         "!shiki",
         "!@shikijs/**",
         "!vue-i18n",
