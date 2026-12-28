@@ -115,7 +115,7 @@
     {
       "name": "front.affiliation-click-ref.kwanko-enabled",
       "type": "java.lang.Boolean",
-      "description": "Write the affiliation click id into the argsite parameter of Kwanko mclic redirect links (GOU-2522).",
+      "description": "Write the affiliation click id into the argsite parameter of Kwanko mclic and bare token (?P...V4) redirect links (GOU-2522, GOU-5436).",
       "defaultValue": true
     },
     {

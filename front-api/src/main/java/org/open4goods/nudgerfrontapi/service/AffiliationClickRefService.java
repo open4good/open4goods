@@ -22,7 +22,8 @@ import org.springframework.util.StringUtils;
  * <li>Awin: {@code clickref} (reported as {@code clickRef});</li>
  * <li>TradeTracker: {@code r} (reported as {@code reference});</li>
  * <li>Effiliation: {@code effi_id} (reported as {@code effiId});</li>
- * <li>Kwanko: {@code argsite}, only on {@code mclic} links (reported in {@code argsites});</li>
+ * <li>Kwanko: {@code argsite}, on {@code mclic} links and on the bare token links of the merchants' own tracking
+ * domains ({@code ?P...V4}, GOU-5436), where it follows the token (reported in {@code argsites});</li>
  * <li>Materiel.net: {@code data1} (Post Affiliate Pro extra data), only when the affiliate id {@code a_aid} is in the
  * query (reported as {@code lastclickdata1} by the affiliate transactions grid);</li>
  * <li>Amazon and other targets: none, the URL is never changed.</li>
@@ -79,8 +80,9 @@ public class AffiliationClickRefService {
             case EFFILIATION -> properties.isEffiliationEnabled()
                     ? setParameter(url, EFFILIATION_PARAMETER, clickId, Set.of("url"))
                     : url;
-            // A Kwanko link on a merchant's own domain is a bare token (?P...V4): no documented place for argsite.
-            case KWANKO -> properties.isKwankoEnabled() && hasParameter(url, "mclic")
+            // A Kwanko link on a merchant's own domain is a bare token (?P...V4): Kwanko reads argsite after it.
+            case KWANKO -> properties.isKwankoEnabled()
+                    && (hasParameter(url, "mclic") || AffiliationNetwork.hasKwankoSignature(url))
                     ? setParameter(url, KWANKO_PARAMETER, clickId, Set.of())
                     : url;
             // An anchor link (#a_aid=) is tracked by the merchant's JavaScript: no data1 in the query.
