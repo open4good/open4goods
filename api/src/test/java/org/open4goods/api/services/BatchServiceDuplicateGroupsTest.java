@@ -73,7 +73,7 @@ class BatchServiceDuplicateGroupsTest {
 		assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
 				.isEqualTo("Duplicate groups of vertical dishwasher (canonical to the master disabled) : 1 groups, "
 						+ "2 pages, 1 pages canonicalised, 0 groups without indexable page, 0 master changes, "
-						+ "0 pending challengers"));
+						+ "0 pending challengers, 0 pages left out of a group (bundle, other product)"));
 	}
 
 	private static Product page(long id, String vertical, boolean offered) {
