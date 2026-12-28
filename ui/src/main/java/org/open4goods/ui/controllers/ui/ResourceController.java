@@ -11,20 +11,14 @@ import java.util.Optional;
 
 import org.apache.commons.io.IOUtils;
 import org.open4goods.brand.service.BrandService;
-import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.model.exceptions.InvalidParameterException;
 import org.open4goods.model.exceptions.TechnicalException;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.vertical.VerticalConfig;
-import org.open4goods.services.favicon.service.FaviconService;
-import org.open4goods.services.gtinservice.service.GtinService;
-import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.ui.config.AppConfig;
-import org.open4goods.ui.config.yml.UiConfig;
-import org.open4goods.ui.services.DatasourceImageService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,35 +49,17 @@ public class ResourceController {
 	private static final String HEADER_CACHE_CONTROL = "Cache-Control";
 
 
-	private final UiConfig config;
-	private final DataSourceConfigService datasourceConfigService;
 	private final BrandService brandService;
 	private final ResourceService resourceService;
-	private final GtinService gtinService;
 	private final RemoteFileCachingService remoteFilecache;
-	private final FaviconService faviconService;
-	private final  DatasourceImageService datasourceImageService;
+	private final VerticalsConfigService verticalsConfigService;
 
-
-
-	private ProductRepository productRepository;
-
-	private VerticalsConfigService verticalsConfigService;
-
-	public ResourceController( VerticalsConfigService verticalsConfigService,  ProductRepository productRepository,  UiConfig config, DataSourceConfigService dsConfigService, ResourceService resourceService, BrandService brandService,  GtinService gtinService,  RemoteFileCachingService remoteFilecache, FaviconService faviconService, DatasourceImageService datasourceImageService) {
-		this.productRepository = productRepository;
-		this.config = config;
-		this.datasourceConfigService = dsConfigService;
-		this.brandService = brandService;
-		this.resourceService = resourceService;
-		this.gtinService = gtinService;
+	public ResourceController(VerticalsConfigService verticalsConfigService, ResourceService resourceService, BrandService brandService, RemoteFileCachingService remoteFilecache) {
 		this.verticalsConfigService = verticalsConfigService;
+		this.resourceService = resourceService;
+		this.brandService = brandService;
 		this.remoteFilecache = remoteFilecache;
-		this.faviconService = faviconService;
-		this.datasourceImageService = datasourceImageService;
 	}
-
-
 
 	/**
 	 * Serves the resource specified by type, GTIN, hash key, and resource name.
@@ -146,59 +122,6 @@ public class ResourceController {
 			LOGGER.error("Error while rendering brand : {} - {}",brand, e.getMessage());
 		}
 	}
-
-	@GetMapping("/icon/{datasourceName:.+}")
-	public void datasourceIcon(@PathVariable String datasourceName, final HttpServletResponse response) {
-		   DatasourceImageService.ImageResult image = datasourceImageService.getDatasourceImage(datasourceName, false);
-		    response.setContentType(image.contentType());
-		    response.setHeader("Cache-Control", "public, max-age=86400");
-		    try {
-				response.getOutputStream().write(image.data());
-				response.flushBuffer();
-			} catch (IOException e) {
-				LOGGER.error("Error rendering datasource image for {} ",datasourceName, e);
-				throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error rendering image ");
-			}
-	}
-
-	@GetMapping("/logo/{datasourceName:.+}")
-	public void datasourceLogo(@PathVariable String datasourceName, final HttpServletResponse response) {
-	    DatasourceImageService.ImageResult image = datasourceImageService.getDatasourceImage(datasourceName, true);
-	    response.setContentType(image.contentType());
-	    response.setHeader("Cache-Control", "public, max-age=86400");
-	    try {
-			response.getOutputStream().write(image.data());
-			response.flushBuffer();
-		} catch (IOException e) {
-			LOGGER.error("Error rendering datasource image for {} ",datasourceName, e);
-			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error rendering image ");
-		}
-	}
-
-	/**
-	 * Serves the gtin image of the specified data source.
-	 *
-	 * @param datasourceName the name of the data source.
-	 * @param response       the HttpServletResponse to write the icon to.
-	 * @throws IOException               if an I/O error occurs.
-	 * @throws InvalidParameterException if an invalid parameter is provided.
-	 */
-	@GetMapping("/images/{id:\\d+}-gtin.png")
-	// TODO : sec, IP Filter protection
-	public void gtinImage(@PathVariable String id, final HttpServletResponse response) {
-
-		response.addHeader(HEADER_CONTENT_TYPE, CONTENT_TYPE_IMAGE_PNG);
-		response.addHeader(HEADER_CACHE_CONTROL, "public, max-age=" + AppConfig.CACHE_PERIOD_SECONDS);
-
-		try (InputStream stream = gtinService.gtin(id)) {
-			IOUtils.copy(stream, response.getOutputStream());
-		} catch (Exception e) {
-			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error rendering image");
-		}
-	}
-
-
-
 
 	//////////////////////////
 	// Response helpers

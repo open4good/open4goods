@@ -20,7 +20,6 @@ public class UrlConstants {
 
 	public static final String MASTER_API_DATASOURCES_CONFIG = "/datasources";
 	public static final String MASTER_API_DATASOURCE_CONFIG_PREFIX = "/datasource/";
-	public static final String MASTER_API_DATASOURCE_CONFIG_NEXT_SCHEDULE_SUFFIX = "/nextFetchingDate";
 
 	public static final String MASTER_API_RELATION_DATA_PREFIX = "/api/relations";
 

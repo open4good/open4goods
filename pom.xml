@@ -21,7 +21,6 @@
                 <swagger.version>2.9.2</swagger.version>
                 <swagger.core.v3.version>2.2.56</swagger.core.v3.version>
                 <jacoco.version>0.8.16</jacoco.version>
-                <barcode4j.version>2.1</barcode4j.version>
                 <sleepycat-je.version>18.3.12</sleepycat-je.version>
                 <commons-io.version>2.22.0</commons-io.version>
                 <commons-text.version>1.15.0</commons-text.version>
@@ -102,7 +101,6 @@
         <module>services/image-processing</module>
         <module>services/icecat</module>
         <module>services/embedding-djl</module>
-        <module>services/gtinservice</module>
         <module>services/feedservice</module>
         <module>services/contribution</module>
         <module>services/eprel-service</module>
@@ -161,11 +159,6 @@
 				<groupId>io.swagger.core.v3</groupId>
 				<artifactId>swagger-annotations</artifactId>
 				<version>${swagger.core.v3.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>net.sf.barcode4j</groupId>
-				<artifactId>barcode4j</artifactId>
-				<version>${barcode4j.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>com.sleepycat</groupId>
