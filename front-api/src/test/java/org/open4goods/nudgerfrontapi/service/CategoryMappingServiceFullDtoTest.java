@@ -17,6 +17,7 @@ import org.open4goods.model.ai.ImpactScoreAiResult;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.ParticipatingScoreHelper;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.ProductI18nElements;
@@ -259,8 +260,17 @@ class CategoryMappingServiceFullDtoTest {
     /** GOU-5422: without the warranty, no oven has a DURABILITY score, so the wizard does not offer it. */
     @Test
     void ovenWizardOffersOnlyTheScoresOvensHave() throws Exception {
-        VerticalConfig oven = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
-                new PathMatchingResourcePatternResolver()).getConfigById("oven");
+        VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
+                new PathMatchingResourcePatternResolver());
+        VerticalConfig oven = verticals.getConfigById("oven");
+        List<NudgeToolScore> defaults = verticals.getDefaultConfig().getNudgeToolConfig().getScores();
+        assertThat(oven.getNudgeToolConfig().getScores()).extracting(NudgeToolScore::getScoreName)
+                .containsExactlyElementsOf(defaults.stream().map(NudgeToolScore::getScoreName).toList());
+        assertThat(oven.getNudgeToolConfig().getScores()).as("every score but DURABILITY is inherited")
+                .filteredOn(score -> !"DURABILITY".equals(score.getScoreName()))
+                .usingRecursiveFieldByFieldElementComparator()
+                .containsExactlyElementsOf(defaults.stream()
+                        .filter(score -> !"DURABILITY".equals(score.getScoreName())).toList());
 
         VerticalConfigFullDto dto = service.toVerticalConfigFullDto(oven, Edition.FR_FR);
 
