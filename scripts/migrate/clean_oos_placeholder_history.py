@@ -45,7 +45,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = REPO / "api/src/main/resources/application-devsec.yml"
-DEFAULT_INDEX = "products-moustik"
+DEFAULT_INDEX = "products"
 PLACEHOLDER_MAX = 1.0
 MERCHANT = "backmarket.fr"
 PAGE = 2000
