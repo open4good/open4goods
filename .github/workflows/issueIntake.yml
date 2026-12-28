@@ -1,0 +1,54 @@
+name: 📥 Issue ouverte → Growth
+
+# Without a run-name, GitHub shows the title of the issue, which anyone can write.
+run-name: "📥 Issue #${{ github.event.issue.number || inputs.number }} → Growth"
+
+# An issue opened by a human, site feedback included, wakes Growth through a Paperclip routine (GOU-5399). Only its
+# number and its kind are sent. Nothing is written on GitHub. Anyone can trigger this workflow: no value of the issue
+# is ever interpolated in a `run:`.
+# Procedure: docs/operations/github-issue-intake.md
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: "Numéro de l'issue à envoyer (essai ou rejeu : crée une nouvelle carte)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # Holds the webhook secrets and only accepts main.
+    environment: issue-intake
+    timeout-minutes: 10
+    env:
+      ISSUE_NUMBER: ${{ github.event.issue.number || inputs.number }}
+    steps:
+      - name: 📥 Checkout the intake script (this workflow's commit)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts/github
+          persist-credentials: false
+
+      - name: 🔎 Kind of the issue
+        id: issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/github/issue_intake.py resolve --number="${ISSUE_NUMBER}"
+
+      - name: 📨 Send to Growth
+        if: steps.issue.outputs.kind != ''
+        env:
+          # The webhook secrets only reach this step.
+          ISSUE_INTAKE_WEBHOOK_URL: ${{ secrets.ISSUE_INTAKE_WEBHOOK_URL }}
+          ISSUE_INTAKE_WEBHOOK_SECRET: ${{ secrets.ISSUE_INTAKE_WEBHOOK_SECRET }}
+          KIND: ${{ steps.issue.outputs.kind }}
+        run: python3 scripts/github/issue_intake.py send --number="${ISSUE_NUMBER}" --kind="${KIND}"
