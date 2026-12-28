@@ -120,10 +120,6 @@ const VENDOR_CHUNK_MATCHERS = [
     chunkName: 'vendor-echarts',
   },
   {
-    pattern: /[\\/]node_modules[\\/]date-fns[\\/]/,
-    chunkName: 'vendor-date-fns',
-  },
-  {
     pattern: /[\\/]node_modules[\\/]@hcaptcha[\\/]vue3-hcaptcha[\\/]/,
     chunkName: 'vendor-hcaptcha',
   },
@@ -520,8 +516,6 @@ export default defineNuxtConfig({
         'vue-hotjar',
         'lz-string',
         'isomorphic-dompurify',
-        'date-fns/differenceInMonths',
-        'date-fns/differenceInYears',
       ],
     },
     plugins: [

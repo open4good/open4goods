@@ -47,14 +47,6 @@ const unmarkedFetchRestrictions = [
     "Use the client of the request, `const { $fetch: csrfFetch } = useNuxtApp()`, with `useAsyncData` if needed: Nuxt's own client does not mark a failed render as uncacheable (GOU-4961).",
 }))
 
-// date-fns stays external in the server build: its barrels make Node load hundreds of files, every language included,
-// at the first render, which blocked the worker for 6 s (GOU-4969).
-const dateFnsRestrictions = ['date-fns', 'date-fns/locale'].map(name => ({
-  name,
-  message:
-    "Import the function or the language alone ('date-fns/format', 'date-fns/locale/fr'): the whole package blocks the first server render for several seconds (GOU-4969).",
-}))
-
 const sharedOverrides = [
   {
     rules: {
@@ -132,7 +124,6 @@ const sharedOverrides = [
         {
           paths: [
             ofetchFetchRestriction,
-            ...dateFnsRestrictions,
             {
               name: '#imports',
               importNames: unmarkedFetchRestrictions.map(({ name }) => name),
@@ -151,7 +142,7 @@ const sharedOverrides = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: dateFnsRestrictions, patterns: [apiServicesRestriction] },
+        { patterns: [apiServicesRestriction] },
       ],
     },
   },
@@ -159,16 +150,7 @@ const sharedOverrides = [
     files: ['server/**/*.ts'],
     ignores: ['server/**/*.spec.ts'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: [ofetchErrorRestriction, ...dateFnsRestrictions] },
-      ],
-    },
-  },
-  {
-    files: ['shared/**/*.ts'],
-    rules: {
-      'no-restricted-imports': ['error', { paths: dateFnsRestrictions }],
+      'no-restricted-imports': ['error', { paths: [ofetchErrorRestriction] }],
     },
   },
   // Hard-coded design values (colours, lengths), warnings only (GOU-3880).

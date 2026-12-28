@@ -49,9 +49,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { differenceInMonths } from 'date-fns/differenceInMonths'
-import { differenceInYears } from 'date-fns/differenceInYears'
 import { normalizeTimestamp } from '~/utils/date-parsing'
+import { elapsedDuration } from '~~/shared/utils/elapsed-duration'
 import { formatLocalizedDay } from '~~/shared/utils/localized-day'
 import type { ProductEprelDto } from '~~/shared/api-client'
 
@@ -104,8 +103,7 @@ const outOfMarketDuration = computed(() => {
   // If still on market (end date in future), don't show duration
   if (end > now) return null
 
-  const years = differenceInYears(now, end)
-  const months = differenceInMonths(now, end) % 12
+  const { years, months } = elapsedDuration(end, now)
 
   const parts: string[] = []
   if (years > 0) parts.push(formatYears(years))
