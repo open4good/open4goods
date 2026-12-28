@@ -30,10 +30,6 @@ const THEMES = [
   { cookie: 'dark', vuetify: 'dark-v1' },
 ]
 
-// Without a service worker, the offline-ready snackbar never opens: read during its fade, its texts fell under AA
-// (GOU-4892). tests/ci/page-matrix.spec.ts checks the colours of that snackbar once it is opaque.
-test.use({ serviceWorkers: 'block' })
-
 const open = async (
   page: Page,
   path: string,

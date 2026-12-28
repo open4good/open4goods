@@ -41,6 +41,7 @@ When touching caching rules adjust the `runtimeCaching` array near the top of `n
 ## Install & offline UX
 
 - The composable `app/composables/usePwaPrompt.ts` wraps the `beforeinstallprompt` event and service-worker registration state.
+- Nothing shows when the service worker is ready: the message covered the products and became the LCP (GOU-5474).
 - UI entry points live in `app/components/pwa` and are mounted from the default layout + error layout so all routes share the same UX.
 - All strings belong to `i18n/locales/*` under the `pwa.*` namespace.
 

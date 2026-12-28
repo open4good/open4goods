@@ -3813,8 +3813,6 @@
       "updateTitle": "Mise à jour disponible",
       "updateDescription": "Une nouvelle version de Nudger est prête. Rechargez pour récupérer les derniers indicateurs.",
       "updateCta": "Recharger",
-      "offlineReady": "Nudger est prêt",
-      "offlineReadyDescription": "Sans réseau, un message vous préviendra. Les pages et les prix demandent une connexion.",
       "success": "Nudger est installé. Retrouvez-le sur votre écran d'accueil.",
       "error": "L'installation a échoué. Merci de réessayer."
     },

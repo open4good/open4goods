@@ -273,7 +273,7 @@ const COVERAGE: Array<{
     states: ['light cookie', 'dark cookie'],
   },
   {
-    checks: ['offlineSnackbar', 'errorToast'],
+    checks: ['errorToast'],
     paths: ['/'],
     viewports: [DEFAULT],
     states: ['light cookie', 'dark cookie'],

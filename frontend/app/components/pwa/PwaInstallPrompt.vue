@@ -91,18 +91,6 @@
         </v-alert>
       </Transition>
     </div>
-
-    <v-snackbar
-      v-model="showOfflineReadySnackbar"
-      location="bottom left"
-      :timeout="4000"
-      color="state-success-bg"
-      variant="elevated"
-      data-test="pwa-offline-ready"
-    >
-      <p class="pwa-prompts__snackbar-title">{{ offlineReadyTitle }}</p>
-      <p class="pwa-prompts__description">{{ offlineReadyDescription }}</p>
-    </v-snackbar>
   </ClientOnly>
 </template>
 
@@ -114,7 +102,6 @@ const {
   installOutcome,
   installError,
   installInProgress,
-  offlineReady,
   updateAvailable,
   dismissInstall,
   requestInstall,
@@ -132,53 +119,12 @@ const updateDescription = computed(() =>
   String(t('pwa.install.updateDescription'))
 )
 const updateCta = computed(() => String(t('pwa.install.updateCta')))
-const offlineReadyTitle = computed(() => String(t('pwa.install.offlineReady')))
-const offlineReadyDescription = computed(() =>
-  String(t('pwa.install.offlineReadyDescription'))
-)
 const installSuccessMessage = computed(() =>
   installOutcome.value === 'accepted' ? String(t('pwa.install.success')) : ''
 )
 const installErrorMessage = computed(() =>
   installError.value ? String(t('pwa.install.error')) : ''
 )
-
-// The offline-ready toast is informational, not actionable: show it at most
-// once per session, and only after the page has settled (idle or 2s after
-// mount) so it never collides with above-the-fold content on first paint.
-const OFFLINE_READY_SESSION_KEY = 'pwa-offline-ready-shown'
-const hasShownOfflineReady = ref(false)
-const offlineReadyDelayElapsed = ref(false)
-const showOfflineReadySnackbar = ref(false)
-
-onMounted(() => {
-  if (!import.meta.client) {
-    return
-  }
-
-  hasShownOfflineReady.value =
-    sessionStorage.getItem(OFFLINE_READY_SESSION_KEY) === 'true'
-
-  const markDelayElapsed = () => {
-    offlineReadyDelayElapsed.value = true
-  }
-
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(markDelayElapsed, { timeout: 2000 })
-  } else {
-    setTimeout(markDelayElapsed, 2000)
-  }
-})
-
-watch([offlineReady, offlineReadyDelayElapsed], ([ready, delayElapsed]) => {
-  if (ready && delayElapsed && !hasShownOfflineReady.value) {
-    showOfflineReadySnackbar.value = true
-    hasShownOfflineReady.value = true
-    if (import.meta.client) {
-      sessionStorage.setItem(OFFLINE_READY_SESSION_KEY, 'true')
-    }
-  }
-})
 
 const handleInstall = async () => {
   await requestInstall()
@@ -217,10 +163,6 @@ const handleUpdate = async () => {
   flex-wrap: wrap
   gap: 8px
   margin-top: 12px
-
-.pwa-prompts__snackbar-title
-  font-weight: 600
-  margin-bottom: 4px
 
 .slide-up-enter-active,
 .slide-up-leave-active

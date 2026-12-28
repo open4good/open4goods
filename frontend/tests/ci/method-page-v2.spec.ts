@@ -19,9 +19,6 @@ const CRITERIA_COUNT = Object.keys(
     .criteriasPonderation
 ).length
 
-// Without a service worker, the offline-ready snackbar never opens: read during its fade, its texts fell under AA.
-test.use({ serviceWorkers: 'block' })
-
 /** Name and weight of each row of a block. */
 const readWeights = (
   page: Page,

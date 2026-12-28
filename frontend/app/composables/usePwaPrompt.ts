@@ -13,7 +13,6 @@ interface BeforeInstallPromptEvent extends Event {
 
 type RegisterSWState = {
   needRefresh: Ref<boolean>
-  offlineReady: Ref<boolean>
   updateServiceWorker: (reloadPage?: boolean) => Promise<void>
 }
 
@@ -30,7 +29,6 @@ export function usePwaPrompt() {
   )
   const installError = useState<string | null>('pwa-install-error', () => null)
   const installInProgress = useState('pwa-installing', () => false)
-  const offlineReady = useState('pwa-offline-ready', () => false)
   const updateAvailable = useState('pwa-update-available', () => false)
   const installCookieDefaultsAllowed =
     import.meta.client && typeof window !== 'undefined'
@@ -48,9 +46,6 @@ export function usePwaPrompt() {
     ? useRegisterSW({
         // Registered after `load`: the first visit does not share its bandwidth with the worker.
         immediate: false,
-        onOfflineReady() {
-          offlineReady.value = true
-        },
         onNeedRefresh() {
           updateAvailable.value = true
         },
@@ -61,7 +56,6 @@ export function usePwaPrompt() {
       })
     : {
         needRefresh: ref(false),
-        offlineReady: ref(false),
         updateServiceWorker: async () => {},
       }
 
@@ -125,9 +119,6 @@ export function usePwaPrompt() {
     installOutcome,
     installError,
     installInProgress,
-    offlineReady: computed(
-      () => offlineReady.value || swState.offlineReady.value
-    ),
     updateAvailable: computed(
       () => updateAvailable.value || swState.needRefresh.value
     ),

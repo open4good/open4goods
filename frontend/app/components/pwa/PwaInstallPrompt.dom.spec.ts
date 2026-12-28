@@ -1,14 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const messages: Record<string, string> = {
   'pwa.install.title': 'Install Nudger',
@@ -18,8 +10,6 @@ const messages: Record<string, string> = {
   'pwa.install.updateTitle': 'Update available',
   'pwa.install.updateDescription': 'A new version is ready.',
   'pwa.install.updateCta': 'Reload',
-  'pwa.install.offlineReady': 'Offline ready',
-  'pwa.install.offlineReadyDescription': 'The app now works offline.',
   'pwa.install.success': 'Installed successfully.',
   'pwa.install.error': 'Installation failed.',
 }
@@ -29,7 +19,6 @@ const isInstallSupported = ref(false)
 const installOutcome = ref<'accepted' | 'dismissed' | null>(null)
 const installError = ref<string | null>(null)
 const installInProgress = ref(false)
-const offlineReady = ref(false)
 const updateAvailable = ref(false)
 const mobileBreakpoint = ref(false)
 
@@ -43,7 +32,6 @@ const resetState = () => {
   installOutcome.value = null
   installError.value = null
   installInProgress.value = false
-  offlineReady.value = false
   updateAvailable.value = false
   mobileBreakpoint.value = false
   dismissInstall.mockReset()
@@ -59,7 +47,6 @@ vi.mock('~~/app/composables/pwa/usePwaInstallPromptBridge', () => ({
     installOutcome,
     installError,
     installInProgress,
-    offlineReady,
     updateAvailable,
     dismissInstall,
     requestInstall,
@@ -133,34 +120,12 @@ const VBtnStub = defineComponent({
   },
 })
 
-const VSnackbarStub = defineComponent({
-  name: 'VSnackbarStub',
-  props: {
-    modelValue: { type: Boolean, default: false },
-  },
-  emits: ['update:modelValue'],
-  setup(props, { slots, attrs }) {
-    return () =>
-      props.modelValue
-        ? h(
-            'div',
-            {
-              class: 'v-snackbar-stub',
-              ...attrs,
-            },
-            slots.default ? slots.default() : []
-          )
-        : null
-  },
-})
-
 const mountPrompt = () =>
   mount(PwaInstallPrompt, {
     global: {
       stubs: {
         VAlert: VAlertStub,
         VBtn: VBtnStub,
-        VSnackbar: VSnackbarStub,
       },
       components: {
         ClientOnly: ClientOnlyStub,
@@ -171,12 +136,6 @@ const mountPrompt = () =>
 describe('PwaInstallPrompt', () => {
   beforeEach(() => {
     resetState()
-    sessionStorage.clear()
-    vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('hides the install banner on desktop displays', async () => {
@@ -196,42 +155,6 @@ describe('PwaInstallPrompt', () => {
     await nextTick()
 
     expect(wrapper.find('[data-test="pwa-update-banner"]').exists()).toBe(true)
-  })
-
-  it('delays the offline-ready toast until the page has settled', async () => {
-    const wrapper = mountPrompt()
-    offlineReady.value = true
-    await nextTick()
-
-    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(false)
-
-    vi.advanceTimersByTime(2000)
-    await nextTick()
-
-    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(true)
-  })
-
-  it('shows the offline-ready toast at most once per session', async () => {
-    sessionStorage.setItem('pwa-offline-ready-shown', 'true')
-    const wrapper = mountPrompt()
-    offlineReady.value = true
-    await nextTick()
-    vi.advanceTimersByTime(2000)
-    await nextTick()
-
-    expect(wrapper.find('[data-test="pwa-offline-ready"]').exists()).toBe(false)
-  })
-
-  it('renders the offline-ready toast as a non-blocking snackbar, not an overlay', async () => {
-    const wrapper = mountPrompt()
-    offlineReady.value = true
-    await nextTick()
-    vi.advanceTimersByTime(2000)
-    await nextTick()
-
-    const toast = wrapper.find('[data-test="pwa-offline-ready"]')
-    expect(toast.exists()).toBe(true)
-    expect(wrapper.find('.v-overlay').exists()).toBe(false)
   })
 
   it('applies updates when requested', async () => {
