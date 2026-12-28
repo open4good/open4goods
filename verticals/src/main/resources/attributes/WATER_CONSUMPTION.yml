@@ -39,6 +39,8 @@ participateInACV:
 synonyms:
   all:
     - "WATERCONS"
+    # EPREL washer-dryers: water of the washing cycle, comparable with WATERCONS of washing machines (GOU-5390)
+    - "WATERCONSUMPTIONWASH"
     - "WATER CONSUMPTION"
     - "WATER CONSUMPTION PER CYCLE"
     - "CONSOMMATION D'EAU"
