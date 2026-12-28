@@ -126,7 +126,7 @@ class EcoProductServiceTest {
         CategoriesResult result = service.listCategories();
 
         assertThat(result.categories()).extracting("id").containsExactly("washing-machine", "tv");
-        assertThat(result.categories().getFirst().url()).isEqualTo("https://nudger.fr/lave-linge");
+        assertThat(result.categories().getFirst().url()).isEqualTo("https://nudger.fr/lave-linge?utm_source=mcp&utm_medium=mcp");
     }
 
     @Test
@@ -136,7 +136,7 @@ class EcoProductServiceTest {
         assertThat(result.categories().getFirst().subcategories()).singleElement().satisfies(subcategory -> {
             assertThat(subcategory.id()).isEqualTo("washing_machine_front_9kg");
             assertThat(subcategory.name()).isEqualTo("Lave-linge hublot 9 kg et plus");
-            assertThat(subcategory.url()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-hublot-9-kg");
+            assertThat(subcategory.url()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-hublot-9-kg?utm_source=mcp&utm_medium=mcp");
         });
         assertThat(result.categories().get(1).subcategories()).isNull();
         assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("activatedFilters");
@@ -165,7 +165,7 @@ class EcoProductServiceTest {
             assertThat(product.categoryId()).isEqualTo("washing-machine");
             assertThat(product.impactScore().betterThanPercent()).isEqualTo(97);
             assertThat(product.capacity()).isEqualTo("9 kg");
-            assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr");
+            assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp");
             assertThat(product.bestOffer().link()).isEqualTo("https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude");
         });
         assertThat(result.rankedBy()).startsWith("ImpactScore décroissant");
@@ -767,7 +767,7 @@ class EcoProductServiceTest {
         assertThat(result.subcategoryId()).isEqualTo("washing_machine_front_9kg");
         assertThat(result.products()).singleElement().satisfies(product -> {
             assertThat(product.gtin()).isEqualTo(String.valueOf(RATED));
-            assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr");
+            assertThat(product.productUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp");
             assertThat(product.bestOffer().price()).isEqualTo(389.0);
             assertThat(product.bestOffer().link()).isNull();
         });
@@ -910,7 +910,7 @@ class EcoProductServiceTest {
                 new ScoreBucket(0, 2, 3));
         assertThat(stats.impactScore().buckets().getLast()).isEqualTo(
                 new ScoreBucket(18, 20, 5));
-        assertThat(stats.categoryUrl()).isEqualTo("https://nudger.fr/lave-linge");
+        assertThat(stats.categoryUrl()).isEqualTo("https://nudger.fr/lave-linge?utm_source=mcp&utm_medium=mcp");
         assertThat(stats.subcategoryId()).isNull();
         String json = jsonMapper.writeValueAsString(stats);
         assertThat(json).contains("\"asOf\":\"2026-11-28\"").doesNotContain("cologique");
@@ -959,7 +959,7 @@ class EcoProductServiceTest {
         CategoryStatsResult stats = statsService.stats("washing-machine", "washing_machine_front_9kg");
 
         assertThat(stats.subcategoryId()).isEqualTo("washing_machine_front_9kg");
-        assertThat(stats.subcategoryUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-hublot-9-kg");
+        assertThat(stats.subcategoryUrl()).isEqualTo("https://nudger.fr/lave-linge/lave-linge-hublot-9-kg?utm_source=mcp&utm_medium=mcp");
         assertThat(stats.productsCount()).isNull();
         assertThat(stats.withActiveOffersCount()).isEqualTo(120);
         assertThat(stats.ratedCount()).isEqualTo(5);

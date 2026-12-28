@@ -10,7 +10,8 @@ Code: `ObservedServerTransport`, `McpUsageRecorder`, `ToolOutcome`, `PlausibleEv
 |---|---|---|
 | Which assistants connect, and which tools they use | Plausible, dedicated site `mcp.nudger.fr`, goals `MCP init` and `MCP call` | Events API, sent by `mcp-server` (prod only) |
 | Errors, latency, front-api load | Spring Boot Admin, `open4goods-mcp-server` instance, Metrics | Micrometer |
-| Clicks on the links handed to assistants | Kibana, index `affiliation-clicks` | front-api `/contrib/` redirect |
+| Visits from the product and category links handed to assistants | Plausible, site `nudger.fr`, filter `utm_medium` = `mcp` | UTM tags of the links (`LinkService`) |
+| Clicks on the merchant links handed to assistants | Kibana, index `affiliation-clicks` | front-api `/contrib/` redirect |
 
 ## What is measured
 
@@ -118,6 +119,22 @@ visits, bounce rate and visit duration, and the weekly reporting.
 }
 ```
 
+### Reading the visits on `nudger.fr`
+
+The product, category and sub-category links of the tool results end with
+`utm_source=mcp&utm_medium=mcp` (`LinkService.VISIT_TAGS`). A person who opens one is a normal visit of
+the `nudger.fr` site, not of `mcp.nudger.fr`: this is a page view of the site, not a usage event.
+
+- Dashboard of `nudger.fr`, filter `UTM medium` is `mcp`. Stats API v2: `site_id` `nudger.fr`, filter
+  `["is", "visit:utm_medium", ["mcp"]]`.
+- Filter on the medium, not on the source. The source shown is normally `mcp`, but an assistant can
+  rewrite `utm_source`: ChatGPT adds `utm_source=chatgpt.com` to its links. Its effect on a link that is
+  already tagged is not verified; it could move visits between the sources `chatgpt.com` and `mcp`.
+- The tags do not name the client: the category list is cached and shared by all clients. Use the
+  `client` property of `MCP call` for that.
+- The methodology, open data and contact links carry no tag. Merchant links (`/contrib/`) keep
+  `from=/mcp/<client>` only, and are read in Kibana.
+
 ### One-time setup (owner)
 
 Plausible shows a custom event only once its goal exists, and a property only once it is added to
@@ -214,12 +231,14 @@ GET affiliation-clicks/_search
 | 1. Adoption | `MCP init` events by `clientName`; `mcp.initialize` | Plausible; SBA |
 | 2. Usage | `MCP call` events by `tool`, `client`, `outcome` | Plausible |
 | 3. Links handed out | `MCP call` with `links is true` | Plausible |
-| 4. Clicks | `affiliation-clicks` with `contentPath : /mcp/*`, by client | Kibana |
-| 5. Sales | Attributed by the networks, joined on the click reference | Affiliation reports |
+| 4. Visits to Nudger pages | Visits with `utm_medium` = `mcp` | Plausible, site `nudger.fr` |
+| 5. Merchant clicks | `affiliation-clicks` with `contentPath : /mcp/*`, by client | Kibana |
+| 6. Sales | Attributed by the networks, joined on the click reference | Affiliation reports |
 
-Steps 2 to 4 share the channel: `client` of the events is the `<client>` of `/mcp/<client>`. There is
-no per call join, by design: compare the same period. A client that drops the `?client=` of its
-install URL is `autre` in both.
+Steps 2, 3 and 5 share the channel: `client` of the events is the `<client>` of `/mcp/<client>`. Step 4
+has no channel, and a merchant link skips it: it goes straight to the merchant. There is no per call
+join, by design: compare the same period. A client that drops the `?client=` of its install URL is
+`autre` in both.
 
 ## Enabling (open4goods-config)
 

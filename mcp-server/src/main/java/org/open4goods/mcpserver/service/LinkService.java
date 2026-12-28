@@ -11,6 +11,10 @@ import org.springframework.util.StringUtils;
  * and the affiliate reference is added there. The {@code from=/mcp/<channel>} parameter becomes the
  * {@code contentPath} of the click, which is how agent clicks are told apart in the affiliation
  * statistics.</p>
+ *
+ * <p>Product, category and sub-category links carry {@link #VISIT_TAGS}, so that Plausible counts these
+ * visits on the {@code nudger.fr} site. The tags are the same for every client: the category list is
+ * cached and shared by all of them.</p>
  */
 @Service
 public class LinkService {
@@ -20,6 +24,9 @@ public class LinkService {
 
     /** Path of the tracked redirect of the site. */
     public static final String CONTRIB_PATH = "/contrib/";
+
+    /** Fixed query parameters of the product and category links, read by Plausible. */
+    public static final String VISIT_TAGS = "utm_source=mcp&utm_medium=mcp";
 
     private final String siteBaseUrl;
 
@@ -54,23 +61,23 @@ public class LinkService {
         else {
             return null;
         }
-        return siteBaseUrl + path + (path.indexOf('?') < 0 ? "?" : "&") + "from=" + MCP_CONTENT_PREFIX + channel;
+        return siteBaseUrl + withQuery(path, "from=" + MCP_CONTENT_PREFIX + channel);
     }
 
     /**
      * @param fullSlug product path returned by front-api ({@code /<category>/<product>})
-     * @return the product page URL, {@code null} without slug
+     * @return the product page URL with {@link #VISIT_TAGS}, {@code null} without slug
      */
     public String productUrl(String fullSlug) {
-        return sitePath(fullSlug);
+        return taggedPageUrl(fullSlug);
     }
 
     /**
-     * @param homeUrl category home path, with or without leading slash
-     * @return the category page URL, {@code null} without path
+     * @param homeUrl category or sub-category path, with or without leading slash
+     * @return the page URL with {@link #VISIT_TAGS}, {@code null} without path
      */
     public String categoryUrl(String homeUrl) {
-        return sitePath(homeUrl);
+        return taggedPageUrl(homeUrl);
     }
 
     /**
@@ -94,10 +101,14 @@ public class LinkService {
         return siteBaseUrl + "/contact";
     }
 
-    private String sitePath(String path) {
+    private String taggedPageUrl(String path) {
         if (!StringUtils.hasText(path)) {
             return null;
         }
-        return siteBaseUrl + (path.startsWith("/") ? path : "/" + path);
+        return siteBaseUrl + withQuery(path.startsWith("/") ? path : "/" + path, VISIT_TAGS);
+    }
+
+    private static String withQuery(String path, String parameters) {
+        return path + (path.indexOf('?') < 0 ? "?" : "&") + parameters;
     }
 }
