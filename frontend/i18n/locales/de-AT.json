@@ -562,7 +562,6 @@
       "navigation": {
         "aiAudit": "KI-Audit",
         "ariaLabel": "Navigation der ImpactScore-Abschnitte",
-        "availableCriteria": "Verfügbare Kriterien",
         "criteria": "Berücksichtigte Kriterien",
         "overview": "Überblick",
         "purpose": "Ziel und Daten",
@@ -581,12 +580,7 @@
         },
         "criteria": {
           "empty": "Die Kriterien werden demnächst veröffentlicht.",
-          "title": "Verfügbare Kriterien für {category}",
-          "subtitle": "Jedes Kriterium ist gewichtet, um die für den Vergleich in der Kategorie {category} nützlichsten Signale hervorzuheben.",
-          "coefficientPrefix": "Zählt mit",
-          "coefficientSuffix": "zur Gesamtnote",
-          "utilityLabel": "Nutzen ",
-          "utilityAria": "Nutzen des Kriteriums anzeigen"
+          "subtitle": "Jedes Kriterium ist gewichtet, um die für den Vergleich in der Kategorie {category} nützlichsten Signale hervorzuheben."
         },
         "availableCriteria": {
           "title": "Verfügbare Kriterien für {category}",
@@ -1615,11 +1609,6 @@
       "link": "Versionsverlauf der Methode",
       "why": "<em>Warum V2?</em> Mit V1 erhielt ein fehlendes Kriterium den Durchschnitt der Kategorie: Ein Produkt konnte auf Grundlage von Daten bewertet werden, die nicht existierten. V2 bewertet, was bekannt ist, sagt, was fehlt, und enthält sich andernfalls."
     },
-    "availableCriteria": {
-      "eyebrow": "Kriterien",
-      "title": "Verfügbare Kriterien",
-      "subtitle": "Entdecken Sie die je Kategorie verwendeten Kriterien."
-    },
     "toc": {
       "title": "Auf dieser Seite",
       "items": {
@@ -1637,15 +1626,8 @@
         "criteria": "Die Kriterien jeder Kategorie und ihr Gewicht sind auf der jeweiligen Methodenseite beschrieben.",
         "gridAria": "Methodenseiten nach Kategorie",
         "empty": "Die Kategorien sind bald verfügbar.",
-        "eyebrow": "Methodik",
         "intro": "Die Berechnungsregeln sind auf jeder Produktseite im Abschnitt ImpactScore beschrieben. Jede Produktkategorie hat eigene Kriterien und Gewichtungen. Hier sind die abgedeckten Kategorien:",
-        "title": "Wie wird der ImpactScore berechnet?",
-        "verticalCarouselAria": "Karussell der ImpactScore-Kategorien durchsuchen",
-        "verticalCardAria": "Zur Kategorie {vertical} gehen",
-        "verticalCta": "Produkte erkunden",
-        "verticalCtaAria": "Die Produkte der Kategorie {vertical} erkunden",
-        "verticalImageAlt": "Abbildung der Kategorie {vertical}",
-        "verticalLabel": "Kategorie"
+        "title": "Wie wird der ImpactScore berechnet?"
       }
     }
   },
@@ -3930,18 +3912,6 @@
   "navigation": {
     "home": "Startseite",
     "breadcrumbAriaLabel": "Brotkrumennavigation"
-  },
-  "impactScoreCriteriaPanel": {
-    "filters": {
-      "label": "Nach Vertikale anzeigen",
-      "all": "Alle Kriterien"
-    },
-    "table": {
-      "name": "Name",
-      "utility": "Nutzen",
-      "icon": "Symbol"
-    },
-    "empty": "Derzeit ist kein Kriterium verfügbar."
   },
   "docs": {
     "figure": {

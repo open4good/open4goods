@@ -1,9 +1,5 @@
 <template>
-  <div
-    class="impact-method"
-    :class="{ 'impact-method--v2': isNewLayout }"
-    data-test="impact-method"
-  >
+  <div class="impact-method" data-test="impact-method">
     <section
       class="impact-method__block"
       data-test="method-meaning"
@@ -89,7 +85,7 @@
         {{ t('category.ecoscorePage.method.method.redistribution') }}
       </p>
       <div class="impact-method__table-wrap">
-        <!-- On a phone the rows of the new layout are grids: explicit roles keep the table readable. -->
+        <!-- On a phone the rows are grids: explicit roles keep the table readable. -->
         <table
           class="impact-method__table"
           role="table"
@@ -365,8 +361,6 @@ const props = defineProps<{
   /** Displayed weight of each criterion key, shared with the rest of the page. */
   weightLabels: Record<string, string>
   idPrefix: string
-  /** Layout behind `methodPagesV2Enabled`. */
-  isNewLayout?: boolean
 }>()
 
 const { t, locale } = useI18n()
@@ -600,12 +594,12 @@ const sourceLinks = computed(() =>
   text-align: right
   font-variant-numeric: tabular-nums
 
-.impact-method--v2 a
+.impact-method a
   color: rgb(var(--v-theme-text-link))
 
 // No sideways scroll: name and weight on one line, then the direction, then the reason.
 @media (max-width: 599.98px)
-  .impact-method--v2 .impact-method__table
+  .impact-method__table
     &,
     thead,
     tbody

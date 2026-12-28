@@ -7,11 +7,10 @@ import {
 } from '@playwright/test'
 
 /**
- * /impact-score behind `methodPagesV2Enabled` (GOU-5335), on the main app server, which has the flag on: anchors, links to the method pages in the server HTML, no list of criteria, and a payload without the category configurations
- * (190 658 bytes on beta before). The flag-off page, on the second server, gets the lighter payload too.
+ * /impact-score (GOU-5335): anchors, links to the method pages in the server HTML, no list of criteria, and a payload
+ * without the category configurations (190 658 bytes on beta before).
  */
-const V2_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
-const FORMER_URL = `http://127.0.0.1:${process.env.CI_FORMER_APP_PORT ?? 4103}`
+const APP_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
 const PATH = '/impact-score'
 const MAX_PAYLOAD_BYTES = 40_000
 
@@ -59,7 +58,7 @@ const visibleText = (html: string) =>
 
 /** Links of the page itself, without the menus and the footer. */
 const readMainLinks = (html: string) => {
-  const start = html.indexOf('class="impact-score-page ')
+  const start = html.indexOf('class="impact-score-page"')
   expect(start).toBeGreaterThan(0)
   return [
     ...html
@@ -78,7 +77,7 @@ const waitForHydration = (page: Page) =>
 test('the server HTML links the sections and the method page of each open category', async ({
   request,
 }) => {
-  const html = await getHtml(request, `${V2_URL}${PATH}`)
+  const html = await getHtml(request, `${APP_URL}${PATH}`)
   const links = readMainLinks(html)
 
   expect(links.filter(href => href.startsWith('#'))).toEqual(
@@ -93,30 +92,16 @@ test('the server HTML links the sections and the method page of each open catego
   expect(visibleText(html)).not.toMatch(/\bHDR|\bTCO\b|diagonale/i)
 })
 
-for (const [state, url] of [
-  ['on', `${V2_URL}${PATH}`],
-  ['off', `${FORMER_URL}${PATH}`],
-] as const) {
-  test(`the payload leaves the category configurations out, flag ${state}`, async ({
-    request,
-  }) => {
-    const payload = readPayload(await getHtml(request, url))
+test('the payload leaves the category configurations out', async ({
+  request,
+}) => {
+  const payload = readPayload(await getHtml(request, `${APP_URL}${PATH}`))
 
-    expect(payload).toContain('impact-score-verticals')
-    expect(payload).not.toMatch(
-      /"(?:attributesConfig|nudgeToolConfig|popularAttributes)"/
-    )
-    expect(Buffer.byteLength(payload)).toBeLessThanOrEqual(MAX_PAYLOAD_BYTES)
-    // State of the list of criteria, gone with it.
-    expect(payload.includes('impact-score-criteria')).toBe(state === 'off')
-  })
-}
-
-test('the page is the former one with the flag off', async ({ request }) => {
-  const html = await getHtml(request, `${FORMER_URL}${PATH}`)
-
-  expect(html).toContain('impact-score-methodology__card')
-  expect(html).not.toContain('impact-score-toc')
+  expect(payload).toContain('impact-score-verticals')
+  expect(payload).not.toMatch(
+    /"(?:attributesConfig|nudgeToolConfig|popularAttributes)"/
+  )
+  expect(Buffer.byteLength(payload)).toBeLessThanOrEqual(MAX_PAYLOAD_BYTES)
 })
 
 for (const [host, locale, methodPage] of [
@@ -124,7 +109,7 @@ for (const [host, locale, methodPage] of [
   ['nudger.be', 'fr-FR', '/televiseurs/ecoscore'],
 ] as const) {
   test(`${host} has its texts and links`, async ({ request }) => {
-    const html = await getHtml(request, `${V2_URL}${PATH}`, host)
+    const html = await getHtml(request, `${APP_URL}${PATH}`, host)
     const text = visibleText(html).replaceAll('&#39;', "'")
     const { toc, sections } = readJson(`../../i18n/locales/${locale}.json`)
       .impactScorePage as {
@@ -158,7 +143,7 @@ for (const [name, viewport] of [
     test('the page fits the screen and its targets are 24 px high', async ({
       page,
     }) => {
-      await page.goto(`${V2_URL}${PATH}`)
+      await page.goto(`${APP_URL}${PATH}`)
       await waitForHydration(page)
 
       const overflow = await page.evaluate(
@@ -199,7 +184,7 @@ for (const [name, viewport] of [
         }).observe({ type: 'layout-shift', buffered: true })
       })
       await page.route('**/*.woff2', route => route.abort())
-      await page.goto(`${V2_URL}${PATH}`)
+      await page.goto(`${APP_URL}${PATH}`)
       await waitForHydration(page)
       await page.waitForLoadState('networkidle')
       expect(
@@ -231,7 +216,7 @@ for (const [name, viewport] of [
         test('an anchor shows its title under the site header', async ({
           page,
         }) => {
-          await page.goto(`${V2_URL}${PATH}`)
+          await page.goto(`${APP_URL}${PATH}`)
           if (javaScriptEnabled) await waitForHydration(page)
           await page.locator('.impact-score-toc a[href="#read"]').click()
 

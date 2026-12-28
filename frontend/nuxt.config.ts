@@ -789,10 +789,6 @@ export default defineNuxtConfig({
       // Visitor questions funnel (ADR 0023, GOU-2818). Off by default; NUXT_PUBLIC_QUESTIONS_ENABLED=true
       // on beta only, same switch as front.questions.enabled on front-api.
       questionsEnabled: false,
-      // Pages of the method (DA phase 4, lot 8): neutral background, « Sur cette page » anchors and real links to the
-      // method pages on /impact-score (8a, GOU-5335), title and table of the criteria on the method page of each category
-      // (8b, GOU-5337). On by default; NUXT_PUBLIC_METHOD_PAGES_V2_ENABLED=false brings the previous pages back.
-      methodPagesV2Enabled: true,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.

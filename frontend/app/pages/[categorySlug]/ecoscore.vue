@@ -4,7 +4,6 @@
       v-if="category"
       :title="heroTitle"
       :sentence="heroSentence"
-      :description="heroDescription"
       :breadcrumbs="heroBreadcrumbs"
     />
 
@@ -46,13 +45,7 @@
                     :id="`${sectionIds.criteria}-title`"
                     class="category-ecoscore__title"
                   >
-                    {{
-                      methodPagesV2
-                        ? t('category.ecoscorePage.criteriaTable.title')
-                        : t('category.ecoscorePage.sections.criteria.title', {
-                            category: categoryLabel,
-                          })
-                    }}
+                    {{ t('category.ecoscorePage.criteriaTable.title') }}
                   </h2>
                   <p class="category-ecoscore__subtitle">
                     {{
@@ -70,100 +63,9 @@
                 </header>
 
                 <CategoryImpactCriteriaTable
-                  v-if="methodPagesV2 && criteriaCards.length"
+                  v-if="criteriaRows.length"
                   :rows="criteriaRows"
                 />
-                <v-row
-                  v-else-if="criteriaCards.length"
-                  class="category-ecoscore__criteria-grid"
-                  dense
-                  justify="center"
-                >
-                  <v-col
-                    v-for="criterion in criteriaCards"
-                    :key="criterion.key"
-                    cols="12"
-                    md="6"
-                    lg="5"
-                  >
-                    <article
-                      class="category-ecoscore__criteria-card"
-                      data-test="impact-criteria-card"
-                    >
-                      <div
-                        class="category-ecoscore__criteria-icon"
-                        aria-hidden="true"
-                      >
-                        <v-icon
-                          v-if="criterion.icon"
-                          :icon="criterion.icon"
-                          size="26"
-                        />
-                        <span v-else>{{ criterion.fallback }}</span>
-                      </div>
-                      <div class="category-ecoscore__criteria-content">
-                        <div class="category-ecoscore__criteria-title-row">
-                          <h3 class="category-ecoscore__criteria-title">
-                            {{ criterion.label }}
-                          </h3>
-                          <v-tooltip v-if="criterion.utility" location="top">
-                            <template #activator="{ props }">
-                              <v-btn
-                                v-bind="props"
-                                class="category-ecoscore__criteria-utility-trigger"
-                                variant="text"
-                                size="small"
-                                icon="mdi-information-outline"
-                                :aria-label="
-                                  t(
-                                    'category.ecoscorePage.sections.criteria.utilityAria'
-                                  )
-                                "
-                              />
-                            </template>
-                            <span
-                              class="category-ecoscore__criteria-utility-tooltip"
-                            >
-                              <strong>
-                                {{
-                                  t(
-                                    'category.ecoscorePage.sections.criteria.utilityLabel'
-                                  )
-                                }}:
-                              </strong>
-                              {{ criterion.utility }}
-                            </span>
-                          </v-tooltip>
-                        </div>
-                        <p
-                          v-if="criterion.description"
-                          class="category-ecoscore__criteria-description"
-                        >
-                          {{ criterion.description }}
-                        </p>
-                        <footer
-                          v-if="criterion.coefficient !== null"
-                          class="category-ecoscore__criteria-footer"
-                        >
-                          <span>{{
-                            t(
-                              'category.ecoscorePage.sections.criteria.coefficientPrefix'
-                            )
-                          }}</span>
-                          <span class="category-ecoscore__criteria-coefficient">
-                            {{ criterion.weightLabel }}
-                          </span>
-                          <span>{{
-                            t(
-                              'category.ecoscorePage.sections.criteria.coefficientSuffix'
-                            )
-                          }}</span>
-                        </footer>
-                      </div>
-                    </article>
-                  </v-col>
-                </v-row>
-
                 <p v-else class="category-ecoscore__empty">
                   {{ t('category.ecoscorePage.sections.criteria.empty') }}
                 </p>
@@ -232,7 +134,6 @@
                   :criteria-labels="criteriaLabels"
                   :criteria-attributes="criteriaAttributes"
                   :weight-labels="weightLabels"
-                  :is-new-layout="methodPagesV2"
                   :id-prefix="sectionIds.method"
                 />
               </v-sheet>
@@ -642,8 +543,6 @@ const route = useRoute()
 const requestURL = useRequestURL()
 const { $fetch: csrfFetch } = useNuxtApp()
 const { t, te, n, locale } = useI18n()
-// New layout of the page (GOU-5337); the flag off keeps the former one.
-const methodPagesV2 = useRuntimeConfig().public.methodPagesV2Enabled
 const display = useDisplay()
 const { isLoggedIn } = useAuth()
 
@@ -683,21 +582,14 @@ try {
 const siteName = computed(() => String(t('siteIdentity.siteName')))
 
 const heroTitle = computed(() =>
-  methodPagesV2
-    ? t('category.ecoscorePage.hero.title', {
-        category: categoryNameInSentence.value,
-      })
-    : (category.value?.verticalHomeTitle ?? siteName.value)
+  t('category.ecoscorePage.hero.title', {
+    category: categoryNameInSentence.value,
+  })
 )
 const heroSentence = computed(() =>
-  methodPagesV2
-    ? t('category.ecoscorePage.hero.sentence', {
-        category: categoryNameInSentence.value,
-      })
-    : null
-)
-const heroDescription = computed(
-  () => category.value?.verticalHomeDescription ?? null
+  t('category.ecoscorePage.hero.sentence', {
+    category: categoryNameInSentence.value,
+  })
 )
 const heroImage = computed(() => {
   if (!category.value) {
@@ -880,25 +772,6 @@ const attributeMap = computed(() => {
   }, new Map<string, AttributeConfigDto>())
 })
 
-const availableCriteria = computed(() => {
-  return availableImpactScoreCriterias.value.map(key => {
-    const attribute = attributeMap.value.get(key)
-    return {
-      key,
-      label: attribute?.scoreTitle ?? attribute?.name ?? key,
-      description: attribute?.scoreDescription ?? '',
-      utility: attribute?.scoreUtility ?? null,
-    }
-  })
-})
-
-const availableCriteriaMap = computed(() => {
-  return availableCriteria.value.reduce((map, criterion) => {
-    map.set(criterion.key, criterion)
-    return map
-  }, new Map<string, { key: string; label: string; description: string; utility: string | null }>())
-})
-
 // Keys of the active matrix and of the available criteria: a V2 matrix weighs
 // derived criteria that are not listed in availableImpactScoreCriterias.
 const criteriaKeys = computed(
@@ -950,60 +823,32 @@ const criteriaAttributes = computed<Record<string, AttributeConfigDto>>(() =>
   )
 )
 
-const defaultCriteriaIcons: Record<string, string> = {
-  DATA_QUALITY: 'mdi-database-check-outline',
-  QUALITE_DONNEE: 'mdi-database-check-outline',
-  QUALITY_OF_DATA: 'mdi-database-check-outline',
-}
-
-const criteriaCards = computed(() => {
+// Criteria of the table, heaviest first; the ones the matrix does not weigh close it.
+const criteriaRows = computed(() => {
   const weights = impactScoreConfig.value?.criteriasPonderation ?? {}
-  const available = availableImpactScoreCriterias.value
   // V2: only the criteria of the active matrix, without the V1 ones it dropped.
   const keys = new Set<string>(
-    isV2.value ? Object.keys(weights) : [...Object.keys(weights), ...available]
+    isV2.value
+      ? Object.keys(weights)
+      : [...Object.keys(weights), ...availableImpactScoreCriterias.value]
   )
 
-  return Array.from(keys).map(key => {
-    const attribute = attributeMap.value.get(key)
-    const label = criterionLabel(key)
-    const description =
-      attribute?.scoreDescription ||
-      availableCriteriaMap.value.get(key)?.description ||
-      ''
-    const utility =
-      attribute?.scoreUtility ||
-      availableCriteriaMap.value.get(key)?.utility ||
-      ''
-    const coefficient =
-      typeof weights?.[key] === 'number' ? Number(weights?.[key]) : null
+  return Array.from(keys)
+    .map(key => {
+      const coefficient =
+        typeof weights[key] === 'number' ? Number(weights[key]) : null
 
-    return {
-      key,
-      label,
-      description,
-      utility,
-      coefficient,
-      weightLabel: weightLabels.value[key] ?? '—',
-      icon: attribute?.icon ?? defaultCriteriaIcons[key] ?? null,
-      fallback: label.charAt(0).toUpperCase(),
-    }
-  })
-})
-
-// Same criteria, heaviest first; the ones the matrix does not weigh close the table.
-const criteriaRows = computed(() =>
-  criteriaCards.value
-    .map(({ key, label, description, coefficient, weightLabel }) => ({
-      key,
-      label,
-      description,
-      coefficient,
-      weightLabel,
-      percent: coefficient === null ? null : (weightPercents.value[key] ?? 0),
-    }))
+      return {
+        key,
+        label: criterionLabel(key),
+        description: attributeMap.value.get(key)?.scoreDescription ?? '',
+        coefficient,
+        weightLabel: weightLabels.value[key] ?? '—',
+        percent: coefficient === null ? null : (weightPercents.value[key] ?? 0),
+      }
+    })
     .sort((a, b) => (b.coefficient ?? -1) - (a.coefficient ?? -1))
-)
+})
 
 // Weights proposed by the stored AI audit (V1 only); the raw prompt and
 // response are internal and no longer exposed by the API.
@@ -1054,9 +899,7 @@ type SectionId = (typeof sectionIds)[keyof typeof sectionIds]
 const navigationSections = computed(() => [
   {
     id: sectionIds.criteria as SectionId,
-    label: methodPagesV2
-      ? t('category.ecoscorePage.criteriaTable.title')
-      : t('category.ecoscorePage.navigation.availableCriteria'),
+    label: t('category.ecoscorePage.criteriaTable.title'),
     icon: 'mdi-format-list-bulleted',
   },
   {
@@ -1436,82 +1279,6 @@ useSeoMeta({
   margin: 0
   color: rgba(var(--v-theme-text-neutral-secondary), 0.96)
   line-height: 1.6
-
-.category-ecoscore__criteria-grid
-  gap: clamp(1.25rem, 2vw, 2rem)
-
-.category-ecoscore__criteria-card
-  display: flex
-  gap: 1rem
-  background: rgba(var(--v-theme-surface-glass), 0.9)
-  border: 1px solid rgba(var(--v-theme-border-primary-strong), 0.12)
-  border-radius: 18px
-  padding: 1.25rem
-  height: 100%
-
-.category-ecoscore__criteria-icon
-  display: inline-flex
-  flex: 0 0 48px
-  align-items: center
-  justify-content: center
-  width: 48px
-  min-width: 48px
-  height: 48px
-  min-height: 48px
-  border-radius: 16px
-  background: rgba(var(--v-theme-surface-primary-100), 0.9)
-  color: rgb(var(--v-theme-accent-primary-highlight))
-  font-weight: 600
-
-.category-ecoscore__criteria-title
-  margin: 0 0 0.5rem
-  font-size: 1.05rem
-  font-weight: 600
-
-.category-ecoscore__criteria-title-row
-  display: flex
-  align-items: flex-start
-  justify-content: space-between
-  gap: 0.5rem
-
-.category-ecoscore__criteria-description
-  margin: 0 0 0.5rem
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.9)
-  line-height: 1.5
-  display: -webkit-box
-  -webkit-line-clamp: 2
-  -webkit-box-orient: vertical
-  overflow: hidden
-
-
-.category-ecoscore__criteria-utility-trigger
-  margin-top: -0.25rem
-  min-width: auto
-
-.category-ecoscore__criteria-utility-trigger :deep(.v-btn__content)
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85)
-
-.category-ecoscore__criteria-utility-trigger:hover :deep(.v-btn__content)
-  color: rgb(var(--v-theme-accent-primary-highlight))
-
-.category-ecoscore__criteria-utility-tooltip
-  display: block
-  max-inline-size: 18rem
-  white-space: normal
-  line-height: 1.4
-
-.category-ecoscore__criteria-footer
-  display: flex
-  flex-wrap: wrap
-  gap: 0.35rem
-  align-items: baseline
-  font-size: 0.95rem
-  color: rgba(var(--v-theme-text-neutral-secondary), 0.85)
-
-.category-ecoscore__criteria-coefficient
-  margin: 0
-  font-weight: 700
-  color: rgb(var(--v-theme-accent-supporting))
 
 .category-ecoscore__intro-cta :deep(.v-btn__content)
   white-space: normal
