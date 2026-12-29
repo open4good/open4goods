@@ -64,6 +64,7 @@ feed:
         exclude-feed-ids:
           - "88329"
 
-# GOU-4567: image text detection, on as in beta (checked by GOU-4719). Rollback: false, then restart the api.
+# GOU-5525: image text detection (GOU-4567) off in prod until the batch leaves duplicate images out before the analysis,
+# otherwise it analyses the same images again every day.
 image-text:
-  enabled: true
+  enabled: false
