@@ -2638,6 +2638,11 @@
       "title": "Technische Merkmale",
       "subtitle": "Entdecken Sie alle Merkmale und filtern Sie nach Stichwörtern.",
       "searchPlaceholder": "Ein Merkmal suchen",
+      "report": {
+        "label": "Falsche Angabe melden",
+        "subject": "Fehler auf einer Produktseite: {gtin}",
+        "message": "Produkt: {name}\nGTIN: {gtin}\nSeite: {url}\n\nFalsche Angabe und richtiger Wert, falls bekannt:"
+      },
       "main": {
         "title": "Wichtigste Merkmale",
         "identity": {

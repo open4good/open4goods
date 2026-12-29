@@ -32,6 +32,8 @@ const PAGES = [
       '.impact-score-not-rated',
       '.product-hero__breadcrumbs',
       '.product-price-empty-card',
+      // No offer here: the link of the specifications (GOU-5600).
+      '.product-offer-report',
     ],
   },
 ]

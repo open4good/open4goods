@@ -2638,6 +2638,11 @@
       "title": "Caractéristiques techniques",
       "subtitle": "Explorez toutes les caractéristiques et filtrez par mots-clés.",
       "searchPlaceholder": "Rechercher une caractéristique",
+      "report": {
+        "label": "Signaler une donnée fausse",
+        "subject": "Erreur sur une fiche : {gtin}",
+        "message": "Produit : {name}\nGTIN : {gtin}\nFiche : {url}\n\nDonnée fausse et valeur correcte, si vous la connaissez :"
+      },
       "main": {
         "title": "Caractéristiques principales",
         "identity": {

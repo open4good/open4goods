@@ -10,7 +10,11 @@ mockNuxtImport('useRuntimeConfig', original => () => {
   const config = original()
   return { ...config, public: { ...config.public, ...runtimeConfig.public } }
 })
-mockNuxtImport('useRoute', () => () => ({ query: {}, path: '/contact' }))
+const route = vi.hoisted(() => ({
+  query: {} as Record<string, string>,
+  path: '/contact',
+}))
+mockNuxtImport('useRoute', () => () => route)
 mockNuxtImport('useRequestURL', () => () => new URL('https://nudger.test/'))
 mockNuxtImport('useSeoMeta', () => vi.fn())
 mockNuxtImport('useHead', () => vi.fn())
@@ -73,5 +77,20 @@ describe('contact page', () => {
     expect(header.find('h1').text()).toBe('contact.hero.title')
     expect(header.findAll('ul')).toHaveLength(0)
     expect(header.findAll('.v-card')).toHaveLength(0)
+  })
+
+  // The report links of the product page rely on it (GOU-5032, GOU-5600).
+  it('gives the subject and the message of the address to the form', async () => {
+    const subject = 'Erreur sur une fiche : 6978965500146'
+    const message = `Produit : Télé "Été" & Co #1 +50 % l'écran\nGTIN : 6978965500146`
+    route.query = { subject, message: `${message}${'x'.repeat(1200)}` }
+    const wrapper = await mountContactPage()
+    route.query = {}
+
+    const form = wrapper.getComponent({ name: 'ContactFormCard' })
+    expect(form.props('initialSubject')).toBe(subject)
+    const prefilled = form.props('initialMessage') as string
+    expect(prefilled.startsWith(message)).toBe(true)
+    expect(prefilled).toHaveLength(1200)
   })
 })

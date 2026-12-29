@@ -20,9 +20,13 @@
     :prefetch="false"
     class="product-offer-report"
     :aria-label="ariaLabel"
-    data-test="offer-report"
+    :data-test="sheet ? 'sheet-report' : 'offer-report'"
   >
-    {{ t('product.price.report.label') }}
+    {{
+      sheet
+        ? t('product.attributes.report.label')
+        : t('product.price.report.label')
+    }}
   </NuxtLink>
 </template>
 
@@ -31,12 +35,17 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mdiFlagOutline } from '@mdi/js'
 
-/** Link to the contact form, prefilled with the product and the merchant of an offer. */
+/**
+ * Link to the contact form, prefilled with the product and the merchant of an offer, or with the product page when
+ * `sheet` is given. The two subjects differ: the messages are counted by subject (GOU-5600).
+ */
 const props = defineProps<{
   gtin?: string | number | null
   merchant?: string | null
   /** Icon button, for the offers table. */
   icon?: boolean
+  /** Reports the data of the product page instead of an offer. */
+  sheet?: { name: string; url: string } | null
 }>()
 
 const { t } = useI18n()
@@ -47,15 +56,26 @@ const params = computed(() => ({
   merchant:
     props.merchant ?? t('product.hero.alternativeOffers.unknownMerchant'),
 }))
-const ariaLabel = computed(() => t('product.price.report.aria', params.value))
+// The visible label is enough for the product page: it has a single link.
+const ariaLabel = computed(() =>
+  props.sheet ? undefined : t('product.price.report.aria', params.value)
+)
+const prefill = computed(() => {
+  if (props.sheet) {
+    const sheetParams = { gtin: params.value.gtin, ...props.sheet }
+    return {
+      subject: t('product.attributes.report.subject', sheetParams),
+      message: t('product.attributes.report.message', sheetParams),
+    }
+  }
+
+  return {
+    subject: t('product.price.report.subject', params.value),
+    message: t('product.price.report.message', params.value),
+  }
+})
 const contactLocation = computed(() =>
-  localePath({
-    name: 'contact',
-    query: {
-      subject: t('product.price.report.subject', params.value),
-      message: t('product.price.report.message', params.value),
-    },
-  })
+  localePath({ name: 'contact', query: prefill.value })
 )
 </script>
 

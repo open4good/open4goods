@@ -206,6 +206,7 @@
           >
             <ProductAttributesSection
               :product="product"
+              :report-sheet="reportSheet"
               :attribute-configs="
                 categoryDetail?.attributesConfig?.configs ?? []
               "
@@ -912,6 +913,11 @@ const canonicalPath = computed(() => {
 const canonicalUrl = computed(() =>
   new URL(canonicalPath.value, requestURL.origin).toString()
 )
+// The page itself, even for a duplicate: the wrong data is on this one (GOU-5600).
+const reportSheet = computed(() => ({
+  name: productTitle.value,
+  url: canonicalUrl.value,
+}))
 // A duplicate page points its rel=canonical to the master page of its group
 // and stays served; the master lists the other GTINs (GOU-2733). front-api
 // only sends base.duplicateGroup in a vertical that enables masterCanonical.
