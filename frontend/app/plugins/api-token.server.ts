@@ -23,6 +23,10 @@ export default defineNuxtPlugin(() => {
   globalObj.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = toUrl(input)
 
+    if (typeof input === 'string' && url.startsWith('/api/')) {
+      return originalFetch(input, init)
+    }
+
     // Allow internal relative URLs to be fetched serverside by resolving them to localhost
     if (url.startsWith('/')) {
       // Outside a request context (a call after an await), fall back to localhost. Asked, not caught: Nuxt logs
