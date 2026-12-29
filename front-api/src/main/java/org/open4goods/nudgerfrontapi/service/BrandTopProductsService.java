@@ -185,11 +185,13 @@ public class BrandTopProductsService {
      * @param brandName   canonical brand name
      * @param brandValues raw {@code BRAND} values merged into the brand ({@link BrandScoreService.BrandScore})
      * @param edition     edition of the brand page
-     * @return at most {@value #MAX_PRODUCTS} products, best first; empty when none qualifies or the search fails
+     * @return at most {@value #MAX_PRODUCTS} products, best first; empty when none qualifies or the search fails, and
+     *         without any search when the edition is not live, since none of its pages is indexable
      */
     public List<BrandTopProductDto> topProducts(VerticalConfig vertical, String brandName,
             Collection<String> brandValues, Edition edition) {
-        if (vertical == null || StringUtils.isBlank(brandName) || brandValues == null || brandValues.isEmpty()) {
+        if (vertical == null || StringUtils.isBlank(brandName) || brandValues == null || brandValues.isEmpty()
+                || !editionIndexingService.isLive(edition)) {
             return List.of();
         }
         List<TopProduct> products;

@@ -721,7 +721,8 @@ on: the feature flag was removed after the opening in production (GOU-5058).
   `impactScore`): the at most 5 best rated product pages of the brand, by decreasing ImpactScore then GTIN, chosen by
   `BrandTopProductsService`. Same rated products as the brand score, on every raw value of `brandValues`, with an
   active offer on the market of the edition and a page the product sitemap lists; one page per model (brand and model
-  once normalized, duplicate group or joined model). Empty array when there is none, never `null`. The search is read
+  once normalized, duplicate group or joined model). Empty array when there is none, never `null`, and
+  without any search for an edition that is not live. The search is read
   by pages of 40 until 10 distinct models are kept, at most 10 pages (then a `warn`). Its own Caffeine cache, one entry
   per brand, vertical and edition: same lifetime as the brand scores (`front.brands.score-cache-ttl`), reloaded off
   the request thread at the first read after `front.brands.score-refresh-interval`. Nothing fills it at startup: the

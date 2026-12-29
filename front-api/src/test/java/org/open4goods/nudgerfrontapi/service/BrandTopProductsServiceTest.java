@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -229,6 +230,15 @@ class BrandTopProductsServiceTest {
         assertThat(service.topProducts(vertical, "SMEG", List.of("SMEG"), Edition.FR_FR)).isEmpty();
         assertThat(service.topProducts(vertical, "SMEG", List.of(), Edition.FR_FR)).isEmpty();
         assertThat(service.topProducts(null, "SMEG", List.of("SMEG"), Edition.FR_FR)).isEmpty();
+    }
+
+    @Test
+    void searchesNothingForAnEditionThatIsNotLive() {
+        searchReturns(List.of(product(10L, 9.0)));
+
+        assertThat(service.topProducts(vertical, "BOSCH", List.of("BOSCH"), Edition.FR_BE)).isEmpty();
+
+        verify(repository, never()).searchVertical(any(NativeQuery.class), anyString());
     }
 
     @Test
