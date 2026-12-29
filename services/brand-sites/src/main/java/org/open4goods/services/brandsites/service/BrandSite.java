@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.CategoryRule;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.LabelRule;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.Site;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.ValueRange;
 
 /**
  * One validated site of a brand, with its compiled rules.
@@ -100,6 +101,22 @@ public record BrandSite(String brand, Site definition, Set<String> origins, Patt
                 .filter(rule -> categoryFromUrl() ? category.startsWith(rule.match())
                         : BrandSiteText.labelKey(rule.match()).equals(key))
                 .findFirst();
+    }
+
+    /**
+     * @param target a projection target of {@link #target(String)}
+     * @return {@code true} for a catalog key, {@code false} for a display name
+     */
+    public boolean isKey(String target) {
+        return definition.labels().stream().anyMatch(rule -> target.equals(rule.key()));
+    }
+
+    /**
+     * @param key a catalog key
+     * @return the plausible range the brand file gives it
+     */
+    public Optional<ValueRange> range(String key) {
+        return definition.ranges() == null ? Optional.empty() : Optional.ofNullable(definition.ranges().get(key));
     }
 
     /**

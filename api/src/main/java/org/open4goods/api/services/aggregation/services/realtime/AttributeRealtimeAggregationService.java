@@ -494,6 +494,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 * matrix, the Icecat
 	 * features of a key come in the order of its {@code sources}: the first one that gives a value wins, the next
 	 * ones share its datasource and are not added. The other candidates keep their order.
+	 * <p>
+	 * The value of a brand site (ADR 0028) is a candidate of its own, even under a name another source uses: a value
+	 * that does not parse then drops neither the other sources nor the brand.
 	 *
 	 * @param rawAttributes    raw attributes of the product
 	 * @param attributesConfig attribute configurations of the vertical
@@ -503,7 +506,17 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			AttributesConfig attributesConfig) {
 		List<RawCandidate> candidates = new ArrayList<>();
 		Map<AttributeConfig, List<ProductAttribute>> flagsByConfig = new LinkedHashMap<>();
-		for (ProductAttribute attr : rawAttributes) {
+		for (ProductAttribute raw : rawAttributes) {
+			ProductAttribute brandValue = brandValue(raw);
+			if (brandValue != null) {
+				for (AttributeConfig attrConfig : brandConfigs(brandValue, attributesConfig)) {
+					candidates.add(new RawCandidate(brandValue, attrConfig, Integer.MAX_VALUE));
+				}
+			}
+			ProductAttribute attr = brandValue == null ? raw : withoutBrandValue(raw);
+			if (attr == null) {
+				continue;
+			}
 			for (AttributeConfig attrConfig : attributesConfig.resolveAllFromProductAttribute(attr)) {
 				if (flagValue(attrConfig, attr.getName()) != null) {
 					flagsByConfig.computeIfAbsent(attrConfig, ignored -> new ArrayList<>()).add(attr);
@@ -520,6 +533,31 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		});
 		candidates.sort(Comparator.comparingInt(RawCandidate::rank));
 		return candidates;
+	}
+
+	/** @return the part of a raw attribute read on a brand site, {@code null} without any */
+	private static ProductAttribute brandValue(ProductAttribute raw) {
+		return raw.getSource().stream().anyMatch(AttributeRealtimeAggregationService::isBrandSite)
+				? copyKeeping(raw, null, AttributeRealtimeAggregationService::isBrandSite)
+				: null;
+	}
+
+	/** @return the part of a raw attribute given by the other sources, {@code null} without any */
+	private static ProductAttribute withoutBrandValue(ProductAttribute raw) {
+		return copyKeeping(raw, null, source -> !isBrandSite(source));
+	}
+
+	private static boolean isBrandSite(SourcedAttribute source) {
+		return SourceClassResolver.MANUFACTURER_DATASOURCE.equals(source.getDataSourcename());
+	}
+
+	/**
+	 * The brand files name the catalogue key itself (ADR 0028, section 2), which is not always one of its synonyms;
+	 * a value without a key has a display name, resolved as the name of any other source.
+	 */
+	private static List<AttributeConfig> brandConfigs(ProductAttribute brandValue, AttributesConfig attributesConfig) {
+		AttributeConfig byKey = attributesConfig.getAttributeConfigByKey(brandValue.getName());
+		return byKey != null ? List.of(byKey) : attributesConfig.resolveAllFromProductAttribute(brandValue);
 	}
 
 	/** @return the Icecat feature of the configuration that the raw attribute carries, or {@code null} */
@@ -615,11 +653,18 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 */
 	private static ProductAttribute keepingSources(ProductAttribute attr, AttributeConfig attrConf,
 			Predicate<SourcedAttribute> keeps) {
+		return attr.getSource().stream().allMatch(keeps) ? attr
+				: copyKeeping(attr, attrConf.getPreferredSources(), keeps);
+	}
+
+	/**
+	 * @param priority trusted order electing the value of the copy, {@code null} for the default one
+	 * @return a detached copy with the kept sources and the value they elect, or {@code null} when none is kept
+	 */
+	private static ProductAttribute copyKeeping(ProductAttribute attr, List<String> priority,
+			Predicate<SourcedAttribute> keeps) {
 		Set<SourcedAttribute> kept = attr.getSource().stream().filter(keeps)
 				.collect(Collectors.toCollection(LinkedHashSet::new));
-		if (kept.size() == attr.getSource().size()) {
-			return attr;
-		}
 		if (kept.isEmpty()) {
 			return null;
 		}
@@ -627,7 +672,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		filtered.setName(attr.getName());
 		filtered.setSource(kept);
 		filtered.setIcecatTaxonomyIds(attr.getIcecatTaxonomyIds());
-		filtered.setValue(filtered.bestValue(attrConf.getPreferredSources()));
+		filtered.setValue(filtered.bestValue(priority));
 		return filtered;
 	}
 

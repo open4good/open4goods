@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,7 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.open4goods.api.services.reference.LaptopCoverageService;
 import org.open4goods.api.services.reference.ReferenceProjectionService;
-import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -36,8 +34,7 @@ class ReferenceDatasetControllerLaptopCoverageTest {
 
 	@BeforeEach
 	void setUp() {
-		mockMvc = MockMvcBuilders.standaloneSetup(new ReferenceDatasetController(projectionService,
-				new ReferenceDatasetsProperties(Map.of()), laptopCoverageService)).build();
+		mockMvc = MockMvcBuilders.standaloneSetup(new ReferenceDatasetController(projectionService, laptopCoverageService)).build();
 	}
 
 	@Test

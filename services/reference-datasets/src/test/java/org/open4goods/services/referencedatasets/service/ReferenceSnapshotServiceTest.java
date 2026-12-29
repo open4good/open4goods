@@ -87,6 +87,23 @@ class ReferenceSnapshotServiceTest {
         assertThat(report.getRemoved()).isEqualTo(1);
     }
 
+    /**
+     * GOU-5535: the hash of a record of a source already in service, computed outside this class. Another value
+     * projects every record of every source again at the next pass: {@code PROJECTION_VERSION} is the way to ask it.
+     */
+    @Test
+    void contentHashOfAnExistingRecordStaysTheSame() {
+        ReferenceRecord record = new ReferenceRecord("1", Set.of("3760123456784"), "ACME", Set.of("WM-1"),
+                "washing-machine", Map.of("DURABILITY_INDEX", "7.4"), Map.of(), "https://example.org/1",
+                Instant.parse("2026-11-30T00:00:00Z"), RecordState.ACTIVE);
+        ReferenceRecord readLater = new ReferenceRecord(record.sourceRecordId(), record.gtins(), record.brand(),
+                record.models(), record.category(), record.attributes(), record.payload(), record.recordUrl(),
+                record.sourceUpdatedAt(), record.state(), Instant.parse("2026-12-29T08:00:00Z"));
+
+        assertThat(service.contentHash(record)).isEqualTo("b8bc4f5854bb20e6528ebfb44108e7dbb6254d29607511d84eb7168197216d48");
+        assertThat(service.contentHash(readLater)).isEqualTo("b8bc4f5854bb20e6528ebfb44108e7dbb6254d29607511d84eb7168197216d48");
+    }
+
     @Test
     void contentHashIgnoresSetAndMapOrderButNotValues() {
         Set<String> gtins = new LinkedHashSet<>(List.of("3700000000001", "3700000000002"));

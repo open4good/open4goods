@@ -4,13 +4,14 @@
 # then icecat.biz), then ANY. The featuredValues and exclusions of matrices/_default.yml apply before the
 # ones of this file. Increment matrixVersion on every change of this file.
 vertical: "oven"
-matrixVersion: 6
+matrixVersion: 7
 status: legacy
 icecatCategoryId: 2286
 attributes:
   - key: "CLASSE_ENERGY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2705
         icecatFeatureName: "Energy efficiency class"
@@ -19,16 +20,19 @@ attributes:
     sources:
       - source: "REGISTRY:fr-indice-reparabilite"
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ANY"
   - key: "YEAR"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "HDMI_PORTS_QUANTITY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 3566
       - source: "ANY"
@@ -36,11 +40,13 @@ attributes:
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WEIGHT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 94
       - source: "ICECAT"
@@ -49,11 +55,13 @@ attributes:
   - key: "USAGE_COST_YEAR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "POWER_CONSUMPTION_TYPICAL"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 445
       - source: "ICECAT"
@@ -62,6 +70,7 @@ attributes:
   - key: "POWER_CONSUMPTION_OFF"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2034
       - source: "ICECAT"
@@ -70,68 +79,81 @@ attributes:
   - key: "FEATURES"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "BRAND_CDP_SCORING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "BRAND_BCORP_SCORING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "DATA_QUALITY"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WARRANTY"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "ESG"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_CAPACITY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_ENERGY_TYPE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_INSTALLATION_TYPE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_CLEANING_MODE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_COOKING_MODES"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_STEAM_COOKING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_CAVITY_COUNT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 37259
         icecatFeatureName: "Number of cavities"
@@ -142,6 +164,7 @@ attributes:
   - key: "OVEN_POWER"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 8365
         icecatFeatureName: "Oven power"
@@ -150,16 +173,19 @@ attributes:
   - key: "OVEN_ENERGY_CONSUMPTION_CYCLE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_ENERGY_EFFICIENCY_INDEX"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WIDTH"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 1649
       - source: "ICECAT"
@@ -168,6 +194,7 @@ attributes:
   - key: "HEIGHT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 1464
       - source: "ICECAT"
@@ -176,6 +203,7 @@ attributes:
   - key: "DEPTH"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 1650
       - source: "ICECAT"
@@ -186,11 +214,13 @@ attributes:
   - key: "TYPE_DE_PRODUIT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "DISPOSITIF_DE_SECURITE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 248
         icecatFeatureName: "Security features"
@@ -198,21 +228,25 @@ attributes:
   - key: "COOL_DOOR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "CHILD_LOCK"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "COULEUR_EXTERIEURE"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"

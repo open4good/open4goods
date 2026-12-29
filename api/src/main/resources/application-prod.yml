@@ -43,6 +43,11 @@ reference-datasets:
   # own.
   energy-star-computers:
     enabled: false
+  # GOU-5535: the pages of the brand sites (ADR 0028) stay off in prod: each brand needs its own check and approval.
+  brand-bosch:
+    enabled: false
+  brand-smeg:
+    enabled: false
 
 # GOU-4183: re-aggregation at the end of the batch of the products without vertical holding an excluded brand
 # (GOU-4179, about 8.6 M products, 200 000 per run). Checked in beta (GOU-4186: 6 criteria passed, 277 s added to the

@@ -4,13 +4,14 @@
 # then icecat.biz), then ANY. The featuredValues and exclusions of matrices/_default.yml apply before the
 # ones of this file. Increment matrixVersion on every change of this file.
 vertical: "tv"
-matrixVersion: 2
+matrixVersion: 3
 status: legacy
 icecatCategoryId: 1584
 attributes:
   - key: "CLASSE_ENERGY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2705
         icecatFeatureName: "Energy efficiency class"
@@ -19,16 +20,19 @@ attributes:
     sources:
       - source: "REGISTRY:fr-indice-reparabilite"
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ANY"
   - key: "YEAR"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "HDMI_PORTS_QUANTITY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 3566
       - source: "ANY"
@@ -36,11 +40,13 @@ attributes:
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WEIGHT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 94
       - source: "ICECAT"
@@ -49,11 +55,13 @@ attributes:
   - key: "USAGE_COST_YEAR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "POWER_CONSUMPTION_TYPICAL"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 445
       - source: "ICECAT"
@@ -62,6 +70,7 @@ attributes:
   - key: "POWER_CONSUMPTION_OFF"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2034
       - source: "ICECAT"
@@ -70,33 +79,39 @@ attributes:
   - key: "FEATURES"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "BRAND_CDP_SCORING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "BRAND_BCORP_SCORING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "DATA_QUALITY"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WARRANTY"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "ESG"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "MINAVAILABILITYSPAREPARTSYEARS"
@@ -104,44 +119,53 @@ attributes:
       - source: "REGISTRY:fr-indice-durabilite"
       - source: "REGISTRY:fr-indice-reparabilite"
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "MINGUARANTEEDSUPPORTYEARS"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "MINAVAILABILITYSOFTWAREUPDATESYEARS"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "DURABILITY_INDEX"
     sources:
       - source: "REGISTRY:fr-indice-durabilite"
+      - source: "MANUFACTURER"
       - source: "ANY"
   - key: "DURABILITY_INDEX_REPAIRABILITY"
     sources:
       - source: "REGISTRY:fr-indice-durabilite"
+      - source: "MANUFACTURER"
       - source: "ANY"
   - key: "DURABILITY_INDEX_RELIABILITY"
     sources:
       - source: "REGISTRY:fr-indice-durabilite"
+      - source: "MANUFACTURER"
       - source: "ANY"
   - key: "REPAIRABILITY_OR_DURABILITY_INDEX"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "DIAGONALE_POUCES"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 944
       - source: "ANY"
   - key: "DISPLAY_TECHNOLOGY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 9713
         icecatFeatureName: "Display technology"
@@ -149,16 +173,19 @@ attributes:
   - key: "FREQUENCY_RATE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "VOICE_AVAILABLE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "AUTO_BRIGHTNESS_CONTROL_AVAILABLE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 8075
         icecatFeatureName: "Automatic brightness control"
@@ -166,31 +193,37 @@ attributes:
   - key: "POWER_CONSUMPTION_STANDBY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "POWER_CONSUMPTION_STANDBY_NETWORKD"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "POWER_CONSUMPTION_SDR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "POWER_DENSITY_SDR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "POWER_CONSUMPTION_HDR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "CLASSE_ENERGY_HDR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 42857
         icecatFeatureName: "Energy efficiency class (HDR)"
@@ -198,6 +231,7 @@ attributes:
   - key: "CLASSE_ENERGY_SDR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 42856
         icecatFeatureName: "Energy efficiency class (SDR)"

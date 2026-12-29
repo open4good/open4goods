@@ -226,6 +226,20 @@ public class ReferenceSnapshotService {
     }
 
     /**
+     * Snapshot of a source whose values were removed from every product: the projected records are
+     * {@link EntryState#PENDING} again, so that enabling the source projects them as they were.
+     *
+     * @param previous snapshot before the removal
+     * @return the next snapshot, dated now
+     */
+    public ReferenceSnapshot retracted(ReferenceSnapshot previous) {
+        Map<String, SnapshotEntry> entries = new HashMap<>();
+        previous.entries().forEach((id, entry) -> entries.put(id, entry.state() == EntryState.PROJECTED
+                ? new SnapshotEntry(entry.contentHash(), EntryState.PENDING) : entry));
+        return new ReferenceSnapshot(previous.sourceId(), clock.instant(), previous.rowCount(), entries);
+    }
+
+    /**
      * Saves a snapshot atomically: written and synced to a temporary file of the same folder,
      * then renamed over the previous one, so that a crash never leaves a partial snapshot.
      *
@@ -256,7 +270,7 @@ public class ReferenceSnapshotService {
     }
 
     /**
-     * Content hash of a record: SHA-256 of a canonical form of every field but the identifier,
+     * Content hash of a record: SHA-256 of a canonical form of every field but the identifier and the reading date,
      * so that a change of state, value, date or URL is a content change, and the order of sets
      * and maps is not. The hash also carries {@link #PROJECTION_VERSION}, so that a change of the
      * projection method projects every record again on the next pass.

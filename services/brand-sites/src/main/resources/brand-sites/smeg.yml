@@ -103,3 +103,16 @@ sites:
         name: Autonomie en cas de coupure de courant
       - label: Pays de fabrication
         name: Pays de fabrication
+    # Plausible ranges of the numeric keys that no vertical bounds (parsers.bounds): a value outside is not projected.
+    ranges:
+      NOISE_LEVEL: { min: 15, max: 90 }
+      ENERGY_CONSUMPTION_ANNUAL: { min: 30, max: 1000 }
+      ENERGY_CONSUMPTION_100_CYCLES: { min: 20, max: 300 }
+      ENERGY_EFFICIENCY_INDEX: { min: 15, max: 200 }
+      PLACE_SETTINGS: { min: 1, max: 20 }
+      PROGRAM_COUNT: { min: 1, max: 50 }
+      FRIDGE_NET_CAPACITY: { min: 10, max: 900 }
+      FREEZER_NET_CAPACITY: { min: 3, max: 600 }
+      TOTAL_VOLUME: { min: 10, max: 1200 }
+      OVEN_CAPACITY: { min: 10, max: 200 }
+      FREEZER_STARS: { min: 1, max: 4 }

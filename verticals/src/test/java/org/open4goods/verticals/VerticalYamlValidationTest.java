@@ -336,7 +336,7 @@ class VerticalYamlValidationTest {
      * GOU-4311 (plan of GOU-4297, section 4.3): the engine reads neither {@code scoreMinConfidence} nor the confidence
      * of a value, so the matrix itself must hold it. Each weighted criterion of laptop has the {@code SCORE} use and at
      * least one source whose confidence reaches its {@code scoreMinConfidence}, of a class that projects values today:
-     * {@code MANUFACTURER} and {@code TITLE_AI} have no datasource yet.
+     * {@code TITLE_AI} has no datasource yet, and no brand site of ADR 0028 covers the laptops.
      */
     @Test
     void everyWeightedLaptopCriterionHasAnAdmittedSourceReachingItsMinimumConfidence() throws IOException {
@@ -465,6 +465,14 @@ class VerticalYamlValidationTest {
         assertThat(withoutAny).containsExactly(
             "refrigerator.DEPTH", "refrigerator.HEIGHT", "refrigerator.WIDTH",
             "wine-cooler.DEPTH", "wine-cooler.HEIGHT", "wine-cooler.WIDTH");
+        // Without ANY, a source is admitted by its class only: the brand is the one added since (GOU-5535)
+        for (String id : List.of("refrigerator", "wine-cooler")) {
+            for (String key : List.of("DEPTH", "HEIGHT", "WIDTH")) {
+                assertThat(verticalsConfigService.getConfigById(id).getAttributesConfig().getAttributeConfigByKey(key)
+                    .getGovernance().sources()).extracting(SourceClass::kind)
+                    .containsExactly(SourceKind.EPREL, SourceKind.MANUFACTURER, SourceKind.ICECAT);
+            }
+        }
     }
 
     /**

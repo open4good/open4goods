@@ -17,9 +17,15 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.SourcableAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.SourceClass;
+import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -125,6 +131,77 @@ class AttributeMatrixEquivalenceTest {
 				.as("%s of %s", key, id).isEqualTo(withEffectiveSources(formerConfig)));
 	}
 
+	/**
+	 * ADR 0028, section 6 (GOU-5535): {@code MANUFACTURER} in the nine open matrices changes no elected value of a
+	 * product without brand value. For each key, the value elected by the former order and by the compiled one is the
+	 * same for every set of the other sources, a vote and a tie of merchants included, and so is the rank of each
+	 * source against each other one, which the parsers of the lengths, weights and warranties compare.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = { "air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "smartphones", "tv",
+			"washing-machine", "wine-cooler" })
+	void withoutABrandValueEveryElectionIsUnchanged(String id) throws IOException {
+		JsonNode former;
+		try (InputStream inputStream = getClass().getResourceAsStream("/matrix-equivalence/" + id + ".json")) {
+			former = JSON.readTree(inputStream).path("attributesConfig");
+		}
+		List<String> sources = List.of("fr-indice-durabilite", "fr-indice-reparabilite", "eprel", "icecat.biz",
+				"wikidata.org", "darty.com", "rakuten.com", "amazon.fr");
+		byKey(former.path("configs")).forEach((key, formerConfig) -> {
+			AttributeConfig compiled = service.getConfigById(id).getAttributesConfig().getAttributeConfigByKey(key);
+			List<String> before = strings(withEffectiveSources(formerConfig).get("preferredSources"));
+			List<String> after = compiled.getPreferredSources();
+			assertThat(compiled.getGovernance().sources()).as("sources of %s", key)
+					.contains(SourceClass.of(SourceKind.MANUFACTURER));
+			assertThat(after).as("order of %s", key).contains("manufacturer");
+			for (int set = 1; set < 1 << sources.size(); set++) {
+				// Merchants 5 and 7 agree, so that 5, 6 and 7 vote and 5 and 6 tie
+				IndexedAttribute attribute = new IndexedAttribute(key, null);
+				for (int i = 0; i < sources.size(); i++) {
+					if ((set & 1 << i) != 0) {
+						SourcedAttribute value = new SourcedAttribute();
+						value.setName(key);
+						value.setDataSourcename(sources.get(i));
+						value.setValue(String.valueOf(i == 7 ? 5 : i));
+						attribute.getSource().add(value);
+					}
+				}
+				assertThat(attribute.bestValue(after)).as("%s of %s among %s", key, id, attribute.getSource())
+						.isEqualTo(attribute.bestValue(before));
+			}
+			for (String one : sources) {
+				for (String other : sources) {
+					assertThat(Integer.compare(SourcableAttribute.trustedSourcePriority(one, after),
+							SourcableAttribute.trustedSourcePriority(other, after))).as("%s and %s for %s", one, other, key)
+							.isEqualTo(Integer.compare(SourcableAttribute.trustedSourcePriority(one, before),
+									SourcableAttribute.trustedSourcePriority(other, before)));
+				}
+			}
+		});
+	}
+
+	/** ADR 0028, section 6: a brand value gives way to EPREL and wins over Icecat and the merchants. */
+	@Test
+	void aBrandValueRanksBetweenEprelAndIcecat() {
+		for (VerticalConfig vertical : service.getConfigsWithoutDefault()) {
+			if (service.getMatrixStatus(vertical.getId()) != MatrixStatus.LEGACY) {
+				continue;
+			}
+			for (AttributeConfig attribute : vertical.getAttributesConfig().getConfigs()) {
+				List<String> order = attribute.getPreferredSources();
+				int brand = SourcableAttribute.trustedSourcePriority("manufacturer", order);
+				assertThat(brand).as("%s of %s: %s", attribute.getKey(), vertical.getId(), order)
+						.isLessThan(SourcableAttribute.trustedSourcePriority("icecat.biz", order))
+						.isLessThan(SourcableAttribute.trustedSourcePriority("darty.com", order));
+				// The French durability index is not in EPREL: these keys never ranked it
+				if (!attribute.getKey().startsWith("DURABILITY_INDEX")) {
+					assertThat(brand).as("%s of %s: %s", attribute.getKey(), vertical.getId(), order)
+							.isGreaterThan(SourcableAttribute.trustedSourcePriority("eprel", order));
+				}
+			}
+		}
+	}
+
 	@Test
 	void airConditionersKeepTheirEnergyScaleThroughTheCatalogue() {
 		// The former inline entry of air-conditioner differed from the catalogue by its numericMapping only: the scale
@@ -155,7 +232,7 @@ class AttributeMatrixEquivalenceTest {
 
 	/**
 	 * A copy whose {@code preferredSources} is the effective order, the default one when it is unset, and without the
-	 * German texts.
+	 * German texts nor the brand sites, both added after the snapshot (GOU-5198, GOU-5535).
 	 */
 	private static JsonNode withEffectiveSources(JsonNode config) {
 		ObjectNode copy = (ObjectNode) config.deepCopy();
@@ -164,10 +241,10 @@ class AttributeMatrixEquivalenceTest {
 				texts.remove("de");
 			}
 		});
-		if (!copy.has("preferredSources") || copy.get("preferredSources").isEmpty()) {
-			ArrayNode defaults = copy.putArray("preferredSources");
-			DEFAULT_PRIORITY.forEach(defaults::add);
-		}
+		List<String> sources = strings(copy.path("preferredSources"));
+		sources.remove("manufacturer");
+		ArrayNode order = copy.putArray("preferredSources");
+		(sources.isEmpty() ? DEFAULT_PRIORITY : sources).forEach(order::add);
 		return copy;
 	}
 }
