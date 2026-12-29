@@ -1,11 +1,11 @@
 ---
-title: "Plan d'intégration : TCO Certified (portables)"
+title: "Plan d'intégration : TCO Certified (portables et écrans)"
 normative: false
 audience: PROJECT_SCOPED
 lang: fr
 ---
 
-# Plan d'intégration : TCO Certified (portables)
+# Plan d'intégration : TCO Certified (portables et écrans)
 
 > Socle commun : [README](README.md). Prérequis propre aux portables :
 > [P0-12, résolution de famille](README.md#p0-12-résolution-de-famille-portables).
@@ -22,7 +22,7 @@ lang: fr
 | Mode | R (référentiel compact), lecture en flux, appariement **par famille** (P0-12), `projection: ENRICH_EXISTING` |
 | Priorité | P2 |
 | Effort | S : 2 à 3 jours une fois P0-12 livré |
-| Périmètre | portables (numéro de certificat en `N`) ; écrans (`D`) et ordinateurs de bureau (`C`) hors de ce plan |
+| Périmètre | portables (numéro de certificat en `N`) et écrans (`D`, section 11, GOU-5621) ; ordinateurs de bureau (`C`) hors de ce plan |
 | Volume | 3 252 certificats, dont 1 002 portables (502 actifs : 443 génération 10, 59 génération 9), certifiés du 2021-12-01 au 2026-11-29 |
 | Recouvrement mesuré | 6 fiches sur 50 au hasard (12 %, IC 95 % 6 à 24 %), soit environ 6 400 fiches ; 3 sur 50 dans la strate "indice FR" (ASUS grand public, peu certifié) |
 | Dépend de | P0-5, P0-4, P0-12, matrice `laptop` (GOU-3826) |
@@ -113,8 +113,10 @@ Projection désactivée par configuration : livrée par GOU-4177 (`match: FAMILY
 - Le chemin du fichier vient du code de l'application du Product Finder : il peut changer.
 - Le préfixe de génération est une convention lue, pas un champ documenté.
 
-Activation en bêta : GOU-4170. `tco-certified` `enabled: true` dans `application-beta.yml`,
-`enabled: false` explicite dans `application-prod.yml`. La matrice `laptop` (version 3) porte
+Activation en bêta : GOU-4170, `tco-certified` `enabled: true` dans `application-beta.yml`.
+Activation en prod : GOU-5598, même clé dans `application-prod.yml`, accord de Goulven du
+29/12/2026 ; la verticale `laptop` reste masquée. Retour arrière : `api/AGENTS.md`, section
+Projection des sources de référence. La matrice `laptop` (version 3) porte
 `TCO_CERTIFIED` (ENUM `9`, `10`, source `REGISTRY:tco-certified` seule, Icecat 42513 exclu) ;
 le catalogue `attributes/TCO_CERTIFIED.yml` lit `TCO_CERTIFIED_GENERATION` de la source
 `tco-certified`. `TCO_CERTIFIED_VALID_UNTIL` n'a pas de clé au catalogue : non indexée. Preuve :
@@ -126,3 +128,30 @@ erreurs, et une troisième hors échantillon, venaient du rapprochement par fami
 comme `G4`, `Elite x360 1040 G9` lu comme `EliteBook 1040 G9`, série `(B1503)` reliant un
 `B1503CVA` au certificat du `B1503CTA`. Corrigé par GOU-4170 (README, P0-12) ; nouveau passage
 et nouveau contrôle de 30 liens après déploiement.
+
+## 11. Écrans (GOU-5621)
+
+Décision de Goulven du 29/12/2026 (GOU-5572, n° 11), règle complète dans
+[`docs/impactscore/decisions.md`](../../impactscore/decisions.md) ("Moniteurs : TCO Certified ...").
+
+- Registre du 29/12 : 3 285 certificats, dont 1 760 écrans (`D9...` génération 9, `D10...` génération 10 ; 931 actifs).
+  `TcoCertifiedProvider` en fait un `ReferenceRecord` de catégorie `monitor`. Un certificat d'écran archivé ne porte que
+  `TCO_CERTIFIED_VALID_UNTIL` ("certifié jusqu'au ..."), sans génération. Les autres certificats (`C`) comptent
+  `OTHER_TYPE`.
+- **Rapprochement par modèle exact** : pour `monitor`, la projection ne passe pas par la famille. Elle lit la référence
+  EPREL de la fiche (`eprelDatas.modelIdentifier`, `supplierOrTrademark`, dates de mise sur le marché), retire la marque
+  en tête et les noms de gamme (`ProLite`, `FlexScan`, `ColorEdge`, `MultiSync`), et compare au nom entier et aux noms
+  entre parenthèses (ViewSonic : `VS18981(VG2748a-2)`). Un nom égal : le certificat retenu par la précédence (actif,
+  génération, plus récent). Un nom proche (`GW2790` et `GW2790TC`) : rien. Aucun nom égal ni proche, mise sur le marché
+  en 2022 ou après : "non certifié" (`TCO_CERTIFIED_GENERATION` = `0`, enregistrement `not-certified`, portée SKU).
+- Configuration : `reference-datasets.sources.tco-certified.eprel-model.monitor.absent-from-year: 2022`
+  (`api/src/main/resources/application.yml`). Sans cette entrée, `monitor` passe par la famille comme les portables,
+  et rien n'est "non certifié".
+- Rapport : `MATCHED_EPREL_MODEL` par certificat ou absence écrits, `notCertified`, `nearModels`.
+- Simulation prod (connecteur), 29/12 : 9 000 écrans EPREL mis sur le marché depuis 2022 ; environ 6 900 sans nom
+  égal ni proche, 1 080 proches (sans valeur), 630 certificats actifs, 390 expirés seulement (avant le retrait de la
+  marque en tête du nom).
+- Activation : la verticale `monitor` (GOU-5623) doit déclarer `TCO_CERTIFIED` dans sa matrice avec la valeur `0`
+  ("Non certifié") dans son `numericMapping` : le catalogue partagé ne connaît que `9` et `10`.
+- Preuve : `TcoCertifiedProviderTest`, `ReferenceProjectionEprelModelTest` (chaque ligne de la règle, iiyama certifié,
+  `GW2790`/`GW2790TC`), `ReferenceProjectionServiceIT` (lecture des champs EPREL sur un vrai Elasticsearch).

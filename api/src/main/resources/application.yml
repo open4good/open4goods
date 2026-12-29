@@ -219,8 +219,12 @@ eprel-matching:
   # is an EPREL suffix of the brand (Sharp -FR, Comfee -FR, Teka GBK), under the rules of reference-suffixes.
   suffixed-record-search: true
   # A product left without match is matched to the only EPREL model of its brand named by a strict majority of its
-  # offer titles, or by a long catalogue model that is not a title; same brand, no brand group (GOU-3283).
+  # offer titles, or by a long catalogue model that is not a title; same brand, no brand group (GOU-3283). The EPREL
+  # model is read without its EPREL suffix of the closed list: "HP E24 G4" names E24 G4 HSD-0054-W (GOU-5622).
   title-references: true
+  # EPREL suffixes of HP and Lenovo monitors and EPREL suppliers of a brand that differ from it (HP, Inc. for HP) are
+  # defaults of EprelMatchingProperties (brand-reference-suffixes, brand-suppliers); a brand-suppliers map set here is
+  # merged into the default (GOU-5622).
   # Still without match, a smartphone of the group below is matched by its Samsung code (SM-F966BDBBEUE or SM-S948 for
   # SM-F966B/DS, SM-S948B/DS), or by the commercial name its offer titles put right after a brand of the list, which
   # registers it as EPREL model (DOOGEE Note 56 Plus); catalogue brand naming the supplier, no match if several (GOU-4047).
@@ -276,13 +280,19 @@ reference-datasets:
     projection: ENRICH_EXISTING
     match: GTIN_THEN_BRAND_MODEL
     project: [attributes]
-  # Plan 17 (GOU-4168): laptops linked by family (P0-12), weekly. Off in beta and prod until the beta check (2/2).
+  # Plan 17 (GOU-4168): laptops linked by family (P0-12), weekly. Off by default, on in beta
+  # (GOU-4170) and in prod (GOU-5598).
+  # Displays (GOU-5621): exact EPREL model of each monitor; a monitor placed on the market since 2022 that no
+  # certificate names, nor a name near it, is not certified (decision of 2026-12-29, GOU-5572).
   tco-certified:
     enabled: false
     cron: "0 15 5 * * MON"
     projection: ENRICH_EXISTING
     match: FAMILY
     project: [attributes]
+    eprel-model:
+      monitor:
+        absent-from-year: 2022
   # Plan 14 section 11 (GOU-4181): ENERGY STAR TEC of laptops, linked by family, weekly. Off in beta and prod until
   # the beta check (2/2).
   energy-star-computers:

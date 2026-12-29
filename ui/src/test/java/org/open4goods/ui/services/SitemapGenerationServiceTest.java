@@ -50,6 +50,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.WikiPageConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.ui.config.properties.IndexNowProperties;
 import org.open4goods.ui.config.yml.UiConfig;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -100,7 +101,12 @@ class SitemapGenerationServiceTest {
 		repository = mock(ProductRepository.class);
 		meterRegistry = new SimpleMeterRegistry();
 		clock = new MutableClock(NOW);
-		service = new SitemapGenerationService(repository, uiConfig, verticalsConfigService, meterRegistry, clock);
+		service = service(new IndexNowService(new IndexNowProperties(), uiConfig, meterRegistry));
+	}
+
+	private SitemapGenerationService service(IndexNowService indexNowService) {
+		return new SitemapGenerationService(repository, uiConfig, verticalsConfigService, meterRegistry, indexNowService,
+				clock);
 	}
 
 	@Test
@@ -703,6 +709,146 @@ class SitemapGenerationServiceTest {
 		v2Tv.setImpactScoreConfig(v2);
 		product.setImpactScoreMeta(meta(1));
 		assertThat(ProductPageFingerprint.shownRating(product, v2Tv)).isEmpty();
+	}
+
+	@Test
+	void indexNowReceivesTheChangesOfEachGenerationOnce() throws Exception {
+		Product changing = product(1L, "tv", "1-oled-55");
+		Product leaving = product(2L, "tv", "2-qled-50");
+		catalogue.addAll(List.of(changing, leaving, product(3L, "tv", "3-led-43")));
+		stubCatalogue();
+		try (StubIndexNow indexNow = new StubIndexNow()) {
+			service = service(indexNow.service(true, uiConfig, meterRegistry));
+			// First base: the pages are recorded, nothing is dated nor sent
+			generateOn(1);
+			assertThat(indexNow.requests()).isEmpty();
+
+			changing.getNames().getPageTitle().put("fr", "OLED 55");
+			catalogue.remove(leaving);
+			catalogue.add(product(4L, "tv", "4-new"));
+			// The files are written and the run is over before the network is used
+			List<Double> successesAtRequest = new ArrayList<>();
+			indexNow.onUrls(() -> successesAtRequest
+					.add(meterRegistry.get("sitemap.generation").tag("result", "success").counter().count()));
+			generateOn(2);
+			assertThat(indexNow.sent()).containsExactly(List.of("https://nudger.fr/televiseurs/1-oled-55",
+					"https://nudger.fr/televiseurs/4-new", "https://nudger.fr/televiseurs/2-qled-50"));
+			assertThat(successesAtRequest).containsExactly(2.0);
+
+			// Restart of the ui, no change: nothing leaves again
+			service = service(indexNow.service(true, uiConfig, new SimpleMeterRegistry()));
+			generateOn(3);
+			assertThat(indexNow.sent()).hasSize(1);
+		}
+	}
+
+	@Test
+	void aFailedGenerationNeverSendsThePreviousChangesAgain() throws Exception {
+		Product product = product(1L, "tv", "1-oled-55");
+		catalogue.add(product);
+		stubCatalogue();
+		try (StubIndexNow indexNow = new StubIndexNow()) {
+			service = service(indexNow.service(true, uiConfig, meterRegistry));
+			generateOn(1);
+			product.getNames().getPageTitle().put("fr", "OLED 55");
+			generateOn(2);
+			assertThat(indexNow.sent()).hasSize(1);
+
+			when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(1), any(), any()))
+					.thenThrow(new IllegalStateException("Elasticsearch unavailable"));
+			clock.set(day(3));
+			assertThat(service.generate()).isFalse();
+			assertThat(service.getLastGenerationChanges().get("fr").changedUrls()).isNotEmpty();
+			assertThat(indexNow.sent()).hasSize(1);
+		}
+	}
+
+	@Test
+	void indexNowFailureKeepsTheUrlsForTheNextGenerationEvenAfterARestart() throws Exception {
+		Product product = product(1L, "tv", "1-oled-55");
+		catalogue.add(product);
+		stubCatalogue();
+		try (StubIndexNow indexNow = new StubIndexNow()) {
+			service = service(indexNow.service(true, uiConfig, meterRegistry));
+			generateOn(1);
+			product.getNames().getPageTitle().put("fr", "OLED 55");
+			indexNow.answer(503);
+			// The generation is a success all the same
+			generateOn(2);
+			assertThat(Files.readString(pendingFile())).isEqualTo("https://nudger.fr/televiseurs/1-oled-55\n");
+
+			service = service(indexNow.service(true, uiConfig, new SimpleMeterRegistry()));
+			indexNow.answer(200);
+			product.getNames().getPageTitle().put("fr", "OLED 55 pouces");
+			generateOn(3);
+			generateOn(4);
+			// The page changed twice, and is sent once
+			assertThat(indexNow.sent()).containsExactly(List.of("https://nudger.fr/televiseurs/1-oled-55"),
+					List.of("https://nudger.fr/televiseurs/1-oled-55"));
+			assertThat(indexNow.accepted()).hasSize(1);
+			assertThat(pendingFile()).doesNotExist();
+		}
+	}
+
+	@Test
+	void aStopBeforeTheStateIsWrittenLosesNoUrlAndSendsItOnce() throws Exception {
+		Product product = product(1L, "tv", "1-oled-55");
+		catalogue.add(product);
+		stubCatalogue();
+		try (StubIndexNow indexNow = new StubIndexNow()) {
+			service = service(indexNow.service(true, uiConfig, meterRegistry));
+			generateOn(1);
+			String state = Files.readString(stateFile());
+			product.getNames().getPageTitle().put("fr", "OLED 55");
+			// A folder in place of the temporary file makes the write of the state fail
+			Path obstacle = Files.createDirectories(stateFile().resolveSibling(".fr.tsv.tmp").resolve("obstacle"));
+			clock.set(day(2));
+			assertThat(service.generate()).isFalse();
+			assertThat(Files.readString(stateFile())).isEqualTo(state);
+			assertThat(pendingFile()).hasContent("https://nudger.fr/televiseurs/1-oled-55");
+			assertThat(indexNow.requests()).isEmpty();
+
+			Files.delete(obstacle);
+			Files.delete(obstacle.getParent());
+			generateOn(3);
+			generateOn(4);
+			assertThat(indexNow.sent()).containsExactly(List.of("https://nudger.fr/televiseurs/1-oled-55"));
+		}
+	}
+
+	@Test
+	void indexNowIsSilentWhenDisabledOrOutsideNudgerFr() throws Exception {
+		Product product = product(1L, "tv", "1-oled-55");
+		catalogue.add(product);
+		stubCatalogue();
+		try (StubIndexNow indexNow = new StubIndexNow()) {
+			int day = 1;
+			for (String baseUrl : List.of(BASE_URL, "https://beta.nudger.fr/", "https://nudger.be/", "https://nudger.at/",
+					"http://nudger.fr/", "https://nudger.fr.example/", "http://localhost:8082/")) {
+				baseUrls.put("fr", baseUrl);
+				// Enabled everywhere but on the site itself
+				service = service(indexNow.service(!BASE_URL.equals(baseUrl), uiConfig, new SimpleMeterRegistry()));
+				generateOn(day++);
+				product.getNames().getPageTitle().put("fr", "OLED 55, " + day);
+				generateOn(day++);
+				assertThat(service.getLastGenerationChanges().get("fr").changedUrls()).as(baseUrl).hasSize(1);
+				assertThat(pendingFile()).as(baseUrl).doesNotExist();
+			}
+			assertThat(indexNow.requests()).isEmpty();
+
+			// Enabled: the next changes only. The base URL is accepted without its slash, the URLs keep theirs
+			baseUrls.put("fr", "https://nudger.fr");
+			service = service(indexNow.service(true, uiConfig, meterRegistry));
+			generateOn(day++);
+			assertThat(indexNow.requests()).isEmpty();
+			product.getNames().getPageTitle().put("fr", "OLED 55 pouces");
+			generateOn(day);
+			assertThat(indexNow.sent()).containsExactly(List.of("https://nudger.fr/televiseurs/1-oled-55"));
+		}
+	}
+
+	private Path pendingFile() {
+		return stateFile().resolveSibling(IndexNowService.PENDING_FILE);
 	}
 
 	private void stubCatalogue() {

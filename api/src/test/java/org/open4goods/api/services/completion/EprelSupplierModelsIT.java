@@ -28,7 +28,7 @@ import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMa
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
- * GOU-3283: {@link EprelSearchService#searchModelsBySupplier} against a real Elasticsearch with the mapping of
+ * GOU-3283, GOU-5622: {@link EprelSearchService#searchModelsBySupplier} against a real Elasticsearch with the mapping of
  * {@link EprelProduct} ({@code supplierOrTrademark} and {@code productGroup} are keywords with doc values but no
  * index): case-insensitive supplier spellings, group filter, withdrawn records left out, reduced source, and no list
  * beyond the limit, the default limit within the {@code index.max_result_window} of Elasticsearch. Not picked up by
@@ -43,6 +43,7 @@ class EprelSupplierModelsIT {
     private static final String WASHERS = "washingmachines2019";
     private static final String WASHER_DRIERS = "washerdriers2019";
     private static final String AIR_CONDITIONERS = "airconditioners";
+    private static final String DISPLAYS = "electronicdisplays";
 
     static ElasticsearchOperations operations;
     static EprelSearchService service;
@@ -84,7 +85,17 @@ class EprelSupplierModelsIT {
                 record("2773110", "HISENSE", "ADT71UX4RCL8/AUW71U4RJ7", AIR_CONDITIONERS),
                 record("2009600", "HISENSE", "ACT71UR4RJC8 / AUW71U4RJ7", AIR_CONDITIONERS),
                 record("1892393", "OLIMPIA SPLENDID", "OS-KENEH09EI / OS-SENEH09EI", AIR_CONDITIONERS),
-                record("22001", "OLIMPIA SPLENDID", "OS-CENEH09EI / OS-SENEH09EI", AIR_CONDITIONERS)));
+                record("22001", "OLIMPIA SPLENDID", "OS-CENEH09EI / OS-SENEH09EI", AIR_CONDITIONERS),
+                // Monitors of GOU-5622, eprel-products prod (29/12/2026): HP registers as "HP, Inc.".
+                record("363612", "HP, Inc.", "E24 G4 HSD-0054-W", DISPLAYS),
+                record("361681", "HP, Inc.", "HP Z22n G2(HSTND-9641-L)", DISPLAYS),
+                record("1138389", "HP, Inc.", "Z24q G3(HSD-0122-W)", DISPLAYS),
+                // Synthetic: the model that Z24q G3 prolongs.
+                record("900801", "HP, Inc.", "Z24q (HSD-0035-K)", DISPLAYS),
+                record("2429491", "Lenovo", "L27-45(A24270FL0)", DISPLAYS),
+                record("2262201", "Lenovo", "T34WD-40(A253403T0)", DISPLAYS),
+                record("1402456", "Lenovo", "L24e-40(F23238FL0)", DISPLAYS),
+                record("1402656", "Lenovo", "L24i-40(F23238FL0)", DISPLAYS)));
         operations.indexOps(EprelProduct.class).refresh();
         service = new EprelSearchService(operations, new EprelServiceProperties());
     }
@@ -205,6 +216,113 @@ class EprelSupplierModelsIT {
                 "Olimpia Splendid - Unita' Interna 'nexya S4 E' 9 2.64 Kw Freddo-2.93 Kw Caldo",
                 "Unité Intérieure Nexya S4 E 9, 2,64 Kw Froid - 2,93 Kw Chaud"))
                 .isNull();
+    }
+
+    /*
+     * GOU-5622: HP and Lenovo monitors whose EPREL model carries a regulatory code after the commercial name, labels and
+     * titles as in products (prod, 29/12/2026).
+     */
+
+    @Test
+    void hpModelIsMatchedWithoutItsRegulatoryCode() {
+        assertThat(monitorOf("3540260188539", "HP", "E24 G4", List.of("9VF99AA#ABB", "E24G4"),
+                "HP E24 G4 - E-Series - écran LED - 23.8\" - 1920 x 1080 Full HD (1080p) @ 60 Hz - IPS - 250",
+                "HP E24 G4 - E-Series - écran LED - 23.8\" (23.8\" visualisable) - 1920 x 1080 Full HD (1080p"))
+                .isEqualTo("363612");
+    }
+
+    /** The catalogue model is the part number: only the titles name the model, beside the brand. */
+    @Test
+    void hpModelIsReadInTheTitlesWithoutItsParenthesizedCode() {
+        assertThat(monitorOf("9582618434091", "HP", "1JS05A4ABB", List.of(),
+                "ecran ordinateur - hp - hp z22n g2 1920x1080 1js05a4abb 1js05a4abb",
+                "Ecran Ordinateur - HP - HP Z22n G2 1920x1080 1JS05A4ABB 1JS05A4ABB"))
+                .isEqualTo("361681");
+    }
+
+    @Test
+    void lenovoModelIsReadInTheTitlesWithoutItsMachineType() {
+        assertThat(monitorOf("0199272056171", "LENOVO", "67E4KAC1EU", List.of("L27-45"),
+                "Ecran Pc Lenovo L27-45", "Écran 27\" L27-45 Gaming Ips Argent/blanc 27\" Lenovo",
+                "Ecran PC - LENOVO - L27-45 - 27 pouces Full HD (1920x1080) - 144Hz - AMD FreeSync 1 ms",
+                "Lenovo Ecran Pc Lenovo L27-45"))
+                .isEqualTo("2429491");
+        assertThat(monitorOf("5715328278493", "LENOVO", "T34WD-40", List.of(),
+                "Moniteur LED Lenovo ThinkVision T34WD-40 3440x1440 34 pouces"))
+                .isEqualTo("2262201");
+    }
+
+    /** Without their codes, Z24q G3 still prolongs Z24q: each title gives its own model. */
+    @Test
+    void hpZ24qAndZ24qG3StayTwoModels() {
+        assertThat(monitorOf("0196188122938", "HP", "HDR400", List.of("Z24Q G3", "4Q8N4AA#ABB", "4Q8N4AA"),
+                "HP HP Z24Q G3 IPS 2560X1400 1000:1",
+                "HP Z24q G3 - Écran LED - 23.8\" - 2560 x 1440 QHD @ 90 Hz - IPS - 400 cd/m² - 1000:1 - 5 ms",
+                "Hp Z24q G3"))
+                .isEqualTo("1138389");
+        assertThat(monitorOf("9900000000017", "HP", "1JS09A4", List.of(),
+                "HP Z24q - écran LED - 23.8\" - 2560 x 1440 QHD", "Ecran HP Z24q 24 pouces QHD"))
+                .isEqualTo("900801");
+    }
+
+    /** L24-40 is no L24e-40 once the machine types are removed. */
+    @Test
+    void lenovoL2440DoesNotTakeL24e40() {
+        assertThat(monitorOf("9900000000024", "LENOVO", "L24-40", List.of(),
+                "Lenovo L24-40 - Écran 23,8\" Full HD", "Ecran PC Lenovo L24-40 23.8 pouces"))
+                .isNull();
+    }
+
+    /** Two models named, by two titles or by one: no match, though their machine type is the same. */
+    @Test
+    void titlesNamingTwoModelsMatchNothing() {
+        assertThat(monitorOf("9900000000031", "LENOVO", "66CBKAC6EU", List.of(),
+                "Lenovo L24e-40 - Écran 23,8\" Full HD", "Lenovo L24i-40 - Écran 23,8\" Full HD"))
+                .isNull();
+        assertThat(monitorOf("9900000000048", "HP", "PACK2X24", List.of(),
+                "Pack de deux écrans HP E24 G4 et HP Z22n G2"))
+                .isNull();
+    }
+
+    /** Without the suffixes of GOU-5622 the closed list gives none to HP: no title names its full EPREL model. */
+    @Test
+    void hpTitleIsNotMatchedWhenTheSuffixesAreOff() {
+        EprelMatchingProperties matching = new EprelMatchingProperties();
+        matching.setReferenceSuffixes(false);
+
+        assertThat(monitorOf(matching, "9582618434091", "HP", "1JS05A4ABB", List.of(),
+                "Ecran Ordinateur - HP - HP Z22n G2 1920x1080 1JS05A4ABB 1JS05A4ABB"))
+                .isNull();
+    }
+
+    private static String monitorOf(String gtin, String brand, String model, List<String> akaModels,
+            String... offerNames) {
+        return monitorOf(new EprelMatchingProperties(), gtin, brand, model, akaModels, offerNames);
+    }
+
+    private static String monitorOf(EprelMatchingProperties matching, String gtin, String brand, String model,
+            List<String> akaModels, String... offerNames) {
+        Product product = new Product(Long.valueOf(gtin));
+        product.getAttributes().addReferentielAttribute(ReferentielKey.GTIN, gtin);
+        product.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, brand);
+        product.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, model);
+        product.getAkaModels().addAll(akaModels);
+        product.getOfferNames().addAll(List.of(offerNames));
+        VerticalConfig monitors = new VerticalConfig();
+        monitors.setEprelGroupNames(List.of(DISPLAYS));
+
+        EprelTitleReferenceMatchingTest.service(matching, service).processProduct(monitors, product);
+
+        return product.getExternalIds().getEprel();
+    }
+
+    /** HP is read under its EPREL supplier name "HP, Inc." (eprel-matching.brand-suppliers). */
+    @Test
+    void listsTheModelsOfTheSupplierName() {
+        assertThat(service.searchModelsBySupplier(List.of("HP"), List.of(DISPLAYS), 100)).contains(List.of());
+        assertThat(service.searchModelsBySupplier(List.of("HP", "hp, inc."), List.of(DISPLAYS), 100).orElseThrow())
+                .extracting(EprelProduct::getEprelRegistrationNumber)
+                .containsExactlyInAnyOrder("363612", "361681", "1138389", "900801");
     }
 
     private static String eprelOf(String gtin, String brand, String model, List<String> akaModels,

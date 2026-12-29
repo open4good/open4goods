@@ -437,6 +437,13 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   plus haute, puis le plus récent) ; à égalité avec des attributs différents, il n'a pas de valeur (conflit compté).
   Seul un produit dont l'enregistrement retenu ou son contenu a changé est réécrit, avec la portée `FAMILY` dans
   `SourceAttribution` ; un produit qui porte la source sans plus être retenu est retiré ;
+- avec `match: FAMILY` et une entrée `eprel-model.<verticale>` (GOU-5621, TCO Certified des moniteurs), rapproche
+  cette verticale **par modèle exact** au lieu de la famille (`EprelModelMatcher`) : la référence EPREL du produit
+  (`EPREL_MODEL_FIELDS`), sans la marque en tête ni les noms de gamme, contre le nom entier et les noms entre
+  parenthèses de chaque enregistrement. Nom égal : l'enregistrement retenu par `familyPrecedence()` (`MATCHED_EPREL_MODEL`,
+  portée `SKU`). Nom proche (inclusion, joker `*`) : rien (`nearModels`). Aucun nom égal ni proche, mise sur le marché
+  EPREL l'année `absent-from-year` ou après : l'enregistrement d'absence du provider (`absenceRecord`, portée `SKU`,
+  compté `notCertified`) ; date absente ou plus ancienne : rien ;
 - retire du produit la contribution précédente de la source (`removeDatasourceData`), pour qu'un attribut que
   l'enregistrement n'émet plus ne garde pas sa valeur périmée face à une autre source (GOU-4166), puis construit un
   `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
@@ -459,7 +466,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
 Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes` et passage avec écriture
 d'une source non activée arrêtent le passage avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
 passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN, par marque/modèle et par
-famille, devancés par un autre enregistrement de la famille (`OUTRANKED`), conflits de famille, ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
+famille, devancés par un autre enregistrement de la famille (`OUTRANKED`), rattachés par modèle EPREL (`MATCHED_EPREL_MODEL`), non certifiés (`notCertified`), modèles proches sans valeur (`nearModels`), conflits de famille, ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
 qu'un seul côté, source ou produit, a une verticale : projeté et compté), terminés, produits retirés, produits
 modifiés, durée ; une ligne `WARN` par passage.
 
@@ -470,8 +477,8 @@ si un passage de la source est déjà en file ou en cours) et `GET /reference-da
 rapports en mémoire ; en bêta et en prod, lisible sans détenir la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les sources à
 `enabled: false` (`tco-certified` et `energy-star-computers` : `match: FAMILY`, le lundi à 05:15 et 05:30 ;
-`tco-certified` et `energy-star-computers` activées en bêta seulement pour leur contrôle QA, GOU-4170 et GOU-4171,
-`enabled: false` explicite en prod) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
+`tco-certified` activée en bêta, GOU-4170, puis en prod, GOU-5598 ; `energy-star-computers` en bêta seulement pour son
+contrôle QA, GOU-4171, `enabled: false` explicite en prod) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
 vérifié par `ReferenceDatasetsProfilesTest` (classpath seulement : il ne voit pas le dépôt de config). Preuve :
 `ReferenceProjectionServiceTest`, `ReferenceProjectionFamilyTest` (paire G9/G10, source désactivée), `ReferenceProjectionEnergyStarTest` (famille
 `X1605V`/`X1605VAP`, source désactivée),
@@ -1603,7 +1610,10 @@ EPREL de la marque catalogue lu en mots entiers dans une majorité de titres ou 
 titre, modèle court comme `G7` seulement à côté de la marque, variante sœur nommée par un titre = rejet ; dans le
 groupe smartphone, modèle suivi de la même fin de nom que GOU-4047, GOU-4056 : `Note 56 Plus` ne donne pas
 `Note 56` ; modèles de
-la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) et GOU-4047
+la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire ; GOU-5622 : modèle EPREL
+comparé aux titres sans son suffixe EPREL de la liste fermée, `E24 G4` pour `E24 G4 HSD-0054-W` chez HP,
+`L27-45` pour `L27-45(A24270FL0)` chez Lenovo, et fournisseurs EPREL d'une marque lus par `brand-suppliers` :
+`HP, Inc.` pour HP) et GOU-4047
 (`smartphone-references`, après GOU-3283, groupe `smartphonestablets20231669` seulement : code Samsung `SM-XnnnL` lu
 dans le modèle, les références ou les titres, région `B` par défaut, vers `SM-XnnnL/DS` puis `SM-XnnnL`, marque
 catalogue nommant Samsung, plusieurs codes = rejet ; sinon nom commercial lu juste après une marque de

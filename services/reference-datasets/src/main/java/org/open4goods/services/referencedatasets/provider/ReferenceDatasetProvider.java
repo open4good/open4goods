@@ -85,6 +85,17 @@ public interface ReferenceDatasetProvider {
     }
 
     /**
+     * Record that a product of the EPREL model rule takes when no record names its model, nor a name near it
+     * ({@code reference-datasets.<id>.eprel-model}, GOU-5621): what the absence of the product in the source means.
+     *
+     * @param category vertical of the product
+     * @return the record, {@code null}, the default, when the absence means nothing and the product keeps no value
+     */
+    default ReferenceRecord absenceRecord(String category) {
+        return null;
+    }
+
+    /**
      * Streams the records of the source without keeping its counters.
      *
      * @param source downloaded file, or working directory

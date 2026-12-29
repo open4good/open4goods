@@ -333,3 +333,34 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Version de méthode** : pas de V3. La matrice change, donc `methodologyRevision` passe de `49ab9e22` à `9e9b23f6` : un
   four sans offre, noté avec l'ancienne révision, n'affiche plus sa note (GOU-4734).
 - **Retour arrière** : revert de la PR, puis le batch suivant.
+
+## Moniteurs : TCO Certified, valeurs estimées, empreinte carbone (29/12/2026)
+
+- **Décision** : Goulven, 29/12/2026 (GOU-5572, décisions 4, 5 et 11). Mise en œuvre du registre et de la règle :
+  GOU-5621. La verticale `monitor` et sa matrice viennent avec GOU-5623.
+- **TCO Certified sur les moniteurs** : l'absence de certificat s'affiche "non certifié" et compte dans la note,
+  seulement pour un modèle identifié avec certitude et vendu depuis 2022. Le rapprochement se fait par modèle exact, à
+  partir de la référence EPREL de la fiche, jamais par famille.
+
+  | Cas | Valeur |
+  |---|---|
+  | Certificat actif au nom exact du modèle | certifié, génération du certificat (9 ou 10) |
+  | Aucun nom égal ni proche, fiche EPREL reliée, mise sur le marché EPREL en 2022 ou après | "non certifié", `TCO_CERTIFIED_GENERATION` = `0` |
+  | Certificat expiré seulement | "certifié jusqu'au ..." (`TCO_CERTIFIED_VALID_UNTIL`), sans génération |
+  | Nom proche mais pas égal (`GW2790` et `GW2790TC`) | rien |
+  | Mise sur le marché avant 2022, ou date absente | rien |
+  | Registre absent ou vide | rien |
+
+  Les noms de gamme sont retirés des deux côtés (`ProLite`, `FlexScan`, `ColorEdge`, `MultiSync`), ainsi que la marque
+  en tête du nom ; un nom entre parenthèses (ViewSonic dans EPREL) compte comme un nom. "Proche" : l'un des noms
+  contient l'autre (4 caractères au moins) ou le joker `*` d'un nom du registre le couvre.
+- **Portables** : leur règle ne change pas. Un portable sans certificat reste sans valeur (rapprochement par famille,
+  GOU-4168).
+- **Aucune valeur estimée dans la note** : une valeur estimée (déduite d'une autre fiche, d'une famille ou d'un modèle)
+  peut s'afficher, jamais entrer dans un score. Sans trois critères réels, la fiche est "Non notée" (entrée
+  "Nombre minimal de critères réels" ci-dessus).
+- **Empreinte carbone déclarée** : affichée, jamais notée. Cette règle remplace la réponse de Goulven du 30/11/2026.
+- **Version de méthode** : rien ne change pour les verticales notées ; la note des moniteurs naît avec leur verticale.
+- **Retour arrière** : revert de la PR ; la passe suivante ne lit plus les certificats d'écran et retire les valeurs
+  écrites. Ne pas retirer `eprel-model.monitor` seul : les moniteurs passeraient au rapprochement par famille, que la
+  décision exclut.

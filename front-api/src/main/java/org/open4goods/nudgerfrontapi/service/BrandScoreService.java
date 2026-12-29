@@ -153,9 +153,10 @@ public class BrandScoreService {
 
     /**
      * @param verticalId vertical identifier
-     * @return the cache key of the vertical's current methodology, {@code null} when the vertical is unknown
+     * @return the cache key of the vertical's current methodology, {@code null} when the vertical is unknown; also the
+     *         methodology part of the key of {@link BrandTopProductsService}
      */
-    private CacheKey cacheKey(String verticalId) {
+    CacheKey cacheKey(String verticalId) {
         VerticalConfig vertical = StringUtils.isBlank(verticalId) ? null : verticalsConfigService.getConfigById(verticalId);
         if (vertical == null) {
             return null;
@@ -192,12 +193,7 @@ public class BrandScoreService {
      */
     private VerticalBrandScores compute(CacheKey key) {
         String verticalId = key.verticalId();
-        int methodologyVersion = key.methodologyVersion();
-        String methodologyRevision = key.methodologyRevision();
-        Query cohort = searchService.verticalProductsQuery(verticalId);
-        Query currentScore = ProductRepository.currentImpactScoreQuery(methodologyVersion, methodologyRevision,
-                key.cohortMarkets());
-        Query rated = Query.of(q -> q.bool(b -> b.filter(cohort).filter(currentScore)));
+        Query rated = ratedProductsQuery(key);
         NativeQueryBuilder query = new NativeQueryBuilder()
                 .withQuery(rated)
                 .withAggregation(VERTICAL_AGG, Aggregation.of(a -> a.stats(s -> s.field(SCORE_FIELD))))
@@ -228,6 +224,21 @@ public class BrandScoreService {
         LOGGER.info("Brand scores of vertical {}: {} rated products, {} brands, {} ranked", verticalId,
                 scores.ratedProductCount(), scores.brands().size(), scores.rankedBrandCount());
         return scores;
+    }
+
+    /**
+     * Rated products of a vertical: the products of its category page ({@link SearchService#verticalProductsQuery})
+     * holding an ImpactScore of its current methodology. The cohort of the brand score, and of the best rated products
+     * of a brand page ({@link BrandTopProductsService}).
+     *
+     * @param key known vertical and its methodology
+     * @return the query of the vertical's rated products
+     */
+    Query ratedProductsQuery(CacheKey key) {
+        Query cohort = searchService.verticalProductsQuery(key.verticalId());
+        Query currentScore = ProductRepository.currentImpactScoreQuery(key.methodologyVersion(),
+                key.methodologyRevision(), key.cohortMarkets());
+        return Query.of(q -> q.bool(b -> b.filter(cohort).filter(currentScore)));
     }
 
     /**
@@ -307,7 +318,7 @@ public class BrandScoreService {
      * @param methodologyRevision matrix fingerprint, {@code null} without configuration
      * @param cohortMarkets       markets whose offers put a product in the score cohort
      */
-    private record CacheKey(String verticalId, int methodologyVersion, String methodologyRevision,
+    record CacheKey(String verticalId, int methodologyVersion, String methodologyRevision,
             Set<Market> cohortMarkets) {
     }
 

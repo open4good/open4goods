@@ -42,6 +42,9 @@ import tools.jackson.databind.json.JsonMapper;
  * moves the request to {@code failed}, visible to the editor.</li>
  * </ul>
  *
+ * <p>The visitor email is deleted, without any send, in the write that sets {@code expired} or {@code rejected}. A
+ * {@code failed} request keeps it: the editor may still regenerate or refuse it, which notifies the visitor.
+ *
  * <p>Nothing here logs the visitor text, the prompt or the run output.
  */
 public class QuestionOrchestrator {
@@ -119,6 +122,7 @@ public class QuestionOrchestrator {
             if (since <= limit) {
                 try {
                     moveTo(request, QuestionStatus.EXPIRED);
+                    request.setEmail(null);
                     store.save(request);
                     LOGGER.info("Question {} expired: grill unanswered", request.getId());
                 } catch (OptimisticLockingFailureException e) {
@@ -293,6 +297,7 @@ public class QuestionOrchestrator {
             String reason = result.path("reason").isString() && !result.get("reason").asString().isBlank()
                     ? result.get("reason").asString() : "Question hors du périmètre de Nudger.";
             moveTo(request, QuestionStatus.REJECTED);
+            request.setEmail(null);
             request.setRejectionReason(reason.length() > 300 ? reason.substring(0, 300) : reason);
             release(request);
             store.save(request);

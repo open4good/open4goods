@@ -140,9 +140,18 @@ public class EprelMatchingProperties {
 	 * (GOU-3283): {@code G7} in "OUKITEL G7 Téléphone Portable…", {@code FIDCP X625 LIT} in "Candy Idea FIDCP X625 LIT
 	 * 70 L". The model must be the only model of the brand named, by a strict majority of the titles or by a long
 	 * catalogue model that is not a title; the record must be of the catalogue brand, without brand group. The
+	 * titles are compared to the EPREL model without its EPREL suffix of the {@link #brandReferenceSuffixes closed
+	 * list}, when {@link #referenceSuffixes} is on (GOU-5622): "HP E24 G4" names {@code E24 G4 HSD-0054-W}. The
 	 * product model is not replaced.
 	 */
 	private boolean titleReferences = true;
+
+	/**
+	 * EPREL suppliers of a catalogue brand that differ from it in compact form, read by {@link #titleReferences} as
+	 * the brand itself (GOU-5622): HP registers its monitors as {@code HP, Inc.}. Keys and names are compared in
+	 * compact form. The YAML map is merged into this default: a brand erased from the YAML only stays active.
+	 */
+	private Map<String, List<String>> brandSuppliers = new LinkedHashMap<>(Map.of("HP", List.of("HP, Inc.")));
 
 	/** Compact length up to which a model ({@code G7}) must appear with its own words beside the brand in a title. */
 	private int titleReferenceShortModelLength = 4;
@@ -247,7 +256,11 @@ public class EprelMatchingProperties {
 			new BrandReferenceSuffixes(List.of("AEG", "Electrolux"), List.of(), List.of(),
 					List.of("\\s9[1-4]\\d{7}")),
 			// TW 621 SILENCE FR 859991737740, TW621DSFCPL 859991738710: 12NC (eprel-products, 05/12).
-			new BrandReferenceSuffixes(List.of("Whirlpool"), List.of(), List.of(), List.of("\\s859\\d{9}"))));
+			new BrandReferenceSuffixes(List.of("Whirlpool"), List.of(), List.of(), List.of("\\s859\\d{9}")),
+			// E24 G4 HSD-0054-W, HP Z22n G2(HSTND-9641-L): regulatory model after the commercial name (GOU-5622).
+			new BrandReferenceSuffixes(List.of("HP"), List.of(), List.of("[ ]?\\(?HST?N?D-[0-9A-Z]+(?:-[0-9A-Z]+)?\\)?")),
+			// L27-45(A24270FL0), T34w-30(A21340WT0): machine type in parentheses (GOU-5622).
+			new BrandReferenceSuffixes(List.of("Lenovo"), List.of(), List.of("[ ]?\\([A-Z0-9]+\\)"))));
 
 	public boolean isShortWordEvidenceGuard() {
 		return shortWordEvidenceGuard;
@@ -343,6 +356,14 @@ public class EprelMatchingProperties {
 
 	public void setTitleReferences(boolean titleReferences) {
 		this.titleReferences = titleReferences;
+	}
+
+	public Map<String, List<String>> getBrandSuppliers() {
+		return brandSuppliers;
+	}
+
+	public void setBrandSuppliers(Map<String, List<String>> brandSuppliers) {
+		this.brandSuppliers = brandSuppliers == null ? new LinkedHashMap<>() : brandSuppliers;
 	}
 
 	public int getTitleReferenceShortModelLength() {

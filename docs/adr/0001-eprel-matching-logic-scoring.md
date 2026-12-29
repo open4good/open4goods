@@ -478,3 +478,28 @@ Rejected: a rule for the market suffixes of the units. On the 559 excluded prod 
 above gains 3 products, and 5 of the 83 products read as a unit sold alone are now read as a set.
 
 Limit: a set whose titles never name both units stays without match (Panasonic 05025232946327, "Kit-bz25-xke").
+
+## Amendment (GOU-5622, 29/12/2026): monitor models of HP and Lenovo read in the titles without their EPREL code
+
+HP and Lenovo register the commercial name of a monitor followed by a regulatory code: `E24 G4 HSD-0054-W`,
+`HP Z22n G2(HSTND-9641-L)` at HP, the machine type `L27-45(A24270FL0)`, `T34WD-40(A253403T0)` at Lenovo. The offer
+titles name `HP E24 G4` or `Lenovo L27-45`, so the title references (GOU-3283) found nothing: 18 of 457 HP monitors
+and 42 of 300 Lenovo monitors were matched in prod (bench of GOU-5576, 29/12/2026).
+
+1. The closed list of GOU-3282 gains two EPREL suffixes: HP `[ ]?\(?HST?N?D-[0-9A-Z]+(?:-[0-9A-Z]+)?\)?`, Lenovo
+   `[ ]?\([A-Z0-9]+\)`. They also serve the suffix fallback of GOU-3282.
+2. With `reference-suffixes` on, the title references compare the titles to the EPREL model without its EPREL suffix
+   of the list (product codes excluded). The guards stay: one model named, strict majority, same brand. `Z24q` and
+   `Z24q G3` stay two models; `L24-40` does not take `L24e-40`; titles naming two models match nothing. Among the
+   records of the model kept, the suffix preference of GOU-3282 decides.
+3. `eprel-matching.brand-suppliers` lists the EPREL suppliers of a catalogue brand that differ from it in compact form,
+   read as the brand by the title references and the shared codes of GOU-4943. Default: `HP` → `HP, Inc.` (294
+   records), which the whole-word supplier rule could not read. The YAML map is merged into the default.
+
+Measure on the 5,670 prod monitors against the 14,065 EPREL monitor and professional display records: HP 18 → 237,
+Lenovo 42 → 197, no product lost or changed, no other brand changed, no diagonal contradicting the record among the
+374 products gained; 30 of them reviewed by hand, all right. `EprelMatchingRegressionTest` is unchanged.
+`EprelSupplierModelsIT` holds the positive and negative cases on a real Elasticsearch.
+
+The search signature does not change: the products left without match get the rule at their next miss refresh
+(`api.eprel-miss-refresh-days`, 7), so the batch is not lengthened. Out of scope: MSI, LG, Philips, Asus.

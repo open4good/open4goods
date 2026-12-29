@@ -87,7 +87,8 @@ This is a **Nuxt 3** frontend application built with **Vue 3** and **TypeScript*
 
 - One edition live today, `fr-FR` on nudger.fr. SEO decision D4 (English retired) is abolished: editions are
   a market plus a language on their own domain (`de-AT` on nudger.at, `fr-BE` on nudger.be next), see ADR 0025. `no_prefix`
-  strategy. No silent fallback to another language: an untranslated page is `noindex` without hreflang.
+  strategy: today the host alone gives the edition; the second language of a domain will be a path prefix
+  (`nudger.be/nl/`), decided but not coded. No silent fallback to another language: an untranslated page is `noindex` without hreflang.
   hreflang is emitted only towards pages that exist and are indexable in the other edition.
 - See [docs/internationalisation.md](docs/internationalisation.md)
 

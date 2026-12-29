@@ -89,7 +89,8 @@ This module serves the public and editor endpoints; the `api` module orchestrate
   `GET /questions/editor/{id}`, `POST .../approve`, `POST .../reject {motif}`, `POST .../regenerate {note}`.
   `regenerate` also works on a published page, which is withdrawn until the new article is approved.
 - **Email**: approval and refusal notify the visitor once through `ContactMailService`; the address is deleted from
-  the document when the status changes, before the send, whatever the send result.
+  the document when the status changes, before the send, whatever the send result. A question that expires or is out of scope is ended by `api`, which deletes
+  the address without any send; a `failed` one keeps it until the editor decides.
 - **Privacy**: the typed question, the email and the tracking token are never logged (the access log masks
   `/questions/suivi/{token}`; `QuestionsExceptionHandler` logs no message or payload). Public DTOs carry only the
   reformulation and the article.
@@ -717,6 +718,17 @@ on: the feature flag was removed after the opening in production (GOU-5058).
   publication) lies in the last 12 months are kept (`BrandPageService.NEWS_WINDOW_MONTHS`, clock injected in the
   constructor), most recent first, at most 5 (`BrandPageService.MAX_NEWS`). The `review`, `language`,
   `collectedFrom` and `brand` of the referential are never exposed. Empty array when there is none, never `null`.
+  Since GOU-5589, each vertical gives, additively, `topProducts` (`BrandTopProductDto`: `name`, `fullSlug`,
+  `impactScore`): the at most 5 best rated product pages of the brand, by decreasing ImpactScore then GTIN, chosen by
+  `BrandTopProductsService`. Same rated products as the brand score, on every raw value of `brandValues`, with an
+  active offer on the market of the edition and a page the product sitemap lists; one page per model (brand and model
+  once normalized, duplicate group or joined model). Empty array when there is none, never `null`, and
+  without any search for an edition that is not live. The search is read
+  by pages of 40 until 10 distinct models are kept, at most 10 pages (then a `warn`). Its own Caffeine cache, one entry
+  per brand, vertical and edition: same lifetime as the brand scores (`front.brands.score-cache-ttl`), reloaded off
+  the request thread at the first read after `front.brands.score-refresh-interval`. Nothing fills it at startup: the
+  first page of a brand waits for the searches of its verticals. A failed search gives an empty list for the vertical,
+  is not cached and logs one `warn`; the page still answers.
 - `GET /brands?verticalId=&edition=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing

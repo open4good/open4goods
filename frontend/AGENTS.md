@@ -415,7 +415,8 @@ never on a build that is deployed.
 - `tests/ci/method-page-v2.spec.ts` (GOU-5337) opens `/televiseurs/ecoscore` and fails when the weights do not add up to
   100 % or differ between the three places, when a text falls under AA in light or dark (`/impact-score` too,
   `text-contrast.ts`), when a table scrolls sideways on a phone, or when an edition misses a text.
-- `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
+- `tests/ci/category-layout-shift.spec.ts` fails when the server HTML of three categories or a sub-category differs with
+  the User-Agent or `CF-Device-Type` (GOU-5597). It also (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
   filters column and the view toggle. At 1024, 1400 and 1920 px it fails when the sort select is
@@ -591,8 +592,13 @@ never on a build that is deployed.
 
 - `server/plugins/html-cache-control.ts` sets `Cache-Control` on every rendered page: public (`s-maxage`) for anonymous visitors, `private, no-store` with an auth cookie, a dark theme cookie, a `Set-Cookie` or a page opt-out, `no-store` for errors and renders where an internal call failed (GOU-2700). See `docs/operations/html-edge-cache.md`.
 - Anything that varies per visitor in the SSR of a public page must render client-side (`onMounted`, `<ClientOnly>`), or be covered by that policy and the Cloudflare rule. A page whose whole HTML is per visitor declares `definePageMeta({ htmlCache: false })`.
-- Server-side device detection reads `CF-Device-Type` first (`shared/utils/ssr-device.ts`), the device class of the edge cache key.
-- That detection is a guess: a desktop User-Agent can come from a narrow window (iPad in desktop mode, small window). A control shown only on desktop or only on mobile stays visible or hidden through a CSS media query on the `useDisplay()` threshold (Vuetify `lg` is 1145 px: `d-lg-none`, `d-none d-lg-flex`), not through a `v-if` on the guessed device alone, otherwise the page jumps at hydration (GOU-3204, CLS 0.21 on `/televiseurs`). Do not leave a `<ClientOnly>` in a grid or flex container with a gap: its empty server placeholder takes a slot.
+- The server HTML never depends on the device (GOU-5597): no `v-if`, style or `useState` from the User-Agent or
+  `CF-Device-Type`, payload included, so that one stored page can serve every device. The server renders the desktop
+  markup and a CSS media query on the `useDisplay()` threshold (Vuetify `lg` is 1145 px: `d-lg-none`,
+  `d-none d-lg-flex`) shows or hides each control, otherwise the page jumps at hydration (GOU-3204, CLS 0.21 on
+  `/televiseurs`). What a phone does not need leaves the DOM once the page is mounted, what only a phone needs is
+  rendered then (`isDesktop`, `CategoryPage.vue`). Do not leave a `<ClientOnly>` in a grid or flex container with a gap:
+  its empty server placeholder takes a slot. Check: `tests/ci/category-layout-shift.spec.ts`.
 
 ## SSR workers (Nitro `node-cluster`)
 

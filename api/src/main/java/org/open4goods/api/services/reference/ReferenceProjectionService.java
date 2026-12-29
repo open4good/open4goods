@@ -50,6 +50,7 @@ import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.open4goods.services.productrepository.services.ProductRepository.OfferState;
+import org.open4goods.services.referencedatasets.config.yml.EprelModelRule;
 import org.open4goods.services.referencedatasets.config.yml.MatchMode;
 import org.open4goods.services.referencedatasets.config.yml.ProjectionMode;
 import org.open4goods.services.referencedatasets.config.yml.ProjectionPart;
@@ -110,6 +111,10 @@ public class ReferenceProjectionService {
 	/** Fields that {@link ReferenceMatcher#productFamily} reads, as {@link LaptopCoverageService#FIELDS}. */
 	static final String[] FAMILY_FIELDS = { "id", "attributes.referentielAttributes", "offerNames", "akaBrands",
 			"eprelDatas.supplierOrTrademark" };
+
+	/** Fields that {@link EprelModelMatcher#decide} reads. */
+	static final String[] EPREL_MODEL_FIELDS = { "id", "eprelDatas.modelIdentifier", "eprelDatas.supplierOrTrademark",
+			"eprelDatas.onMarketStartDate", "eprelDatas.onMarketFirstStartDate" };
 
 	/** Fields read to find the products of a disappeared record. */
 	static final String[] ATTRIBUTION_FIELDS = { "id", "sourceAttributions" };
@@ -381,7 +386,8 @@ public class ReferenceProjectionService {
 		}
 		Map<String, EntryState> outcomes = new HashMap<>();
 		if (family) {
-			projectFamilies(new Pass(provider, diff, dryRun, report, outcomes), toRead.values(), provider.familyPrecedence());
+			projectFamilies(new Pass(provider, diff, dryRun, report, outcomes), toRead.values(), provider,
+					source.getEprelModel());
 			if (!dryRun) {
 				snapshots.save(snapshots.next(previous, diff, outcomes));
 			}
@@ -629,7 +635,7 @@ public class ReferenceProjectionService {
 		// written back below. A skip only depends on the product barcode, so a product purged then skipped was
 		// never queued in this pass and is not indexed.
 		product.removeDatasourceData(pass.datasource);
-		String contentHash = pass.diff.current().get(id).contentHash();
+		String contentHash = contentHash(pass, record);
 		// Before the aggregation, which dates the elected values from it (AttributeProvenance)
 		product.getSourceAttributions().put(pass.datasource, new SourceAttribution(id, record.recordUrl(),
 				record.sourceUpdatedAt() == null ? null : record.sourceUpdatedAt().toEpochMilli(),
@@ -654,11 +660,14 @@ public class ReferenceProjectionService {
 	 * ({@link ReferenceMatcher#matchFamily}). A product named by several records keeps those its full code decides
 	 * ({@link ReferenceMatcher#decidingRecords}, plan 14 section 11: an {@code X1605VAP} keeps the {@code X1605VAP}
 	 * record, not the {@code X1605V} one), then takes the first by {@code precedence}; records that tie with different
-	 * attributes leave it without value. A product is written
+	 * attributes leave it without value. The records of a vertical of {@code eprelModel} are matched on the EPREL
+	 * model of each product instead ({@link #matchEprelModels}). A product is written
 	 * when the record it takes, or its content, changed; a product that carries the source and that no record takes
 	 * any more is retracted.
 	 */
-	private void projectFamilies(Pass pass, Collection<ReferenceRecord> records, Comparator<ReferenceRecord> precedence) {
+	private void projectFamilies(Pass pass, Collection<ReferenceRecord> records, ReferenceDatasetProvider provider,
+			Map<String, EprelModelRule> eprelModel) {
+		Comparator<ReferenceRecord> precedence = provider.familyPrecedence();
 		Map<String, List<ReferenceRecord>> byVertical = new LinkedHashMap<>();
 		for (ReferenceRecord record : records) {
 			if (record.state() == RecordState.ENDED) {
@@ -672,7 +681,12 @@ public class ReferenceProjectionService {
 		Map<Long, List<ReferenceRecord>> byProduct = new HashMap<>();
 		Map<Long, String> productFamilies = new HashMap<>();
 		Map<ReferenceRecord, String> recordFamilies = new HashMap<>();
+		Map<Long, ReferenceRecord> taken = new HashMap<>();
 		byVertical.forEach((vertical, verticalRecords) -> {
+			if (eprelModel.containsKey(vertical)) {
+				taken.putAll(matchEprelModels(pass, vertical, verticalRecords, provider, eprelModel.get(vertical)));
+				return;
+			}
 			FamilyPopulation population = population(vertical);
 			if (population != null) {
 				population.byBrand().values().forEach(entries -> entries
@@ -688,7 +702,6 @@ public class ReferenceProjectionService {
 				}
 			}
 		});
-		Map<Long, ReferenceRecord> taken = new HashMap<>();
 		byProduct.forEach((productId, linking) -> {
 			ReferenceRecord winner = winner(deciding(productFamilies.get(productId), linking, recordFamilies), precedence);
 			if (winner == null) {
@@ -719,12 +732,55 @@ public class ReferenceProjectionService {
 				SourceAttribution current = product.getSourceAttributions() == null ? null
 						: product.getSourceAttributions().get(pass.datasource);
 				if (current == null || !record.sourceRecordId().equals(current.sourceRecordId())
-						|| !pass.diff.current().get(record.sourceRecordId()).contentHash().equals(current.contentHash())) {
-					write(pass, record, product, Scope.FAMILY);
+						|| !contentHash(pass, record).equals(current.contentHash())) {
+					write(pass, record, product, statuses.containsKey(record) ? Scope.FAMILY : Scope.SKU);
 				}
 			}
 			flush(pass);
 		}
+	}
+
+	/**
+	 * {@link EprelModelRule} (GOU-5621): each product of the vertical takes the record that names its EPREL model
+	 * exactly, or the absence record of the provider ({@link EprelModelMatcher}). A record is projected when a product
+	 * takes it, pending otherwise.
+	 *
+	 * @return the record each product takes
+	 */
+	private Map<Long, ReferenceRecord> matchEprelModels(Pass pass, String vertical, List<ReferenceRecord> records,
+			ReferenceDatasetProvider provider, EprelModelRule rule) {
+		EprelModelMatcher eprelMatcher = new EprelModelMatcher(records, provider.familyPrecedence(),
+				provider.absenceRecord(vertical), rule);
+		Map<Long, ReferenceRecord> taken = new HashMap<>();
+		try (Stream<Product> products = repository.exportAllInVerticalsAdaptive(List.of(vertical), EPREL_MODEL_FIELDS,
+				BATCH_SIZE, new ExportReadReport())) {
+			products.forEach(product -> {
+				EprelModelMatcher.Decision decision = eprelMatcher.decide(product);
+				switch (decision.kind()) {
+					case EQUAL, ABSENT -> taken.put(product.getId(), decision.record());
+					case CONFLICT -> pass.report.familyConflict();
+					case NEAR -> pass.report.nearModel();
+					case NONE -> {
+					}
+				}
+				if (decision.kind() == EprelModelMatcher.Kind.ABSENT) {
+					pass.report.notCertified();
+				}
+			});
+		}
+		Set<ReferenceRecord> winners = new HashSet<>(taken.values());
+		for (ReferenceRecord record : records) {
+			boolean projected = winners.contains(record);
+			pass.report.count(record.category(), projected ? Outcome.MATCHED_EPREL_MODEL : Outcome.PENDING);
+			pass.outcomes.put(record.sourceRecordId(), projected ? EntryState.PROJECTED : EntryState.PENDING);
+		}
+		return taken;
+	}
+
+	/** The content hash of a record of the pass, or of a record the provider makes (an absence record). */
+	private String contentHash(Pass pass, ReferenceRecord record) {
+		ReferenceSnapshotDiff.CurrentRecord current = pass.diff.current().get(record.sourceRecordId());
+		return current == null ? snapshots.contentHash(record) : current.contentHash();
 	}
 
 	/** The products of a vertical with a family key, {@code null} without vertical. */

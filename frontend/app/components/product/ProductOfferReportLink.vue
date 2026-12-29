@@ -34,6 +34,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mdiFlagOutline } from '@mdi/js'
+import { normalizeGtin } from '~/utils/_gtin-barcode'
 
 /**
  * Link to the contact form, prefilled with the product and the merchant of an offer, or with the product page when
@@ -52,7 +53,8 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 
 const params = computed(() => ({
-  gtin: String(props.gtin ?? ''),
+  // The API sends the GTIN as a number: restore the leading zeros (GOU-4131).
+  gtin: normalizeGtin(props.gtin)?.digits ?? String(props.gtin ?? ''),
   merchant:
     props.merchant ?? t('product.hero.alternativeOffers.unknownMerchant'),
 }))
