@@ -422,7 +422,8 @@ never on a build that is deployed.
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
   filters column and the view toggle. At 1024, 1400 and 1920 px it fails when the sort select is
-  narrower than 200 px (130 px at 390 px) or leaves the toolbar (GOU-4706: shrunk to 47 px).
+  narrower than 200 px (130 px at 390 px, 112 px at 360 px) or leaves the toolbar (GOU-4706: shrunk to 47 px).
+  With filters at 360 px, `category-refine-column.spec.ts` fails when the sort value is cut (GOU-5646).
 - `tests/ci/category-history.spec.ts` (GOU-5082) opens a category at 390 px. It fails when opening it or coming back to
   it grows `history.length`, when a filter, a sort or "clear the filters" adds more than one entry, when a pagination
   link loses the filters, when "back" does not find the list, its page and its position, or when a `#state-` link is
