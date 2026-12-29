@@ -4,6 +4,13 @@ id: freezer
 # Opened by GOU-3541 after the QA acceptance (GOU-3508).
 enabled: true
 
+# Label values that separate two pages with different EPREL numbers (sameProduct, ADR 0027)
+sameProduct:
+  labelAttributes:
+    - "ENERGY_CONSUMPTION_ANNUAL"
+    - "FREEZER_NET_CAPACITY"
+    - "CLASSE_ENERGY"
+
 # Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
 # lot 1 GOU-4571. Rollback: enabled: false.
 factualSummary:

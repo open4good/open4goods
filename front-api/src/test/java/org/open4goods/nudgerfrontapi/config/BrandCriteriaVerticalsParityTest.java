@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.brand.service.BrandService;
+import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
@@ -33,6 +34,9 @@ import org.springframework.scheduling.support.CronExpression;
  * matrices: the api stores the ImpactScore and its {@code methodologyRevision} with {@code BRAND_RELIABILITY} and the
  * other weights x 0.95, front-api exposes the weights and the revision without them.
  * <p>
+ * GOU-5502: same rule for {@value SameProductGroups#ENABLED_VERTICALS_PROPERTY}, otherwise the batch log and the pages
+ * disagree on the verticals whose joined view is on.
+ * <p>
  * GOU-4937: same rule for {@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY}, read by the api, front-api and ui.
  */
 class BrandCriteriaVerticalsParityTest {
@@ -54,6 +58,18 @@ class BrandCriteriaVerticalsParityTest {
         assertThat(frontApi).as("front-api %s", profiles).isNotNull();
         assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(frontApi)).as(profiles)
                 .isEqualTo(ImpactScoreMethodology.parseBrandCriteriaVerticals(api));
+    }
+
+    /** The joined view is off in every environment (GOU-5502): a vertical of the list changes both files. */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void bothModulesListTheSameVerticalsOfTheJoinedView(String profiles) {
+        String placeholder = "${" + SameProductGroups.ENABLED_VERTICALS_PROPERTY + "}";
+        String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
+
+        assertThat(api).as("api %s", profiles).isEmpty();
+        assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
+                .isEqualTo(api);
     }
 
     /** Otherwise the pages and the scores rely on two versions of the brand referential for a while (GOU-4967). */

@@ -362,6 +362,18 @@
       "defaultValue": ""
     },
     {
+      "name": "same-product.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "ADR 0027. Comma-separated vertical ids whose joined pages of the same product are used in this environment whatever their YAML flag sameProduct.enabled, for the beta check. Same value in front-api. An unknown vertical fails the startup. Empty by default.",
+      "defaultValue": []
+    },
+    {
+      "name": "same-product.corrections-location",
+      "type": "java.lang.String",
+      "description": "ADR 0027. Spring resource location of the corrections table of the same product rule (pairs of GTINs, SAME or SEPARATE). Blank: no correction.",
+      "defaultValue": "classpath:same-product/same-product-corrections.csv"
+    },
+    {
       "name": "impactscore.brand-reliability-verticals",
       "type": "java.lang.String",
       "description": "GOU-4405. Comma-separated vertical ids where the batch sets the BRAND_RELIABILITY score (reliability note of the Barometre SAV Fnac Darty). Blank or none: no vertical, no product gets a value. An unknown vertical fails the startup.",

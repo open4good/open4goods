@@ -269,6 +269,43 @@
                 }
             }
         },
+        "modelGroup": {
+            "properties": {
+                "candidateKey": {
+                    "type": "keyword",
+                    "index": false,
+                    "doc_values": false
+                },
+                "vertical": {
+                    "type": "keyword",
+                    "index": false,
+                    "doc_values": false
+                },
+                "relation": {
+                    "type": "keyword",
+                    "index": false,
+                    "doc_values": false
+                },
+                "confidence": {
+                    "type": "keyword"
+                },
+                "evidence": {
+                    "type": "object",
+                    "enabled": false
+                },
+                "gtins": {
+                    "type": "keyword",
+                    "index": false,
+                    "doc_values": false
+                },
+                "headId": {
+                    "type": "long"
+                },
+                "head": {
+                    "type": "boolean"
+                }
+            }
+        },
         "impactScoreMeta": {
             "properties": {
                 "methodologyVersion": {

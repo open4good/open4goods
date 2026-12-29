@@ -301,6 +301,12 @@ public class Product implements Standardisable {
 	private ProductDuplicateGroup duplicateGroup;
 
 	/**
+	 * Typed link to the pages of the same product, decided on proof by the last batch (ADR 0027). {@code null} when the
+	 * product is not a candidate, that is without {@link #duplicateGroup}.
+	 */
+	private ProductModelGroup modelGroup;
+
+	/**
 	 * Legacy text embedding retained until the legacy index is replaced. Public
 	 * product search excludes this field and no longer computes it.
 	 */
@@ -1709,6 +1715,14 @@ public class Product implements Standardisable {
 
 	public void setDuplicateGroup(ProductDuplicateGroup duplicateGroup) {
 		this.duplicateGroup = duplicateGroup;
+	}
+
+	public ProductModelGroup getModelGroup() {
+		return modelGroup;
+	}
+
+	public void setModelGroup(ProductModelGroup modelGroup) {
+		this.modelGroup = modelGroup;
 	}
 
 	public GtinInfo getGtinInfos() {

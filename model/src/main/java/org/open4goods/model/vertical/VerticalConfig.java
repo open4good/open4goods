@@ -462,6 +462,13 @@ public class VerticalConfig {
 	private MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
 
 	/**
+	 * Same product rule of the vertical (ADR 0027): label values compared, and switch of its readers, off by default.
+	 * See {@code SameProductGroups}.
+	 */
+	@JsonMerge
+	private SameProductConfig sameProduct = new SameProductConfig();
+
+	/**
 	 * Thresholds of the aberrant offers (facade, high and low prices) dropped from the prices of a product of the
 	 * vertical (GOU-4683), set in {@code _default.yml}. Every step is off by default.
 	 */
@@ -979,6 +986,14 @@ public class VerticalConfig {
 
 	public void setMasterCanonical(MasterCanonicalConfig masterCanonical) {
 		this.masterCanonical = masterCanonical;
+	}
+
+	public SameProductConfig getSameProduct() {
+		return sameProduct;
+	}
+
+	public void setSameProduct(SameProductConfig sameProduct) {
+		this.sameProduct = sameProduct;
 	}
 
 	public PriceOutliersConfig getPriceOutliers() {

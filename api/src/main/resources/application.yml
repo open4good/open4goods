@@ -157,6 +157,15 @@ impactscore:
   brand-reliability-verticals: ""
   brand-reliability-excluded-brands: PROLINE
 
+# Same product under several GTINs (ADR 0027, GOU-5502). The batch judges the duplicate pages in every vertical and
+# stores the verdict (modelGroup). enabled-verticals: comma-separated verticals whose joined pages are used in this
+# environment whatever sameProduct.enabled of their YAML; front-api declares the same value, profile by profile
+# (BrandCriteriaVerticalsParityTest of front-api), and an unknown vertical stops the start. The corrections table
+# overrides the rule for a pair of GTINs (docs/operations/same-product-corrections.md).
+same-product:
+  enabled-verticals: ""
+  corrections-location: classpath:same-product/same-product-corrections.csv
+
 # Verticals with their own products index products-v-<id> (ADR 0026, GOU-4937): every configured vertical, enabled or
 # not, in every deployed environment. At startup the api creates each missing index, copies the vertical from the
 # global index, then writes it with every product of the vertical. The front-api and ui application.yml hold the same

@@ -116,6 +116,36 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   (`ProductAlternativeGtins`) under the hero. Without `base.duplicateGroup`
   the page is unchanged.
 
+## Same product proof
+
+ADR [0027](../adr/0027-same-product-link-and-proof.md) (GOU-5502). A duplicate group is a list of candidates, not a
+proof. `BatchService.assignSameProductGroups` runs right after `assignDuplicateGroups` and judges its pages one by one
+(`SameProductGroups`, model). The verdict is stored in `modelGroup` (`ProductModelGroup`). It never changes
+`duplicateGroup`, the canonical, the sitemap, the lists or a score, and no page reads it yet.
+
+- **`CERTAIN`**: an offer title cites the base model, and nothing contradicts the pages already joined. Letters and
+  digits only are compared. Up to 3 last characters may be missing, with at least 5 kept, when the title has no letter
+  or digit right after: `WFQP90141` proves `WFQP901418VM`, `WFQP901414VM` does not. A base model under 5 characters is
+  never proven by a title.
+- **`CONTRADICTED`**: a measure of the titles differs from a joined page (inches, litres, place settings: more than
+  5 %; kilograms: more than 0.5), and no title value is common to both pages. Between two different EPREL numbers, a
+  label value also contradicts: attributes of `sameProduct.labelAttributes` in the vertical YAML. The same EPREL
+  number proves nothing, since it is often found through the model name.
+- **`UNPROVEN`**: no title cites the model and nothing contradicts.
+- **Order**: the master page first when it cites the model, then by GTIN. A doubtful page leaves without breaking the
+  group. Only the pages joined by the rule are witnesses against the next ones.
+- **Head** (`headId`, `head`): the master page when it is joined, else the first joined page by the master order. A
+  separate page is its own head.
+- **Relation**: `SAME_PRODUCT` for a page joined with another one, else `UNCERTAIN`, even when it is certain and alone.
+- **Corrections**: a [table of verified GTIN pairs](../operations/same-product-corrections.md) overrides the rule.
+- **Mapping**: `confidence`, `headId` and `head` are searchable; `evidence` is stored only. Additive: the api puts it at
+  its startup, without reindexing. Deploy the api before any other module that writes products.
+- **Log** (`timings` logger): `Same product proof of vertical ...` with the certain, unproven, contradicted and
+  corrected pages, then the joined groups and pages.
+- **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
+  front-api, same value, empty) drive the readers to come. The proof is computed whatever the flag, except for
+  `smartphones`, never concerned.
+
 ## Follow-up after activation
 
 CTO follow-up over 4 weeks: indexed pages, URLs per reference query,

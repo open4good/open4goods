@@ -82,6 +82,13 @@ mdiIcon: mdi-stove
 # Indicates if the vertical must be UI / sitemap / search rendered
 enabled: true
 
+# Label values that separate two pages with different EPREL numbers (sameProduct, ADR 0027)
+sameProduct:
+  labelAttributes:
+    - "OVEN_ENERGY_CONSUMPTION_CYCLE"
+    - "OVEN_CAPACITY"
+    - "CLASSE_ENERGY"
+
 # Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
 # lot 2 GOU-4572. Rollback: enabled: false.
 factualSummary:

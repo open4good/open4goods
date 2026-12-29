@@ -25,6 +25,11 @@ springdoc:
 impactscore:
   brand-reliability-verticals: ""
 
+# Verticals whose joined pages of the same product are used in this environment, whatever sameProduct.enabled of their
+# YAML (ADR 0027, GOU-5502). Must equal the value of the api, profile by profile (BrandCriteriaVerticalsParityTest).
+same-product:
+  enabled-verticals: ""
+
 # Verticals whose searches read their own products index products-v-<id> (ADR 0026, GOU-4937). Must equal the value of
 # the api, which creates the indexes, and hold every configured vertical (BrandCriteriaVerticalsParityTest). An index
 # not created yet gives way to the global index.

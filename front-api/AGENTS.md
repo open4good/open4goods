@@ -169,6 +169,9 @@ follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the sam
 non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
 `docs/architecture/duplicate-product-pages.md`.
 
+`same-product.enabled-verticals` (`SameProductProperties`, ADR 0027, GOU-5502) is declared with the same value as the
+api and has no reader yet: `modelGroup` changes no response. Test a vertical with `SameProductGroups.isEnabled`.
+
 The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
 products of the category page (current methodology only, `ProductRepository.currentImpactScoreQuery`), brand keys merged through `BrandService.resolve` (never string equality), threshold
 of 5 products, cache `front.brands.score-cache-ttl` (`BrandsProperties`). Never add a brand criterion, xmeta, agency

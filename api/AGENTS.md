@@ -156,6 +156,12 @@ drapeau `masterCanonical.enabled`. Une erreur garde les groupes du batch précé
 `Duplicate groups of vertical ...` donne les comptes par verticale. Règle :
 [duplicate product pages](../docs/architecture/duplicate-product-pages.md).
 
+`BatchService.assignSameProductGroups` (ADR 0027, GOU-5502) juge ensuite ces fiches une par une et écrit `modelGroup`
+(`SameProductGroups`, model) : certaine, sans preuve ou contredite. Il ne change ni `duplicateGroup` ni une note, et
+rien ne l'affiche encore. Compté par verticale dans le log `Same product proof of vertical ...`. Une paire de GTIN se
+corrige dans la [table de corrections](../docs/operations/same-product-corrections.md).
+`same-product.enabled-verticals` doit avoir la même valeur dans front-api (`BrandCriteriaVerticalsParityTest`).
+
 ## Sauvegarde produits
 
 `BackupService.backupProducts()` écrit `products-backup-{N}.gz` dans `api.backup.data-backup-folder`, puis

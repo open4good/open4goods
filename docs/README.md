@@ -39,6 +39,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Products index alias `products`, roles and switch, beta then prod (ADR 0026, GOU-4647)](operations/product-index-alias.md)
 - [Clean reindex of the global products index: copy, replay, switch (ADR 0026, lot 6, GOU-4745)](operations/product-index-reindex.md)
 - [EPREL curated matches: table format, verification, switch (GOU-4048)](operations/eprel-curated-matches.md)
+- [Same product corrections: table format, verification, effect (GOU-5502)](operations/same-product-corrections.md)
 - [Recreated products and lost verticals, count and repair (GOU-1700)](operations/product-recreation-recovery.md)
 - [Beta deployment workflows (auto deploy on merge, BETA_DEPLOY_FREEZE, product pages smoke)](operations/ci-workflows-status.md)
 - [Open data generation in the api: schedule, manual run, monitoring (GOU-2248)](operations/opendata-generation.md)
