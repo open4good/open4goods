@@ -295,8 +295,7 @@ class ProductIndexModelGroupIT {
         assertThat(changed.headsWithoutOffer).isEqualTo(1);
         for (String index : indexes()) {
             Map<?, ?> source = source(index, HEAD);
-            assertThat(((Map<?, ?>) source.get("modelGroup")).get("twins").toString()).contains("459")
-                    .doesNotContain("479");
+            assertThat(twinPrices(source)).contains(459.0).doesNotContain(479.0);
             // Nothing else is rewritten
             assertThat(source.get("lastChange")).isEqualTo(before.get("lastChange"));
             assertThat(((Map<?, ?>) source.get("modelGroup")).get("headId")).isEqualTo(HEAD);
@@ -342,7 +341,7 @@ class ProductIndexModelGroupIT {
         assertThat(half.skippedGroups).isEqualTo(1);
         assertThat(half.changed).isZero();
         for (String index : indexes()) {
-            assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString()).contains("479");
+            assertThat(twinPrices(source(index, HEAD))).contains(479.0);
         }
     }
 
@@ -361,8 +360,7 @@ class ProductIndexModelGroupIT {
         assertThat(first.skippedGroups).isEqualTo(1);
         assertThat(first.changed + first.updated).isZero();
         for (String index : indexes()) {
-            assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString())
-                    .contains("459", "479");
+            assertThat(twinPrices(source(index, HEAD))).contains(459.0, 479.0);
         }
 
         store(head, twin, third);
@@ -393,8 +391,7 @@ class ProductIndexModelGroupIT {
             assertThat(second.updated).isEqualTo(2);
             client.indices().refresh(r -> r.index(indexes()));
             for (String index : indexes()) {
-                assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString())
-                        .contains("479").doesNotContain("459");
+                assertThat(twinPrices(source(index, HEAD))).contains(479.0).doesNotContain(459.0);
             }
 
             // The copies left are followed as before
@@ -404,8 +401,7 @@ class ProductIndexModelGroupIT {
             assertThat(followed.skippedGroups).isZero();
             assertThat(followed.changed).isPositive();
             client.indices().refresh(r -> r.index(indexes()));
-            assertThat(((Map<?, ?>) source(Product.DEFAULT_REPO, HEAD).get("modelGroup")).get("twins").toString())
-                    .contains("439");
+            assertThat(twinPrices(source(Product.DEFAULT_REPO, HEAD))).contains(439.0);
             // Nothing to repair: no warning (INFO lines are off in the tests)
             assertThat(logs.lines()).noneMatch(line -> line.startsWith("WARN") || line.startsWith("ERROR"));
         }
@@ -521,13 +517,11 @@ class ProductIndexModelGroupIT {
         client.indices().putSettings(s -> s.index(Product.DEFAULT_REPO).settings(i -> i.blocks(b -> b.write(false))));
         client.indices().refresh(r -> r.index(indexes()));
         String verticalIndex = indexes().getLast();
-        assertThat(((Map<?, ?>) source(verticalIndex, HEAD).get("modelGroup")).get("twins").toString())
-                .contains("459");
+        assertThat(twinPrices(source(verticalIndex, HEAD))).contains(459.0);
 
         // The index of the vertical shows no difference any more
         assertThat(service.sweep(NOW).updated).isEqualTo(1);
-        assertThat(((Map<?, ?>) source(Product.DEFAULT_REPO, HEAD).get("modelGroup")).get("twins").toString())
-                .contains("459");
+        assertThat(twinPrices(source(Product.DEFAULT_REPO, HEAD))).contains(459.0);
         client.indices().refresh(r -> r.index(indexes()));
         assertThat(service.sweep(NOW).updated).isZero();
     }
@@ -547,7 +541,7 @@ class ProductIndexModelGroupIT {
         assertThat(report.read).isZero();
         assertThat(report.changed + report.updated).isZero();
         for (String index : indexes()) {
-            assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString()).contains("479");
+            assertThat(twinPrices(source(index, HEAD))).contains(479.0);
         }
     }
 
@@ -616,6 +610,27 @@ class ProductIndexModelGroupIT {
     }
 
     @SuppressWarnings("unchecked")
+    /** Prices carried by the offers of the twins in a stored head; independent of the timestamps in the same tree. */
+    private static List<Double> twinPrices(Map<?, ?> source) {
+        List<Double> prices = new java.util.ArrayList<>();
+        collectPrices(((Map<?, ?>) source.get("modelGroup")).get("twins"), prices);
+        return prices;
+    }
+
+    private static void collectPrices(Object node, List<Double> prices) {
+        if (node instanceof Map<?, ?> map) {
+            map.forEach((k, v) -> {
+                if ("price".equals(k) && v instanceof Number n) {
+                    prices.add(n.doubleValue());
+                } else {
+                    collectPrices(v, prices);
+                }
+            });
+        } else if (node instanceof Iterable<?> items) {
+            items.forEach(i -> collectPrices(i, prices));
+        }
+    }
+
     private static Map<String, Object> source(String index, long id) throws IOException {
         return client.get(g -> g.index(index).id(id(id)), Map.class).source();
     }
