@@ -4384,9 +4384,10 @@
       "title": "Über Nudger sprechen",
       "homeLabel": "Einfacher Link:",
       "categoryLabel": "Link zu einer Kategorie (Beispiel: Geschirrspüler):",
+      "categoryPath": "/geschirrspueler",
       "categoryHint": "Ersetzen Sie sie durch die Kategorie, die Ihr Publikum anspricht.",
       "copyHint": "Vorstellungstext zum Kopieren: siehe den Block unten.",
-      "utmLabel": "Damit wir wissen, woher die Besuche kommen, fügen Sie Ihren Links zu nudger.fr Folgendes hinzu:",
+      "utmLabel": "Damit wir wissen, woher die Besuche kommen, fügen Sie Ihren Links zu {domain} Folgendes hinzu:",
       "utmPattern": "?utm_source=<name-der-quelle>&utm_medium=relais",
       "utmHint": "wobei Sie <name-der-quelle> durch den Namen Ihrer Website oder Ihres Vereins ersetzen."
     },
@@ -4394,7 +4395,7 @@
       "title": "Die offenen Daten weiterverwenden",
       "text": "Nudger veröffentlicht jede Woche zwei Exporte unter der Lizenz ODbL 1.0: den GTIN/EAN-Katalog und den ISBN-Export. Sie können sie herunterladen, mit Ihren Daten verknüpfen und erneut veröffentlichen, sofern Sie Nudger nennen, für abgeleitete Daten dieselbe Lizenz beibehalten und Ihre Änderungen unter ODbL teilen.",
       "downloadLabel": "Download, Spalten, SHA-256-Prüfsummen und Beispiele:",
-      "downloadLink": "nudger.fr/opendata",
+      "downloadLink": "{domain}/opendata",
       "attributionLabel": "Zu platzierender Hinweis:",
       "attribution": "Daten: Nudger (nudger.fr), Lizenz ODbL 1.0"
     },
@@ -4412,11 +4413,11 @@
       "opendataLink": "Open Data",
       "opensourceLink": "Open Source",
       "lines": {
-        "l1": "Nudger (nudger.fr) ist ein Produktvergleich, der Angebote nach ihrer Umweltwirkung einordnet.",
+        "l1": "Nudger ({domain}) ist ein Produktvergleich, der Angebote nach ihrer Umweltwirkung einordnet.",
         "l2": "Jedes Produkt erhält einen ImpactScore, mit angezeigten Kriterien (Reparierbarkeit, Verbrauch, Haltbarkeit).",
         "l3": "Der Dienst ist kostenlos und ohne gezielte Werbung; Nudger erhält eine Affiliate-Provision, wenn Sie bei einem Händler kaufen.",
-        "l4": "Der GTIN/EAN-Katalog und der ISBN-Export werden jede Woche als offene Daten (ODbL 1.0) veröffentlicht: nudger.fr/opendata.",
-        "l5": "Der Code ist offen (nudger.fr/opensource): Sie können die Methode prüfen und weiterverwenden."
+        "l4": "Der GTIN/EAN-Katalog und der ISBN-Export werden jede Woche als offene Daten (ODbL 1.0) veröffentlicht: {domain}/opendata.",
+        "l5": "Der Code ist offen ({domain}/opensource): Sie können die Methode prüfen und weiterverwenden."
       }
     }
   },
