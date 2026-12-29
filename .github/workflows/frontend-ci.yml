@@ -69,6 +69,9 @@ jobs:
       - name: Check the budget of the client entry chunk and its static imports (gzip)
         run: node scripts/check-entry-chunk-size.mjs
         working-directory: frontend
+      - name: Check that the chunks import the entry through the import map (GOU-5641)
+        run: node scripts/check-stable-entry-import.mjs
+        working-directory: frontend
       - name: Check the stylesheet budget (GOU-2849)
         run: node scripts/check-css-sheets.mjs
         working-directory: frontend
