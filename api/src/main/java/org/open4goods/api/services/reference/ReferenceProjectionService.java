@@ -6,6 +6,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -113,6 +114,9 @@ public class ReferenceProjectionService {
 	/** Fields read to find the products of a disappeared record. */
 	static final String[] ATTRIBUTION_FIELDS = { "id", "sourceAttributions" };
 
+	/** Longest wait for the write of the products of a removed brand, as long as the batch waits for its own. */
+	private static final Duration WRITE_TIMEOUT = Duration.ofMinutes(10);
+
 	/** State of the passes of a source. */
 	public enum RunState {
 		IDLE, QUEUED, RUNNING
@@ -206,23 +210,11 @@ public class ReferenceProjectionService {
 	}
 
 	/**
-	 * @return the disabled sources whose pass has values to remove, read from their snapshots
+	 * @return the disabled sources whose pass may have values to remove: those with a snapshot
 	 */
 	public List<String> sourcesToRetract() {
 		return providers.keySet().stream().filter(id -> !properties.source(id).isEnabled() && retractsWhenDisabled(id))
-				.filter(id -> {
-					try {
-						return hasProjected(snapshots.load(id).orElse(null));
-					} catch (IOException e) {
-						LOGGER.error("Values of the disabled source {} not removed: {}", id, e.getMessage());
-						return false;
-					}
-				}).toList();
-	}
-
-	private static boolean hasProjected(ReferenceSnapshot snapshot) {
-		return snapshot != null && snapshot.entries().values().stream()
-				.anyMatch(entry -> entry.state() == EntryState.PROJECTED);
+				.filter(id -> Files.exists(snapshots.snapshotFile(id))).toList();
 	}
 
 	/**
@@ -323,20 +315,48 @@ public class ReferenceProjectionService {
 
 	/**
 	 * Removes from the products every value of a disabled source, without reading it: enabling it again projects them
-	 * from its store. A source that projected nothing costs no product read. The snapshot keeps the records as
-	 * projected while a product could not be read, so that the next pass tries again.
+	 * from its store. A source without snapshot projected nothing and costs no product read. The snapshot is deleted once
+	 * the products read again from Elasticsearch no longer carry the source; until then the next pass tries again. Its
+	 * records are pending from the start, so that enabling the source restores the values already removed.
 	 */
 	private void retractDisabled(ReferenceDatasetProvider provider, ReferenceProjectionReport report) throws IOException {
 		ReferenceSnapshot previous = snapshots.load(provider.id()).orElse(null);
-		if (!hasProjected(previous)) {
+		if (previous == null) {
 			return;
 		}
+		snapshots.save(snapshots.retracted(previous));
 		Pass pass = new Pass(provider, null, false, report, new HashMap<>());
-		if (retract(pass, provider::owns)) {
-			snapshots.save(snapshots.retracted(previous));
+		if (retract(pass, provider::owns) && isRetracted(pass)) {
+			snapshots.delete(provider.id());
 		} else {
-			report.fail("some products could not be read: the next pass removes their values");
+			report.fail("the removal of some values is not confirmed: the next pass tries again");
 		}
+	}
+
+	/** Waits for the write of the products of the pass, then reads them: a refused or lost write is seen here. */
+	private boolean isRetracted(Pass pass) {
+		try {
+			if (repository.awaitQueuedProductsWritten(WRITE_TIMEOUT) > 0) {
+				return false;
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return false;
+		}
+		for (List<Long> lot : partition(pass.projected)) {
+			AggregationLookup lookup = repository.multiGetForAggregation(lot);
+			if (!lookup.failedIds().isEmpty() || lookup.found().values().stream()
+					.anyMatch(product -> carries(product, pass.datasource, pass.provider::owns))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean carries(Product product, String datasource, Predicate<String> recordIds) {
+		SourceAttribution attribution = product.getSourceAttributions() == null ? null
+				: product.getSourceAttributions().get(datasource);
+		return attribution != null && recordIds.test(attribution.sourceRecordId());
 	}
 
 	private void run(ReferenceDatasetProvider provider, ReferenceSourceProperties source, boolean dryRun,
@@ -368,11 +388,18 @@ public class ReferenceProjectionService {
 			return;
 		}
 		report.unchanged(diff.unchanged().size());
+		if (previous == null && !dryRun && provider.retractsWhenDisabled()) {
+			// Cut before its end, this first pass leaves the trace that a disabled source needs to remove its values
+			snapshots.save(snapshots.next(null, diff, Map.of()));
+		}
 
 		Set<String> retracted = new HashSet<>(diff.removed());
 		List<ReferenceRecord> active = new ArrayList<>();
 		for (String id : diff.toProject()) {
 			ReferenceRecord record = toRead.get(id);
+			if (record == null) {
+				continue; // still pending, and unreadable this time (ReferenceImportReport.unreadable)
+			}
 			if (record.state() == RecordState.ENDED) {
 				retracted.add(id);
 				outcomes.put(id, EntryState.ENDED);
@@ -442,11 +469,8 @@ public class ReferenceProjectionService {
 	private boolean retract(Pass pass, Predicate<String> recordIds) {
 		Set<Long> ids;
 		try (Stream<Product> products = repository.exportAllWithSource(pass.datasource, ATTRIBUTION_FIELDS, BATCH_SIZE)) {
-			ids = products.filter(product -> {
-				SourceAttribution attribution = product.getSourceAttributions() == null ? null
-						: product.getSourceAttributions().get(pass.datasource);
-				return attribution != null && recordIds.test(attribution.sourceRecordId());
-			}).map(Product::getId).collect(Collectors.toSet());
+			ids = products.filter(product -> carries(product, pass.datasource, recordIds)).map(Product::getId)
+					.collect(Collectors.toSet());
 		}
 		return retractProducts(pass, ids);
 	}

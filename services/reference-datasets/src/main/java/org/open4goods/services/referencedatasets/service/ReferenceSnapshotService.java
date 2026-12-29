@@ -116,7 +116,8 @@ public class ReferenceSnapshotService {
     /**
      * Reads the records of a run and diffs them against the saved snapshot, without writing
      * anything. A record whose identifier was already read is rejected as
-     * {@link ReferenceImportReport#REJECTED_DUPLICATE_RECORD_ID}: the first one wins.
+     * {@link ReferenceImportReport#REJECTED_DUPLICATE_RECORD_ID}: the first one wins. A record of the snapshot the
+     * provider could not read ({@link ReferenceImportReport#unreadable}) stays as it was: it is not removed.
      *
      * @param sourceId     identifier of the source
      * @param records      records of the run; the caller closes the stream
@@ -137,6 +138,10 @@ public class ReferenceSnapshotService {
             }
             current.put(record.sourceRecordId(), new CurrentRecord(contentHash(record), record.state()));
         });
+        if (previous != null) {
+            report.getUnreadable().stream().filter(previous.entries()::containsKey).forEach(id -> current.putIfAbsent(id,
+                    new CurrentRecord(previous.entries().get(id).contentHash(), RecordState.ACTIVE)));
+        }
         try {
             checkRowCount(sourceId, previous, current.size(), minRowsRatio);
         } catch (ReferenceRowCountException e) {
@@ -226,7 +231,7 @@ public class ReferenceSnapshotService {
     }
 
     /**
-     * Snapshot of a source whose values were removed from every product: the projected records are
+     * Snapshot of a source whose values are being removed from the products: the projected records are
      * {@link EntryState#PENDING} again, so that enabling the source projects them as they were.
      *
      * @param previous snapshot before the removal
@@ -237,6 +242,16 @@ public class ReferenceSnapshotService {
         previous.entries().forEach((id, entry) -> entries.put(id, entry.state() == EntryState.PROJECTED
                 ? new SnapshotEntry(entry.contentHash(), EntryState.PENDING) : entry));
         return new ReferenceSnapshot(previous.sourceId(), clock.instant(), previous.rowCount(), entries);
+    }
+
+    /**
+     * Deletes the snapshot of a source, as before its first run.
+     *
+     * @param sourceId identifier of the source
+     * @throws IOException when the file cannot be deleted
+     */
+    public void delete(String sourceId) throws IOException {
+        Files.deleteIfExists(snapshotFile(sourceId));
     }
 
     /**

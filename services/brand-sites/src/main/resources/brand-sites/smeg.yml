@@ -107,7 +107,7 @@ sites:
     ranges:
       NOISE_LEVEL: { min: 15, max: 90 }
       ENERGY_CONSUMPTION_ANNUAL: { min: 30, max: 1000 }
-      ENERGY_CONSUMPTION_100_CYCLES: { min: 20, max: 300 }
+      ENERGY_CONSUMPTION_100_CYCLES: { min: 15, max: 300 }
       ENERGY_EFFICIENCY_INDEX: { min: 15, max: 200 }
       PLACE_SETTINGS: { min: 1, max: 20 }
       PROGRAM_COUNT: { min: 1, max: 50 }

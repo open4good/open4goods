@@ -97,7 +97,7 @@ i18n:
     # intros read right with one criterion or two.
     # No energy sentence: no usagePowerAttribute. spareParts and softwareUpdates read the MINAVAILABILITY* keys of
     # matrices/laptop.yml; both are still empty (no duration for a laptop in the registry file, GOU-4202; no
-    # MANUFACTURER datasource yet), so they render once a source fills them.
+    # brand site covers laptops, ADR 0028), so they render once a source fills them.
     # Repairability: "affiché", not "officiel" nor "publié sur data.gouv.fr" (GOU-4670, CTO decision): the matrix
     # takes REPAIRABILITY_INDEX from REGISTRY:fr-indice-reparabilite only, but the origin of the values already
     # stored is not proven. Put "officiel" back once a measure shows every value comes from the registry. The legal

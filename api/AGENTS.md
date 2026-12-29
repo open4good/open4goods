@@ -448,9 +448,10 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   partagent `manufacturer`, avec l'identifiant `<marque>:<référence>` : instantané, rapport, drapeau et cron restent par
   marque. Un produit qui porte déjà l'enregistrement d'une autre marque est ambigu et n'est pas écrit ; un retrait ne
   touche que les enregistrements de la marque (`owns`) ;
-- pour une marque désactivée dont l'instantané garde des enregistrements projetés, ne lit rien et retire ses valeurs au
-  cron habituel (`sourcesToRetract`, `retractsWhenDisabled`). Le magasin reste, les enregistrements repassent en attente
-  et la réactivation les restaure sans relire le site. Un registre désactivé, lui, reste refusé et garde ses valeurs ;
+- pour une marque désactivée qui a un instantané, ne lit pas le magasin et retire ses valeurs au cron habituel
+  (`sourcesToRetract`, `retractsWhenDisabled`). Le magasin reste, les enregistrements repassent en attente
+  et la réactivation les restaure sans relire le site. L'instantané n'est supprimé qu'une fois les fiches relues sans la
+  marque ; d'ici là, chaque passage recommence. Un registre désactivé, lui, reste refusé et garde ses valeurs ;
 - met en file d'indexation complète par pages de 500, après avoir repris l'état d'offre temps réel plus récent que la
   lecture (règle de `BatchOfferMerger` sans offre de batch, GOU-1709). Même fenêtre restante que le batch : à lancer
   hors du batch de 13 h (crons 04:30 et 04:45).

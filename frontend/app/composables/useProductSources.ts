@@ -39,8 +39,8 @@ const BRAND_SITE_SOURCE = 'manufacturer'
 /**
  * Name and link shown for a source. The brand sites share one technical name,
  * never shown: the label is "Site de Smeg", linked to the page of the product
- * on that site, or "Site de la marque" when the record is not known (a value
- * taken from a twin). Any other source keeps its name and its portal.
+ * on that site, or "Site de la marque" when the page has no record of it. Any
+ * other source keeps its name and its portal.
  */
 export const displayedProductSource = (
   name: string,

@@ -28,6 +28,7 @@ import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.CategoryRule;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.LabelRule;
 import org.open4goods.services.brandsites.model.BrandPageRecord;
@@ -169,6 +170,13 @@ class BrandSiteReferenceProviderTest {
 						if (config != null && config.getFilteringType() == AttributeType.NUMERIC) {
 							assertThat(site.range(key).isPresent() || vertical.getParsers().boundsFor(key) != null)
 									.as("range of %s for %s in %s", key, brand, id).isTrue();
+							// The vertical decides where it has bounds: the file, shared by the categories, is never narrower
+							NumericBoundsConfig bounds = vertical.getParsers().boundsFor(key);
+							if (bounds != null && site.range(key).isPresent()) {
+								assertThat(site.range(key).get().contains(bounds.getMin())
+										&& site.range(key).get().contains(bounds.getMax()))
+										.as("range of %s for %s against %s", key, brand, id).isTrue();
+							}
 						}
 					}
 				}
@@ -187,6 +195,20 @@ class BrandSiteReferenceProviderTest {
 				new PageRow("Poids brut", "36.9 kg")));
 
 		assertThat(read("bosch")).extracting(ReferenceRecord::sourceRecordId).containsExactly("bosch:GONE1");
+	}
+
+	/** A file cut or damaged is named in the report, and the other pages are read. */
+	@Test
+	void aPageWhoseFileCannotBeReadIsReportedAndNotForgotten() throws Exception {
+		PageRow weight = new PageRow("Poids net", "33.8 kg");
+		store().save("bosch", page("bosch", "GOOD1", "refrigerator", PageOutcome.PRODUCT, "4242005321537", weight));
+		store().save("bosch", page("bosch", "CUT-1", "refrigerator", PageOutcome.PRODUCT, "4242005498581", weight));
+		Files.writeString(store().folder().resolve("bosch/CUT-1.json"), "{ cut");
+		ReferenceImportReport report = new ReferenceImportReport("brand-bosch");
+
+		assertThat(provider("bosch").read(null, report)).extracting(ReferenceRecord::sourceRecordId)
+				.containsExactly("bosch:GOOD1");
+		assertThat(report.getUnreadable()).containsExactly("bosch:CUT-1");
 	}
 
 	private List<ReferenceRecord> read(String brand) {

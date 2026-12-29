@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -433,7 +434,15 @@ class ReferenceProjectionServiceIT {
 
 		ReferenceProjectionService disabled = brandService(store, false);
 		assertThat(disabled.sourcesToRetract()).containsExactly("brand-bosch");
-		assertThat(disabled.project("brand-bosch", false).getRetractedProducts()).isEqualTo(1);
+		// Elasticsearch refuses the write: the values are still there, and the next pass removes them
+		ReferenceProjectionReport refused = projectWhileIndexing(disabled, "brand-bosch", false);
+		assertThat(refused.getError()).contains("not confirmed");
+		assertThat(values(indexed(boschOnly, p -> p.getSourceAttributions().containsKey("manufacturer"))))
+				.isEqualTo(values(boschBefore));
+		assertThat(disabled.sourcesToRetract()).containsExactly("brand-bosch");
+		ReferenceProjectionReport removal = projectWhileIndexing(disabled, "brand-bosch", true);
+		assertThat(removal.getError()).isNull();
+		assertThat(removal.getRetractedProducts()).isEqualTo(1);
 
 		Product boschRemoved = indexed(boschOnly, p -> p.getSourceAttributions().isEmpty());
 		assertThat(boschRemoved.getSources()).doesNotContain("manufacturer");
@@ -452,6 +461,31 @@ class ReferenceProjectionServiceIT {
 		assertThat(values(boschAgain)).isEqualTo(values(boschBefore));
 		assertThat(boschAgain.getSourceAttributions()).isEqualTo(boschBefore.getSourceAttributions());
 		assertThat(files(store.folder())).isEqualTo(stored);
+
+		// A page whose file cannot be read is not a page gone: its values stay
+		Files.writeString(store.folder().resolve("bosch/BO2.json"), "{ cut");
+		ReferenceProjectionReport unreadable = brandService(store, true).project("brand-bosch", false);
+		assertThat(unreadable.getImport().getUnreadable()).containsExactly("bosch:BO2");
+		assertThat(unreadable.getRetractedProducts()).isZero();
+		assertThat(values(indexed(boschOnly, p -> p.getSourceAttributions().containsKey("manufacturer"))))
+				.isEqualTo(values(boschBefore));
+	}
+
+	/** Runs a pass that waits for its writes, with this thread as the indexation worker; it may refuse every write. */
+	private static ReferenceProjectionReport projectWhileIndexing(ReferenceProjectionService service, String sourceId,
+			boolean accepted) throws Exception {
+		CompletableFuture<ReferenceProjectionReport> pass = CompletableFuture
+				.supplyAsync(() -> service.project(sourceId, false));
+		while (!pass.isDone()) {
+			var queued = repository.getFullProductQueue().take(Integer.MAX_VALUE, 50);
+			if (queued != null) {
+				if (accepted) {
+					repository.store(queued.items());
+				}
+				repository.getFullProductQueue().done(queued, accepted ? 0 : queued.items().size());
+			}
+		}
+		return pass.get();
 	}
 
 	/** Both brands on one snapshot folder; {@code brand-smeg} stays enabled. */
@@ -509,6 +543,7 @@ class ReferenceProjectionServiceIT {
 		var queued = repository.getFullProductQueue().take(Integer.MAX_VALUE, 0);
 		if (queued != null) {
 			repository.store(queued.items());
+			repository.getFullProductQueue().done(queued, 0);
 		}
 		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 		Product product = operations.get(gtin, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));

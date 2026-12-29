@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -324,6 +325,53 @@ class ReferenceProjectionServiceTest {
 		assertThat(disabled.sourcesToRetract()).isEmpty();
 		assertThat(index.get(Long.valueOf(GTIN)).getSourceAttributions()).isEmpty();
 		assertThat(index.get(Long.valueOf(GTIN)).getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
+	}
+
+	/**
+	 * GOU-5535: a removal whose write is not confirmed in time is done again, and a brand enabled again meanwhile gets
+	 * back the values already removed.
+	 */
+	@Test
+	void aRemovalNotConfirmedIsDoneAgainAndEnablingTheBrandRestoresItsValues() throws Exception {
+		StandardAggregator realAggregator = realAggregator();
+		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
+		TestBrandProvider bosch = new TestBrandProvider("bosch");
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		ReferenceProjectionService enabled = service(realAggregator, Map.of("brand-bosch", source()), bosch);
+		enabled.project("brand-bosch", false);
+		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
+				.thenAnswer(invocation -> index.values().stream());
+		when(repository.awaitQueuedProductsWritten(any())).thenReturn(1L);
+		ReferenceProjectionService disabled = service(realAggregator, Map.of("brand-bosch", disabled()), bosch);
+
+		assertThat(disabled.project("brand-bosch", false).getError()).contains("not confirmed");
+
+		assertThat(disabled.sourcesToRetract()).containsExactly("brand-bosch");
+		assertThat(index.get(Long.valueOf(GTIN)).getSourceAttributions()).isEmpty();
+		enabled.project("brand-bosch", false);
+		assertThat(index.get(Long.valueOf(GTIN)).getSourceAttributions()).containsKey("manufacturer");
+	}
+
+	/** GOU-5535: a first pass cut before its end leaves enough to remove what it had written, once the brand is off. */
+	@Test
+	void theValuesOfAFirstPassCutBeforeItsEndAreRemovedOnceTheBrandIsDisabled() throws Exception {
+		StandardAggregator realAggregator = realAggregator();
+		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
+		TestBrandProvider bosch = new TestBrandProvider("bosch");
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		doThrow(new IllegalStateException("cut")).doNothing().when(repository).addToFullindexationQueue(anyCollection());
+		assertThat(service(realAggregator, Map.of("brand-bosch", source()), bosch).project("brand-bosch", false).getError())
+				.contains("cut");
+		assertThat(index.get(Long.valueOf(GTIN)).getSourceAttributions()).containsKey("manufacturer");
+		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
+				.thenAnswer(invocation -> index.values().stream());
+		ReferenceProjectionService disabled = service(realAggregator, Map.of("brand-bosch", disabled()), bosch);
+
+		assertThat(disabled.sourcesToRetract()).containsExactly("brand-bosch");
+		assertThat(disabled.project("brand-bosch", false).getRetractedProducts()).isEqualTo(1);
+
+		assertThat(index.get(Long.valueOf(GTIN)).getSourceAttributions()).isEmpty();
+		assertThat(disabled.sourcesToRetract()).isEmpty();
 	}
 
 	/** GOU-5535: turning off a source already in service still keeps its values: its writing pass is refused. */

@@ -106,7 +106,7 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 
 	@Override
 	public Stream<ReferenceRecord> read(Path source, ReferenceImportReport report) {
-		return store.pages(brand)
+		return store.pages(brand, reference -> report.unreadable(brand + ":" + reference))
 				.filter(page -> PROJECTED_OUTCOMES.contains(page.outcome()) && StringUtils.isNotBlank(page.gtin()))
 				.sorted(Comparator.comparing(BrandPageRecord::reference))
 				.map(page -> record(page, report)).filter(Objects::nonNull);

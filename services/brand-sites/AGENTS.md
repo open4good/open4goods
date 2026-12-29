@@ -25,7 +25,7 @@ category and the raw rows of the characteristics table
 | `service.PageExtractor` | jsoup extraction of the rows, of the GTIN and reference (row, selector or JSON-LD `Product`, `@graph` read) and of the image addresses |
 | `service.BrandHttpClient` | the rules of ADR 0028 section 3: declared hosts only, robots.txt read by crawler-commons for `nudger` (Crawl-delay kept when longer), one request per second at most per host (`HostThrottle`, shared by the sessions), redirects followed by hand and checked hop by hop, 401, 403, 429, 503 or a cut connection stop the session, body capped at 32 MB |
 | `service.BrandSiteReader` | one session of a brand: robots.txt, sitemap (read again after 30 days), then the pages due, priority references first |
-| `service.BrandSiteStore` | `<root-folder>/brand-sites/<brand>/<REF>.json`, `_state.json`, `_sitemap-<site>.json`, `_report.json`, atomic writes |
+| `service.BrandSiteStore` | `<root-folder>/brand-sites/<brand>/<REF>.json`, `_state.json`, `_sitemap-<site>.json`, `_report.json`, atomic writes; an unreadable file is logged (`WARN`) and named to the reader of `pages`, never taken for a page gone |
 | `model.BrandReadReport` | per session: pages of the sitemap, fresh, requested, proven, gone, out of scope (by category), unproven, kept, forbidden by robots.txt, redirects refused, server errors, left, refusal, attributes found and unlisted labels |
 | `config.yml.BrandSitesProperties` | `brand-sites.<brand>.enabled` (default `false`) and `.cron` (default `0 0 8 * * *`), validated at start; an enabled brand needs a file |
 

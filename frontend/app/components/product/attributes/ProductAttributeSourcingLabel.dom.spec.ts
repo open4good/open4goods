@@ -469,14 +469,14 @@ describe('ProductAttributeSourcingLabel', () => {
         credited.find('.v-tooltip-stub').attributes('data-interactive')
       ).toBe('true')
 
-      // A value taken from a twin has no record: no link, never the raw name.
-      const twin = mountComponent(fromBrand, '35', {}, [
+      // The page has no record of the brand: no link, never the raw name.
+      const withoutRecord = mountComponent(fromBrand, '35', {}, [
         { name: 'manufacturer' },
       ])
-      expect(twin.get('.v-table-stub tbody td').text()).toBe(
+      expect(withoutRecord.get('.v-table-stub tbody td').text()).toBe(
         'Site de la marque'
       )
-      expect(twin.find('.v-table-stub a').exists()).toBe(false)
+      expect(withoutRecord.find('.v-table-stub a').exists()).toBe(false)
     })
 
     it('keeps the plain source names outside a product page', () => {
