@@ -354,8 +354,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   Les noms de gamme sont retirés des deux côtés (`ProLite`, `FlexScan`, `ColorEdge`, `MultiSync`), ainsi que la marque
   en tête du nom ; un nom entre parenthèses (ViewSonic dans EPREL) compte comme un nom. "Proche" : l'un des noms
   contient l'autre (4 caractères au moins) ou le joker `*` d'un nom du registre le couvre.
-- **Portables** : leur règle ne change pas. Un portable sans certificat reste sans valeur (rapprochement par famille,
-  GOU-4168).
+- **Portables** : un portable sans certificat reste sans valeur (rapprochement par famille, GOU-4168). Le
+  certificat expiré suit la règle des moniteurs depuis GOU-5644 (entrée suivante).
 - **Aucune valeur estimée dans la note** : une valeur estimée (déduite d'une autre fiche, d'une famille ou d'un modèle)
   peut s'afficher, jamais entrer dans un score. Sans trois critères réels, la fiche est "Non notée" (entrée
   "Nombre minimal de critères réels" ci-dessus).
@@ -364,3 +364,16 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Retour arrière** : revert de la PR ; la passe suivante ne lit plus les certificats d'écran et retire les valeurs
   écrites. Ne pas retirer `eprel-model.monitor` seul : les moniteurs passeraient au rapprochement par famille, que la
   décision exclut.
+
+## Portables : un certificat TCO expiré ne compte plus (29/12/2026)
+
+- **Décision** : le CTO, 29/12/2026 (GOU-5644), avant la demande d'ouverture de `laptop` (GOU-5598), où Goulven la
+  verra. `laptop` est masquée : rien ne change pour le public.
+- **Règle** : un certificat portable archivé (`status` différent de `Active`) n'atteste plus rien. Il ne porte que
+  `TCO_CERTIFIED_VALID_UNTIL`, sans `TCO_CERTIFIED_GENERATION`, et ne donne plus de points à `TCO_CERTIFIED`. Même
+  règle que les moniteurs (entrée précédente).
+- **Inchangé** : rapprochement par famille, certificat actif préféré dans une famille, portable absent du registre
+  sans valeur (jamais "non certifié").
+- **Effet attendu** : 651 portables neufs notés en prod (simulation du 29/12), au-dessus du seuil de 300 ; la bêta en
+  notait 695 le 29/12 avec la génération des certificats archivés.
+- **Retour arrière** : revert de la PR ; la projection suivante réécrit la génération des certificats archivés.
