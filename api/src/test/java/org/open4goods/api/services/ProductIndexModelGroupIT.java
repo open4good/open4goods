@@ -25,6 +25,7 @@ import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductDuplicateGroup;
@@ -219,7 +220,22 @@ class ProductIndexModelGroupIT {
         assertThat(source(Product.DEFAULT_REPO, HEAD)).isEqualTo(before);
 
         // A price written by the ingestion, and the last offer of the head that expires
-        twin.getPrice().setOffers(new HashSet<>(List.of(offer("fnac.com", 459, 0))));
+        // with every field, so that a copy read back compares equal to its source
+        AggregatedPrice full = offer("fnac.com", 459, 0);
+        full.setFeedKey("feed");
+        full.setImportedAt(NOW);
+        full.setLastPassSeenAt(NOW);
+        full.setHomeMarket(Market.BE);
+        full.setDeclaredVerticals(Set.of("washing-machine", "it-washing-machine"));
+        full.setLanguage("fr");
+        full.setOfferName("WFQP901418VM blanc");
+        full.setCompensation(1.5);
+        full.setQuantityInStock(3);
+        full.setStockStatus(InStock.INSTOCK);
+        full.setShippingTime(2);
+        full.setShippingCost(4.99);
+        full.setAffiliationToken("token");
+        twin.getPrice().setOffers(new HashSet<>(List.of(full)));
         head.getPrice().setOffers(new HashSet<>(List.of(offer("darty.com", 499, 60))));
         store(head, twin);
         TwinOffersSweepService.SweepReport changed = pass(NOW);
