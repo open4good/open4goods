@@ -41,4 +41,64 @@ describe('useProductGallery', () => {
 
     expect(galleryItems.value[0]?.originalUrl).toBe('/images/no-image.png')
   })
+
+  const image = (name: string, group: number, width = 1200) => ({
+    url: `https://static.nudger.fr/images/${name}.webp`,
+    originalUrl: `https://static.nudger.fr/images/${name}.jpg`,
+    cacheKey: name,
+    group,
+    width,
+    height: width,
+  })
+  const gallery = (
+    coverImagePath: string | null,
+    images: ReturnType<typeof image>[],
+    videos: { url: string; cacheKey: string }[] = []
+  ) =>
+    useProductGallery(
+      {
+        resources: { coverImagePath, images, videos },
+      } as unknown as ProductDto,
+      'Product'
+    ).galleryItems.value
+
+  it('lists the cover once, first and with its own dimensions (GOU-5540)', () => {
+    const cover = image('clean', 0, 700)
+    const items = gallery(cover.url, [cover, image('back', 1)])
+
+    expect(items.map(item => item.id)).toEqual(['image-clean', 'image-back'])
+    expect(items[0]).toMatchObject({
+      previewUrl: cover.url,
+      originalUrl: cover.originalUrl,
+      width: 700,
+      height: 700,
+    })
+  })
+
+  it('puts the cover of another group first, after the videos', () => {
+    const cover = image('cover', 2)
+    const items = gallery(
+      cover.url,
+      [image('front', 0), image('back', 1), cover],
+      [{ url: 'https://static.nudger.fr/videos/demo.mp4', cacheKey: 'demo' }]
+    )
+
+    expect(items.map(item => item.id)).toEqual([
+      'video-demo',
+      'image-cover',
+      'image-front',
+      'image-back',
+    ])
+  })
+
+  it('keeps the order of the groups without a usable cover', () => {
+    const images = [image('back', 1), image('front', 0)]
+
+    expect(gallery(null, images).map(item => item.id)).toEqual([
+      'image-front',
+      'image-back',
+    ])
+    // The missing-image icon never takes the place of a real image.
+    expect(gallery('/icons/no-image.png', images)[0]?.id).toBe('image-front')
+  })
 })

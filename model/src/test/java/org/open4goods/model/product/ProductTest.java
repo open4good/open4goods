@@ -14,6 +14,9 @@ import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.resource.ImageInfo;
+import org.open4goods.model.resource.Resource;
+import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSource;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -570,5 +573,39 @@ class ProductTest
 
 		assertFalse(product.adoptEprelRecordModel());
 		assertNull(product.model());
+	}
+
+	/** GOU-5540: the cover without added text can be smaller than the image with text of its group. */
+	@Test
+	void theCoverStandsForItsGroupAndComesFirst() throws Exception {
+		Resource promo = image("promo", 0, 1200);
+		Resource clean = image("clean", 0, 700);
+		Resource back = image("back", 1, 900);
+		Resource backSmall = image("back-small", 1, 500);
+		Product product = new Product(1L);
+		product.getResources().addAll(List.of(promo, clean, back, backSmall));
+
+		assertEquals(List.of(promo, back), product.images());
+
+		product.setCoverImagePath(clean.path());
+		assertEquals(List.of(clean, back), product.images());
+
+		product.setCoverImagePath(back.path());
+		assertEquals(List.of(back, promo), product.images());
+
+		product.setCoverImagePath("/icons/no-image.png");
+		assertEquals(List.of(promo, back), product.images());
+	}
+
+	private static Resource image(String name, int group, int size) throws Exception {
+		Resource image = new Resource("https://example.test/" + name + ".jpg");
+		image.setResourceType(ResourceType.IMAGE);
+		image.setFileName("product");
+		image.setCacheKey(name);
+		image.setGroup(group);
+		image.setImageInfo(new ImageInfo());
+		image.getImageInfo().setWidth(size);
+		image.getImageInfo().setHeight(size);
+		return image;
 	}
 }

@@ -856,6 +856,35 @@ class ProductMappingServiceTest {
         assertThat(dto.scores().ranking().globalBest().id()).isEqualTo(111L);
     }
 
+    /** GOU-5540: the page finds the cover, with its dimensions, by the URL of the first image. */
+    @Test
+    void theFirstImageIsTheCoverEvenWhenItsGroupHoldsALargerOne() throws Exception {
+        long gtin = 7333394145372L;
+        Product product = new Product(gtin);
+        for (int size : new int[] { 1200, 700 }) {
+            Resource image = new Resource("https://legacy.example/" + size + ".jpg");
+            image.setResourceType(ResourceType.IMAGE);
+            image.setFileName("product");
+            image.setCacheKey("k" + size);
+            image.setExtension("jpg");
+            image.setGroup(0);
+            ImageInfo info = new ImageInfo();
+            info.setWidth(size);
+            info.setHeight(size);
+            image.setImageInfo(info);
+            product.getResources().add(image);
+        }
+        product.setCoverImagePath("/images/product_k700.webp");
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        var resources = service.getProduct(gtin, Set.of("resources"), Edition.FR_FR).resources();
+
+        assertThat(resources.images()).singleElement().satisfies(image -> {
+            assertThat(image.url()).isEqualTo(resources.coverImagePath());
+            assertThat(image.width()).isEqualTo(700);
+        });
+    }
+
     @Test
     void resourcesFacetContainsCoverImagePathAndBuiltUrls() throws Exception {
         long gtin = 987L;
