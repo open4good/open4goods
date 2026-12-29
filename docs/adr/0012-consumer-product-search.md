@@ -11,7 +11,8 @@ Revised on 2026-11-28. The first version also described a final search built on 
 of a source-neutral product projection. That projection was dropped at the October 2026 reset, so
 only the decision below remains. It is in force since v1.0.63 (PR #3456, GOU-260). Amended on
 2026-12-18 (GOU-4403): the context now states the analysis the index really applies, and the
-decision adds the language sub-fields.
+decision adds the language sub-fields. Amended on 2026-12-29: a trial of semantic search is authorised, search stays
+lexical until it concludes.
 
 ## Context
 
@@ -40,6 +41,22 @@ matches: they are relevance work, with their own issue and a judged relevance be
 Reintroducing semantic or hybrid retrieval requires a new Paperclip issue plus both a judged
 relevance benchmark and a production-shaped capacity benchmark. Experimental hybrid code is not kept
 dormant in the production path.
+
+### Trial of semantic search
+
+The owner authorised a trial on 2026-12-29. It opens no code path in production: `main` stays lexical until this ADR is
+revised with its results.
+
+- **Scope.** Vectors complete the keyword search, within the verticals only. They never replace it.
+- **Relevance.** 100 real queries are judged: a first reading, then the owner settles the doubtful cases. Two candidates
+  are compared with the current search: a model shared by images and text, and a text model, both on French queries.
+- **Threshold.** The gain required is written in the issue of the trial before the first run. Semantic search is kept
+  only if it is clearly better than keywords alone, with no loss on queries that name an exact model.
+- **Capacity.** The query vector is computed on the server at all times, never by the external worker (ADR 0028). The
+  trial names the process that computes it and measures the added latency and memory.
+- **Storage.** Vectors are kept in the analysis store (ADR 0028). For search, the starting point is a copy in the
+  vertical indexes, never in the global index. A full write of a product (ADR 0026) would erase a vector that is not in
+  `Product`, so the trial also settles who writes this copy and what it costs at each price change.
 
 ## Consequences
 
