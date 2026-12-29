@@ -1,0 +1,124 @@
+---
+title: "ADR 0027: Typed link between product pages, decided on proof"
+status: accepted
+normative: true
+audience: PROJECT_SCOPED
+---
+
+# ADR 0027: Typed link between product pages, decided on proof
+
+## Context
+
+One appliance often has several GTINs, hence several pages. `ProductDuplicateGroups` groups the pages of one vertical,
+brand and base model (the `MODEL` cut at its first `/`, `.` or `#`) and elects a master page. That group serves
+Google and the product lists: canonical, sitemap, one page listed. It joins neither offers nor attributes.
+
+Where the canonical is active (`washing-machine`, `dishwasher`), the lists therefore hide prices: in 25 groups out of
+201, the cheapest new offer is on a page that left the lists (production, 2026-12-29, GOU-5494). The key alone is also
+too weak to join offers: the same cut is a region on a television, a finish on an oven and sometimes another appliance
+on a refrigerator, and a referential `MODEL` or an EPREL number can be wrong (GOU-5381).
+
+The owner decided on 2026-12-29 (GOU-5499): offers are joined first; when in doubt the pages stay separate and linked;
+every GTIN keeps its URL; one ImpactScore per model comes later, after a simulation. This ADR covers the first lot
+(GOU-5500).
+
+## Decision
+
+### 1. The key finds candidates, the proof decides
+
+The key of `ProductDuplicateGroups.groupKey` only gives **candidates**. `DuplicateGroupOutsiders` still runs first.
+Each remaining page is then judged on its own, so a doubtful page leaves without breaking the group.
+
+| Confidence | Rule | Effect |
+|---|---|---|
+| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept) and nothing contradicts the pages already joined | joined |
+| `UNPROVEN` | nothing contradicts, no title cites the model | separate |
+| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings) or, between two different EPREL numbers, a label value differs | separate |
+
+- A shared EPREL number proves nothing: it is often found through the model name.
+- The label values compared are declared per vertical, never in code.
+- Pages are compared in a stable order: the master page first when it is certain, then by GTIN. The result does not
+  depend on the order of the offers.
+- A **corrections table**, a CSV reviewed in a PR like `EprelCuratedMatchTable`, overrides the rule for a pair of
+  GTINs (`SAME` or `SEPARATE`), with a proof, a proposer and another person as verifier.
+
+### 2. A typed link, next to the duplicate group
+
+A new root object `modelGroup` is stored on each candidate page by the batch: candidate key, vertical, relation,
+confidence, evidence, GTINs joined, head page, and what section 3 adds.
+
+- The relation is `SAME_PRODUCT` or `UNCERTAIN` in this lot. `VARIANT`, `FAMILY` and `BUNDLE` are added by the lot that
+  produces them, not before.
+- The **head** is the page that answers for the joined pages in the lists: the master page of the duplicate group when
+  it is among them, otherwise the first by `ProductDuplicateGroups.MASTER_ORDER`.
+- `duplicateGroup` keeps the canonical and the sitemap, unchanged. It is removed when a later lot moves the canonical
+  to `modelGroup`.
+
+### 3. Offers: each page keeps its own, and carries those of its twins
+
+`price` and `offersCount` stay the offers of the GTIN. A joined page also carries **the fresh offers of its twins**,
+each with its GTIN, and their summary per market (best price, its date and condition, offers count, conditions).
+
+- The best price of the group is the lower of the page's own `price.minPrice` and the summary of the twins. An
+  own price changed in real time counts at once.
+- The batch computes the twins' offers. Between two batches a **scheduled pass of the api** (every 10 minutes)
+  recomputes them for the enabled verticals and writes only what changed, with a script on that object alone, to the
+  global and vertical indexes. One pass covers every writer of prices (feeds, expiry sweep, purge) without a hook in
+  each one. A real-time write that puts back an older copy is repaired by the next pass.
+- Readers still apply `OfferFreshnessService` to each offer: if the pass stops, twin offers expire, they do not stay.
+- `NEW` and second-hand offers keep their separate buckets.
+
+Options set aside:
+
+- **Reading the twins when the page opens.** No copy, but one more read per page view and per list page, and it leaves
+  the sort and the budget filter on the old price, since both come from the index.
+- **`collapse` in Elasticsearch.** Totals and facets still count pages, and the page returned is the one that wins the
+  sort, not the head.
+- **Overwriting `price` on the head.** It would change every reader that must stay per GTIN.
+
+### 4. Who reads the joined price
+
+| Reader | Price |
+|---|---|
+| Product page, its meta description and its JSON-LD | joined: structured data must match what the page shows |
+| Product lists: card, sort, price and condition filters, offers count | joined, all from the same values |
+| Google CSS feed | **same headline offer as the page** in an enabled vertical, since Google compares both; still one input per GTIN |
+| MCP server, price alerts, open data | per GTIN, unchanged |
+| Price history and trend | per GTIN, unchanged; the page says so when the best price comes from a twin |
+
+The front-api endpoints are shared with the MCP server, so the joined view is **asked for by the caller** (the site);
+without the parameter the answer is unchanged.
+
+In a vertical where both flags are on, the lists hide a page only when it is joined and is not the head: an unproven
+page comes back as its own line, or its offers would be shown nowhere. Its canonical does not change. Where
+`masterCanonical` is off, no page leaves the lists.
+
+### 5. Attributes: gaps are filled, scores do not move
+
+A joined page shows the value of a twin for an attribute **it does not have**, chosen by the source order and
+confidence of the matrix (ADR 0024), with its provenance and its GTIN. Its own value always wins. Colour and other
+attributes that differ between twins are excluded in the matrix.
+
+These values live in `modelGroup`, never in `attributes.indexed`: scoring, exclusion causes, filters and open data do
+not see them. No ImpactScore changes.
+
+### 6. Flags
+
+- `sameProduct.enabled` in the vertical YAML, `false` in `_default.yml`. A vertical is turned on by its own PR.
+- A list of extra verticals per environment, read by `api` and `front-api`, turns beta on without the YAML flag.
+- The proof is computed in every concerned vertical whatever the flag, so that it can be measured before activation.
+  `smartphones` stays out (true variants).
+
+## What changes in ADR 0024
+
+"One value per GTIN; product families are out of scope" becomes: **one stored and scored value per GTIN; a page may
+display a value of a proven twin, marked as such.** Product families stay out of scope.
+
+## Consequences
+
+- The `strict` mapping of the products index gets one additive root object. Offers, evidence and attributes are
+  `enabled: false`; only the summary, the head and the confidence are indexed. No reindex; the release that carries
+  it needs the owner's approval, like any mapping change.
+- Offers of twins are stored twice. Groups are small (2 to 3 pages), so the cost is a few kilobytes per joined page.
+- The joined price in the index can be up to 10 minutes late on a twin's change.
+- Rollback: the vertical flag. The stored object is then ignored.
