@@ -28,8 +28,9 @@ nothing leaves, and nothing is written on disk, for beta, a local run, `nudger.b
    there: the rest stays pending and leaves after the next generation, 24 hours later or at the next start of `ui`.
 
 The first generation, without sitemap state, has no change to send. The changes found while the property was `false`
-are never sent afterwards. A restart does not send again what IndexNow accepted. One batch can leave twice in two cases
-only: `ui` stops between the answer and the removal from the file, or the file cannot be rewritten (full disk, rights).
+are never sent afterwards. A restart does not send again what IndexNow accepted. One batch can leave twice in three cases
+only: `ui` stops between the answer and the removal from the file, the complete answer does not arrive within 30
+seconds although IndexNow accepted the batch, or the file cannot be rewritten (full disk, rights).
 
 A failure never changes the result of the sitemap generation.
 
@@ -54,14 +55,16 @@ On the actuator of `ui` (`/actuator/metrics/<name>`):
 
 ## The limit is exceeded
 
-So many changes at once usually mean an unstable fingerprint, not real changes. Nothing is sent and every generation
-repeats the `ERROR` until someone acts:
+So many changes at once usually mean an unstable fingerprint, not real changes. The other cause is a long failure: the
+URLs of several days add up, and the sending stays blocked even once IndexNow answers again. The `WARN` lines of the
+previous days tell the two apart. Nothing is sent and every generation repeats the `ERROR` until someone acts:
 
 1. In `logs/stats-sitemap.log`, read the pages changed per group and per vertical ("Sitemap lastmod of vertical").
 2. If the changes are not real, fix the cause, then delete `indexnow-pending.txt`. No restart is needed: the next
    generation starts again from its own changes.
-3. If they are real (a new vertical, for example), raise `indexnow.max-urls` above the pending number and restart
-   `ui`. Put the value back afterwards.
+3. If they are real (a new vertical or several days of failure, for example), raise `indexnow.max-urls` well above the
+   pending number and restart `ui`: the generation that follows the start adds its own URLs before the sending. Put the
+   value back afterwards.
 
 ## Stop
 
