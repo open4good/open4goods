@@ -60,8 +60,8 @@ import tools.jackson.core.type.TypeReference;
  * and an exact brand there is mostly a namesake, such as toys branded {@code LG}) is not
  * attached either. Other recalls are ignored and only counted in the logs.
  *
- * <p>Each source is loaded lazily on the first {@link #recallsForBrand(String)} call,
- * through {@link RemoteFileCachingService}, then reloaded at most once per
+ * <p>Each source is loaded by {@link #preload()}, or else on the first {@link #recallsForBrand(String)}
+ * call, through {@link RemoteFileCachingService}, then reloaded at most once per
  * {@code refreshInDays}. Loads run on a bounded pool of daemon threads named
  * {@code brand-recalls-<n>}, never in the calling thread: a call never waits for a load and
  * gets the last loaded recalls of each source (none before its first load). A source has at
@@ -222,6 +222,15 @@ public class BrandRecallService implements AutoCloseable {
         if (loader != null) {
             loader.shutdownNow();
         }
+    }
+
+    /**
+     * Starts the loads that are due, all of them at startup, without waiting for a {@link #recallsForBrand(String)}
+     * call. Returns at once and never throws because of a source: same threads, single load in flight and retry as
+     * the loads started by a call.
+     */
+    public void preload() {
+        feeds.forEach(Feed::refreshIfDue);
     }
 
     /**

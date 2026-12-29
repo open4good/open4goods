@@ -239,6 +239,39 @@ class BrandRecallServiceTest {
     }
 
     @Test
+    void preloadLoadsEverySourceOnceAndKeepsTheRefreshAndRetryDelays() {
+        AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-12-06T10:00:00Z"));
+        AtomicInteger rappelConsoLoads = new AtomicInteger();
+        AtomicInteger safetyGateLoads = new AtomicInteger();
+        // The failing source comes first: it must not prevent the other one from loading
+        BrandRecallService service = service(() -> {
+            rappelConsoLoads.incrementAndGet();
+            throw new IllegalStateException("source down");
+        }, now::get, new RecallFeed("Safety Gate", () -> {
+            safetyGateLoads.incrementAndGet();
+            return List.of();
+        }, Duration.ofDays(1), Runnable::run));
+
+        service.preload();
+        assertThat(rappelConsoLoads).hasValue(1);
+        assertThat(safetyGateLoads).hasValue(1);
+
+        // Already loaded or waiting for its retry: neither a visit nor another preload loads again
+        service.recallsForBrand("PHILIPS");
+        service.preload();
+        assertThat(rappelConsoLoads).hasValue(1);
+        assertThat(safetyGateLoads).hasValue(1);
+
+        now.set(now.get().plus(BrandRecallService.RETRY_AFTER_FAILURE));
+        service.recallsForBrand("PHILIPS");
+        assertThat(rappelConsoLoads).hasValue(2);
+        assertThat(safetyGateLoads).hasValue(1);
+        now.set(now.get().plus(Duration.ofDays(1)));
+        service.recallsForBrand("PHILIPS");
+        assertThat(safetyGateLoads).hasValue(2);
+    }
+
+    @Test
     void loadsRunOnTheNamedPoolStoppedOnClose() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch interrupted = new CountDownLatch(1);

@@ -115,8 +115,9 @@
   not read) and `Jouets` (Safety Gate). The rule is per category, not per brand: it also drops the genuine toy
   recalls of a referential brand (a vidaXL playset). A load that reads recalls but none in an excluded category logs
   a warning: the source has likely renamed a category, and the exclusion no longer applies.
-- Each source is loaded lazily on the first call through `RemoteFileCachingService`, then at most once per
-  `refreshInDays`, never at startup. Loads run on a bounded pool of the service (one daemon thread per source,
+- Each source is loaded through `RemoteFileCachingService` by `preload()` (called by front-api once started,
+  GOU-5498) or else on the first call, then at most once per `refreshInDays`. Creating the service loads nothing.
+  Loads run on a bounded pool of the service (one daemon thread per source,
   `brand-recalls-<n>`), never in the calling thread (GOU-3740): a call never waits and gets the last loaded recalls
   of each source (empty before its first load; Safety Gate's first load downloads one file per week, about 1 s each).
   A source has at most one load in flight; reads are lock-free (a `volatile` map replaced as a whole). A failing
