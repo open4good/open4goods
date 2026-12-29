@@ -23,8 +23,8 @@ public class AggregatedPrice extends Price {
 	public static final DecimalFormat numberFormater = new DecimalFormat("0.#");
 
 	/**
-	 * Display order of the offers: cheapest first, then, at equal price, the lowest shipping cost, the merchant, the
-	 * URL (GOU-4562) and the condition, in {@link ProductCondition} declaration order: one merchant can hold an
+	 * Display order of the offers: cheapest first, then, at equal price, the lowest shipping cost, the offers of the
+	 * page before those of its twins ({@link #getGtin()}, GOU-5504), the merchant, the URL (GOU-4562) and the condition, in {@link ProductCondition} declaration order: one merchant can hold an
 	 * {@code OCCASION} and a {@code REFURBISHED} offer that tie on everything else (GOU-4578). Offers live in a hash
 	 * set and {@link Price} has no {@code hashCode}, so without these tie breakers two offers at the same price would
 	 * swap from one read to the next. Unknown values come last.
@@ -32,6 +32,7 @@ public class AggregatedPrice extends Price {
 	public static final Comparator<AggregatedPrice> DISPLAY_ORDER = Comparator
 			.comparing(AggregatedPrice::getPrice, Comparator.nullsLast(Comparator.naturalOrder()))
 			.thenComparing(AggregatedPrice::getShippingCost, Comparator.nullsLast(Comparator.naturalOrder()))
+			.thenComparing(offer -> offer.getGtin() != null)
 			.thenComparing(AggregatedPrice::getDatasourceName, Comparator.nullsLast(Comparator.naturalOrder()))
 			.thenComparing(AggregatedPrice::getUrl, Comparator.nullsLast(Comparator.naturalOrder()))
 			.thenComparing(AggregatedPrice::getProductState, Comparator.nullsLast(Comparator.naturalOrder()));
@@ -95,6 +96,14 @@ public class AggregatedPrice extends Price {
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	private String language;
+
+	/**
+	 * GTIN of the page the offer belongs to, only on the copy that a page of the same product carries
+	 * ({@code modelGroup.twins}, ADR 0027). {@code null} on the offers of the page itself: neither {@code price} in the
+	 * index nor any answer built from it has this field.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private String gtin;
 
 	private String offerName;
 	private String url;
@@ -180,6 +189,19 @@ public class AggregatedPrice extends Price {
 		}
 		AggregatedPrice copy = new AggregatedPrice();
 		BeanUtils.copyProperties(this, copy, "lastPassSeenAt");
+		return copy;
+	}
+
+	/**
+	 * Copy of this offer for the other pages of the same product (ADR 0027).
+	 *
+	 * @param gtin GTIN of the page the offer belongs to
+	 * @return the copy, without what only serves the aggregation ({@link #feedKey}, {@link #lastPassSeenAt})
+	 */
+	public AggregatedPrice forTwin(String gtin) {
+		AggregatedPrice copy = new AggregatedPrice();
+		BeanUtils.copyProperties(this, copy, "feedKey", "lastPassSeenAt");
+		copy.gtin = gtin;
 		return copy;
 	}
 
@@ -355,6 +377,17 @@ public class AggregatedPrice extends Price {
 
 	public void setLanguage(String language) {
 		this.language = language;
+	}
+
+	/**
+	 * @return the GTIN of the page the offer belongs to, {@code null} on that page itself (see {@link #gtin})
+	 */
+	public String getGtin() {
+		return gtin;
+	}
+
+	public void setGtin(String gtin) {
+		this.gtin = gtin;
 	}
 
 	public String getUrl() {

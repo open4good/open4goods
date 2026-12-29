@@ -108,7 +108,8 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   `base.duplicateGroup`, `front.master-canonical.enabled-verticals` included).
   The clause is in the base query, so the total and the facets follow it. A
   page whose GTIN is typed as the whole query stays listed. The page itself
-  stays served at its URL.
+  stays served at its URL. In the joined view (`joinedOffers`, GOU-5504), `modelGroup.head = false` replaces
+  `duplicateGroup.canonicalised`: only the pages joined to another one leave the lists, and an unproven page comes back.
 - **frontend** (`app/utils/seo/product-canonical.ts`, `product-robots.ts`,
   `ProductPage.vue`): the `<link rel="canonical">` and `og:url` of a non
   master page point to `masterFullSlug`, without `noindex`, in the server HTML.
@@ -121,19 +122,43 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
 ADR [0027](../adr/0027-same-product-link-and-proof.md) (GOU-5502). A duplicate group is a list of candidates, not a
 proof. `BatchService.assignSameProductGroups` runs right after `assignDuplicateGroups` and judges its pages one by one
 (`SameProductGroups`, model). The verdict is stored in `modelGroup` (`ProductModelGroup`). It never changes
-`duplicateGroup`, the canonical, the sitemap, the lists or a score, and no page reads it yet.
+`duplicateGroup`, the canonical, the sitemap or a score. The pages and the lists read it only in a vertical whose flag
+is on.
+Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
+[their values for the attributes the page lacks](#attributes-of-the-twins).
 
-- **`CERTAIN`**: an offer title cites the base model, and nothing contradicts the pages already joined. Letters and
-  digits only are compared. Up to 3 last characters may be missing, with at least 5 kept, when the title has no letter
-  or digit right after: `WFQP90141` proves `WFQP901418VM`, `WFQP901414VM` does not. A base model under 5 characters is
-  never proven by a title.
-- **`CONTRADICTED`**: a measure of the titles differs from a joined page (inches, litres, place settings: more than
-  5 %; kilograms: more than 0.5), and no title value is common to both pages. Between two different EPREL numbers, a
-  label value also contradicts: attributes of `sameProduct.labelAttributes` in the vertical YAML. The same EPREL
-  number proves nothing, since it is often found through the model name.
-- **`UNPROVEN`**: no title cites the model and nothing contradicts.
-- **Order**: the master page first when it cites the model, then by GTIN. A doubtful page leaves without breaking the
-  group. Only the pages joined by the rule are witnesses against the next ones.
+- **`CERTAIN`**: an offer title cites the base model, no title of the page raises a doubt, and nothing contradicts the
+  pages already joined. Letters and digits only are compared. Up to 3 last characters may be missing, with at least 5
+  kept, when the title has no letter or digit right after: `WFQP90141` proves `WFQP901418VM`, `WFQP901414VM` does
+  not. A base model under 5 characters is never proven by a title.
+- **Titles that disagree** (GOU-5550): a page is never proven, and stays `UNPROVEN` with the title as evidence, when
+  - one title cites **another model**: at least 4 characters of the base model at a word start, then another letter
+    where the model has a letter, or another digit where it has a digit, in a word holding a digit (`85P8L` for
+    `85P8K`, `OLED65C61LA` for `OLED55C61LA`). Past a word end, the next word counts only when glued by `-`, `/` or
+    `.`, holds a digit and differs by one character (`ELF814-3b` for `ELF8142B7158448000`); `OLED83G6 4K` still cites
+    `OLED83G64LW`. A word of letters as long as the rest of the model (`CI-54177 ST` for `CI54177NF`) cites nothing.
+    Evidence `TITLE`, name `OTHER_MODEL`.
+  - some titles sell a **lot** and others the appliance alone. Evidence `TITLE`, name `BUNDLE`.
+  - two titles differ on inches, kilograms or place settings, and no title holds both values. Evidence `MEASURE` with
+    the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg` and
+    `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
+- **Lot**, in a vertical that lists `sameProduct.bundleTerms` (oven only: hood, hob): a title names one of these
+  appliances, or a `+` or `ET` right after the base model adds another model (`EH 6427 AD+KCT 97 FI`). A combined
+  microwave oven is one appliance: `micro-ondes` is not a term. A title that names a range cooker (`cuisinière`,
+  `piano de cuisson`, `range cooker`) describes its own top: `plaque induction`, `plaque de cuisson` and `table de cuisson` are not a lot there,
+  a hood or a connected model still is. A page
+  whose titles all sell a lot is `CONTRADICTED` by an appliance alone, and by another lot, whose composition the
+  titles do not prove the same: evidence `TITLE`, name `BUNDLE`, with the lot and the other page's title. Pages alone
+  are judged before lots. Without `bundleTerms`, `+` is not read (`MSZ-HR50VF + MUZ-HR50VF`, a split air conditioner).
+- **`CONTRADICTED`** between pages: a measure of the titles differs from a joined page (inches, litres, place
+  settings: more than 5 %; kilograms: more than 0.5), and no title value is common to both pages. The values are the
+  ones read for the comparison within a page (GOU-5550): `9/6 kg` and `250/100 L` give both values, and kilograms
+  over 30 are not read, so a washer at `9 kg` and a washer-dryer page at `9/6 kg` agree. Between two
+  different EPREL numbers, a label value also contradicts: attributes of `sameProduct.labelAttributes` in the vertical
+  YAML. The same EPREL number proves nothing, since it is often found through the model name.
+- **`UNPROVEN`**: no title cites the model, or the titles disagree, and nothing contradicts a joined page.
+- **Order**: the master page first when it cites the model without doubt, then by GTIN. A doubtful page leaves without
+  breaking the group. Only the pages joined by the rule are witnesses against the next ones.
 - **Head** (`headId`, `head`): the master page when it is joined, else the first joined page by the master order. A
   separate page is its own head.
 - **Relation**: `SAME_PRODUCT` for a page joined with another one, else `UNCERTAIN`, even when it is certain and alone.
@@ -143,8 +168,45 @@ proof. `BatchService.assignSameProductGroups` runs right after `assignDuplicateG
 - **Log** (`timings` logger): `Same product proof of vertical ...` with the certain, unproven, contradicted and
   corrected pages, then the joined groups and pages.
 - **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
-  front-api, same value, empty) drive the readers to come. The proof is computed whatever the flag, except for
-  `smartphones`, never concerned.
+  front-api, same value, empty) drive the offers of the twins and their readers. The proof is computed whatever
+  the flag, except for `smartphones` and `laptop`, never concerned.
+
+### Offers of the twins
+
+In a vertical whose flag is on, each joined page carries in `modelGroup.twins.<MARKET>` the active offers of the other
+joined pages, each with its GTIN, and their summary: `minPrice` (price, date, condition), `offersCount`, `conditions`
+(GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are stored only. `price` and `offersCount` stay
+the offers of the page itself, and `gtin` is never set on them. front-api reads the twins when the caller sends
+`joinedOffers=true` (`front-api/AGENTS.md`).
+
+- **Batch**: computed right after the verdicts, from the offers loaded.
+- **Pass**: `TwinOffersSweepService` (api, every 10 minutes) computes them again from the index of the vertical and
+  writes only the pages that differ, in both indexes. Operation: `api/AGENTS.md`.
+- **Dates**: a page is written when an offer comes, leaves or changes, or when a twin was seen again and the copied date
+  is over 12 h old. The copy then gives the same answer as the source to the age limits of the readers (48 h, and 24 h
+  for the headline offer of Google CSS), without a write at each feed read.
+- **Expiry**: an offer that expires within 30 minutes is already left out, so nothing expires between two passes.
+- **Skipped group**: a group that the batch is writing, or in which a feed put back the list of GTINs of before the
+  batch, is not computed again until its pages agree, at the next batch at the latest. Its copies then keep their old
+  price, and an offer can expire in them. The readers drop an expired offer, but show an old price until then. A page
+  deleted or moved to another vertical is left out of its group at the second pass that misses it, within 20 minutes.
+
+### Attributes of the twins
+
+With the same flag, each joined page carries in `modelGroup.twinAttributes.<KEY>` the value of a twin for each attribute
+it lacks, with its GTIN and its provenance (GOU-5506, `TwinAttributes`, model). Rule: ADR 0027, section 5. The values are
+stored only, not searchable. front-api gives them in `attributes.twinAttributes` when the caller sends
+`joinedOffers=true`, apart from the attributes of the page.
+
+- **Scores**: written after the scoring, outside `attributes.indexed`. Scores, exclusion causes, filters, open data and
+  the MCP server do not see them.
+- **Excluded attributes**: those the matrix declares `scope: VARIANT` (`verticals/AGENTS.md`).
+- **Between two batches**, the values do not follow the twins, unlike the offers:
+  - a twin whose value changes, or that is deleted, excluded or moved to another vertical, keeps showing its former value
+    on the page until the next batch;
+  - a value whose GTIN is not in `modelGroup.gtins` is never shown;
+  - a page that gets its own value shows it at once, and a page that changes vertical shows no value of a twin.
+- **Flag off**: front-api ignores the stored values at once, and the next batch removes them.
 
 ## Follow-up after activation
 

@@ -24,6 +24,8 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.TwinOffers;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -490,6 +492,34 @@ class ProductSeoMetaServiceTest {
         withOffers(product, offer(454.99, ProductCondition.NEW), offer(723.69, ProductCondition.NEW));
         assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR))
                 .contains("prix de 454,99 à 723,69 €");
+    }
+
+    /** GOU-5504: the description gives the prices that the joined page shows. */
+    @Test
+    void descriptionPriceRangeCoversTheOffersOfTheTwinsInTheJoinedView() {
+        Product product = product("ELECTROLUX", "E62LB200S");
+        withOffers(product, offer(454.99, ProductCondition.NEW));
+        joinTwin(product, offer(399, ProductCondition.NEW));
+
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR))
+                .contains("454,99").doesNotContain("399");
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR, true))
+                .contains("prix de 399 à 454,99 €");
+
+        // Without offer of its own, the page no longer says that the product has none
+        product.setPrice(new AggregatedPrices());
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.FR_FR, true))
+                .contains("399").contains("Comparez les offres");
+    }
+
+    private static void joinTwin(Product product, AggregatedPrice offer) {
+        Product twin = new Product(product.getId() + 1);
+        withOffers(twin, offer);
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical(product.getVertical());
+        group.setTwins(TwinOffers.of(product, List.of(product, twin), System.currentTimeMillis(),
+                new OfferFreshnessProperties().getMaxAge()));
+        product.setModelGroup(group);
     }
 
     @Test

@@ -112,7 +112,8 @@ lifecycle for a few thousand records. The lot that matches by model adds it if i
   product, on a sample judged by someone other than the author of its YAML. The PR that enables it cites the check.
   There is no simulation of the ImpactScore: the data changes, the method does not.
 - Whether an attribute is common to a model or specific to a variant is **one field of the matrix**, shared with the
-  exclusions of ADR 0027, section 5. The first lot that needs it adds it; matching by GTIN does not.
+  exclusions of ADR 0027, section 5: `scope`, `MODEL` by default or `VARIANT` (GOU-5506). Matching by GTIN does not
+  need it.
 
 ### 7. Border with the twins of ADR 0027
 
@@ -132,6 +133,8 @@ A brand value read for one GTIN reaches its twins only as a twin value. It is ne
   the others.
 - They are downloaded by the client of section 3, under the same rules, before the image completion, which then finds the
   file in its cache. The batch makes no request to a brand host.
+- `services/brand-sites` analyses no image. Brand images follow the common path: the analysis of `api` today, then the
+  module and the store of [ADR 0029](0029-image-analysis-module-store-and-worker.md).
 - A brand image is never `PRIMARY`. It becomes the cover only when the current one is missing or carries added text, and
   only if it has none itself (`AddedTextDetector`).
 - `Product.removeDatasourceData` also removes the resources of the source. A projection that writes a record again keeps

@@ -1,6 +1,8 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.delivered;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.offer;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.product;
@@ -22,9 +24,13 @@ import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.service.SameProductViewService;
 
 class CssEligibilityServiceTest {
 
@@ -59,6 +65,28 @@ class CssEligibilityServiceTest {
         CssProperties austria = new CssProperties();
         austria.setMarket(Market.AT);
         assertThat(CssTestFixtures.eligibility(austria).headlineOffer(p)).isSameAs(austrian);
+    }
+
+    /** GOU-5504: Google checks the price sent against the page, which shows the offers of its twins. */
+    @Test
+    void theOffersOfTheTwinsCountInAVerticalWhoseJoinedViewIsOn() {
+        Product p = product(offer("darty.com", 100));
+        p.setVertical("tv");
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("tv");
+        Product twin = product(offer("boulanger.com", 90));
+        twin.setId(4006381333948L);
+        group.setTwins(TwinOffers.of(p, List.of(p, twin), System.currentTimeMillis(),
+                new OfferFreshnessProperties().getMaxAge()));
+        p.setModelGroup(group);
+        SameProductViewService view = mock(SameProductViewService.class);
+        when(view.isEnabled("tv")).thenReturn(true);
+
+        assertThat(service.headlineOffer(p).getDatasourceName()).isEqualTo("darty.com");
+        assertThat(evaluate(p).reasons()).contains(CssExclusionReason.NOT_ENOUGH_MERCHANT_DOMAINS);
+        CssEligibilityService joined = CssTestFixtures.eligibility(new CssProperties(), view);
+        assertThat(joined.headlineOffer(p).getDatasourceName()).isEqualTo("boulanger.com");
+        assertThat(joined.sentOffers(p, joined.headlineOffer(p))).hasSize(2);
     }
 
     @Test

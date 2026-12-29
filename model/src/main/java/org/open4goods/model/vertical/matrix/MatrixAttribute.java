@@ -31,6 +31,9 @@ public class MatrixAttribute {
 
 	private List<AttributeUse> uses = new ArrayList<>();
 
+	/** Common to the model unless the matrix declares {@code VARIANT}. */
+	private AttributeScope scope = AttributeScope.MODEL;
+
 	/** Lowest source confidence a score may use; required when {@link #uses} contains SCORE. */
 	private SourceConfidence scoreMinConfidence;
 
@@ -91,6 +94,14 @@ public class MatrixAttribute {
 
 	public void setUses(List<AttributeUse> uses) {
 		this.uses = uses == null ? new ArrayList<>() : uses;
+	}
+
+	public AttributeScope getScope() {
+		return scope;
+	}
+
+	public void setScope(AttributeScope scope) {
+		this.scope = scope == null ? AttributeScope.MODEL : scope;
 	}
 
 	public SourceConfidence getScoreMinConfidence() {

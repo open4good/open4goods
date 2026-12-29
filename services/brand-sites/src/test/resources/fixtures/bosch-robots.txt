@@ -1,0 +1,45 @@
+# Global definition:
+User-agent: *
+ 
+# Technical URLs
+Disallow: /*orderCode*
+Disallow: /*ajax/
+Disallow: /Admin/
+Disallow: /Logs/
+Disallow: /Diagnostics/
+Disallow: /Trace/
+Disallow: /Schedule/
+Disallow: /Templates/
+Disallow: /productdrawings/
+Disallow: /manual/
+Disallow: /*/manual/
+Disallow: /Js/
+Disallow: /client_scripts/
+Disallow: /Controls/
+Disallow: /ComponentArtResources/
+Disallow: /*graphql?operationName*
+
+
+ 
+# Functional URLs not to be crawled:
+Disallow: /pressrelease/download/
+Disallow: /*getAllImagesPDF
+Disallow: /*getImagePDF
+Disallow: /*/comparison/
+Disallow: /*/search/
+Disallow: /*checkout/
+Disallow: /*spare-parts-list/
+Disallow: /spareparts/media/pdf/
+Disallow: /sparepart/finder/detail/
+Disallow: /*supportdetail/
+Disallow: /*productservice/
+Disallow: /*staffsalesregistration/
+Disallow: /*friendsandfamily/
+Disallow: /*skid-login-callback/
+Disallow: /*skid-logout-callback/
+Disallow: /*handshake/
+Disallow: /*forceAuth=
+ 
+# Sitemap reference:
+Sitemap: https://www.bosch-home.fr/static-sitemap.xml
+Sitemap: https://www.bosch-home.fr/sherpa-sitemap-index.xml

@@ -41,6 +41,13 @@ public final class SameProductGroups {
 	 */
 	public static final String ENABLED_VERTICALS_PROPERTY = "same-product.enabled-verticals";
 
+	/**
+	 * Verticals never concerned by the joined view, beyond {@link ProductDuplicateGroups#EXCLUDED_VERTICALS}. Laptops:
+	 * one model name covers several configurations (processor, memory, storage), which are not the same product. Their
+	 * duplicate groups, canonical included, do not change.
+	 */
+	public static final Set<String> EXCLUDED_VERTICALS = Set.of("laptop");
+
 	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId,
 			Comparator.nullsLast(Comparator.naturalOrder()));
 
@@ -77,12 +84,16 @@ public final class SameProductGroups {
 	 * @return {@code true} when the vertical is concerned and enabled by its flag or by the environment
 	 */
 	public static boolean isEnabled(VerticalConfig vertical, Set<String> extraEnabledVerticals) {
-		if (!ProductDuplicateGroups.isConcerned(vertical)) {
+		if (!isConcerned(vertical)) {
 			return false;
 		}
 		SameProductConfig config = vertical.getSameProduct();
 		return (config != null && config.isEnabled())
 				|| (extraEnabledVerticals != null && extraEnabledVerticals.contains(vertical.getId()));
+	}
+
+	private static boolean isConcerned(VerticalConfig vertical) {
+		return ProductDuplicateGroups.isConcerned(vertical) && !EXCLUDED_VERTICALS.contains(vertical.getId());
 	}
 
 	/**
@@ -98,7 +109,7 @@ public final class SameProductGroups {
 	 */
 	public static Report assign(Collection<Product> cohort, VerticalConfig vertical,
 			SameProductCorrections corrections, long nowMillis, Duration maxOfferAge) {
-		boolean concerned = ProductDuplicateGroups.isConcerned(vertical);
+		boolean concerned = isConcerned(vertical);
 		Map<String, List<Product>> candidates = new TreeMap<>();
 		for (Product product : cohort) {
 			product.setModelGroup(null);
@@ -123,14 +134,17 @@ public final class SameProductGroups {
 		Long masterId = members.getFirst().getDuplicateGroup().getMasterId();
 		SameProductConfig config = vertical.getSameProduct();
 		List<String> labelAttributes = config == null ? List.of() : config.getLabelAttributes();
+		List<String> bundleTerms = config == null ? List.of() : config.getBundleTerms();
 		List<Page> pages = new ArrayList<>(members.stream().sorted(BY_ID)
-				.map(product -> SameProductProof.read(product, baseModel, labelAttributes)).toList());
-		pages.sort(Comparator.comparing(page -> page.citingTitle() == null || !isMaster(page, masterId)));
+				.map(product -> SameProductProof.read(product, baseModel, labelAttributes, bundleTerms)).toList());
+		// An appliance alone before a lot, then the master page when it may be proven
+		pages.sort(Comparator.comparing((Page page) -> page.lot() != null)
+				.thenComparing(page -> !isProvable(page) || !isMaster(page, masterId)));
 
 		// The rule: only the pages it joins are witnesses against the next ones
 		List<Page> proven = new ArrayList<>();
 		for (Page page : pages) {
-			if (page.citingTitle() != null && correction(page, proven, corrections, Decision.SEPARATE) == null
+			if (isProvable(page) && correction(page, proven, corrections, Decision.SEPARATE) == null
 					&& contradictions(page, proven).isEmpty()) {
 				proven.add(page);
 			}
@@ -208,12 +222,22 @@ public final class SameProductGroups {
 			return new Verdict(page, Confidence.CONTRADICTED, with(titleEvidence(page), correction));
 		}
 		List<Evidence> contradictions = contradictions(page, proven);
-		if (contradictions.isEmpty()) {
-			return new Verdict(page, Confidence.UNPROVEN, List.of());
-		}
 		List<Evidence> evidence = new ArrayList<>(titleEvidence(page));
+		evidence.addAll(page.doubts());
 		evidence.addAll(contradictions);
+		if (contradictions.isEmpty()) {
+			// Titles that disagree with each other leave the page unproven, with what they say
+			return new Verdict(page, Confidence.UNPROVEN, page.doubts().isEmpty() ? List.of() : evidence);
+		}
 		return new Verdict(page, Confidence.CONTRADICTED, evidence);
+	}
+
+	/**
+	 * Whether the rule may join a page: a title cites the base model and its titles agree (no other model, no lot for
+	 * some titles only, no measures that differ, GOU-5550).
+	 */
+	private static boolean isProvable(Page page) {
+		return page.citingTitle() != null && page.doubts().isEmpty();
 	}
 
 	/** The master page of the duplicate group when it is joined, else the first joined page by the master order. */

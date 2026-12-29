@@ -4,13 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.config.yml.SameProductSettings;
+import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
@@ -19,7 +23,11 @@ import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.slf4j.LoggerFactory;
 
 import ch.qos.logback.classic.Level;
@@ -112,6 +120,9 @@ class BatchServiceDuplicateGroupsTest {
 		Product master = page(8_000_000_000_001L, "dishwasher", true);
 		Product other = page(8_000_000_000_009L, "dishwasher", false);
 		master.setOfferNames(Set.of("Lave-vaisselle Valberg 975370 14 S40 B"));
+		IndexedAttribute weight = new IndexedAttribute("WEIGHT", "42");
+		weight.setProvenance(new ValueProvenance("ICECAT", "icecat.biz", "Weight", 94, 1L, null));
+		master.getAttributes().getIndexed().put("WEIGHT", weight);
 		List<Product> products = List.of(master, other);
 		BatchService.assignDuplicateGroups(products, vertical());
 		SameProductSettings settings = SameProductSettings.of(Set.of("dishwasher"),
@@ -122,6 +133,65 @@ class BatchServiceDuplicateGroupsTest {
 				.containsExactly("Same product proof of vertical dishwasher (joined view enabled) : 2 certain pages, "
 						+ "0 unproven, 0 contradicted, 1 corrected by the table, 2 pages joined in 1 groups");
 		assertThat(other.getModelGroup().getHeadId()).isEqualTo(master.getId());
+		// GOU-5504: the offer of the master on the other page, none on the master, whose twin has no offer
+		assertThat(other.getModelGroup().getTwins().get(Market.FR).offers()).singleElement().satisfies(offer -> {
+			assertThat(offer.getPrice()).isEqualTo(299.0);
+			assertThat(offer.getGtin()).isEqualTo(master.gtin());
+		});
+		assertThat(master.getModelGroup().getTwins()).isNull();
+		// GOU-5506: the weight of the master for the other page, which lacks it, outside its own attributes
+		assertThat(other.getModelGroup().getTwinAttributes()).containsOnlyKeys("WEIGHT");
+		assertThat(other.getModelGroup().getTwinAttributes().get("WEIGHT").gtin()).isEqualTo(master.gtin());
+		assertThat(other.getAttributes().getIndexed()).isEmpty();
+		assertThat(master.getModelGroup().getTwinAttributes()).isNull();
+
+		// Joined all the same without the flag, but without any copy of offers
+		BatchService.assignSameProductGroups(products, vertical(),
+				new SameProductSettings(Set.of(), settings.corrections()));
+		assertThat(other.getModelGroup().getGtins()).containsExactly(master.gtin(), other.gtin());
+		assertThat(other.getModelGroup().getTwins()).isNull();
+	}
+
+	/** GOU-5506: the attributes of one group cannot be read, every group keeps its offers and the others their values. */
+	@Test
+	void aFailureOnTheAttributesOfAGroupLeavesTheOffersAndTheOtherGroups() {
+		List<Product> products = new ArrayList<>();
+		for (String model : List.of("975370 14 S40 B", "975371 14 S40 B", "975372 14 S40 B")) {
+			for (int rank = 1; rank <= 2; rank++) {
+				Product page = page(8_000_000_000_000L + 10L * products.size() + rank, "dishwasher", rank == 1);
+				page.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, model);
+				page.setOfferNames(Set.of("Lave-vaisselle Valberg " + model));
+				products.add(page);
+			}
+		}
+		for (int i = 0; i < products.size(); i += 2) {
+			boolean broken = i == 2;
+			IndexedAttribute weight = new IndexedAttribute("WEIGHT", "42") {
+				@Override
+				public ValueProvenance getProvenance() {
+					if (broken) {
+						throw new IllegalStateException("unreadable");
+					}
+					return super.getProvenance();
+				}
+			};
+			weight.setProvenance(new ValueProvenance("ICECAT", "icecat.biz", "Weight", 94, 1L, null));
+			products.get(i).getAttributes().getIndexed().put("WEIGHT", weight);
+		}
+		BatchService.assignDuplicateGroups(products, vertical());
+
+		BatchService.assignSameProductGroups(products, vertical(),
+				new SameProductSettings(Set.of("dishwasher"), SameProductCorrections.NONE));
+
+		for (int i = 1; i < products.size(); i += 2) {
+			ProductModelGroup group = products.get(i).getModelGroup();
+			assertThat(group.getTwins()).as("offers of page %s", i).containsOnlyKeys(Market.FR);
+			if (i == 3) {
+				assertThat(group.getTwinAttributes()).isNull();
+			} else {
+				assertThat(group.getTwinAttributes()).as("attributes of page %s", i).containsOnlyKeys("WEIGHT");
+			}
+		}
 	}
 
 	@Test
@@ -183,6 +253,11 @@ class BatchServiceDuplicateGroupsTest {
 	private static VerticalConfig vertical() {
 		VerticalConfig vertical = new VerticalConfig();
 		vertical.setId("dishwasher");
+		AttributeConfig weight = new AttributeConfig();
+		weight.setKey("WEIGHT");
+		weight.setGovernance(new AttributeGovernance(MatrixStatus.LEGACY, List.of(), null, null, Set.of(), List.of(),
+				null));
+		vertical.setAttributesConfig(new AttributesConfig(List.of(weight)));
 		return vertical;
 	}
 }

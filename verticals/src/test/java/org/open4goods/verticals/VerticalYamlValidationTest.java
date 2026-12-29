@@ -28,10 +28,13 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.ai.ImpactScoreAiResult;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.attribute.AttributeType;
+import org.open4goods.model.product.ImpactScoreMeta;
+import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
@@ -41,6 +44,7 @@ import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
+import org.open4goods.model.vertical.matrix.AttributeScope;
 import org.open4goods.model.vertical.matrix.AttributeUse;
 import org.open4goods.model.vertical.matrix.MatrixAttribute;
 import org.open4goods.model.vertical.matrix.MatrixRange;
@@ -54,6 +58,7 @@ import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.io.support.ResourcePatternResolver;
@@ -321,7 +326,7 @@ class VerticalYamlValidationTest {
                 AttributeMatrix.class);
             assertThat(matrix.getStatus()).isEqualTo(MatrixStatus.GOVERNED);
             assertThat(matrix.getIcecatCategoryId()).isEqualTo(151);
-            assertThat(matrix.getMatrixVersion()).isEqualTo(6);
+            assertThat(matrix.getMatrixVersion()).isEqualTo(7);
         }
         assertThat(laptop.getAttributesConfig().getConfigs()).extracting(AttributeConfig::getKey)
             .contains("RAM_UPGRADEABLE", "GPU_MODEL", "GPU_DEDICATED", "BATTERY_CAPACITY_WH");
@@ -460,6 +465,76 @@ class VerticalYamlValidationTest {
         assertThat(withoutAny).containsExactly(
             "refrigerator.DEPTH", "refrigerator.HEIGHT", "refrigerator.WIDTH",
             "wine-cooler.DEPTH", "wine-cooler.HEIGHT", "wine-cooler.WIDTH");
+    }
+
+    /**
+     * ADR 0027, section 5 (GOU-5506): what may differ between two barcodes of a model is declared {@code VARIANT} in
+     * every matrix that lists it, or a page would show the colour or the warranty of another one.
+     */
+    @Test
+    void whatMayDifferBetweenTwoBarcodesOfAModelIsDeclaredVariant() {
+        Set<String> everywhere = Set.of("COLOR", "COULEUR_EXTERIEURE", "YEAR", "WARRANTY", "DATA_QUALITY");
+        Map<String, Set<String>> others = Map.of(
+            "smartphones", Set.of("STORAGE_CAPACITY", "RAM_CAPACITY", "SIM_SLOTS"),
+            "laptop", Set.of("CPU_BRAND", "CPU_FAMILY", "CPU_MODEL", "CPU_CORES", "RAM_CAPACITY", "RAM_TYPE",
+                "STORAGE_CAPACITY", "STORAGE_TYPE", "GPU_DEDICATED", "GPU_MODEL", "OPERATING_SYSTEM",
+                "DISPLAY_RESOLUTION", "TOUCHSCREEN", "FREQUENCY_RATE", "BATTERY_CAPACITY_WH", "CHARGER_POWER_W",
+                "WEIGHT", "DISPLAY_TECHNOLOGY", "DISPLAY_BRIGHTNESS", "KEYBOARD_BACKLIGHT"));
+        List<VerticalConfig> verticals = new ArrayList<>(verticalsConfigService.getConfigsWithoutDefault());
+        verticals.add(verticalsConfigService.getDefaultConfig());
+        for (VerticalConfig vertical : verticals) {
+            Set<String> expected = new TreeSet<>(everywhere);
+            expected.addAll(others.getOrDefault(String.valueOf(vertical.getId()), Set.of()));
+            expected.retainAll(vertical.getAttributesConfig().getConfigs().stream().map(AttributeConfig::getKey).toList());
+            assertThat(vertical.getAttributesConfig().getConfigs().stream()
+                .filter(attribute -> attribute.getGovernance().scope() == AttributeScope.VARIANT)
+                .map(AttributeConfig::getKey)).as("%s", vertical.getId()).containsExactlyInAnyOrderElementsOf(expected);
+        }
+    }
+
+    /**
+     * GOU-5506: neither {@code matrixVersion} nor {@code scope} is read by the methodology or by the compiled attributes.
+     * With other values of both, every vertical keeps its revision, so no score becomes out of date.
+     */
+    @Test
+    void theMatrixVersionAndTheScopesMakeNoScoreOutOfDate() throws Exception {
+        List<String> rewritten = new ArrayList<>();
+        VerticalsConfigService changed = new VerticalsConfigService(new SerialisationService(),
+            Mockito.mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver() {
+                @Override
+                public Resource[] getResources(String pattern) throws IOException {
+                    Resource[] resources = super.getResources(pattern);
+                    for (int i = 0; pattern.endsWith("matrices/*.yml") && i < resources.length; i++) {
+                        String name = resources[i].getFilename();
+                        rewritten.add(name);
+                        resources[i] = new ByteArrayResource(resources[i].getContentAsString(StandardCharsets.UTF_8)
+                            .replaceFirst("(?m)^matrixVersion: \\d+", "matrixVersion: 999")
+                            .replaceAll("(?m)^ +scope: .*\\R", "").getBytes(StandardCharsets.UTF_8)) {
+                            @Override
+                            public String getFilename() {
+                                return name;
+                            }
+                        };
+                    }
+                    return resources;
+                }
+            });
+
+        assertThat(rewritten).hasSizeGreaterThan(10);
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            VerticalConfig other = changed.getConfigById(vertical.getId());
+            assertThat(other.getAttributesConfig().getAttributeConfigByKey("COLOR").getGovernance().scope())
+                .as("the change of %s is read", vertical.getId()).isEqualTo(AttributeScope.MODEL);
+            Product scored = new Product(1L);
+            ImpactScoreMeta meta = new ImpactScoreMeta();
+            meta.setMethodologyVersion(vertical.getImpactScoreConfig().effectiveMethodologyVersion());
+            meta.setMethodologyRevision(vertical.getImpactScoreConfig().getMethodologyRevision());
+            scored.setImpactScoreMeta(meta);
+            assertThat(ImpactScoreConfig.isCurrentMethodology(other.getImpactScoreConfig(), scored))
+                .as("a score of %s without offers", vertical.getId()).isTrue();
+            assertThat(new SerialisationService().toJson(other.getAttributesConfig()))
+                .isEqualTo(new SerialisationService().toJson(vertical.getAttributesConfig()));
+        }
     }
 
     @Test
@@ -696,6 +771,18 @@ class VerticalYamlValidationTest {
         assertThat(unknown).as("sameProduct.labelAttributes must be attributes of the vertical").isEmpty();
         assertThat(declaring).containsExactly("air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "tv",
                 "washing-machine", "wine-cooler");
+    }
+
+    /**
+     * GOU-5550: the oven bundle terms load, and a blank term would mark every title as a bundle. A combined microwave
+     * oven is one appliance: "micro-ondes" is not a bundle term.
+     */
+    @Test
+    void theOvenNamesTheAppliancesSoldWithIt() {
+        assertThat(verticalsConfigService.getConfigById("oven").getSameProduct().getBundleTerms())
+            .contains("hotte", "table de cuisson")
+            .doesNotContain("micro-ondes")
+            .allSatisfy(term -> assertThat(term).isNotBlank());
     }
 
     /**

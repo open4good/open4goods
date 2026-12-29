@@ -160,6 +160,28 @@ drapeau `masterCanonical.enabled`. Une erreur garde les groupes du batch précé
 (`SameProductGroups`, model) : certaine, sans preuve ou contredite. Il ne change ni `duplicateGroup` ni une note, et
 rien ne l'affiche encore. Compté par verticale dans le log `Same product proof of vertical ...`. Une paire de GTIN se
 corrige dans la [table de corrections](../docs/operations/same-product-corrections.md).
+
+Dans une verticale à la vue réunie active, il pose aussi sur chaque fiche réunie les offres de ses jumelles
+(`modelGroup.twins`, GOU-5504). `TwinOffersSweepService` les recalcule toutes les 10 min (`api.twin-offers-sweep.*`) :
+
+- Lecture de l'index `products-v-<id>`, jamais de l'index global. Sans verticale active : aucune requête.
+- Écriture des seules fiches qui diffèrent, dans les deux index, par un script sur `modelGroup.twins`, sans effet si les
+  `gtins` de la fiche ont changé depuis la lecture.
+- Un groupe est calculé quand toutes les fiches citées dans `gtins` ont été lues avec la même liste. Sinon, compté à part :
+  - une fiche a une autre liste (batch en cours, ou ancienne liste remise par un flux) : groupe sauté, WARN avec un GTIN à
+    partir du deuxième passage de suite. Pas de réparation automatique, le batch suivant réécrit le groupe ;
+  - une fiche n'est pas lue (batch en cours, fiche supprimée ou passée dans une autre verticale) : groupe sauté une fois,
+    puis calculé sans elle si elle manque encore au passage suivant.
+- Une jumelle exclue depuis le batch ne donne plus ses offres.
+- Un log par passage, `Twin offers sweep: ...` : fiches lues, groupes, têtes sans offre propre, écritures, échecs. WARN en
+  cas d'échec (écriture refaite au passage suivant), de plafond atteint ou de lecture incomplète d'une verticale
+  (laissée au passage suivant), ERROR si une verticale n'est pas lue (les autres continuent).
+- Une offre d'une fiche n'a jamais de `gtin` ; seule sa copie sur une jumelle en a un.
+
+Au même moment, donc après la notation, le batch pose dans `modelGroup.twinAttributes` la valeur des jumelles pour les
+attributs qui manquent à la fiche (`TwinAttributes`, model, GOU-5506). Seul le batch les calcule. Ne jamais les copier
+dans `attributes.indexed` : les notes, les causes d'exclusion, les filtres et l'open data changeraient.
+
 `same-product.enabled-verticals` doit avoir la même valeur dans front-api (`BrandCriteriaVerticalsParityTest`).
 
 ## Sauvegarde produits
@@ -559,6 +581,20 @@ rapport.
 Preuves : `LaptopCoverageServiceTest` (fixtures, dépôt simulé : une lecture et aucun autre appel, dossier inchangé ;
 registre absent ; population vide ; second run refusé), `ReferenceDatasetControllerLaptopCoverageTest` (202, 409,
 état) et `ProductRepositoryAdaptiveExportIT` (la projection garde ce que lit la clé, sur un vrai Elasticsearch).
+
+## Lecture des sites des marques (GOU-5534)
+
+`services/brandsites/BrandSiteSessionService` lance les sessions de lecture de `services/brand-sites` (ADR 0028), dans
+l'api et hors du batch, une à la fois sur un seul fil : un cron par marque activée (`brand-sites.<marque>.cron`) et,
+deux minutes après le démarrage, la reprise d'une session coupée par un arrêt de l'api. Le magasin est
+`<root-folder>/brand-sites/<marque>/` ; aucune fiche ne change (la projection est GOU-5535).
+
+- Drapeau `brand-sites.<marque>.enabled` : `false` par défaut et en production, `true` en bêta. Une marque désactivée
+  n'est jamais lue, même à la main.
+- `POST /brand-sites/{marque}/read` (202 ; 400 si la marque est désactivée ; 409 si une session est déjà en file ou en
+  cours), `POST /brand-sites/{marque}/enable` (lève la suspension après vérification par une personne) et
+  `GET /brand-sites` (réglages, état, dernier rapport). Rôle `ADMIN`.
+- Chaque session écrit `_report.json` et la ligne `Brand site session: ...` dans le journal de l'api.
 
 ## Reprises de l'index produits par lots (backfill)
 

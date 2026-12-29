@@ -86,12 +86,17 @@ export const useProductGallery = (
     const imageItems: ProductGalleryItem[] = []
     const videoItems: ProductGalleryItem[] = []
 
-    const hasCoverInImages = images.some(img => {
-      const u = normalizeImageSource(img.originalUrl ?? img.url)
-      return u && u === coverImageRaw.value
-    })
+    // The API serves the cover as `url` (WebP), `originalUrl` keeps the source extension.
+    const coverSource = normalizeImageSource(coverImageRaw.value)
+    const coverImage = coverSource
+      ? images.find(img =>
+          [img.url, img.originalUrl].some(
+            src => normalizeImageSource(src) === coverSource
+          )
+        )
+      : undefined
 
-    if (coverImageRaw.value && !hasCoverInImages) {
+    if (coverImageRaw.value && !coverImage) {
       const source = normalizeImageSource(coverImageRaw.value)
 
       imageItems.push({
@@ -111,7 +116,12 @@ export const useProductGallery = (
       })
     }
 
-    images.forEach(image => {
+    // The cover comes first, whatever its group, and only once (GOU-5540).
+    const orderedImages = coverImage
+      ? [coverImage, ...images.filter(image => image !== coverImage)]
+      : images
+
+    orderedImages.forEach(image => {
       const original = normalizeImageSource(image.originalUrl ?? image.url)
       if (!original) return
 
@@ -132,7 +142,7 @@ export const useProductGallery = (
         height,
         alt: productAlt,
         caption,
-        group: image.group,
+        group: image === coverImage ? null : image.group,
         posterUrl: source,
       })
     })

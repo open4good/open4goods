@@ -2,6 +2,8 @@ package org.open4goods.nudgerfrontapi.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -19,6 +21,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.kohsuke.github.GHRepository;
 import org.open4goods.icecat.repository.IcecatCategoryRepository;
@@ -42,6 +45,7 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.SameProductConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -98,7 +102,7 @@ class ProductControllerIT {
 
     @BeforeEach
     void configureSearchCapabilities() {
-        SearchService capabilityResolver = new SearchService(null, verticalsConfigService, service, null, null, null, null);
+        SearchService capabilityResolver = new SearchService(null, verticalsConfigService, service, null, null, null, null, null);
         given(searchService.buildSearchCapabilities(any(), any(), any())).willAnswer(invocation ->
                 capabilityResolver.buildSearchCapabilities(invocation.getArgument(0), invocation.getArgument(1),
                         invocation.getArgument(2)));
@@ -109,7 +113,7 @@ class ProductControllerIT {
     @Test
     void includeParameterFiltersFields() throws Exception {
         long gtin = 321L;
-        given(service.getProduct(anyLong(), anySet(), any(Edition.class)))
+        given(service.getProduct(anyLong(), anySet(), any(Edition.class), anyBoolean()))
                 .willReturn(new ProductDto(gtin, null, null, null, null, null, null, null, null, null, null, null, null));
 
         mockMvc.perform(get("/products/{gtin}", gtin)
@@ -125,7 +129,7 @@ class ProductControllerIT {
     @Test
     void productEndpointReturns404WhenServiceThrows() throws Exception {
         long gtin = 999L;
-        given(service.getProduct(anyLong(), nullable(java.util.Set.class), any(Edition.class)))
+        given(service.getProduct(anyLong(), nullable(java.util.Set.class), any(Edition.class), anyBoolean()))
                 .willThrow(new ResourceNotFoundException());
 
         mockMvc.perform(get("/products/{gtin}", gtin)
@@ -140,7 +144,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
@@ -165,7 +169,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         VerticalConfig config = new VerticalConfig();
@@ -182,7 +186,7 @@ class ProductControllerIT {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<AggregationRequestDto> captor = ArgumentCaptor.forClass(AggregationRequestDto.class);
-        then(searchService).should().searchProducts(any(Pageable.class), anySet(), captor.capture(), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class));
+        then(searchService).should().searchProducts(any(Pageable.class), anySet(), captor.capture(), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class), anyBoolean());
 
         AggregationRequestDto aggregationRequestDto = captor.getValue();
         assertThat(aggregationRequestDto.aggs()).hasSize(1);
@@ -219,7 +223,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), any(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), any(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
@@ -267,7 +271,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
@@ -288,7 +292,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
@@ -308,7 +312,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
@@ -362,7 +366,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), any(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), any(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
@@ -398,7 +402,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
@@ -419,7 +423,7 @@ class ProductControllerIT {
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         given(searchService.searchProducts(any(Pageable.class), anySet(),
                 nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class),
-                nullable(String.class), any(FilterRequestDto.class)))
+                nullable(String.class), any(FilterRequestDto.class), anyBoolean()))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
 
         mockMvc.perform(post("/products")
@@ -475,7 +479,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class), anyBoolean()))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
@@ -487,7 +491,7 @@ class ProductControllerIT {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<FilterRequestDto> captor = ArgumentCaptor.forClass(FilterRequestDto.class);
-        then(searchService).should().searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), captor.capture());
+        then(searchService).should().searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), captor.capture(), anyBoolean());
 
         FilterRequestDto filterRequestDto = captor.getValue();
         assertThat(filterRequestDto.filters()).hasSize(1);
@@ -500,7 +504,7 @@ class ProductControllerIT {
     void productsEndpointKeepsExclusiveRangeBounds() throws Exception {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
-        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class), anyBoolean()))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
         VerticalConfig config = new VerticalConfig();
         config.setId("washing-machine");
@@ -520,7 +524,7 @@ class ProductControllerIT {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<FilterRequestDto> captor = ArgumentCaptor.forClass(FilterRequestDto.class);
-        then(searchService).should().searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), captor.capture());
+        then(searchService).should().searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), captor.capture(), anyBoolean());
 
         Filter capacity = captor.getValue().filters().get(0);
         assertThat(capacity.min()).isEqualTo(8.0);
@@ -587,7 +591,7 @@ class ProductControllerIT {
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(full));
         given(searchService.searchProducts(any(Pageable.class), anySet(),
                 nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class),
-                nullable(String.class), nullable(FilterRequestDto.class)))
+                nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
         given(verticalsConfigService.getConfigById("tv")).willReturn(ProductDtoFixtures.tvVerticalConfig());
 
@@ -630,7 +634,7 @@ class ProductControllerIT {
         ArgumentCaptor<java.util.Set<String>> includes = ArgumentCaptor.forClass(java.util.Set.class);
         then(searchService).should().searchProducts(any(Pageable.class), includes.capture(),
                 nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class),
-                nullable(String.class), nullable(FilterRequestDto.class));
+                nullable(String.class), nullable(FilterRequestDto.class), anyBoolean());
         org.assertj.core.api.Assertions.assertThat(includes.getValue())
                 .containsExactlyInAnyOrder("base", "identity", "names", "attributes", "resources", "scores", "offers");
     }
@@ -641,7 +645,7 @@ class ProductControllerIT {
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(full));
         given(searchService.searchProducts(any(Pageable.class), anySet(),
                 nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class),
-                nullable(String.class), nullable(FilterRequestDto.class)))
+                nullable(String.class), nullable(FilterRequestDto.class), anyBoolean()))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
         VerticalConfig config = ProductDtoFixtures.tvVerticalConfig();
         given(verticalsConfigService.getConfigById("tv")).willReturn(config);
@@ -691,7 +695,7 @@ class ProductControllerIT {
     void productCountsEndpointReturnsTheNumberOfEachKey() throws Exception {
         VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
         given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
-        given(searchService.countProducts(any(), any(), any())).willReturn(java.util.Map.of("cheap", 12L, "all", 40L));
+        given(searchService.countProducts(any(), any(), any(), anyBoolean())).willReturn(java.util.Map.of("cheap", 12L, "all", 40L));
 
         postCounts("electronics", "{\"counts\": [{\"key\": \"all\"}, {\"key\": \"cheap\", \"filters\": {\"filters\": ["
                 + "{\"field\": \"price.minPrice.price\", \"operator\": \"range\", \"max\": 550}], \"filterGroups\": [{\"should\": ["
@@ -705,10 +709,46 @@ class ProductControllerIT {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<java.util.Map<String, FilterRequestDto>> captor = ArgumentCaptor.forClass(java.util.Map.class);
         then(searchService).should().countProducts(org.mockito.ArgumentMatchers.eq("electronics"),
-                org.mockito.ArgumentMatchers.eq(Edition.FR_BE), captor.capture());
+                org.mockito.ArgumentMatchers.eq(Edition.FR_BE), captor.capture(), anyBoolean());
         assertThat(captor.getValue()).containsOnlyKeys("all", "cheap").containsEntry("all", null);
         assertThat(captor.getValue().get("cheap").clauses()).extracting(Filter::field).containsExactly(
                 "price.minPrice.price", "scores.ECOSCORE.ranking", "attributes.indexed.battery_life.numericValue");
+    }
+
+    /** GOU-5504: absent, the parameter is false: the MCP server and the alerts get the answer they had. */
+    @ParameterizedTest
+    @CsvSource({ "'', true", "false, true", "true, true", "true, false" })
+    void joinedOffersReachesEveryReadAndIsOffByDefault(String value, boolean enabled) throws Exception {
+        VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
+        SameProductConfig sameProduct = new SameProductConfig();
+        sameProduct.setEnabled(enabled);
+        config.setSameProduct(sameProduct);
+        given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
+        given(verticalsConfigService.getConfigsWithoutDefault()).willReturn(List.of(config));
+        // The searches are cached: where no joined offer can show, they are the ones without the parameter
+        boolean joined = "true".equals(value) && enabled;
+        String body = "{\"counts\": [{\"key\": \"all\"}], \"query\": \"tv\"}";
+        for (var request : List.of(get("/products/321"), post("/products").param("verticalId", "electronics"),
+                post("/products/cards").param("verticalId", "electronics"),
+                post("/products/counts").param("verticalId", "electronics").content(body),
+                post("/products/search").content(body), get("/products/suggest").param("query", "tv"))) {
+            if (!value.isEmpty()) {
+                request.param("joinedOffers", value);
+            }
+            try {
+                mockMvc.perform(request.param("edition", "fr-FR").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .header("X-Shared-Token", SHARED_TOKEN)
+                        .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))));
+            } catch (jakarta.servlet.ServletException e) {
+                // The mocked services answer null: only their arguments are checked
+            }
+        }
+        then(service).should().getProduct(anyLong(), nullable(java.util.Set.class), any(), eq("true".equals(value)));
+        then(searchService).should(org.mockito.Mockito.times(2)).searchProducts(any(), any(), any(), any(), any(),
+                any(), any(), eq(joined));
+        then(searchService).should().countProducts(any(), any(), any(), eq(joined));
+        then(searchService).should().globalSearch(any(), any(), any(), any(), any(), eq(joined));
+        then(searchService).should().suggest(any(), any(), eq(joined));
     }
 
     @Test
@@ -718,7 +758,7 @@ class ProductControllerIT {
 
         postCounts("electronics", countsOf(40)).andExpect(status().isOk());
         postCounts("electronics", countsOf(41)).andExpect(status().isBadRequest());
-        then(searchService).should(org.mockito.Mockito.times(1)).countProducts(any(), any(), any());
+        then(searchService).should(org.mockito.Mockito.times(1)).countProducts(any(), any(), any(), anyBoolean());
     }
 
     @ParameterizedTest
@@ -739,7 +779,7 @@ class ProductControllerIT {
         given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
 
         postCounts("electronics", body).andExpect(status().isBadRequest());
-        then(searchService).should(org.mockito.Mockito.never()).countProducts(any(), any(), any());
+        then(searchService).should(org.mockito.Mockito.never()).countProducts(any(), any(), any(), anyBoolean());
     }
 
     @Test

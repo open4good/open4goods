@@ -2,6 +2,7 @@ package org.open4goods.nudgerfrontapi.service.share;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -71,7 +72,7 @@ class ShareResolutionServiceTest {
                         hit("washing-machine", 3L, "middle", 50.0)))),
                 List.of(hit(null, 4L, "no-vertical", 230.0)),
                 1, 1, 0, 20, null);
-        when(searchService.globalSearch(eq(QUERY), eq(Edition.FR_FR), isNull(), any(Sort.class), isNull()))
+        when(searchService.globalSearch(eq(QUERY), eq(Edition.FR_FR), isNull(), any(Sort.class), isNull(), anyBoolean()))
                 .thenReturn(result);
 
         ShareResolutionResponseDto pending = service.createResolution(

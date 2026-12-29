@@ -104,17 +104,23 @@ const elementsLeftIn = (page: Page, theme: Theme, scope = 'body') =>
   )
 
 // Theme classes inside the alternatives section, scrolled into view so that it hydrates: sections hydrated on
-// scroll (`hydrateOnVisible`) keep the server HTML until then (GOU-4089).
+// scroll (`hydrateOnVisible`) keep the server HTML until then (GOU-4089). The cards are plain HTML (GOU-5558): they
+// take the theme of their nearest themed ancestor, counted with the Vuetify components inside the section.
 export const expectAlternativesTheme = async (page: Page, theme: Theme) => {
   const section = page.locator('#alternatives')
   await section.scrollIntoViewIfNeeded()
-  await expect(section.locator('.v-card').first()).toBeVisible()
+  await expect(section.locator('.product-card').first()).toBeVisible()
   await expect
     .poll(() =>
       section.evaluate(element => [
         ...new Set(
-          [element, ...element.querySelectorAll('[class*="v-theme--"]')]
-            .flatMap(node => [...node.classList])
+          [
+            element
+              .querySelector('.product-card')
+              ?.closest('[class*="v-theme--"]'),
+            ...element.querySelectorAll('[class*="v-theme--"]'),
+          ]
+            .flatMap(node => (node ? [...node.classList] : []))
             .filter(name => name.startsWith('v-theme--'))
         ),
       ])

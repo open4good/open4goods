@@ -105,7 +105,11 @@ The `verticals` module stores YAML configuration describing product verticals.
   its `uses`, explicit sources each with a `confidence` (`HIGH` with its `evidence`, `VERIFIED` for `REGISTRY` or
   `EPREL` only) and `scoreMinConfidence` when `uses` has `SCORE`. `AttributeMatrixRules` checks it at load and in
   `VerticalYamlValidationTest`. Moving a legacy matrix to governed is its own PR.
-- Increment `matrixVersion` on every change of a matrix.
+- `scope: VARIANT` marks an attribute that may differ between two GTINs of a model (colour, year, warranty): a page never
+  takes it from a twin (ADR 0027, section 5). `MODEL` is the default. Declare it on such a new attribute, in `legacy` and
+  `governed` matrices alike, and nowhere else (ADR 0028, section 6).
+- Increment `matrixVersion` on every change of a matrix. It is a mark for the reader: no score, methodology revision or
+  batch reads it.
 
 ## Product name of a vertical (ADR 0025)
 
@@ -315,9 +319,11 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   groups in every vertical whatever the flag; `smartphones` is never concerned. A vertical is turned on by a separate
   PR, after the beta check. Rule: `docs/architecture/duplicate-product-pages.md`.
 - `sameProduct` (ADR 0027, GOU-5502) follows the same activation rule: `enabled` is `false` everywhere, the batch
-  computes the proof whatever the flag. A vertical with an energy label lists in `sameProduct.labelAttributes` the
-  attributes whose values separate two pages with different EPREL numbers (`VerticalYamlValidationTest` checks the
-  keys).
+  computes the proof whatever the flag. `smartphones` and `laptop` are never concerned. A vertical with an energy label
+  lists in `sameProduct.labelAttributes` the attributes whose values separate two pages with different EPREL numbers
+  (`VerticalYamlValidationTest` checks the keys). A vertical whose appliances are sold in lots lists in
+  `sameProduct.bundleTerms` the other appliances a title may add (oven: hood, hob); only those verticals read `+` and
+  `ET` after the model as a lot (GOU-5550).
 
 ## Build and test this module only
 

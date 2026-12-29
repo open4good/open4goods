@@ -1,0 +1,105 @@
+# Smeg, French site (ADR 0028, GOU-5534).
+# Reading marks checked on 2026-12-29 on FAB32LRD6, STL233CLH, SF6100VB3, CVI040BE1 and C3170NE.
+brand: smeg
+sites:
+  - id: fr
+    hosts:
+      - https://www.smeg.com
+    sitemaps:
+      - https://www.smeg.com/fr/sitemap/products.xml
+    product-url: 'https://www\.smeg\.com/fr/produits/(?<ref>[A-Z0-9][A-Za-z0-9-]*)'
+    delay-ms: 1000
+    # The address holds no category: the "Famille" row is read, then a page out of scope is stored as
+    # OUT_OF_SCOPE and not read again before its freshness ends.
+    category:
+      row: Famille
+    categories:
+      - match: Réfrigérateurs
+        vertical: refrigerator
+      - match: Congélateurs
+        vertical: freezer
+      - match: Lave-vaisselle
+        vertical: dishwasher
+      - match: Lave-linge
+        vertical: washing-machine
+      - match: Fours
+        vertical: oven
+      - match: Cave à vin
+        vertical: wine-cooler
+      - match: Caves à vin
+        vertical: wine-cooler
+    extraction:
+      # The EAN is a table row; the JSON-LD has the reference but no GTIN.
+      gtin:
+        row: Code EAN
+      reference:
+        json-ld: sku
+      images:
+        json-ld: image
+      rows:
+        row: div.detail
+        label: span.detail__label
+        value: span.detail__txt
+        # Tooltips inside the values
+        ignore: '[data-toggle=popover]'
+    control-page-markers:
+      - cf-chl
+      - challenge-platform
+      - px-captcha
+      - captcha-delivery
+      - _Incapsula_Resource
+      - Pardon Our Interruption
+      - Access Denied
+    labels:
+      - label: Poids net
+        key: WEIGHT
+      - label: Classe énergétique
+        key: CLASSE_ENERGY
+      - label: Classe énergétique (Cycle de lavage)
+        key: CLASSE_ENERGY
+      - label: Classe d'efficacité énergétique
+        key: CLASSE_ENERGY
+      - label: Consommation d'énergie annuelle
+        key: ENERGY_CONSUMPTION_ANNUAL
+      - label: Consommation d'énergie [pour 100 cycles, sur la base du programme Eco]
+        key: ENERGY_CONSUMPTION_100_CYCLES
+      - label: Consommation d'eau [par cycle]
+        key: WATER_CONSUMPTION
+      - label: Indice d'efficacité énergétique (EEI) (cycle de lavage)
+        key: ENERGY_EFFICIENCY_INDEX
+      - label: EEI
+        key: ENERGY_EFFICIENCY_INDEX
+      - label: Niveau sonore
+        key: NOISE_LEVEL
+      - label: Classe d'émissions acoustiques dans l'air
+        key: NOISE_CLASS
+      - label: Capacité certifiée (couverts)
+        key: PLACE_SETTINGS
+      - label: Nombre de programmes
+        key: PROGRAM_COUNT
+      - label: Volume net réfrigérateur
+        key: FRIDGE_NET_CAPACITY
+      - label: Volume net congélateur
+        key: FREEZER_NET_CAPACITY
+      - label: Volume net total
+        key: TOTAL_VOLUME
+      - label: Volume net
+        key: OVEN_CAPACITY
+      - label: Nombre d'étoiles congélateur
+        key: FREEZER_STARS
+      - label: Classe climatique
+        key: CLIMATE_CLASS
+      - label: Largeur du produit
+        key: WIDTH
+      - label: Hauteur du produit
+        key: HEIGHT
+      - label: Profondeur du produit
+        key: DEPTH
+      - label: Profondeur du produits avec la porte ouverte à 90°
+        name: Profondeur porte ouverte à 90°
+      - label: Longueur du câble d'alimentation
+        name: Longueur du cordon électrique
+      - label: Autonomie en cas de coupure de courant
+        name: Autonomie en cas de coupure de courant
+      - label: Pays de fabrication
+        name: Pays de fabrication

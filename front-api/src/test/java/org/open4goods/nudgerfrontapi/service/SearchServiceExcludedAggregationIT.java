@@ -25,6 +25,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
@@ -104,7 +105,7 @@ class SearchServiceExcludedAggregationIT {
         when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(List.of(tv));
         when(verticalsConfigService.getConfigById("tv")).thenReturn(tv);
         ProductMappingService productMappingService = mock(ProductMappingService.class);
-        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
 
         // Records every query sent and its response, as Elasticsearch returned it
@@ -118,7 +119,8 @@ class SearchServiceExcludedAggregationIT {
 
         searchService = new SearchService(repository, verticalsConfigService, productMappingService,
                 mock(ApiProperties.class), new OfferFreshnessService(new OfferFreshnessProperties()),
-                new GlobalSearchProperties(), new MasterCanonicalProperties());
+                new GlobalSearchProperties(), new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
     }
 
     @Test

@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.IntStream;
@@ -45,12 +46,15 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ProductAttributes;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.BarcodeType;
 import org.open4goods.model.product.GtinInfo;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.TwinPrices;
 import org.open4goods.services.opendata.config.OpenDataConfig;
 import org.open4goods.services.opendata.model.DatasetManifest;
 import org.open4goods.services.opendata.model.OpenDataGenerationStatus.State;
@@ -61,6 +65,7 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -164,6 +169,15 @@ class OpenDataServiceTest {
         assertThat(OpenDataService.GTIN_HEADER).hasSize(12).endsWith("sources", "vertical");
         Product inVertical = buildProduct("1234567890123", BarcodeType.GTIN_13);
         inVertical.setVertical("tv");
+        // GOU-5504: the offers of a joined page, cheaper, are not the offers of this GTIN; the export does not read them
+        AggregatedPrice twinOffer = new AggregatedPrice(10.0, Currency.EUR).forTwin("1234567890128");
+        ProductModelGroup joined = new ProductModelGroup();
+        joined.setTwins(Map.of(Market.FR, new TwinPrices(new TwinPrices.MinPrice(10.0, 1L, null), 1, List.of(),
+                List.of(twinOffer))));
+        // GOU-5506: nor are their attributes
+        joined.setTwinAttributes(Map.of("WEIGHT", new TwinAttribute("1234567890128", "72", 72.0, null)));
+        inVertical.setModelGroup(joined);
+        assertThat(OpenDataService.EXPORT_SOURCE_FIELDS).noneMatch(field -> field.startsWith("modelGroup"));
         exportReturns(inVertical, buildProduct("1234567890128", BarcodeType.GTIN_13));
         when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
 

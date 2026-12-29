@@ -314,6 +314,19 @@ name a cache file, or log a URL, from the URL itself; see the
 
 ---
 
+### brand-sites
+
+**Purpose**: Reads the product pages of the brand sites (Bosch, Smeg) into a store on disk, with the reading rules of
+ADR 0028 (robots.txt, one request per second, stop on refusal). See [brand-sites/AGENTS.md](brand-sites/AGENTS.md).
+
+**Key Responsibilities**:
+- One YAML file per brand, validated at start; no brand class
+- HTTP client, extraction of the GTIN, reference and table rows, no presentation text
+- Store `<root-folder>/brand-sites/<brand>/`, freshness, resume, suspension, report per session
+- Never depends on `api`: the sessions run in `api`, outside the batch, behind `brand-sites.<brand>.enabled`
+
+---
+
 ### reference-datasets
 
 **Purpose**: Streams the open reference datasets with a GTIN or an ISBN and keeps one state

@@ -47,6 +47,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
@@ -83,7 +84,8 @@ class SearchServiceTest {
     void setUp() {
         searchService = new SearchService(repository, verticalsConfigService, productMappingService, apiProperties,
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
     }
 
     @Test
@@ -111,7 +113,7 @@ class SearchServiceTest {
 
 
         GlobalSearchResult result = searchService.globalSearch("téléviseurs", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         // THEN
         assertThat(result).isNotNull();
@@ -139,11 +141,11 @@ class SearchServiceTest {
         when(hits.isEmpty()).thenReturn(false);
         when(hits.getSearchHits()).thenReturn(List.of(tvHit, frzHit));
         when(repository.search(any())).thenReturn(hits);
-        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
 
         GlobalSearchResult hidden = searchService.globalSearch("congélateurs", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
         assertThat(hidden.verticalCta()).isNull();
         assertThat(hidden.verticalGroups()).extracting(g -> g.verticalId()).containsExactly("tv");
     }
@@ -189,7 +191,7 @@ class SearchServiceTest {
 
 
         GlobalSearchResult result = searchService.globalSearch("something else", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         // THEN
         assertThat(result.verticalCta()).isNull();
@@ -208,7 +210,7 @@ class SearchServiceTest {
 
         // WHEN
         searchService.globalSearch("iphone", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         // THEN
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
@@ -250,7 +252,7 @@ class SearchServiceTest {
         when(hits.getSearchHits()).thenReturn(List.of(freshHit, staleHit));
         when(repository.search(any())).thenReturn(hits);
 
-        SearchService.SuggestResult result = searchService.suggest("livre", Edition.FR_FR);
+        SearchService.SuggestResult result = searchService.suggest("livre", Edition.FR_FR, false);
 
         assertThat(result.productMatches()).hasSize(2);
         assertThat(result.productMatches().get(0).bestPrice()).isEqualTo(12.0);
@@ -265,7 +267,7 @@ class SearchServiceTest {
 
         when(repository.search(any())).thenReturn(emptyHits);
 
-        searchService.suggest("iphone", Edition.FR_FR);
+        searchService.suggest("iphone", Edition.FR_FR, false);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -748,13 +750,13 @@ class SearchServiceTest {
         Product unrated = new Product(2L);
 
         java.lang.reflect.Method method = SearchService.class.getDeclaredMethod("buildGlobalSortComparator",
-                org.springframework.data.domain.Sort.class, Market.class);
+                org.springframework.data.domain.Sort.class, Market.class, boolean.class);
         method.setAccessible(true);
         for (org.springframework.data.domain.Sort.Direction direction : org.springframework.data.domain.Sort.Direction.values()) {
             @SuppressWarnings("unchecked")
             java.util.Comparator<SearchHit<Product>> comparator = (java.util.Comparator<SearchHit<Product>>) method
                     .invoke(searchService, org.springframework.data.domain.Sort.by(direction, "scores.ECOSCORE.value"),
-                            Market.FR);
+                            Market.FR, false);
             SearchHit<Product> ratedHit = org.mockito.Mockito.mock(SearchHit.class);
             when(ratedHit.getContent()).thenReturn(rated);
             SearchHit<Product> unratedHit = org.mockito.Mockito.mock(SearchHit.class);
@@ -790,7 +792,8 @@ class SearchServiceTest {
                 Clock.fixed(Instant.ofEpochMilli(ProductRepository.VALID_UNTIL_DURATION + 1_000L), ZoneOffset.UTC));
         SearchService withAccessoryTerms = new SearchService(repository, verticalsConfigService, productMappingService,
                 apiProperties, freshness, GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any())).thenReturn(emptyHits);
@@ -816,7 +819,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(tv), List.of(machine), List.of(diffuser));
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("machine a cafe", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(1L);
         assertThat(gtins(result.accessoryResults())).containsExactly(2L);
@@ -838,7 +841,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(machine), List.of(diffuser));
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("kaffeemaschine", Edition.DE_AT, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(1L);
         NativeQuery verticalQuery = queries.stream().filter(q -> isVerticalQuery(q)).findFirst().orElseThrow();
@@ -853,7 +856,8 @@ class SearchServiceTest {
     void search_excludesProductsWhoseOnlyIndexedOfferIsStale_withTheConfiguredMaxAge() {
         OfferFreshnessService freshness = freshness(Duration.ofDays(3));
         SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
-                apiProperties, freshness, new GlobalSearchProperties(), new MasterCanonicalProperties());
+                apiProperties, freshness, new GlobalSearchProperties(), new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any())).thenReturn(emptyHits);
@@ -874,12 +878,13 @@ class SearchServiceTest {
     void suggest_excludesProductsWhoseOnlyIndexedOfferIsStale() {
         OfferFreshnessService freshness = freshness(Duration.ofDays(2));
         SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
-                apiProperties, freshness, new GlobalSearchProperties(), new MasterCanonicalProperties());
+                apiProperties, freshness, new GlobalSearchProperties(), new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
         when(repository.search(any())).thenReturn(emptyHits);
 
-        service.suggest("iphone", Edition.FR_FR);
+        service.suggest("iphone", Edition.FR_FR, false);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
@@ -950,7 +955,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(washer), List.of(), List.of());
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("0684910432559", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(gtins(result.verticalGroups().get(0).results())).containsExactly(684910432559L);
         List<NativeQuery> textQueries = queries.stream().filter(query -> !query.getQuery().isIds()).toList();
@@ -992,7 +997,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubTypoTolerantSearch(List.of(washer));
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("lave linge hisence", Edition.FR_FR,
-                null, org.springframework.data.domain.Sort.unsorted(), null);
+                null, org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(result.verticalGroups()).hasSize(1);
         assertThat(gtins(result.verticalGroups().get(0).results())).containsExactly(6901101830371L);
@@ -1009,7 +1014,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubTypoTolerantSearch(List.of());
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("hisense wf8041ibwq", Edition.FR_FR,
-                null, org.springframework.data.domain.Sort.unsorted(), null);
+                null, org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(result.verticalGroups()).isEmpty();
         assertThat(queries).noneMatch(SearchServiceTest::isFuzzy);
@@ -1024,7 +1029,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(washer), List.of(), List.of());
 
         serviceWithAccessoryTerms().globalSearch("lave linge hisense", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(queries).noneMatch(SearchServiceTest::isFuzzy);
     }
@@ -1054,9 +1059,9 @@ class SearchServiceTest {
         searchService.initializeSuggestIndex();
         List<NativeQuery> queries = stubTypoTolerantSearch(List.of());
 
-        searchService.globalSearch("lave-linge", edition, null, org.springframework.data.domain.Sort.unsorted(), null);
+        searchService.globalSearch("lave-linge", edition, null, org.springframework.data.domain.Sort.unsorted(), null, false);
         searchService.searchProducts(org.springframework.data.domain.PageRequest.of(0, 20), Set.of(), null, edition,
-                null, "lave-linge", null);
+                null, "lave-linge", null, false);
 
         String names = "\"must\":[{\"multi_match\":{\"fields\":[\"offerNames\","
                 + "\"attributes.referentielAttributes.BRAND.keyword\",\"attributes.referentielAttributes.MODEL.keyword\"],"
@@ -1086,7 +1091,7 @@ class SearchServiceTest {
             }
             return hits(isFuzzy(query) && isVerticalQuery(query) ? vertical : List.of());
         });
-        lenient().when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
+        lenient().when(productMappingService.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean()))
                 .thenAnswer(invocation -> {
                     Product product = invocation.getArgument(0);
                     ProductDto dto = mock(ProductDto.class);
@@ -1111,7 +1116,7 @@ class SearchServiceTest {
         stubGlobalSearch(List.of(expired, withOffer), List.of(), List.of());
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("televiseur", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(result.verticalGroups()).hasSize(1);
         assertThat(gtins(result.verticalGroups().get(0).results())).containsExactly(10L);
@@ -1123,7 +1128,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(filter), List.of());
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("filtre machine a cafe",
-                Edition.FR_FR, null, org.springframework.data.domain.Sort.unsorted(), null);
+                Edition.FR_FR, null, org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(2L);
         assertThat(result.accessoryResults()).isEmpty();
@@ -1145,7 +1150,7 @@ class SearchServiceTest {
                 List.of());
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("perceuse visseuse", Edition.FR_FR,
-                null, org.springframework.data.domain.Sort.unsorted(), null);
+                null, org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(1L, 5L);
         // Every candidate was read (5 < 60): the total is exact.
@@ -1167,7 +1172,7 @@ class SearchServiceTest {
         stubGlobalSearch(List.of(), longTail, List.of());
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("perceuse visseuse", Edition.FR_FR,
-                null, org.springframework.data.domain.Sort.unsorted(), org.springframework.data.domain.PageRequest.of(1, 2));
+                null, org.springframework.data.domain.Sort.unsorted(), org.springframework.data.domain.PageRequest.of(1, 2), false);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(3L, 4L);
         assertThat(result.missingVerticalTotalElements()).isEqualTo(5);
@@ -1194,7 +1199,7 @@ class SearchServiceTest {
                 List.of(filter));
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("lave-linge", Edition.FR_FR, null,
-                org.springframework.data.domain.Sort.unsorted(), null);
+                org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(1L, 5L);
         assertThat(result.missingVerticalTotalElements()).isEqualTo(2);
@@ -1212,7 +1217,7 @@ class SearchServiceTest {
         stubGlobalSearch(List.of(), List.of(stackingKit), List.of());
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("filtre lave-linge", Edition.FR_FR,
-                null, org.springframework.data.domain.Sort.unsorted(), null);
+                null, org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(gtins(result.missingVerticalResults())).containsExactly(3L);
         assertThat(result.accessoryResults()).isEmpty();
@@ -1227,7 +1232,7 @@ class SearchServiceTest {
         List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(), accessories);
 
         GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("machine a cafe", Edition.FR_FR,
-                null, org.springframework.data.domain.Sort.unsorted(), null);
+                null, org.springframework.data.domain.Sort.unsorted(), null, false);
 
         assertThat(result.accessoryResults()).hasSize(8);
         assertThat(gtins(result.accessoryResults())).startsWith(100L, 101L);
@@ -1239,7 +1244,8 @@ class SearchServiceTest {
     private SearchService serviceWithAccessoryTerms() {
         return new SearchService(repository, verticalsConfigService, productMappingService, apiProperties,
                 new OfferFreshnessService(new OfferFreshnessProperties()),
-                GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")), new MasterCanonicalProperties());
+                GlobalSearchRelevanceTest.properties(List.of("filtre", "diffuseur")), new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
     }
 
     /**
@@ -1266,7 +1272,7 @@ class SearchServiceTest {
             }
             return hits(longTail);
         });
-        lenient().when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
+        lenient().when(productMappingService.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean()))
                 .thenAnswer(invocation -> {
                     Product product = invocation.getArgument(0);
                     ProductDto dto = mock(ProductDto.class);
@@ -1428,7 +1434,8 @@ class SearchServiceTest {
         properties.setEnabledVerticals(new LinkedHashSet<>(List.of("oven")));
         SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
                 apiProperties, new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                properties);
+                properties,
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(List.of(
                 masterCanonical("dishwasher", true), masterCanonical("oven", false),
                 masterCanonical("washing-machine", false), masterCanonical("smartphones", true)));

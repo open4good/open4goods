@@ -57,8 +57,9 @@ masterCanonical:
   enabled: false
 
 # Same product under several GTINs, decided on proof (ADR 0027, GOU-5502). The batch judges the pages of each
-# duplicate group in every vertical (modelGroup); sameProduct.enabled only tells the readers (offers, lists) to use the
-# joined pages. Off everywhere, a vertical turns it on by its own PR. smartphones is never concerned. A vertical with an
+# duplicate group in every vertical (modelGroup). sameProduct.enabled turns on the joined view: the api computes the
+# offers of the other pages (modelGroup.twins, batch and pass every 10 minutes) and the readers (offers, lists) use them.
+# Off everywhere, a vertical turns it on by its own PR. smartphones and laptop are never concerned. A vertical with an
 # energy label declares in labelAttributes the values that separate two pages registered under different EPREL numbers.
 # See model SameProductGroups.
 sameProduct:

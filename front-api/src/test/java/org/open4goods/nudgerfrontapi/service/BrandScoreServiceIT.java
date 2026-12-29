@@ -18,13 +18,19 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.TwinOffers;
+import org.open4goods.model.vertical.MasterCanonicalConfig;
+import org.open4goods.model.vertical.SameProductConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
@@ -128,6 +134,15 @@ class BrandScoreServiceIT {
         products.add(product(id++, "fridge", "LIEBHERR", 10, now));
         products.add(methodology(product(id++, "fridge", "LIEBHERR", 14, now), 1));
         products.add(methodology(product(id++, "fridge", "LIEBHERR", 20, now), 2));
+        // Hoods, joined view on (ADR 0027): a master page, its twin, a duplicate without proof, a head without own offer
+        products.add(joined(product(id++, "hood", "ELICA", 10, now), true, false));
+        products.add(joined(product(id++, "hood", "ELICA", 20, now), false, true));
+        products.add(joined(product(id++, "hood", "ELICA", 20, now), true, true));
+        Product withoutOwnOffer = joined(staleOffer(product(id++, "hood", "ELICA", 20, now), now), true, false);
+        withoutOwnOffer.getModelGroup().setTwins(TwinOffers.of(withoutOwnOffer,
+                List.of(withoutOwnOffer, product(id++, "hood", "ELICA", 20, now)), now,
+                new OfferFreshnessProperties().getMaxAge()));
+        products.add(withoutOwnOffer);
 
         operations.save(products, IndexCoordinates.of(Product.INDEX_ALIAS));
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
@@ -142,8 +157,16 @@ class BrandScoreServiceIT {
         VerticalConfig washingMachine = vertical("washing-machine");
         washingMachine.getImpactScoreConfig().setMethodologyVersionOverride(2);
         VerticalConfig fridge = vertical("fridge");
+        VerticalConfig hood = vertical("hood");
+        MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
+        masterCanonical.setEnabled(true);
+        hood.setMasterCanonical(masterCanonical);
+        SameProductConfig sameProduct = new SameProductConfig();
+        sameProduct.setEnabled(true);
+        hood.setSameProduct(sameProduct);
+        when(verticalsConfigService.getConfigById("hood")).thenReturn(hood);
         when(verticalsConfigService.getConfigsWithoutDefault())
-                .thenReturn(List.of(dishwasher, oven, airConditioner, washingMachine, fridge));
+                .thenReturn(List.of(dishwasher, oven, airConditioner, washingMachine, fridge, hood));
         when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(dishwasher);
         when(verticalsConfigService.getConfigById("oven")).thenReturn(oven);
         when(verticalsConfigService.getConfigById("air-conditioner")).thenReturn(airConditioner);
@@ -153,7 +176,8 @@ class BrandScoreServiceIT {
         searchService = new SearchService(repository, verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         brandScoreService = new BrandScoreService(searchService, repository, BrandScoreServiceTest.brandService(),
                 verticalsConfigService, new BrandsProperties(), Ticker.systemTicker());
     }
@@ -212,6 +236,17 @@ class BrandScoreServiceIT {
         assertThat(v1.verticalAverage()).isEqualTo(12.0);
     }
 
+    /**
+     * GOU-5504: the joined view does not change the products counted for a brand. The duplicates stay left out, a
+     * duplicate without proof included, and so does a head listed for the offers of its twins only: in a joined category
+     * page, the count of products can differ from this one.
+     */
+    @Test
+    void theJoinedViewDoesNotChangeTheProductsOfABrand() {
+        assertThat(brandScoreService.scores("hood").orElseThrow().brands())
+                .containsExactly(new BrandScore("ELICA", 1, null, null, List.of("ELICA")));
+    }
+
     @Test
     void verticalWithoutProductHasNoBrandAndNoMean() {
         VerticalBrandScores scores = brandScoreService.scores("air-conditioner").orElseThrow();
@@ -239,6 +274,17 @@ class BrandScoreServiceIT {
         config.setId(id);
         config.setEnabled(true);
         return config;
+    }
+
+    private static Product joined(Product product, boolean head, boolean canonicalised) {
+        ProductModelGroup modelGroup = new ProductModelGroup();
+        modelGroup.setHead(head);
+        product.setModelGroup(modelGroup);
+        ProductDuplicateGroup duplicateGroup = new ProductDuplicateGroup();
+        duplicateGroup.setVertical(product.getVertical());
+        duplicateGroup.setCanonicalised(canonicalised);
+        product.setDuplicateGroup(duplicateGroup);
+        return product;
     }
 
     private static Product methodology(Product product, int methodologyVersion) {

@@ -97,8 +97,6 @@ class OfferFreshnessServiceTest {
         assertThat(fresh.getMinPrice()).isSameAs(freshNew);
         assertThat(fresh.getConditions()).containsExactly(ProductCondition.NEW);
         assertThat(fresh.getNewPricehistory()).isSameAs(history);
-        assertThat(service.bestPrice(product, Market.FR)).isSameAs(freshNew);
-        assertThat(service.offersCount(product, Market.FR)).isEqualTo(1);
         // The indexed product is left untouched.
         assertThat(product.getPrice().getOffers()).hasSize(3);
         assertThat(product.bestPrice()).isSameAs(staleOccasion);
@@ -116,8 +114,6 @@ class OfferFreshnessServiceTest {
         assertThat(fresh.getOffers()).isEmpty();
         assertThat(fresh.getMinPrice()).isNull();
         assertThat(fresh.getConditions()).isEmpty();
-        assertThat(service.bestPrice(product, Market.FR)).isNull();
-        assertThat(service.offersCount(product, Market.FR)).isZero();
     }
 
     @Test
@@ -170,17 +166,16 @@ class OfferFreshnessServiceTest {
                 .put(ProductCondition.OCCASION, now - THREE_DAYS);
 
         assertThat(service.freshPrices(product, Market.FR).getOffers()).containsExactly(french);
-        assertThat(service.bestPrice(product, Market.FR)).isSameAs(french);
-        assertThat(service.offersCount(product, Market.FR)).isEqualTo(1);
+        assertThat(service.freshPrices(product, Market.FR).getMinPrice()).isSameAs(french);
         assertThat(service.lastOfferSeen(product, Market.FR, ProductCondition.OCCASION)).isNull();
         assertThat(service.freshPrices(product, Market.FR).getOccasionPricehistory()).isNullOrEmpty();
 
         assertThat(service.freshPrices(product, Market.AT).getOffers()).containsExactly(austrian);
-        assertThat(service.bestPrice(product, Market.AT)).isSameAs(austrian);
+        assertThat(service.freshPrices(product, Market.AT).getMinPrice()).isSameAs(austrian);
         assertThat(service.lastOfferSeen(product, Market.AT, ProductCondition.OCCASION)).isEqualTo(now - ONE_HOUR);
         assertThat(service.freshPrices(product, Market.AT).getOccasionPricehistory()).isSameAs(austrianHistory);
 
-        assertThat(service.offersCount(product, Market.BE)).isZero();
+        assertThat(service.freshPrices(product, Market.BE).getOffers()).isEmpty();
         assertThat(service.freshPrices(product, Market.BE).getMinPrice()).isNull();
         assertThat(service.lastOfferSeen(product, Market.BE, ProductCondition.NEW)).isNull();
     }
@@ -212,8 +207,6 @@ class OfferFreshnessServiceTest {
 
         assertThat(service.freshPrices(product, Market.FR)).isNull();
         assertThat(service.freshPrices(null, Market.FR)).isNull();
-        assertThat(service.bestPrice(product, Market.FR)).isNull();
-        assertThat(service.offersCount(product, Market.FR)).isZero();
     }
 
     /**

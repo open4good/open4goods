@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
@@ -16,6 +17,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.product.TwinPrices;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -135,15 +137,7 @@ public class OfferFreshnessService {
                 : prices.getOffers().stream().filter(this::isFresh).filter(kept).collect(Collectors.toSet());
 
         AggregatedPrices fresh = new AggregatedPrices();
-        fresh.setOffers(offers);
-        fresh.setMinPrice(offers.stream()
-                .filter(offer -> offer.getPrice() != null)
-                .min(AggregatedPrice.DISPLAY_ORDER)
-                .orElse(null));
-        fresh.setConditions(offers.stream()
-                .map(AggregatedPrice::getProductState)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(() -> EnumSet.noneOf(ProductCondition.class))));
+        setOffers(fresh, offers);
         fresh.setNewPricehistory(prices.getNewPricehistory());
         fresh.setOccasionPricehistory(prices.getOccasionPricehistory());
         fresh.setNewMerchantPricehistory(prices.getNewMerchantPricehistory());
@@ -153,17 +147,51 @@ public class OfferFreshnessService {
         return fresh;
     }
 
+    /** Sets the offers, with the best price and the conditions they give. */
+    private static void setOffers(AggregatedPrices prices, Set<AggregatedPrice> offers) {
+        prices.setOffers(offers);
+        prices.setMinPrice(offers.stream()
+                .filter(offer -> offer.getPrice() != null)
+                .min(AggregatedPrice.DISPLAY_ORDER)
+                .orElse(null));
+        prices.setConditions(offers.stream()
+                .map(AggregatedPrice::getProductState)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(ProductCondition.class))));
+    }
+
     /**
-     * Cheapest fresh offer of a product on a market, replacing {@link Product#bestPrice()} which reads the minimal price
-     * precomputed at aggregation time.
+     * {@link #freshPrices(Product, Market)}, with the fresh offers of the other joined pages of the product when the
+     * joined view is asked for (ADR 0027, GOU-5504): same instances as stored, each with its GTIN. The offers of the
+     * twins count as long as the best one is fresh, the rule of the lists ({@link JoinedOffersQuery}). Histories,
+     * trends and last offer dates stay those of the page.
      *
      * @param product product to read, may be {@code null}
-     * @param market  market of the edition
-     * @return cheapest fresh offer, or {@code null} when the product has no fresh offer on the market
+     * @param market  market of the offers to keep
+     * @param joined  whether to add the offers of the twins
+     * @return filtered copy, or {@code null} when the product has no prices nor twin
      */
-    public AggregatedPrice bestPrice(Product product, Market market) {
-        AggregatedPrices fresh = freshPrices(product, market);
-        return fresh == null ? null : fresh.getMinPrice();
+    public AggregatedPrices freshPrices(Product product, Market market, boolean joined) {
+        AggregatedPrices own = freshPrices(product, market);
+        TwinPrices twins = joined ? twins(product, market) : null;
+        if (twins == null) {
+            return own;
+        }
+        AggregatedPrices prices = own == null ? new AggregatedPrices() : own;
+        setOffers(prices, Stream.concat(own == null ? Stream.empty() : own.getOffers().stream(),
+                twins.offers().stream().filter(this::isFresh)).collect(Collectors.toSet()));
+        return prices;
+    }
+
+    private TwinPrices twins(Product product, Market market) {
+        if (product == null || product.getModelGroup() == null || product.getModelGroup().getTwins() == null
+                // A product moved to another vertical ignores its stale link
+                || !Objects.equals(product.getVertical(), product.getModelGroup().getVertical())) {
+            return null;
+        }
+        TwinPrices twins = product.getModelGroup().getTwins().get(market);
+        return twins == null || twins.offers() == null || twins.minPrice() == null
+                || twins.minPrice().timeStamp() == null || twins.minPrice().timeStamp() < freshSince() ? null : twins;
     }
 
     /**
@@ -283,18 +311,6 @@ public class OfferFreshnessService {
     }
 
     /**
-     * Number of fresh offers of a product on a market.
-     *
-     * @param product product to read, may be {@code null}
-     * @param market  market of the edition
-     * @return number of fresh offers, {@code 0} when the product has none on the market
-     */
-    public int offersCount(Product product, Market market) {
-        AggregatedPrices fresh = freshPrices(product, market);
-        return fresh == null ? 0 : fresh.getOffers().size();
-    }
-
-    /**
      * Markets whose offers put a product in the lists of an edition (GOU-4375): the French one, where the catalogue
      * lives, and the edition's own. An edition opens with the catalogue before its market has any offer
      * (ADR 0025, section 8): a product offered in France only is listed there without price.
@@ -314,7 +330,13 @@ public class OfferFreshnessService {
      * @return {@code true} with a fresh offer on one of these markets
      */
     public boolean isListedIn(Product product, Market market) {
-        return listingMarkets(market).stream().anyMatch(listing -> offersCount(product, listing) > 0);
+        return isListedIn(product, market, false);
+    }
+
+    /** {@link #isListedIn(Product, Market)}, with the offers of the twins when the joined view is asked for. */
+    boolean isListedIn(Product product, Market market, boolean joined) {
+        return listingMarkets(market).stream().map(listing -> freshPrices(product, listing, joined))
+                .anyMatch(fresh -> fresh != null && !fresh.getOffers().isEmpty());
     }
 
     /**

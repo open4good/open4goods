@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
+import { mdiTrendingDown } from '@mdi/js'
 import { createI18n } from 'vue-i18n'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import ProductPriceRows from './ProductPriceRows.vue'
@@ -67,7 +68,11 @@ describe('ProductPriceRows', () => {
 
   const mountComponent = async (
     product: ProductDto | ProductCardDto,
-    options: { limit?: number; slots?: Record<string, () => unknown> } = {}
+    options: {
+      limit?: number
+      slots?: Record<string, () => unknown>
+      attachTo?: HTMLElement
+    } = {}
   ) => {
     const i18n = createI18n<object, string>({
       legacy: false,
@@ -81,6 +86,7 @@ describe('ProductPriceRows', () => {
         limit: options.limit,
       },
       slots: options.slots,
+      attachTo: options.attachTo,
       global: {
         plugins: [[i18n]],
       },
@@ -115,13 +121,59 @@ describe('ProductPriceRows', () => {
 
     const wrapper = await mountComponent(product)
 
-    // Check if the trend icon exists and has the correct props
-    const trendIconComp = wrapper
-      .findAllComponents({ name: 'VIcon' })
-      .find(c => c.attributes('class')?.includes('product-price-rows__trend'))
+    // A plain icon, readable by the keyboard and the screen readers (GOU-5558)
+    const trendIcon = wrapper.get('.product-price-rows__trend')
 
-    expect(trendIconComp?.props('color')).toBe('success')
-    expect(trendIconComp?.props('icon')).toBe('mdi-trending-down')
+    expect(trendIcon.classes()).toContain('text-success')
+    expect(trendIcon.get('svg path').attributes('d')).toBe(mdiTrendingDown)
+    expect(trendIcon.attributes('tabindex')).toBe('0')
+    expect(trendIcon.attributes('role')).toBe('img')
+    expect(trendIcon.attributes('aria-label')).toBeTruthy()
+  })
+
+  it('creates the trend tooltip on the first hover or keyboard focus', async () => {
+    vi.stubGlobal('visualViewport', new EventTarget())
+    const product: ProductDto = {
+      ...baseProduct,
+      offers: {
+        ...baseProduct.offers,
+        bestNewOffer: {
+          price: 90,
+          currency: 'EUR',
+          datasourceName: 'fnac.com',
+        },
+        newTrend: {
+          trend: 'PRICE_DECREASE',
+          variation: -10,
+          period: 86400000 * 2,
+          lastPriceDatasourceName: 'fnac.com',
+        },
+        offersByCondition: {
+          NEW: [{ price: 90, currency: 'EUR', condition: 'NEW' }],
+        },
+      },
+    }
+    const hovered = await mountComponent(product, { attachTo: document.body })
+    const trendIcon = hovered.get('.product-price-rows__trend')
+
+    expect(hovered.findComponent({ name: 'VTooltip' }).exists()).toBe(false)
+    await trendIcon.trigger('mouseenter')
+    const tooltip = hovered.findComponent({ name: 'VTooltip' })
+    expect(tooltip.props('modelValue')).toBe(true)
+    expect(tooltip.props('text')).toBe(trendIcon.attributes('aria-label'))
+    expect(tooltip.props('activator')).toBe(trendIcon.element)
+    await trendIcon.trigger('mouseleave')
+    expect(tooltip.props('modelValue')).toBe(false)
+    await hovered.unmount()
+
+    const focused = await mountComponent(product, { attachTo: document.body })
+    ;(focused.get('.product-price-rows__trend').element as HTMLElement).focus()
+    await nextTick()
+    expect(
+      focused.findComponent({ name: 'VTooltip' }).props('modelValue')
+    ).toBe(true)
+    await focused.unmount()
+    vi.unstubAllGlobals()
   })
 
   it('hides a trend compared with another merchant', async () => {
@@ -148,10 +200,7 @@ describe('ProductPriceRows', () => {
 
     const wrapper = await mountComponent(product)
 
-    const trendIconComp = wrapper
-      .findAllComponents({ name: 'VIcon' })
-      .find(c => c.attributes('class')?.includes('product-price-rows__trend'))
-    expect(trendIconComp).toBeUndefined()
+    expect(wrapper.find('.product-price-rows__trend').exists()).toBe(false)
   })
 
   it('shows the merchant name next to the favicon, which uses it as alt', async () => {
@@ -434,10 +483,16 @@ describe('ProductPriceRows', () => {
         offersByCondition: {},
       },
     }
-    const wrapper = await mountComponent(product)
+    const wrapper = await mountComponent(product, { attachTo: document.body })
+    let cardClicks = 0
+    const countCardClick = () => cardClicks++
+    document.body.addEventListener('click', countCardClick)
 
     await wrapper.find('a.product-price-rows__content').trigger('click')
 
+    // The click opens the merchant, not the product page of the card.
+    expect(cardClicks).toBe(0)
+    document.body.removeEventListener('click', countCardClick)
     expect(trackProductRedirectMock).toHaveBeenCalledWith({
       token: 'tok-123',
       placement: 'price-row',
@@ -452,5 +507,119 @@ describe('ProductPriceRows', () => {
         categorySlug: 'televisions',
       })
     )
+  })
+
+  it('opens the other offers menu by keyboard and gives the focus back on Escape', async () => {
+    vi.stubGlobal('visualViewport', new EventTarget())
+    const offer = (price: number) => ({
+      price,
+      currency: 'EUR',
+      datasourceName: `Merchant ${price}`,
+      url: `https://shop.example/${price}`,
+      affiliationToken: `tok-${price}`,
+      condition: 'OCCASION',
+    })
+    const wrapper = await mountComponent(
+      {
+        ...baseProduct,
+        gtin: 1234567890123,
+        offers: {
+          offersCount: 2,
+          bestOccasionOffer: offer(80),
+          offersByCondition: {
+            OCCASION: [offer(80), offer(95), offer(99)],
+          },
+        },
+      } as unknown as ProductCardDto,
+      { attachTo: document.body }
+    )
+    const more = wrapper.get('.product-price-rows__more-btn')
+
+    // The menu is created on its first opening only (GOU-5558).
+    expect(more.attributes('aria-haspopup')).toBe('menu')
+    expect(more.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.findComponent({ name: 'VMenu' }).exists()).toBe(false)
+
+    const focusedOffer = () => document.activeElement?.getAttribute('href')
+    const closeByEscape = async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await vi.waitFor(() =>
+        expect(more.attributes('aria-expanded')).toBe('false')
+      )
+      await vi.waitFor(() => expect(document.activeElement).toBe(more.element))
+    }
+
+    // One key press opens the menu and focuses the first offer (GOU-5570).
+    ;(more.element as HTMLElement).focus()
+    await more.trigger('keydown', { key: 'ArrowDown' })
+    await vi.waitFor(() => expect(focusedOffer()).toBe('/contrib/tok-95'))
+    expect(more.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.findComponent({ name: 'VMenu' }).props('activator')).toBe(
+      more.element
+    )
+
+    const item = document.querySelector<HTMLAnchorElement>(
+      '.product-price-rows__menu-item'
+    )!
+    expect(item.getAttribute('href')).toBe('/contrib/tok-95')
+    expect(item.getAttribute('target')).toBe('_blank')
+    expect(item.getAttribute('rel')).toBe(AFFILIATE_LINK_REL)
+    await closeByEscape()
+
+    // The next openings do the same, and the up arrow starts from the last offer.
+    await more.trigger('keydown', { key: 'ArrowDown' })
+    await vi.waitFor(() => expect(focusedOffer()).toBe('/contrib/tok-95'))
+    await closeByEscape()
+    await more.trigger('keydown', { key: 'ArrowUp' })
+    await vi.waitFor(() => expect(focusedOffer()).toBe('/contrib/tok-99'))
+    await closeByEscape()
+
+    await wrapper.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('tracks a click on another offer of the menu', async () => {
+    vi.stubGlobal('visualViewport', new EventTarget())
+    const offer = (price: number) => ({
+      price,
+      currency: 'EUR',
+      datasourceName: `Merchant ${price}`,
+      url: `https://shop.example/${price}`,
+      affiliationToken: `tok-${price}`,
+      condition: 'NEW',
+    })
+    const wrapper = await mountComponent(
+      {
+        ...baseProduct,
+        gtin: 1234567890123,
+        offers: {
+          offersCount: 2,
+          bestNewOffer: offer(80),
+          offersByCondition: { NEW: [offer(80), offer(95)] },
+        },
+      } as unknown as ProductCardDto,
+      { attachTo: document.body }
+    )
+
+    await wrapper.get('.product-price-rows__more-btn').trigger('click')
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('.product-price-rows__menu-item')
+      ).not.toBeNull()
+    )
+    document
+      .querySelector<HTMLElement>('.product-price-rows__menu-item')!
+      .click()
+
+    expect(trackAffiliateClickMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        token: 'tok-95',
+        placement: 'price-row-alternative',
+        merchantName: 'Merchant 95',
+      })
+    )
+
+    await wrapper.unmount()
+    vi.unstubAllGlobals()
   })
 })

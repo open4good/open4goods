@@ -18,92 +18,134 @@
           {{ badge.label }}
         </span>
 
-        <!-- Price Area (Clickable) -->
-        <v-btn
+        <!-- Price Area (Clickable). Plain HTML with the classes of `v-btn` (GOU-5558). -->
+        <a
+          v-ripple
           :href="badge.url"
           target="_blank"
           :rel="AFFILIATE_LINK_REL"
           :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
-          variant="text"
-          color="action-secondary"
-          density="compact"
-          slim
-          class="product-price-rows__content"
+          class="v-btn v-btn--slim text-action-secondary v-btn--density-compact v-btn--size-default v-btn--variant-text product-price-rows__content"
           @click.stop="trackOfferClick(badge.offer, badge.url, 'price-row')"
         >
-          <!-- Merchant Favicon -->
-          <img
-            v-if="badge.favicon"
-            :src="badge.favicon"
-            :alt="badge.merchantName"
-            class="product-price-rows__favicon"
-            width="16"
-            height="16"
-          />
-          <v-icon
-            v-else
-            :icon="badge.appearance === 'new' ? mdiTagOutline : mdiRecycle"
-            size="16"
-            class="product-price-rows__fallback-icon"
-          />
+          <span class="v-btn__overlay" /><span class="v-btn__underlay" />
+          <span class="v-btn__content">
+            <!-- Merchant Favicon -->
+            <img
+              v-if="badge.favicon"
+              :src="badge.favicon"
+              :alt="badge.merchantName"
+              class="product-price-rows__favicon"
+              width="16"
+              height="16"
+            />
+            <i
+              v-else
+              class="v-icon notranslate product-price-rows__fallback-icon"
+              style="font-size: 16px; height: 16px; width: 16px"
+            >
+              <svg
+                class="v-icon__svg"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                role="img"
+                aria-hidden="true"
+              >
+                <path
+                  :d="badge.appearance === 'new' ? mdiTagOutline : mdiRecycle"
+                />
+              </svg>
+            </i>
 
-          <!-- Price -->
-          <span class="product-price-rows__amount">
-            {{ badge.price }}
+            <!-- Price -->
+            <span class="product-price-rows__amount">
+              {{ badge.price }}
+            </span>
+
+            <!-- Merchant name -->
+            <span
+              v-if="badge.merchantName"
+              class="product-price-rows__merchant"
+              data-testid="price-row-merchant"
+            >
+              {{ badge.merchantName }}
+            </span>
           </span>
+        </a>
 
-          <!-- Merchant name -->
-          <span
-            v-if="badge.merchantName"
-            class="product-price-rows__merchant"
-            data-testid="price-row-merchant"
+        <!-- Trend: its tooltip is created on the first hover or keyboard focus. -->
+        <i
+          v-if="badge.trendIcon"
+          class="v-icon notranslate v-icon--size-small product-price-rows__trend"
+          :class="badge.trendColor ? `text-${badge.trendColor}` : undefined"
+          :tabindex="badge.trendDescription ? 0 : undefined"
+          :role="badge.trendDescription ? 'img' : undefined"
+          :aria-label="badge.trendDescription || undefined"
+          @mouseenter="activateTrendTooltip(badge, $event)"
+          @focus="activateTrendTooltip(badge, $event)"
+          @mouseleave="trendTooltips.close(badge.key)"
+          @blur="trendTooltips.close(badge.key)"
+        >
+          <svg
+            class="v-icon__svg"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            role="img"
+            aria-hidden="true"
           >
-            {{ badge.merchantName }}
-          </span>
-        </v-btn>
-
-        <!-- Trend -->
+            <path :d="badge.trendIcon" />
+          </svg>
+        </i>
         <v-tooltip
-          v-if="badge.trendIcon && badge.trendDescription"
+          v-if="
+            badge.trendDescription && trendTooltips.activators.has(badge.key)
+          "
+          v-model="trendTooltips.open[badge.key]"
+          :activator="trendTooltips.activators.get(badge.key)"
           location="bottom"
           :text="badge.trendDescription"
-        >
-          <template #activator="{ props: tooltipProps }">
-            <v-icon
-              v-bind="tooltipProps"
-              :icon="badge.trendIcon"
-              :color="badge.trendColor"
-              size="small"
-              class="product-price-rows__trend"
-            />
-          </template>
-        </v-tooltip>
-        <v-icon
-          v-else-if="badge.trendIcon"
-          :icon="badge.trendIcon"
-          :color="badge.trendColor"
-          size="small"
-          class="product-price-rows__trend"
         />
 
-        <!-- Alternatives Dropdown -->
-        <v-menu
+        <!-- Alternatives Dropdown: the menu is created on the first opening. -->
+        <button
           v-if="badge.alternatives.length"
+          v-ripple.center
+          type="button"
+          class="v-btn v-btn--icon v-btn--density-compact v-btn--variant-text product-price-rows__more-btn"
+          style="width: 20px; height: 20px"
+          aria-haspopup="menu"
+          :aria-expanded="Boolean(menus.open[badge.key])"
+          @click.stop.prevent="menus.activate(badge.key, $event)"
+          @keydown.down.up.prevent="openMenuByArrow(badge.key, $event)"
+        >
+          <span class="v-btn__overlay" /><span class="v-btn__underlay" />
+          <span class="v-btn__content">
+            <i class="v-icon notranslate v-icon--size-default">
+              <svg
+                class="v-icon__svg"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                role="img"
+                aria-hidden="true"
+              >
+                <path :d="mdiChevronDown" />
+              </svg>
+            </i>
+          </span>
+        </button>
+        <v-menu
+          v-if="menus.activators.has(badge.key)"
+          v-model="menus.open[badge.key]"
+          :activator="menus.activators.get(badge.key)"
           location="bottom end"
           :close-on-content-click="true"
         >
-          <template #activator="{ props: menuProps }">
-            <v-btn
-              v-bind="menuProps"
-              :icon="mdiChevronDown"
-              variant="text"
-              density="compact"
-              size="20"
-              class="product-price-rows__more-btn"
-              @click.stop.prevent
-            />
-          </template>
-          <v-list density="compact" nav class="product-price-rows__menu-list">
+          <v-list
+            :ref="list => setMenuList(badge.key, list)"
+            density="compact"
+            nav
+            class="product-price-rows__menu-list"
+          >
             <v-list-item
               v-for="alt in badge.alternatives"
               :key="alt.id"
@@ -154,7 +196,16 @@
 
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
-import { mdiTagOutline, mdiRecycle, mdiChevronDown, mdiStore } from '@mdi/js'
+import {
+  mdiTagOutline,
+  mdiRecycle,
+  mdiChevronDown,
+  mdiStore,
+  mdiTrendingDown,
+  mdiTrendingNeutral,
+  mdiTrendingUp,
+} from '@mdi/js'
+import { useDeferredOverlay } from '~/composables/useDeferredOverlay'
 import { useProductPriceTrend } from '~/composables/useProductPriceTrend'
 import { useAnalytics } from '~/composables/useAnalytics'
 import { useOfferPlacement } from '~/composables/useOfferPlacement'
@@ -225,12 +276,73 @@ const formatOfferPrice = (offer: PriceOffer | undefined): string | null => {
   return offer.shortPrice?.trim() || null
 }
 
-const {
-  resolveShownTrend,
-  resolvePriceTrendTone,
-  resolveTrendIcon,
-  formatTrendTooltip,
-} = useProductPriceTrend()
+const { resolveShownTrend, resolvePriceTrendTone, formatTrendTooltip } =
+  useProductPriceTrend()
+
+// SVG paths of `resolveTrendIcon`: a plain `<svg>` does not resolve `mdi-*` names.
+const resolveTrendIcon = (tone: 'decrease' | 'increase' | 'stable') => {
+  switch (tone) {
+    case 'decrease':
+      return mdiTrendingDown
+    case 'increase':
+      return mdiTrendingUp
+    default:
+      return mdiTrendingNeutral
+  }
+}
+
+const trendTooltips = useDeferredOverlay()
+const menus = useDeferredOverlay()
+
+type MenuList = {
+  $el: HTMLElement
+  focus: (location: 'first' | 'last', options?: FocusOptions) => void
+}
+const menuLists = new Map<string, MenuList>()
+
+const setMenuList = (key: string, list: unknown) => {
+  if (list) {
+    menuLists.set(key, list as MenuList)
+  } else {
+    menuLists.delete(key)
+  }
+}
+
+/** Frames left to the menu to render its offers, as in Vuetify's `VMenu`. */
+const MENU_FOCUS_ATTEMPTS = 10
+
+/**
+ * Opens the menu and moves the focus to its first offer (last one with the up arrow) (GOU-5570).
+ *
+ * `VMenu` does not do it here: the key that creates the menu comes before its listeners, and with a `v-model` it
+ * reads the state of before the key, so it gives up. Once open, its own listener handles the arrows.
+ */
+const openMenuByArrow = (key: string, event: KeyboardEvent) => {
+  if (menus.open[key]) {
+    return
+  }
+  menus.activate(key, event)
+
+  const location = event.key === 'ArrowUp' ? 'last' : 'first'
+  const focusOffer = (attemptsLeft: number) => {
+    if (!menus.open[key]) {
+      return
+    }
+    const list = menuLists.get(key)
+    // The menu is not placed yet: a scroll would follow its temporary position.
+    list?.focus(location, { preventScroll: true })
+    if (!list?.$el.contains(document.activeElement) && attemptsLeft > 1) {
+      requestAnimationFrame(() => focusOffer(attemptsLeft - 1))
+    }
+  }
+  requestAnimationFrame(() => focusOffer(MENU_FOCUS_ATTEMPTS))
+}
+
+const activateTrendTooltip = (badge: Badge, event: Event) => {
+  if (badge.trendDescription) {
+    trendTooltips.activate(badge.key, event)
+  }
+}
 
 const resolveTrendColor = (tone: string): string | undefined => {
   switch (tone) {

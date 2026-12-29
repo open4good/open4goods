@@ -47,6 +47,7 @@ import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.ProductNameResolver;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.TwinAttributes;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.resource.ImageInfo;
 import org.open4goods.model.resource.PdfInfo;
@@ -155,6 +156,7 @@ public class ProductMappingService {
     private final MerchantDomainsService merchantDomainsService;
     private final BrandPageService brandPageService;
     private final EditionIndexingService editionIndexingService;
+    private final SameProductViewService sameProductViewService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -172,7 +174,8 @@ public class ProductMappingService {
             ProductDuplicateGroupService productDuplicateGroupService,
             MerchantDomainsService merchantDomainsService,
             BrandPageService brandPageService,
-            EditionIndexingService editionIndexingService) {
+            EditionIndexingService editionIndexingService,
+            SameProductViewService sameProductViewService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -190,6 +193,7 @@ public class ProductMappingService {
         this.merchantDomainsService = merchantDomainsService;
         this.brandPageService = brandPageService;
         this.editionIndexingService = editionIndexingService;
+        this.sameProductViewService = sameProductViewService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -207,8 +211,18 @@ public class ProductMappingService {
      */
     public ProductDto getProduct(long gtin, Set<String> includes, Edition edition)
             throws ResourceNotFoundException {
+        return getProduct(gtin, includes, edition, false);
+    }
+
+    /**
+     * {@link #getProduct(long, Set, Edition)}, with the joined view of the same product (ADR 0027, GOU-5504).
+     *
+     * @param joinedOffers whether to add the offers of the other joined pages, in a vertical whose joined view is on
+     */
+    public ProductDto getProduct(long gtin, Set<String> includes, Edition edition, boolean joinedOffers)
+            throws ResourceNotFoundException {
         Product product = repository.getByIdWithoutEmbedding(gtin);
-        return mapProduct(product, includes, Edition.orDefault(edition), true);
+        return mapProduct(product, includes, Edition.orDefault(edition), true, joinedOffers);
     }
 
     /**
@@ -224,6 +238,17 @@ public class ProductMappingService {
      */
     public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
             boolean resolveProductReferences) {
+        return mapProduct(product, includes, edition, resolveProductReferences, false);
+    }
+
+    /**
+     * {@link #mapProduct(Product, Set, Edition, boolean)}, with the joined view of the same product (GOU-5504).
+     *
+     * @param joinedOffers whether to add the offers of the other joined pages, in a vertical whose joined view is on
+     */
+    public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
+            boolean resolveProductReferences, boolean joinedOffers) {
+        boolean joined = joinedOffers && sameProductViewService.isEnabled(product.getVertical());
 
     	io.micrometer.core.instrument.Timer.Sample sample = io.micrometer.core.instrument.Timer.start(io.micrometer.core.instrument.Metrics.globalRegistry);
 
@@ -237,15 +262,16 @@ public class ProductMappingService {
                 ? mapIdentity(product, edition)
                 : null;
         ProductNamesDto names = components.contains(ProductDtoComponent.names)
-                ? mapNames(product, edition, vConfig)
+                ? mapNames(product, edition, vConfig, joined)
                 : null;
         ProductAttributesDto attributes = components.contains(ProductDtoComponent.attributes)
-                ? mapAttributes(product, vConfig, edition)
+                // Only the page of a product resolves its references: the lists never carry the values of the twins
+                ? mapAttributes(product, vConfig, edition, joined && resolveProductReferences)
                 : null;
         ProductResourcesDto resources = components.contains(ProductDtoComponent.resources) ? mapResources(product)
                 : null;
         ProductDatasourcesDto datasources = components.contains(ProductDtoComponent.datasources)
-                ? mapDatasources(product, edition)
+                ? mapDatasources(product, edition, attributes == null ? null : attributes.twinAttributes())
                 : null;
         Map<Long, ProductReferenceDto> referencedProducts = components.contains(ProductDtoComponent.scores)
                 && resolveProductReferences
@@ -257,7 +283,9 @@ public class ProductMappingService {
         ProductEprelDto eprel = components.contains(ProductDtoComponent.eprel)
                 ? mapEprel(product)
                 : null;
-        ProductOffersDto offers = components.contains(ProductDtoComponent.offers) ? mapOffers(product, edition) : null;
+        ProductOffersDto offers = components.contains(ProductDtoComponent.offers)
+                ? mapOffers(product, edition, joined)
+                : null;
         ProductTimelineDto timeline = components.contains(ProductDtoComponent.timeline)
                 ? productTimelineService.mapTimeline(product, edition.market())
                 : null;
@@ -548,14 +576,16 @@ public class ProductMappingService {
      * @param product        product being mapped
      * @param edition edition of the site
      * @param vConfig        resolved vertical configuration
+     * @param joined         whether the page also shows the offers of its twins
      * @return localised names or {@code null} when the product has no names
      */
-    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig) {
+    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig, boolean joined) {
         if (product.getNames() == null) {
             return null;
         }
         String seoName = resolveProductSeoName(product, edition);
-        String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, edition);
+        String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, edition,
+                joined);
         // A model that does not name the product (APPLE A3094, SAMSUNG SM-A175F/DSB) gives way to the commercial name
         String commercialLabel = productSeoMetaService.commercialLabel(product, seoName, vConfig, edition);
         String pageTitleLabel = commercialLabel == null ? null
@@ -575,7 +605,7 @@ public class ProductMappingService {
                         : edition.localise(product.getNames().getMetaDescription()),
                 edition.localise(product.getNames().getProductMetaOpenGraphTitle()),
                 edition.localise(product.getNames().getProductMetaOpenGraphDescription()),
-                productFactualSummaryService.build(product, vConfig, edition));
+                productFactualSummaryService.build(product, vConfig, edition, joined));
     }
 
     /**
@@ -755,15 +785,21 @@ public class ProductMappingService {
 
     /**
      * Map the detailed attributes block including indexed and referential values.
+     *
+     * @param withTwins whether to add the values of the twins for the attributes the page lacks
      */
-    private ProductAttributesDto mapAttributes(Product product, VerticalConfig vConfig, Edition edition) {
+    private ProductAttributesDto mapAttributes(Product product, VerticalConfig vConfig, Edition edition,
+            boolean withTwins) {
         ProductAttributes attributes = product.getAttributes();
         List<ProductClassifiedAttributeGroupDto> classifiedAttributes = mapClassifiedAttributes(product, vConfig,
                 edition);
-        if (attributes == null) {
-            return new ProductAttributesDto(Collections.emptyMap(), Collections.emptyMap(), classifiedAttributes, Collections.emptyMap());
-        }
         Set<String> excluded = resolveExcludedAttributes(vConfig);
+        Map<String, ProductIndexedAttributeDto> twinAttributes = withTwins
+                ? mapTwinAttributes(product, excluded, vConfig, edition) : null;
+        if (attributes == null) {
+            return new ProductAttributesDto(Collections.emptyMap(), Collections.emptyMap(), classifiedAttributes,
+                    Collections.emptyMap(), twinAttributes);
+        }
         Map<String, ProductIndexedAttributeDto> indexed;
         if (attributes.getIndexed() == null) {
             indexed = Collections.emptyMap();
@@ -771,7 +807,7 @@ public class ProductMappingService {
             indexed = new LinkedHashMap<>();
             attributes.getIndexed().forEach((key, value) -> {
                 if (!excluded.contains(key)) {
-                    ProductIndexedAttributeDto attribute = mapIndexedAttribute(value, vConfig, edition);
+                    ProductIndexedAttributeDto attribute = mapIndexedAttribute(value, vConfig, edition, null);
                     if (ProductFactualSummaryService.USAGE_COST_ATTRIBUTE.equals(key)) {
                         attribute = atMarketPrice(attribute, vConfig, edition);
                     }
@@ -801,7 +837,38 @@ public class ProductMappingService {
             });
         }
 
-        return new ProductAttributesDto(referential, indexed, classifiedAttributes, allAttributes);
+        return new ProductAttributesDto(referential, indexed, classifiedAttributes, allAttributes, twinAttributes);
+    }
+
+    /**
+     * Values of the twins for the attributes the page lacks (ADR 0027, section 5), apart from the indexed ones: the
+     * structured data, the scores and the comparisons read the values of the page only.
+     *
+     * @return the values by attribute key, {@code null} without any
+     */
+    private Map<String, ProductIndexedAttributeDto> mapTwinAttributes(Product product, Set<String> excluded,
+            VerticalConfig vConfig, Edition edition) {
+        Map<String, ProductIndexedAttributeDto> mapped = new LinkedHashMap<>();
+        TwinAttributes.shown(product).forEach((key, twin) -> {
+            if (excluded.contains(key)) {
+                return;
+            }
+            IndexedAttribute attribute = new IndexedAttribute();
+            attribute.setName(key);
+            attribute.setValue(twin.value());
+            attribute.setNumericValue(twin.numericValue());
+            attribute.setProvenance(twin.provenance());
+            if (twin.provenance() != null) {
+                SourcedAttribute source = new SourcedAttribute();
+                source.setDataSourcename(twin.provenance().datasource());
+                source.setValue(twin.value());
+                source.setName(twin.provenance().path());
+                source.setIcecatTaxonomyId(twin.provenance().icecatFeatureId());
+                attribute.setSource(Set.of(source));
+            }
+            mapped.put(key, mapIndexedAttribute(attribute, vConfig, edition, twin.gtin()));
+        });
+        return mapped.isEmpty() ? null : mapped;
     }
 
     /**
@@ -891,8 +958,12 @@ public class ProductMappingService {
      * attribution, GOU-2302). The sources are the keys of {@code datasourceCodes} without the technical completion
      * keys, read here rather than from {@code Product.sources}, which is only written on full indexation, plus the
      * keys of {@code sourceAttributions}, whose record link and dates they carry (GOU-3302).
+     *
+     * @param twinAttributes values of the twins shown on the page, may be {@code null}: their sources are credited too,
+     *                       without a record, which would be the one of another page (GOU-5506)
      */
-    private ProductDatasourcesDto mapDatasources(Product product, Edition edition) {
+    private ProductDatasourcesDto mapDatasources(Product product, Edition edition,
+            Map<String, ProductIndexedAttributeDto> twinAttributes) {
         Map<String, Long> datasourceCodes = new LinkedHashMap<>();
         if (product.getDatasourceCodes() != null) {
             product.getDatasourceCodes().forEach((name, code) -> {
@@ -907,6 +978,15 @@ public class ProductMappingService {
         if (product.getSourceAttributions() != null) {
             product.getSourceAttributions().keySet().stream()
                     .filter(name -> !Product.TECHNICAL_DATASOURCE_CODES.contains(name))
+                    .forEach(sourceNames::add);
+        }
+        if (twinAttributes != null) {
+            twinAttributes.values().stream().map(ProductIndexedAttributeDto::sourcing)
+                    .flatMap(sourcing -> sourcing.sources().stream())
+                    .map(ProductSourcedAttributeDto::datasourceName).filter(StringUtils::hasText)
+                    // The offer titles are not a datasource
+                    .filter(name -> !GlobalSearchRelevance.OFFER_NAMES_FIELD.equals(name))
+                    .filter(name -> sourceNames.stream().noneMatch(name::equalsIgnoreCase))
                     .forEach(sourceNames::add);
         }
 
@@ -1094,10 +1174,14 @@ public class ProductMappingService {
      * ({@link OfferFreshnessService#headlineOffer}, GOU-4562). Price histories and
      * trends are kept, and the date an offer was last seen per condition is read from the indexed prices,
      * stale offers included. Everything is read on the market of the edition (GOU-4375).
+     * <p>
+     * In the joined view, the offers of the twins are mapped with those of the page. The histories stay those of the
+     * page, and its trends compare them with its own best offer.
      */
-    private ProductOffersDto mapOffers(Product product, Edition edition) {
+    private ProductOffersDto mapOffers(Product product, Edition edition, boolean joined) {
         Market market = edition.market();
-        AggregatedPrices aggregatedPrices = offerFreshnessService.freshPrices(product, market);
+        AggregatedPrices own = offerFreshnessService.freshPrices(product, market);
+        AggregatedPrices aggregatedPrices = joined ? offerFreshnessService.freshPrices(product, market, true) : own;
         String gtin = product.gtin();
         ProductAggregatedPriceDto bestPrice = aggregatedPrices == null ? null
                 : mapAggregatedPrice(aggregatedPrices.getMinPrice(), gtin, edition);
@@ -1127,14 +1211,19 @@ public class ProductMappingService {
                                             .collect(Collectors.toList()),
                                     (left, right) -> right,
                                     () -> new EnumMap<>(ProductCondition.class)));
-            newHistory = mapPriceHistory(aggregatedPrices.getNewPricehistory());
-            occasionHistory = mapPriceHistory(aggregatedPrices.getOccasionPricehistory());
-            newMerchantHistory = mapMerchantPriceHistory(aggregatedPrices, ProductCondition.NEW);
-            occasionMerchantHistory = mapMerchantPriceHistory(aggregatedPrices, ProductCondition.OCCASION);
-            newTrend = mapPriceTrend(computePriceTrend(aggregatedPrices.getNewPricehistory(),
-                    aggregatedPrices.bestNewOffer(), aggregatedPrices.getTrends(), ProductCondition.NEW));
-            occasionTrend = mapPriceTrend(computePriceTrend(aggregatedPrices.getOccasionPricehistory(),
-                    aggregatedPrices.bestOccasionOffer(), aggregatedPrices.getTrends(), ProductCondition.OCCASION));
+        }
+        if (own != null) {
+            newHistory = mapPriceHistory(own.getNewPricehistory());
+            occasionHistory = mapPriceHistory(own.getOccasionPricehistory());
+            newMerchantHistory = mapMerchantPriceHistory(own, ProductCondition.NEW);
+            occasionMerchantHistory = mapMerchantPriceHistory(own, ProductCondition.OCCASION);
+            // No own offer, no trend in the joined view: the shown offer is another page's
+            newTrend = joined && own.bestNewOffer() == null ? null : mapPriceTrend(computePriceTrend(
+                    own.getNewPricehistory(),
+                    own.bestNewOffer(), own.getTrends(), ProductCondition.NEW));
+            occasionTrend = joined && own.bestOccasionOffer() == null ? null : mapPriceTrend(computePriceTrend(
+                    own.getOccasionPricehistory(),
+                    own.bestOccasionOffer(), own.getTrends(), ProductCondition.OCCASION));
         }
 
         Integer offersCount = aggregatedPrices == null ? Integer.valueOf(product.offersCount(market))
@@ -1318,10 +1407,11 @@ public class ProductMappingService {
      * @param vConfig        the vertical configuration containing attribute
      *                       metadata
      * @param edition the edition of the site
+     * @param twinGtin GTIN of the other page the value comes from, {@code null} for a value of the page
      * @return the mapped DTO or null if the input attribute is null
      */
     private ProductIndexedAttributeDto mapIndexedAttribute(IndexedAttribute attribute, VerticalConfig vConfig,
-            Edition edition) {
+            Edition edition, String twinGtin) {
         if (attribute == null) {
             return null;
         }
@@ -1353,7 +1443,8 @@ public class ProductMappingService {
                                 provenance.confidence()),
                 isUnverified(provenance, config == null ? null : config.getGovernance()),
                 config == null ? null
-                        : config.valueLabel(attribute.getValue(), edition.language()));
+                        : config.valueLabel(attribute.getValue(), edition.language()),
+                twinGtin);
     }
 
     /**
@@ -1373,7 +1464,8 @@ public class ProductMappingService {
         }
         BigDecimal value = atMarketPrice(BigDecimal.valueOf(cost.numericValue()), factor);
         return new ProductIndexedAttributeDto(cost.name(), value.toPlainString(), value.doubleValue(),
-                atMarketPrice(cost.sourcing(), value, factor), cost.provenance(), cost.unverified(), cost.label());
+                atMarketPrice(cost.sourcing(), value, factor), cost.provenance(), cost.unverified(), cost.label(),
+                cost.twinGtin());
     }
 
     private static BigDecimal atMarketPrice(BigDecimal amount, double factor) {
@@ -1635,7 +1727,8 @@ public class ProductMappingService {
                 price.getShippingCost(),
                 price.getShippingTime(),
                 price.getImportedAt(),
-                price.getHomeMarket() == edition.market() ? null : price.getHomeMarket());
+                price.getHomeMarket() == edition.market() ? null : price.getHomeMarket(),
+                price.getGtin());
     }
 
     /**

@@ -30,6 +30,9 @@ public record ProductCardOfferDto(
         @Schema(description = "Human friendly representation of the price", example = "330", nullable = true)
         String shortPrice,
         @Schema(description = "Available stock quantity reported by the merchant", example = "12", nullable = true)
-        Integer quantityInStock
+        Integer quantityInStock,
+        @Schema(description = "GTIN of the other page of the same product the offer comes from, with joinedOffers",
+                example = "7676716858490", nullable = true)
+        String twinGtin
 ) {
 }

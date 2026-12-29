@@ -4384,9 +4384,10 @@
       "title": "Parler de Nudger",
       "homeLabel": "Lien simple :",
       "categoryLabel": "Lien vers une catégorie (exemple : lave-vaisselle) :",
+      "categoryPath": "/lave-vaisselles",
       "categoryHint": "À remplacer par la catégorie qui parle à votre public.",
       "copyHint": "Texte de présentation à copier : voir le bloc ci-dessous.",
-      "utmLabel": "Pour que nous sachions d'où viennent les visites, ajoutez à vos liens vers nudger.fr :",
+      "utmLabel": "Pour que nous sachions d'où viennent les visites, ajoutez à vos liens vers {domain} :",
       "utmPattern": "?utm_source=<nom-du-relais>&utm_medium=relais",
       "utmHint": "en remplaçant <nom-du-relais> par le nom de votre site ou de votre association."
     },
@@ -4394,7 +4395,7 @@
       "title": "Réutiliser les données ouvertes",
       "text": "Nudger publie chaque semaine deux exports, sous licence ODbL 1.0 : le catalogue GTIN/EAN et l'export ISBN. Vous pouvez les télécharger, les croiser avec vos données et les republier à condition de citer Nudger, de conserver la même licence pour les données dérivées et de partager vos modifications sous ODbL.",
       "downloadLabel": "Téléchargement, colonnes, empreintes SHA-256 et exemples :",
-      "downloadLink": "nudger.fr/opendata",
+      "downloadLink": "{domain}/opendata",
       "attributionLabel": "Mention à placer :",
       "attribution": "Données : Nudger (nudger.fr), licence ODbL 1.0"
     },
@@ -4412,11 +4413,11 @@
       "opendataLink": "Open data",
       "opensourceLink": "Open Source",
       "lines": {
-        "l1": "Nudger (nudger.fr) est un comparateur de produits éco-responsable : il classe les offres selon leur impact environnemental.",
+        "l1": "Nudger ({domain}) est un comparateur de produits éco-responsable : il classe les offres selon leur impact environnemental.",
         "l2": "Chaque produit reçoit un ImpactScore, avec les critères affichés (réparabilité, consommation, durabilité).",
         "l3": "Le service est gratuit, sans publicité ciblée ; Nudger touche une commission d'affiliation quand vous achetez chez un marchand.",
-        "l4": "Le catalogue GTIN/EAN et l'export ISBN sont publiés chaque semaine en données ouvertes (ODbL 1.0) : nudger.fr/opendata.",
-        "l5": "Le code est ouvert (nudger.fr/opensource) : vous pouvez vérifier la méthode et la réutiliser."
+        "l4": "Le catalogue GTIN/EAN et l'export ISBN sont publiés chaque semaine en données ouvertes (ODbL 1.0) : {domain}/opendata.",
+        "l5": "Le code est ouvert ({domain}/opensource) : vous pouvez vérifier la méthode et la réutiliser."
       }
     }
   },
@@ -4683,7 +4684,7 @@
         },
         "priceAdvice": {
           "title": "Savoir si c'est le bon moment",
-          "text": "Situer le prix actuel par rapport à son historique (plus bas, moyenne, tendance) et rappeler les prochains temps forts commerciaux, comme les soldes ou le Black Friday."
+          "text": "Situer le prix actuel par rapport à son historique (plus bas, médiane, tendance), pour le neuf et pour l'occasion."
         },
         "explainImpactScore": {
           "title": "Expliquer l'Impact Score",

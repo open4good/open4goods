@@ -26,6 +26,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.testsupport.SharedElasticsearch;
@@ -112,12 +113,13 @@ class SearchServiceDuplicateGroupIT {
         when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(dishwasher);
         when(verticalsConfigService.getConfigById("oven")).thenReturn(oven);
         ProductMappingService productMappingService = mock(ProductMappingService.class);
-        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
         searchService = new SearchService(new ProductRepository(operations), verticalsConfigService,
                 productMappingService, mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
     }
 
     @Test
@@ -143,14 +145,14 @@ class SearchServiceDuplicateGroupIT {
     @Test
     void globalSearchAndSuggestListTheMasterPageOnly() {
         SearchService.GlobalSearchResult result = searchService.globalSearch("QLK-T18", Edition.FR_FR, null,
-                Sort.unsorted(), null);
+                Sort.unsorted(), null, false);
         // Both pages match the text: only the master page is left
         assertThat(result.verticalGroups()).singleElement().satisfies(group -> {
             assertThat(group.verticalId()).isEqualTo("dishwasher");
             assertThat(group.results()).hasSize(1);
         });
 
-        assertThat(searchService.suggest("Lave-vaisselle de table", Edition.FR_FR).productMatches())
+        assertThat(searchService.suggest("Lave-vaisselle de table", Edition.FR_FR, false).productMatches())
                 .extracting(SearchService.ProductSuggestHit::gtin)
                 .containsExactly(String.valueOf(MASTER));
     }

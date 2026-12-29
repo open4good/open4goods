@@ -21,6 +21,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
@@ -93,26 +94,27 @@ class SearchServiceDisabledVerticalIT {
         when(verticalsConfigService.getConfigById("wine-cooler")).thenReturn(wineCooler);
         when(verticalsConfigService.getConfigById("refrigerator")).thenReturn(fridge);
         ProductMappingService productMappingService = mock(ProductMappingService.class);
-        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
         searchService = new SearchService(new ProductRepository(operations), verticalsConfigService,
                 productMappingService, mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
     }
 
     @Test
     void suggestHidesDisabledVertical() {
-        assertThat(searchService.suggest("cave à vin", Edition.FR_FR).productMatches())
+        assertThat(searchService.suggest("cave à vin", Edition.FR_FR, false).productMatches())
                 .extracting(SearchService.ProductSuggestHit::verticalId)
                 .containsExactly("refrigerator");
-        assertThat(searchService.suggest("Haier WS120GA", Edition.FR_FR).productMatches()).isEmpty();
+        assertThat(searchService.suggest("Haier WS120GA", Edition.FR_FR, false).productMatches()).isEmpty();
     }
 
     @Test
     void globalSearchHidesDisabledVertical() {
         SearchService.GlobalSearchResult result = searchService.globalSearch("cave à vin", Edition.FR_FR, null,
-                Sort.unsorted(), null);
+                Sort.unsorted(), null, false);
 
         assertThat(result.verticalGroups()).extracting(SearchService.GlobalSearchVerticalGroup::verticalId)
                 .containsExactly("refrigerator");
