@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.ImpactScoreMeta;
@@ -23,14 +24,17 @@ import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
+import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SameProductConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
+import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandTopProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
@@ -71,8 +75,17 @@ class BrandScoreServiceIT {
 
     static ElasticsearchOperations operations;
 
+    private static final long HOB_BEST = 3_000_000_200_001L;
+    private static final long HOB_TIE_FIRST = 3_000_000_200_002L;
+    private static final long HOB_TIE_SECOND = 3_000_000_200_003L;
+    private static final long HOB_RAW_VALUE = 3_000_000_200_004L;
+    private static final long HOB_FIFTH = 3_000_000_200_005L;
+    private static final long HOB_SIXTH = 3_000_000_200_006L;
+
     private BrandScoreService brandScoreService;
+    private BrandTopProductsService brandTopProductsService;
     private SearchService searchService;
+    private VerticalConfig hob;
 
     @BeforeAll
     static void connect() {
@@ -144,6 +157,28 @@ class BrandScoreServiceIT {
                 new OfferFreshnessProperties().getMaxAge()));
         products.add(withoutOwnOffer);
 
+        // Hobs (GOU-5589): the product pages a brand page links, read from the index with their projection
+        products.add(page(product(HOB_BEST, "hob", "SMEG", 18, now)));
+        products.add(page(product(HOB_TIE_SECOND, "hob", "SMEG", 15, now)));
+        products.add(page(product(HOB_TIE_FIRST, "hob", "SMEG", 15, now)));
+        products.add(page(product(HOB_RAW_VALUE, "hob", "Smeg", 12, now)));
+        products.add(page(product(HOB_FIFTH, "hob", "SMEG", 11, now)));
+        products.add(page(product(HOB_SIXTH, "hob", "SMEG", 10, now)));
+        products.add(page(staleOffer(product(id++, "hob", "SMEG", 19.5, now), now)));
+        products.add(product(id++, "hob", "SMEG", 19, now));
+        Product duplicate = page(product(id++, "hob", "SMEG", 20, now));
+        ProductDuplicateGroup group = new ProductDuplicateGroup();
+        group.setVertical("hob");
+        group.setKey("smeg-hob");
+        group.setMasterId(HOB_BEST);
+        group.setMasterGtin(String.valueOf(HOB_BEST));
+        group.setGtins(List.of(String.valueOf(HOB_BEST), String.valueOf(duplicate.getId())));
+        group.setCanonicalised(true);
+        duplicate.setDuplicateGroup(group);
+        products.add(duplicate);
+        products.add(page(product(id++, "hob", "BOSCH", 19, now)));
+        products.add(page(methodology(product(id++, "hob", "SMEG", 19, now), 1)));
+
         operations.save(products, IndexCoordinates.of(Product.INDEX_ALIAS));
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
@@ -172,6 +207,14 @@ class BrandScoreServiceIT {
         when(verticalsConfigService.getConfigById("air-conditioner")).thenReturn(airConditioner);
         when(verticalsConfigService.getConfigById("washing-machine")).thenReturn(washingMachine);
         when(verticalsConfigService.getConfigById("fridge")).thenReturn(fridge);
+        hob = vertical("hob");
+        hob.getImpactScoreConfig().setMethodologyVersionOverride(2);
+        hob.setMasterCanonical(masterCanonical);
+        ProductI18nElements hobTexts = new ProductI18nElements();
+        hobTexts.setVerticalHomeUrl("tables-de-cuisson");
+        hobTexts.setVerticalHomeTitle("Tables de cuisson");
+        hob.getI18n().put("fr", hobTexts);
+        when(verticalsConfigService.getConfigById("hob")).thenReturn(hob);
         ProductRepository repository = new ProductRepository(operations);
         searchService = new SearchService(repository, verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
@@ -180,6 +223,37 @@ class BrandScoreServiceIT {
                 new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         brandScoreService = new BrandScoreService(searchService, repository, BrandScoreServiceTest.brandService(),
                 verticalsConfigService, new BrandsProperties(), Ticker.systemTicker());
+        OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties());
+        EditionIndexingService indexing = new EditionIndexingService(new ApiProperties(), freshness,
+                new ProductSeoMetaService(freshness, new ProductCommercialNameService(new CommercialNameProperties())),
+                new ProductDuplicateGroupService(new MasterCanonicalProperties()));
+        brandTopProductsService = new BrandTopProductsService(brandScoreService, repository, indexing, freshness,
+                new MasterCanonicalProperties(), verticalsConfigService, new BrandsProperties(), Ticker.systemTicker());
+    }
+
+    /**
+     * GOU-5589: the product pages a brand page links come from the index with what the choice reads (score, offers,
+     * names, duplicate group), on every raw value of the brand, by decreasing ImpactScore then GTIN; a product
+     * without fresh offer, without page, of an old methodology, of another brand or canonicalised to its master is
+     * left out.
+     */
+    @Test
+    void theBrandPageLinksTheBestRatedProductPagesOfTheBrand() {
+        BrandScore smeg = brandScoreService.brandScore("hob", "SMEG").orElseThrow();
+        assertThat(smeg.brandValues()).containsExactly("SMEG", "Smeg");
+
+        List<BrandTopProductDto> top = brandTopProductsService.topProducts(hob, smeg.brandName(), smeg.brandValues(),
+                Edition.FR_FR);
+
+        assertThat(top).extracting(BrandTopProductDto::fullSlug).containsExactly(
+                "/tables-de-cuisson/" + HOB_BEST + "-table-" + HOB_BEST,
+                "/tables-de-cuisson/" + HOB_TIE_FIRST + "-table-" + HOB_TIE_FIRST,
+                "/tables-de-cuisson/" + HOB_TIE_SECOND + "-table-" + HOB_TIE_SECOND,
+                "/tables-de-cuisson/" + HOB_RAW_VALUE + "-table-" + HOB_RAW_VALUE,
+                "/tables-de-cuisson/" + HOB_FIFTH + "-table-" + HOB_FIFTH);
+        assertThat(top).extracting(BrandTopProductDto::impactScore).containsExactly(18.0, 15.0, 15.0, 12.0, 11.0);
+        assertThat(top.get(0).name()).isEqualTo("Table " + HOB_BEST);
+        assertThat(brandTopProductsService.topProducts(hob, "BEKO", List.of("BEKO"), Edition.FR_FR)).isEmpty();
     }
 
     @Test
@@ -284,6 +358,17 @@ class BrandScoreServiceIT {
         duplicateGroup.setVertical(product.getVertical());
         duplicateGroup.setCanonicalised(canonicalised);
         product.setDuplicateGroup(duplicateGroup);
+        return product;
+    }
+
+    /** Gives a product the names of a product page in French. */
+    private static Product page(Product product) {
+        if (product.getImpactScoreMeta() == null) {
+            methodology(product, 2);
+        }
+        product.getNames().getUrl().put("fr", product.getId() + "-table-" + product.getId());
+        product.getNames().getPageTitle().put("fr", "Table " + product.getId());
+        product.getNames().getMetaDescription().put("fr", "Table de cuisson " + product.getId());
         return product;
     }
 

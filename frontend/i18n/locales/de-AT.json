@@ -4466,7 +4466,8 @@
       "brands": {
         "title": "Rangfolge der Marken",
         "p1": "Auf der ImpactScore-Seite einer Kategorie reiht die Liste „In dieser Kategorie bewertete Marken“ die Marken nach ihrem Score, vom höchsten zum niedrigsten. Der Score einer Marke ist der auf zwei Dezimalstellen gerundete Durchschnitt des ImpactScore ihrer in der Kategorie bewerteten Produkte, die von mindestens einem gelisteten Händler angeboten werden. Eine Marke erscheint dort ab 5 solcher Produkte.",
-        "p2": "Zwei Marken mit gleichem Score teilen sich den Rang und werden in alphabetischer Reihenfolge dargestellt. Weder eine Provision noch ein Affiliate-Programm noch ein Händler wirken in dieser Rangfolge mit."
+        "p2": "Zwei Marken mit gleichem Score teilen sich den Rang und werden in alphabetischer Reihenfolge dargestellt. Weder eine Provision noch ein Affiliate-Programm noch ein Händler wirken in dieser Rangfolge mit.",
+        "p3": "Auf der Seite einer Marke zeigt jede Kategorie höchstens 5 der am besten bewerteten Produkte der Marke: ihre bewerteten Produkte der Kategorie, nach Impact Score absteigend geordnet, bei gleichem Score nach Barcode (GTIN). Es erscheinen nur Produkte, die mindestens ein gelisteter Händler anbietet, mit nur einer Seite pro Modell: gleiche Marke und gleiches Modell oder als dasselbe Produkt erkannte Seiten. Keine Provision, kein Partnerprogramm und kein Händler beeinflusst diese Auswahl."
       },
       "otherSorts": {
         "title": "Weitere Sortierungen",
@@ -4912,6 +4913,10 @@
       "verticalAverage": "Durchschnitt der Kategorie",
       "products": "Bewertete Produkte",
       "productsLink": "Alle {count} Produkte von {brand} ansehen | Das Produkt von {brand} ansehen | Alle {count} Produkte von {brand} ansehen",
+      "topProducts": {
+        "title": "Am besten bewertet",
+        "scoreLabel": "Impact Score {score} von 20"
+      },
       "method": "Der Score der Marke ist der Durchschnitt des ImpactScore ihrer in der Kategorie bewerteten Produkte, wobei nur Produkte zählen, die von mindestens einem gelisteten Händler angeboten werden. Kein markeneigenes Kriterium geht in diese Berechnung ein.",
       "methodLink": "Den ImpactScore verstehen",
       "empty": "Keine bewertete Kategorie für diese Marke.",

@@ -48,6 +48,18 @@ const SAMSUNG: BrandDto = {
       },
       verticalAverage: 11.84,
       minRatedProducts: 5,
+      topProducts: [
+        {
+          name: 'Samsung QE55S95D',
+          fullSlug: '/televiseurs/8806095123456-samsung-qe55s95d',
+          impactScore: 16.4,
+        },
+        {
+          name: 'Samsung UE43DU7175',
+          fullSlug: '/televiseurs/8806095654321-samsung-ue43du7175',
+          impactScore: 14.05,
+        },
+      ],
     },
     {
       verticalId: 'wine-cooler',
@@ -125,6 +137,32 @@ describe('/marques/[slug] page', () => {
         },
       ],
     })
+  })
+
+  it('links the best rated product pages in plain HTML, no block without them', async () => {
+    // GOU-5589: <a href> to the canonical product paths, in the front-api order.
+    const wrapper = await mountBrandPage()
+    const [tv, wineCooler] = wrapper.findAll('[data-test="brand-vertical"]')
+
+    const block = tv!.get('[data-test="brand-top-products"]')
+    expect(block.get('h3').text()).toBe('Les mieux notés')
+    const links = block.findAll('[data-test="brand-top-product-link"]')
+    expect(links.map(link => link.element.tagName)).toEqual(['A', 'A'])
+    expect(links.map(link => link.attributes('href'))).toEqual([
+      '/televiseurs/8806095123456-samsung-qe55s95d',
+      '/televiseurs/8806095654321-samsung-ue43du7175',
+    ])
+    expect(links[0]!.text()).toBe('Samsung QE55S95D')
+    expect(block.text()).toContain('16,40/20')
+    // The filtered category link stays.
+    expect(
+      tv!.get('[data-test="brand-products-link"]').attributes('href')
+    ).toMatch(/^\/televiseurs#state-/)
+
+    expect(wineCooler!.find('[data-test="brand-top-products"]').exists()).toBe(
+      false
+    )
+    expect(wineCooler!.text()).not.toContain('Les mieux notés')
   })
 
   it('falls back on the canonical name when the brand values are missing', async () => {

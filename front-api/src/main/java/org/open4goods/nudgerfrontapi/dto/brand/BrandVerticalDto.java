@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * A vertical where a brand has rated products: real manufacturer, group, brand score and, since GOU-4412, the
  * manufacturing sites to display; since GOU-4438, the brand part of the category's ImpactScore (source, edition,
- * weight), while a brand criterion is active there.
+ * weight), while a brand criterion is active there; since GOU-5589, links to its best rated products.
  */
 @Schema(description = "Category where the brand has rated products, with its real manufacturer, group and score")
 public record BrandVerticalDto(
@@ -60,5 +60,10 @@ public record BrandVerticalDto(
                 + "criterion is active in the category. The brand score above stays the mean ImpactScore of the "
                 + "brand's rated products", nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        List<ImpactScoreBrandSourceDto> brandCriteria) {
+        List<ImpactScoreBrandSourceDto> brandCriteria,
+
+        @Schema(description = "Best rated products of the brand in the category, at most 5: rated products listed on "
+                + "the category page, with an active offer and a page in the product sitemap, one per model, by "
+                + "decreasing ImpactScore then GTIN. Empty when none qualifies")
+        List<BrandTopProductDto> topProducts) {
 }
