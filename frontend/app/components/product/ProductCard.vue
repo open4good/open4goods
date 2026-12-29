@@ -1,13 +1,11 @@
 <template>
-  <v-card
+  <!-- Plain HTML, styled below like the `v-card` it was (GOU-5558): the server renders no Vuetify component per card. -->
+  <div
     class="product-card"
     :class="[
       `product-card--size-${size}`,
       { 'product-card--disabled': disabled },
     ]"
-    :rounded="rounded"
-    elevation="2"
-    hover
   >
     <NuxtLink
       :to="resolvedProductLink"
@@ -39,13 +37,22 @@
           :priority="isPriority"
           class="product-card__image"
         />
-        <v-icon
+        <i
           v-else
-          :icon="mdiImageOffOutline"
-          size="32"
-          class="product-card__image-missing"
+          class="v-icon notranslate product-card__image-missing"
+          style="font-size: 32px; height: 32px; width: 32px"
           aria-hidden="true"
-        />
+        >
+          <svg
+            class="v-icon__svg"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            role="img"
+            aria-hidden="true"
+          >
+            <path :d="mdiImageOffOutline" />
+          </svg>
+        </i>
       </div>
     </div>
 
@@ -60,55 +67,54 @@
       <ImpactScoreNote class="product-card__note" size="card" v-bind="note" />
     </div>
 
-    <v-card-item class="product-card__body">
-      <div
-        v-if="popularAttributesByProduct.length"
-        class="product-card__attributes"
-        role="list"
-      >
-        <v-chip
-          v-for="attribute in popularAttributesByProduct"
-          :key="attribute.key"
-          size="x-small"
-          class="product-card__attribute"
-          :class="{
-            'product-card__attribute--sorted': attribute.isSorted,
-          }"
-          variant="flat"
-          color="surface-primary-080"
-          role="listitem"
+    <div class="product-card__body">
+      <div class="product-card__body-content">
+        <div
+          v-if="popularAttributesByProduct.length"
+          class="product-card__attributes"
+          role="list"
         >
-          <v-icon
-            v-if="attribute.icon"
-            :icon="attribute.icon"
-            size="14"
-            class="me-1 product-card__attribute-icon"
-          />
-          <span class="product-card__attribute-value">
-            {{ attribute.value }}
+          <span
+            v-for="attribute in popularAttributesByProduct"
+            :key="attribute.key"
+            class="product-card__attribute"
+            :class="{
+              'product-card__attribute--sorted': attribute.isSorted,
+            }"
+            role="listitem"
+          >
+            <v-icon
+              v-if="attribute.icon"
+              :icon="attribute.icon"
+              size="14"
+              class="me-1 product-card__attribute-icon"
+            />
+            <span class="product-card__attribute-value">
+              {{ attribute.value }}
+            </span>
           </span>
-        </v-chip>
-      </div>
+        </div>
 
-      <!-- Sorted field highlight -->
-      <div
-        v-if="shouldShowSortedField && sortedFieldDisplay"
-        class="product-card__sorted-attribute"
-      >
-        <span class="product-card__sorted-attribute-label">
-          {{ sortedFieldDisplay.label }}:
-        </span>
-        <span class="product-card__sorted-attribute-value">
-          {{ sortedFieldDisplay.value }}
-        </span>
+        <!-- Sorted field highlight -->
+        <div
+          v-if="shouldShowSortedField && sortedFieldDisplay"
+          class="product-card__sorted-attribute"
+        >
+          <span class="product-card__sorted-attribute-label">
+            {{ sortedFieldDisplay.label }}:
+          </span>
+          <span class="product-card__sorted-attribute-value">
+            {{ sortedFieldDisplay.value }}
+          </span>
+        </div>
       </div>
-    </v-card-item>
+    </div>
 
     <!-- Microtable Pricing Layout -->
     <div class="product-card__pricing-table">
       <ProductPriceRows :product="product" />
     </div>
-  </v-card>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -174,8 +180,6 @@ const resolveCardProductName = (product: ProductDto | ProductCardDto) =>
 const popularAttributeConfigs = computed(() => props.popularAttributes ?? [])
 
 const titleTag = computed(() => (props.size === 'big' ? 'h4' : 'h5'))
-
-const rounded = computed(() => (props.size === 'small' ? 'lg' : 'xl'))
 
 const linkRel = computed(() => (props.nofollowLinks ? 'nofollow' : undefined))
 
@@ -255,6 +259,13 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
 
 <style scoped lang="sass">
 .product-card
+    // What the `v-card` (rounded xl, elevated, hover) gave the card and the rules below do not override (GOU-5558).
+    padding: 0
+    border-radius: 24px
+    overflow-wrap: break-word
+    z-index: 0
+    cursor: pointer
+    color: color-mix(in srgb, rgb(var(--v-theme-on-surface)) calc(var(--v-high-emphasis-opacity) * 100%), transparent)
     height: 100%
     display: flex
     flex-direction: column
@@ -265,6 +276,33 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
     overflow: hidden
     border: 1px solid rgba(var(--v-theme-border-primary), 0.15)
     box-shadow: 0 10px 30px -15px rgba(var(--v-theme-shadow-primary-600), 0.15)
+
+    // Shadows of `v-card--hover`, swapped on hover: only their rounded corners show past `overflow: hidden`.
+    &::before,
+    &::after
+        content: ""
+        display: block
+        position: absolute
+        inset: 0
+        border-radius: inherit
+        pointer-events: none
+        transition: inherit
+
+    &::before
+        z-index: -1
+        opacity: 1
+        box-shadow: 0 1px 2px 0 rgba(var(--v-shadow-color), var(--v-shadow-key-opacity, 0.3)), 0 1px 3px 1px rgba(var(--v-shadow-color), var(--v-shadow-ambient-opacity, 0.15))
+
+    &::after
+        z-index: 1
+        opacity: 0
+        box-shadow: 0 1px 3px 0 rgba(var(--v-shadow-color), var(--v-shadow-key-opacity, 0.3)), 0 4px 8px 3px rgba(var(--v-shadow-color), var(--v-shadow-ambient-opacity, 0.15))
+
+    &:hover::before
+        opacity: 0
+
+    &:hover::after
+        opacity: 1
 
     &__overlay-link
         position: absolute
@@ -338,9 +376,15 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
     &__body
         display: flex
         flex-direction: column
+        align-items: center
         gap: 0.25rem
         padding: 0 0.75rem 0.75rem
-        flex-grow: 1
+        flex: 1 0 auto
+
+    // Content box of the former `v-card-item`: centred, as wide as its attributes.
+    &__body-content
+        align-self: center
+        overflow: hidden
 
     &__title-wrapper
         padding: 0 0.75rem 0.5rem
@@ -382,15 +426,29 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
         font-weight: 700
         color: rgb(var(--v-theme-text-primary))
 
+    // Pill of the former `v-chip` (x-small, flat).
     &__attribute
-        background: rgba(var(--v-theme-surface-primary-080), 0.5) !important
-        color: rgb(var(--v-theme-text-secondary)) !important
+        display: inline-flex
+        align-items: center
+        position: relative
+        overflow: hidden
+        min-width: 0
+        max-width: 100%
+        height: 20px
+        padding: 0 8px
+        border-radius: 9999px
+        font-size: 0.75rem
+        white-space: nowrap
+        vertical-align: middle
+        text-decoration: none
+        background: rgba(var(--v-theme-surface-primary-080), 0.5)
+        color: rgb(var(--v-theme-text-secondary))
         font-weight: 400
         border: 1px solid rgba(var(--v-theme-border-primary), 0.1)
 
     &__attribute--sorted
         font-weight: 700
-        color: rgb(var(--v-theme-text-primary)) !important
+        color: rgb(var(--v-theme-text-primary))
         border-color: rgba(var(--v-theme-border-primary-strong), 0.4)
 
     &__pricing-table
