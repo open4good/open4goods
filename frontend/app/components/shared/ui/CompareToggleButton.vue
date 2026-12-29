@@ -1,45 +1,88 @@
 <template>
-  <v-tooltip :text="tooltip" location="top" open-delay="150">
-    <template #activator="{ props: tooltipProps }">
-      <v-btn
-        v-bind="tooltipProps"
-        class="compare-toggle-button"
-        :class="[
-          `compare-toggle-button--variant-${variant}`,
-          `compare-toggle-button--size-${size}`,
-          `compare-toggle-button--appearance-${appearance}`,
-          {
-            'compare-toggle-button--active': isSelected,
-            'compare-toggle-button--inactive': !isSelected,
-          },
-        ]"
-        :variant="buttonVariant"
-        :color="buttonColor"
-        :aria-pressed="isSelected"
-        :aria-label="ariaLabel"
-        :title="tooltip"
-        :disabled="isDisabled"
-        :loading="loading"
-        data-test="product-compare-toggle"
-        @click.stop.prevent="toggle"
+  <!-- Plain HTML with the classes of `v-btn` (GOU-5558): the server renders no Vuetify component per card. -->
+  <button
+    v-ripple="!isDisabled"
+    type="button"
+    class="v-btn compare-toggle-button"
+    :class="[
+      ...buttonClasses,
+      `compare-toggle-button--variant-${variant}`,
+      `compare-toggle-button--size-${size}`,
+      `compare-toggle-button--appearance-${appearance}`,
+      {
+        'compare-toggle-button--active': isSelected,
+        'compare-toggle-button--inactive': !isSelected,
+      },
+    ]"
+    :aria-pressed="isSelected"
+    :aria-label="ariaLabel"
+    :aria-busy="loading || undefined"
+    :title="tooltip"
+    :disabled="isDisabled || undefined"
+    :tabindex="loading ? -1 : undefined"
+    data-test="product-compare-toggle"
+    @click.stop.prevent="toggle"
+    @mouseenter="tooltipOverlay.activate('tooltip', $event)"
+    @focus="tooltipOverlay.activate('tooltip', $event)"
+    @mouseleave="tooltipOverlay.close('tooltip')"
+    @blur="tooltipOverlay.close('tooltip')"
+  >
+    <span class="v-btn__overlay" /><span class="v-btn__underlay" />
+    <span class="v-btn__content">
+      <i
+        v-if="variant === 'icon-only'"
+        class="v-icon notranslate"
+        :style="{
+          fontSize: `${iconSize}px`,
+          height: `${iconSize}px`,
+          width: `${iconSize}px`,
+        }"
       >
-        <template v-if="variant === 'icon-only'">
-          <v-icon :icon="currentIcon" :size="iconSize" />
-        </template>
+        <svg
+          class="v-icon__svg"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          role="img"
+          aria-hidden="true"
+        >
+          <path :d="currentIcon" />
+        </svg>
+      </i>
 
-        <template v-else>
-          <v-icon :icon="currentIcon" start size="small" />
-          <span class="compare-toggle-button__label">
-            {{ buttonLabel }}
-          </span>
-        </template>
-      </v-btn>
-    </template>
-  </v-tooltip>
+      <template v-else>
+        <i class="v-icon notranslate v-icon--size-small v-icon--start">
+          <svg
+            class="v-icon__svg"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            role="img"
+            aria-hidden="true"
+          >
+            <path :d="currentIcon" />
+          </svg>
+        </i>
+        <span class="compare-toggle-button__label">
+          {{ buttonLabel }}
+        </span>
+      </template>
+    </span>
+    <span v-if="loading" class="v-btn__loader">
+      <v-progress-circular indeterminate width="2" />
+    </span>
+    <v-tooltip
+      v-if="tooltipOverlay.activators.has('tooltip')"
+      v-model="tooltipOverlay.open.tooltip"
+      :activator="tooltipOverlay.activators.get('tooltip')"
+      :text="tooltip"
+      location="top"
+      open-delay="150"
+    />
+  </button>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { mdiMinus, mdiPlus } from '@mdi/js'
 import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import {
   MAX_COMPARE_ITEMS,
@@ -47,30 +90,37 @@ import {
   type CompareListBlockReason,
 } from '~/stores/useProductCompareStore'
 import { resolveProductShortName } from '~/utils/_product-title-resolver'
+import { useDeferredOverlay } from '~/composables/useDeferredOverlay'
 
 const props = withDefaults(
   defineProps<{
     product: ProductDto | ProductCardDto
     variant?: 'icon-only' | 'button-icon' | 'button-text'
     size?: 'compact' | 'comfortable' | 'large'
+    /** SVG path of the icon shown before the product is added (`@mdi/js`). */
     icon?: string
     appearance?: 'default' | 'plain'
   }>(),
   {
     variant: 'icon-only',
     size: 'comfortable',
-    icon: 'mdi-plus',
+    icon: mdiPlus,
     appearance: 'default',
   }
 )
 
 const emit = defineEmits<{
-  (event: 'toggled', product: ProductDto | ProductCardDto, selected: boolean): void
+  (
+    event: 'toggled',
+    product: ProductDto | ProductCardDto,
+    selected: boolean
+  ): void
 }>()
 
 const { t, te, locale } = useI18n()
 const compareStore = useProductCompareStore()
 const loading = ref(false)
+const tooltipOverlay = useDeferredOverlay()
 
 const isSelected = computed(() => compareStore.hasProduct(props.product))
 
@@ -86,7 +136,7 @@ const iconSize = computed(() => {
 })
 
 const currentIcon = computed(() => {
-  if (isSelected.value) return 'mdi-minus'
+  if (isSelected.value) return mdiMinus
   return props.icon
 })
 
@@ -101,6 +151,23 @@ const buttonVariant = computed(() => {
 const buttonColor = computed(() => {
   if (props.variant === 'icon-only') return 'primary'
   return isSelected.value ? 'primary' : 'surface'
+})
+
+// Classes `v-btn` gives the same props (variant, colour, state): `bg-*` fills, `text-*` tints (GOU-5558).
+const buttonClasses = computed(() => {
+  const variant = buttonVariant.value
+  const filled = variant === 'elevated' || variant === 'flat'
+  return [
+    `${filled ? 'bg' : 'text'}-${buttonColor.value}`,
+    'v-btn--density-default',
+    'v-btn--size-default',
+    `v-btn--variant-${variant}`,
+    {
+      'v-btn--disabled': isDisabled.value,
+      'v-btn--elevated': variant === 'elevated' && !isDisabled.value,
+      'v-btn--loading': loading.value,
+    },
+  ]
 })
 
 const buttonLabel = computed(() => {

@@ -632,6 +632,12 @@ never on a build that is deployed.
   in `styles-on-demand`, a sheet linked in the server HTML, they were a second blocking request on an article,
   `tests/ci/blocking-stylesheets.spec.ts`). `CategoryProductCardGrid` remains for `ProductAlternatives` and
   `NudgeToolStepRecommendations`; `CategoryProductListView` is no longer rendered by a page (removal: another card).
+- Cards rendered many times per page are plain HTML, not Vuetify components (GOU-5558, render CPU of a
+  sub-category -20 to -26 %): `ProductCard`, `ProductPriceRows` and `CompareToggleButton` write the markup and classes
+  of `v-btn` and `v-icon` themselves (icons from `@mdi/js` paths) and copy in scoped styles what `v-card` and `v-chip`
+  gave them. Their tooltips and menus are created on first use (`useDeferredOverlay`: hover, keyboard focus, click or
+  arrow key), then Vuetify handles them against that element. A change to these cards keeps the same pixels: compare
+  screenshots of a sub-category and of the alternatives of a product page, light and dark, before and after.
 - "Top rated" inset of DA lot 3 (GOU-4526 variant B, GOU-4641): after the standfirst (first top-level paragraph) of
   articles and guides, the top of the Impact Score ranking of the page's category. `shared/utils/top-rated-inset.ts`
   gives the insertion point and the category: the `vertical` of the first `::guide-product-grid` of an article (not its `tags`), `GuideContext.verticalId` for a
