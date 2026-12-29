@@ -151,8 +151,9 @@ prod only configures `fr`).
   `logs/stats-sitemap.log` records, per vertical, the pages changed per group,
   entered and exited. `SitemapGenerationService.getLastGenerationChanges()`
   exposes the changed, entered and exited URLs of the last generation
-  (`SitemapGenerationChanges`), for IndexNow. Reverting removes the use of the
-  state file, which can then be deleted.
+  (`SitemapGenerationChanges`). `IndexNowService` sends them to IndexNow, off
+  by default ([runbook](../../docs/operations/indexnow-product-pages.md)).
+  Reverting removes the use of the state file, which can then be deleted.
   In `category-pages.xml`, the vertical home and sub-category
   pages carry the latest visible change of the vertical's products, none
   while no date is known; a guide

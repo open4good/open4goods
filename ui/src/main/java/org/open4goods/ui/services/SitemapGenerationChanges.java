@@ -4,8 +4,8 @@ import java.util.List;
 
 /**
  * Result of the product sitemap generation of one edition, compared with the previous generation (GOU-5590): the
- * URLs whose page shows a change, those that entered the sitemap and those that left it. A consumer that notifies
- * search engines (IndexNow) reads it from {@link SitemapGenerationService#getLastGenerationChanges()}.
+ * URLs whose page shows a change, those that entered the sitemap and those that left it. {@link
+ * IndexNowService} sends them to the search engines.
  *
  * <p>The first generation, without previous state, records the pages without dating them: all lists are empty. The
  * pages of a vertical held by the massive exit guard are in none of the lists.</p>

@@ -89,7 +89,8 @@ import io.micrometer.core.instrument.MeterRegistry;
  * {@code Product.lastChange}, which moves with every reading of the offers (GOU-5590): each generation compares a
  * {@link ProductPageFingerprint} of every page with the previous generation's, kept in a
  * {@link SitemapLastModState} file per edition under {@link UiConfig#sitemapStateFolder()}. The comparison of the
- * last generation is exposed by {@link #getLastGenerationChanges()}.</p>
+ * last generation is exposed by {@link #getLastGenerationChanges()}, and sent to IndexNow by
+ * {@link IndexNowService} when it is enabled.</p>
  *
  * <p>Generation runs a few minutes after startup, then daily. Every file is
  * written to a temporary sibling and moved over the previous one, so a
@@ -138,19 +139,24 @@ public class SitemapGenerationService {
 	private final AtomicLong lastSuccessEpochSeconds = new AtomicLong();
 	private final Map<String, AtomicLong> productUrlCounts = new ConcurrentHashMap<>();
 	private final Clock clock;
+	private final IndexNowService indexNowService;
 	private final Map<String, SitemapGenerationChanges> lastGenerationChanges = new ConcurrentHashMap<>();
 
 	public SitemapGenerationService(ProductRepository aggregatedDataRepository, UiConfig uiConfig,
-			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry) {
-		this(aggregatedDataRepository, uiConfig, verticalConfigService, meterRegistry, Clock.systemUTC());
+			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry,
+			IndexNowService indexNowService) {
+		this(aggregatedDataRepository, uiConfig, verticalConfigService, meterRegistry, indexNowService,
+				Clock.systemUTC());
 	}
 
 	/**
 	 * Build the service with an explicit clock, which dates the offers (tests).
 	 */
 	SitemapGenerationService(ProductRepository aggregatedDataRepository, UiConfig uiConfig,
-			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry, Clock clock) {
+			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry,
+			IndexNowService indexNowService, Clock clock) {
 		this.clock = clock;
+		this.indexNowService = indexNowService;
 		this.aggregatedDataRepository = aggregatedDataRepository;
 		this.verticalsConfigService = verticalConfigService;
 		this.statsLogger = GenericFileLogger.initLogger("stats-sitemap", Level.INFO, uiConfig.logsFolder());
@@ -173,6 +179,9 @@ public class SitemapGenerationService {
 	 * <p>Guarded by {@link AtomicBoolean}: if a previous run is still in progress
 	 * the method returns immediately without starting a second generation.</p>
 	 *
+	 * <p>IndexNow is called last, once the files are written and the guard is released, for the editions whose files
+	 * were all written by this run.</p>
+	 *
 	 * @return {@code true} when every file was written, {@code false} when a
 	 *         file failed or a run was already in progress
 	 */
@@ -183,13 +192,18 @@ public class SitemapGenerationService {
 			return false;
 		}
 
+		boolean success = true;
+		List<String> generatedBaseUrls = new ArrayList<>();
 		try {
 			LOGGER.info("Starting sitemap generation");
 			statsLogger.info("Starting sitemap generation");
 
-			boolean success = true;
 			for (Map.Entry<String, String> e : uiConfig.getNamings().getBaseUrls().entrySet()) {
-				success &= generateLanguage(e.getKey(), e.getValue());
+				if (generateLanguage(e.getKey(), e.getValue())) {
+					generatedBaseUrls.add(e.getValue());
+				} else {
+					success = false;
+				}
 			}
 
 			if (success) {
@@ -202,15 +216,16 @@ public class SitemapGenerationService {
 				statsLogger.error("Sitemap generation failed, previous files kept for the failed parts");
 				LOGGER.error("Sitemap generation failed, previous files kept for the failed parts");
 			}
-			return success;
 		} catch (RuntimeException e) {
 			failureCounter.increment();
 			statsLogger.error("Sitemap generation failed: {}", e.getMessage());
 			LOGGER.error("Sitemap generation failed", e);
-			return false;
+			success = false;
 		} finally {
 			exportRunning.set(false);
 		}
+		generatedBaseUrls.forEach(indexNowService::send);
+		return success;
 	}
 
 	/**
@@ -299,7 +314,8 @@ public class SitemapGenerationService {
 	 * omitted when unknown.</p>
 	 *
 	 * <p>The state is written after the sitemap only: a failed export leaves
-	 * the previous state as it was.</p>
+	 * the previous state as it was. The changes are queued for IndexNow between
+	 * the two: once the state is written, no generation finds them again.</p>
 	 *
 	 * @param baseUrl  site base URL for the target language
 	 * @param language language key of {@code namings.baseUrls}
@@ -360,10 +376,12 @@ public class SitemapGenerationService {
 		}
 
 		writeSitemap(sitemap, SITEMAP_NAME_PRODUCT_PAGES, language);
+		SitemapGenerationChanges changes = new SitemapGenerationChanges(language, urls(baseUrl, outcome.changed()),
+				urls(baseUrl, outcome.entered()), urls(baseUrl, outcome.exited()));
+		indexNowService.enqueue(baseUrl, changes);
 		outcome.state().write(stateFile);
 		logChanges(language, outcome);
-		lastGenerationChanges.put(language, new SitemapGenerationChanges(language, urls(baseUrl, outcome.changed()),
-				urls(baseUrl, outcome.entered()), urls(baseUrl, outcome.exited())));
+		lastGenerationChanges.put(language, changes);
 		productUrlCounts.computeIfAbsent(language, this::registerProductUrlsGauge).set(paths.size());
 		statsLogger.info("{} product URLs written for language {}", paths.size(), language);
 	}
@@ -426,7 +444,8 @@ public class SitemapGenerationService {
 	}
 
 	private static List<String> urls(String baseUrl, List<String> paths) {
-		return paths.stream().map(path -> baseUrl + path.substring(1)).toList();
+		String origin = StringUtils.removeEnd(baseUrl, "/");
+		return paths.stream().map(path -> origin + path).toList();
 	}
 
 	/**
@@ -622,23 +641,26 @@ public class SitemapGenerationService {
 		return true;
 	}
 
+	private void writeSitemap(AbstractGenerator<?> generator, String name, String language) throws IOException {
+		writeAtomically(getSitemapFile(name, language).toPath(), generator.toString());
+	}
+
 	/**
-	 * Writes a sitemap atomically: the XML goes to a hidden temporary file in
+	 * Writes a file atomically: the text goes to a hidden temporary file in
 	 * the same folder, which is then moved over the target. Readers see either
 	 * the previous complete file or the new complete file.
 	 *
-	 * @param generator sitemap or index generator
-	 * @param name      sitemap file name
-	 * @param language  language subfolder
+	 * @param target  file to write, in an existing folder
+	 * @param content text of the file
 	 * @throws IOException when the file cannot be written or moved
 	 */
-	private void writeSitemap(AbstractGenerator<?> generator, String name, String language) throws IOException {
-		Path target = getSitemapFile(name, language).toPath();
+	static void writeAtomically(Path target, String content) throws IOException {
 		// Not Files.createTempFile: it creates owner-only files, and the frontend
-		// process reads them. The run guard makes this fixed name safe.
-		Path tmp = target.resolveSibling("." + name + ".tmp");
+		// process reads the sitemaps. The name is fixed: callers never write the
+		// same target at the same time (run guard, IndexNowService file lock).
+		Path tmp = target.resolveSibling("." + target.getFileName() + ".tmp");
 		try {
-			Files.writeString(tmp, generator.toString(), StandardCharsets.UTF_8);
+			Files.writeString(tmp, content, StandardCharsets.UTF_8);
 			try {
 				Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
 			} catch (AtomicMoveNotSupportedException e) {
