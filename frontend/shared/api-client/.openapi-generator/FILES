@@ -48,6 +48,7 @@ models/BrandRecallDto.ts
 models/BrandServiceBarometerDto.ts
 models/BrandSlugDto.ts
 models/BrandSourceDto.ts
+models/BrandTopProductDto.ts
 models/BrandVerticalDto.ts
 models/BrandVerticalScoreDto.ts
 models/CategoriesStatsDto.ts

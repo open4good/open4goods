@@ -92,6 +92,38 @@
       </p>
     </v-card-text>
 
+    <!-- Best rated product pages of the brand (GOU-5589): plain links that a
+         search engine follows, unlike the hash of the filtered category. -->
+    <v-card-text
+      v-if="topProducts.length"
+      class="brand-vertical-card__top pt-0"
+      data-test="brand-top-products"
+    >
+      <h3 :id="topHeadingId" class="brand-vertical-card__top-title">
+        {{ t('brands.page.topProducts.title') }}
+      </h3>
+      <ol :aria-labelledby="topHeadingId" class="brand-vertical-card__top-list">
+        <li
+          v-for="product in topProducts"
+          :key="product.fullSlug"
+          class="brand-vertical-card__top-item"
+        >
+          <a
+            :href="product.fullSlug"
+            class="brand-vertical-card__link"
+            data-test="brand-top-product-link"
+            >{{ product.name }}</a
+          >
+          <span class="brand-vertical-card__top-score" aria-hidden="true"
+            >{{ product.score }}/20</span
+          >
+          <span class="d-sr-only">{{
+            t('brands.page.topProducts.scoreLabel', { score: product.score })
+          }}</span>
+        </li>
+      </ol>
+    </v-card-text>
+
     <v-card-actions v-if="productsPath" class="px-4 pb-4">
       <NuxtLink
         :to="productsPath"
@@ -212,6 +244,25 @@ const productsPath = computed(() => {
   })}`
 })
 
+const topHeadingId = computed(() => `${headingId.value}-top`)
+
+// Already chosen and ordered by front-api (ImpactScore, active offer, page in the sitemap, one per model).
+const topProducts = computed(() =>
+  (props.vertical.topProducts ?? [])
+    .filter(
+      product =>
+        Boolean(product.fullSlug?.startsWith('/')) &&
+        Boolean(product.name?.trim()) &&
+        typeof product.impactScore === 'number' &&
+        Number.isFinite(product.impactScore)
+    )
+    .map(product => ({
+      name: product.name as string,
+      fullSlug: product.fullSlug as string,
+      score: formatScore(product.impactScore as number),
+    }))
+)
+
 const brandParts = computed(() =>
   (props.vertical.brandCriteria ?? []).map((entry, index) => {
     const sourceKey = `components.impactScore.brandPart.sources.${entry.source}`
@@ -303,6 +354,26 @@ const brandPartHref = computed(() => {
 
     &--strong
       font-weight: 600
+
+  &__top-title
+    margin: 0 0 var(--space-8)
+    font-size: var(--font-size-body)
+    font-weight: 600
+    color: rgb(var(--v-theme-text-neutral-strong))
+
+  &__top-list
+    display: grid
+    gap: var(--space-8)
+    margin: 0
+    padding-left: var(--space-24)
+
+  &__top-item
+    overflow-wrap: anywhere
+
+  &__top-score
+    margin-left: var(--space-8)
+    white-space: nowrap
+    color: rgb(var(--v-theme-text-neutral-secondary))
 
   &__method
     margin: 16px 0 0

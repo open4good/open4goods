@@ -732,9 +732,10 @@ public class ProductMappingService {
      *
      * @param product product to resolve
      * @param edition edition of the site
-     * @return resolved name, or {@code null} when none exists
+     * @return resolved name, or {@code null} when none exists; also the link text of a brand page
+     *         ({@link BrandTopProductsService})
      */
-    private String resolvePreferredName(Product product, Edition edition) {
+    static String resolvePreferredName(Product product, Edition edition) {
         if (product == null) {
             return null;
         }
@@ -755,7 +756,7 @@ public class ProductMappingService {
      * @param edition edition of the site
      * @return resolved name or {@code null} when not available
      */
-    private String resolvePreferredName(ProductTexts names, Edition edition) {
+    private static String resolvePreferredName(ProductTexts names, Edition edition) {
         if (names == null) {
             return null;
         }
