@@ -2,6 +2,9 @@ package org.open4goods.model.price;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -67,6 +70,60 @@ class AggregatedPricesRefurbishedTest {
 
 		assertThat(prices.occasionOffers()).containsExactly(refurbished, used);
 		assertThat(prices.bestOccasionOffer()).isSameAs(refurbished);
+	}
+
+	/** GOU-5504: at equal price and shipping cost, the page puts its own offer before the one of a twin. */
+	@Test
+	void anOfferOfThePageComesBeforeTheSameOneOfATwin() {
+		AggregatedPrice own = offer("zalando", 300, ProductCondition.NEW, 1L);
+		own.setUrl("https://zalando/p");
+		AggregatedPrice twin = offer("amazon", 300, ProductCondition.NEW, 1L);
+		twin.setUrl("https://amazon/p");
+		twin.setGtin("4000000000002");
+		AggregatedPrices prices = new AggregatedPrices();
+		prices.setOffers(new LinkedHashSet<>(List.of(twin, own)));
+		assertThat(prices.sortedOffers(ProductCondition.NEW)).containsExactly(own, twin);
+
+		own.setShippingCost(5.0);
+		twin.setShippingCost(0.0);
+		assertThat(prices.sortedOffers(ProductCondition.NEW)).containsExactly(twin, own);
+		twin.setShippingCost(5.0);
+		twin.setPrice(299.0);
+		assertThat(prices.sortedOffers(ProductCondition.NEW)).containsExactly(twin, own);
+	}
+
+	/** GOU-5504: without twin, every pair of offers keeps the order it had before the twins, unknown values included. */
+	@Test
+	void withoutTwinTheOrderIsTheOneOfPriceShippingMerchantUrlAndCondition() {
+		Comparator<AggregatedPrice> before = Comparator
+				.comparing(AggregatedPrice::getPrice, Comparator.nullsLast(Comparator.naturalOrder()))
+				.thenComparing(AggregatedPrice::getShippingCost, Comparator.nullsLast(Comparator.naturalOrder()))
+				.thenComparing(AggregatedPrice::getDatasourceName, Comparator.nullsLast(Comparator.naturalOrder()))
+				.thenComparing(AggregatedPrice::getUrl, Comparator.nullsLast(Comparator.naturalOrder()))
+				.thenComparing(AggregatedPrice::getProductState, Comparator.nullsLast(Comparator.naturalOrder()));
+		List<AggregatedPrice> offers = new ArrayList<>();
+		for (Double price : Arrays.asList(299.0, 300.0, null)) {
+			for (Double shipping : Arrays.asList(0.0, 5.0, null)) {
+				for (String merchant : Arrays.asList("amazon", "zalando", null)) {
+					for (String url : Arrays.asList("https://a", "https://b", null)) {
+						for (ProductCondition condition : Arrays.asList(ProductCondition.NEW, ProductCondition.OCCASION,
+								null)) {
+							AggregatedPrice offer = offer(merchant, 1, condition, 1L);
+							offer.setPrice(price);
+							offer.setShippingCost(shipping);
+							offer.setUrl(url);
+							offers.add(offer);
+						}
+					}
+				}
+			}
+		}
+		for (AggregatedPrice one : offers) {
+			for (AggregatedPrice other : offers) {
+				assertThat(Integer.signum(AggregatedPrice.DISPLAY_ORDER.compare(one, other)))
+						.isEqualTo(Integer.signum(before.compare(one, other)));
+			}
+		}
 	}
 
 	/**
