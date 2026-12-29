@@ -21,6 +21,13 @@ referentials:
     - group: "refrigeratingappliances"
     - group: "refrigeratingappliances2019"
 
+# Dimensions, source: products in prod on 2026-12-29 (GOU-5523), 11 932 refrigerators, raw EPREL and Icecat values,
+# read in cm (5 057 products have a height).
+#   HEIGHT: min 28.9 (21 L portable fridge), p1 49, p50 178.6, p99 205, max 215 (TCL RP350).
+#   WIDTH:  min 23 (10 L mini-fridge), p1 40.2, p50 59.5, p99 91.4, max 140.5 (Whirlpool WHM); side-by-side 120 to 123.
+#   DEPTH:  min 23.7 (Tristar), p1 42, p50 63, p99 76.1, max 81 (Bosch KGN86). From 90.5: width and depth swapped.
+# Both sources send mm without unit, a few cm. Each max stays below the smallest real value in mm (HEIGHT 289,
+# WIDTH 230, DEPTH 237): a value in mm is never read as cm.
 parsers:
   # Unit inference range of the weight parser, kept equal to bounds.WEIGHT.
   weight:
@@ -32,6 +39,15 @@ parsers:
     WEIGHT:
       min: 10.0
       max: 250.0
+    WIDTH:
+      min: 20.0
+      max: 145.0
+    HEIGHT:
+      min: 25.0
+      max: 220.0
+    DEPTH:
+      min: 20.0
+      max: 90.0
 
 order: 8
 # Refrigerators run continuously; annual energy labels are based on 24h/day operation.

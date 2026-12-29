@@ -47,6 +47,7 @@ import org.open4goods.model.vertical.matrix.MatrixRange;
 import org.open4goods.model.vertical.matrix.MatrixSource;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.MatrixValueType;
+import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
 import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.model.vertical.referential.IcecatReferential;
@@ -237,7 +238,7 @@ class VerticalYamlValidationTest {
     @Test
     void everyMatrixFollowsTheRulesOfItsStatus() throws Exception {
         // ADR 0024, section 4: the 9 migrated verticals are legacy, laptop and the next ones governed
-        Resource[] matrices = new PathMatchingResourcePatternResolver().getResources("classpath:/matrices/*.yml");
+        Resource[] matrices = new PathMatchingResourcePatternResolver().getResources("classpath*:/matrices/*.yml");
         assertThat(matrices).isNotEmpty();
         Map<String, AttributeConfig> catalog = snapshotAttributeCatalog();
         Set<String> catalogKeys = catalog.keySet();
@@ -439,12 +440,34 @@ class VerticalYamlValidationTest {
                 "POIDS: missing attribute definition in attributes/*.yml");
     }
 
+    /** A key migrated to a legacy matrix keeps ANY, or its values change unseen: every key without it is listed here. */
     @Test
-    void aLegacyMatrixEndsWithAny() {
+    void onlyKeysAddedAfterTheMigrationLeaveAnyOutOfALegacyMatrix() throws IOException {
+        Set<String> withoutAny = new TreeSet<>();
+        for (Resource resource : new PathMatchingResourcePatternResolver().getResources("classpath*:/matrices/*.yml")) {
+            try (InputStream inputStream = resource.getInputStream()) {
+                AttributeMatrix matrix = new SerialisationService().getYamlMapper().readValue(inputStream,
+                    AttributeMatrix.class);
+                if (matrix.getStatus() != MatrixStatus.LEGACY) {
+                    continue;
+                }
+                String id = resource.getFilename().replace(".yml", "");
+                matrix.getAttributes().stream()
+                    .filter(attribute -> attribute.getSources().stream()
+                        .noneMatch(source -> source.sourceClass().kind() == SourceKind.ANY))
+                    .forEach(attribute -> withoutAny.add(id + "." + attribute.getKey()));
+            }
+        }
+        assertThat(withoutAny).containsExactly(
+            "refrigerator.DEPTH", "refrigerator.HEIGHT", "refrigerator.WIDTH",
+            "wine-cooler.DEPTH", "wine-cooler.HEIGHT", "wine-cooler.WIDTH");
+    }
+
+    @Test
+    void anyIsOptionalAndLastInALegacyMatrix() {
         AttributeMatrix matrix = governedMatrix();
         matrix.setStatus(MatrixStatus.LEGACY);
-        assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
-            .containsExactly("WEIGHT: the sources of a legacy matrix end with ANY");
+        assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT"))).isEmpty();
         matrix.getAttributes().get(0).getSources().add(0, source("ANY", null));
         assertThat(AttributeMatrixRules.violations(matrix, "laptop", Set.of("WEIGHT")))
             .contains("WEIGHT: ANY must be the last source");

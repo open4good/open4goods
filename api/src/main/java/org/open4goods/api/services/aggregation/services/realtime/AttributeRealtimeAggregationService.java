@@ -636,7 +636,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 * class is not listed in its {@code sources}, or whose parsed value lies outside {@code range} or
 	 * {@code allowedValues}. A class not listed is the choice of the matrix: it is only logged at DEBUG. A value
 	 * outside {@code range} or {@code allowedValues} is counted by source class ({@link #countRejection}).
-	 * A {@code legacy} matrix admits every source ({@code ANY}) and declares no admitted values: nothing is rejected.
+	 * A {@code legacy} matrix declares no admitted values and admits every source ({@code ANY}): nothing is rejected,
+	 * but the unlisted sources of a key without {@code ANY} (GOU-5523).
 	 * Like {@link #withoutExcludedSources(ProductAttribute, AttributeConfig)}, the raw attribute is not modified.
 	 *
 	 * @param attr      raw attribute, or flags combined into one, possibly {@code null}
