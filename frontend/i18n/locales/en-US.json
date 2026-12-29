@@ -4384,9 +4384,10 @@
       "title": "Talk about Nudger",
       "homeLabel": "Simple link:",
       "categoryLabel": "Link to a category (example: dishwashers):",
+      "categoryPath": "/lave-vaisselles",
       "categoryHint": "Replace it with the category that matters to your audience.",
       "copyHint": "Presentation text to copy: see the block below.",
-      "utmLabel": "So that we know where visits come from, add to your links to nudger.fr:",
+      "utmLabel": "So that we know where visits come from, add to your links to {domain}:",
       "utmPattern": "?utm_source=<relay-name>&utm_medium=relais",
       "utmHint": "replacing <relay-name> with the name of your site or organisation."
     },
@@ -4394,7 +4395,7 @@
       "title": "Reuse the open data",
       "text": "Every week Nudger publishes two exports under the ODbL 1.0 licence: the GTIN/EAN catalogue and the ISBN export. You may download them, combine them with your data and republish them, provided you credit Nudger, keep the same licence for derived data and share your changes under ODbL.",
       "downloadLabel": "Download, columns, SHA-256 checksums and examples:",
-      "downloadLink": "nudger.fr/opendata",
+      "downloadLink": "{domain}/opendata",
       "attributionLabel": "Attribution to display:",
       "attribution": "Data: Nudger (nudger.fr), ODbL 1.0 licence"
     },
@@ -4412,11 +4413,11 @@
       "opendataLink": "Open data",
       "opensourceLink": "Open Source",
       "lines": {
-        "l1": "Nudger (nudger.fr) is an eco-friendly product comparison site: it ranks offers by their environmental impact.",
+        "l1": "Nudger ({domain}) is an eco-friendly product comparison site: it ranks offers by their environmental impact.",
         "l2": "Each product gets an ImpactScore, with its criteria shown (repairability, consumption, durability).",
         "l3": "The service is free, without targeted advertising; Nudger earns an affiliate commission when you buy from a merchant.",
-        "l4": "The GTIN/EAN catalogue and the ISBN export are published every week as open data (ODbL 1.0): nudger.fr/opendata.",
-        "l5": "The code is open (nudger.fr/opensource): you can check the method and reuse it."
+        "l4": "The GTIN/EAN catalogue and the ISBN export are published every week as open data (ODbL 1.0): {domain}/opendata.",
+        "l5": "The code is open ({domain}/opensource): you can check the method and reuse it."
       }
     }
   },

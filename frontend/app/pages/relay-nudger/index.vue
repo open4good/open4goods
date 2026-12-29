@@ -25,18 +25,18 @@
         <ul class="relay-page__list">
           <li>
             {{ t('relayNudger.share.homeLabel') }}
-            <a class="relay-page__link" :href="HOME_URL">{{ HOME_URL }}</a>
+            <a class="relay-page__link" :href="siteOrigin">{{ siteOrigin }}</a>
           </li>
           <li>
             {{ t('relayNudger.share.categoryLabel') }}
-            <a class="relay-page__link" :href="CATEGORY_EXAMPLE_URL">
-              {{ CATEGORY_EXAMPLE_URL }}
+            <a class="relay-page__link" :href="categoryExampleUrl">
+              {{ categoryExampleUrl }}
             </a>
             {{ t('relayNudger.share.categoryHint') }}
           </li>
           <li>{{ t('relayNudger.share.copyHint') }}</li>
           <li>
-            {{ t('relayNudger.share.utmLabel') }}
+            {{ t('relayNudger.share.utmLabel', { domain: siteDomain }) }}
             <code class="relay-page__code">
               {{ t('relayNudger.share.utmPattern') }}
             </code>
@@ -59,7 +59,7 @@
           <li>
             {{ t('relayNudger.data.downloadLabel') }}
             <NuxtLink class="relay-page__link" to="/opendata">
-              {{ t('relayNudger.data.downloadLink') }}
+              {{ t('relayNudger.data.downloadLink', { domain: siteDomain }) }}
             </NuxtLink>
           </li>
           <li>
@@ -113,6 +113,10 @@ import { computed } from 'vue'
 import RelayCopyBlock from '~/components/domains/relay/RelayCopyBlock.vue'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import {
+  getEditionFromHostname,
+  getEditionOrigin,
+} from '~~/shared/utils/editions'
+import {
   normalizeLocale,
   resolveLocalizedRoutePath,
 } from '~~/shared/utils/localized-routes'
@@ -127,17 +131,26 @@ definePageMeta({
   name: 'relay-nudger',
 })
 
-const HOME_URL = 'https://nudger.fr'
-const CATEGORY_EXAMPLE_URL = 'https://nudger.fr/lave-vaisselles'
 const COPY_LINE_KEYS = ['l1', 'l2', 'l3', 'l4', 'l5'] as const
 
 const { t, locale } = useI18n()
 const requestURL = useRequestURL()
 
+/** Links and texts to copy name the site of the edition; the licence credit does not (GOU-5562). */
+const siteOrigin =
+  getEditionOrigin(getEditionFromHostname(requestURL.hostname).edition) ??
+  requestURL.origin
+const siteDomain = new URL(siteOrigin).host
+const categoryExampleUrl = computed(() =>
+  new URL(String(t('relayNudger.share.categoryPath')), siteOrigin).toString()
+)
+
 const currentLocale = computed(() => normalizeLocale(locale.value))
 
 const copyLines = computed(() =>
-  COPY_LINE_KEYS.map(key => String(t(`relayNudger.copy.lines.${key}`)))
+  COPY_LINE_KEYS.map(key =>
+    String(t(`relayNudger.copy.lines.${key}`, { domain: siteDomain }))
+  )
 )
 
 const contactPath = computed(() =>

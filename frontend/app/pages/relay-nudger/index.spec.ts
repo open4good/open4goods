@@ -1,7 +1,10 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
+import { configureEditionHosts } from '~~/shared/utils/editions'
+
+import deAT from '../../../i18n/locales/de-AT.json'
 import enUS from '../../../i18n/locales/en-US.json'
 import frFR from '../../../i18n/locales/fr-FR.json'
 
@@ -27,16 +30,30 @@ const enMessages = flatten(
   'relayNudger'
 )
 
-const { seoMetaSpy, headSpy } = vi.hoisted(() => ({
+const deMessages = flatten(
+  (deAT as unknown as { relayNudger: MessageTree }).relayNudger,
+  'relayNudger'
+)
+
+const { seoMetaSpy, headSpy, site } = vi.hoisted(() => ({
+  site: {
+    url: 'https://nudger.fr/',
+    locale: 'fr-FR',
+    messages: {} as Record<string, string>,
+  },
   seoMetaSpy: vi.fn(),
   headSpy: vi.fn(),
 }))
 
 mockNuxtImport('useI18n', () => () => ({
-  t: (key: string) => frMessages[key] ?? key,
-  locale: { value: 'fr-FR' },
+  t: (key: string, params: Record<string, string> = {}) =>
+    (site.messages[key] ?? key).replace(
+      /\{(\w+)\}/gu,
+      (match, name: string) => params[name] ?? match
+    ),
+  locale: { value: site.locale },
 }))
-mockNuxtImport('useRequestURL', () => () => new URL('https://nudger.test/'))
+mockNuxtImport('useRequestURL', () => () => new URL(site.url))
 mockNuxtImport('useSeoMeta', () => seoMetaSpy)
 mockNuxtImport('useHead', () => headSpy)
 
@@ -66,6 +83,17 @@ const mountPage = async () => {
 }
 
 describe('relay Nudger page (GOU-4791)', () => {
+  beforeEach(() => {
+    configureEditionHosts('nudger.fr=fr-FR,nudger.at=de-AT,nudger.be=fr-BE')
+    Object.assign(site, {
+      url: 'https://nudger.fr/',
+      locale: 'fr-FR',
+      messages: frMessages,
+    })
+  })
+
+  afterEach(() => configureEditionHosts(''))
+
   it('renders the H1, the three sections and the five lines to copy', async () => {
     const wrapper = await mountPage()
 
@@ -78,8 +106,11 @@ describe('relay Nudger page (GOU-4791)', () => {
     }
     const lines = wrapper.findAll('[data-testid="relay-copy-block"] li')
     expect(lines.map(line => line.text())).toEqual(
-      ['l1', 'l2', 'l3', 'l4', 'l5'].map(
-        key => frMessages[`relayNudger.copy.lines.${key}`]
+      ['l1', 'l2', 'l3', 'l4', 'l5'].map(key =>
+        frMessages[`relayNudger.copy.lines.${key}`]?.replace(
+          '{domain}',
+          'nudger.fr'
+        )
       )
     )
     expect(wrapper.text()).not.toContain('relayNudger.')
@@ -103,6 +134,33 @@ describe('relay Nudger page (GOU-4791)', () => {
     )
   })
 
+  it.each([
+    ['nudger.fr', 'fr-FR', frMessages, '/lave-vaisselles'],
+    ['nudger.be', 'fr-BE', frMessages, '/lave-vaisselles'],
+    ['nudger.at', 'de-AT', deMessages, '/geschirrspueler'],
+  ])(
+    'names %s in the links and the texts to copy, not in the licence credit (GOU-5562)',
+    async (domain, locale, messages, categoryPath) => {
+      Object.assign(site, { url: `https://${domain}/`, locale, messages })
+      const wrapper = await mountPage()
+
+      const share = wrapper.find('[data-testid="relay-section-share"]')
+      const links = share.findAll('a')
+      const urls = [`https://${domain}`, `https://${domain}${categoryPath}`]
+      expect(links.map(link => link.attributes('href'))).toEqual(urls)
+      expect(links.map(link => link.text())).toEqual(urls)
+
+      const attribution = messages['relayNudger.data.attribution'] ?? ''
+      expect(attribution).toContain('nudger.fr')
+      expect(wrapper.text()).toContain(attribution)
+
+      const texts = wrapper.text().replace(attribution, '')
+      // Two links, UTM label, download link and lines 1, 4 and 5.
+      expect(texts.match(/nudger\.[a-z]{2}/gu)).toEqual(Array(7).fill(domain))
+      expect(texts).not.toContain('{domain}')
+    }
+  )
+
   it('declares its title, description and canonical', async () => {
     await mountPage()
 
@@ -111,7 +169,7 @@ describe('relay Nudger page (GOU-4791)', () => {
     expect(seo.description()).toBe(frMessages['relayNudger.seo.description'])
     const head = headSpy.mock.calls.at(-1)?.[0]()
     expect(head.link).toEqual([
-      { rel: 'canonical', href: 'https://nudger.test/relayer-nudger' },
+      { rel: 'canonical', href: 'https://nudger.fr/relayer-nudger' },
     ])
   })
 
