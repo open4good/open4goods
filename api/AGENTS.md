@@ -748,11 +748,14 @@ chargement est retenté au bout de 10 minutes.
 **Quand.** À l'ingestion d'une nouvelle image, dans `ResourceCompletionService.processImage`. Pour les images déjà en
 index, `POST /batch/backfill/image-text` :
 - lit les produits avec offres des verticales activées (ou de `verticals`) et analyse le fichier en cache de chaque
-  image sans valeur ;
+  image sans valeur. Il ne lit que les fiches avec offres : une fiche qui retrouve une offre revient avec des images
+  sans valeur, donc `toAnalyse` remonte après un rattrapage complet. C'est normal, un passage court suffit ;
+- laisse dans `toAnalyse` une image dont le fichier manque dans le cache ;
 - n'écrit que `addedText`, image par image, retrouvée par sa clé de cache : ni agrégation, ni nouvelle couverture ;
 - compte en dry-run (défaut) les images à analyser (`toAnalyse`) sans lancer les modèles ;
-- analyse `parallelism` images à la fois (défaut 2, un coeur chacune), environ 0,6 s par image. Mémoire native mesurée
-  en plus du tas : 0,8 Go à 2 images à la fois, 1,7 Go à 10 (maximum du batch) ;
+- analyse `parallelism` images à la fois (défaut 2, plafond 8, un coeur chacune), environ 0,6 s par image. Mémoire
+  native mesurée en plus du tas : 0,8 Go à 2 images à la fois, 1,7 Go à 10 (mesure faite avant le plafond de 8, que
+  l'opération refuse maintenant au-delà) ;
 - garde `batchSize` petit (défaut 20) : une page doit finir dans les 30 minutes du point in time ;
 - échoue si les modèles manquent. Attendre 10 minutes (délai avant un nouvel essai de chargement), puis relancer, avec
   `resume=true` si au moins une page était passée ;
