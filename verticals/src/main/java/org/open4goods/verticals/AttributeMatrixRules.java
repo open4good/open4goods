@@ -48,7 +48,8 @@ public final class AttributeMatrixRules {
 
 	/**
 	 * Rules of every matrix: header, catalogue keys, readable sources, {@code ANY} last and in a {@code legacy}
-	 * matrix only, Icecat features on {@code ICECAT} sources only, no {@code range} nor {@code allowedValues} in a
+	 * matrix only (a key added after the migration may leave it out,
+	 * GOU-5523), Icecat features on {@code ICECAT} sources only, no {@code range} nor {@code allowedValues} in a
 	 * {@code legacy} matrix.
 	 */
 	static List<String> structureViolations(AttributeMatrix matrix, String expectedId, Set<String> catalogKeys) {
@@ -186,10 +187,6 @@ public final class AttributeMatrixRules {
 			if (source.getIcecatFeatureId() != null && sourceClass.kind() != SourceKind.ICECAT) {
 				violations.add(key + ": icecatFeatureId on a " + sourceClass + " source");
 			}
-		}
-		if (status == MatrixStatus.LEGACY && !sources.isEmpty()
-				&& !"ANY".equalsIgnoreCase(String.valueOf(sources.get(sources.size() - 1).getSource()).trim())) {
-			violations.add(key + ": the sources of a legacy matrix end with ANY");
 		}
 		return violations;
 	}

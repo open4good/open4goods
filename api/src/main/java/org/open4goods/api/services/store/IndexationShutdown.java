@@ -1,6 +1,8 @@
 package org.open4goods.api.services.store;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.workers.IndexationQueue;
@@ -37,15 +39,28 @@ public class IndexationShutdown implements SmartLifecycle {
 
 	private final Duration timeout;
 
+	private final Runnable afterStopWithoutLoss;
+
 	private volatile boolean running;
 
 	/**
 	 * @param timeout longest time to empty all the queues
 	 */
 	public IndexationShutdown(DataFragmentStoreService fragments, ProductRepository products, Duration timeout) {
+		this(fragments, products, timeout, () -> { });
+	}
+
+	/**
+	 * @param timeout              longest time to empty all the queues
+	 * @param afterStopWithoutLoss called once the queues are empty, when none of their elements was lost: every fragment
+	 *                             queued before the stop is written to the index (GOU-5539)
+	 */
+	public IndexationShutdown(DataFragmentStoreService fragments, ProductRepository products, Duration timeout,
+			Runnable afterStopWithoutLoss) {
 		this.fragments = fragments;
 		this.products = products;
 		this.timeout = timeout;
+		this.afterStopWithoutLoss = afterStopWithoutLoss;
 	}
 
 	@Override
@@ -59,10 +74,21 @@ public class IndexationShutdown implements SmartLifecycle {
 		long start = System.nanoTime();
 		products.beforeStopIndexation();
 		// The last third is kept for the products: they hold work already done, the next feed read brings the fragments back
-		log(fragments.stopAggregation(timeout.dividedBy(2), timeout.dividedBy(6)));
+		List<IndexationQueue.Drained> drained = new ArrayList<>();
+		drained.add(fragments.stopAggregation(timeout.dividedBy(2), timeout.dividedBy(6)));
+		log(drained.getFirst());
 		Duration left = timeout.minusNanos(System.nanoTime() - start);
-		products.stopIndexation(left.isNegative() ? Duration.ZERO : left).forEach(this::log);
+		List<IndexationQueue.Drained> productQueues = products.stopIndexation(left.isNegative() ? Duration.ZERO : left);
+		productQueues.forEach(this::log);
+		drained.addAll(productQueues);
 		logger.info("Indexation queues stopped in {} ms", (System.nanoTime() - start) / 1_000_000);
+		if (drained.stream().allMatch(queue -> queue.lost() == 0)) {
+			try {
+				afterStopWithoutLoss.run();
+			} catch (RuntimeException e) {
+				logger.error("Api shutdown: the end of the indexation queues could not be recorded", e);
+			}
+		}
 	}
 
 	private void log(IndexationQueue.Drained drained) {

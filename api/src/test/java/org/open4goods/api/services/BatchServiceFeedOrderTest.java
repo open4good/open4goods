@@ -122,7 +122,7 @@ class BatchServiceFeedOrderTest {
 	void aJournalFailureStillQueuesEveryFeed() {
 		FeedReadJournalService journal = mock(FeedReadJournalService.class);
 		when(journal.readOrder(any())).thenThrow(new IllegalStateException("journal down"));
-		when(journal.startPass(any(), any())).thenThrow(new IllegalStateException("journal down"));
+		when(journal.startFullPass(any())).thenThrow(new IllegalStateException("journal down"));
 		DataSourceProperties a = datasource("a.yml");
 		DataSourceProperties b = datasource("b.yml");
 		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);

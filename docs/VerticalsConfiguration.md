@@ -54,7 +54,8 @@ Since ADR 0024 (`docs/adr/0024-governed-attribute-matrices.md`), the attributes 
   silently (no title extraction, no derivation, DEBUG log only); a value outside `range` / `allowedValues` is counted
   by the Micrometer counter `nudger.attributes.rejected`, tagged `sourceClass` (`MERCHANT`, `TITLE_RULES`,
   `COMPUTED`...), `key` and `reason` (`range` or `allowedValues`) (GOU-3908).
-- **Status**: the 9 verticals migrated by GOU-3833 are `legacy` (former behaviour, sources ending with `ANY`);
+- **Status**: the 9 verticals migrated by GOU-3833 are `legacy` (former behaviour, sources ending with `ANY`,
+  except keys added since, GOU-5523);
   `laptop` and the next verticals are `governed`. Rules: `verticals/AGENTS.md`, "Attribute matrices".
 - **Migration**: `scripts/migrate/generate_attribute_matrices.py` wrote the legacy matrices from the former
   `attributesConfig` (one-shot, kept for the record).

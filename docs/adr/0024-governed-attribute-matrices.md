@@ -36,6 +36,9 @@ unit, admitted values and a source order. The matrix is versioned in the reposit
 Amended by [ADR 0027](0027-same-product-link-and-proof.md) (2026-12-29): one stored and scored value per GTIN, but a
 page may display a value of a proven twin.
 
+Amended by [ADR 0028](0028-manufacturer-sites-as-a-source.md) (2026-12-29): `MANUFACTURER` has a datasource, ranked between EPREL
+and Icecat.
+
 ## Decision
 
 ### 1. One matrix file per vertical
@@ -111,7 +114,8 @@ A source missing from `sources[]` is excluded for that key: this is how Icecat s
   `scoreMinConfidence` for score uses. `VerticalYamlValidationTest` enforces it.
 - `legacy`: the output of the migration for the 9 existing verticals. Definitions may be empty, and `sources`
   ends with `- source: ANY` so behaviour is unchanged: the former `preferredSources` order first, then any other
-  source. A legacy matrix moves to `governed` by its own PR. `laptop` is `governed` from version 1.
+  source. A key added after the migration has no former behaviour to keep and may leave `ANY` out (GOU-5523,
+  2026-12-29). A legacy matrix moves to `governed` by its own PR. `laptop` is `governed` from version 1.
 
 ### 5. Runtime
 

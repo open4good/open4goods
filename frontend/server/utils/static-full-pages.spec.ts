@@ -92,11 +92,11 @@ describe('getStaticFullPage', () => {
       'ou jusqu’à ce que vous l’effaciez en supprimant les données du site dans votre navigateur. Pour vous opposer à cette mesure, activez « Do Not Track »'
     )
     expect(html).not.toContain('Absence de cookies')
-    expect(html).toContain('Dernière mise à jour : 24 décembre 2026')
+    expect(html).toContain('Dernière mise à jour : 29 décembre 2026')
     const legal =
       getStaticFullPage('webpages:default:legal-notice:WebHome', 'fr-FR')
         ?.htmlContent ?? ''
-    expect(legal).toContain('Dernière mise à jour : 19 décembre 2026')
+    expect(legal).toContain('Dernière mise à jour : 29 décembre 2026')
   })
 
   it('returns the real data-privacy page with its metadata', () => {
@@ -121,13 +121,56 @@ describe('getStaticFullPage', () => {
     expect(html).toContain('deux minutes après la dernière requête')
   })
 
-  // A legal text belongs to a market: the Belgian edition does not read the one of France either.
-  it.each(['de-AT', 'fr-BE'] as const)(
-    'returns null, not the page of fr-FR, for %s',
+  // A legal text belongs to a market: the Austrian edition does not read the one of France.
+  it.each([
+    'webpages:default:legal-notice:WebHome',
+    'webpages:default:data-privacy:WebHome',
+  ])('returns null, not the page of fr-FR, for %s in de-AT', blocId => {
+    expect(getStaticFullPage(blocId, 'de-AT')).toBeNull()
+  })
+
+  describe('fr-BE (GOU-5278)', () => {
+    const html = (page: string) =>
+      getStaticFullPage(`webpages:default:${page}:WebHome`, 'fr-BE')
+        ?.htmlContent ?? ''
+
+    it.each(['legal-notice', 'data-privacy'])(
+      'links %s to nudger.be, never to nudger.fr',
+      page => {
+        expect(html(page)).toContain('https://nudger.be/contact')
+        expect(html(page)).not.toContain('https://nudger.fr')
+        expect(html(page)).not.toMatch(/À TRANCHER|\[date/)
+      }
+    )
+
+    it('states the merchants of another country and the Belgian consumer', () => {
+      expect(html('legal-notice')).toContain(
+        'Marchand situé dans un autre pays'
+      )
+      expect(html('legal-notice')).toContain(
+        'consommateur résidant en Belgique'
+      )
+      expect(html('legal-notice')).not.toContain('L.335-2')
+    })
+
+    it('names the Belgian data protection authority', () => {
+      expect(html('data-privacy')).toContain(
+        'https://www.autoriteprotectiondonnees.be/citoyen'
+      )
+      expect(html('data-privacy')).not.toContain('Informatique et Libertés')
+    })
+  })
+
+  it.each(['fr-FR', 'fr-BE'] as const)(
+    'names the providers of the site in the data-privacy page of %s (GOU-5278)',
     edition => {
-      expect(
-        getStaticFullPage('webpages:default:legal-notice:WebHome', edition)
-      ).toBeNull()
+      const html =
+        getStaticFullPage('webpages:default:data-privacy:WebHome', edition)
+          ?.htmlContent ?? ''
+      for (const provider of ['Hetzner', 'Cloudflare', 'hCaptcha']) {
+        expect(html).toContain(provider)
+      }
+      expect(html).not.toContain('Aucun transfert de données')
     }
   )
 

@@ -649,6 +649,53 @@ class ImpactScoreRealVerticalsTest {
         });
     }
 
+    /**
+     * GOU-5523: the dimensions of refrigerators and wine coolers are shown, not scored. In V1 and in V2, products that
+     * carry them get the same scores as without: {@code DATA_QUALITY}, ImpactScore, coverage and position.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("refrigeratingVerticals")
+    void dimensionsChangeNoScore(VerticalConfig vertical, @TempDir Path logs) throws Exception {
+        assertDimensionsChangeNoScore(vertical, products(vertical), products(vertical), logs);
+        withV2(vertical, threshold -> assertDimensionsChangeNoScore(vertical,
+                v2Products(vertical, threshold, new TreeMap<>()), v2Products(vertical, threshold, new TreeMap<>()), logs));
+    }
+
+    static Stream<VerticalConfig> refrigeratingVerticals() throws Exception {
+        return realVerticals().filter(v -> Set.of("refrigerator", "wine-cooler").contains(v.getId()));
+    }
+
+    private static void assertDimensionsChangeNoScore(VerticalConfig vertical, List<Product> without,
+            List<Product> with, Path logs) throws Exception {
+        List<String> dimensions = List.of("HEIGHT", "WIDTH", "DEPTH");
+        for (int i = 0; i < with.size(); i++) {
+            for (String key : dimensions) {
+                assertThat(vertical.getAttributesConfig().getAttributeConfigByKey(key)).as(key).isNotNull();
+                // Not on every product: a criterion counted by mistake would change DATA_QUALITY and its ranking
+                if (i % 2 == 0) {
+                    with.get(i).getAttributes().getIndexed().put(key, new IndexedAttribute(key, "6" + i));
+                }
+            }
+        }
+
+        aggregationFacadeService(logs).getScoringAggregator().score(without, vertical);
+        aggregationFacadeService(logs).getScoringAggregator().score(with, vertical);
+
+        SerialisationService json = new SerialisationService();
+        for (int i = 0; i < with.size(); i++) {
+            Product expected = without.get(i);
+            Product actual = with.get(i);
+            assertThat(actual.getScores()).containsKey(DATA_QUALITY).doesNotContainKeys("HEIGHT", "WIDTH", "DEPTH");
+            assertThat(actual.getScores().get(DATA_QUALITY).getValue()).as("DATA_QUALITY of product %s", actual.getId())
+                    .isEqualTo(expected.getScores().get(DATA_QUALITY).getValue());
+            dimensions.forEach(actual.getAttributes().getIndexed()::remove);
+            expected.getImpactScoreMeta().setScoredAt(0);
+            actual.getImpactScoreMeta().setScoredAt(0);
+            assertThat(json.jsonMapper().readTree(json.toJson(actual))).as("product %s", actual.getId())
+                    .isEqualTo(json.jsonMapper().readTree(json.toJson(expected)));
+        }
+    }
+
     private static void assertNotRated(Product product, ImpactScoreMeta.NotRatedReason reason) {
         assertThat(product.ecoscore()).as("ImpactScore of not rated product %s", product.getId()).isNull();
         assertThat(product.getImpactScoreMeta().getStatus()).isEqualTo(ImpactScoreMeta.Status.NOT_RATED.name());

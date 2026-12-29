@@ -29,7 +29,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.FeedReadJournalService.PassResume;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
@@ -497,6 +499,41 @@ class PriceAggregationFeedReadExpiryTest {
 		read(MANO_A, afterRestart + HOUR, afterRestart, 100);
 		read(MANO_Z, afterRestart + 2 * HOUR, afterRestart, 100);
 		assertThat(offersLeft(expiry(Mode.ON), product)).isZero();
+	}
+
+	/**
+	 * GOU-5539: the same restart with the pass resumed. The merchant is complete at the original start of the pass, so an
+	 * offer read before the stop does not expire, and one the pass did not see does.
+	 */
+	@Test
+	void aResumedPassExpiresFromItsOriginalStart() {
+		manoHistory();
+		List<DataSourceProperties> feeds = List.of(datasource(MANO, URL_MANO_A), datasource(MANO, URL_MANO_Z));
+		clockMillis = NEXT_NIGHT;
+		assertThat(journal.startFullPass(feeds)).isEqualTo(NEXT_NIGHT);
+		clockMillis = NEXT_NIGHT + HOUR;
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		clockMillis = NEXT_NIGHT + 2 * HOUR;
+		journal.readStarted(MANO_Z, MANO, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, null);
+		journal.stoppedWithoutLoss(true);
+		clockMillis = NEXT_NIGHT + 3 * HOUR;
+
+		journal = startJournal();
+		assertThat(journal.incompletePasses(MANO)).containsEntry(PassIncompleteCause.RESTART, 1L);
+		PassResume resume = journal.resumeFullPass(feeds, Duration.ofHours(16), 3, true);
+		assertThat(resume.startedAt()).isEqualTo(NEXT_NIGHT);
+		assertThat(resume.feedKeys()).containsExactly(MANO_Z);
+		Product product = product(mano(499, NIGHT + HOUR, MANO_A), mano(500, NEXT_NIGHT + HOUR, MANO_A));
+		// Nothing expires before the cut file is read
+		assertThat(expiry(Mode.ON).expiredBefore(MANO)).hasValue(NIGHT - 24 * HOUR);
+
+		read(MANO_Z, NEXT_NIGHT + 4 * HOUR, resume.startedAt(), 100);
+
+		assertThat(expiry(Mode.ON).expiredBefore(MANO)).hasValue(NEXT_NIGHT);
+		assertThat(offersLeft(expiry(Mode.ON), product)).isEqualTo(1);
+		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getTimeStamp)
+				.containsExactly(NEXT_NIGHT + HOUR);
+		assertThat(journal.incompletePasses(MANO)).isEmpty();
 	}
 
 	/** A merchant of one feed keeps the rule by feed: a valid read queued by hand expires its offers too. */

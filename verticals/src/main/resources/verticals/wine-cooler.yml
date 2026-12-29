@@ -11,6 +11,13 @@ referentials:
     # Source: qualification-wine-cooler (GOU-2629): 74 702 documents in eprel-products, no eprelCategory.
     - group: "refrigeratingappliances2019"
 
+# Dimensions, source: products in prod on 2026-12-29 (GOU-5523), 1 964 wine coolers, raw EPREL and Icecat values,
+# read in cm (727 products have a height).
+#   HEIGHT: min 29 (table-top, 6 to 8 bottles), p1 45.4, p50 87.1, p99 201.4, max 212.7 (built-in column).
+#   WIDTH:  min 14.5 (built-in, between two units), p1 14.8, p50 59, p99 74.7, max 88.5 (Lecepage).
+#   DEPTH:  min 34.5 (Cecotec), p1 43, p50 57.4, p99 76.9, max 79.7 (Asko).
+# Both sources send mm without unit, a few cm. Each max stays below the smallest real value in mm (HEIGHT 290,
+# WIDTH 145, DEPTH 345): a value in mm is never read as cm.
 parsers:
   # Unit inference range of the weight parser, kept equal to bounds.WEIGHT.
   weight:
@@ -22,6 +29,15 @@ parsers:
     WEIGHT:
       min: 5.0
       max: 200.0
+    WIDTH:
+      min: 14.0
+      max: 100.0
+    HEIGHT:
+      min: 25.0
+      max: 220.0
+    DEPTH:
+      min: 30.0
+      max: 85.0
 
 order: 9
 averageHoursPerDay: 24.0

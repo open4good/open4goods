@@ -1380,7 +1380,8 @@ public class BatchService {
         }
         try {
             // A merchant can have feeds at several providers: a pass over one of them does not read them all
-            return feedReadJournal.startPass(providerName == null ? datasources : feedService.getFeedsUrl(null), datasources);
+            return providerName == null ? feedReadJournal.startFullPass(datasources)
+                    : feedReadJournal.startPass(feedService.getFeedsUrl(null), datasources);
         } catch (RuntimeException e) {
             logger.error("Cannot record the feed pass in the journal, its reads make no offer expire", e);
             return null;

@@ -26,9 +26,6 @@ public class UrlConstants {
 	// Api download endpoint
 	public static final String API_DOWNLOAD_ENDPOINT = "/api/download";
 
-	// The path for DataFragments indexation
-	public static final String API_INDEXATION_ENDPOINT = "/index";
-
 
 	public static final String API_STORE_ICO = "/api/images/icon/store/";
 	public static final String API_INFO_ENDPOINT = "/api/info";
