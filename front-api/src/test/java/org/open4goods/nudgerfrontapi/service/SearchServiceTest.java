@@ -750,13 +750,13 @@ class SearchServiceTest {
         Product unrated = new Product(2L);
 
         java.lang.reflect.Method method = SearchService.class.getDeclaredMethod("buildGlobalSortComparator",
-                org.springframework.data.domain.Sort.class, Market.class);
+                org.springframework.data.domain.Sort.class, Market.class, boolean.class);
         method.setAccessible(true);
         for (org.springframework.data.domain.Sort.Direction direction : org.springframework.data.domain.Sort.Direction.values()) {
             @SuppressWarnings("unchecked")
             java.util.Comparator<SearchHit<Product>> comparator = (java.util.Comparator<SearchHit<Product>>) method
                     .invoke(searchService, org.springframework.data.domain.Sort.by(direction, "scores.ECOSCORE.value"),
-                            Market.FR);
+                            Market.FR, false);
             SearchHit<Product> ratedHit = org.mockito.Mockito.mock(SearchHit.class);
             when(ratedHit.getContent()).thenReturn(rated);
             SearchHit<Product> unratedHit = org.mockito.Mockito.mock(SearchHit.class);

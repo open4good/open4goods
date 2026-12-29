@@ -649,7 +649,8 @@ class SearchServiceVerticalIndexIT {
     private static Map<Long, AggregatedPrices> joinedList(Market market) {
         OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties());
         Map<Long, AggregatedPrices> listed = new HashMap<>();
-        HOODS.stream().filter(product -> product.getModelGroup().isHead() && freshness.isListedIn(product, market, true))
+        HOODS.stream().filter(product -> !product.isExcluded() && product.getModelGroup().isHead()
+                && freshness.isListedIn(product, market, true))
                 .forEach(product -> listed.put(product.getId(), freshness.freshPrices(product, market, true)));
         return listed;
     }
@@ -709,6 +710,9 @@ class SearchServiceVerticalIndexIT {
         unproven.getDuplicateGroup().setCanonicalised(true);
         Product belgian = hood(39, now, offer(300, fresh));
         Product belgianOnly = hood(41, dead, offer(80, dead));
+        // Excluded by a feed since the batch, but still the head of its group: not listed, whatever its twins offer
+        Product excluded = hood(42, now, offer(190, fresh));
+        excluded.setExcluded(true);
         AggregatedPrice belgianOffer = belgian(offer(310, fresh));
         return List.of(
                 hood(31, now, offer(300, fresh), offer(350, fresh)),
@@ -723,7 +727,8 @@ class SearchServiceVerticalIndexIT {
                 twins(belgian, now, offer(290, fresh), belgianOffer),
                 // Its twins have no Belgian offer: listed there without price
                 twins(hood(40, now, offer(310, fresh)), now, offer(305, fresh)),
-                twins(belgianOnly, now, belgian(offer(210, fresh))));
+                twins(belgianOnly, now, belgian(offer(210, fresh))),
+                twins(excluded, now, offer(185, fresh)));
     }
 
     private static Product hood(long id, long lastChange, AggregatedPrice... offers) {
