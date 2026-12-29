@@ -93,7 +93,7 @@ const pickSubset = async (page: Page) => {
 }
 const clickPage = async (page: Page, number: number, filtered: boolean) => {
   const link = page.locator(
-    `.category-pagination a[href*="page=${number}"]:not([rel])`
+    `.category-pagination a[aria-label="Page ${number}"]`
   )
   await link.scrollIntoViewIfNeeded()
   await expect(link).toHaveAttribute(
