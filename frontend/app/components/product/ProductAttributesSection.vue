@@ -819,7 +819,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
@@ -914,6 +914,47 @@ const gtin = computed(
   () => props.product?.gtin ?? props.product?.base?.gtin ?? null
 )
 const gtinType = computed(() => props.product?.base?.gtinInfo?.upcType ?? null)
+
+// `/api/products/{gtin}` keeps only the raw attributes the page reads
+// (GOU-5635): the audit table of signed-in visitors loads all of them after
+// mount, so the server HTML and the hydration stay the same.
+const { $fetch: csrfFetch } = useNuxtApp()
+const auditAllAttributes = ref<Record<string, ProductAttributeDto> | null>(null)
+let auditAttributesGtin: string | null = null
+
+const loadAuditAttributes = async () => {
+  if (!isLoggedIn.value || gtin.value == null) {
+    return
+  }
+
+  const requestedGtin = String(gtin.value)
+  if (auditAttributesGtin === requestedGtin) {
+    return
+  }
+
+  auditAttributesGtin = requestedGtin
+  auditAllAttributes.value = null
+  try {
+    const response = await csrfFetch<{
+      allAttributes?: Record<string, ProductAttributeDto>
+    }>(`/api/products/${encodeURIComponent(requestedGtin)}/attributes`)
+    if (auditAttributesGtin === requestedGtin) {
+      auditAllAttributes.value = response.allAttributes ?? {}
+    }
+  } catch (error) {
+    // The table keeps the attributes of the page; the next change retries.
+    if (auditAttributesGtin === requestedGtin) {
+      auditAttributesGtin = null
+    }
+    console.warn('Failed to load the raw attributes of the audit table', error)
+  }
+}
+
+onMounted(() => {
+  watch([isLoggedIn, gtin], () => void loadAuditAttributes(), {
+    immediate: true,
+  })
+})
 
 const gtinCountry = computed(() => {
   const info = props.product?.base?.gtinInfo
@@ -1383,10 +1424,12 @@ const auditRows = computed<AuditAttributeRow[]>(() => {
 
   // 2a. Include 'allAttributes' (new source of truth for full dump)
   Object.values(
-    (resolvedAttributes.value?.allAttributes as Record<
-      string,
-      ProductAttributeDto
-    >) ?? {}
+    auditAllAttributes.value ??
+      (resolvedAttributes.value?.allAttributes as Record<
+        string,
+        ProductAttributeDto
+      >) ??
+      {}
   ).forEach(attr => {
     if (attr.name) {
       rawAttributesMap.set(attr.name, attr)
