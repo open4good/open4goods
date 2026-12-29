@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.BrandReliabilityFlag;
+import org.open4goods.api.config.yml.SameProductSettings;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.BatchRunningMarker;
 import org.open4goods.api.services.BatchService;
@@ -30,6 +31,7 @@ import org.open4goods.api.services.VerticalsGenerationService;
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
 import org.open4goods.api.services.completion.ResourceCompletionService;
+import org.open4goods.api.services.completion.SameProductCorrectionTable;
 import org.open4goods.api.services.completion.WikidataCompletionService;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
 import org.open4goods.api.services.store.DataFragmentStoreService;
@@ -58,6 +60,7 @@ import org.open4goods.model.StandardiserService;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.exceptions.TechnicalException;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
@@ -258,7 +261,8 @@ public class ApiConfig {
 
 	@Bean
 	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository,
-			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget, FeedReadJournalService feedReadJournalService) {
+			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget, FeedReadJournalService feedReadJournalService,
+			SameProductSettings sameProductSettings) {
 		BatchService batchService = new BatchService(aggregationFacadeService, completionFacadeService, verticalsConfigService, productRepository,  feedIndexingService, feedService, serialisationService, resourceService, apiProperties);
 		batchService.setBatchRunningMarker(batchRunningMarker);
 		batchService.setFeedReadJournal(feedReadJournalService);
@@ -266,6 +270,7 @@ public class ApiConfig {
 		batchService.setEprelMatchMetrics(eprelMatchMetrics);
 		batchService.setImpactScoreSnapshotRepository(impactScoreSnapshotRepository);
 		batchService.setFrozenForReindex(!reindexTarget.isBlank());
+		batchService.setSameProduct(sameProductSettings);
 		return batchService;
 	}
 
@@ -487,6 +492,19 @@ public class ApiConfig {
 		return new AggregationFacadeService(aggregatedDataRepository, apiProperties, gs1prefixService, configService,
 				barcodeValidationService, brandservice, blablaService, icecatFeatureResolver, barcodeForensicsService,
 				sourceClassResolver, brandReliabilityFlag, offerExpiryByFeedRead);
+	}
+
+	/**
+	 * Environment list and corrections table of the same product rule (ADR 0027). An unknown vertical stops the start;
+	 * a refused correction is logged and leaves the others in place.
+	 */
+	@Bean
+	SameProductSettings sameProductSettings(VerticalsConfigService configService,
+			@Value("${" + SameProductGroups.ENABLED_VERTICALS_PROPERTY + ":}") Set<String> enabledVerticals,
+			@Value("${" + SameProductSettings.CORRECTIONS_LOCATION_PROPERTY + ":"
+					+ SameProductCorrectionTable.DEFAULT_LOCATION + "}") String correctionsLocation) {
+		return SameProductSettings.of(enabledVerticals, SameProductCorrectionTable.load(correctionsLocation),
+				id -> configService.getConfigById(id) != null);
 	}
 
 	/**

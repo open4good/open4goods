@@ -312,6 +312,10 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   several GTINs to one master page: canonical, sitemap, product lists (GOU-2733, GOU-3326). The batch computes the
   groups in every vertical whatever the flag; `smartphones` is never concerned. A vertical is turned on by a separate
   PR, after the beta check. Rule: `docs/architecture/duplicate-product-pages.md`.
+- `sameProduct` (ADR 0027, GOU-5502) follows the same activation rule: `enabled` is `false` everywhere, the batch
+  computes the proof whatever the flag. A vertical with an energy label lists in `sameProduct.labelAttributes` the
+  attributes whose values separate two pages with different EPREL numbers (`VerticalYamlValidationTest` checks the
+  keys).
 
 ## Build and test this module only
 

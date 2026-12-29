@@ -2,9 +2,7 @@ package org.open4goods.api.services.completion;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URI;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -22,11 +20,6 @@ import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.DefaultResourceLoader;
-
-import tools.jackson.databind.MappingIterator;
-import tools.jackson.dataformat.csv.CsvMapper;
-import tools.jackson.dataformat.csv.CsvReadFeature;
-import tools.jackson.dataformat.csv.CsvSchema;
 
 /**
  * Curated table of EPREL matches (lever 9, GOU-4048): a GTIN, or a brand and a model, that the automatic rules do not
@@ -51,7 +44,6 @@ public final class EprelCuratedMatchTable {
 	public static final List<String> COLUMNS = List.of("gtin", "brand", "model", "label", "eprelRegistrationNumber",
 			"productGroup", "proofUrl", "date", "proposer", "verifier", "source", "displayModel");
 
-	private static final Pattern GTIN = Pattern.compile("\\d{8,14}");
 	private static final Pattern REGISTRATION_NUMBER = Pattern.compile("\\d{1,18}");
 
 	/**
@@ -122,86 +114,48 @@ public final class EprelCuratedMatchTable {
 	 * @throws IllegalArgumentException when the header is not {@link #COLUMNS}
 	 */
 	static EprelCuratedMatchTable read(InputStream input) throws IOException {
-		CsvMapper mapper = CsvMapper.builder().enable(CsvReadFeature.TRIM_SPACES, CsvReadFeature.WRAP_AS_ARRAY).build();
 		List<Entry> entries = new ArrayList<>();
 		List<Rejection> rejections = new ArrayList<>();
 		Set<String> keys = new HashSet<>();
-		try (MappingIterator<List<String>> rows = mapper.readerForListOf(String.class)
-				.with(CsvSchema.emptySchema().withoutHeader()).readValues(input)) {
-			if (!rows.hasNext() || !COLUMNS.equals(rows.next())) {
-				throw new IllegalArgumentException("EPREL curated matches header must be " + String.join(",", COLUMNS));
+		CuratedCsv.read(input, COLUMNS, "EPREL curated matches", row -> {
+			Entry entry = entry(row);
+			String key = entry.gtin() != null ? "gtin:" + ReferenceMatcher.numericGtin(entry.gtin())
+					: "model:" + brandModelKey(entry.brand(), entry.model());
+			if (!keys.add(key)) {
+				throw new IllegalArgumentException("duplicate key " + key);
 			}
-			int line = 1;
-			while (rows.hasNext()) {
-				line++;
-				List<String> row = rows.next();
-				if (row.stream().allMatch(StringUtils::isBlank)) {
-					continue;
-				}
-				try {
-					Entry entry = entry(row);
-					String key = entry.gtin() != null ? "gtin:" + ReferenceMatcher.numericGtin(entry.gtin())
-							: "model:" + brandModelKey(entry.brand(), entry.model());
-					if (!keys.add(key)) {
-						throw new IllegalArgumentException("duplicate key " + key);
-					}
-					entries.add(entry);
-				} catch (IllegalArgumentException e) {
-					logger.error("EPREL curated match refused, line {}: {}", line, e.getMessage());
-					rejections.add(new Rejection(line, e.getMessage()));
-				}
-			}
-		}
+			entries.add(entry);
+		}, (reason, line) -> {
+			logger.error("EPREL curated match refused, line {}: {}", line, reason);
+			rejections.add(new Rejection(line, reason));
+		});
 		return new EprelCuratedMatchTable(entries, rejections);
 	}
 
 	private static Entry entry(List<String> row) {
-		if (row.size() != COLUMNS.size()) {
-			throw new IllegalArgumentException(row.size() + " columns instead of " + COLUMNS.size());
-		}
 		String gtin = StringUtils.trimToNull(row.get(0));
 		String brand = StringUtils.trimToNull(row.get(1));
 		String model = StringUtils.trimToNull(row.get(2));
 		if (gtin != null && (brand != null || model != null) || gtin == null && (brand == null || model == null)) {
 			throw new IllegalArgumentException("the key must be a GTIN, or a brand and a model");
 		}
-		if (gtin != null && !GTIN.matcher(gtin).matches()) {
+		if (gtin != null && !CuratedCsv.GTIN.matcher(gtin).matches()) {
 			throw new IllegalArgumentException("GTIN is not 8 to 14 digits: " + gtin);
 		}
-		String number = required(row, 4);
+		String number = required(row, "eprelRegistrationNumber");
 		if (!REGISTRATION_NUMBER.matcher(number).matches()) {
 			throw new IllegalArgumentException("eprelRegistrationNumber is not numeric: " + number);
 		}
-		String proposer = required(row, 8);
-		String verifier = required(row, 9);
-		if (Objects.equals(ProductModelCandidateHelper.compactModel(proposer),
-				ProductModelCandidateHelper.compactModel(verifier))) {
-			throw new IllegalArgumentException("the verifier must not be the proposer");
-		}
-		return new Entry(gtin, brand, model, StringUtils.trimToNull(row.get(3)), number, required(row, 5),
-				proofUrl(required(row, 6)), date(required(row, 7)), proposer, verifier,
+		String proposer = required(row, "proposer");
+		String verifier = required(row, "verifier");
+		CuratedCsv.requireAnotherVerifier(proposer, verifier);
+		return new Entry(gtin, brand, model, StringUtils.trimToNull(row.get(3)), number, required(row, "productGroup"),
+				CuratedCsv.proofUrl(required(row, "proofUrl")), CuratedCsv.date(required(row, "date")), proposer, verifier,
 				StringUtils.trimToNull(row.get(10)), displayModel(StringUtils.trimToNull(row.get(11))));
 	}
 
-	private static String required(List<String> row, int column) {
-		String value = StringUtils.trimToNull(row.get(column));
-		if (value == null) {
-			throw new IllegalArgumentException(COLUMNS.get(column) + " is missing");
-		}
-		return value;
-	}
-
-	private static String proofUrl(String value) {
-		try {
-			URI uri = new URI(value);
-			if (("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
-					&& StringUtils.isNotBlank(uri.getHost())) {
-				return value;
-			}
-		} catch (Exception e) {
-			// Refused below
-		}
-		throw new IllegalArgumentException("proofUrl is not an http(s) URL: " + value);
+	private static String required(List<String> row, String column) {
+		return CuratedCsv.required(row, COLUMNS, column);
 	}
 
 	private static String displayModel(String value) {
@@ -210,14 +164,6 @@ public final class EprelCuratedMatchTable {
 			throw new IllegalArgumentException("displayModel cannot be stored as a model: " + value);
 		}
 		return model;
-	}
-
-	private static LocalDate date(String value) {
-		try {
-			return LocalDate.parse(value);
-		} catch (DateTimeParseException e) {
-			throw new IllegalArgumentException("date is not yyyy-MM-dd: " + value);
-		}
 	}
 
 	private static String brandModelKey(String brand, String model) {

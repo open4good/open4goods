@@ -1,14 +1,24 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.api.config.yml.SameProductSettings;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.SameProductCorrections;
+import org.open4goods.model.product.SameProductCorrections.Correction;
+import org.open4goods.model.product.SameProductCorrections.Decision;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.slf4j.LoggerFactory;
 
@@ -16,10 +26,12 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Verifies the duplicate groups step of {@link BatchService} (GOU-2733): the pages of the vertical are grouped,
- * excluded pages lose their group and pages moved to another vertical keep theirs.
+ * excluded pages lose their group and pages moved to another vertical keep theirs. Then the same product proof (ADR
+ * 0027), read from these groups and never written on them.
  */
 class BatchServiceDuplicateGroupsTest {
 
@@ -57,6 +69,87 @@ class BatchServiceDuplicateGroupsTest {
 		Product master = page(8_000_000_000_001L, "dishwasher", true);
 		Product other = page(8_000_000_000_009L, "dishwasher", false);
 
+		assertThat(timings(() -> BatchService.assignDuplicateGroups(List.of(master, other), vertical())))
+				.containsExactly("Duplicate groups of vertical dishwasher (canonical to the master disabled) : 1 groups, "
+						+ "2 pages, 1 pages canonicalised, 0 groups without indexable page, 0 master changes, "
+						+ "0 pending challengers, 0 pages left out of a group (bundle, other product)");
+	}
+
+	// Same product proof (ADR 0027, GOU-5502)
+
+	@Test
+	void theProofFollowsTheGroupsWithoutChangingThem() {
+		Product master = page(8_000_000_000_001L, "dishwasher", true);
+		Product other = page(8_000_000_000_009L, "dishwasher", false);
+		Product excluded = page(8_000_000_000_005L, "dishwasher", true);
+		excluded.setExcluded(true);
+		excluded.setModelGroup(new ProductModelGroup());
+		Product moved = page(8_000_000_000_007L, "oven", true);
+		ProductModelGroup stale = new ProductModelGroup();
+		moved.setModelGroup(stale);
+		master.setOfferNames(Set.of("Lave-vaisselle Valberg 975370 14 S40 B"));
+		other.setOfferNames(Set.of("Lave-vaisselle blanc"));
+		List<Product> products = List.of(master, other, excluded, moved);
+		BatchService.assignDuplicateGroups(products, vertical());
+		String groups = JsonMapper.shared()
+				.writeValueAsString(products.stream().map(Product::getDuplicateGroup).toList());
+
+		List<String> lines = timings(
+				() -> BatchService.assignSameProductGroups(products, vertical(), SameProductSettings.DEFAULT));
+
+		assertThat(master.getModelGroup().getConfidence()).isEqualTo(Confidence.CERTAIN);
+		assertThat(other.getModelGroup().getConfidence()).isEqualTo(Confidence.UNPROVEN);
+		assertThat(excluded.getModelGroup()).isNull();
+		assertThat(moved.getModelGroup()).isSameAs(stale);
+		assertThat(JsonMapper.shared().writeValueAsString(products.stream().map(Product::getDuplicateGroup).toList()))
+				.isEqualTo(groups);
+		assertThat(lines).containsExactly("Same product proof of vertical dishwasher (joined view disabled) : 1 certain "
+				+ "pages, 1 unproven, 0 contradicted, 0 corrected by the table, 0 pages joined in 0 groups");
+	}
+
+	@Test
+	void theTableAndTheEnvironmentListAreApplied() {
+		Product master = page(8_000_000_000_001L, "dishwasher", true);
+		Product other = page(8_000_000_000_009L, "dishwasher", false);
+		master.setOfferNames(Set.of("Lave-vaisselle Valberg 975370 14 S40 B"));
+		List<Product> products = List.of(master, other);
+		BatchService.assignDuplicateGroups(products, vertical());
+		SameProductSettings settings = SameProductSettings.of(Set.of("dishwasher"),
+				(id, otherId) -> Optional.of(new Correction(Decision.SAME, "https://example.org")),
+				"dishwasher"::equals);
+
+		assertThat(timings(() -> BatchService.assignSameProductGroups(products, vertical(), settings)))
+				.containsExactly("Same product proof of vertical dishwasher (joined view enabled) : 2 certain pages, "
+						+ "0 unproven, 0 contradicted, 1 corrected by the table, 2 pages joined in 1 groups");
+		assertThat(other.getModelGroup().getHeadId()).isEqualTo(master.getId());
+	}
+
+	@Test
+	void aFailureOfTheProofDoesNotStopTheBatch() {
+		Product master = page(8_000_000_000_001L, "dishwasher", true);
+		Product other = page(8_000_000_000_009L, "dishwasher", false);
+		master.setOfferNames(Set.of("Lave-vaisselle Valberg 975370 14 S40 B"));
+		List<Product> products = List.of(master, other);
+		BatchService.assignDuplicateGroups(products, vertical());
+		SameProductSettings failing = new SameProductSettings(Set.of(), (id, otherId) -> {
+			throw new IllegalStateException("expected by the test");
+		});
+
+		assertThatCode(() -> BatchService.assignSameProductGroups(products, vertical(), failing))
+				.doesNotThrowAnyException();
+		assertThat(products).allSatisfy(product -> {
+			assertThat(product.getModelGroup()).isNull();
+			assertThat(product.getDuplicateGroup()).isNotNull();
+		});
+	}
+
+	@Test
+	void anUnknownVerticalOfTheEnvironmentListStopsTheStart() {
+		assertThatThrownBy(() -> SameProductSettings.of(Set.of("dishwashers"), SameProductCorrections.NONE,
+				"dishwasher"::equals)).isInstanceOf(IllegalStateException.class).hasMessageContaining("dishwashers");
+	}
+
+	private static List<String> timings(Runnable step) {
 		Logger timings = (Logger) LoggerFactory.getLogger(BatchService.TIMINGS_LOGGER);
 		Level level = timings.getLevel();
 		timings.setLevel(Level.INFO);
@@ -64,16 +157,12 @@ class BatchServiceDuplicateGroupsTest {
 		appender.start();
 		timings.addAppender(appender);
 		try {
-			BatchService.assignDuplicateGroups(List.of(master, other), vertical());
+			step.run();
 		} finally {
 			timings.detachAppender(appender);
 			timings.setLevel(level);
 		}
-
-		assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
-				.isEqualTo("Duplicate groups of vertical dishwasher (canonical to the master disabled) : 1 groups, "
-						+ "2 pages, 1 pages canonicalised, 0 groups without indexable page, 0 master changes, "
-						+ "0 pending challengers, 0 pages left out of a group (bundle, other product)"));
+		return appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
 	}
 
 	private static Product page(long id, String vertical, boolean offered) {

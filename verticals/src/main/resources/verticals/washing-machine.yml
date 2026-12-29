@@ -94,6 +94,13 @@ enabled: true
 masterCanonical:
   enabled: true
 
+# Label values that separate two pages with different EPREL numbers (sameProduct, ADR 0027)
+sameProduct:
+  labelAttributes:
+    - "ENERGY_CONSUMPTION_100_CYCLES"
+    - "WASHING_CAPACITY"
+    - "CLASSE_ENERGY"
+
 popular: true
 
 availableImpactScoreCriterias:

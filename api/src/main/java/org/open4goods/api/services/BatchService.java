@@ -33,6 +33,7 @@ import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAgg
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ProductDuplicateGroups;
+import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -51,6 +52,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ExcludedBrandCleanupProperties;
+import org.open4goods.api.config.yml.SameProductSettings;
 import org.open4goods.api.config.yml.ScoreCleanupProperties;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.model.resource.Resource;
@@ -98,6 +100,7 @@ public class BatchService {
 	/** Post-scoring ImpactScore checks (GOU-1895). */
 	private ImpactScoreBatchGuard impactScoreGuard;
 	private EprelMatchMetrics eprelMatchMetrics = new EprelMatchMetrics(null);
+	private SameProductSettings sameProduct = SameProductSettings.DEFAULT;
 
 	/** Storage of the monthly ImpactScore snapshots; {@code null} disables them. */
 	private ImpactScoreSnapshotRepository impactScoreSnapshotRepository;
@@ -168,6 +171,15 @@ public class BatchService {
 	 */
 	public void setEprelMatchMetrics(EprelMatchMetrics eprelMatchMetrics) {
 		this.eprelMatchMetrics = eprelMatchMetrics;
+	}
+
+	/**
+	 * Replaces the settings of the same product rule (ADR 0027), without environment list nor correction by default.
+	 *
+	 * @param sameProduct the environment list and the corrections table
+	 */
+	public void setSameProduct(SameProductSettings sameProduct) {
+		this.sameProduct = sameProduct;
 	}
 
 	/**
@@ -1057,7 +1069,7 @@ public class BatchService {
 		long scored = System.nanoTime();
 
 		assignDuplicateGroups(allProducts, vertical);
-
+		assignSameProductGroups(allProducts, vertical, sameProduct);
 
 		////////////////////
 		//  Persisting
@@ -1128,6 +1140,43 @@ public class BatchService {
 		} catch (RuntimeException e) {
 			logger.error("Duplicate groups could not be computed for vertical {} : previous groups kept",
 					vertical.getId(), e);
+		}
+	}
+
+	/**
+	 * Judges the pages of the duplicate groups one by one and stores the verdict ({@link SameProductGroups}, ADR 0027),
+	 * once the groups of this batch are known. Computed in every vertical, whatever its {@code sameProduct} flag, so
+	 * that the proof is measured before a vertical is turned on. An excluded page loses its link, a page moved to
+	 * another vertical keeps it until the batch of its new vertical. A failure leaves the pages not judged yet without
+	 * link and never stops the indexation.
+	 *
+	 * @param products every product of the vertical, with its duplicate group
+	 * @param vertical the vertical being batched
+	 * @param settings environment list and corrections table
+	 */
+	static void assignSameProductGroups(Collection<Product> products, VerticalConfig vertical,
+			SameProductSettings settings) {
+		try {
+			List<Product> cohort = new ArrayList<>();
+			for (Product product : products) {
+				if (!belongsTo(product, vertical)) {
+					continue;
+				}
+				if (product.isExcluded()) {
+					product.setModelGroup(null);
+				} else {
+					cohort.add(product);
+				}
+			}
+			SameProductGroups.Report report = SameProductGroups.assign(cohort, vertical, settings.corrections(),
+					System.currentTimeMillis(), Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
+			timings.info("Same product proof of vertical {} (joined view {}) : {} certain pages, {} unproven, {} "
+					+ "contradicted, {} corrected by the table, {} pages joined in {} groups", vertical.getId(),
+					SameProductGroups.isEnabled(vertical, settings.enabledVerticals()) ? "enabled" : "disabled",
+					report.certain(), report.unproven(), report.contradicted(), report.corrected(),
+					report.joinedPages(), report.groups());
+		} catch (RuntimeException e) {
+			logger.error("Same product proof could not be computed for vertical {}", vertical.getId(), e);
 		}
 	}
 

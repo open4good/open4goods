@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -653,6 +654,26 @@ class VerticalYamlValidationTest {
         }
 
         assertThat(refused).as("popularAttributes must be known and readable without their name").isEmpty();
+    }
+
+    /** ADR 0027 (GOU-5502): off everywhere, and a misspelt label attribute would never separate two pages. */
+    @Test
+    void theSameProductViewIsOffAndItsLabelAttributesAreKnown() {
+        List<String> unknown = new ArrayList<>();
+        Set<String> declaring = new TreeSet<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            assertThat(vertical.getSameProduct().isEnabled()).as(vertical.getId()).isFalse();
+            for (String key : vertical.getSameProduct().getLabelAttributes()) {
+                declaring.add(vertical.getId());
+                if (vertical.getAttributesConfig().getAttributeConfigByKey(key) == null) {
+                    unknown.add(vertical.getId() + ": " + key);
+                }
+            }
+        }
+
+        assertThat(unknown).as("sameProduct.labelAttributes must be attributes of the vertical").isEmpty();
+        assertThat(declaring).containsExactly("air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "tv",
+                "washing-machine", "wine-cooler");
     }
 
     /**
