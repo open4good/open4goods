@@ -2132,7 +2132,7 @@
         "description": "Rohkriterien der Kategorie {vertical} als Open Data (CSV, ODbL): {rows} Produkte, Befüllungsquote und Quelle jedes Kriteriums.",
         "seoTitle": "Open Data {vertical}: Wirkungskriterien (CSV, ODbL) - Nudger",
         "dictionaryTitle": "Veröffentlichte Spalten",
-        "dictionarySubtitle": "Jedes Kriterium wird mit dem Rohwert und der Quelle veröffentlicht, die ihn liefert. Eine leere Zelle bedeutet, dass der Wert fehlt.",
+        "dictionarySubtitle": "Jeder Wert wird als Rohwert veröffentlicht, mit der Quelle, die ihn liefert. Eine leere Zelle bedeutet, dass der Wert fehlt.",
         "categoryLink": "Die Seite der Kategorie {vertical} ansehen",
         "downloadLink": "Datei herunterladen (ZIP)",
         "hubLink": "Alle Wirkungsdatensätze",

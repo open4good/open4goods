@@ -180,7 +180,7 @@ La valeur d'une colonne d'information peut venir d'Icecat ou d'un marchand, sans
 
 ## washing-machine (`impact-washing-machine.zip`)
 
-`energy_consumption_100_cycles_kwh_100_cycles` est en kWh pour 100 cycles de lavage ; les lavantes-séchantes restent le plus souvent vides, leur consommation de lavage n'étant pas lue.
+`energy_consumption_100_cycles_kwh_100_cycles` est en kWh pour 100 cycles ; quelques valeurs d'Icecat portent sur un cycle de séchage ou de lavage et séchage. Les lavantes-séchantes restent le plus souvent vides, leur consommation de lavage n'étant pas lue.
 
 | Colonne | Unité | Définition | Source |
 |---|---|---|---|

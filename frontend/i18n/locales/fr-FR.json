@@ -2132,7 +2132,7 @@
         "description": "Critères bruts de la catégorie {vertical} en open data (CSV, ODbL) : {rows} produits, taux de remplissage et source de chaque critère.",
         "seoTitle": "Open data {vertical} : critères d'impact (CSV, ODbL) - Nudger",
         "dictionaryTitle": "Colonnes publiées",
-        "dictionarySubtitle": "Chaque critère est publié avec la valeur brute et la source qui la porte. Une cellule vide signifie que la valeur est absente.",
+        "dictionarySubtitle": "Chaque valeur est publiée brute, avec la source qui la porte. Une cellule vide signifie que la valeur est absente.",
         "categoryLink": "Voir la page de la catégorie {vertical}",
         "downloadLink": "Télécharger le fichier (ZIP)",
         "hubLink": "Tous les jeux de données impact",

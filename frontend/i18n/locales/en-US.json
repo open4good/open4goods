@@ -2132,7 +2132,7 @@
         "description": "Raw criteria of the {vertical} category as open data (CSV, ODbL): {rows} products, fill rate and source of each criterion.",
         "seoTitle": "{vertical} open data: impact criteria (CSV, ODbL) - Nudger",
         "dictionaryTitle": "Published columns",
-        "dictionarySubtitle": "Each criterion is published with its raw value and the source that carries it. An empty cell means the value is missing.",
+        "dictionarySubtitle": "Each value is published raw, with the source that carries it. An empty cell means the value is missing.",
         "categoryLink": "See the {vertical} category page",
         "downloadLink": "Download the file (ZIP)",
         "hubLink": "All impact datasets",
