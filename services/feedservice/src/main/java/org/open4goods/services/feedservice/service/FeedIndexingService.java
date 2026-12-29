@@ -141,6 +141,19 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
+     * Whether a resumed pass had already read a feed URL before the stop of the api (GOU-5539). The listener never stops an
+     * import: the URL is read when it fails.
+     */
+    boolean readBeforeResume(String feedKey, Long passStartedAt) {
+        try {
+            return readListener.readBeforeResume(feedKey, passStartedAt);
+        } catch (RuntimeException e) {
+            LOGGER.error("Feed read listener failed to tell whether {} was already read", feedKey, e);
+            return false;
+        }
+    }
+
+    /**
      * @return what a constant stock column does to the in-stock offers of its feed (GOU-5306)
      */
     FeedIndexingProperties.PresumedStock presumedStock() {
@@ -239,14 +252,13 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
-     * Returns the datasource {@link #take()} gives next, left in the queue, so that its file is downloaded ahead
+     * Returns the feed {@link #take()} gives next, left in the queue, so that its file is downloaded ahead
      * (GOU-5247).
      *
      * @return {@code null} when the queue is empty, or with several workers: another one could take it
      */
-    DataSourceProperties nextQueuedDatasource() {
-        QueuedFeed next = workers > 1 ? null : queue.peek();
-        return next == null ? null : next.datasource();
+    QueuedFeed nextQueuedFeed() {
+        return workers > 1 ? null : queue.peek();
     }
 
     /**

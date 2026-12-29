@@ -135,6 +135,21 @@ class FeedProvidersConfigBindingTest {
         assertThat(boundIndexing(environment).getConcurrentFetcherTask()).isEqualTo(1);
     }
 
+    /** GOU-5539: a pass cut by a restart is resumed in beta only, until prod is measured without it. */
+    @Test
+    void aCutPassIsResumedInBetaOnly() throws IOException {
+        for (String profileFile : List.of("application-prod.yml", "application-beta.yml")) {
+            StandardEnvironment environment = loadApplicationYml();
+            new YamlPropertySourceLoader().load(profileFile, new ClassPathResource(profileFile))
+                    .forEach(environment.getPropertySources()::addFirst);
+            FeedIndexingProperties.ResumePass resumePass = boundIndexing(environment).getResumePass();
+
+            assertThat(resumePass.isEnabled()).isEqualTo(profileFile.contains("beta"));
+            assertThat(resumePass.getMaxAge()).isEqualTo(Duration.ofHours(16));
+            assertThat(resumePass.getMaxResumes()).isEqualTo(3);
+        }
+    }
+
     /** GOU-5439: no feed and no slot by default nor in prod; in beta 7 Darty and 6 Cdiscount feeds, twice a day. */
     @Test
     void feedsAreReadAgainBetweenTwoPassesInBetaOnly() throws Exception {

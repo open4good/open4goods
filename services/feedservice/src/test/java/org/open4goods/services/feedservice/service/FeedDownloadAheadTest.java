@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -64,6 +65,7 @@ class FeedDownloadAheadTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     /** Time left to an unexpected request to come. */
     private static final long QUIET_MS = 300;
+    private static final long RESUMED_PASS = 1_000L;
 
     /** The log file of a datasource stays open under its name in the JVM: each test uses names of its own. */
     private static final AtomicInteger TESTS = new AtomicInteger();
@@ -92,6 +94,8 @@ class FeedDownloadAheadTest {
 
     private final List<Read> reads = new CopyOnWriteArrayList<>();
     private final Map<String, Long> starts = new ConcurrentHashMap<>();
+    /** Feeds a resumed pass had read before the stop of the api. */
+    private final Set<String> readBeforeResume = ConcurrentHashMap.newKeySet();
     private final List<String> logs = new CopyOnWriteArrayList<>();
     private AppenderBase<ILoggingEvent> appender;
     private FeedIndexingService service;
@@ -346,7 +350,8 @@ class FeedDownloadAheadTest {
         when(queue.createDatasourceLogger(anyString(), any(), anyString())).thenReturn(LoggerFactory.getLogger("ahead-test"));
         when(queue.detectSchema(any(), any())).thenAnswer(call -> new CsvDialectDetector().detectSchema(call.getArgument(0),
                 call.getArgument(1)));
-        when(queue.nextQueuedDatasource()).thenReturn(next, (DataSourceProperties) null);
+        when(queue.nextQueuedFeed()).thenReturn(new FeedIndexingService.QueuedFeed(next, FeedIndexingActivityListener.NONE,
+                next.getDatasourceConfigName(), List.of(key("b", "b.csv")), 0, null), (FeedIndexingService.QueuedFeed) null);
         FeedIndexingWorker worker = new FeedIndexingWorker(queue, new DataFragmentCompletionService(),
                 (fragment, name) -> offers.add(name.replace(suffix, "")), 10, tempDir.resolve("logs").toString(), downloader(), true);
 
@@ -358,6 +363,26 @@ class FeedDownloadAheadTest {
         waitFor(() -> workFiles().isEmpty());
     }
 
+    /**
+     * GOU-5539: a datasource cut between its URLs. The URLs read before the stop are neither read nor downloaded, whether
+     * it is the current datasource or the next one; outside the resumed pass, every URL is.
+     */
+    @Test
+    void theUrlsAResumedPassHadReadAreNotDownloadedAgain() throws Exception {
+        processingReleased.countDown();
+        start(true);
+        readBeforeResume.addAll(List.of(key("first", "a.csv"), key("second", "a.csv"), key("other", "a.csv")));
+        service.start(datasource("first", url("a.csv"), url("b.csv")), "first", RESUMED_PASS);
+        service.start(datasource("second", url("a.csv"), url("c.csv")), "second", RESUMED_PASS);
+        service.start(datasource("other", url("a.csv")), "other", RESUMED_PASS + 1);
+        queued.countDown();
+
+        waitFor(() -> reads.size() == 3 && !service.isBusy());
+        assertThat(requests).containsExactly("b.csv", "c.csv", "a.csv");
+        assertThat(reads).extracting(Read::feedKey)
+                .containsExactly(key("first", "b.csv"), key("second", "c.csv"), key("other", "a.csv"));
+    }
+
     /** With several workers, another one could take the queued feed. */
     @Test
     void onlyASingleWorkerLooksAtTheQueue() {
@@ -365,9 +390,9 @@ class FeedDownloadAheadTest {
         DataSourceProperties next = datasource("a", url("a.csv"));
         FeedIndexingService single = new FeedIndexingService(properties, new DataFragmentCompletionService(),
                 (fragment, name) -> { }, downloader(), tempDir.resolve("logs").toString(), 0);
-        assertThat(single.nextQueuedDatasource()).isNull();
+        assertThat(single.nextQueuedFeed()).isNull();
         single.start(next, "a");
-        assertThat(single.nextQueuedDatasource()).isSameAs(next);
+        assertThat(single.nextQueuedFeed().datasource()).isSameAs(next);
         assertThat(single.queuedFeeds()).hasSize(1);
 
         properties.setWorkerPauseDurationMs(60_000);
@@ -376,7 +401,7 @@ class FeedDownloadAheadTest {
                 (fragment, name) -> { }, downloader(), tempDir.resolve("logs").toString(), 2);
         try {
             several.start(next, "a");
-            assertThat(several.nextQueuedDatasource()).isNull();
+            assertThat(several.nextQueuedFeed()).isNull();
         } finally {
             several.destroy();
         }
@@ -407,6 +432,11 @@ class FeedDownloadAheadTest {
                     long offersIndexed, FeedStockValues stockValues) {
                 assertThat(startedAt).isEqualTo(starts.get(feedKey));
                 reads.add(new Read(feedKey, outcome, offersIndexed));
+            }
+
+            @Override
+            public boolean readBeforeResume(String feedKey, Long passStartedAt) {
+                return Long.valueOf(RESUMED_PASS).equals(passStartedAt) && readBeforeResume.contains(feedKey);
             }
         });
     }

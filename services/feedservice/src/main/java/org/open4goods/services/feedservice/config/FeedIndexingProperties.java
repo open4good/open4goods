@@ -1,5 +1,6 @@
 package org.open4goods.services.feedservice.config;
 
+import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -36,6 +37,9 @@ public class FeedIndexingProperties {
 
     /** Feeds read again between two feed passes when their network imported them again (GOU-5439). */
     private Reread reread = new Reread();
+
+    /** Full feed pass cut by a stop of the api, resumed at the next start (GOU-5539). */
+    private ResumePass resumePass = new ResumePass();
 
     public PresumedStock getPresumedStock() {
         return presumedStock;
@@ -75,6 +79,53 @@ public class FeedIndexingProperties {
 
     public void setReread(Reread reread) {
         this.reread = reread;
+    }
+
+    public ResumePass getResumePass() {
+        return resumePass;
+    }
+
+    public void setResumePass(ResumePass resumePass) {
+        this.resumePass = resumePass;
+    }
+
+    /**
+     * Resume of the last full feed pass when the api starts (GOU-5539), off by default.
+     */
+    public static class ResumePass {
+
+        /** Queues the feeds the pass had not finished, with its original start. */
+        private boolean enabled;
+
+        /** A pass started longer ago is not resumed: the next one is near. */
+        private Duration maxAge = Duration.ofHours(16);
+
+        /** Resumes of one pass, so that a feed that stops the api does not stop it for ever. */
+        private int maxResumes = 3;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public Duration getMaxAge() {
+            return maxAge;
+        }
+
+        public void setMaxAge(Duration maxAge) {
+            this.maxAge = maxAge;
+        }
+
+        public int getMaxResumes() {
+            return maxResumes;
+        }
+
+        public void setMaxResumes(int maxResumes) {
+            this.maxResumes = maxResumes;
+        }
     }
 
     /**

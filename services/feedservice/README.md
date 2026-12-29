@@ -204,6 +204,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   prod reads none. The feed of a merchant with one single feed is refused, as its reread would make offers expire. Each
   slot logs one WARN: feeds read again, unchanged and skipped with the reason. See `api/AGENTS.md`. Rollback: empty the
   list.
+- `feed.indexation.resume-pass` (GOU-5539): `enabled` (`false` by default, `true` in beta), `max-age` (16 h) and
+  `max-resumes` (3). At startup the api queues again the feeds that its last full pass had not finished, with the
+  original start of the pass. Rules, limits and rollback: `api/AGENTS.md`.
 
 ## Interrupted imports
 
@@ -242,6 +245,9 @@ given back to the listener with each read (`readStarted`), so the api knows whic
 is `null` for a datasource queued by hand or read again between two passes (GOU-5439), and a datasource already queued keeps the pass that queued it. The fragments of
 such a read carry its start (`DataFragment.offPassReadStartedAt`), for the api to replace the offers of that feed only
 (GOU-5438).
+
+Before it reads or downloads ahead the URLs of a datasource, the worker asks `FeedReadListener.readBeforeResume` which ones
+a resumed pass had read before the api stopped, and leaves them out (GOU-5539).
 
 `FeedIndexingService.start` does not queue a datasource already queued or being read (INFO log, returns `false`).
 The queue key is the configuration name and the `FeedKeys` keys of its URLs: networks give one datasource per feed

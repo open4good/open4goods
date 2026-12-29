@@ -12,9 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.Normalizer;
 import java.text.ParseException;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -589,7 +587,11 @@ public class FeedIndexingWorker implements Runnable {
 			
 		}
 		
-		List<String> orderedUrls = new ArrayList<>(urls);
+		List<String> orderedUrls = urlsToRead(dsProperties, passStartedAt);
+		if (orderedUrls.size() < urls.size()) {
+			dedicatedLogger.warn("{} of {} urls already read by this pass before the api stopped: not read again",
+					urls.size() - orderedUrls.size(), urls.size());
+		}
 		for (int urlIndex = 0; urlIndex < orderedUrls.size(); urlIndex++) {
 			if (csvService.isStopping()) {
 				// The next URL is not read, so not reported to the read journal
@@ -846,6 +848,16 @@ public class FeedIndexingWorker implements Runnable {
 	
 
 	/**
+	 * @return the URLs of a datasource to read, in order: without those its pass had read before the api stopped, when it
+	 *         resumes that pass (GOU-5539)
+	 */
+	private List<String> urlsToRead(DataSourceProperties datasource, Long passStartedAt) {
+		String name = datasource.getDatasourceConfigName();
+		return datasource.getCsvDatasource().getDatasourceUrls().stream()
+				.filter(url -> !csvService.readBeforeResume(FeedKeys.of(name, url), passStartedAt)).toList();
+	}
+
+	/**
 	 * Starts the download of the file to read after the current one: the next URL of the datasource, otherwise the first
 	 * URL of the next queued datasource, which stays in the queue. Local files are not downloaded.
 	 *
@@ -856,13 +868,17 @@ public class FeedIndexingWorker implements Runnable {
 			return;
 		}
 		try {
-			DataSourceProperties datasource = index < urls.size() ? current : csvService.nextQueuedDatasource();
-			if (datasource == null || datasource.getCsvDatasource() == null) {
-				return;
+			DataSourceProperties datasource = current;
+			List<String> candidates = urls.subList(Math.min(index, urls.size()), urls.size());
+			if (candidates.isEmpty()) {
+				FeedIndexingService.QueuedFeed queued = csvService.nextQueuedFeed();
+				if (queued == null || queued.datasource().getCsvDatasource() == null) {
+					return;
+				}
+				datasource = queued.datasource();
+				candidates = urlsToRead(datasource, queued.passStartedAt());
 			}
-			Iterator<String> candidates = index < urls.size() ? urls.listIterator(index)
-					: datasource.getCsvDatasource().getDatasourceUrls().iterator();
-			String url = candidates.hasNext() ? candidates.next() : null;
+			String url = candidates.isEmpty() ? null : candidates.getFirst();
 			if (url == null || !url.startsWith("http")) {
 				return;
 			}

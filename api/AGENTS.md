@@ -896,7 +896,8 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   attendre dans la file mémoire de `DataFragmentStoreService` ; un redémarrage à ce moment les perd, la lecture restant
   `OK`. D'où `settledAt` (GOU-4803) : posé par `settleReads()` une fois agrégés tous les fragments mis en file avant la
   fin de la lecture (`FragmentProgress`, compteurs de `DataFragmentStoreService`), jamais après un redémarrage qui les
-  a perdus (l'attente n'est pas écrite dans le fichier), ni quand un lot contenant un de ses fragments a échoué
+  a perdus (l'attente n'est pas écrite dans le fichier ; avec `resume-pass`, un arrêt sans perte règle les lectures `OK`
+  en attente, GOU-5539), ni quand un lot contenant un de ses fragments a échoué
   (`FragmentProgress.lostSince`, GOU-4953). Ici, agrégé veut dire remis aux files d'indexation de
   `ProductRepository`, pas écrit dans l'index : une lecture réglée ne prouve pas que ses offres sont dans l'index.
   `offersIndexed` compte les fragments passés à `queueDataFragment`, qui écarte ensuite sans bruit les GTIN non
@@ -935,6 +936,33 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   si la liste ne se recharge pas (l'ancienne reste en mémoire). Flux sauté : absent de la liste, date d'import inconnue,
   ou marchand à un seul flux (toute lecture valide y fait expirer les offres). Un seul `WARN` par créneau, avec le
   `Feed ID` et l'empreinte `#...` de la clé de flux. Retour arrière : vider la liste.
+- **Reprise d'une passe coupée** (GOU-5539, `FeedPassResumeService`, `feed.indexation.resume-pass`) : éteinte par défaut
+  et en prod, allumée en bêta. Au démarrage, hors du fil de démarrage, l'api remet en file les fichiers non terminés de
+  la dernière passe **complète** (`fetchFeeds(null)` : cron ou `POST /feeds`), dans l'ordre de lecture habituel, donc le
+  fichier coupé d'abord. Une passe limitée à un fournisseur n'est jamais reprise.
+  - **Début de passe** : celui d'origine, jamais celui du redémarrage. Une offre vue avant la coupure n'expire donc pas,
+    et le groupe devient complet au début d'origine.
+  - **Fichier terminé**, donc pas relu : lecture `FAILED`, ou `OK` et réglée. Une lecture réglée n'est pas encore écrite
+    dans l'index : après un arrêt sans perte (`stoppedWithoutLoss`, posé par `IndexationShutdown`) elle est crue ; après
+    un arrêt brutal, seulement si elle a été réglée au moins 10 min avant la dernière écriture du journal
+    (`writtenAt`). Sinon elle est relue. Avec `by-feed-read` à `off`, rien n'est jamais réglé : `OK` suffit. Une
+    datasource à plusieurs URL ne relit que ses URL non terminées.
+  - **Refus** : pas de passe complète dans le journal (ancien fichier compris), passe finie, passe plus récente, plus de
+    `max-age` (16 h), `max-resumes` reprises déjà faites (3, comptées et écrites avant la mise en file),
+    `product-index.reindex-target` posé, journal impossible à écrire.
+  - **`RESTART`** n'est retirée qu'aux groupes dont tous les fichiers non terminés sont remis en file ; un groupe avec un
+    fichier absent de la liste des flux la garde. Les autres causes restent, et un échec d'avant la coupure redevient
+    `READ_FAILED`.
+  - **Batch de 13 h** : la passe reprise continue pendant le batch, comme une passe en retard. `BatchOfferMerger` garde
+    les offres écrites pendant le batch.
+  - **Limites acceptées** : un produit qui passe, pendant l'arrêt, d'un fichier pas encore lu à un fichier déjà lu manque
+    aux deux et son offre expire ; une passe ordinaire a ce risque, l'arrêt l'allonge, de 16 h au plus. Au-delà de 12 h
+    entre deux fichiers (`PriceAggregationService.FEED_RUN_WINDOW`), l'offre lue avant la coupure passe pour celle d'une
+    lecture précédente du même marchand, même moins chère, jusqu'à la passe suivante.
+  - **Trace** : un seul `WARN` par démarrage (`Feed pass resumed: ...` ou `Feed pass not resumed: <raison>`), sans URL ;
+    rien quand le réglage est éteint.
+  - **Arrêter une passe pour de bon** (un fichier fait tomber l'api, par exemple) : `feed.indexation.resume-pass.enabled`
+    à `false`, puis redémarrer. Le retour arrière est le même.
 - **Pas de doublon en file** : `FeedIndexingService.start` ne remet pas en file une datasource déjà en file ou en
   lecture (log `INFO`, `false` rendu ; la ligne `Feeds queued: N of M` résume la passe). Clé de file : nom de
   configuration et clés `FeedKeys` de ses URL, car un réseau donne une datasource par flux d'un marchand sous le même
@@ -1031,7 +1059,8 @@ périmés (`PriceExpirySweepService`).
   d'une passe précédente) : la passe reste incomplète, rien n'expire, la passe complète d'avant s'applique toujours. Une
   lecture lancée à la main ne complète aucune passe : un produit déplacé entre-temps pourrait manquer à tous les
   fichiers. La première cause est écrite sur la passe dans le journal (`FeedPass.incompleteBy`) : `RESTART` (file,
-  lecture en cours ou lecture en attente de réglage perdues par un redémarrage), `READ_FAILED`, `BATCH_FAILED` (lot
+  lecture en cours ou lecture en attente de réglage perdues par un redémarrage ; retirée quand la passe reprend,
+  GOU-5539), `READ_FAILED`, `BATCH_FAILED` (lot
   d'agrégation en échec), `SETTLE_TIMEOUT`, `VOLUME_DROP`, `NO_REFERENCE`, `NOT_EXHAUSTIVE`, `NO_URL`. `NOT_READ`
   (passe remplacée par une plus récente alors qu'un fichier n'avait pas de lecture réglée) est déduite au moment du
   compte.
@@ -1417,7 +1446,8 @@ produits. La borne pour l'ensemble est `indexation-config.shutdown-timeout` (25 
 aux produits. Elle doit rester sous le délai de SIGKILL du déploiement, qui couvre aussi les phases d'avant et la
 destruction des beans. Une ERROR
 par file donne ce qui est perdu : non traité à temps, ou en erreur depuis le début de l'arrêt. Une file fermée refuse tout
-ajout. Le lecteur de flux quitte son fichier dès le début de l'arrêt, et sa lecture finit `INTERRUPTED`.
+ajout. Le lecteur de flux quitte son fichier dès le début de l'arrêt, et sa lecture finit `INTERRUPTED`. Avec
+`feed.indexation.resume-pass`, un arrêt sans aucune perte est écrit dans le journal des lectures (GOU-5539).
 
 La phase d'`IndexationShutdown` est juste sous celle des exécuteurs de Spring : un exécuteur Spring qui alimente ces files
 garde sa phase par défaut. L'attente des tâches en cours est bornée par `spring.lifecycle.timeout-per-shutdown-phase`
