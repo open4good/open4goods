@@ -52,13 +52,19 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
   dedicated `mcp.nudger.fr` Plausible site, never `nudger.fr`, and only with the `prod` profile. See
   [MCP server usage](../docs/operations/mcp-usage.md).
 - Tool results that hold merchant links carry `EcoProductService.DISCLOSURE`.
-- Every tool declares `readOnlyHint = true` and a French title. A tool that writes (alerts)
+- Every tool declares `readOnlyHint = true`, a French title, and a description in French then in English on a new line, as
+  each of its arguments: 1,024 characters at most for a tool, new, used and refurbished named, the same facts in both.
+  A price is "meilleur prix parmi les marchands suivis" / "best price among tracked merchants", never the best price
+  alone (`ToolContractTest`). Results, errors, prompts and `outputSchema` descriptions stay in French. A tool that writes (alerts)
   needs OAuth first: amend ADR 0022.
 - Never expose `impactScoreConfig.yamlPrompt` nor `aiJsonResponse`.
 - front-api does not validate filter fields. A filter sent to it comes from a fixed field of the
   code, a sub-category's `activatedFilters` or a key that `list_category_filters` lists
   (`CategoryFilterService`: indexed attributes some product fills in, and brand). Never pass an agent-given field
   through (`excludedCauses` would show moderated products).
+- A product of `search_products.notCovered` gives its `offersCount` and `bestOffer`, as `get_product`, from the same
+  front-api call: price facts only, never a score, a link nor a `productUrl` (ADR 0022, amendment of 2026-12-29).
+- front-api searches French offer names: the texts say so. No English synonym in the index.
 - Filters and `minImpactScore` narrow a list; they never change its order.
 - front-api filters and sorts on the index, which keeps offers older than two days. `search_products` checks
   `maxPrice`, `condition` and the active offer on the offer it shows (`EcoProductService.OfferCriteria`), whatever
