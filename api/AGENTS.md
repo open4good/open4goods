@@ -811,13 +811,15 @@ bonne :
   Une fiche dont les seules images sans texte sont un accessoire ou une vue de dos garde donc sa couverture ;
 - **taille Google CSS** : une fiche dont l'image élue atteint 500 px ne passe pas en dessous (`COVER_TOO_SMALL`).
 
-**Stabilité.** Au sein d'un palier : une image `PRIMARY` (`hardTags`), puis l'image élue (sans texte, la couverture est donc
-celle du réglage éteint), puis la couverture en place (même URL ou même MD5), puis les autres dans un ordre total. Une fiche sans image nouvelle est reprise par `shouldProcess`
+**Stabilité.** Au sein d'un palier : une image `PRIMARY` (`hardTags`), puis l'image élue, puis la couverture en place (même URL ou même MD5), puis les autres dans un ordre total. Une image
+élue sans texte reste donc la couverture, sauf si une image d'un meilleur palier, ou une image `PRIMARY` du même palier, est
+connue. Une fiche sans image nouvelle est reprise par `shouldProcess`
 seulement si une image d'un palier meilleur est connue : c'est ainsi que le rattrapage `image-text` change les couvertures,
 au batch suivant.
 
-**Galerie.** `Product.images()` garde la plus grande image de chaque groupe : la page produit montre la nouvelle couverture en
-premier, et l'image avec texte peut rester ensuite dans la galerie.
+**Galerie.** `Product.images()` donne une image par groupe : la couverture pour le sien, quelle que soit sa taille, et la plus
+grande pour les autres. Une image avec texte du groupe de la couverture ne s'affiche donc plus ; celle d'un autre groupe
+reste. La fiche ouvre sur la couverture (`useProductGallery` du frontend).
 
 **Retour arrière.** Réglage à `false`, redémarrage, puis `POST /completion/resources/{vertical}` : le batch ne reprend pas les
 fiches stables. Une fiche dont une source est au plafond garde sa couverture en place.

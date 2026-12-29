@@ -435,7 +435,8 @@ public class ResourceCompletionService extends AbstractCompletionService
         {
             return false;
         }
-        if (!coverInPlace.getHardTags().contains(ResourceTag.PRIMARY)
+        // With cover-without-added-text, always from the same image: the cover would otherwise alternate between two
+        if ((config.isCoverWithoutAddedText() || !coverInPlace.getHardTags().contains(ResourceTag.PRIMARY))
                 && representativeImages.stream().anyMatch(r -> r.getHardTags().contains(ResourceTag.PRIMARY)))
         {
             return false;

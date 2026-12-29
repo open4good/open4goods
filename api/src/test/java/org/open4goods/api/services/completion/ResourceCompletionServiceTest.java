@@ -1022,6 +1022,72 @@ class ResourceCompletionServiceTest {
         assertThat(service.shouldProcess(vertical, product)).isFalse();
     }
 
+    /** Greedy grouping can part two images of a view: the distance to the centre of the group then decides. */
+    @Test
+    void anImageOfAnotherGroupCloseToTheCentreOfTheElectedOneTakesTheCover() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        Product product = new Product(123L);
+        List<String> names = namesInOrder(3);
+        coverCandidate(product, names.get(0), 1200, angle(0), true);
+        coverCandidate(product, names.get(1), 1100, angle(35), true);
+        Resource clean = coverCandidate(product, names.get(2), 700, angle(45), false);
+
+        service.processProduct(vertical, product);
+
+        assertThat(clean.getGroup()).isEqualTo(1);
+        assertThat(product.getCoverImagePath()).isEqualTo(clean.path());
+    }
+
+    @Test
+    void aPrimaryImageWithoutAddedTextComesBeforeALargerOne() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        Product product = new Product(123L);
+        coverCandidate(product, "promo", 1200, FRONT, true);
+        coverCandidate(product, "larger", 900, FRONT, false);
+        Resource primary = coverCandidate(product, "primary", 700, FRONT, false);
+        primary.setHardTags(Set.of(ResourceTag.PRIMARY));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getCoverImagePath()).isEqualTo(primary.path());
+    }
+
+    /** Taken from the cover in place, the view would move from the replacement to its neighbour, then back. */
+    @Test
+    void theCoverOfAFullSourceDoesNotAlternateBetweenTwoPrimaryImages() throws Exception {
+        config.setMaxImagesPerSource(4);
+        config.setCoverWithoutAddedText(true);
+        service = newService(null);
+        Product product = new Product(123L);
+        List<String> names = namesInOrder(4);
+        Resource promo = coverCandidate(product, names.get(0), 1200, angle(0), true);
+        coverCandidate(product, names.get(1), 1100, angle(35), true);
+        Resource replacement = coverCandidate(product, names.get(2), 550, angle(45), false);
+        coverCandidate(product, names.get(3), 700, angle(75), false);
+        promo.setHardTags(Set.of(ResourceTag.PRIMARY));
+        replacement.setHardTags(Set.of(ResourceTag.PRIMARY));
+        product.setCoverImagePath(promo.path());
+
+        for (int pass = 0; pass < 3; pass++) {
+            service.processProduct(vertical, product);
+            assertThat(product.getCoverImagePath()).isEqualTo(replacement.path());
+        }
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+    }
+
+    private static float[] angle(double degrees) {
+        return new float[] { (float) Math.cos(Math.toRadians(degrees)), (float) Math.sin(Math.toRadians(degrees)) };
+    }
+
+    /** Names whose images a HashSet iterates in this order, the one the grouping follows. */
+    private static List<String> namesInOrder(int count) throws Exception {
+        Set<Resource> images = new HashSet<>();
+        for (int i = 0; i < count; i++) {
+            images.add(new Resource("https://example.test/view-" + i + ".jpg"));
+        }
+        return images.stream().map(r -> r.getUrl().replaceAll(".*/|\\.jpg", "")).toList();
+    }
+
     private static final float[] FRONT = { 1.0f, 0.0f };
     private static final float[] BACK = { 0.0f, 1.0f };
 
