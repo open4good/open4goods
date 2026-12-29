@@ -3639,11 +3639,6 @@
           }
         }
       },
-      "zoom": {
-        "label": "Toggle zoom",
-        "activate": "Zoom in (120%)",
-        "reset": "Reset zoom"
-      },
       "readingMode": {
         "label": "Dyslexia-friendly font",
         "shortLabel": "ABC",

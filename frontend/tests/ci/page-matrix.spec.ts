@@ -116,18 +116,6 @@ const COVERAGE: Array<{
     states: ['light cookie'],
   },
   {
-    checks: ['wideLayout'],
-    paths: [
-      '/televiseurs',
-      SEARCH_PATH,
-      '/impact-score',
-      '/blog',
-      '/categories',
-    ],
-    viewports: [wide(960), DESKTOP],
-    states: ['light cookie'],
-  },
-  {
     checks: ['listCards'],
     paths: ['/televiseurs'],
     viewports: [DESKTOP],

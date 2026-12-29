@@ -121,8 +121,17 @@ public class FeedConfiguration {
          * sets the datasource default condition to OCCASION; a condition given by a feed line still wins.
          */
         private List<String> usedKeywords = new ArrayList<>(UsedKeywordMatcher.DEFAULT_KEYWORDS);
-        /** Market of the account (ADR 0025): locale of the API session and market of every feed read from it. */
+        /**
+         * Market of the account (ADR 0025): locale of the API session, and market of the feeds of an only site that
+         * {@link #siteMarkets} does not declare.
+         */
         private Market market = Market.FR;
+        /**
+         * Market of the feeds of each affiliate site of the account (GOU-5615), by host of its URL, lower case and
+         * without {@code www.}. An entry of the configuration is added to the default one. With several sites, the
+         * feeds of an undeclared one are not read: adding a site at TradeTracker opens no market.
+         */
+        private Map<String, Market> siteMarkets = new HashMap<>(Map.of("nudger.fr", Market.FR));
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -134,6 +143,8 @@ public class FeedConfiguration {
         public void setUsedKeywords(List<String> usedKeywords) { this.usedKeywords = usedKeywords == null ? new ArrayList<>() : usedKeywords; }
         public Market getMarket() { return market; }
         public void setMarket(Market market) { this.market = Market.orDefault(market); }
+        public Map<String, Market> getSiteMarkets() { return siteMarkets; }
+        public void setSiteMarkets(Map<String, Market> siteMarkets) { this.siteMarkets = siteMarkets == null ? new HashMap<>() : siteMarkets; }
     }
 
     public static class KwankoConfig {

@@ -3639,11 +3639,6 @@
           }
         }
       },
-      "zoom": {
-        "label": "",
-        "activate": "Plus simple. Plus gros.",
-        "reset": "Désactiver le mode accessible"
-      },
       "readingMode": {
         "label": "Police dyslexie",
         "shortLabel": "ABC",

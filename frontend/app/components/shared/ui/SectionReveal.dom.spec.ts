@@ -1,16 +1,14 @@
 import { mount } from '@vue/test-utils'
-import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import SectionReveal from './SectionReveal.vue'
 
-const motion = vi.hoisted(() => ({ preference: 'reduce', zoomed: false }))
+const motion = vi.hoisted(() => ({ preference: 'reduce' }))
 
 vi.mock('@vueuse/core', () => ({
   usePreferredReducedMotion: () => ref(motion.preference),
-  useStorage: () => ref(motion.zoomed),
 }))
 
 type ObserverCallback = (
@@ -39,9 +37,6 @@ const mountReveal = (props: Record<string, unknown> = {}) => {
     slots: {
       default: '<p>Editorial content</p>',
     },
-    global: {
-      plugins: [createPinia()],
-    },
   })
 
   const intersect = async (isIntersecting: boolean) => {
@@ -69,11 +64,11 @@ const createRevealApp = () =>
             h('p', { class: { revealed: reveal } }, 'Editorial content'),
         }
       ),
-  }).use(createPinia())
+  })
 
 /** Hydrates the server HTML, which never knows the preference of the visitor. */
 const hydrateReveal = async (visitor: Partial<typeof motion>) => {
-  Object.assign(motion, { preference: 'no-preference', zoomed: false })
+  Object.assign(motion, { preference: 'no-preference' })
   const root = document.createElement('div')
   root.innerHTML = await renderToString(createRevealApp())
   const content = root.querySelector('.section-reveal__content')!
@@ -91,7 +86,6 @@ const hydrateReveal = async (visitor: Partial<typeof motion>) => {
 describe('SectionReveal', () => {
   beforeEach(() => {
     motion.preference = 'reduce'
-    motion.zoomed = false
     observerCallbacks.length = 0
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
   })
@@ -146,20 +140,14 @@ describe('SectionReveal', () => {
     expect(content.classes()).toContain('section-reveal__content--static')
   })
 
-  it.each([
-    ['the system asks for less motion', { preference: 'reduce' }],
-    ['the accessibility setting of the site is on', { zoomed: true }],
-  ])(
-    'shows the hidden content of the server HTML when %s',
-    async (_, visitor) => {
-      const { app, content } = await hydrateReveal(visitor)
+  it('shows the hidden content of the server HTML when the system asks for less motion', async () => {
+    const { app, content } = await hydrateReveal({ preference: 'reduce' })
 
-      expect(content.classList).not.toContain('section-reveal__content--hidden')
-      expect(content.classList).toContain('section-reveal__content--static')
-      expect(content.querySelector('p')!.classList).toContain('revealed')
-      app.unmount()
-    }
-  )
+    expect(content.classList).not.toContain('section-reveal__content--hidden')
+    expect(content.classList).toContain('section-reveal__content--static')
+    expect(content.querySelector('p')!.classList).toContain('revealed')
+    app.unmount()
+  })
 
   it('keeps the server HTML hidden until it intersects without a motion preference', async () => {
     const { app, content } = await hydrateReveal({})

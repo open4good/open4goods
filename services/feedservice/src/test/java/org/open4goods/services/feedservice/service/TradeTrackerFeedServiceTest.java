@@ -1,15 +1,19 @@
 package org.open4goods.services.feedservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
@@ -167,15 +171,110 @@ class TradeTrackerFeedServiceTest
         assertThat(config.getMarket().locale()).hasToString("de_AT");
     }
 
-    private TradeTrackerFeedService buildService()
+    /** GOU-5615: the feeds of a site take the market declared for its host, the same campaign included. */
+    @Test
+    void theFeedsOfASiteTakeItsDeclaredMarket() throws Exception
+    {
+        SitesService service = sitesService(site("1", "https://www.nudger.fr/"), site("2", "https://nudger.be"),
+                site("3", "Nudger.at"));
+        service.config.getTradetracker().getSiteMarkets().putAll(Map.of("nudger.be", Market.BE, "nudger.at", Market.AT));
+
+        // The language of the French sources is that of every source by default, unchanged
+        assertThat(service.loadDatasources())
+                .extracting(DataSourceProperties::getMarket, DataSourceProperties::getLanguage,
+                        DataSourceProperties::getDatasourceConfigName, TradeTrackerFeedServiceTest::feedUrl)
+                .containsExactlyInAnyOrder(
+                        tuple(Market.FR, new DataSourceProperties().getLanguage(), "Merchant", "https://feed.example/?aid=1&type=csv"),
+                        tuple(Market.BE, "fr", "Merchant", "https://feed.example/?aid=2&type=csv"),
+                        tuple(Market.AT, "de", "Merchant", "https://feed.example/?aid=3&type=csv"));
+    }
+
+    /** GOU-5615: with several sites, an undeclared one gives no feed; a sub-domain is another site. */
+    @Test
+    void theFeedsOfAnUndeclaredSiteAreNotRead() throws Exception
+    {
+        SitesService service = sitesService(site("1", "https://nudger.fr"), site("2", "https://be.nudger.fr"),
+                site("3", ""), site("4", "https://not a url"));
+
+        assertThat(service.loadDatasources()).extracting(DataSourceProperties::getMarket).containsExactly(Market.FR);
+        assertThat(service.sitesAskedForFeeds).containsExactly("1");
+    }
+
+    /** GOU-5615: an account with one site keeps its market, whatever the URL of the site. */
+    @Test
+    void anUndeclaredOnlySiteTakesTheMarketOfTheAccount() throws Exception
+    {
+        SitesService service = sitesService(site("1", "https://other.example"));
+        service.config.getTradetracker().setMarket(Market.AT);
+
+        assertThat(service.loadDatasources()).extracting(DataSourceProperties::getMarket).containsExactly(Market.AT);
+    }
+
+    private static String feedUrl(DataSourceProperties datasource)
+    {
+        return datasource.getCsvDatasource().getDatasourceUrls().iterator().next();
+    }
+
+    private static String site(String id, String url)
+    {
+        return "<AffiliateSite><ID>%s</ID><name>Nudger</name><URL>%s</URL></AffiliateSite>".formatted(id, url);
+    }
+
+    private static SitesService sitesService(String... sites)
+    {
+        return new SitesService(buildConfig(), String.join("", sites));
+    }
+
+    /** Answers in place of the network: the given sites, and one feed of the same campaign for each of them. */
+    private static final class SitesService extends TradeTrackerFeedService
+    {
+        private final FeedConfiguration config;
+        private final String sites;
+        private final List<String> sitesAskedForFeeds = new ArrayList<>();
+
+        private SitesService(FeedConfiguration config, String sites)
+        {
+            super(config, mock(RemoteFileCachingService.class), mock(DataSourceConfigService.class),
+                    new SerialisationService(), "123456", "passphrase");
+            this.config = config;
+            this.sites = sites;
+        }
+
+        @Override
+        Document call(String operation, String body) throws Exception
+        {
+            return parseXml("<Envelope><Body>%s</Body></Envelope>".formatted(switch (operation)
+            {
+                case "authenticate" -> "";
+                case "getAffiliateSites" -> "<affiliateSites>" + sites + "</affiliateSites>";
+                case "getFeeds" ->
+                {
+                    String siteId = body.replaceAll("(?s).*<affiliateSiteID>(.*?)</affiliateSiteID>.*", "$1");
+                    sitesAskedForFeeds.add(siteId);
+                    yield """
+                            <feeds><Feed><ID>7</ID><name>Products</name><URL>https://feed.example/?aid=%s&amp;type=csv</URL>
+                            <campaign><ID>1234</ID><name>Merchant</name><URL>https://merchant.example</URL></campaign></Feed></feeds>
+                            """.formatted(siteId);
+                }
+                default -> throw new IllegalArgumentException(operation);
+            }));
+        }
+    }
+
+    private static FeedConfiguration buildConfig()
     {
         FeedConfiguration config = new FeedConfiguration();
         config.setDefaultCsvProperties(new CsvDataSourceProperties());
         config.getTradetracker().setEnabled(true);
+        return config;
+    }
+
+    private TradeTrackerFeedService buildService()
+    {
         DataSourceConfigService dataSourceConfigService = mock(DataSourceConfigService.class);
         when(dataSourceConfigService.datasourceConfigs()).thenReturn(Map.of());
         return new TradeTrackerFeedService(
-                config,
+                buildConfig(),
                 mock(RemoteFileCachingService.class),
                 dataSourceConfigService,
                 new SerialisationService(),
