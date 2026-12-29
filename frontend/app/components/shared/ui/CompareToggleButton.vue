@@ -91,6 +91,7 @@ import {
 } from '~/stores/useProductCompareStore'
 import { resolveProductShortName } from '~/utils/_product-title-resolver'
 import { useDeferredOverlay } from '~/composables/useDeferredOverlay'
+import { useProductCompareSelection } from '~/composables/useProductCompareSelection'
 
 const props = withDefaults(
   defineProps<{
@@ -119,10 +120,11 @@ const emit = defineEmits<{
 
 const { t, te, locale } = useI18n()
 const compareStore = useProductCompareStore()
+const { isSelected, eligibility } = useProductCompareSelection(
+  () => props.product
+)
 const loading = ref(false)
 const tooltipOverlay = useDeferredOverlay()
-
-const isSelected = computed(() => compareStore.hasProduct(props.product))
 
 const iconSize = computed(() => {
   switch (props.size) {
@@ -184,8 +186,6 @@ const buttonLabel = computed(() => {
 const productDisplayName = (product: ProductDto | ProductCardDto) =>
   resolveProductShortName(product, locale.value) ||
   t('category.products.untitledProduct')
-
-const eligibility = computed(() => compareStore.canAddProduct(props.product))
 
 const reasonMessage = (reason: CompareListBlockReason | undefined) => {
   switch (reason) {
