@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -98,6 +99,37 @@ class EnergyEfficiencyIndexCriterionTest {
                 .isCloseTo(product(products, 1).getImpactScoreMeta().getRealWeightCoverage() - share, within(1e-9));
         // Every other criterion is real here, so it stays rated (dishwasher: 0.614 against 0.60)
         assertThat(meta.getStatus()).isEqualTo(ImpactScoreMeta.Status.RATED.name());
+    }
+
+    /**
+     * GOU-5611: the kWh per 100 cycles of a washing machine is information. Missing, plausible or absurd, it changes
+     * neither the ImpactScore, nor the DATA_QUALITY, nor the status of any product of the cohort.
+     */
+    @Test
+    void kwhOfAWashingMachineChangesNoScore() {
+        Arguments washer = verticals().filter(arguments -> "washing-machine".equals(arguments.get()[0])).findFirst()
+                .orElseThrow();
+        VerticalConfig vertical = (VerticalConfig) washer.get()[1];
+        @SuppressWarnings("unchecked")
+        Map<String, String> common = (Map<String, String>) washer.get()[2];
+        List<List<String>> outcomes = new ArrayList<>();
+        for (double[] kwh : new double[][] { {}, KWH_VALUES, { 377, 54, 0.49, 338, 47 } }) {
+            List<Product> products = new ArrayList<>();
+            for (int i = 0; i < EEI_VALUES.length; i++) {
+                Product product = product(i + 1L, common);
+                put(product, EEI, EEI_VALUES[i]);
+                if (kwh.length > 0) {
+                    put(product, KWH, kwh[i]);
+                }
+                products.add(product);
+            }
+            score(vertical, products);
+            outcomes.add(products.stream().map(product -> product.ecoscore().getValue() + " "
+                    + product.getScores().get("DATA_QUALITY").getValue() + " " + product.getImpactScoreMeta().getStatus()
+                    + " " + product.getImpactScoreMeta().getRealWeightCoverage()).toList());
+        }
+        assertThat(outcomes.get(1)).as("plausible kWh against none").isEqualTo(outcomes.get(0));
+        assertThat(outcomes.get(2)).as("absurd kWh against none").isEqualTo(outcomes.get(0));
     }
 
     private static Product product(long id, Map<String, String> attributes) {

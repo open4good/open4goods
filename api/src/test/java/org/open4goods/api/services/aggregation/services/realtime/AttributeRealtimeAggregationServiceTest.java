@@ -2119,6 +2119,13 @@ class AttributeRealtimeAggregationServiceTest {
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|18.2|18.2", // Samsung WF90H09C4S
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|150|150",
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|151|",
+			// GOU-5611: information, not a criterion
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|0.49|", // kWh of a single cycle
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|17|17", // Samsung WF90H09C4S
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|101|101", // LG F71P12IX, 17 kg
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|103|", // tumble dryer
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|CONSOMMATION D'ENERGIE POUR 100 CYCLES|377|", // wash and dry
+			"dishwasher|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|103|103", // bound of washing machines only
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|1.9|", // Cecotec EU01_112754
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|2.5|2.5",
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|2.9|2.9", // DAAN TECH Bob
@@ -2165,6 +2172,33 @@ class AttributeRealtimeAggregationServiceTest {
 
 			assertThat(product.getAttributes().getIndexed().get("WATER_CONSUMPTION").getNumericValue())
 					.as("EPREL read first: %s", eprelFirst).isEqualTo(Double.valueOf(wash));
+		}
+	}
+
+	/**
+	 * GOU-5611: the kWh per 100 cycles of a washer-dryer is the EPREL one of the washing cycle, not the one of another
+	 * source, plausible or not, nor the EPREL one of the wash and dry cycle, whatever the order they are read in.
+	 */
+	@ParameterizedTest(name = "{0} {1} -> 49")
+	@CsvSource({ "icecat.biz, 377", "darty.com, 60" }) // Samsung WD90T984ASE, then a plausible value
+	void onProductReadsTheWashOnlyEnergyOfEprelBeforeTheOtherSources(String otherSource, String other)
+			throws Exception {
+		for (boolean eprelFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (eprelFirst) {
+				addSourcedAttribute(product, "ENERGYCONSUMPTION100WASH", "49", "eprel");
+			}
+			addSourcedAttribute(product, "CONSOMMATION D'ENERGIE POUR 100 CYCLES", other, otherSource);
+			addSourcedAttribute(product, "ENERGYCONSUMPTION100WASHANDDRY", "95", "eprel");
+			if (!eprelFirst) {
+				addSourcedAttribute(product, "ENERGYCONSUMPTION100WASH", "49", "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+			assertThat(product.getAttributes().getIndexed().get("ENERGY_CONSUMPTION_100_CYCLES").getNumericValue())
+					.as("EPREL read first: %s", eprelFirst).isEqualTo(49.0);
 		}
 	}
 

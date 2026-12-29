@@ -237,6 +237,9 @@ maximale.
 **Règle d'évolution** : une colonne s'ajoute seulement en fin de fichier, avec `datasetVersion` + 1 et une entrée au
 journal ci-dessous. Renommer, retirer ou déplacer une colonne exige une décision de Goulven : la double diffusion
 (`-v2`) ne tient pas dans le budget R2. Les noms de fichiers ne changent pas.
+`ImpactDictionaryRealVerticalsTest` compare les colonnes de chaque jeu publié à la liste figée de sa version
+(`services/opendata/src/test/resources/published-dataset-columns.json`) : une colonne ajoutée sans hausse de
+`datasetVersion` fait échouer le test. On ajoute une entrée, on ne modifie jamais celle d'une version publiée.
 
 Journal des modifications du schéma :
 

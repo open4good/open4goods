@@ -1666,7 +1666,7 @@
         },
         "impact": {
           "title": "Wirkung je Kategorie",
-          "description": "Eine CSV-Datei je Produktkategorie mit den Rohkriterien, die Nudger zur Bewertung der Wirkung verwendet, samt Abdeckung und Quelle.",
+          "description": "Eine CSV-Datei je Produktkategorie mit den Rohwerten der Wirkungskriterien und, bei einigen Kategorien, Informationsspalten außerhalb des Scores, samt Abdeckung und Quelle.",
           "features": {
             "refresh": "Wöchentlich aktualisiert",
             "coverage": "Veröffentlichte Befüllungsquote für jede Spalte",
@@ -2115,8 +2115,8 @@
       "hub": {
         "eyebrow": "Open Data",
         "title": "Wirkungsdatensätze je Kategorie",
-        "subtitle": "Eine CSV-Datei je Produktkategorie, mit den Rohkriterien, die Nudger zur Bewertung der Wirkung verwendet, samt Abdeckung und Quelle.",
-        "description": "Rohe Wirkungskriterien je Kategorie (Fernseher, Waschmaschinen, Smartphones...) als CSV unter ODbL, mit Abdeckung und Quelle. Der aggregierte Score ist nicht veröffentlicht.",
+        "subtitle": "Eine CSV-Datei je Produktkategorie: die Rohwerte der Kriterien, die Nudger zur Bewertung der Wirkung verwendet, und, bei einigen Kategorien, Informationsspalten außerhalb des Scores, samt Abdeckung und Quelle.",
+        "description": "Wirkungskriterien und Informationsspalten je Kategorie (Fernseher, Waschmaschinen...) als CSV unter ODbL, mit Abdeckung und Quelle. Der aggregierte Score ist nicht veröffentlicht.",
         "seoTitle": "Open Data zur Wirkung je Produktkategorie (CSV, ODbL) - Nudger",
         "listTitle": "Die Datensätze je Kategorie",
         "empty": "Die Datensätze sind derzeit nicht verfügbar.",
@@ -2128,8 +2128,8 @@
       "category": {
         "eyebrow": "Open Data zur Wirkung",
         "title": "Wirkungskriterien: {vertical}",
-        "subtitle": "CSV-Datei der Rohkriterien der Kategorie {vertical}, mit Abdeckung und Quelle.",
-        "description": "Rohkriterien der Kategorie {vertical} als Open Data (CSV, ODbL): {rows} Produkte, Befüllungsquote und Quelle jedes Kriteriums.",
+        "subtitle": "CSV-Datei der Rohwerte der Kategorie {vertical}, mit Abdeckung und Quelle.",
+        "description": "Rohwerte der Kategorie {vertical} als Open Data (CSV, ODbL): {rows} Produkte, Befüllungsquote jeder Spalte und Quelle jedes Werts.",
         "seoTitle": "Open Data {vertical}: Wirkungskriterien (CSV, ODbL) - Nudger",
         "dictionaryTitle": "Veröffentlichte Spalten",
         "dictionarySubtitle": "Jeder Wert wird als Rohwert veröffentlicht, mit der Quelle, die ihn liefert. Eine leere Zelle bedeutet, dass der Wert fehlt.",
@@ -2149,6 +2149,7 @@
         "air-conditioner": "Klimageräte",
         "dishwasher": "Geschirrspüler",
         "freezer": "Gefriergeräte",
+        "laptop": "Laptops",
         "oven": "Backöfen",
         "refrigerator": "Kühlschränke",
         "smartphones": "Smartphones",
@@ -2638,6 +2639,11 @@
       "title": "Technische Merkmale",
       "subtitle": "Entdecken Sie alle Merkmale und filtern Sie nach Stichwörtern.",
       "searchPlaceholder": "Ein Merkmal suchen",
+      "report": {
+        "label": "Falsche Angabe melden",
+        "subject": "Fehler auf einer Produktseite: {gtin}",
+        "message": "Produkt: {name}\nGTIN: {gtin}\nSeite: {url}\n\nFalsche Angabe und richtiger Wert, falls bekannt:"
+      },
       "main": {
         "title": "Wichtigste Merkmale",
         "identity": {

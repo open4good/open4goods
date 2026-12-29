@@ -75,6 +75,15 @@ public class UiConfig {
 		return new File(rootFolder + File.separator + "sitemap" + File.separator);
 	}
 
+	/**
+	 * Folder of the sitemap state files (GOU-5590), next to the sitemap folder and not served to the public.
+	 *
+	 * @return the folder
+	 */
+	public File sitemapStateFolder() {
+		return new File(rootFolder + File.separator + "sitemap-state" + File.separator);
+	}
+
 	public String getRootFolder() {
 		return rootFolder;
 	}

@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import { defineComponent, h, ref } from 'vue'
 import type { ProductDto } from '~~/shared/api-client'
+import deAT from '~~/i18n/locales/de-AT.json'
 import enUS from '~~/i18n/locales/en-US.json'
 import frFR from '~~/i18n/locales/fr-FR.json'
 
@@ -410,6 +411,7 @@ const i18n = createI18n<object, string>({
           title: 'Technical specifications',
           subtitle: 'Browse every specification and filter with keywords.',
           searchPlaceholder: 'Search a specification',
+          report: enUS.product.attributes.report,
           audit: {
             title: 'Attribute sourcing audit',
             subtitle:
@@ -513,6 +515,7 @@ const mountComponent = async (
   options?: {
     attributeConfigs?: Array<Record<string, unknown>>
     isLoggedIn?: boolean
+    reportSheet?: { name: string; url: string }
   }
 ) => {
   isLoggedInRef.value = options?.isLoggedIn ?? false
@@ -520,7 +523,11 @@ const mountComponent = async (
   const Component = module.default
 
   const wrapper = await mountSuspended(Component, {
-    props: { product, attributeConfigs: options?.attributeConfigs ?? [] },
+    props: {
+      product,
+      attributeConfigs: options?.attributeConfigs ?? [],
+      reportSheet: options?.reportSheet ?? null,
+    },
     global: {
       plugins: [i18n],
       stubs: {
@@ -975,5 +982,40 @@ describe('ProductAttributesSection', () => {
 
     await wrapper.find('.product-attributes__copy-btn').trigger('click')
     expect(copySpy).toHaveBeenCalledWith('0042420096072')
+  })
+
+  it('links to the contact form prefilled with the product page, not an offer (GOU-5600)', async () => {
+    const product = buildProduct()
+    product.gtin = 42420096072
+    const name = `Télé "Été" & Co #1 +50 % l'écran {gtin} | «\u00a0A\u00a0»`
+    const url = 'https://nudger.fr/televiseurs/0042420096072-tele-ete'
+    const wrapper = await mountComponent(product, {
+      reportSheet: { name, url },
+    })
+
+    const links = wrapper.findAll('.product-offer-report')
+    expect(links).toHaveLength(1)
+    const link = links[0]!
+    expect(link.text()).toBe('Report incorrect data')
+    expect(link.attributes('rel')).toBe('nofollow')
+    expect(link.attributes('aria-label')).toBeUndefined()
+
+    const target = new URL(link.attributes('href')!, 'https://nudger.fr')
+    expect(target.pathname).toBe('/contact')
+    expect(target.hash).toBe('')
+    expect([...target.searchParams.keys()]).toEqual(['subject', 'message'])
+    expect(target.searchParams.get('subject')).toBe(
+      'Error on a product page: 0042420096072'
+    )
+    expect(target.searchParams.get('message')).toBe(
+      `Product: ${name}\nGTIN: 0042420096072\nPage: ${url}\n\n` +
+        'Incorrect data, and the correct value if you know it:'
+    )
+    // The subject is what separates these messages from those on an offer.
+    for (const { product: texts } of [frFR, enUS, deAT]) {
+      expect(texts.attributes.report.subject.split('{gtin}')[0]).not.toBe(
+        texts.price.report.subject.split('{gtin}')[0]
+      )
+    }
   })
 })
