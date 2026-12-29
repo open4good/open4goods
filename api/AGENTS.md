@@ -437,6 +437,13 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   plus haute, puis le plus récent) ; à égalité avec des attributs différents, il n'a pas de valeur (conflit compté).
   Seul un produit dont l'enregistrement retenu ou son contenu a changé est réécrit, avec la portée `FAMILY` dans
   `SourceAttribution` ; un produit qui porte la source sans plus être retenu est retiré ;
+- avec `match: FAMILY` et une entrée `eprel-model.<verticale>` (GOU-5621, TCO Certified des moniteurs), rapproche
+  cette verticale **par modèle exact** au lieu de la famille (`EprelModelMatcher`) : la référence EPREL du produit
+  (`EPREL_MODEL_FIELDS`), sans la marque en tête ni les noms de gamme, contre le nom entier et les noms entre
+  parenthèses de chaque enregistrement. Nom égal : l'enregistrement retenu par `familyPrecedence()` (`MATCHED_EPREL_MODEL`,
+  portée `SKU`). Nom proche (inclusion, joker `*`) : rien (`nearModels`). Aucun nom égal ni proche, mise sur le marché
+  EPREL l'année `absent-from-year` ou après : l'enregistrement d'absence du provider (`absenceRecord`, portée `SKU`,
+  compté `notCertified`) ; date absente ou plus ancienne : rien ;
 - retire du produit la contribution précédente de la source (`removeDatasourceData`), pour qu'un attribut que
   l'enregistrement n'émet plus ne garde pas sa valeur périmée face à une autre source (GOU-4166), puis construit un
   `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
@@ -451,7 +458,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
 Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes` et passage avec écriture
 d'une source non activée arrêtent le passage avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
 passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN, par marque/modèle et par
-famille, devancés par un autre enregistrement de la famille (`OUTRANKED`), conflits de famille, ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
+famille, devancés par un autre enregistrement de la famille (`OUTRANKED`), rattachés par modèle EPREL (`MATCHED_EPREL_MODEL`), non certifiés (`notCertified`), modèles proches sans valeur (`nearModels`), conflits de famille, ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
 qu'un seul côté, source ou produit, a une verticale : projeté et compté), terminés, produits retirés, produits
 modifiés, durée ; une ligne `WARN` par passage.
 
