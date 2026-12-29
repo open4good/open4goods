@@ -200,8 +200,8 @@ const props = withDefaults(
   defineProps<{
     /**
      * Vuetify breakpoint from which the desktop controls show. The media query
-     * decides, not a `useDisplay()` flag: the server only guesses the device
-     * from the User-Agent, and a guess that differs from the viewport made the
+     * decides, not a `useDisplay()` flag: the server renders the same HTML for
+     * every device (GOU-5597), and a flag that changes in the browser made the
      * toolbar jump at hydration (GOU-3204).
      */
     desktopBreakpoint?: 'md' | 'lg'

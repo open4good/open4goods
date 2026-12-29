@@ -2971,9 +2971,8 @@ const clearAllFilters = () => {
     gap: var(--space-24)
 
 // Desktop and mobile controls follow the viewport, not `isDesktop` alone: the
-// server guesses the device from the User-Agent, so a desktop render can reach
-// a narrow window (iPad in desktop mode, small browser window) and must look
-// like the mobile page until hydration switches the markup (GOU-3204).
+// server renders the desktop markup for every device (GOU-5597), so a phone gets
+// it too and must show the mobile page until hydration switches the markup (GOU-3204).
 // 1145px is Vuetify's `lg` threshold, the one `useDisplay().lgAndUp` uses.
 @media (min-width: 1145px)
   .category-page__layout--desktop
