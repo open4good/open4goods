@@ -51,6 +51,11 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   generated from its configuration and serves every search on scores and
   attributes. One writer feeds both in the same bulk, the nightly batch
   repairs the projection, and the global index is reindexed once, lean.
+- [ADR 0027: Typed link between product pages, decided on proof](0027-same-product-link-and-proof.md).
+  The brand and base model only give candidates; each page is joined to its
+  twins on proof, or stays separate. A joined page carries the fresh offers
+  of its twins next to its own, so the page and the lists show the same best
+  price. Scores, canonicals and per-GTIN readers do not change.
 
 ### Search and public surfaces
 

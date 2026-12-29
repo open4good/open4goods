@@ -33,6 +33,9 @@ matrix** in the manner of Icecat: Icecat is a starting list, each chosen attribu
 unit, admitted values and a source order. The matrix is versioned in the repository and **replaces
 `attributesConfig` with no coexistence**. One value per GTIN; product families are out of scope.
 
+Amended by [ADR 0027](0027-same-product-link-and-proof.md) (2026-12-29): one stored and scored value per GTIN, but a
+page may display a value of a proven twin.
+
 ## Decision
 
 ### 1. One matrix file per vertical
