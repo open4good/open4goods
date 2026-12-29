@@ -127,11 +127,22 @@ public class OpenDataService implements HealthIndicator {
             "vertical"
     };
 
-    /** {@code datasetVersion} of the GTIN dataset (GOU-2745); the other datasets are at {@link #DEFAULT_DATASET_VERSION}. */
+    /** {@code datasetVersion} of the GTIN dataset (GOU-2745). */
     public static final int GTIN_DATASET_VERSION = 2;
 
     /** {@code datasetVersion} of the datasets that never changed their columns. */
     public static final int DEFAULT_DATASET_VERSION = 1;
+
+    /**
+     * {@code datasetVersion} per dataset id, {@link #DEFAULT_DATASET_VERSION} for the others. Written by hand, + 1 each
+     * time a column is appended to a published dataset, with an entry in the schema log of
+     * {@code docs/architecture/opendata.md}: never derived from the columns, a version must not go down.
+     */
+    static final Map<String, Integer> DATASET_VERSIONS = Map.of(
+            "gtin", GTIN_DATASET_VERSION,
+            // Consumption of the energy label, out of the score (GOU-5583)
+            "impact-refrigerator", 2,
+            "impact-washing-machine", 2);
 
     public static final String[] ISBN_HEADER = {
             "isbn",
@@ -685,7 +696,8 @@ public class OpenDataService implements HealthIndicator {
      * @return one impact dataset per enabled vertical with at least one criterion (GOU-2250), with no list in this class.
      *         The criteria are {@link VerticalConfig#getAvailableImpactScoreCriterias()}: {@link VerticalsConfigService}
      *         takes them from {@code impactscores/{vertical}.yml} ({@code aiResult.availableCriterias}) when that file
-     *         declares them, from the vertical YAML otherwise.
+     *         declares them, from the vertical YAML otherwise. The information attributes never make a dataset
+     *         ({@link ImpactDataset#informationAttributesOf(VerticalConfig)}).
      */
     List<ImpactDataset> impactDatasets() {
         if (verticalsConfigService == null) {
@@ -727,7 +739,7 @@ public class OpenDataService implements HealthIndicator {
     }
 
     /**
-     * @return the projection of the impact pass: the common columns, plus the criteria attributes of {@code impacts}
+     * @return the projection of the impact pass: the common columns, plus the published attributes of {@code impacts}
      */
     static String[] impactExportFields(List<ImpactDataset> impacts) {
         Set<String> fields = new java.util.LinkedHashSet<>(ImpactDataset.COMMON_SOURCE_FIELDS);
@@ -915,7 +927,7 @@ public class OpenDataService implements HealthIndicator {
     }
 
     private static int datasetVersion(String id) {
-        return "gtin".equals(id) ? GTIN_DATASET_VERSION : DEFAULT_DATASET_VERSION;
+        return DATASET_VERSIONS.getOrDefault(id, DEFAULT_DATASET_VERSION);
     }
 
     private String publicUrl(String publicFilename) {

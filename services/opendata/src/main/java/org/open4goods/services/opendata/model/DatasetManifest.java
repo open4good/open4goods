@@ -20,8 +20,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param indexCount    products of the matching barcode types in the index at the start of the pass
  * @param generatedAt   end of the writing of this dataset, ISO 8601 UTC
  * @param columns       CSV columns, in file order, with their fill rate
- * @param datasetVersion version of the columns of this dataset (optional, GOU-2745): {@code 2} for gtin, {@code 1} for the
- *                      others; incremented when a column is appended. Not the {@code schemaVersion} of the manifest.
+ * @param datasetVersion version of the columns of this dataset (optional, GOU-2745), from {@code 1}, incremented
+ *                      when a column is appended ({@code OpenDataService.DATASET_VERSIONS}). Not the {@code schemaVersion} of the manifest.
  * @param sample        public object name of the CSV sample (header and the first 20 rows), absent when none
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
