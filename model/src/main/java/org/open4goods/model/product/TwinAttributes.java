@@ -96,9 +96,10 @@ public final class TwinAttributes {
 
 	/**
 	 * Order of the sources in the matrix, then declared confidence. A value read from the titles or derived comes after
-	 * every other one whatever its rank. On one page, a derivation may instead replace a merchant value
-	 * ({@code overridesSourceClasses} of {@code LOADING_TYPE}, {@code OVEN_INSTALLATION_TYPE}): not between twins, since
-	 * the provenance does not say whether a derived value had the signals to do so.
+	 * every other one whatever its rank. On one page, a derivation may instead replace a merchant or Icecat value
+	 * ({@code overridesSources} and {@code overridesSourceClasses} of {@code LOADING_TYPE} and
+	 * {@code OVEN_INSTALLATION_TYPE}): not between twins, since the provenance does not say whether a derived value had
+	 * the signals to do so.
 	 */
 	private static Comparator<TwinAttribute> trust(AttributeConfig attribute) {
 		return Comparator.<TwinAttribute, Boolean>comparing(candidate -> isFallback(candidate.provenance().sourceClass()))

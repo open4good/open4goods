@@ -479,7 +479,7 @@ class VerticalYamlValidationTest {
             "laptop", Set.of("CPU_BRAND", "CPU_FAMILY", "CPU_MODEL", "CPU_CORES", "RAM_CAPACITY", "RAM_TYPE",
                 "STORAGE_CAPACITY", "STORAGE_TYPE", "GPU_DEDICATED", "GPU_MODEL", "OPERATING_SYSTEM",
                 "DISPLAY_RESOLUTION", "TOUCHSCREEN", "FREQUENCY_RATE", "BATTERY_CAPACITY_WH", "CHARGER_POWER_W",
-                "WEIGHT"));
+                "WEIGHT", "DISPLAY_TECHNOLOGY", "DISPLAY_BRIGHTNESS", "KEYBOARD_BACKLIGHT"));
         List<VerticalConfig> verticals = new ArrayList<>(verticalsConfigService.getConfigsWithoutDefault());
         verticals.add(verticalsConfigService.getDefaultConfig());
         for (VerticalConfig vertical : verticals) {

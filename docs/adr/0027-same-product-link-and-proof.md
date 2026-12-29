@@ -102,9 +102,9 @@ attributes that differ between twins are excluded in the matrix (`scope: VARIANT
 - **Own value**: a value elected on the page, even without provenance, of low confidence or with sources that disagree.
   A raw value that the matrix refused is not one.
 - **Choice**: best rank in `sources`, then highest confidence. `TITLE_RULES` and `COMPUTED` come last whatever their
-  rank. On one page, a derivation may replace a merchant value it is configured to correct (`overridesSourceClasses` of
-  `LOADING_TYPE` and `OVEN_INSTALLATION_TYPE`); between twins the merchant value wins. A value without provenance is
-  never copied.
+  rank. On one page, a derivation may replace a merchant or Icecat value it is configured to correct
+  (`overridesSources` and `overridesSourceClasses` of `LOADING_TYPE` and `OVEN_INSTALLATION_TYPE`); between twins that
+  value wins. A value without provenance is never copied.
 - **Disagreement**: at the same rank and confidence, twins that give different values give nothing. `1400`, `1400.0` and
   the same value with its unit are one value; case and spaces do not count.
 - **When**: chosen by the batch, not by the 10-minute pass of section 3. The reader drops a value whose GTIN is no longer

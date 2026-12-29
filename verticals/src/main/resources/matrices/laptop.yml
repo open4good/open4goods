@@ -45,6 +45,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 1585, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: DISPLAY_TECHNOLOGY
+    scope: VARIANT
     definition: { fr: "Technologie de la dalle.", de: "Technologie des Panels." }
     type: ENUM
     allowedValues: [IPS, OLED, MINI_LED, TN, VA]
@@ -71,6 +72,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 7450, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: DISPLAY_BRIGHTNESS
+    scope: VARIANT
     definition: { fr: "Luminance maximale annoncée en usage standard (hors pic HDR).", de: "Angegebene maximale Leuchtdichte bei normaler Nutzung (ohne HDR-Spitze)." }
     type: NUMERIC
     unit: cd/m2
@@ -243,6 +245,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 906, confidence: MEDIUM }
   - key: KEYBOARD_BACKLIGHT
+    scope: VARIANT
     definition: { fr: "Clavier rétroéclairé.", de: "Tastatur mit Hintergrundbeleuchtung." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
