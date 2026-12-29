@@ -114,9 +114,18 @@ public final class ToolResults {
         }
     }
 
-    /** Product of a site-wide search outside the rated categories: no score, no link. */
+    /**
+     * Product of a site-wide search without rated category: its price facts, but no score and no link (GOU-5513).
+     *
+     * @param offersCount current offers, of any condition, as {@code get_product}
+     * @param bestOffer   {@code product.bestOffer} of {@code get_product} without its {@code link}, or the best offer of
+     *                    the {@code condition} asked for; absent when no offer has both a price and a tracked link
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record NotCoveredProduct(String gtin, @Nullable String name) {
+    public record NotCoveredProduct(String gtin, @Nullable String name, @Nullable Integer offersCount,
+            @JsonPropertyDescription("Meilleur prix parmi les marchands suivis, sans lien : marchand, état, prix en "
+                    + "euros. Pour l'état demandé quand condition est donné. Absent sans offre à afficher.")
+            @Nullable OfferView bestOffer) {
     }
 
     /** Result of {@code search_products}: {@code categoryId} is the searched category, none for a site-wide search. */
@@ -199,8 +208,9 @@ public final class ToolResults {
 
     /** Schema description of {@link PriceTrendView#medianPrice()}. */
     static final String MEDIAN_PRICE_DESCRIPTION = "Prix habituel : médiane des prix de medianMerchant, le marchand de la "
-            + "meilleure offre, relevés qu'il ait le meilleur prix ou non. À défaut de 3 tels relevés, médiane de ses "
-            + "prix des jours où il avait le meilleur prix, quand elle ne dépasse pas celle de tous les relevés ; sinon "
+            + "meilleure offre, relevés qu'il ait ou non le meilleur prix parmi les marchands suivis. À défaut de "
+            + "3 tels relevés, médiane de ses prix des jours où il avait ce meilleur prix, quand elle ne dépasse pas "
+            + "celle de tous les relevés ; sinon "
             + "médiane de tous les relevés. Chaque changement de prix compte une fois. Absent quand le marchand de la "
             + "meilleure offre a moins de 3 relevés : pas de prix habituel fiable.";
 

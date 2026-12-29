@@ -242,7 +242,7 @@ public class BetterAlternativesService {
         else if (referencePrice != null && referencePrice > 0) {
             ceiling = ProductViewMapper.round2(referencePrice * DEFAULT_PRICE_RATIO);
             priceRule = "Meilleure offre neuve au plus " + number(ceiling) + " €, soit "
-                    + Math.round(DEFAULT_PRICE_RATIO * 100) + " % du meilleur prix neuf de la référence ("
+                    + Math.round(DEFAULT_PRICE_RATIO * 100) + " % de la meilleure offre neuve de la référence ("
                     + number(referencePrice) + " €).";
         }
         else {

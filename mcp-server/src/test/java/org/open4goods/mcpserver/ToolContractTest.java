@@ -143,6 +143,36 @@ class ToolContractTest {
     }
 
     @Test
+    void everyToolIsDescribedInFrenchThenInEnglish() throws Exception {
+        Map<String, JsonNode> tools = tools();
+
+        tools.forEach((name, tool) -> {
+            assertBilingual(name, tool.path("description").asString());
+            assertThat(tool.path("description").asString()).as(name).hasSizeLessThanOrEqualTo(1024)
+                    .containsIgnoringCase("neu").contains("occasion", "reconditionné", "new", "used", "refurbished");
+            tool.path("inputSchema").path("properties").propertyStream().forEach(argument ->
+                    assertBilingual(name + "." + argument.getKey(), argument.getValue().path("description").asString()));
+            // Never "the best price" alone, in any text of the tool: Nudger compares the merchants it tracks.
+            assertThat(tool.toString().replaceAll("(?i)meilleurs? prix parmi les marchands suivis"
+                    + "|best prices? among tracked merchants|ce meilleur prix", ""))
+                    .as(name).doesNotContainIgnoringCase("meilleur prix").doesNotContainIgnoringCase("best price");
+        });
+        // The index holds French offer names (GOU-5513): said in both languages, with an example.
+        assertThat(tools.get("search_products").path("description").asString())
+                .contains("attend des mots français", "expects French words");
+        assertThat(tools.get("search_products").path("inputSchema").path("properties").path("query")
+                .path("description").asString()).contains("lave-linge silencieux 8 kg", "quiet washing machine 8 kg");
+        JsonNode search = tools.get("search_products").path("outputSchema");
+        JsonNode notCovered = property(search, property(search, search, "notCovered"), "items");
+        assertThat(names(notCovered.path("required"))).containsExactly("gtin");
+    }
+
+    private static void assertBilingual(String name, String description) {
+        assertThat(description.split("\n")).as("description of %s: French, then English", name).hasSize(2)
+                .allSatisfy(text -> assertThat(text).isNotBlank());
+    }
+
+    @Test
     void theTopLevelArgumentsPublishTheirBounds() throws Exception {
         Map<String, JsonNode> tools = tools();
 
@@ -314,7 +344,18 @@ class ToolContractTest {
         JsonNode tvScore = structured.path("products").path(1).path("impactScore");
         assertThat(tvScore.path("positionLevel").asString()).isEqualTo("excellent");
         assertThat(tvScore.has("level")).isFalse();
-        assertThat(structured.path("notCovered").path(0).path("gtin").asString()).isEqualTo(UNCLASSIFIED);
+        // GOU-5513: a product without rated category gives the offer facts of get_product, without score nor link.
+        JsonNode notCovered = structured.path("notCovered").path(0);
+        JsonNode sheet = assertStructured(call("get_product", Map.of("gtin", UNCLASSIFIED))).path("product");
+        assertThat(notCovered.propertyNames()).containsExactlyInAnyOrder("gtin", "name", "offersCount", "bestOffer");
+        assertThat(notCovered.path("gtin")).isEqualTo(sheet.path("gtin"));
+        assertThat(notCovered.path("offersCount")).isEqualTo(sheet.path("offersCount"));
+        assertThat(notCovered.path("bestOffer").propertyNames()).containsExactlyInAnyOrder("merchant", "condition",
+                "price");
+        assertThat(sheet.path("bestOffer").has("link")).isTrue();
+        for (String field : List.of("merchant", "condition", "price")) {
+            assertThat(notCovered.path("bestOffer").path(field)).isEqualTo(sheet.path("bestOffer").path(field));
+        }
         // Product cards carry what a search shows: capacity, score, rank, best offer.
         JsonNode cards = assertStructured(call("search_products", Map.of("categoryId", "washing-machine")))
                 .path("products");

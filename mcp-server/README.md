@@ -1,14 +1,14 @@
 # mcp-server
 
 Public MCP server of Nudger: eco product tools for AI assistants. Read-only, anonymous,
-French content. Design and rules: [ADR 0022](../docs/adr/0022-public-mcp-server.md).
+French content; tools and arguments described in French and in English. Design and rules: [ADR 0022](../docs/adr/0022-public-mcp-server.md).
 
 ## Tools
 
 | Tool | What it answers |
 |---|---|
 | `list_categories` | Categories that carry an ImpactScore (id, name, page), with their sub-categories. Call it first. |
-| `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search (French index). Each product gives its `capacity` (place settings, kg, litres, inches, GB), one line per model (`variantGtins`). Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks`. `maxPrice`, `condition` and the active offer are checked on the offer shown (see "Search filters and price order") |
+| `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search. The search expects French words: "quiet washing machine 8 kg" finds nothing, "lave-linge silencieux 8 kg" does. Site-wide, the products without rated category are in `notCovered` (see "Products without rated category"). Each product gives its `capacity` (place settings, kg, litres, inches, GB), one line per model (`variantGtins`). Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks`. `maxPrice`, `condition` and the active offer are checked on the offer shown (see "Search filters and price order") |
 | `get_category_stats` | Counts, new price quartiles and ImpactScore histogram of a category or sub-category |
 | `list_category_filters` | Technical filters of a category (key, name, type, unit, observed bounds or values; energy classes from A+++ to G) |
 | `get_product` | ImpactScore and the criteria of its category's matrix with their score and applied weight (a brand criterion as an entry of `type: brand`), energy label, technical attributes, new and used offers, price history |
@@ -38,6 +38,19 @@ until that many models are kept.
 | No capacity | In a category that has one, the product joins its model when the list holds that model in one capacity only (on beta, a CORE-X5 whose storage no source gives was listed next to the 128 GB one, GOU-3207). When the list holds the model in several capacities, or in none, it stays alone: on beta, Apple's model `A3094` is every iPhone 15 Plus, whatever its storage. A second capacity read later can split it from its model, so `limit` is applied again to the grouped list |
 | Line shown | The first of the group in the list order (ImpactScore order, the cheapest for a price order, relevance site-wide); `variantGtins` lists the GTINs of the others, in the same order |
 | Scope | The products of the list only: a variant the checks left out, or that was not read, is not listed |
+
+### Products without rated category
+
+A site-wide search sets apart, in `notCovered`, the products that no rated category holds (not classified yet, an
+accessory, a category Nudger does not rate). Each gives `gtin`, `name`, `offersCount` and `bestOffer` (`merchant`,
+`condition`, `price`), so that an agent needs no `get_product` call per product to compare prices.
+
+| Rule | Detail |
+|---|---|
+| Source | The same `POST /products/search` call: front-api returns each hit with its offers, mapped as on the product sheet (offers of the last two days, French market) |
+| Same as `get_product` | `offersCount` and `bestOffer` are those of `product` in `get_product`, without `link`. With `condition`, `bestOffer` is the best offer of that condition |
+| No price | `bestOffer` is absent when no offer has both a price and a tracked link; `offersCount` still counts the offers |
+| Never given | No ImpactScore, no `link` whatever `includeLinks`, no `productUrl`: `get_product` has the links, with the affiliation disclosure |
 
 ### Search filters and price order
 

@@ -691,10 +691,12 @@ public class EcoProductService {
                         .map(GlobalSearchResult::product)
                         .filter(Objects::nonNull)
                         .toList();
+        // The offers come with the hits of the same call: the line of get_product, without link whatever includeLinks.
         List<NotCoveredProduct> notCovered = uncovered.stream()
-                .filter(product -> criteria.accepts(mapper.summary(product, false, criteria.condition(), channel,
-                        false)))
-                .map(product -> new NotCoveredProduct(ProductViewMapper.gtin(product.gtin()), mapper.name(product)))
+                .map(product -> mapper.summary(product, false, criteria.condition(), channel, false))
+                .filter(criteria::accepts)
+                .map(summary -> new NotCoveredProduct(summary.gtin(), summary.name(), summary.offersCount(),
+                        summary.bestOffer()))
                 .limit(size)
                 .toList();
         String note;
@@ -712,7 +714,8 @@ public class EcoProductService {
             // front-api sets apart the hits without category (not classified yet, or accessories): their category may
             // well be rated.
             note += " Les produits de notCovered ne sont classés dans aucune catégorie notée (pas encore classés, ou "
-                    + "accessoires) : pas d'ImpactScore, ne les présente pas comme des choix écologiques.";
+                    + "accessoires) : pas d'ImpactScore, ne les présente pas comme des choix écologiques. Leur bestOffer "
+                    + "est le meilleur prix parmi les marchands suivis ; get_product donne les liens de leurs offres.";
         }
         return new SearchResult(null, null, "pertinence", products, notCovered.isEmpty() ? null : notCovered,
                 withOffersNote(note, activeOffersOnly), products.isEmpty() || !includeLinks ? null : DISCLOSURE);
