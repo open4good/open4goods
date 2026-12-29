@@ -698,11 +698,15 @@ class VerticalYamlValidationTest {
                 "washing-machine", "wine-cooler");
     }
 
-    /** GOU-5550: the oven bundle terms load, and a blank term would mark every title as a bundle. */
+    /**
+     * GOU-5550: the oven bundle terms load, and a blank term would mark every title as a bundle. A combined microwave
+     * oven is one appliance: "micro-ondes" is not a bundle term.
+     */
     @Test
     void theOvenNamesTheAppliancesSoldWithIt() {
         assertThat(verticalsConfigService.getConfigById("oven").getSameProduct().getBundleTerms())
             .contains("hotte", "table de cuisson")
+            .doesNotContain("micro-ondes")
             .allSatisfy(term -> assertThat(term).isNotBlank());
     }
 

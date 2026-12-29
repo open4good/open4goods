@@ -30,7 +30,7 @@ class SameProductTitlesTest {
 
 	/** Bundle terms of {@code oven.yml}. */
 	private static final List<String> OVEN_TERMS = List.of("hotte", "table de cuisson", "plaque de cuisson",
-			"plaque induction", "plaque a induction", "micro-ondes");
+			"plaque induction", "plaque a induction");
 
 	// Title reading
 
@@ -69,7 +69,14 @@ class SameProductTitlesTest {
 			Four électrique EH 6427 AD et KCT 97 FI                                    | true
 			Four électrique EH 6427 AD + Plaque induction                              | true
 			Cuisinière EH 6427 AD - Hotte aspirante 60 cm                              | true
-			Four EH 6427 AD + micro ondes                                              | true
+			Cuisinière EH 6427 AD + hotte et table de cuisson                          | true
+			Cuisinière EH 6427 AD+KCT 97 FI                                            | true
+			Four EH 6427 AD + micro ondes                                              | false
+			Four combiné micro-ondes encastrable EH 6427 AD 44 L                       | false
+			Cuisinière EH 6427 AD plaque induction 4 zones                             | false
+			Cuisiniere EH 6427 AD table de cuisson vitrocéramique                      | false
+			Piano de cuisson EH 6427 AD plaque de cuisson gaz 5 feux                   | false
+			Range cooker EH 6427 AD table de cuisson induction                         | false
 			Four à encastrer - Kaiser - EH 6427 AD - 73L - Pyrolyse - Anthracite 60 cm | false
 			Four EH 6427 AD + EH 6427 AD                                               | false
 			Four EH 6427 AD + 2 grilles                                                | false
@@ -84,6 +91,55 @@ class SameProductTitlesTest {
 
 		assertThat(reading.bundle()).isEqualTo(bundle);
 		assertThat(reading.cites()).isTrue();
+	}
+
+	/**
+	 * Electrolux KOFFP46H on the beta: a combined microwave oven is one appliance, not a lot. The first titles are the
+	 * beta ones, the last one the usual wording of a combined oven. Its referential model, {@code KOFFP46H 949498277},
+	 * is not cited by these titles: the test gives the model they cite.
+	 */
+	@Test
+	void aCombinedMicrowaveOvenIsNotALot() {
+		Product first = page(7_332_543_997_411L, "oven", "ELECTROLUX", "KOFFP46H",
+				"Four micro-ondes encastrable ELECTROLUX KOFFP46H");
+		Product second = page(7_333_394_113_166L, "oven", "ELECTROLUX", "KOFFP46H",
+				"Four micro-ondes encastrable ELECTROLUX KOFFP46H", "Four chaleur tournante ELECTROLUX KOFFP46H",
+				"Four combiné micro-ondes encastrable ELECTROLUX KOFFP46H 43 L");
+		group("oven|ELECTROLUX|KOFFP46H", first, second);
+
+		judge(vertical("oven"), first, second);
+
+		assertJoined(first, second);
+	}
+
+	/** A range cooker that describes its own top is one appliance; with a hood it is still a lot. */
+	@Test
+	void aCookerThatDescribesItsTopIsNotALot() {
+		Product induction = page(1L, "oven", "GURARI", "GCH E 913 X",
+				"Cuisinière à induction - GURARI - GCH E 913 X - 90 cm - 5 zones - Acier inoxydable",
+				"Cuisinière GCH E 913 X plaque induction 5 zones four 121 L");
+		Product top = page(2L, "oven", "GURARI", "GCH E 913 X",
+				"Cuisinière induction 90 cm GURARI GCH E 913 X inox table de cuisson induction 5 zones");
+		Product withHood = page(3L, "oven", "GURARI", "GCH E 913 X",
+				"Cuisinière induction 90 cm GURARI GCH E 913 X inox + hotte murale 90 cm inox GCH C 046 IS 9");
+		group("oven|GURARI|GCHE913X", induction, top, withHood);
+
+		judge(vertical("oven"), induction, top, withHood);
+
+		assertJoined(induction, top);
+		assertLot(withHood, induction);
+	}
+
+	/** The cross-page comparison reads both groups of a washer-dryer capacity: 9 kg agrees with 9/6 kg. */
+	@Test
+	void aWasherAgreesWithAWasherDryerPageOfTheSameCapacity() {
+		Product washer = page(1L, "washing-machine", "HISENSE", "WFQP901418VM", "Lave-linge WFQP901418VM 9 kg");
+		Product dryer = page(2L, "washing-machine", "HISENSE", "WFQP901418VM", "Lavante-séchante WFQP901418VM 9/6 kg");
+		group("washing-machine|HISENSE|WFQP901418VM", washer, dryer);
+
+		judge(vertical("washing-machine"), washer, dryer);
+
+		assertJoined(washer, dryer);
 	}
 
 	@Test

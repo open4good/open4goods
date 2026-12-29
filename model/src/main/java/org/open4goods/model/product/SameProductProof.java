@@ -57,6 +57,16 @@ final class SameProductProof {
 	/** Longest word without a digit that starts a connected model, as {@code KCT} in {@code KCT 97 FI}. */
 	private static final int CONNECTED_MODEL_PREFIX = 4;
 
+	/**
+	 * Words that name a range cooker. Such a title describes its own top ({@code Cuisinière plaque induction 4 zones}):
+	 * the bundle terms that start with one of {@link #COOKER_TOP_WORDS} do not make a lot there (GOU-5550).
+	 */
+	private static final List<List<String>> COOKER_TERMS = List.of(List.of("CUISINIERE"),
+			List.of("PIANO", "DE", "CUISSON"), List.of("RANGE", "COOKER"));
+
+	/** First words of the bundle terms that a range cooker title may use for its own top. */
+	private static final Set<String> COOKER_TOP_WORDS = Set.of("PLAQUE", "TABLE");
+
 	private static final Pattern NO_BREAK_SPACE = Pattern.compile("[\\u00A0\\u202F]");
 
 	/**
@@ -331,7 +341,8 @@ final class SameProductProof {
 	 * model.</li>
 	 * <li><b>Bundle</b>, in a vertical that declares {@code bundleTerms}: the title names another appliance of the
 	 * vertical, or a {@code +} or {@code ET} right after the base model adds another model
-	 * ({@code EH 6427 AD+KCT 97 FI}).</li>
+	 * ({@code EH 6427 AD+KCT 97 FI}). A title that names a range cooker describes its own top: a term that starts with
+	 * {@code plaque} or {@code table} is not a lot there, a hood or a connected model still is.</li>
 	 * </ul>
 	 *
 	 * @param title     offer title
@@ -343,7 +354,11 @@ final class SameProductProof {
 		Words words = Words.of(title);
 		// A vertical without bundle terms does not sell bundles: a split air conditioner is "MSZ-HR50VF + MUZ-HR50VF"
 		boolean bundles = !terms.isEmpty();
-		boolean bundle = bundles && hasTerm(words.words(), terms);
+		// A range cooker describes its own top: only the hood and a connected model make it a lot
+		List<List<String>> lotTerms = bundles && hasTerm(words.words(), COOKER_TERMS)
+				? terms.stream().filter(term -> !COOKER_TOP_WORDS.contains(term.get(0))).toList()
+				: terms;
+		boolean bundle = bundles && hasTerm(words.words(), lotTerms);
 		if (baseModel == null || baseModel.length() < KEPT_CHARACTERS) {
 			return new TitleReading(false, false, bundle);
 		}
