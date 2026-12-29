@@ -56,12 +56,18 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   twins on proof, or stays separate. A joined page carries the fresh offers
   of its twins next to its own, so the page and the lists show the same best
   price. Scores, canonicals and per-GTIN readers do not change.
+- [ADR 0028: Image analysis module, analysis store and optional worker](0028-image-analysis-module-store-and-worker.md).
+  `services/image-analysis` does every image computation on ONNX Runtime and
+  knows no product; `api` keeps the product rules. Results live in a store
+  keyed by content hash and function version, not in the product. An optional
+  external worker takes lots over HTTPS, and the server never depends on it.
 
 ### Search and public surfaces
 
 - [ADR 0012: Consumer product search](0012-consumer-product-search.md).
-  Public search is lexical, with no text embedding. Reintroducing semantic
-  retrieval needs judged relevance and capacity benchmarks.
+  (amended 2026-12-29). Public search is lexical, with no text embedding. A
+  trial of semantic search within the verticals is authorised; it needs judged
+  relevance and capacity benchmarks before any code reaches production.
 - [ADR 0022: Public Nudger MCP server](0022-public-mcp-server.md). A separate
   `mcp-server` module exposes seven read-only tools over the front-api
   contract. Ranking is by ImpactScore or price only, merchant links go through
