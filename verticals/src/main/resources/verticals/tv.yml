@@ -89,6 +89,11 @@ mdiIcon: mdi-television
 # Indicates if the vertical must be UI / sitemap / search rendered
 enabled: true
 
+# Pages of the same product under several GTINs point their canonical to one master page, which alone stays in
+# the sitemap and the product lists (GOU-2733). Turned on by GOU-5494. Rollback: enabled: false.
+masterCanonical:
+  enabled: true
+
 # Factual product summary under the hero (SEO lot I.8, GOU-2946): checked on 24 TV pages in beta
 factualSummary:
   enabled: true

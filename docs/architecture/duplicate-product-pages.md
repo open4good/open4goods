@@ -33,7 +33,10 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
     article number before it do not separate pages.
   - Finish code: when the model ends with the finish code of a range (VALBERG
     `967847 SBS 532 F X625C`), the designation written before the finish code
-    is compared (`SBS 548 E` is another product than `SBS 532 F`).
+    is compared (`SBS 548 E` is another product than `SBS 532 F`). A model that
+    only has the shape of a finish code (`STL262D`) can be a whole model: the
+    characteristics written before it (`60 cm`, `44dB`, `262 L`) are then not a
+    designation (GOU-5494).
   - Not an appliance: the best price is under a tenth of the median price of
     the vertical, and no page at a normal price has the same GTIN company
     prefix (first 7 digits). Case of a CD or a spare part whose offer has the
@@ -43,7 +46,10 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
     stays in its group.
   - Known limits: a title that writes the model of a close variant differently
     can stay grouped (`BS 48SB6-S` with `GD48SB6S`), and the pages left out are
-    not grouped again under their own model: the `MODEL` must be fixed.
+    not grouped again under their own model: the `MODEL` must be fixed. A TV code
+    that starts like a characteristic (`50V6D`, `85P8L`, `32LK500B`) is not read
+    as another code, and a `MODEL` that names no product (`12V-220V`) groups
+    several sizes. Colours that share one `MODEL` are one group.
 - **Master page**, chosen among the pages that are indexable under D2
   (`ProductIndexability`), in this order:
   1. the most active offers;
@@ -63,10 +69,13 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
 
 ## Flag
 
-- `masterCanonical.enabled` in the vertical YAML, `false` in `_default.yml`
-  and everywhere. A vertical is turned on by a separate PR, after a beta check.
+- `masterCanonical.enabled` in the vertical YAML, `false` in `_default.yml`.
+  A vertical is turned on by a separate PR, after a check of its groups.
   Turned on: `washing-machine` and `dishwasher` (GOU-2860, beta check of
-  30/11/2026).
+  30/11/2026), `tv` and `refrigerator` (GOU-5494).
+- Rollback of a vertical: `masterCanonical.enabled: false`. The groups stay
+  computed, the pages come back in the lists at the next start of front-api
+  and in the sitemap at its next generation.
 - `smartphones` is never concerned (`ProductDuplicateGroups.EXCLUDED_VERTICALS`,
   true variants of capacity and colour, option b), whatever its flag.
 - front-api `front.master-canonical.enabled-verticals` (empty by default)
@@ -108,7 +117,11 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   `base.duplicateGroup`, `front.master-canonical.enabled-verticals` included).
   The clause is in the base query, so the total and the facets follow it. A
   page whose GTIN is typed as the whole query stays listed. The page itself
-  stays served at its URL.
+  stays served at its URL. The lists only show pages with an offer: when the
+  master loses its last offer but keeps an ImpactScore, or is excluded, its
+  group is out of the lists until the batches elect another master (two
+  batches in the first case, one in the second). The master is elected on the
+  French offers (`MASTER_MARKET`), for every edition.
 - **frontend** (`app/utils/seo/product-canonical.ts`, `product-robots.ts`,
   `ProductPage.vue`): the `<link rel="canonical">` and `og:url` of a non
   master page point to `masterFullSlug`, without `noindex`, in the server HTML.
@@ -121,4 +134,5 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
 CTO follow-up over 4 weeks: indexed pages, URLs per reference query,
 affiliation clicks. Stop threshold: more than 20 % fewer affiliation clicks in
 a pilot vertical without more impressions of the master pages. Pilot:
-`washing-machine` and `dishwasher`, then `tv`, `refrigerator`, `oven`.
+`washing-machine` and `dishwasher`, then `tv` and `refrigerator` (GOU-5494).
+`oven` waits: its groups mix bundles and colours.

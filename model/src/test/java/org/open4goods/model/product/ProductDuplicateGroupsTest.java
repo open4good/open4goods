@@ -506,6 +506,42 @@ class ProductDuplicateGroupsTest {
 	}
 
 	@Test
+	void aCharacteristicBeforeAModelShapedLikeAFinishCodeIsNotAnotherModel() {
+		// GOU-5494: "60 cm" and "44dB" were read as two designations of a range whose finish code is STL262D
+		Product width = sold(8_017_709_000_018L, "SMEG", "STL262D", 799, "Lave-vaisselle encastrable SMEG 60 cm STL262D");
+		Product noise = sold(8_017_709_000_025L, "SMEG", "STL262D", 819, "Lave-vaisselle SMEG 44dB STL262D");
+		Product several = sold(8_017_709_000_032L, "SMEG", "STL262D", 829, "SMEG L 60 cm 13 kg 44 dB STL262D",
+				"SMEG largeur de 60 cm STL262D");
+		Product volume = sold(8_017_709_000_049L, "SMEG", "STL262D", 809, "SMEG 262 L STL262D");
+		Product bare = sold(8_017_709_000_056L, "SMEG", "STL262D", 789, "SMEG STL262D");
+
+		assertThat(assign("dishwasher", width, noise, several, volume, bare).outsiders()).isZero();
+
+		assertGrouped(width, noise, several, volume, bare);
+	}
+
+	@Test
+	void aDesignationThatLooksLikeACharacteristicStillSeparatesTheProductsOfARange() {
+		// "2D", "548 E", "513 D" and "443 L" are designations here, next to a real characteristic
+		Product twoDoors = sold(3_497_670_000_213L, "VALBERG", "967527 2D 248 F X742C", 330, "Valberg 2D 248 F X742C");
+		Product sameTwoDoors = sold(3_497_670_000_220L, "VALBERG", "967527 2D 248 F X742C", 340,
+				"Refrigerateur 2 portes VALBERG 2D 248 F X742C 55 cm");
+		Product combined = sold(3_497_670_000_237L, "VALBERG", "967527 2D 248 F X742C", 450, "Valberg CNF 443 L X742C");
+		assign("refrigerator", twoDoors, sameTwoDoors, combined);
+		assertGrouped(twoDoors, sameTwoDoors);
+		assertAlone(combined);
+
+		Product sbs532 = sold(3_497_670_000_312L, "VALBERG", "X625C", 600, "Valberg SBS 532 F 90 cm X625C");
+		Product sameSbs532 = sold(3_497_670_000_329L, "VALBERG", "X625C", 620, "Valberg 41 dB SBS 532F X625C");
+		Product sbs548 = sold(3_497_670_000_336L, "VALBERG", "X625C", 650, "Valberg SBS 548E X625C");
+		Product fourDoors = sold(3_497_670_000_343L, "VALBERG", "X625C", 780, "Valberg 4D 513 D X625C");
+		Product cnf443 = sold(3_497_670_000_350L, "VALBERG", "X625C", 500, "Valberg CNF 443 L X625C");
+		assign("refrigerator", sbs532, sameSbs532, sbs548, fourDoors, cnf443);
+		assertGrouped(sbs532, sameSbs532);
+		assertAlone(sbs548, fourDoors, cnf443);
+	}
+
+	@Test
 	void aPageWhoseTitlesNameAnotherModelLeavesTheGroup() {
 		Product rf65 = sold(8_806_095_000_019L, "SAMSUNG", "RF65DG9H0ESR", 1999, "Samsung RF65DG9H0ESR multi-portes");
 		Product sameRf65 = sold(8_806_095_000_026L, "SAMSUNG", "RF65DG9H0ESR", 2099, "SAMSUNG RF65DG9H0ESR/EF");

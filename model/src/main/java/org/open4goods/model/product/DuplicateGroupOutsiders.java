@@ -46,10 +46,15 @@ final class DuplicateGroupOutsiders {
 	private static final Pattern DIGIT = Pattern.compile("\\d");
 	private static final Pattern LETTER = Pattern.compile("[A-Z]");
 	private static final Pattern TWO_DIGITS = Pattern.compile("\\d{2}");
+	/** Units that cannot be the letters of a designation, unlike the {@code L} of "CNF 443 L". */
+	private static final String UNITS = "KG|CM|MM|DB|DBA|HZ|TRS?|RPM|KWH|GO|GB|TO|MIN|TRMIN|TOURS|LITRES?|POUCES?|INCH"
+			+ "|CVTS|COUVERTS|COUV|SETS?|PROGRAMMES?|ANS";
+	private static final Pattern MEASURE = Pattern.compile("\\d+(?:" + UNITS + ")");
+	/** A volume or a power, when no designation is written before it. */
+	private static final Pattern VOLUME_OR_POWER = Pattern.compile("\\d+[LWV]");
 	/** Characteristics of an appliance or a TV that look like a model code: {@code 1400TRMIN}, {@code 3840X2160}. */
 	private static final Pattern CHARACTERISTIC = Pattern.compile(
-			"\\d+(?:KG|L|W|CM|MM|DB|DBA|HZ|TRS?|T|RPM|V|KWH|GO|GB|TO|MIN|TRMIN|TOURS|LITRES?|POUCES?|INCH|CVTS|COUVERTS"
-					+ "|COUV|SETS?|PROGRAMMES?|ANS|M3H?|S\\d+DB)\\w*"
+			"\\d+(?:" + UNITS + "|L|W|T|V|M3H?|S\\d+DB)\\w*"
 					+ "|[LHP]\\d+(?:CM|MM)?|\\d+X\\d+\\w*|\\d+[KDP]\\w{0,3}|\\d+P\\w*|\\d+E(?:ME)?|R\\d{3}A?"
 					+ "|(?:HDR|HDMI|USB|DVB|WIFI|WEBOS|QLED|OLED|LED|UHD|FULLHD)\\w*|HD\\d+\\w*|H26\\d|MP[34]");
 	private static final Pattern SET_WORD = Pattern.compile("\\b(?:PACK|SET|ENSEMBLE|LOT)\\b(?! DE COUVERTS)");
@@ -228,7 +233,7 @@ final class DuplicateGroupOutsiders {
 	private static Title read(String name, Model model, String brand) {
 		List<String> words = words(upper(name));
 		if (model.finish() != null) {
-			String designation = designation(words, model.finish(), brand);
+			String designation = designation(words, model, brand);
 			if (designation != null) {
 				boolean same = !model.designation().isEmpty()
 						&& (designation.startsWith(model.designation()) || model.designation().startsWith(designation));
@@ -248,10 +253,14 @@ final class DuplicateGroupOutsiders {
 
 	/**
 	 * The model written before the finish code: {@code SBS532F} in "Réfrigérateur américain VALBERG SBS 532 F X625C".
+	 * When the model of the group has the shape of a finish code and nothing before it ({@code STL262D}), it can be the
+	 * whole model: the characteristics written before it ("60 cm", "44dB") are then not a designation (GOU-5494).
 	 *
 	 * @return the designation, {@code null} when the title has no finish code or no model before it
 	 */
-	private static String designation(List<String> words, String finish, String brand) {
+	private static String designation(List<String> words, Model model, String brand) {
+		String finish = model.finish();
+		boolean finishAlone = model.designation().isEmpty();
 		for (int end = 0; end < words.size(); end++) {
 			String word = words.get(end);
 			if (!word.endsWith(finish) && !FINISH_CODE.matcher(word).matches()) {
@@ -261,17 +270,29 @@ final class DuplicateGroupOutsiders {
 			if (word.endsWith(finish) && !word.equals(finish)) {
 				before.add(word.substring(0, word.length() - finish.length()));
 			}
-			StringBuilder designation = new StringBuilder();
-			for (int i = before.size() - 1; i >= Math.max(0, before.size() - MAX_DESIGNATION_WORDS); i--) {
+			List<String> parts = new ArrayList<>();
+			for (int i = before.size() - 1; i >= 0 && parts.size() < MAX_DESIGNATION_WORDS; i--) {
 				String part = before.get(i);
+				if (finishAlone && MEASURE.matcher(part).matches()) {
+					continue;
+				}
+				if (finishAlone && i > 0 && MEASURE.matcher(before.get(i - 1) + part).matches()) {
+					i--;
+					continue;
+				}
 				boolean partOfCode = (DIGIT.matcher(part).find() || part.length() <= 3)
 						&& !ARTICLE_NUMBER.matcher(part).matches() && !(part.length() > 2 && brand.contains(part));
 				if (!partOfCode) {
 					break;
 				}
-				designation.insert(0, part);
+				parts.addFirst(part);
 			}
-			return TWO_DIGITS.matcher(designation).find() ? designation.toString() : null;
+			String designation = String.join("", parts);
+			if (finishAlone && (VOLUME_OR_POWER.matcher(designation).matches()
+					|| parts.size() == 1 && CHARACTERISTIC.matcher(designation).matches())) {
+				return null;
+			}
+			return TWO_DIGITS.matcher(designation).find() ? designation : null;
 		}
 		return null;
 	}
