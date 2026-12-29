@@ -70,7 +70,7 @@ class VerticalsConfigServiceRegressionTest {
 
     @Test
     void onlyCheckedVerticalsListTheMasterPageOfDuplicatesAlone() {
-        // GOU-2860, then GOU-5494: a vertical is turned on by its own PR, once its groups have been read
+        // GOU-2860, then GOU-5494: a vertical is turned on by its own PR, after a beta check
         assertThat(verticalsConfigService.getConfigsWithoutDefault())
             .filteredOn(config -> config.getMasterCanonical().isEnabled())
             .extracting(VerticalConfig::getId)

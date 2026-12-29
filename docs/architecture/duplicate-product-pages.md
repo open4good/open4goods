@@ -70,9 +70,10 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
 ## Flag
 
 - `masterCanonical.enabled` in the vertical YAML, `false` in `_default.yml`.
-  A vertical is turned on by a separate PR, after a check of its groups.
+  A vertical is turned on by a separate PR, after a beta check.
   Turned on: `washing-machine` and `dishwasher` (GOU-2860, beta check of
-  30/11/2026), `tv` and `refrigerator` (GOU-5494).
+  30/11/2026), `tv` and `refrigerator` (GOU-5494, groups checked in beta by
+  GOU-5386, lists and canonical to check in beta after the first batch).
 - Rollback of a vertical: `masterCanonical.enabled: false`. The groups stay
   computed, the pages come back in the lists at the next start of front-api
   and in the sitemap at its next generation.
