@@ -105,7 +105,11 @@ The `verticals` module stores YAML configuration describing product verticals.
   its `uses`, explicit sources each with a `confidence` (`HIGH` with its `evidence`, `VERIFIED` for `REGISTRY` or
   `EPREL` only) and `scoreMinConfidence` when `uses` has `SCORE`. `AttributeMatrixRules` checks it at load and in
   `VerticalYamlValidationTest`. Moving a legacy matrix to governed is its own PR.
-- Increment `matrixVersion` on every change of a matrix.
+- `scope: VARIANT` marks an attribute that may differ between two GTINs of a model (colour, year, warranty): a page never
+  takes it from a twin (ADR 0027, section 5). `MODEL` is the default. Declare it on such a new attribute, in `legacy` and
+  `governed` matrices alike, and nowhere else (ADR 0028, section 6).
+- Increment `matrixVersion` on every change of a matrix. It is a mark for the reader: no score, methodology revision or
+  batch reads it.
 
 ## Product name of a vertical (ADR 0025)
 

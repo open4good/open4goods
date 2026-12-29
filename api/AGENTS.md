@@ -178,6 +178,10 @@ Dans une verticale à la vue réunie active, il pose aussi sur chaque fiche réu
   (laissée au passage suivant), ERROR si une verticale n'est pas lue (les autres continuent).
 - Une offre d'une fiche n'a jamais de `gtin` ; seule sa copie sur une jumelle en a un.
 
+Au même moment, donc après la notation, le batch pose dans `modelGroup.twinAttributes` la valeur des jumelles pour les
+attributs qui manquent à la fiche (`TwinAttributes`, model, GOU-5506). Seul le batch les calcule. Ne jamais les copier
+dans `attributes.indexed` : les notes, les causes d'exclusion, les filtres et l'open data changeraient.
+
 `same-product.enabled-verticals` doit avoir la même valeur dans front-api (`BrandCriteriaVerticalsParityTest`).
 
 ## Sauvegarde produits

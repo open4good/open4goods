@@ -4,7 +4,7 @@
 # then icecat.biz), then ANY (but the dimensions, see below). The featuredValues and
 # exclusions of matrices/_default.yml apply before the ones of this file. Increment matrixVersion on every change of this file.
 vertical: "wine-cooler"
-matrixVersion: 2
+matrixVersion: 3
 status: legacy
 icecatCategoryId: -1
 attributes:
@@ -21,6 +21,7 @@ attributes:
       - source: "EPREL"
       - source: "ANY"
   - key: "YEAR"
+    scope: "VARIANT"
     sources:
       - source: "EPREL"
       - source: "ICECAT"
@@ -32,6 +33,7 @@ attributes:
         icecatFeatureId: 3566
       - source: "ANY"
   - key: "COLOR"
+    scope: "VARIANT"
     sources:
       - source: "EPREL"
       - source: "ICECAT"
@@ -81,11 +83,13 @@ attributes:
       - source: "ICECAT"
       - source: "ANY"
   - key: "DATA_QUALITY"
+    scope: "VARIANT"
     sources:
       - source: "EPREL"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WARRANTY"
+    scope: "VARIANT"
     sources:
       - source: "EPREL"
       - source: "ICECAT"

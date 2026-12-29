@@ -304,6 +304,10 @@
                 "head": {
                     "type": "boolean"
                 },
+                "twinAttributes": {
+                    "type": "object",
+                    "enabled": false
+                },
                 "twins": {
                     "dynamic": "false",
                     "properties": {

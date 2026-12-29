@@ -20,6 +20,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -92,6 +93,7 @@ import org.open4goods.model.localization.Edition;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductBaseDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
@@ -482,6 +484,56 @@ class ProductMappingServiceTest {
                         1_764_460_800_000L, 1_764_547_200_000L),
                 new ProductSourceDto("fr-indice-reparabilite", null, null, null, null),
                 new ProductSourceDto("icecat.biz", null, null, null, null));
+    }
+
+    /**
+     * GOU-5506: the page credits the sources of the values it shows from its twins, once and without a record, which it
+     * does not have. A page that shows none of them lists its own sources only.
+     */
+    @Test
+    void theSourcesOfTheShownTwinValuesAreCreditedWithoutRecord() throws Exception {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://api.test");
+        MockRestServiceServer.bindTo(builder).build().expect(requestTo("http://api.test/datasources"))
+                .andRespond(withSuccess("""
+                        {"registry.yml": {"name": "registry", "portalUrl": "https://registry.example",
+                         "license": "Licence Ouverte 2.0", "attribution": "Registre"},
+                         "own.yml": {"name": "own", "license": "ODbL"}}
+                        """, MediaType.APPLICATION_JSON));
+        DatasourceAttributionService attributionService = new DatasourceAttributionService(builder.build());
+        attributionService.refresh();
+        ProductMappingService credited = newService(attributionService);
+        VerticalConfig hood = new VerticalConfig();
+        hood.setId("hood");
+        when(verticalsConfigService.getConfigById("hood")).thenReturn(hood);
+        sameProductProperties.setEnabledVerticals(Set.of("hood"));
+        long gtin = 4_000_000_000_001L;
+        Product product = new Product(gtin);
+        product.setVertical("hood");
+        product.getSourceAttributions().put("own", new SourceAttribution("1", "https://own.example/1", 1L, 2L, "h"));
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("hood");
+        group.setGtins(List.of("4000000000001", "4000000000002"));
+        Map<String, TwinAttribute> twins = new LinkedHashMap<>();
+        for (String datasource : List.of("registry", "registry", "OWN", "offerNames")) {
+            twins.put("KEY_" + twins.size(), new TwinAttribute("4000000000002", "1", 1.0,
+                    new ValueProvenance("MERCHANT", datasource, "path", null, 1L, null)));
+        }
+        // Stored, but of a page that is no longer joined: not shown, not credited
+        twins.put("GONE", new TwinAttribute("4000000000003", "1", 1.0,
+                new ValueProvenance("MERCHANT", "gone", "path", null, 1L, null)));
+        group.setTwinAttributes(twins);
+        product.setModelGroup(group);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        ProductSourceDto own = new ProductSourceDto("own", null, "ODbL", null, null, "https://own.example/1", 1L, 2L);
+        Set<String> page = Set.of("attributes", "datasources");
+
+        assertThat(credited.getProduct(gtin, page, Edition.FR_FR, true).datasources().sources()).containsExactly(own,
+                new ProductSourceDto("registry", "https://registry.example", "Licence Ouverte 2.0", null, "Registre"));
+        assertThat(credited.getProduct(gtin, page, Edition.FR_FR).datasources().sources()).containsExactly(own);
+        assertThat(credited.mapProduct(product, page, Edition.FR_FR, false, true).datasources().sources())
+                .containsExactly(own);
+        sameProductProperties.setEnabledVerticals(Set.of());
+        assertThat(credited.getProduct(gtin, page, Edition.FR_FR, true).datasources().sources()).containsExactly(own);
     }
 
     @Test
@@ -1215,6 +1267,72 @@ class ProductMappingServiceTest {
         assertThat(joined.newTrend()).isNull();
         // Another market: no offer copied from France
         assertThat(service.getProduct(gtin, null, Edition.FR_BE, true).offers().offersCount()).isZero();
+    }
+
+    /**
+     * GOU-5506: the values of the twins come apart from the indexed attributes, which do not change. Without the
+     * parameter or with the flag off, the answer is the one of a page that has no twin.
+     */
+    @Test
+    void theJoinedPageShowsTheAttributesOfItsTwinsApart() throws Exception {
+        long gtin = 4_000_000_000_001L;
+        VerticalConfig hood = new VerticalConfig();
+        hood.setId("hood");
+        org.open4goods.model.vertical.AttributesConfig attributes = new org.open4goods.model.vertical.AttributesConfig(
+                List.of(governed("WEIGHT", null), governed("TYPE", null), governed("NOISE", null)));
+        attributes.setExclusions(Set.of("NOISE"));
+        hood.setAttributesConfig(attributes);
+        when(verticalsConfigService.getConfigById("hood")).thenReturn(hood);
+        Product product = new Product(gtin);
+        product.setVertical("hood");
+        // The page has got its own type since the batch, of the lowest confidence
+        product.getAttributes().getIndexed().put("TYPE", provenanced("TYPE", SourceConfidence.LOW));
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        ObjectMapper json = new ObjectMapper();
+        String alone = json.writeValueAsString(service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR));
+
+        ValueProvenance icecat = new ValueProvenance("ICECAT", "icecat.biz", "Weight", 94, 1L, SourceConfidence.LOW);
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("hood");
+        group.setGtins(List.of("4000000000001", "4000000000002"));
+        group.setTwinAttributes(Map.of("WEIGHT", new TwinAttribute("4000000000002", "72", 72.0, icecat),
+                "TYPE", new TwinAttribute("4000000000002", "BUILT_IN", null, icecat),
+                "NOISE", new TwinAttribute("4000000000002", "40", 40.0, icecat)));
+        product.setModelGroup(group);
+
+        assertThat(json.writeValueAsString(service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR, true)))
+                .as("flag off").isEqualTo(alone).doesNotContain("twin");
+        sameProductProperties.setEnabledVerticals(Set.of("hood"));
+        assertThat(json.writeValueAsString(service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR)))
+                .as("not asked for").isEqualTo(alone);
+
+        var joined = service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR, true).attributes();
+        assertThat(joined.indexedAttributes()).containsOnlyKeys("TYPE");
+        assertThat(joined.indexedAttributes().get("TYPE").twinGtin()).isNull();
+        assertThat(joined.twinAttributes()).containsOnlyKeys("WEIGHT");
+        ProductIndexedAttributeDto weight = joined.twinAttributes().get("WEIGHT");
+        assertThat(weight.value()).isEqualTo("72");
+        assertThat(weight.numericValue()).isEqualTo(72.0);
+        assertThat(weight.twinGtin()).isEqualTo("4000000000002");
+        assertThat(weight.unverified()).isTrue();
+        assertThat(weight.provenance().sourceClass()).isEqualTo("ICECAT");
+        assertThat(weight.sourcing().sources()).singleElement()
+                .satisfies(source -> assertThat(source.datasourceName()).isEqualTo("icecat.biz"));
+
+        // The lists, the search and the suggest map with the joined view too: their cards stay the same
+        assertThat(json.writeValueAsString(service.mapProduct(product, Set.of("attributes"), Edition.FR_FR, false, true)))
+                .isEqualTo(json.writeValueAsString(
+                        service.mapProduct(product, Set.of("attributes"), Edition.FR_FR, false, false)))
+                .doesNotContain("twin");
+
+        // Nothing of a page that is not among the joined ones, nor once the product has changed vertical
+        group.setGtins(List.of("4000000000001", "4000000000003"));
+        assertThat(service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR, true).attributes().twinAttributes())
+                .isNull();
+        group.setGtins(List.of("4000000000001", "4000000000002"));
+        group.setVertical("oven");
+        assertThat(json.writeValueAsString(service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR, true)))
+                .isEqualTo(alone);
     }
 
     /** GOU-4375: each edition shows the offers, count and history of its market, never those of another one. */

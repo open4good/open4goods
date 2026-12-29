@@ -103,7 +103,18 @@ page comes back as its own line, or its offers would be shown nowhere. Its canon
 
 A joined page shows the value of a twin for an attribute **it does not have**, chosen by the source order and
 confidence of the matrix (ADR 0024), with its provenance and its GTIN. Its own value always wins. Colour and other
-attributes that differ between twins are excluded in the matrix.
+attributes that differ between twins are excluded in the matrix (`scope: VARIANT`, ADR 0024).
+
+- **Own value**: a value elected on the page, even without provenance, of low confidence or with sources that disagree.
+  A raw value that the matrix refused is not one.
+- **Choice**: best rank in `sources`, then highest confidence. `TITLE_RULES` and `COMPUTED` come last whatever their
+  rank. On one page, a derivation may replace a merchant or Icecat value it is configured to correct
+  (`overridesSources` and `overridesSourceClasses` of `LOADING_TYPE` and `OVEN_INSTALLATION_TYPE`); between twins that
+  value wins. A value without provenance is never copied.
+- **Disagreement**: at the same rank and confidence, twins that give different values give nothing. `1400`, `1400.0` and
+  the same value with its unit are one value; case and spaces do not count.
+- **When**: chosen by the batch, not by the 10-minute pass of section 3. The reader drops a value whose GTIN is no longer
+  in the group, or for which the page now has its own.
 
 These values live in `modelGroup`, never in `attributes.indexed`: scoring, exclusion causes, filters and open data do
 not see them. No ImpactScore changes.
