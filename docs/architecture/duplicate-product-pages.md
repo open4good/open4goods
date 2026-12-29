@@ -132,7 +132,7 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins).
   - cites **another model**: at least 4 characters of the base model at a word start, then another letter where the
     model has a letter, or another digit where it has a digit, in a word holding a digit (`85P8L` for `85P8K`,
     `OLED65C61LA` for `OLED55C61LA`). Past a word end, the next word counts only when glued by `-`, `/` or `.`, holds
-    a digit and differs by one character (`ELF814-3b` for `ELF8142B…`); `OLED83G6 4K` still cites `OLED83G64LW`. A
+    a digit and differs by one character (`ELF814-3b` for `ELF8142B7158448000`); `OLED83G6 4K` still cites `OLED83G64LW`. A
     word of letters as long as the rest of the model (`CI-54177 ST` for `CI54177NF`) cites nothing and proves
     nothing (`UNPROVEN`). Evidence `TITLE`, name `OTHER_MODEL`.
   - sells a **lot**, in a vertical that lists `sameProduct.bundleTerms` (oven only: hood, hob, microwave): the title
