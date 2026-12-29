@@ -191,36 +191,32 @@ describe('price verdict usual price', () => {
   })
 
   // The history is the one of the page's barcode, the shown offer is another page's (GOU-5504).
-  it('judges the best new offer of the page itself, and nothing without it', () => {
-    const twin = {
-      price: 300,
-      datasourceName: 'e.leclerc',
-      twinGtin: '4000000000002',
-    }
-    const own = { price: 380, datasourceName: 'e.leclerc' }
-    const withOffers = (offers: object[]): ProductDto =>
+  it('has no verdict when the shown offer comes from another barcode', () => {
+    const own = { price: 480, datasourceName: 'e.leclerc' }
+    const twin = { ...own, price: 300, twinGtin: '4000000000002' }
+    const withOffers = (bestNewOffer: object | null, bestPrice: object) =>
       ({
         offers: {
-          bestPrice: twin,
-          bestNewOffer: twin,
-          offersByCondition: {
-            NEW: offers,
-            OCCASION: [{ price: 200, datasourceName: 'e.leclerc' }],
-          },
+          bestPrice,
+          bestNewOffer,
+          offersByCondition: { NEW: [twin, own] },
           newHistory: { entries: history(polluted) },
         },
-      }) as ProductDto
+      }) as unknown as ProductDto
 
-    const verdict = getPriceVerdict(
-      withOffers([twin, own, { price: 700, datasourceName: 'e.leclerc' }])
-    )
-    expect(verdict.currentPrice).toBe(380)
-    expect(verdict.level).toBe('fair')
-
-    expect(getPriceVerdict(withOffers([twin]))).toMatchObject({
-      level: 'insufficient',
-      currentPrice: null,
-    })
+    for (const merchantOnly of [true, false]) {
+      for (const product of [withOffers(twin, twin), withOffers(null, twin)]) {
+        expect(getPriceVerdict(product, merchantOnly)).toMatchObject({
+          level: 'insufficient',
+          deviationPercent: null,
+          currentPrice: null,
+        })
+      }
+      // The best new offer is the one of the page: judged as before.
+      expect(
+        getPriceVerdict(withOffers(own, twin), merchantOnly)
+      ).toMatchObject({ level: 'poor', currentPrice: 480 })
+    }
   })
 
   it('has no verdict without history', () => {

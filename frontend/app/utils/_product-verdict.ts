@@ -1,10 +1,8 @@
 import { mdiTagOutline, mdiShieldCheckOutline } from '@mdi/js'
 import type {
   ProductDto,
-  ProductOffersDto,
   ProductPriceHistoryEntryDto,
 } from '~~/shared/api-client'
-import { offersOfBucket } from '~~/shared/utils/offer-condition'
 
 /**
  * `unranked` is only used by the Impact Score V2: the product is rated, but the
@@ -134,30 +132,20 @@ export const calculateUsualPrice = (
 }
 
 /**
- * The offer to judge. The price history is the one of the page's barcode: when the shown offer comes from another
- * barcode, the best new offer of the page itself, and none without it (GOU-5504).
- */
-const resolveJudgedOffer = (offers: ProductOffersDto | undefined) => {
-  const shownOffer =
-    offers?.bestNewOffer?.price != null
-      ? offers.bestNewOffer
-      : offers?.bestPrice
-  return shownOffer?.twinGtin
-    ? offersOfBucket(offers?.offersByCondition, 'new').find(
-        offer => !offer.twinGtin && offer.price != null
-      )
-    : shownOffer
-}
-
-/**
  * @param merchantOnly `runtimeConfig.public.usualPriceMerchantOnly`: no verdict
  * without a usual price of the shown merchant (GOU-3205)
+ * @returns no verdict either when the shown offer comes from another barcode: the price history is the one of the
+ * page, and the price of the page is not the best one (GOU-5504)
  */
 export const getPriceVerdict = (
   product: ProductDto,
   merchantOnly = true
 ): PriceVerdict => {
-  const shownOffer = resolveJudgedOffer(product.offers)
+  const bestOffer =
+    product.offers?.bestNewOffer?.price != null
+      ? product.offers.bestNewOffer
+      : product.offers?.bestPrice
+  const shownOffer = bestOffer?.twinGtin ? undefined : bestOffer
   const currentPrice = shownOffer?.price ?? null
   const historyEntries = product.offers?.newHistory?.entries
   const usualPrice = calculateUsualPrice(

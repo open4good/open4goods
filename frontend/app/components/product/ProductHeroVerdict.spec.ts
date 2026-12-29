@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
 import frFR from '~~/i18n/locales/fr-FR.json'
+import { getPriceVerdict } from '~/utils/_product-verdict'
 import ProductHeroVerdict from './ProductHeroVerdict.vue'
 
 const verdictState = {
@@ -192,6 +193,46 @@ describe('ProductHeroVerdict', () => {
     expect(wrapper.text()).not.toContain('%,')
     await wrapper.unmount()
   })
+
+  // GOU-5504: the page's own offer, dearer than usual, is not the one shown.
+  it.each([
+    [2, undefined, "Prix au-dessus de l'habituel, impact sous la médiane."],
+    [2, '4000000000002', 'Impact sous la médiane.'],
+    [1, '4000000000002', null],
+  ])(
+    'says nothing of the price of an offer under another barcode (V%i, %s)',
+    async (version, twinGtin, sentence) => {
+      const own = { price: 480, currency: 'EUR', datasourceName: 'shop' }
+      const shown = twinGtin ? { ...own, price: 300, twinGtin } : own
+      const product = structuredClone(v2Fridge)
+      product.scores!.impactScore!.currentMethodologyVersion = version
+      product.offers = {
+        bestPrice: shown,
+        bestNewOffer: shown,
+        offersByCondition: { NEW: twinGtin ? [shown, own] : [own] },
+        newHistory: {
+          entries: [370, 380, 390].map((price, timestamp) => ({
+            price,
+            timestamp,
+            datasourceName: 'shop',
+          })),
+        },
+      } as unknown as ProductDto['offers']
+      verdictState.price.value = getPriceVerdict(product)
+
+      const wrapper = await mountVerdict(product, 8.6)
+
+      const phrase = wrapper.find('.product-hero-verdict__sentence')
+      expect(phrase.exists() ? phrase.text() : null).toBe(sentence)
+      const priced = twinGtin === undefined
+      expect(wrapper.find('.product-hero-verdict__chip').exists()).toBe(priced)
+      expect(wrapper.text().includes('prix habituel')).toBe(priced)
+      expect(wrapper.findAll('.product-hero-verdict__fact')).toHaveLength(
+        priced ? 2 : 1
+      )
+      await wrapper.unmount()
+    }
+  )
 
   it('never shows a score for a product that is not rated', async () => {
     verdictState.price.value = null
