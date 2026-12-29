@@ -505,6 +505,12 @@ GOU-3379) covers `content/blog/**` and the guides. It fails on a body image or
 file, an image wider than 1 200 px or heavier than 300 KB, and a `::bar-chart`
 without a valid entry, `source` or `date`.
 
+## Data files to download
+
+A CSV or ZIP offered by an article goes to `public/data/<study>/` and is linked as `[text](/data/<study>/<file>.csv)`.
+`DocsContentLink` renders an internal link ending in `.csv` or `.zip` as a plain `<a download>`, not as a router link,
+which would look for a page and show a 404 (GOU-5654).
+
 ## Blog body rendered by MDC
 
 The article body is rendered from its `blog` collection document (GOU-3373, flag removed in GOU-3266):
