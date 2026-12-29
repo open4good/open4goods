@@ -14,6 +14,7 @@ import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
+import org.open4goods.verticals.SourceClassResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +46,11 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * <p>
  * A credited source also gets the record the product was enriched from ({@code Product.sourceAttributions}, P0-5,
  * GOU-3302): its URL and dates. The same rule applies: a source that is not credited never exposes them.
+ * </p>
+ * <p>
+ * The brand sites have no datasource file: they all write under {@code manufacturer}, with the record id
+ * {@code <brand>:<reference>} (ADR 0028, GOU-5535). Their credit comes from that record alone: the brand as attribution
+ * and the page of the product as record URL. Without a record, only the name is given.
  * </p>
  */
 @Service
@@ -164,6 +170,10 @@ public class DatasourceAttributionService {
      *         attribution, so that no merchant link is ever exposed
      */
     private static ProductSourceDto describe(String name, DatasourceConfig config, SourceAttribution attribution) {
+        if (SourceClassResolver.MANUFACTURER_DATASOURCE.equals(key(name)) && attribution != null) {
+            return new ProductSourceDto(name, null, null, null, brandName(attribution.sourceRecordId()),
+                    httpUrl(attribution.recordUrl()), attribution.sourceUpdatedAt(), attribution.retrievedAt());
+        }
         if (config == null || !config.declaresAttribution()) {
             return new ProductSourceDto(name, null, null, null, null);
         }
@@ -174,6 +184,15 @@ public class DatasourceAttributionService {
         return new ProductSourceDto(name, config.portalUrl(), config.license(), config.licenseUrl(),
                 config.attribution(), httpUrl(attribution.recordUrl()), attribution.sourceUpdatedAt(),
                 attribution.retrievedAt());
+    }
+
+    /**
+     * @param recordId {@code <brand>:<reference>}, for instance {@code smeg:FAB32LRD6}
+     * @return the brand with a capital letter, or null when the record does not name one
+     */
+    private static String brandName(String recordId) {
+        int end = recordId == null ? -1 : recordId.indexOf(':');
+        return end <= 0 ? null : StringUtils.capitalize(recordId.substring(0, end));
     }
 
     /**

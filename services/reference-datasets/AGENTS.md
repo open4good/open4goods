@@ -21,9 +21,9 @@ RappelConso, Safety Gate...) as a stream and keeps one state snapshot per source
 
 | Type | Role |
 |---|---|
-| `provider.ReferenceDatasetProvider` | one implementation per source: `id()`, `resolveDownloadUrls()`, `read(Path, ReferenceImportReport)`; `familyPrecedence()` orders the records that name the same family (P0-12), none by default |
-| `model.ReferenceRecord`, `RecordState` | neutral record (identifier, GTINs, brand, models, category, attributes, payload, URL, date, `ACTIVE`/`ENDED`) |
-| `service.ReferenceSnapshotService` | snapshot `<folder>/<id>.json` (hash and `PROJECTED`/`PENDING`/`ENDED` state per record, row count), diff, `min-rows-ratio` guard before any write, atomic save; the hash carries `PROJECTION_VERSION`, bumped when the projection method changes so that every record is projected again |
+| `provider.ReferenceDatasetProvider` | one implementation per source: `id()`, `resolveDownloadUrls()`, `read(Path, ReferenceImportReport)`; `familyPrecedence()` orders the records that name the same family (P0-12), none by default; `datasourceName()` (the id by default), `owns(recordId)` and `retractsWhenDisabled()` serve the sources that share one datasource name (brand sites, ADR 0028; provider in `api`) |
+| `model.ReferenceRecord`, `RecordState` | neutral record (identifier, GTINs, brand, models, category, attributes, payload, URL, date, `ACTIVE`/`ENDED`, `retrievedAt` when the source was read before the pass, not hashed) |
+| `service.ReferenceSnapshotService` | snapshot `<folder>/<id>.json` (hash and `PROJECTED`/`PENDING`/`ENDED` state per record, row count), diff, `min-rows-ratio` guard before any write, atomic save; `retracted` puts the projected records back to `PENDING`; the hash carries `PROJECTION_VERSION`, bumped when the projection method changes so that every record is projected again |
 | `model.ReferenceImportReport` | lines read, rejections by reason, valid and restricted GTINs, arbitrated duplicates, removed records, abort reason |
 | `config.yml.ReferenceDatasetsProperties` | `reference-datasets.<id>.*`, validated at start |
 

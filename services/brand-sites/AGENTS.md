@@ -5,7 +5,7 @@
 **Purpose**: Reads the product pages of the brand sites (Bosch, Smeg) into a store on disk: GTIN, reference,
 category and the raw rows of the characteristics table
 ([ADR 0028](../../docs/adr/0028-manufacturer-sites-as-a-source.md), sections 1 to 4, 9 and 10). It changes no product:
-the projection onto products is GOU-5535.
+`BrandSiteReferenceProvider` (api) reads the store and `ReferenceProjectionService` projects it, by GTIN.
 
 ## Boundaries
 
@@ -20,7 +20,7 @@ the projection onto products is GOU-5535.
 
 | Type | Role |
 |---|---|
-| `brand-sites/<brand>.yml` | hosts, sitemaps, `product-url` (named group `ref`), `delay-ms` (1000 at least), category source (`url`, `json-ld`, `row` or `selector`) and kept categories with their vertical, extraction (`gtin`, `reference`, `images`, `rows`), control page markers, listed labels (`key`: an attribute of `verticals/.../attributes/`, or `name`: a display name). The file name is the brand |
+| `brand-sites/<brand>.yml` | hosts, sitemaps, `product-url` (named group `ref`), `delay-ms` (1000 at least), category source (`url`, `json-ld`, `row` or `selector`) and kept categories with their vertical, extraction (`gtin`, `reference`, `images`, `rows`), control page markers, listed labels (`key`: an attribute of `verticals/.../attributes/`, or `name`: a display name), `ranges` (`min`, `max` per numeric `key` that the vertical does not bound: a value outside is not projected). The file name is the brand |
 | `service.BrandSiteCatalog` | loads and validates every file at start; an invalid file stops the start. `WEIGHT` is accepted only from a label that says "net" |
 | `service.PageExtractor` | jsoup extraction of the rows, of the GTIN and reference (row, selector or JSON-LD `Product`, `@graph` read) and of the image addresses |
 | `service.BrandHttpClient` | the rules of ADR 0028 section 3: declared hosts only, robots.txt read by crawler-commons for `nudger` (Crawl-delay kept when longer), one request per second at most per host (`HostThrottle`, shared by the sessions), redirects followed by hand and checked hop by hop, 401, 403, 429, 503 or a cut connection stop the session, body capped at 32 MB |

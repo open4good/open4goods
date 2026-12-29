@@ -6,6 +6,7 @@ import { createI18n } from 'vue-i18n'
 import ProductSourcesSection from './ProductSourcesSection.vue'
 import type { ProductSourceDto } from '~~/shared/api-client'
 import deAT from '~~/i18n/locales/de-AT.json'
+import enUS from '~~/i18n/locales/en-US.json'
 import frFR from '~~/i18n/locales/fr-FR.json'
 
 const i18n = createI18n<object, string>({
@@ -186,6 +187,47 @@ describe('ProductSourcesSection', () => {
     const license = wrapper.get('.product-sources__license')
     expect(license.text()).toBe('License: CC BY 4.0')
     expect(license.find('a').exists()).toBe(false)
+  })
+})
+
+describe('ProductSourcesSection brand site (GOU-5535)', () => {
+  const mountIn = (locale: string, source: Partial<ProductSourceDto>) =>
+    mount(ProductSourcesSection, {
+      props: { sources: [{ name: 'manufacturer', ...source }] },
+      global: {
+        plugins: [
+          createI18n<object, string>({
+            legacy: false,
+            locale,
+            messages: { 'de-AT': deAT, 'en-US': enUS, 'fr-FR': frFR },
+          }),
+        ],
+      },
+    })
+
+  it.each([
+    ['fr-FR', 'Site de Smeg'],
+    ['en-US', 'Smeg website'],
+    ['de-AT', 'Website von Smeg'],
+  ])('names the brand and links its page in %s', (locale, label) => {
+    const wrapper = mountIn(locale, {
+      attribution: 'Smeg',
+      recordUrl: 'https://www.smeg.com/fr/produits/FAB32LRD6',
+      retrievedAt: Date.UTC(2026, 11, 29),
+    })
+
+    const item = wrapper.get('[data-testid="product-source"]')
+    expect(item.text()).toBe(label)
+    const links = item.findAll('a')
+    expect(links).toHaveLength(1)
+    expect(links[0]!.attributes('href')).toBe(
+      'https://www.smeg.com/fr/produits/FAB32LRD6'
+    )
+    expect(links[0]!.attributes('rel')).toBe('nofollow noopener noreferrer')
+  })
+
+  it('is not listed without a record', () => {
+    expect(mountIn('fr-FR', {}).find('section').exists()).toBe(false)
   })
 })
 

@@ -33,6 +33,33 @@ export const declaresAttribution = (
 ): source is ProductSourceDto =>
   Boolean(source) && (hasText(source?.license) || hasText(source?.attribution))
 
+/** Datasource name shared by the brand sites (ADR 0028, GOU-5535). */
+const BRAND_SITE_SOURCE = 'manufacturer'
+
+/**
+ * Name and link shown for a source. The brand sites share one technical name,
+ * never shown: the label is "Site de Smeg", linked to the page of the product
+ * on that site, or "Site de la marque" when the record is not known (a value
+ * taken from a twin). Any other source keeps its name and its portal.
+ */
+export const displayedProductSource = (
+  name: string,
+  source: ProductSourceDto | null | undefined,
+  t: (key: string, named: Record<string, unknown>) => string
+) => {
+  if (normaliseSourceName(name) !== BRAND_SITE_SOURCE) {
+    return { label: name.trim(), href: source?.portalUrl, isBrandSite: false }
+  }
+  const brand = source?.attribution?.trim()
+  return {
+    label: brand
+      ? t('product.sources.brandSite', { brand })
+      : t('product.sources.anyBrandSite', {}),
+    href: brand ? source?.recordUrl : null,
+    isBrandSite: true,
+  }
+}
+
 /**
  * The sources to credit on the product page: those declaring a licence or an
  * attribution, in their original order.

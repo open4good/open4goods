@@ -91,12 +91,12 @@ lifecycle for a few thousand records. The lot that matches by model adds it if i
 - **All brands write under one datasource name, `manufacturer`**, with a record id `<brand>:<reference>`. A class of the
   matrices keeps a single datasource, so its rank compiles as for EPREL and Icecat, and a new brand changes no matrix.
   Retraction selects the products by datasource, then by record id, so one brand is removed without touching the others.
-- `project` accepts `images` next to `attributes`, for these sources only. A price, stock, name, category or description
-  is never written. `ReferenceRecord` gets a list of image URLs, which enters the content hash only when it is not
-  empty, so that the existing sources are not projected again.
+- `project` accepts `resources`, the part that holds the images, next to `attributes`, for these sources only. A price,
+  stock, name, category or description is never written. `ReferenceRecord` gets a list of image URLs, which enters the
+  content hash only when it is not empty, so that the existing sources are not projected again.
 - **Disabling a brand removes its values.** The next pass of a disabled brand whose snapshot still holds projected
-  records retracts them: attributes, attribution and images. The store is kept, and enabling the brand again restores
-  them without a request to its site.
+  records retracts them: attributes, attribution and images. The store is kept and the records of the snapshot go back
+  to pending, so that enabling the brand again restores them without a request to its site.
 
 ### 6. Rank and score (amends ADR 0024)
 

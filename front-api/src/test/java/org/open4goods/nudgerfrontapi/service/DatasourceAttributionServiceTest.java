@@ -149,6 +149,23 @@ class DatasourceAttributionServiceTest {
                         "https://www.etalab.gouv.fr/licence-ouverte-open-licence/", "Producteurs, via data.gouv.fr"));
     }
 
+    /** A brand site is credited from its record (ADR 0028, GOU-5535), before any refresh, and by its name without one. */
+    @Test
+    void aBrandSiteIsCreditedFromItsRecord() {
+        SourceAttribution smeg = new SourceAttribution("smeg:FAB32LRD6", "https://www.smeg.com/fr/produits/FAB32LRD6",
+                null, 1_767_000_000_000L, "h1");
+
+        assertThat(service.describe(List.of("manufacturer", "darty.com"), Map.of("manufacturer", smeg)))
+                .containsExactly(new ProductSourceDto("darty.com", null, null, null, null),
+                        new ProductSourceDto("manufacturer", null, null, null, "Smeg",
+                                "https://www.smeg.com/fr/produits/FAB32LRD6", null, 1_767_000_000_000L));
+        assertThat(service.describe(List.of("manufacturer"), Map.of()))
+                .containsExactly(new ProductSourceDto("manufacturer", null, null, null, null));
+        assertThat(service.describe(List.of("manufacturer"), Map.of("manufacturer",
+                new SourceAttribution("FAB32LRD6", "javascript:alert(1)", null, 5L, "h2"))))
+                .containsExactly(new ProductSourceDto("manufacturer", null, null, null, null, null, null, 5L));
+    }
+
     @Test
     void aFailedRefreshKeepsThePreviousSnapshot() {
         server.expect(requestTo("http://api.test/datasources"))

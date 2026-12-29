@@ -107,6 +107,10 @@ const i18n = createI18n<object, string>({
   messages: {
     'fr-FR': {
       product: {
+        sources: {
+          brandSite: 'Site de {brand}',
+          anyBrandSite: 'Site de la marque',
+        },
         attributes: {
           sourcing: {
             bestValue: 'Best value',
@@ -439,6 +443,40 @@ describe('ProductAttributeSourcingLabel', () => {
       expect(
         wrapper.find('.v-tooltip-stub').attributes('data-interactive')
       ).toBe('true')
+    })
+
+    it('names a brand site and links the page of the product (GOU-5535)', () => {
+      const fromBrand: ProductAttributeSourceDto = {
+        bestValue: '35',
+        conflicts: false,
+        sources: new Set([{ datasourceName: 'manufacturer', value: '35' }]),
+      }
+      const credited = mountComponent(fromBrand, '35', {}, [
+        {
+          name: 'manufacturer',
+          attribution: 'Bosch',
+          recordUrl: 'https://www.bosch-home.fr/fr/product/KIL32NSE0',
+        },
+      ])
+
+      const cell = credited.get('.v-table-stub tbody td')
+      expect(cell.text()).toBe('Site de Bosch')
+      expect(cell.findAll('a')).toHaveLength(1)
+      expect(cell.get('a').attributes('href')).toBe(
+        'https://www.bosch-home.fr/fr/product/KIL32NSE0'
+      )
+      expect(
+        credited.find('.v-tooltip-stub').attributes('data-interactive')
+      ).toBe('true')
+
+      // A value taken from a twin has no record: no link, never the raw name.
+      const twin = mountComponent(fromBrand, '35', {}, [
+        { name: 'manufacturer' },
+      ])
+      expect(twin.get('.v-table-stub tbody td').text()).toBe(
+        'Site de la marque'
+      )
+      expect(twin.find('.v-table-stub a').exists()).toBe(false)
     })
 
     it('keeps the plain source names outside a product page', () => {
