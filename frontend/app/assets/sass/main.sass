@@ -76,42 +76,6 @@
     @media (min-width: 1145px)
         max-width: var(--layout-content-max-width)
 
-:root.accessibility-layout.accessibility-layout--wide
-    --accessibility-wide-gap: clamp(24px, 4vw, 40px)
-
-    .v-main
-        :is(.v-container, .container, .cms-page__container--container)
-            max-width: calc(100% - (var(--accessibility-wide-gap) * 2))
-            width: 100%
-            margin-inline: auto
-            padding-inline: var(--accessibility-wide-gap)
-
-        // The page banner spans the window, its content on the edge of the container below it: the gap as
-        // margin plus the gap as padding (category banner GOU-4020, plain banner GOU-4021).
-        .page-banner
-            padding-inline: calc(var(--accessibility-wide-gap) * 2)
-
-            .page-banner__inner
-                max-width: none
-
-        :is(
-            .home-section__inner,
-            .home-solution__inner,
-            .home-card-showcase__container
-        )
-            max-width: calc(100% - (var(--accessibility-wide-gap) * 2))
-            width: 100%
-            margin-inline: auto
-
-:root.accessibility-reduced-motion
-    *,
-    *::before,
-    *::after
-        animation-duration: 0.01ms !important
-        animation-iteration-count: 1 !important
-        transition-duration: 0.01ms !important
-        scroll-behavior: auto !important
-
 // Vuetify sizes x-small chips and buttons 4 px under label-large (10 px):
 // raised to the caption level, nothing under 12 px (GOU-3939). Icon buttons
 // keep their size, their icon is sized from it.

@@ -191,7 +191,6 @@ const ANI = {
   keyframes: new Compteur(),
   transitionsVue: new Compteur(),
   fichiersReducedMotion: new Set(),
-  fichiersReducedMotionClasse: new Set(),
   fichiersAnimes: new Set(),
 }
 const ICO = {
@@ -626,7 +625,6 @@ function analyserFeuille(texte, langue, posDebut, ligneDe, ctxFichier) {
     ANI.fichiersAnimes.add(ctxFichier.fichier)
   }
   if (/prefers-reduced-motion/.test(sansCommentaires)) ANI.fichiersReducedMotion.add(ctxFichier.fichier)
-  if (/accessibility-reduced-motion/.test(sansCommentaires)) ANI.fichiersReducedMotionClasse.add(ctxFichier.fichier)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1098,7 +1096,7 @@ function synthese({ reglages, lus, blocsStyle }) {
         delais: ANI.delais.liste(),
         courbes: ANI.courbes.liste(),
         keyframes: { total: ANI.keyframes.total, nomsDistincts: ANI.keyframes.valeurs.size, fichiers: new Set([...ANI.keyframes.valeurs.values()].flatMap(e => [...e.fichiers])).size, valeurs: ANI.keyframes.liste() },
-        prefersReducedMotion: { fichiers: [...ANI.fichiersReducedMotion].sort(), classeGlobale: [...ANI.fichiersReducedMotionClasse].sort() },
+        prefersReducedMotion: { fichiers: [...ANI.fichiersReducedMotion].sort() },
         fichiersAnimesSansPrefersReducedMotion: fichiersAnimesSansRm,
         transitionsVue: ANI.transitionsVue.liste(),
       },
@@ -1236,7 +1234,7 @@ function markdown(s) {
   const ani = c.animations
   l.push('## Animations')
   l.push('')
-  l.push(`${ani.keyframes.total} ${code('@keyframes')} (${ani.keyframes.nomsDistincts} noms) dans ${ani.keyframes.fichiers} fichiers. ${code('prefers-reduced-motion')} géré dans ${ani.prefersReducedMotion.fichiers.length} fichiers ; classe globale ${code('.accessibility-reduced-motion')} dans ${ani.prefersReducedMotion.classeGlobale.map(code).join(', ') || 'aucun fichier'}. ${ani.fichiersAnimesSansPrefersReducedMotion.length} fichiers animés (durée de transition ou d'animation de plus de 1 ms, ou @keyframes) sans ${code('prefers-reduced-motion')} local. La classe ${code('.accessibility-reduced-motion')} est posée par le réglage d'accessibilité du site (${code('utils/accessibilityLayout.ts')}, avec l'agrandissement), pas par la préférence du système.`)
+  l.push(`${ani.keyframes.total} ${code('@keyframes')} (${ani.keyframes.nomsDistincts} noms) dans ${ani.keyframes.fichiers} fichiers. ${code('prefers-reduced-motion')} géré dans ${ani.prefersReducedMotion.fichiers.length} fichiers. ${ani.fichiersAnimesSansPrefersReducedMotion.length} fichiers animés (durée de transition ou d'animation de plus de 1 ms, ou @keyframes) sans ${code('prefers-reduced-motion')} local.`)
   l.push('')
   l.push(tableau(['Durée', 'Occurrences', 'Fichiers'], top(ani.durees).map(e => [e.valeur, e.occurrences, e.fichiers])))
   l.push(tableau(['Courbe', 'Occurrences', 'Fichiers'], top(ani.courbes).map(e => [code(e.valeur), e.occurrences, e.fichiers])))

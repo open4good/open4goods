@@ -123,9 +123,10 @@ derived from the edition only; the cookie, JWT claim and `Accept-Language` resol
 ### 4. Offers belong to a market
 
 - Every source declares its **home market**. A merchant with a programme or a feed per country has one source per
-  market. For Awin the home market comes from the programme region, for TradeTracker and Kwanko from the campaign
-  country, for the other connectors from the source configuration. All current sources are `FR`. A source can also be
-  declared for a second market (below).
+  market. For Awin the home market comes from the programme region, for TradeTracker from the affiliate site of the
+  account that the merchant accepted (its API gives no country), for Kwanko from the campaign country, for the other
+  connectors from the source configuration. All current sources are `FR`. A source can also be declared for a second
+  market (below).
 - **Awin**: a feed is kept when its programme region is an active market and its language is one of the languages of
   that market: `FR` + `fr`, `AT` + `de`, `BE` + `fr` or `nl`. The pairs come from `Market`; the configuration only lists
   the active markets (`FR` alone by default).
@@ -373,3 +374,6 @@ The owner delegated these choices with defaults; this ADR keeps every default:
   domain (`nudger.be/nl/`, `nudger.fr/br/`), no longer a sub-domain (D22, amendment of 2026-12-25). Section 2, the edition
   comes from the host and the start of the path, the limits of the Breton showcase, the stop condition and its fallback.
   Sections 7, 8 and 11, canonical, sitemaps, status and analytics of two editions on one host. Not in the code yet.
+- 2026-12-29 (GOU-5615): section 4, the home market of a TradeTracker source comes from the affiliate site of the
+  account, declared by host in the configuration (`nudger.fr` alone by default). The feeds of an undeclared site are not
+  read, except for the only site of an account.
