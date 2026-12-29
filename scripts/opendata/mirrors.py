@@ -784,6 +784,8 @@ PARQUET_FILE_SIZE = "256MB"
 DUCKDB_MEMORY_LIMIT = "4GB"
 HF_SIZE_CATEGORIES = ((1_000, "n<1K"), (10_000, "1K<n<10K"), (100_000, "10K<n<100K"), (1_000_000, "100K<n<1M"),
                       (10_000_000, "1M<n<10M"), (100_000_000, "10M<n<100M"), (1_000_000_000, "100M<n<1B"))
+# End of the manifest description of a column out of the score (``ImpactDataset.INFORMATION_NOTE``).
+INFORMATION_NOTE = "n'entre pas dans l'ImpactScore"
 HF_COLUMN_DESCRIPTIONS = {
     "gtin": "Global Trade Item Number (EAN-13, UPC), as text with its leading zeros.",
     "isbn": "International Standard Book Number.",
@@ -951,9 +953,14 @@ def size_category(rows: int) -> str:
     return "1B<n<10B"
 
 
-def column_description(name: str) -> str:
+def column_description(name: str, manifest_description: str | None = None) -> str:
     if name in HF_COLUMN_DESCRIPTIONS:
         return HF_COLUMN_DESCRIPTIONS[name]
+    if (manifest_description or "").endswith(INFORMATION_NOTE):
+        if name.endswith("_source"):
+            return (f"Source of the {name.removesuffix('_source')} value, given for information, "
+                    "not part of the ImpactScore.")
+        return "Raw value given for information, not part of the ImpactScore, unit in the column name."
     if name.endswith("_source"):
         return f"Source of the {name.removesuffix('_source')} criterion."
     return "Raw value of the criterion, unit in the column name."
@@ -1018,14 +1025,14 @@ def dataset_card(repo: str, plan: HuggingFacePlan, headers: dict[str, list[str]]
         "An empty CSV cell is a null value.",
     ]
     for entry in entries:
-        fill = {column.get("name"): column.get("fillRate") for column in entry.get("columns") or []
-                if isinstance(column, dict)}
+        columns = {column.get("name"): column for column in entry.get("columns") or [] if isinstance(column, dict)}
         lines += ["", f"### `{entry['id']}`", "", "| Column | Type | Description | Fill rate |",
                   "| --- | --- | --- | --- |"]
         for name in headers[entry["id"]]:
             kind = PARQUET_TYPE_NAMES.get(PARQUET_TYPES.get(name, ""), "string")
-            rate = f"{fill[name]:.0%}" if isinstance(fill.get(name), (int, float)) else ""
-            lines.append(f"| `{name}` | {kind} | {column_description(name)} | {rate} |")
+            column = columns.get(name, {})
+            rate = f"{column['fillRate']:.0%}" if isinstance(column.get("fillRate"), (int, float)) else ""
+            lines.append(f"| `{name}` | {kind} | {column_description(name, column.get('description'))} | {rate} |")
     return "\n".join(yaml + [""] + lines) + "\n"
 
 

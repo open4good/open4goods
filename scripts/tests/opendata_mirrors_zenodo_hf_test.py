@@ -597,6 +597,22 @@ class DatasetCardTest(unittest.TestCase):
         self.assertIn("| `nb_page` | string |", self.card)
         self.assertIn("| `classe_energy_source` | string | Source of the classe_energy criterion. | 50% |", self.card)
 
+    def test_a_column_out_of_the_score_is_not_described_as_a_criterion(self) -> None:
+        note = " ; colonne d'information, n'entre pas dans l'ImpactScore"
+        fridge = entry("impact-refrigerator", TV_ZIP, 1, [])
+        fridge["columns"] = [
+            {"name": "weight_kg", "fillRate": 0.5, "description": "Poids"},
+            {"name": "energy_consumption_annual_kwh_year", "fillRate": 0.5, "description": "Consommation" + note},
+            {"name": "energy_consumption_annual_source", "fillRate": 0.5, "description": "Sources" + note}]
+        plan = mirrors.plan_huggingface(mirrors.Http(FakeHub(exists=False)), {**MANIFEST, "datasets": [fridge]}, REPO)
+        names = [column["name"] for column in fridge["columns"]]
+        card = mirrors.dataset_card(REPO, plan, {"impact-refrigerator": names})
+        self.assertIn("| `weight_kg` | string | Raw value of the criterion, unit in the column name. | 50% |", card)
+        self.assertIn("| `energy_consumption_annual_kwh_year` | string | Raw value given for information, not part of "
+                      "the ImpactScore, unit in the column name. | 50% |", card)
+        self.assertIn("| `energy_consumption_annual_source` | string | Source of the energy_consumption_annual value, "
+                      "given for information, not part of the ImpactScore. | 50% |", card)
+
 
 class ParquetSqlTest(unittest.TestCase):
     def test_columns_are_declared_as_text_and_only_counters_are_cast(self) -> None:

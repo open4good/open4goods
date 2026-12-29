@@ -38,10 +38,10 @@ flowchart LR
      (`terms` sur
      `vertical`, seulement les verticales des jeux impact), `_source` limité aux colonnes communes
      (`ImpactDataset.COMMON_SOURCE_FIELDS`) et à `value` et `source.{dataSourcename,value,cleanedValue}` de chaque
-     critère (GOU-2327), pages de `impact-export-page-size` (500).
+     critère ou attribut d'information (GOU-2327, GOU-5583), pages de `impact-export-page-size` (500).
 
   Avant GOU-2556, un seul scroll lisait les critères de toutes les verticales sur tout le catalogue, par pages de 500 :
-  plus de 17 h 30 le 22/11. Les seules clés d'attribut lues sont les 5 clés ISBN et les critères des jeux impact
+  plus de 17 h 30 le 22/11. Les seules clés d'attribut lues sont les 5 clés ISBN, les critères et les attributs d'information des jeux impact
   (`attributes.indexed.{CRITERE}`, GOU-2250) ; pas de clé Decitre (GOU-2262). Ne relève jamais le buffer du client.
 - **Lecture adaptative** (GOU-2956) : point in time (keep-alive 5 min), tri `_shard_doc`, pages par `search_after`.
   Une réponse au-dessus du buffer de 100 Mo (`entity content is too long ... buffer limit`) relit la même page, depuis
@@ -209,7 +209,8 @@ ISO 8601 UTC, à la seconde.
 - `rows` : lignes de données du CSV, en-tête exclu.
 - `indexCount` : produits du type de code-barres dans l'index au début du passage.
 - `fillRate` : part des lignes dont la cellule n'est pas vide, de 0 à 1, arrondie à 4 décimales.
-- `datasetVersion` (optionnel, GOU-2745) : version des colonnes du jeu, `2` pour gtin, `1` pour les autres. Distinct de
+- `datasetVersion` (optionnel, GOU-2745) : version des colonnes du jeu, `2` pour gtin, `impact-refrigerator` et
+  `impact-washing-machine`, `1` pour les autres (`OpenDataService.DATASET_VERSIONS`). Distinct de
   `schemaVersion`, qui reste la version du contrat du manifest (`OpenDataManifest.SCHEMA_VERSION` = 1).
 - `sample` : nom public du CSV d'échantillon (en-tête et 20 premières lignes, colonnes du jeu seulement), publié à côté du zip avec les manifests ; absent pour `impact-all`.
 - `url` : absent si `open-data-config.public-base-url` est vide.
@@ -239,6 +240,13 @@ journal ci-dessous. Renommer, retirer ou déplacer une colonne exige une décisi
 
 Journal des modifications du schéma :
 
+- **`impact-refrigerator` v2 et `impact-washing-machine` v2 (GOU-5583)** : ajout en fin de fichier de la consommation de
+  l'étiquette énergie et de ses sources, colonnes d'information qui n'entrent pas dans l'ImpactScore (`datasetVersion` 2
+  pour ces deux jeux). Réfrigérateurs : `energy_consumption_annual_kwh_year` et `energy_consumption_annual_source`.
+  Lave-linge : `energy_consumption_100_cycles_kwh_100_cycles` et `energy_consumption_100_cycles_source`, en kWh pour 100
+  cycles, sans conversion annuelle. Aucune autre colonne ne change ; les huit autres jeux impact ne changent pas.
+  `impact-all` reste à 1 : il n'a pas de colonnes propres et contient les CSV des autres jeux.
+
 - **GTIN v2 (GOU-2745, décision GOU-2742)** : ajout de `vertical` en dernière colonne (`datasetVersion` 2). Aucune
   autre colonne ne change. Lue dans le champ `vertical` déjà présent dans le `_source` des produits exportés. Surcoût
   attendu du zip < 1 % (colonne presque toujours vide, une cellule vide coûte une virgule).
@@ -265,12 +273,18 @@ l'identifiant `impact-{vertical}`. La liste des verticales et des critères vien
 en dur. `DATA_QUALITY` est exclu ; une verticale sans autre critère n'a pas de jeu. Une colonne publiée n'est jamais
 retirée ni renommée.
 
-- **Critères bruts uniquement** (décision du 15/11) : valeur de `attributes.indexed.{CRITERE}` telle quelle, jamais de
+Colonnes d'information (GOU-5583) : une verticale dont la configuration d'attributs déclare
+`ENERGY_CONSUMPTION_ANNUAL` ou `ENERGY_CONSUMPTION_100_CYCLES` sans l'avoir comme critère publie quand même l'attribut,
+après tous les critères (`ImpactDataset.INFORMATION_ATTRIBUTES`). Sa description dans le manifest dit qu'il n'entre pas
+dans l'ImpactScore. Une verticale déjà publiée qui gagne ainsi une colonne passe à `datasetVersion` + 1. Ajouter un
+critère à refrigerator ou washing-machine déplacerait ces colonnes : fige d'abord l'ordre publié.
+
+- **Valeurs brutes uniquement** (décision du 15/11) : valeur de `attributes.indexed.{CRITERE}` telle quelle, jamais de
   score agrégé, sous-score, percentile ni rang. Valeur absente : cellule vide, jamais de défaut.
 - **Lignes** : tous les produits de la verticale (`vertical` dans l'index), exclus compris ; `indexCount` du manifest
   est `countItemsByVertical` au début du passage et le garde-fou de lignes (0,9) s'applique.
 - **Projection** : les champs ci-dessus plus `vertical`, `names.url`, `externalIds.eprel` et un champ
-  `attributes.indexed.{CRITERE}` par critère ; aucune clé Decitre (GOU-2262).
+  `attributes.indexed.{CRITERE}` par critère ou attribut d'information ; aucune clé Decitre (GOU-2262).
 - **Manifest** : les colonnes d'un jeu impact portent en plus `unit`, `description` et `source` (ajout compatible).
 - Colonnes et définitions : [opendata-impact-dictionary.md](opendata-impact-dictionary.md).
 - **ZIP global** : `impact-all.zip` contient les CSV de tous les jeux impact, avec son manifest (`impact-all`, lignes =

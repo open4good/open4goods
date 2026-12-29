@@ -140,11 +140,52 @@ class ImpactDictionaryRealVerticalsTest {
                 .doesNotContain(ImpactDataset.EXCLUDED_CRITERION);
     }
 
+    /**
+     * The consumption of the energy label (GOU-5583) closes the files of the two verticals that declare it without scoring
+     * it, and its description says that it does not enter the score. No other vertical gets an information column.
+     */
+    @Test
+    void labelConsumptionOutOfTheScoreShouldCloseTheFile() {
+        Map<String, String> expected = Map.of(
+                "refrigerator", "energy_consumption_annual_kwh_year",
+                "washing-machine", "energy_consumption_100_cycles_kwh_100_cycles");
+        Map<String, String> keys = Map.of(
+                "refrigerator", "ENERGY_CONSUMPTION_ANNUAL",
+                "washing-machine", "ENERGY_CONSUMPTION_100_CYCLES");
+        for (VerticalConfig config : realVerticals()) {
+            String id = config.getId();
+            ImpactDataset impact = new ImpactDataset(config, "https://nudger.fr");
+            List<ColumnManifest> docs = impact.columnDocs();
+            List<ColumnManifest> information = docs.stream()
+                    .filter(column -> column.description() != null
+                            && column.description().endsWith("n'entre pas dans l'ImpactScore")).toList();
+            if (!expected.containsKey(id)) {
+                assertThat(ImpactDataset.informationAttributesOf(config)).as("information attributes of %s", id).isEmpty();
+                assertThat(information).as("information columns of %s", id).isEmpty();
+                continue;
+            }
+            String key = keys.get(id);
+            assertThat(ImpactDataset.criteriaOf(config)).as("criteria of %s", id).doesNotContain(key);
+            assertThat(impact.header()).as("header of %s", id)
+                    .endsWith(expected.get(id), key.toLowerCase(Locale.ROOT) + "_source")
+                    .hasSize(ImpactDataset.COMMON_HEADER.length + 2 * ImpactDataset.criteriaOf(config).size() + 2);
+            assertThat(information).as("information columns of %s", id).isEqualTo(docs.subList(docs.size() - 2, docs.size()));
+            // Projected by the vertical itself: the union of the impact pass also holds the fields of the other verticals
+            assertThat(impact.sourceFields()).as("projection of %s", id).contains(
+                    "attributes.indexed." + key + ".value",
+                    "attributes.indexed." + key + ".source.dataSourcename",
+                    "attributes.indexed." + key + ".source.value",
+                    "attributes.indexed." + key + ".source.cleanedValue");
+        }
+    }
+
     @Test
     void criterionWhoseParserRemovesTheUnitShouldPublishItsUnit() {
         List<String> missing = new ArrayList<>();
         for (VerticalConfig config : realVerticals()) {
-            for (String key : ImpactDataset.criteriaOf(config)) {
+            List<String> published = new ArrayList<>(ImpactDataset.criteriaOf(config));
+            published.addAll(ImpactDataset.informationAttributesOf(config));
+            for (String key : published) {
                 AttributeConfig attribute = config.getAttributesConfig() == null ? null
                         : config.getAttributesConfig().getAttributeConfigByKey(key);
                 if (attribute == null) {

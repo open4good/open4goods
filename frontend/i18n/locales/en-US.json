@@ -2110,7 +2110,7 @@
     },
     "impact": {
       "verticalLabel": "Category: {vertical}",
-      "noScore": "The aggregated score, sub-scores, percentiles and ranks are not published: the calculation method is under audit. The files contain only the raw criteria, with their coverage and source, so that anyone can check them.",
+      "noScore": "The aggregated score, sub-scores, percentiles and ranks are not published: the calculation method is under audit. The files contain only raw values, with their coverage and source, so that anyone can check them.",
       "allProducts": "Each file contains all the known products of the category, including those without a current offer: for them, offers_count is 0. A file therefore has more rows than the product list shown on the site.",
       "hub": {
         "eyebrow": "Open data",
@@ -2131,8 +2131,8 @@
         "subtitle": "CSV file of the raw criteria of the {vertical} category, with their coverage and source.",
         "description": "Raw criteria of the {vertical} category as open data (CSV, ODbL): {rows} products, fill rate and source of each criterion.",
         "seoTitle": "{vertical} open data: impact criteria (CSV, ODbL) - Nudger",
-        "dictionaryTitle": "Published criteria",
-        "dictionarySubtitle": "Each criterion is published with its raw value and the source that carries it. An empty cell means the value is missing.",
+        "dictionaryTitle": "Published columns",
+        "dictionarySubtitle": "Each value is published raw, with the source that carries it. An empty cell means the value is missing.",
         "categoryLink": "See the {vertical} category page",
         "downloadLink": "Download the file (ZIP)",
         "hubLink": "All impact datasets",
