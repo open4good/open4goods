@@ -161,6 +161,8 @@ class PlanTest(unittest.TestCase):
     def test_title_of_a_dataset_that_is_not_impact(self) -> None:
         self.assertEqual("Nudger.fr : ean-ranges", mirrors.resource_title("ean-ranges"))
         self.assertEqual("Nudger.fr : critères d'impact écologique, fours", mirrors.resource_title("impact-oven"))
+        self.assertEqual("Nudger.fr : critères d'impact écologique, ordinateurs portables",
+                         mirrors.resource_title("impact-laptop"))
 
     def test_description_links_every_opendata_page(self) -> None:
         for path in ("/opendata)", "/opendata/gtin)", "/opendata/isbn)", "/opendata/impact)"):

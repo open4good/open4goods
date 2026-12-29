@@ -25,6 +25,8 @@ built and deployed (`ui-latest.jar`, port 8082) because it does three jobs:
    `front.editions.de-AT.index-rule` of front-api. The guides of a category are in the sitemap of their own edition
    (`VerticalConfig.guides(edition)`), so `fr-BE` has none.
    `fr-BE` follows the same rules as `de`.
+   A product page's `lastmod` is its last visible change, from the state of the previous generation in
+   `sitemap-state/{lang}.tsv` (GOU-5590, `frontend/docs/sitemap-generation.md`).
 3. **Open data redirect.** `OpenDataController` answers
    `/opendata/{gtin,isbn}-open-data.zip` (301 to
    `open-data-config.redirect-base-url` when set).

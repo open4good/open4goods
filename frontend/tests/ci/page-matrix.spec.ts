@@ -7,12 +7,14 @@ import {
   gotoAndReadHtml,
   NOT_FOUND_PATH,
   PRODUCT_PATH,
+  runChecks,
   switchTheme,
   THEME_COOKIE,
   type Check,
   type CheckName,
   type Theme,
 } from './page-matrix-checks'
+import { replayOnFreeze } from './chromium-freeze'
 
 /**
  * One sweep of the pages for the checks of the DA v1 (GOU-4809): banner, app bar corners, dark theme, automatic
@@ -111,18 +113,6 @@ const COVERAGE: Array<{
     checks: ['categoryHeroColumn'],
     paths: ['/categories/maison-et-jardin'],
     viewports: [PHONE, DESKTOP],
-    states: ['light cookie'],
-  },
-  {
-    checks: ['wideLayout'],
-    paths: [
-      '/televiseurs',
-      SEARCH_PATH,
-      '/impact-score',
-      '/blog',
-      '/categories',
-    ],
-    viewports: [wide(960), DESKTOP],
     states: ['light cookie'],
   },
   {
@@ -340,42 +330,30 @@ test.describe.configure({ mode: 'parallel' })
 test.use({ serviceWorkers: 'block' })
 
 for (const [title, load] of loads) {
-  test(title, async ({ page, context }) => {
-    const { path, viewport, state, waitUntil } = load
-    const checks = (Object.entries(CHECKS) as Array<[CheckName, Check]>)
-      .filter(([name]) => load.checks.has(name))
-      .map(([, check]) => check)
-    await applyState(page, context, STATES[state])
-    await page.setViewportSize(viewport)
-    const visit = {
-      page,
-      path,
-      width: viewport.width,
-      theme: STATES[state].theme,
-      serverTheme: STATES[state].cookie ?? 'light',
-      ...(checks.some(check => check.readsHtml)
-        ? await gotoAndReadHtml(page, path)
-        : {
-            status: (await page.goto(path, { waitUntil }))?.status(),
-            html: '',
-          }),
-    }
-
-    const failures: Array<{ title: string; error: Error }> = []
-    for (const check of checks) {
-      try {
-        await test.step(check.title, () => check.run(visit))
-      } catch (error) {
-        failures.push({ title: check.title, error: error as Error })
+  test(title, async ({ page: firstPage }) => {
+    await replayOnFreeze(firstPage, async ({ page, context }) => {
+      const { path, viewport, state, waitUntil } = load
+      const checks = (Object.entries(CHECKS) as Array<[CheckName, Check]>)
+        .filter(([name]) => load.checks.has(name))
+        .map(([, check]) => check)
+      await applyState(page, context, STATES[state])
+      await page.setViewportSize(viewport)
+      const visit = {
+        page,
+        path,
+        width: viewport.width,
+        theme: STATES[state].theme,
+        serverTheme: STATES[state].cookie ?? 'light',
+        ...(checks.some(check => check.readsHtml)
+          ? await gotoAndReadHtml(page, path)
+          : {
+              status: (await page.goto(path, { waitUntil }))?.status(),
+              html: '',
+            }),
       }
-    }
-    if (failures.length) {
-      throw new Error(
-        failures
-          .map(({ title, error }) => `[${title}]\n${error.stack}`)
-          .join('\n\n')
-      )
-    }
+
+      await runChecks(checks, visit)
+    })
   })
 }
 

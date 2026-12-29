@@ -1666,7 +1666,7 @@
         },
         "impact": {
           "title": "Impact par catégorie",
-          "description": "Un fichier CSV par catégorie de produits avec les critères bruts utilisés par Nudger pour évaluer l'impact, leur couverture et leur source.",
+          "description": "Un fichier CSV par catégorie de produits avec les valeurs brutes des critères d'impact et, pour certaines catégories, des colonnes d'information hors score, avec leur couverture et leur source.",
           "features": {
             "refresh": "Mis à jour chaque semaine",
             "coverage": "Taux de remplissage publié pour chaque colonne",
@@ -2110,13 +2110,13 @@
     },
     "impact": {
       "verticalLabel": "Catégorie : {vertical}",
-      "noScore": "Le score agrégé, les sous-scores, les percentiles et les rangs ne sont pas publiés : la méthode de calcul est en cours d'audit. Les fichiers contiennent uniquement les critères bruts, avec leur couverture et leur source, pour que chacun puisse les vérifier.",
+      "noScore": "Le score agrégé, les sous-scores, les percentiles et les rangs ne sont pas publiés : la méthode de calcul est en cours d'audit. Les fichiers contiennent uniquement des valeurs brutes, avec leur couverture et leur source, pour que chacun puisse les vérifier.",
       "allProducts": "Chaque fichier contient tous les produits connus de la catégorie, y compris ceux sans offre en cours : pour eux, offers_count vaut 0. Un fichier compte donc plus de lignes que la liste des produits affichée sur le site.",
       "hub": {
         "eyebrow": "Open data",
         "title": "Jeux de données impact par catégorie",
-        "subtitle": "Un fichier CSV par catégorie de produits, avec les critères bruts utilisés par Nudger pour évaluer l'impact, leur couverture et leur source.",
-        "description": "Critères bruts d'impact par catégorie (téléviseurs, lave-linge, smartphones...) en CSV ODbL, avec couverture et source. Le score agrégé n'est pas publié.",
+        "subtitle": "Un fichier CSV par catégorie de produits : les valeurs brutes des critères utilisés par Nudger pour évaluer l'impact et, pour certaines catégories, des colonnes d'information hors score, avec leur couverture et leur source.",
+        "description": "Critères d'impact et colonnes d'information par catégorie (téléviseurs, lave-linge...) en CSV ODbL, avec couverture et source. Le score agrégé n'est pas publié.",
         "seoTitle": "Open data impact par catégorie de produits (CSV, ODbL) - Nudger",
         "listTitle": "Les jeux de données par catégorie",
         "empty": "Les jeux de données ne sont pas disponibles pour le moment.",
@@ -2128,11 +2128,11 @@
       "category": {
         "eyebrow": "Open data impact",
         "title": "Critères d'impact : {vertical}",
-        "subtitle": "Fichier CSV des critères bruts de la catégorie {vertical}, avec leur couverture et leur source.",
-        "description": "Critères bruts de la catégorie {vertical} en open data (CSV, ODbL) : {rows} produits, taux de remplissage et source de chaque critère.",
+        "subtitle": "Fichier CSV des valeurs brutes de la catégorie {vertical}, avec leur couverture et leur source.",
+        "description": "Valeurs brutes de la catégorie {vertical} en open data (CSV, ODbL) : {rows} produits, taux de remplissage de chaque colonne et source de chaque valeur.",
         "seoTitle": "Open data {vertical} : critères d'impact (CSV, ODbL) - Nudger",
-        "dictionaryTitle": "Critères publiés",
-        "dictionarySubtitle": "Chaque critère est publié avec la valeur brute et la source qui la porte. Une cellule vide signifie que la valeur est absente.",
+        "dictionaryTitle": "Colonnes publiées",
+        "dictionarySubtitle": "Chaque valeur est publiée brute, avec la source qui la porte. Une cellule vide signifie que la valeur est absente.",
         "categoryLink": "Voir la page de la catégorie {vertical}",
         "downloadLink": "Télécharger le fichier (ZIP)",
         "hubLink": "Tous les jeux de données impact",
@@ -2149,6 +2149,7 @@
         "air-conditioner": "Climatiseurs",
         "dishwasher": "Lave-vaisselle",
         "freezer": "Congélateurs",
+        "laptop": "Ordinateurs portables",
         "oven": "Fours",
         "refrigerator": "Réfrigérateurs",
         "smartphones": "Smartphones",
@@ -2638,6 +2639,11 @@
       "title": "Caractéristiques techniques",
       "subtitle": "Explorez toutes les caractéristiques et filtrez par mots-clés.",
       "searchPlaceholder": "Rechercher une caractéristique",
+      "report": {
+        "label": "Signaler une donnée fausse",
+        "subject": "Erreur sur une fiche : {gtin}",
+        "message": "Produit : {name}\nGTIN : {gtin}\nFiche : {url}\n\nDonnée fausse et valeur correcte, si vous la connaissez :"
+      },
       "main": {
         "title": "Caractéristiques principales",
         "identity": {
@@ -3636,11 +3642,6 @@
             }
           }
         }
-      },
-      "zoom": {
-        "label": "",
-        "activate": "Plus simple. Plus gros.",
-        "reset": "Désactiver le mode accessible"
       },
       "readingMode": {
         "label": "Police dyslexie",

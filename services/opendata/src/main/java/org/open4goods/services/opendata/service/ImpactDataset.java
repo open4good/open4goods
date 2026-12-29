@@ -26,16 +26,32 @@ import org.open4goods.services.opendata.model.ColumnManifest;
 /**
  * Columns and rows of the impact dataset of one vertical (GOU-2250): the raw values of the criteria of the ImpactScore
  * (from {@code impactscores/{vertical}.yml}), not the vertical YAML, without any aggregated score, normalised
- * sub-score, percentile or rank. A published criterion is a criterion that enters the score: the criteria listed by
- * {@code availableImpactScoreCriterias}, then, when the V2 methodology is active, the criteria of
- * {@code v2.criteriasPonderation} that list does not cover (GOU-3109), a derived criterion being published through its
- * sources. A column once published is never removed nor renamed: the V1 columns stay first, the V2 ones are appended.
- * A missing value stays empty: no default and no imputation.
+ * sub-score, percentile or rank. The criteria come first: those listed by {@code availableImpactScoreCriterias}, then,
+ * when the V2 methodology is active, the criteria of {@code v2.criteriasPonderation} that list does not cover
+ * (GOU-3109), a derived criterion being published through its sources. The {@link #INFORMATION_ATTRIBUTES} follow at the
+ * end of the file: they do not enter the score, and their description says so (GOU-5583). A column once published is
+ * never removed nor renamed: the V1 columns stay first, the V2 ones are appended. A missing value stays empty: no
+ * default, no imputation and no computed value.
  */
 final class ImpactDataset {
 
     /** Criterion that measures the data, not the product: never published. */
     static final String EXCLUDED_CRITERION = "DATA_QUALITY";
+
+    /**
+     * Attributes published for information (GOU-5583): the consumption of the energy label, in the unit of the label,
+     * never converted. Each vertical whose attributes declare the key and whose criteria do not hold it gets the columns,
+     * last of the file, in this order. The order of the file follows the criteria: when one of these keys, or any other attribute, becomes a
+     * criterion of such a vertical, the published order must first be frozen here for that vertical, otherwise these
+     * columns move ({@code ImpactDictionaryRealVerticalsTest} then fails).
+     */
+    static final List<String> INFORMATION_ATTRIBUTES = List.of("ENERGY_CONSUMPTION_ANNUAL", "ENERGY_CONSUMPTION_100_CYCLES");
+
+    /**
+     * End of the description of the columns of the {@link #INFORMATION_ATTRIBUTES} in the manifest;
+     * {@code scripts/opendata/mirrors.py} recognises these columns by it.
+     */
+    static final String INFORMATION_NOTE = " ; colonne d'information, n'entre pas dans l'ImpactScore";
 
     /** Prefix of the brand scores of the V2 matrix, which rate the brand and are not product attributes. */
     private static final String BRAND_SCORE_PREFIX = "BRAND_";
@@ -64,17 +80,19 @@ final class ImpactDataset {
     private final String vertical;
     private final VerticalConfig verticalConfig;
     private final String siteBaseUrl;
-    private final List<String> criteria;
+    /** Published attributes, in column order: the criteria, then the information attributes. */
+    private final List<String> attributes;
     private final String[] header;
     private final List<ColumnManifest> columnDocs;
-    /** Index in the header of the value column of each criterion, the source column follows it. */
+    /** Index in the header of the value column of each published attribute, the source column follows it. */
     private final int[] valueColumns;
 
     ImpactDataset(VerticalConfig verticalConfig, String siteBaseUrl) {
         this.verticalConfig = verticalConfig;
         this.vertical = verticalConfig.getId();
         this.siteBaseUrl = StringUtils.removeEnd(StringUtils.defaultString(siteBaseUrl).trim(), "/");
-        this.criteria = criteriaOf(verticalConfig);
+        List<String> information = informationAttributesOf(verticalConfig);
+        this.attributes = Stream.concat(criteriaOf(verticalConfig).stream(), information.stream()).toList();
 
         List<String> columns = new ArrayList<>(Arrays.asList(COMMON_HEADER));
         List<ColumnManifest> docs = new ArrayList<>();
@@ -86,23 +104,23 @@ final class ImpactDataset {
             });
         }
         Set<String> used = new LinkedHashSet<>(columns);
-        this.valueColumns = new int[criteria.size()];
-        for (int i = 0; i < criteria.size(); i++) {
-            String criterion = criteria.get(i);
-            AttributeConfig config = verticalConfig.getAttributesConfig() == null ? null
-                    : verticalConfig.getAttributesConfig().getAttributeConfigByKey(criterion);
+        this.valueColumns = new int[attributes.size()];
+        for (int i = 0; i < attributes.size(); i++) {
+            String key = attributes.get(i);
+            AttributeConfig config = attributeConfig(verticalConfig, key);
             String unit = unitOf(config);
-            String label = labelOf(config, criterion);
+            String label = labelOf(config, key);
+            String note = information.contains(key) ? INFORMATION_NOTE : "";
 
             String unitSlug = slug(unit);
-            String valueName = unique(used, criterion.toLowerCase(Locale.ROOT) + (unitSlug.isEmpty() ? "" : "_" + unitSlug));
-            String sourceName = unique(used, criterion.toLowerCase(Locale.ROOT) + "_source");
+            String valueName = unique(used, key.toLowerCase(Locale.ROOT) + (unitSlug.isEmpty() ? "" : "_" + unitSlug));
+            String sourceName = unique(used, key.toLowerCase(Locale.ROOT) + "_source");
             valueColumns[i] = columns.size();
             columns.add(valueName);
             columns.add(sourceName);
-            docs.add(new ColumnManifest(valueName, 0, unit.isEmpty() ? null : unit, label, "Valeur brute de l'attribut " + criterion
-                    + " (EPREL, Icecat, marchands : source la plus fiable)"));
-            docs.add(new ColumnManifest(sourceName, 0, null, sourceDescription(label), "Sources de l'attribut " + criterion));
+            docs.add(new ColumnManifest(valueName, 0, unit.isEmpty() ? null : unit, label + note, "Valeur brute de l'attribut "
+                    + key + " (EPREL, Icecat, marchands : source la plus fiable)"));
+            docs.add(new ColumnManifest(sourceName, 0, null, sourceDescription(label) + note, "Sources de l'attribut " + key));
         }
         this.header = columns.toArray(new String[0]);
         this.columnDocs = List.copyOf(docs);
@@ -128,8 +146,7 @@ final class ImpactDataset {
                         || (config.getCompositeScores() != null && config.getCompositeScores().contains(key))) {
                     continue;
                 }
-                AttributeConfig attribute = config.getAttributesConfig() == null ? null
-                        : config.getAttributesConfig().getAttributeConfigByKey(key);
+                AttributeConfig attribute = attributeConfig(config, key);
                 if (attribute != null && attribute.isDerivedScore()) {
                     attribute.getScoreSources().forEach(source -> addCriterion(criteria, source));
                 } else {
@@ -138,6 +155,21 @@ final class ImpactDataset {
             }
         }
         return List.copyOf(criteria);
+    }
+
+    /**
+     * @param config vertical configuration
+     * @return the {@link #INFORMATION_ATTRIBUTES} its attributes declare and its criteria do not hold. They never make a
+     *         dataset on their own: a vertical without criterion has none.
+     */
+    static List<String> informationAttributesOf(VerticalConfig config) {
+        List<String> criteria = criteriaOf(config);
+        return INFORMATION_ATTRIBUTES.stream()
+                .filter(key -> attributeConfig(config, key) != null && !criteria.contains(key)).toList();
+    }
+
+    private static AttributeConfig attributeConfig(VerticalConfig config, String key) {
+        return config.getAttributesConfig() == null ? null : config.getAttributesConfig().getAttributeConfigByKey(key);
     }
 
     private static void addCriterion(Set<String> criteria, String key) {
@@ -160,11 +192,11 @@ final class ImpactDataset {
 
     /**
      * @return the {@code _source} fields the rows read, on top of {@link #COMMON_SOURCE_FIELDS}: the value of
-     *         each criterion and, per source, the datasource name, raw and cleaned values (GOU-2327). Never the whole
-     *         {@code attributes.indexed.<criterion>}, whose sources weigh tens of KB per product.
+     *         each published attribute and, per source, the datasource name, raw and cleaned values (GOU-2327). Never the
+     *         whole {@code attributes.indexed.<key>}, whose sources weigh tens of KB per product.
      */
     List<String> sourceFields() {
-        return criteria.stream().flatMap(key -> Stream.of(
+        return attributes.stream().flatMap(key -> Stream.of(
                 "attributes.indexed." + key + ".value",
                 "attributes.indexed." + key + ".source.dataSourcename",
                 "attributes.indexed." + key + ".source.value",
@@ -198,14 +230,14 @@ final class ImpactDataset {
         if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
             return row;
         }
-        for (int i = 0; i < criteria.size(); i++) {
-            IndexedAttribute attribute = product.getAttributes().getIndexed().get(criteria.get(i));
+        for (int i = 0; i < attributes.size(); i++) {
+            IndexedAttribute attribute = product.getAttributes().getIndexed().get(attributes.get(i));
             if (attribute == null || StringUtils.isBlank(attribute.getValue())) {
                 continue;
             }
             int column = valueColumns[i];
             row[column] = attribute.getValue().trim();
-            row[column + 1] = sourcesOf(criteria.get(i), attribute);
+            row[column + 1] = sourcesOf(attributes.get(i), attribute);
         }
         return row;
     }

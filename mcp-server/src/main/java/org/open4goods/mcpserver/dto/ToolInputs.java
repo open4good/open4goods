@@ -32,14 +32,19 @@ public final class ToolInputs {
      */
     public record ProductFilter(
             @Schema(maxLength = 64)
-            @McpToolParam(description = "Clé du filtre, renvoyée par list_category_filters (par exemple WIDTH).")
+            @McpToolParam(description = "Clé du filtre, renvoyée par list_category_filters (par exemple "
+                    + "WIDTH).\n"
+                    + "Filter key from list_category_filters (for example WIDTH).")
             String key,
-            @McpToolParam(description = "Borne basse incluse, pour un filtre numeric.", required = false)
+            @McpToolParam(description = "Borne basse incluse, pour un filtre numeric.\n"
+                    + "Inclusive lower bound, for a numeric filter.", required = false)
             Double min,
-            @McpToolParam(description = "Borne haute incluse, pour un filtre numeric.", required = false)
+            @McpToolParam(description = "Borne haute incluse, pour un filtre numeric.\n"
+                    + "Inclusive upper bound, for a numeric filter.", required = false)
             Double max,
             @ArraySchema(maxItems = 25, schema = @Schema(maxLength = 100))
-            @McpToolParam(description = "Valeurs acceptées (l'une ou l'autre), pour un filtre keyword.", required = false)
+            @McpToolParam(description = "Valeurs acceptées (l'une ou l'autre), pour un filtre keyword.\n"
+                    + "Accepted values (any of them), for a keyword filter.", required = false)
             List<String> values) {
     }
 

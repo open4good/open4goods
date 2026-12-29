@@ -216,7 +216,7 @@
   differ, nor on any score or attribute row across categories: their scale and their better direction belong to a
   category. Prices and the number of offers keep theirs (`computeCategoryHighlightSet`).
 - Moving a component from an old key to a role (GOU-3957): an old key renders the value of the role it maps to in `config/theme/palettes.ts` (`primary` → `action.bg`, `surface-muted` and `surface-ice-050` → `surface.page`, `surface-primary-050/080/100/120` → `surface.band`), so replacing it with that role changes nothing. Any other role is a visible change (`secondary` as text → `text-link`, tonal buttons → `outlined` in `action-secondary`, since `#00785F` on its own 12 % tint is 4.2:1): measure it with `docs/design/outils/contraste-textes.mjs`.
-- Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search and the category pages, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
+- Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search and the category pages, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
 
 ### Design token glossary
 
@@ -450,7 +450,7 @@ never on a build that is deployed.
   and 1440 px, on two recorded product pages (`product-dishwasher-occasion.json`, `product-tv-no-offer.json`,
   `category-dishwasher.json`). It fails on a text under AA in the price verdict, the occasion chip, the method
   link, the not-rated block, the breadcrumb, the affiliate disclosure, the offer mentions and
-  the report link (GOU-5032) and the "no new offer" block, measured
+  the report links (offer GOU-5032, specifications GOU-5600) and the "no new offer" block, measured
   against the worst stop of a gradient background, and on that block left light in dark A.
 - `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091, GOU-5340) runs on the default build: `/opendata`, its GTIN,
   ISBN and impact pages, one category included (fixtures `opendata*.json`) and `/equipe` (`team.json`), light and dark, 390 and 1440 px. It
@@ -539,8 +539,14 @@ never on a build that is deployed.
   its list for an editor, expired session included, 403 for anyone else, never cacheable and `noindex`.
 - Scroll a page through `scrollThrough` (`tests/ci/scroll-through.ts`, GOU-4835), not with a local loop: a page that
   stops answering for 10 s fails with its JavaScript stack and the CPU time of its renderer. A stack is a loop in our
-  code: fix it. No stack and a CPU near 0 is the known freeze of Chromium 158 and 159 on the product page: the main
-  thread waits in `window.scrollTo` for a compositor commit that never ends (`LayerTreeHost::WaitForCommitCompletion`).
+  code: fix it. No stack and a CPU near 0 is the known freeze of Chromium (158, 159 and 161), mostly on the product
+  page: the main thread waits in `window.scrollTo` for a compositor commit that never ends
+  (`LayerTreeHost::WaitForCommitCompletion`).
+- Put the body of a test that scrolls inside `replayOnFreeze` (`tests/ci/chromium-freeze.ts`, GOU-5582) and use the
+  `page` and `context` it gives, never those of the test. On the known freeze only (no stack and at most 0.1 s of CPU
+  over 2 s), it closes the page and runs the whole body once more in a new context. A second freeze, a failure in
+  `runChecks` before the freeze and any other error stay red; `retries` stays at 0. Each replay is a row of the step
+  summary of the build job, green run included (`tests/ci/chromium-freeze-reporter.ts`).
 - `tests/ci/front-api-fixtures.test.ts` (Vitest) passes each fixture through the generated OpenAPI
   client and fails on a field the types do not know. In `tests/ci`, `*.spec.ts` are Playwright
   tests and `*.test.ts` Vitest tests.
@@ -591,6 +597,7 @@ never on a build that is deployed.
 ## SSR workers (Nitro `node-cluster`)
 
 - The server bundle runs `NITRO_CLUSTER_WORKERS` worker processes (GOU-3590); without that variable Nitro forks one per CPU. Each worker has its own memory: module-level caches, `cachedEventHandler` storage and the Nuxt Content database (`:memory:`) are per worker. State that must be shared between requests (counter, rate limit, single cache) does not live in server memory. See `docs/operations/frontend-ssr-cluster.md`.
+- The HTML of the two menus (`The-mobile-menu.vue`, `TheHeroMenuDesktop.vue`) is rendered once per worker and served from memory to the next anonymous renders with the same key (`<SsrHtmlCache :cache-key>`, `app/components/shared/SsrHtmlCache.ts`; engine `app/utils/_ssr-html-cache.ts`; server render `app/plugins/ssr-html-cache.server.ts`; GOU-5559). A hit writes again what the render left besides the HTML: component modules (styles and preloads), new `useState` and payload keys, icon paths noted with `noteSsrStateWrite`, and the `useId` counters. The key holds the host and edition, locale, rendered theme, display and device, matched routes, `useId` prefix and counters, plus the menu's own key (`app/utils/_menu-html-cache-key.ts`: active entries, shown parts). Nothing is read nor written for a signed-in visitor or a session cookie, with typed search text, without navigation or after a failed one, for a fragment with an async child or a teleport, or from a page that failed or was degraded. 48 entries per worker, 5 min as the navigation route. A new state written into an existing `useState` object inside a cached fragment calls `noteSsrStateWrite`, or a hit misses it. Something new in a menu that depends on the request goes into its key.
 
 ## Backend API authentication and caching guidelines
 
@@ -639,6 +646,10 @@ never on a build that is deployed.
   gave them. Their tooltips and menus are created on first use (`useDeferredOverlay`: hover, keyboard focus, click or
   arrow key), then Vuetify handles them against that element. A change to these cards keeps the same pixels: compare
   screenshots of a sub-category and of the alternatives of a product page, light and dark, before and after.
+- `CategoryPagination` is plain `NuxtLink` HTML too (GOU-5588). `buildPaginationItems` links the first and last pages, two
+  neighbours on each side, the multiples of 50 and the near multiples of 5: every page of a category is within 4 clicks
+  of the first one, up to 300 pages (`_pagination-items.spec.ts` walks the links). `tests/ci/category-pagination.spec.ts`
+  checks the server HTML, the single `aria-current` and the width at 390 px.
 - "Top rated" inset of DA lot 3 (GOU-4526 variant B, GOU-4641): after the standfirst (first top-level paragraph) of
   articles and guides, the top of the Impact Score ranking of the page's category. `shared/utils/top-rated-inset.ts`
   gives the insertion point and the category: the `vertical` of the first `::guide-product-grid` of an article (not its `tags`), `GuideContext.verticalId` for a

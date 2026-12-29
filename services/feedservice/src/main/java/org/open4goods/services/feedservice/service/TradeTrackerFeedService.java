@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -29,6 +30,7 @@ import org.open4goods.model.affiliation.AffiliationCapability;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -99,15 +101,21 @@ public class TradeTrackerFeedService extends AbstractFeedService
         }
 
         authenticate();
-        for (String affiliateSiteId : retrieveAffiliateSiteIds())
+        List<AffiliateSite> sites = retrieveAffiliateSites();
+        for (AffiliateSite site : sites)
         {
+            Market market = marketOf(site, sites.size() == 1);
+            if (market == null)
+            {
+                continue;
+            }
             Document root = call("getFeeds", """
                     <affiliateSiteID>%s</affiliateSiteID>
                     <options>
                         <assignmentStatus>accepted</assignmentStatus>
                         <limit>%d</limit>
                     </options>
-                    """.formatted(escapeXml(affiliateSiteId), DEFAULT_LIMIT));
+                    """.formatted(escapeXml(site.id()), DEFAULT_LIMIT));
             for (Element feed : containerItems(root, "feeds"))
             {
                 String feedUrl = toCsvUrl(directText(feed, "URL"));
@@ -127,7 +135,12 @@ public class TradeTrackerFeedService extends AbstractFeedService
 
                 DataSourceProperties ds = getVolatileDatasource(feedKey, feedConfig, feedUrl);
                 ds.setDatasourceConfigName(firstNonBlank(campaignName, feedName, feedKey));
-                ds.setMarket(feedConfig.getTradetracker().getMarket());
+                ds.setMarket(market);
+                if (market != Market.FR)
+                {
+                    // The API gives no feed language: the main one of the market
+                    ds.setLanguage(market.languages().getFirst());
+                }
                 // Tracking links carry the merchant campaign in their u= parameter
                 ds.setUsedFromUtmCampaign(true);
                 markUsedFeed(ds, campaignName, feedName, usedKeywords);
@@ -413,24 +426,80 @@ public class TradeTrackerFeedService extends AbstractFeedService
 
     private List<String> retrieveAffiliateSiteIds() throws Exception
     {
+        return retrieveAffiliateSites().stream().map(AffiliateSite::id).toList();
+    }
+
+    /**
+     * Market of the feeds of an affiliate site (ADR 0025). The API gives no country: the market is the one declared for
+     * the host of the site.
+     *
+     * @param site affiliate site of the account
+     * @param onlySite whether the account has no other site
+     * @return the declared market; that of the account for an undeclared only site, otherwise {@code null}: none of its
+     *         feeds is read, rather than on a wrong market
+     */
+    private Market marketOf(AffiliateSite site, boolean onlySite)
+    {
+        String host = host(site.url());
+        Market declared = host == null ? null : feedConfig.getTradetracker().getSiteMarkets().get(host);
+        if (declared != null)
+        {
+            return declared;
+        }
+        if (onlySite)
+        {
+            Market account = feedConfig.getTradetracker().getMarket();
+            logger.warn("TradeTracker site {} ({}) has no declared market: market {} of the account taken, as it is the only site",
+                    site.id(), host, account);
+            return account;
+        }
+        logger.warn("TradeTracker site {} ({}) has no declared market: none of its feeds is read", site.id(), host);
+        return null;
+    }
+
+    /** Host of a site URL, lower case, without {@code www.}; {@code null} when it has none. The scheme is optional. */
+    private static String host(String url)
+    {
+        if (url == null)
+        {
+            return null;
+        }
+        String trimmed = url.trim();
+        try
+        {
+            String host = URI.create(trimmed.contains("://") ? trimmed : "https://" + trimmed).getHost();
+            return host == null ? null : host.toLowerCase(Locale.ROOT).replaceFirst("^www\\.", "");
+        }
+        catch (IllegalArgumentException e)
+        {
+            return null;
+        }
+    }
+
+    private List<AffiliateSite> retrieveAffiliateSites() throws Exception
+    {
         Document root = call("getAffiliateSites", """
                 <options>
                     <limit>%d</limit>
                 </options>
                 """.formatted(DEFAULT_LIMIT));
-        List<String> result = new ArrayList<>();
+        List<AffiliateSite> result = new ArrayList<>();
         for (Element site : containerItems(root, "affiliateSites"))
         {
             String id = directText(site, "ID");
             if (!isBlank(id))
             {
-                result.add(id);
+                result.add(new AffiliateSite(id, directText(site, "URL")));
             }
         }
         return result;
     }
 
-    private Document call(String operation, String body) throws Exception
+    /** Affiliate site of the account: its id and its declared URL. */
+    private record AffiliateSite(String id, String url) {}
+
+    /** Package-private for the tests, which answer in place of the network. */
+    Document call(String operation, String body) throws Exception
     {
         String envelope = """
                 <?xml version="1.0" encoding="UTF-8"?>

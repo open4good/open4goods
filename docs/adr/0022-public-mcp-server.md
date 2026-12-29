@@ -39,7 +39,8 @@ Constraints known on 2026-11-28:
    read-only and anonymous; OAuth comes with the alert tools.
 3. Seven tools: `list_categories`, `search_products`, `get_product`, `compare_products`,
    `find_used_alternatives`, `price_advice`, `explain_impact_score`. Each declares
-   `readOnlyHint` and a title. Names are English identifiers, texts are French.
+   `readOnlyHint` and a title. Names are English identifiers, texts are French (descriptions in
+   French and in English since the amendment of 2026-12-29).
 4. Ranking is the ImpactScore (descending) or the price (ascending), never anything tied to
    a commission. A product without ImpactScore (outside the enabled categories, or
    `NOT_RATED`) is never ranked as an eco choice; outside the enabled categories the tools
@@ -276,3 +277,18 @@ Constraints known on 2026-11-28:
   - The counters stay in memory. No address is written, logged, measured nor sent.
   - Accepted: a client that changes address escapes the budget, a restart clears it, and the users of a hosted service
     that is not exempt share the budget of its address.
+- 2026-12-29: prices of the products without category, descriptions in two languages (GOU-5513). Normative:
+  - A product of `search_products.notCovered` gives its number of offers and its best offer: merchant, condition and
+    price, those of `get_product` (or of the `condition` asked for; the number counts every condition). The two may
+    differ for a while, as front-api caches a search one hour. The offers come with the hits of the same front-api
+    call, on the French market, so no call is added; an agent no longer calls `get_product` once per product.
+  - The rule "no score, no link" of these products stands. A price and its merchant are facts that rank nothing, and
+    the order stays front-api's relevance. A link is given by `get_product`, with the affiliation disclosure:
+    `notCovered` has neither `link`, whatever `includeLinks`, nor `productUrl`.
+  - The descriptions of the tools and of their arguments are in French, then in English, short, with the same facts:
+    they name new, used and refurbished offers. The names of the tools do not change. Titles, results, errors, prompts,
+    server instructions and `outputSchema` descriptions stay in French.
+  - A price is "meilleur prix parmi les marchands suivis" / "best price among tracked merchants", never the best price
+    alone: Nudger does not follow every merchant.
+  - The search expects French words, and the descriptions say so with an example. The assistant words the query: the
+    index gets no English synonym, and the same English query sent as is may still find nothing.
