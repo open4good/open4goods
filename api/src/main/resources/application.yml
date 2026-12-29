@@ -27,6 +27,8 @@ logging:
     org.open4goods.services.opendata: INFO
     # GOU-3099: one line per pass of the expired price sweep (when enabled).
     org.open4goods.api.services.PriceExpirySweepService: INFO
+    # GOU-5504: one line per pass of the twin offers sweep, only when a vertical has the joined view.
+    org.open4goods.api.services.TwinOffersSweepService: INFO
     # GOU-4803, GOU-4952: one line per merchant sweep (expired, moved offers, cameBack), in dry-run and on.
     org.open4goods.api.services.FeedReadSweepService: INFO
     # GOU-3418: one eprel_match line per vertical at the end of the batch (byGtin, byModel), also in eprel-match.log.
@@ -67,6 +69,14 @@ api:
     initial-delay: PT10M
     page-size: 500
     max-products-per-pass: 20000
+  # GOU-5504: refreshes, between two batches, the offers that the pages of one product carry for each other (ADR 0027).
+  # Reads and writes nothing while no vertical has the joined view (same-product.enabled-verticals, sameProduct.enabled).
+  # The interval must stay well below TwinOffers.EXPIRY_MARGIN (30 min).
+  twin-offers-sweep:
+    interval: PT10M
+    initial-delay: PT5M
+    page-size: 500
+    max-writes-per-pass: 2000
 
 management:
   health:

@@ -107,7 +107,8 @@ not see them. No ImpactScore changes.
 - `sameProduct.enabled` in the vertical YAML, `false` in `_default.yml`. A vertical is turned on by its own PR.
 - A list of extra verticals per environment, read by `api` and `front-api`, turns beta on without the YAML flag.
 - The proof is computed in every concerned vertical whatever the flag, so that it can be measured before activation.
-  `smartphones` stays out (true variants).
+  `smartphones` stays out (true variants), and so does `laptop`: one model name covers several configurations
+  (processor, memory, storage). Laptops keep their duplicate groups and their canonical.
 
 ## What changes in ADR 0024
 

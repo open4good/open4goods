@@ -34,6 +34,7 @@ import org.open4goods.api.services.aggregation.services.realtime.PriceAggregatio
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -1168,11 +1169,18 @@ public class BatchService {
 					cohort.add(product);
 				}
 			}
-			SameProductGroups.Report report = SameProductGroups.assign(cohort, vertical, settings.corrections(),
-					System.currentTimeMillis(), Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
+			long now = System.currentTimeMillis();
+			Duration maxOfferAge = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
+			boolean enabled = SameProductGroups.isEnabled(vertical, settings.enabledVerticals());
+			SameProductGroups.Report report = SameProductGroups.assign(cohort, vertical, settings.corrections(), now,
+					maxOfferAge);
+			if (enabled) {
+				TwinOffers.groups(cohort).values().forEach(group -> group.forEach(
+						page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge))));
+			}
 			timings.info("Same product proof of vertical {} (joined view {}) : {} certain pages, {} unproven, {} "
 					+ "contradicted, {} corrected by the table, {} pages joined in {} groups", vertical.getId(),
-					SameProductGroups.isEnabled(vertical, settings.enabledVerticals()) ? "enabled" : "disabled",
+					enabled ? "enabled" : "disabled",
 					report.certain(), report.unproven(), report.contradicted(), report.corrected(),
 					report.joinedPages(), report.groups());
 		} catch (RuntimeException e) {

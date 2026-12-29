@@ -160,6 +160,17 @@ drapeau `masterCanonical.enabled`. Une erreur garde les groupes du batch précé
 (`SameProductGroups`, model) : certaine, sans preuve ou contredite. Il ne change ni `duplicateGroup` ni une note, et
 rien ne l'affiche encore. Compté par verticale dans le log `Same product proof of vertical ...`. Une paire de GTIN se
 corrige dans la [table de corrections](../docs/operations/same-product-corrections.md).
+
+Dans une verticale à la vue réunie active, il pose aussi sur chaque fiche réunie les offres de ses jumelles
+(`modelGroup.twins`, GOU-5504). `TwinOffersSweepService` les recalcule toutes les 10 min (`api.twin-offers-sweep.*`) :
+
+- Lecture de l'index `products-v-<id>`, jamais de l'index global. Sans verticale active : aucune requête.
+- Écriture des seules fiches qui diffèrent, dans les deux index, par un script sur `modelGroup.twins`, sans effet si les
+  `gtins` de la fiche ont changé depuis la lecture. Un groupe que le batch est en train d'écrire attend le passage suivant.
+- Un log par passage, `Twin offers sweep: ...` : fiches lues, groupes, têtes sans offre propre, écritures, échecs. WARN en
+  cas d'échec (écriture refaite au passage suivant) ou de plafond atteint, ERROR si une verticale n'est pas lue.
+- Une offre d'une fiche n'a jamais de `gtin` ; seule sa copie sur une jumelle en a un.
+
 `same-product.enabled-verticals` doit avoir la même valeur dans front-api (`BrandCriteriaVerticalsParityTest`).
 
 ## Sauvegarde produits
