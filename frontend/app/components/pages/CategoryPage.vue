@@ -35,82 +35,75 @@
       class="category-page__container category-page__container--column pt-4 pb-6"
     >
       <!--
-        The mobile drawer sits outside the layout grid: the empty placeholder
-        <ClientOnly> renders on the server would be a grid row and push the
-        results down until hydration (GOU-3204).
+        The mobile drawer: in the browser only, once the page is mounted (GOU-5597).
       -->
-      <template v-if="!isDesktop">
-        <ClientOnly>
-          <!-- Each filter changes the URL hash: the drawer must not close on every route change (GOU-4911). -->
-          <v-navigation-drawer
-            v-model="filtersDrawer"
-            disable-route-watcher
-            :width="360"
-            location="start"
-            class="category-page__filters-drawer"
-            temporary
-          >
-            <CategoryFiltersSidebar
-              :filter-options="filterOptions"
-              :aggregations="currentAggregations"
-              :baseline-aggregations="baselineAggregations"
-              :filters="manualFilters"
-              :impact-expanded="impactExpanded"
-              :technical-expanded="technicalExpanded"
-              :show-mobile-actions="true"
-              :has-documentation="hasDocumentation"
-              :wiki-pages="category?.wikiPages ?? []"
-              :guide-slugs="category?.guides ?? []"
-              :guide-titles="guideTitles"
-              :vertical-home-url="category?.verticalHomeUrl"
-              :show-admin-panel="showAdminFilters"
-              :admin-filter-fields="adminFilterFields"
-              :active-filters-count="activeFiltersCount"
-              :show-header="true"
-              :show-filter-search="true"
-              :filter-search-term="filterSearchTerm"
-              :refine="refineColumn"
-              @refine-open="onRefineOpen"
-              @refine-toggle="onRefineToggle"
-              @update:filters="onFiltersChange"
-              @update:filter-search-term="filterSearchTerm = $event"
-              @update:impact-expanded="
-                (value: boolean) => (impactExpanded = value)
-              "
-              @update:technical-expanded="
-                (value: boolean) => (technicalExpanded = value)
-              "
-              @apply-mobile="applyMobileFilters"
-              @clear-mobile="clearAllFilters"
-            >
-              <template #extra>
-                <div class="category-page__filters-cta">
-                  <CategoryEcoscoreCard
-                    :vertical-home-url="category?.verticalHomeUrl"
-                    :category-name="categoryDisplayName"
-                  />
-                  <CtaCard
-                    class="category-page__assistant-cta"
-                    icon="mdi-robot-outline"
-                    :title="$t('category.filters.assistant.title')"
-                    :subtitle="$t('category.filters.assistant.description')"
-                    :aria-label="$t('category.filters.assistant.ariaLabel')"
-                    clickable
-                    @click="isNudgeWizardOpen = true"
-                  />
-                  <CategoryRelatedSubcategoriesCard
-                    v-if="isSubCategoryPage"
-                    :subcategories="relatedSubCategories"
-                    :active-subcategory-id="activeSubCategory?.id"
-                    :active-subcategory-slug="activeSubCategory?.slug"
-                    :parent-url="category?.verticalHomeUrl"
-                  />
-                </div>
-              </template>
-            </CategoryFiltersSidebar>
-          </v-navigation-drawer>
-        </ClientOnly>
-      </template>
+      <!-- Each filter changes the URL hash: the drawer must not close on every route change (GOU-4911). -->
+      <v-navigation-drawer
+        v-if="!isDesktop"
+        v-model="filtersDrawer"
+        disable-route-watcher
+        :width="360"
+        location="start"
+        class="category-page__filters-drawer"
+        temporary
+      >
+        <CategoryFiltersSidebar
+          :filter-options="filterOptions"
+          :aggregations="currentAggregations"
+          :baseline-aggregations="baselineAggregations"
+          :filters="manualFilters"
+          :impact-expanded="impactExpanded"
+          :technical-expanded="technicalExpanded"
+          :show-mobile-actions="true"
+          :has-documentation="hasDocumentation"
+          :wiki-pages="category?.wikiPages ?? []"
+          :guide-slugs="category?.guides ?? []"
+          :guide-titles="guideTitles"
+          :vertical-home-url="category?.verticalHomeUrl"
+          :show-admin-panel="showAdminFilters"
+          :admin-filter-fields="adminFilterFields"
+          :active-filters-count="activeFiltersCount"
+          :show-header="true"
+          :show-filter-search="true"
+          :filter-search-term="filterSearchTerm"
+          :refine="refineColumn"
+          @refine-open="onRefineOpen"
+          @refine-toggle="onRefineToggle"
+          @update:filters="onFiltersChange"
+          @update:filter-search-term="filterSearchTerm = $event"
+          @update:impact-expanded="(value: boolean) => (impactExpanded = value)"
+          @update:technical-expanded="
+            (value: boolean) => (technicalExpanded = value)
+          "
+          @apply-mobile="applyMobileFilters"
+          @clear-mobile="clearAllFilters"
+        >
+          <template #extra>
+            <div class="category-page__filters-cta">
+              <CategoryEcoscoreCard
+                :vertical-home-url="category?.verticalHomeUrl"
+                :category-name="categoryDisplayName"
+              />
+              <CtaCard
+                class="category-page__assistant-cta"
+                icon="mdi-robot-outline"
+                :title="$t('category.filters.assistant.title')"
+                :subtitle="$t('category.filters.assistant.description')"
+                :aria-label="$t('category.filters.assistant.ariaLabel')"
+                clickable
+                @click="isNudgeWizardOpen = true"
+              />
+              <CategoryRelatedSubcategoriesCard
+                v-if="isSubCategoryPage"
+                :subcategories="relatedSubCategories"
+                :active-subcategory-id="activeSubCategory?.id"
+                :active-subcategory-slug="activeSubCategory?.slug"
+                :parent-url="category?.verticalHomeUrl"
+              />
+            </div>
+          </template>
+        </CategoryFiltersSidebar>
+      </v-navigation-drawer>
 
       <div
         ref="layoutRef"
@@ -583,7 +576,6 @@ import { hasAdminAccess } from '~~/shared/utils/_roles'
 import { unlinkPagesOutsideEdition } from '~~/shared/utils/editorial-links'
 import { toEditionPaths } from '~~/shared/utils/hreflang'
 import { normalizeLocale } from '~~/shared/utils/localized-routes'
-import { isDesktopRequest } from '~~/shared/utils/ssr-device'
 import {
   FILTERS_CLOSE_BUTTON_ID,
   FILTERS_COLLAPSE_BUTTON_ID,
@@ -659,30 +651,23 @@ const showAdminFilters = computed(() => adminFilterFields.value.length > 0)
 
 const display = useDisplay()
 
-const initialIsDesktop = useState<boolean>(
-  'category-page-initial-is-desktop',
-  () => {
-    if (import.meta.server) {
-      const headers = useRequestHeaders(['user-agent', 'cf-device-type'])
-
-      return isDesktopRequest({
-        cfDeviceType: headers['cf-device-type'],
-        userAgent: headers['user-agent'],
-      })
-    }
-
-    return display.lgAndUp.value
-  }
+// One server HTML for every device, so one entry per URL in the edge cache (GOU-5597): the server renders the
+// desktop markup, the `lg` media queries of the stylesheet show the mobile layout on a narrow screen, and the
+// column leaves the DOM there once the page is mounted. A page opened by an in-app navigation starts right.
+const nuxtApp = useNuxtApp()
+const initialIsDesktop = ref(
+  import.meta.server || nuxtApp.isHydrating || display.lgAndUp.value
 )
 
 const isHydrated = ref(false)
 
 onMounted(() => {
+  initialIsDesktop.value = window.innerWidth >= display.thresholds.value.lg
   isHydrated.value = true
 })
 
-// Vuetify measures the screen after the whole app is mounted: until then its
-// width is 0, and following it would remove the column for about 100 ms.
+// Vuetify measures the screen after the whole app is mounted: until then its width is 0, and following
+// it would remove the column of a desktop screen for about 100 ms.
 const isDesktop = computed(() =>
   isHydrated.value && display.width.value > 0
     ? display.lgAndUp.value
@@ -2106,7 +2091,10 @@ const refineColumn = computed(() =>
           subsetIds: activeSubsetIds.value,
         },
         fields: refineFields.value,
-        visible: isFiltersColumnVisible.value || filtersDrawer.value,
+        // The numbers are asked for once the width is known: a phone hydrates the column, then drops it.
+        visible:
+          (isHydrated.value && isFiltersColumnVisible.value) ||
+          filtersDrawer.value,
       }
     : null
 )
