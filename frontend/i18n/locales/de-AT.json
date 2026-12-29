@@ -3637,11 +3637,6 @@
           }
         }
       },
-      "zoom": {
-        "label": "",
-        "activate": "Einfacher. Größer.",
-        "reset": "Barrierefreien Modus deaktivieren"
-      },
       "readingMode": {
         "label": "Legasthenie-Schrift",
         "shortLabel": "ABC",

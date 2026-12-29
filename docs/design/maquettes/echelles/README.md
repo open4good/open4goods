@@ -65,7 +65,7 @@ Existant : 139 déclarations, 18 durées (200 ms 97 fois), 8 courbes (`ease` 171
 | `--courbe-entree` | `cubic-bezier(0, 0, 0, 1)` | ce qui entre |
 | `--courbe-sortie` | `cubic-bezier(.3, 0, 1, 1)` | ce qui sort |
 
-Règles : propriétés nommées, jamais `transition: all` ; pas d'animation d'entrée des bandeaux, pas de parallaxe, pas d'animation infinie hors chargement ; une règle globale `@media (prefers-reduced-motion: reduce)` ramène tout à 0,01 ms (la classe `.accessibility-reduced-motion` du site s'y ajoute).
+Règles : propriétés nommées, jamais `transition: all` ; pas d'animation d'entrée des bandeaux, pas de parallaxe, pas d'animation infinie hors chargement ; une règle globale `@media (prefers-reduced-motion: reduce)` ramène tout à 0,01 ms.
 
 ## 5. Icônes : MDI gardée, 4 tailles
 

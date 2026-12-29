@@ -70,8 +70,6 @@ vi.mock('~/composables/useAnalytics', async importOriginal => {
   }
 })
 
-const zoomedState = ref(false)
-
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal<typeof import('@vueuse/core')>()),
   useDebounceFn: (fn: (...args: unknown[]) => unknown) => fn,
@@ -79,12 +77,6 @@ vi.mock('@vueuse/core', async importOriginal => ({
   useWindowSize: () => ({ height: ref(900) }),
   useTransition: (source: unknown) => source,
   usePreferredReducedMotion: () => ({ value: false }),
-  useStorage: (_key: string, defaultValue: boolean) => {
-    if (zoomedState.value === undefined) {
-      zoomedState.value = defaultValue
-    }
-    return zoomedState
-  },
 }))
 
 // In a hook: the app replaces `$fetch` when it starts.

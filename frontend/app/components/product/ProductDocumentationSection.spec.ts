@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h } from 'vue'
 import ProductDocumentationSection from './ProductDocumentationSection.vue'
 import type { ProductPdfDto } from '~~/shared/api-client'
 import frMessages from '~~/i18n/locales/fr-FR.json'
@@ -10,7 +10,6 @@ vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal<typeof import('@vueuse/core')>()),
   useEventListener: vi.fn(() => () => {}),
   useResizeObserver: vi.fn(() => ({ stop: vi.fn() })),
-  useStorage: (_key: string, defaultValue: boolean) => ref(defaultValue),
 }))
 
 vi.mock('vue-pdf-embed', () => ({
