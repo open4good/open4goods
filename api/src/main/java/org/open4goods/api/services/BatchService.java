@@ -1148,7 +1148,8 @@ public class BatchService {
 	 * Judges the pages of the duplicate groups one by one and stores the verdict ({@link SameProductGroups}, ADR 0027),
 	 * once the groups of this batch are known. Computed in every vertical, whatever its {@code sameProduct} flag, so
 	 * that the proof is measured before a vertical is turned on. An excluded page loses its link, a page moved to
-	 * another vertical keeps it until the batch of its new vertical. A failure leaves the pages not judged yet without
+	 * another vertical keeps it until the batch of its new vertical. In a vertical whose joined view is on, the joined
+	 * pages also get the offers of their twins ({@link TwinOffers}, GOU-5504). A failure leaves the pages not judged yet without
 	 * link and never stops the indexation.
 	 *
 	 * @param products every product of the vertical, with its duplicate group
