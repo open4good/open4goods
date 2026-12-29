@@ -646,6 +646,10 @@ never on a build that is deployed.
   gave them. Their tooltips and menus are created on first use (`useDeferredOverlay`: hover, keyboard focus, click or
   arrow key), then Vuetify handles them against that element. A change to these cards keeps the same pixels: compare
   screenshots of a sub-category and of the alternatives of a product page, light and dark, before and after.
+- `CategoryPagination` is plain `NuxtLink` HTML too (GOU-5588). `buildPaginationItems` links the first and last pages, two
+  neighbours on each side, the multiples of 50 and the near multiples of 5: every page of a category is within 4 clicks
+  of the first one, up to 300 pages (`_pagination-items.spec.ts` walks the links). `tests/ci/category-pagination.spec.ts`
+  checks the server HTML, the single `aria-current` and the width at 390 px.
 - "Top rated" inset of DA lot 3 (GOU-4526 variant B, GOU-4641): after the standfirst (first top-level paragraph) of
   articles and guides, the top of the Impact Score ranking of the page's category. `shared/utils/top-rated-inset.ts`
   gives the insertion point and the category: the `vertical` of the first `::guide-product-grid` of an article (not its `tags`), `GuideContext.verticalId` for a
