@@ -132,6 +132,8 @@ A brand value read for one GTIN reaches its twins only as a twin value. It is ne
   the others.
 - They are downloaded by the client of section 3, under the same rules, before the image completion, which then finds the
   file in its cache. The batch makes no request to a brand host.
+- `services/brand-sites` analyses no image. Brand images follow the common path: the analysis of `api` today, then the
+  module and the store of [ADR 0029](0029-image-analysis-module-store-and-worker.md).
 - A brand image is never `PRIMARY`. It becomes the cover only when the current one is missing or carries added text, and
   only if it has none itself (`AddedTextDetector`).
 - `Product.removeDatasourceData` also removes the resources of the source. A projection that writes a record again keeps
