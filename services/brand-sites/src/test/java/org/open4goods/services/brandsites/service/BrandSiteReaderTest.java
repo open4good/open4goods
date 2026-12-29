@@ -1,0 +1,477 @@
+package org.open4goods.services.brandsites.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.commons.services.BarcodeValidationService;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.CategoryRule;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.FieldSpec;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.Site;
+import org.open4goods.services.brandsites.model.BrandPageRecord;
+import org.open4goods.services.brandsites.model.BrandReadReport;
+import org.open4goods.services.brandsites.model.BrandSiteState;
+import org.open4goods.services.brandsites.model.PageOutcome;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+/**
+ * Sessions of the reader against a local server that serves reduced real Bosch pages (ADR 0028, sections 3 and 4).
+ * The brand rules are the real {@code bosch.yml} rules, with the addresses of the local server. No request goes to
+ * a brand site.
+ */
+class BrandSiteReaderTest {
+
+    private static final String BRAND = "bosch";
+    private static final String FIXTURE_REF = "SMS25GI09F";
+    private static final String FIXTURE_GTIN = "4242005498581";
+    private static final Instant START = Instant.parse("2026-12-29T08:00:00Z");
+
+    @TempDir
+    Path folder;
+
+    private HttpServer server;
+    private String origin;
+    private final MutableClock clock = new MutableClock(START);
+    private final List<Hit> hits = Collections.synchronizedList(new ArrayList<>());
+    private final Map<String, Responder> routes = new ConcurrentHashMap<>();
+    private BrandSiteStore store;
+    private BrandSiteCatalog catalog;
+
+    @BeforeEach
+    void startServer() throws IOException {
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            hits.add(new Hit(path, System.nanoTime(), exchange.getRequestHeaders().getFirst("User-Agent")));
+            Responder responder = routes.get(path);
+            try {
+                if (responder == null) {
+                    send(exchange, 404, "text/html", "not found");
+                } else {
+                    responder.respond(exchange);
+                }
+            } catch (IOException e) {
+                // the reader cut the request
+            } finally {
+                exchange.close();
+            }
+        });
+        server.start();
+        origin = "http://127.0.0.1:" + server.getAddress().getPort();
+        store = new BrandSiteStore(folder);
+        catalog = testCatalog();
+        robots("User-agent: *\nDisallow: /p/FORBID1\n");
+    }
+
+    @AfterEach
+    void stopServer() {
+        server.stop(0);
+    }
+
+    @Test
+    void readsOnePagePerSecondAndKeepsOnlyFactsInTheStore() throws Exception {
+        sitemap("/p/" + FIXTURE_REF, "/p/KIL32NSE0", "/p/FORBID1", "/p/MOVED1", "/q/OUT1", "/aide/contact");
+        page(FIXTURE_REF, fixture("bosch-SMS25GI09F.html"));
+        page("KIL32NSE0", fixture("bosch-KIL32NSE0.html"));
+        routes.put("/p/MOVED1", exchange -> redirect(exchange, "/p/OTHER1"));
+        page("OTHER1", product("OTHER1", gtin(1)));
+        BrandSiteReader reader = reader();
+
+        BrandReadReport report = reader.read(BRAND);
+
+        assertThat(paths()).containsExactly("/robots.txt", "/sitemap.xml", "/p/" + FIXTURE_REF, "/p/KIL32NSE0", "/p/MOVED1");
+        assertThat(gapsMillis()).allSatisfy(gap -> assertThat(gap).isGreaterThanOrEqualTo(990));
+        assertThat(hits).allSatisfy(hit -> assertThat(hit.userAgent()).isEqualTo(BrandHttpClient.USER_AGENT));
+        assertThat(report.getMode()).isEqualTo(BrandReadReport.Mode.FULL);
+        assertThat(report.getProducts()).isEqualTo(2);
+        assertThat(report.getRobotsForbidden()).isEqualTo(1);
+        assertThat(report.getRedirectsRefused()).isEqualTo(1);
+        assertThat(report.getOutOfScope()).containsEntry("/q/", 1);
+        assertThat(report.getNonProductUrls()).isEqualTo(1);
+        assertThat(report.getAttributes()).containsEntry("WEIGHT", 2);
+        assertThat(report.isRefused()).isFalse();
+
+        BrandPageRecord stored = store.page(BRAND, FIXTURE_REF).orElseThrow();
+        assertThat(stored.outcome()).isEqualTo(PageOutcome.PRODUCT);
+        assertThat(stored.gtin()).isEqualTo(FIXTURE_GTIN);
+        assertThat(stored.vertical()).isEqualTo("dishwasher");
+        assertThat(stored.contentHash()).isNotBlank();
+        assertThat(store.page(BRAND, "MOVED1").orElseThrow().outcome()).isEqualTo(PageOutcome.UNPROVEN);
+        assertThat(store.page(BRAND, "OTHER1")).isEmpty();
+        assertThat(store.page(BRAND, "FORBID1")).isEmpty();
+
+        String json;
+        try (Stream<Path> files = Files.walk(folder)) {
+            json = files.filter(Files::isRegularFile).map(BrandSiteReaderTest::read).collect(Collectors.joining("\n"));
+        }
+        assertThat(json).doesNotContain("pose-libre 60 cm", "\"description\"", "\"name\"", "\"price\"",
+                "offers");
+    }
+
+    @Test
+    void freshPagesAreNotReadAgainAndAPoorReadingKeepsTheProduct() throws Exception {
+        sitemap("/p/" + FIXTURE_REF, "/p/KIL32NSE0");
+        page(FIXTURE_REF, fixture("bosch-SMS25GI09F.html"));
+        page("KIL32NSE0", fixture("bosch-KIL32NSE0.html"));
+        BrandSiteReader reader = reader();
+        reader.read(BRAND);
+        BrandPageRecord good = store.page(BRAND, FIXTURE_REF).orElseThrow();
+        BrandPageRecord fridge = store.page(BRAND, "KIL32NSE0").orElseThrow();
+
+        hits.clear();
+        clock.advance(Duration.ofDays(1));
+        BrandReadReport fresh = reader.read(BRAND);
+        assertThat(paths()).containsExactly("/robots.txt");
+        assertThat(fresh.getFresh()).isEqualTo(2);
+
+        hits.clear();
+        clock.advance(Duration.ofDays(300));
+        page(FIXTURE_REF, "<html><body><p>Page du produit</p></body></html>");
+        routes.remove("/p/KIL32NSE0");
+        BrandReadReport late = reader.read(BRAND);
+
+        assertThat(paths()).containsExactly("/robots.txt", "/sitemap.xml", "/p/" + FIXTURE_REF, "/p/KIL32NSE0");
+        assertThat(late.getKept()).isEqualTo(1);
+        assertThat(late.getGone()).isEqualTo(1);
+        assertThat(store.page(BRAND, FIXTURE_REF).orElseThrow()).isEqualTo(good);
+        BrandPageRecord gone = store.page(BRAND, "KIL32NSE0").orElseThrow();
+        assertThat(gone.outcome()).isEqualTo(PageOutcome.GONE);
+        assertThat(gone.httpStatus()).isEqualTo(404);
+        assertThat(gone.gtin()).isEqualTo(fridge.gtin());
+        assertThat(gone.rows()).isEqualTo(fridge.rows());
+    }
+
+    @Test
+    void stopsAtTheFirstRefusalProbesThenSuspendsAfterThreeRefusedSessions() throws Exception {
+        sitemap("/p/A1", "/p/B1", "/p/C1");
+        page("A1", product("A1", gtin(11)));
+        routes.put("/p/B1", exchange -> send(exchange, 403, "text/html", "forbidden"));
+        page("C1", product("C1", gtin(13)));
+        BrandSiteReader reader = reader();
+
+        BrandReadReport first = reader.read(BRAND);
+        assertThat(paths()).containsExactly("/robots.txt", "/sitemap.xml", "/p/A1", "/p/B1");
+        assertThat(first.isRefused()).isTrue();
+        assertThat(first.getStopReason()).contains("HTTP 403");
+        assertThat(store.state(BRAND).isProbePending()).isTrue();
+
+        hits.clear();
+        BrandReadReport probe = reader.read(BRAND);
+        assertThat(probe.getMode()).isEqualTo(BrandReadReport.Mode.PROBE);
+        assertThat(paths()).containsExactly("/robots.txt");
+
+        hits.clear();
+        routes.put("/p/B1", exchange -> send(exchange, 429, "text/html", "slow down"));
+        BrandReadReport second = reader.read(BRAND);
+        assertThat(paths()).containsExactly("/robots.txt", "/p/B1");
+        assertThat(second.getStopReason()).contains("HTTP 429");
+        assertThat(store.state(BRAND).getRefusedSessions()).isEqualTo(2);
+
+        hits.clear();
+        routes.put("/robots.txt", exchange -> send(exchange, 503, "text/plain", "busy"));
+        BrandReadReport third = reader.read(BRAND);
+        assertThat(third.isSuspended()).isTrue();
+        assertThat(store.state(BRAND).isSuspended()).isTrue();
+
+        hits.clear();
+        BrandReadReport suspended = reader.read(BRAND);
+        assertThat(suspended.getMode()).isEqualTo(BrandReadReport.Mode.SUSPENDED);
+        assertThat(hits).isEmpty();
+
+        BrandSiteState enabled = reader.enableAgain(BRAND);
+        assertThat(enabled.isSuspended()).isFalse();
+        assertThat(enabled.getRefusedSessions()).isZero();
+    }
+
+    @Test
+    void aCutConnectionStopsTheSession() throws Exception {
+        sitemap("/p/A1", "/p/B1");
+        routes.put("/p/A1", exchange -> {
+            exchange.sendResponseHeaders(200, 10_000);
+            OutputStream out = exchange.getResponseBody();
+            out.write("<html><body>".getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            throw new IOException("cut");
+        });
+        page("B1", product("B1", gtin(12)));
+
+        BrandReadReport report = reader().read(BRAND);
+
+        assertThat(report.isRefused()).isTrue();
+        assertThat(report.getStopReason()).contains("connection cut");
+        assertThat(paths()).doesNotContain("/p/B1");
+    }
+
+    @Test
+    void anInterruptedSessionResumesWithoutReadingAFreshPageAgain() throws Exception {
+        sitemap("/p/A1", "/p/B1", "/p/C1");
+        page("A1", product("A1", gtin(21)));
+        page("C1", product("C1", gtin(23)));
+        AtomicReference<Thread> session = new AtomicReference<>();
+        String pageB = product("B1", gtin(22));
+        routes.put("/p/B1", exchange -> {
+            session.get().interrupt();
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            send(exchange, 200, "text/html; charset=utf-8", pageB);
+        });
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread thread = new Thread(() -> {
+            try {
+                reader().read(BRAND);
+            } catch (Throwable e) {
+                failure.set(e);
+            }
+        });
+        session.set(thread);
+        thread.start();
+        thread.join(30_000);
+
+        assertThat(failure.get()).isInstanceOf(InterruptedException.class);
+        assertThat(paths()).doesNotContain("/p/C1");
+        assertThat(store.page(BRAND, "A1")).isPresent();
+        assertThat(store.state(BRAND).isInterrupted()).isTrue();
+
+        hits.clear();
+        page("B1", pageB);
+        clock.advance(Duration.ofMinutes(2));
+        BrandReadReport resumed = reader().read(BRAND);
+
+        assertThat(resumed.isResumed()).isTrue();
+        assertThat(paths()).doesNotContain("/p/A1", "/sitemap.xml").contains("/p/C1");
+        assertThat(store.page(BRAND, "C1").orElseThrow().outcome()).isEqualTo(PageOutcome.PRODUCT);
+        assertThat(store.state(BRAND).isInterrupted()).isFalse();
+    }
+
+    @Test
+    void manyPoorPagesSuspendTheBrokenReader() throws Exception {
+        BrandSiteState state = new BrandSiteState();
+        state.setRecentPoorReadings(Collections.nCopies(BrandSiteReader.POOR_LIMIT, true));
+        store.save(BRAND, state);
+        sitemap("/p/A1", "/p/B1");
+        page("A1", "<html><body><div data-testid=\"feature-list\"></div></body></html>");
+        page("B1", product("B1", gtin(31)));
+
+        BrandReadReport report = reader().read(BRAND);
+
+        assertThat(report.isSuspended()).isTrue();
+        assertThat(report.getStopReason()).contains("broken reader");
+        assertThat(paths()).doesNotContain("/p/B1");
+        assertThat(store.state(BRAND).isSuspended()).isTrue();
+    }
+
+    @Test
+    void aControlPageWithoutGtinIsARefusal() throws Exception {
+        sitemap("/p/A1", "/p/B1");
+        page("A1", "<html><head><script src=\"/cdn-cgi/challenge-platform/x.js\"></script></head><body></body></html>");
+        page("B1", product("B1", gtin(41)));
+
+        BrandReadReport report = reader().read(BRAND);
+
+        assertThat(report.isRefused()).isTrue();
+        assertThat(paths()).doesNotContain("/p/B1");
+    }
+
+    @Test
+    void theCrawlDelayOfRobotsTxtIsKeptWhenLongerThanTheSiteDelay() throws Exception {
+        robots("User-agent: *\nCrawl-delay: 2\n");
+        sitemap("/p/A1");
+        page("A1", product("A1", gtin(51)));
+
+        reader().read(BRAND);
+
+        assertThat(paths()).containsExactly("/robots.txt", "/sitemap.xml", "/p/A1");
+        assertThat(gapsMillis()).allSatisfy(gap -> assertThat(gap).isGreaterThanOrEqualTo(1990));
+    }
+
+    @Test
+    void theRealRobotsFilesAllowTheProductPagesOnly() throws Exception {
+        BrandSite site = catalog.sites(BRAND).getFirst();
+        routes.put("/robots.txt", exchange -> send(exchange, 200, "text/plain", fixture("bosch-robots.txt")));
+        BrandHttpClient bosch = new BrandHttpClient(site, BrandHttpClient.defaultHttpClient(), new HostThrottle());
+        bosch.loadRobots();
+        assertThat(bosch.isAllowed(URI.create(origin + "/fr/product/lave-vaisselle/lave-vaisselle-pose-libre/" + FIXTURE_REF)))
+                .isTrue();
+        assertThat(bosch.isAllowed(URI.create(origin + "/fr/search/lave-vaisselle"))).isFalse();
+        assertThat(bosch.isAllowed(URI.create(origin + "/fr/manual/" + FIXTURE_REF))).isFalse();
+
+        routes.put("/robots.txt", exchange -> send(exchange, 200, "text/plain", fixture("smeg-robots.txt")));
+        BrandHttpClient smeg = new BrandHttpClient(site, BrandHttpClient.defaultHttpClient(), new HostThrottle());
+        smeg.loadRobots();
+        assertThat(smeg.isAllowed(URI.create(origin + "/fr/produits/FAB32LRD6"))).isTrue();
+        assertThat(smeg.isAllowed(URI.create(origin + "/fr/promotions/soldes-hiver"))).isFalse();
+    }
+
+    @Test
+    void aPageIsDueAfterSixMonthsSpreadOverOneMonth() {
+        BrandPageRecord page = new BrandPageRecord("u", "u", FIXTURE_REF, FIXTURE_GTIN, null, null, List.of(), List.of(),
+                START, START, null, PageOutcome.PRODUCT, 200);
+        long spread = Math.floorMod(FIXTURE_REF.hashCode(), BrandSiteReader.PAGE_SPREAD_DAYS);
+        Instant due = START.plus(BrandSiteReader.PAGE_FRESHNESS).plus(Duration.ofDays(spread));
+
+        assertThat(BrandSiteReader.isDue(null, START)).isTrue();
+        assertThat(BrandSiteReader.isDue(page, START.plus(Duration.ofDays(179)))).isFalse();
+        assertThat(BrandSiteReader.isDue(page, due.minusSeconds(1))).isFalse();
+        assertThat(BrandSiteReader.isDue(page, due)).isTrue();
+    }
+
+    private BrandSiteReader reader() {
+        return new BrandSiteReader(catalog, store, new BarcodeValidationService(), clock,
+                BrandHttpClient.defaultHttpClient(), brand -> Set.of());
+    }
+
+    /** The real Bosch rules on the local server: products under /p/ (dishwasher) and /q/ (not read). */
+    private BrandSiteCatalog testCatalog() {
+        Site real = BrandSiteCatalog.load().sites(BRAND).getFirst().definition();
+        Site local = new Site(real.id(), List.of(origin), List.of(origin + "/sitemap.xml"),
+                "http://127\\.0\\.0\\.1:\\d+/[pq]/(?<ref>[A-Z0-9][A-Z0-9-]*)", 1000L,
+                new FieldSpec(null, null, null, null, true), List.of(new CategoryRule("/p/", "dishwasher")),
+                real.extraction(), real.controlPageMarkers(), real.labels());
+        return new BrandSiteCatalog(List.of(new BrandSiteDefinition(BRAND, List.of(local))));
+    }
+
+    private void robots(String body) {
+        routes.put("/robots.txt", exchange -> send(exchange, 200, "text/plain", body));
+    }
+
+    private void sitemap(String... paths) {
+        StringBuilder xml = new StringBuilder(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+        for (String path : paths) {
+            xml.append("<url><loc>").append(origin).append(path).append("</loc></url>\n");
+        }
+        String body = xml.append("</urlset>\n").toString();
+        routes.put("/sitemap.xml", exchange -> send(exchange, 200, "application/xml", body));
+    }
+
+    private void page(String reference, String html) {
+        routes.put("/p/" + reference, exchange -> send(exchange, 200, "text/html; charset=utf-8", html));
+    }
+
+    /** The real dishwasher page with another reference and GTIN. */
+    private static String product(String reference, String gtin) throws IOException {
+        return fixture("bosch-SMS25GI09F.html").replace(FIXTURE_REF, reference).replace(FIXTURE_GTIN, gtin);
+    }
+
+    /** A valid EAN-13 of the Bosch prefix. */
+    private static String gtin(int seed) {
+        String body = "424200549" + String.format("%03d", seed);
+        int sum = 0;
+        for (int i = 0; i < body.length(); i++) {
+            sum += (body.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+        }
+        return body + (10 - sum % 10) % 10;
+    }
+
+    private List<String> paths() {
+        synchronized (hits) {
+            return hits.stream().map(Hit::path).toList();
+        }
+    }
+
+    private List<Long> gapsMillis() {
+        List<Long> gaps = new ArrayList<>();
+        synchronized (hits) {
+            for (int i = 1; i < hits.size(); i++) {
+                gaps.add((hits.get(i).nanos() - hits.get(i - 1).nanos()) / 1_000_000);
+            }
+        }
+        return gaps;
+    }
+
+    private static void send(HttpExchange exchange, int status, String contentType, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", contentType);
+        exchange.sendResponseHeaders(status, bytes.length);
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(bytes);
+        }
+    }
+
+    private static void redirect(HttpExchange exchange, String location) throws IOException {
+        exchange.getResponseHeaders().add("Location", location);
+        exchange.sendResponseHeaders(301, -1);
+    }
+
+    static String fixture(String name) throws IOException {
+        try (InputStream in = BrandSiteReaderTest.class.getResourceAsStream("/fixtures/" + name)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String read(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private record Hit(String path, long nanos, String userAgent) {
+    }
+
+    @FunctionalInterface
+    private interface Responder {
+        void respond(HttpExchange exchange) throws IOException;
+    }
+
+    private static final class MutableClock extends Clock {
+
+        private volatile Instant now;
+
+        MutableClock(Instant now) {
+            this.now = now;
+        }
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+}
