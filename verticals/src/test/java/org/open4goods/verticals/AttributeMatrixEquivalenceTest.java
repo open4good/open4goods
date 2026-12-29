@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.SourcableAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -156,7 +156,7 @@ class AttributeMatrixEquivalenceTest {
 			assertThat(after).as("order of %s", key).contains("manufacturer");
 			for (int set = 1; set < 1 << sources.size(); set++) {
 				// Merchants 5 and 7 agree, so that 5, 6 and 7 vote and 5 and 6 tie
-				IndexedAttribute attribute = new IndexedAttribute(key, null);
+				ProductAttribute attribute = new ProductAttribute();
 				for (int i = 0; i < sources.size(); i++) {
 					if ((set & 1 << i) != 0) {
 						SourcedAttribute value = new SourcedAttribute();

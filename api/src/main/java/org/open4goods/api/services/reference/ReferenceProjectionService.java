@@ -601,10 +601,16 @@ public class ReferenceProjectionService {
 		String id = record.sourceRecordId();
 		pass.readVersions.putIfAbsent(product.getId(), product.getLastChange());
 		// The record replaces the whole previous contribution of the source: an attribute it no longer emits must
-		// not keep its stale value against another source (GOU-4166). The datasource code and the attribution are
+		// not keep its stale value against another source (GOU-4166). The attribution and the datasource code are
 		// written back below. A skip only depends on the product barcode, so a product purged then skipped was
 		// never queued in this pass and is not indexed.
 		product.removeDatasourceData(pass.datasource);
+		String contentHash = pass.diff.current().get(id).contentHash();
+		// Before the aggregation, which dates the elected values from it (AttributeProvenance)
+		product.getSourceAttributions().put(pass.datasource, new SourceAttribution(id, record.recordUrl(),
+				record.sourceUpdatedAt() == null ? null : record.sourceUpdatedAt().toEpochMilli(),
+				record.retrievedAt() == null ? System.currentTimeMillis() : record.retrievedAt().toEpochMilli(), contentHash,
+				scope));
 		DataFragment fragment = fragment(pass.datasource, product, record);
 		try {
 			aggregator.onDatafragment(fragment, product);
@@ -612,13 +618,8 @@ public class ReferenceProjectionService {
 			LOGGER.warn("Aggregation skipped while projecting {} onto {}: {}", id, product.getId(), e.getMessage());
 			return false;
 		}
-		String contentHash = pass.diff.current().get(id).contentHash();
 		// The key makes the product list the source (Product.sources), which the retraction searches.
 		product.getDatasourceCodes().put(pass.datasource, (long) contentHash.hashCode());
-		product.getSourceAttributions().put(pass.datasource, new SourceAttribution(id, record.recordUrl(),
-				record.sourceUpdatedAt() == null ? null : record.sourceUpdatedAt().toEpochMilli(),
-				record.retrievedAt() == null ? System.currentTimeMillis() : record.retrievedAt().toEpochMilli(), contentHash,
-				scope));
 		pass.projected.add(product.getId());
 		queue(pass, product);
 		return true;

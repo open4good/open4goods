@@ -93,6 +93,16 @@ class ReferenceDatasetsPropertiesTest {
                         .hasMessageContaining("reference-datasets.my-openfoodfacts: the identifier must not contain 'openfoodfacts'"));
     }
 
+    /** The part that holds the images is {@code resources} (ADR 0028, section 5): {@code images} is no part. */
+    @Test
+    void theImagesAreWhitelistedAsResources() {
+        runner.withPropertyValues("reference-datasets.brand-smeg.project=attributes,resources")
+                .run(context -> assertThat(context.getBean(ReferenceDatasetsProperties.class).source("brand-smeg").getProject())
+                        .containsExactly(ProjectionPart.ATTRIBUTES, ProjectionPart.RESOURCES));
+        runner.withPropertyValues("reference-datasets.brand-smeg.project=attributes,images")
+                .run(context -> assertThat(context).getFailure().hasStackTraceContaining("images"));
+    }
+
     @Test
     void priceAndCategoryCannotBeWhitelisted() {
         runner.withPropertyValues("reference-datasets.open-prices.project=attributes,price")

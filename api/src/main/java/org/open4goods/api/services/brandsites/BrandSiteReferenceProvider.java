@@ -40,7 +40,7 @@ import org.slf4j.LoggerFactory;
  * Only the listed labels are emitted, and only for a key the vertical of the page has. A keyed value is kept when the
  * parser of its attribute reads it, inside the bounds of the vertical or the range of the brand file (section 6).
  */
-class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
+public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(BrandSiteReferenceProvider.class);
 
@@ -69,7 +69,7 @@ class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 	 * @param verticals  vertical configuration by identifier, {@code null} for an unknown one
 	 * @param attributes parser of the attribute values
 	 */
-	BrandSiteReferenceProvider(String brand, List<BrandSite> sites, BrandSiteStore store,
+	public BrandSiteReferenceProvider(String brand, List<BrandSite> sites, BrandSiteStore store,
 			Function<String, VerticalConfig> verticals, AttributeRealtimeAggregationService attributes) {
 		this.brand = brand;
 		this.sites = sites;

@@ -7,6 +7,8 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,6 +50,13 @@ import org.open4goods.services.referencedatasets.config.yml.ProjectionMode;
 import org.open4goods.services.referencedatasets.config.yml.ProjectionPart;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceSourceProperties;
+import org.open4goods.api.services.brandsites.BrandSiteReferenceProvider;
+import org.open4goods.services.brandsites.model.BrandPageRecord;
+import org.open4goods.services.brandsites.model.PageOutcome;
+import org.open4goods.services.brandsites.model.PageRow;
+import org.open4goods.services.brandsites.service.BrandSiteCatalog;
+import org.open4goods.services.brandsites.service.BrandSiteStore;
+import org.open4goods.services.referencedatasets.provider.ReferenceDatasetProvider;
 import org.open4goods.services.referencedatasets.model.ReferenceImportReport;
 import org.open4goods.services.referencedatasets.model.ReferenceRecord;
 import org.open4goods.services.referencedatasets.provider.EnergyStarComputersProvider;
@@ -388,6 +397,111 @@ class ReferenceProjectionServiceIT {
 			assertThat(read.getAttributes().getAll()).doesNotContainKeys(EnergyStarComputersProvider.TEC,
 					EnergyStarComputersProvider.SPEC_VERSION);
 		}
+	}
+
+	/**
+	 * GOU-5535 (ADR 0028, section 5), with the real source of the brands and their store on disk: a product of one brand
+	 * is not taken by the other (QA note 2), disabling a brand removes its values only, and enabling it again restores
+	 * them from the untouched store (QA note 3).
+	 */
+	@Test
+	void aBrandNeverTouchesTheValuesOfAnotherAndComesBackFromItsStore() throws Exception {
+		String shared = "4242005321537";
+		String boschOnly = "4242005498581";
+		operations.save(List.of(brandProduct(shared), brandProduct(boschOnly)), IndexCoordinates.of(Product.INDEX_ALIAS));
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+		BrandSiteStore store = new BrandSiteStore(folder.resolve("brand-sites"));
+		store.save("smeg", brandPage("https://www.smeg.com/fr/produits/SM1", "SM1", shared,
+				new PageRow("Poids net", "61.000 kg"), new PageRow("Niveau sonore", "35 dB(A)")));
+		store.save("bosch", brandPage("https://www.bosch-home.fr/fr/product/BO1", "BO1", shared,
+				new PageRow("Poids net", "50 kg")));
+		store.save("bosch", brandPage("https://www.bosch-home.fr/fr/product/BO2", "BO2", boschOnly,
+				new PageRow("Poids net", "33.8 kg"), new PageRow("Niveau sonore", "36 dB(A) re 1 pW")));
+		ReferenceProjectionService enabled = brandService(store, true);
+
+		assertThat(enabled.project("brand-smeg", false).getOutcomes()).containsOnly(Map.entry(Outcome.MATCHED_GTIN, 1L));
+		indexed(shared, p -> p.getSourceAttributions().containsKey("manufacturer"));
+		ReferenceProjectionReport bosch = enabled.project("brand-bosch", false);
+
+		assertThat(bosch.getOutcomes()).containsOnly(Map.entry(Outcome.AMBIGUOUS, 1L), Map.entry(Outcome.MATCHED_GTIN, 1L));
+		assertThat(bosch.getModifiedProducts()).isEqualTo(1);
+		Product boschBefore = indexed(boschOnly, p -> p.getSourceAttributions().containsKey("manufacturer"));
+		Product smegBefore = indexed(shared, p -> "smeg:SM1".equals(p.getSourceAttributions().get("manufacturer").sourceRecordId()));
+		assertThat(values(smegBefore)).containsEntry("WEIGHT", "61").containsEntry("NOISE_LEVEL", "35");
+		assertThat(values(boschBefore)).containsEntry("WEIGHT", "33.8").containsEntry("NOISE_LEVEL", "36");
+		Map<Path, String> stored = files(store.folder());
+
+		ReferenceProjectionService disabled = brandService(store, false);
+		assertThat(disabled.sourcesToRetract()).containsExactly("brand-bosch");
+		assertThat(disabled.project("brand-bosch", false).getRetractedProducts()).isEqualTo(1);
+
+		Product boschRemoved = indexed(boschOnly, p -> p.getSourceAttributions().isEmpty());
+		assertThat(boschRemoved.getSources()).doesNotContain("manufacturer");
+		assertThat(values(boschRemoved)).doesNotContainKeys("WEIGHT", "NOISE_LEVEL");
+		assertThat(boschRemoved.getAttributes().getAll()).isEmpty();
+		Product smegAfter = indexed(shared, p -> p.getSourceAttributions().containsKey("manufacturer"));
+		assertThat(values(smegAfter)).isEqualTo(values(smegBefore));
+		assertThat(smegAfter.getLastChange()).isEqualTo(smegBefore.getLastChange());
+		assertThat(disabled.sourcesToRetract()).isEmpty();
+		assertThat(files(store.folder())).isEqualTo(stored);
+
+		ReferenceProjectionReport again = brandService(store, true).project("brand-bosch", false);
+
+		assertThat(again.getOutcomes()).containsOnly(Map.entry(Outcome.AMBIGUOUS, 1L), Map.entry(Outcome.MATCHED_GTIN, 1L));
+		Product boschAgain = indexed(boschOnly, p -> p.getSourceAttributions().containsKey("manufacturer"));
+		assertThat(values(boschAgain)).isEqualTo(values(boschBefore));
+		assertThat(boschAgain.getSourceAttributions()).isEqualTo(boschBefore.getSourceAttributions());
+		assertThat(files(store.folder())).isEqualTo(stored);
+	}
+
+	/** Both brands on one snapshot folder; {@code brand-smeg} stays enabled. */
+	private static ReferenceProjectionService brandService(BrandSiteStore store, boolean boschEnabled) {
+		BrandSiteCatalog catalog = BrandSiteCatalog.load();
+		AttributeRealtimeAggregationService attributes = new AttributeRealtimeAggregationService(brandService,
+				LoggerFactory.getLogger(ReferenceProjectionServiceIT.class), Mockito.mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER);
+		List<ReferenceDatasetProvider> providers = List.of("bosch", "smeg").stream()
+				.<ReferenceDatasetProvider>map(brand -> new BrandSiteReferenceProvider(brand, catalog.sites(brand), store,
+						verticals::getConfigById, attributes)).toList();
+		Map<String, ReferenceSourceProperties> sources = new HashMap<>();
+		for (String brand : List.of("bosch", "smeg")) {
+			ReferenceSourceProperties source = new ReferenceSourceProperties();
+			source.setEnabled("smeg".equals(brand) || boschEnabled);
+			source.setProjection(ProjectionMode.ENRICH_EXISTING);
+			source.setMatch(MatchMode.GTIN_ONLY);
+			source.setProject(List.of(ProjectionPart.ATTRIBUTES));
+			sources.put("brand-" + brand, source);
+		}
+		return new ReferenceProjectionService(providers, new ReferenceDatasetsProperties(sources),
+				new ReferenceSnapshotService(folder.resolve("brand-snapshots")), repository, aggregator,
+				new BarcodeValidationService(), vertical -> UnaryOperator.identity(), null, folder.resolve("brand-work"));
+	}
+
+	private static Product brandProduct(String gtin) {
+		Product product = new Product(Long.valueOf(gtin));
+		product.setVertical("refrigerator");
+		return product;
+	}
+
+	private static BrandPageRecord brandPage(String url, String reference, String gtin, PageRow... rows) {
+		Instant readAt = Instant.parse("2026-12-29T08:00:00Z");
+		return new BrandPageRecord(url, url, reference, gtin, null, "refrigerator", List.of(rows), List.of(), readAt, readAt,
+				"hash", PageOutcome.PRODUCT, 200);
+	}
+
+	private static Map<String, String> values(Product product) {
+		return product.getAttributes().getIndexed().entrySet().stream()
+				.collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getValue()));
+	}
+
+	private static Map<Path, String> files(Path root) throws IOException {
+		Map<Path, String> files = new HashMap<>();
+		try (Stream<Path> paths = Files.walk(root)) {
+			for (Path file : paths.filter(Files::isRegularFile).toList()) {
+				files.put(file, Files.getLastModifiedTime(file) + Files.readString(file));
+			}
+		}
+		return files;
 	}
 
 	/** Writes the indexation queue as its worker does, in order, then reads the product in the expected state. */

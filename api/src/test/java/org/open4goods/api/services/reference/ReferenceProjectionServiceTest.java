@@ -1,5 +1,7 @@
 package org.open4goods.api.services.reference;
 
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -35,6 +37,8 @@ import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.services.referencedatasets.provider.ReferenceDatasetProvider;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
@@ -207,6 +211,144 @@ class ReferenceProjectionServiceTest {
 				.containsExactly(TestReferenceProvider.ID);
 		assertThat(product.getSourceAttributions()).containsKey(TestReferenceProvider.ID);
 		assertThat(product.getDatasourceCodes()).containsKey(TestReferenceProvider.ID);
+	}
+
+	/**
+	 * QA note 1 of GOU-5535: the settings, the snapshot and the report of a brand are those of {@code brand-smeg},
+	 * everything written on the product is named {@code manufacturer}, dated by the reading of the page. A source that
+	 * names no datasource keeps writing under its identifier.
+	 */
+	@Test
+	void aBrandWritesUnderTheSharedDatasourceNameAndKeepsItsOwnSnapshot() throws Exception {
+		StandardAggregator realAggregator = realAggregator();
+		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
+		provider.records = List.of(tvRecord(Map.of("DURABILITY_INDEX", "6.2")));
+		TestBrandProvider smeg = new TestBrandProvider("smeg");
+		Instant readAt = Instant.parse("2026-12-29T08:00:00Z");
+		smeg.records = List.of(brandRecord("smeg", Map.of("WEIGHT", "12 kg"), readAt));
+		ReferenceProjectionService service = service(realAggregator, Map.of(TestReferenceProvider.ID, source(),
+				"brand-smeg", source()), smeg);
+
+		service.project(TestReferenceProvider.ID, false);
+		ReferenceProjectionReport report = service.project("brand-smeg", false);
+
+		Product product = index.get(Long.valueOf(GTIN));
+		assertThat(report.getSourceId()).isEqualTo("brand-smeg");
+		assertThat(folder.resolve("snapshots/brand-smeg.json")).exists();
+		assertThat(product.getSourceAttributions()).containsOnlyKeys(TestReferenceProvider.ID, "manufacturer");
+		assertThat(product.getDatasourceCodes()).containsOnlyKeys(TestReferenceProvider.ID, "manufacturer");
+		assertThat(product.getSourceAttributions().get("manufacturer").sourceRecordId()).isEqualTo("smeg:REF1");
+		assertThat(product.getSourceAttributions().get("manufacturer").retrievedAt()).isEqualTo(readAt.toEpochMilli());
+		assertThat(product.getSourceAttributions().get("manufacturer").sourceUpdatedAt()).isNull();
+		assertThat(sources(product, "WEIGHT")).containsExactly("manufacturer");
+		assertThat(sources(product, "DURABILITY_INDEX")).containsExactly(TestReferenceProvider.ID);
+		ValueProvenance provenance = product.getAttributes().getIndexed().get("WEIGHT").getProvenance();
+		assertThat(provenance.sourceClass()).isEqualTo("MANUFACTURER");
+		assertThat(provenance.date()).isEqualTo(readAt.toEpochMilli());
+	}
+
+	/** GOU-5535: a brand that never projected anything costs no product read and no write while it is disabled. */
+	@Test
+	void aDisabledBrandWithoutProjectedValueReadsNothing() {
+		TestBrandProvider bosch = new TestBrandProvider("bosch");
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		ReferenceProjectionService service = service(aggregator, Map.of("brand-bosch", disabled()), bosch);
+
+		ReferenceProjectionReport report = service.project("brand-bosch", false);
+
+		assertThat(service.sourcesToRetract()).isEmpty();
+		assertThat(service.canWrite("brand-bosch")).isTrue();
+		assertThat(report.getRetractedProducts()).isZero();
+		assertThat(bosch.reads).isZero();
+		assertThat(folder.resolve("snapshots/brand-bosch.json")).doesNotExist();
+		verifyNoInteractions(repository, aggregator);
+	}
+
+	/** GOU-5535: a product that could not be read keeps the values to remove, and the next pass removes them. */
+	@Test
+	void theValuesOfADisabledBrandAreRemovedAgainAfterAFailedRead() throws Exception {
+		StandardAggregator realAggregator = realAggregator();
+		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
+		TestBrandProvider bosch = new TestBrandProvider("bosch");
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		service(realAggregator, Map.of("brand-bosch", source()), bosch).project("brand-bosch", false);
+		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
+				.thenAnswer(invocation -> index.values().stream());
+		ReferenceProjectionService disabled = service(realAggregator, Map.of("brand-bosch", disabled()), bosch);
+		when(repository.multiGetForAggregation(anyCollection()))
+				.thenReturn(new AggregationLookup(Map.of(), Set.of(Long.valueOf(GTIN))));
+
+		disabled.project("brand-bosch", false);
+
+		assertThat(disabled.sourcesToRetract()).containsExactly("brand-bosch");
+
+		when(repository.multiGetForAggregation(anyCollection())).thenReturn(new AggregationLookup(index, Set.of()));
+		assertThat(disabled.project("brand-bosch", false).getRetractedProducts()).isEqualTo(1);
+
+		assertThat(disabled.sourcesToRetract()).isEmpty();
+		assertThat(index.get(Long.valueOf(GTIN)).getSourceAttributions()).isEmpty();
+		assertThat(index.get(Long.valueOf(GTIN)).getAttributes().getIndexed()).doesNotContainKey("WEIGHT");
+	}
+
+	/** GOU-5535: turning off a source already in service still keeps its values: its writing pass is refused. */
+	@Test
+	void aDisabledRegistryIsStillRefused() {
+		ReferenceProjectionService service = service(disabled());
+
+		ReferenceProjectionReport report = service.project(TestReferenceProvider.ID, false);
+
+		assertThat(report.getImport().getAbortReason()).contains("the source is disabled");
+		assertThat(service.canWrite(TestReferenceProvider.ID)).isFalse();
+		assertThat(service.sourcesToRetract()).isEmpty();
+		verifyNoInteractions(repository);
+	}
+
+	private ReferenceProjectionService service(StandardAggregator chain, Map<String, ReferenceSourceProperties> sources,
+			ReferenceDatasetProvider brand) {
+		return new ReferenceProjectionService(List.of(provider, brand), new ReferenceDatasetsProperties(sources),
+				new ReferenceSnapshotService(folder.resolve("snapshots")), repository, chain,
+				new BarcodeValidationService(), vertical -> UnaryOperator.identity(), null, folder.resolve("work"));
+	}
+
+	private static ReferenceSourceProperties disabled() {
+		ReferenceSourceProperties source = source();
+		source.setEnabled(false);
+		return source;
+	}
+
+	private static ReferenceRecord brandRecord(String brand, Map<String, String> attributes, Instant readAt) {
+		return new ReferenceRecord(brand + ":REF1", Set.of(GTIN), brand, Set.of("REF1"), "tv", attributes, Map.of(),
+				"https://example.org/REF1", null, RecordState.ACTIVE, readAt);
+	}
+
+	/** A brand site as the projection sees it ({@code BrandSiteReferenceProvider}), without its store. */
+	private static final class TestBrandProvider extends TestReferenceProvider {
+
+		private final String brand;
+
+		TestBrandProvider(String brand) {
+			this.brand = brand;
+		}
+
+		@Override
+		public String id() {
+			return "brand-" + brand;
+		}
+
+		@Override
+		public String datasourceName() {
+			return "manufacturer";
+		}
+
+		@Override
+		public boolean owns(String sourceRecordId) {
+			return sourceRecordId.startsWith(brand + ":");
+		}
+
+		@Override
+		public boolean retractsWhenDisabled() {
+			return true;
+		}
 	}
 
 	private static ReferenceRecord tvRecord(Map<String, String> attributes) {

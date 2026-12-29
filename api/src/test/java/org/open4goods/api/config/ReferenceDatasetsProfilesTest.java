@@ -30,6 +30,8 @@ class ReferenceDatasetsProfilesTest {
 	private static final String REPAIRABILITY = "fr-indice-reparabilite";
 	private static final String TCO = "tco-certified";
 	private static final String ENERGY_STAR = "energy-star-computers";
+	private static final String BOSCH = "brand-bosch";
+	private static final String SMEG = "brand-smeg";
 
 	@Test
 	void enabledInBeta() {
@@ -50,14 +52,15 @@ class ReferenceDatasetsProfilesTest {
 
 	/**
 	 * @param profiles  active profiles
-	 * @param registries whether TCO Certified and ENERGY STAR computers are enabled (beta only until their QA checks,
-	 *                   GOU-4170 and GOU-4171)
+	 * @param registries whether TCO Certified, ENERGY STAR computers and the brand sites are enabled (beta only until
+	 *                   their checks, GOU-4170, GOU-4171 and GOU-5535)
 	 */
 	private static void assertEnabledWithDefaults(String profiles, boolean registries) {
 		try (ConfigurableApplicationContext context = boot(profiles)) {
 			ReferenceDatasetsProperties properties = ReferenceDatasetsProperties.bind(context.getEnvironment());
 			if (registries) {
-				assertThat(properties.enabledSources()).containsExactlyInAnyOrder(DURABILITY, REPAIRABILITY, TCO, ENERGY_STAR);
+				assertThat(properties.enabledSources()).containsExactlyInAnyOrder(DURABILITY, REPAIRABILITY, TCO, ENERGY_STAR,
+						BOSCH, SMEG);
 			} else {
 				assertThat(properties.enabledSources()).containsExactlyInAnyOrder(DURABILITY, REPAIRABILITY);
 			}
@@ -75,6 +78,16 @@ class ReferenceDatasetsProfilesTest {
 			assertThat(energyStar.getCron()).isEqualTo("0 30 5 * * MON");
 			assertThat(energyStar.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);
 			assertThat(energyStar.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
+			// ADR 0028 (GOU-5535): the brand sites, on in beta only, by exact GTIN, before the batch of 13:00
+			for (String brand : new String[] { BOSCH, SMEG }) {
+				ReferenceSourceProperties source = properties.source(brand);
+				assertThat(source.isEnabled()).as(brand).isEqualTo(registries);
+				assertThat(source.getMatch().name()).isEqualTo("GTIN_ONLY");
+				assertThat(source.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);
+				assertThat(source.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
+			}
+			assertThat(properties.source(BOSCH).getCron()).isEqualTo("0 0 11 * * *");
+			assertThat(properties.source(SMEG).getCron()).isEqualTo("0 30 11 * * *");
 			// The other values stay the application.yml defaults: enrich existing products, attributes only (P0-10, P0-11)
 			ReferenceSourceProperties durability = properties.source(DURABILITY);
 			ReferenceSourceProperties repairability = properties.source(REPAIRABILITY);

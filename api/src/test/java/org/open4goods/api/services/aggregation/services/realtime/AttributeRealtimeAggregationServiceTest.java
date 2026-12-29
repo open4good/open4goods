@@ -2259,6 +2259,63 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WARRANTY");
 	}
 
+	/**
+	 * ADR 0028, section 6 (GOU-5535): EPREL, then the brand site, then Icecat, then the merchants, whichever order the raw
+	 * attributes come in; on the weight, whose parser elects by itself, and on two generic values. The key of the brand
+	 * is not one of the synonyms of NOISE_LEVEL and PLACE_SETTINGS.
+	 */
+	@ParameterizedTest(name = "{0}")
+	@CsvSource({ "WEIGHT, POIDS, kg", "NOISE_LEVEL, NIVEAU SONORE, dB", "PLACE_SETTINGS, NOMBRE DE COUVERTS, ''" })
+	void onProductRanksABrandValueBetweenEprelAndIcecat(String key, String merchantName, String unit) throws Exception {
+		String[][] ranked = { { "eprel", "41" }, { "manufacturer", "42" }, { "icecat.biz", "43" }, { "darty.com", "44" } };
+		for (int best = 0; best < ranked.length; best++) {
+			for (boolean reversed : new boolean[] { false, true }) {
+				Product product = new Product(123L);
+				List<String[]> values = new java.util.ArrayList<>(List.of(ranked).subList(best, ranked.length));
+				if (reversed) {
+					java.util.Collections.reverse(values);
+				}
+				for (String[] value : values) {
+					String name = "manufacturer".equals(value[0]) ? key : merchantName;
+					ProductAttribute raw = product.getAttributes().getAll().computeIfAbsent(name, ignored -> {
+						ProductAttribute attribute = new ProductAttribute();
+						attribute.setName(name);
+						return attribute;
+					});
+					raw.addSourceAttribute(new SourcedAttribute(new Attribute(name, value[1] + " " + unit), value[0]));
+				}
+
+				service.onProduct(product, realVerticals.getConfigById("dishwasher"));
+
+				IndexedAttribute indexed = product.getAttributes().getIndexed().get(key);
+				assertThat(indexed.getValue()).as("%s from %s, reversed %s", key, ranked[best][0], reversed)
+						.isEqualTo(ranked[best][1]);
+				assertThat(indexed.getProvenance().datasource()).isEqualTo(ranked[best][0]);
+			}
+		}
+	}
+
+	/**
+	 * ADR 0028 (GOU-5535): under a raw name that a merchant uses too, a brand value that no longer passes the bounds
+	 * leaves the merchant value in place, and an unreadable merchant value leaves the brand one.
+	 */
+	@Test
+	void aBrandValueAndAMerchantValueOfTheSameNameDoNotDropEachOther() throws Exception {
+		String[][] cases = { { "99 L", "9.5 L", "9.5" }, { "8.5 L", "voir notice", "8.5" } };
+		for (String[] values : cases) {
+			Product product = new Product(123L);
+			ProductAttribute raw = new ProductAttribute();
+			raw.setName("WATERCONS");
+			raw.addSourceAttribute(new SourcedAttribute(new Attribute("WATERCONS", values[0]), "manufacturer"));
+			raw.addSourceAttribute(new SourcedAttribute(new Attribute("WATERCONS", values[1]), "darty.com"));
+			product.getAttributes().getAll().put("WATERCONS", raw);
+
+			service.onProduct(product, realVerticals.getConfigById("dishwasher"));
+
+			assertThat(product.getAttributes().getIndexed().get("WATER_CONSUMPTION").getValue()).isEqualTo(values[2]);
+		}
+	}
+
 	/** Raw attributes as EPREL and Fnac give them in production; a {@code null} value gives no attribute. */
 	private static List<String[]> eprelDurations(String warranty, String support, String updates, String parts,
 			String merchant) {
