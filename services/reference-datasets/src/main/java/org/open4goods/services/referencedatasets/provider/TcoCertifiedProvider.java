@@ -44,11 +44,11 @@ import tools.jackson.databind.json.JsonMapper;
  * <li>Attributes: {@value #GENERATION}, read in the number ({@code N92...} 9, {@code N10...} 10, no field of its own),
  * and {@value #VALID_UNTIL}, the {@code expiry_date} when written.</li>
  * </ul>
- * An archived notebook certificate stays an active record: it still tells the generation of the notebooks certified
- * while it was valid. An archived display certificate only carries {@value #VALID_UNTIL}: an expired certificate is
- * shown, never scored (decision of 2026-12-29, GOU-5572). {@link #familyPrecedence()} prefers an active certificate,
- * then the higher generation, then the most recent. A display of the EPREL rule that no certificate names takes
- * {@link #absenceRecord(String)}: not certified, scored 0.
+ * An archived certificate, notebook or display, stays an active record but only carries {@value #VALID_UNTIL}: an
+ * expired certificate attests nothing any more, it is never scored (displays: decision of 2026-12-29, GOU-5572;
+ * notebooks: decision of 2026-12-29, GOU-5644). {@link #familyPrecedence()} prefers an active certificate, then the
+ * higher generation, then the most recent. A display of the EPREL rule that no certificate names takes
+ * {@link #absenceRecord(String)}: not certified, scored 0; a notebook that no certificate names gets nothing.
  */
 @Component
 public class TcoCertifiedProvider implements ReferenceDatasetProvider {
@@ -156,8 +156,8 @@ public class TcoCertifiedProvider implements ReferenceDatasetProvider {
         String status = text(row, "status");
         Map<String, String> attributes = new HashMap<>();
         // The status tells whether a certificate is valid: 74 archived display certificates of 2026-12-29 are not past
-        // their expiry date, one active is.
-        if (!display || isActive(status)) {
+        // their expiry date, one active is. Notebooks follow the same rule (GOU-5644).
+        if (isActive(status)) {
             attributes.put(GENERATION, matcher.group(2));
         }
         putIfPresent(attributes, VALID_UNTIL, text(row, "expiry_date"));

@@ -59,13 +59,14 @@ professionnels (ThinkPad, Latitude) en profite ; les portables grand public pres
 - Appariement par famille (P0-12) sur `sales_name`, puis sur `model_name` pour les codes ASUS.
 - Une famille peut avoir un certificat G9 et un G10 : on retient le certificat actif de plus
   haute génération, sinon le plus récent.
+- Un certificat archivé ne porte plus de génération, seulement sa date de fin (GOU-5644, § 12).
 - Justesse sur le jeu QA : 3 valeurs sur 3 (H1 G10, H10 G9, H13 G10).
 
 ## 4. Modèle cible
 
 | Clé | Type | Valeur |
 |---|---|---|
-| `TCO_CERTIFIED_GENERATION` | NUMERIC (9, 10) | génération du certificat retenu |
+| `TCO_CERTIFIED_GENERATION` | NUMERIC (9, 10) | génération du certificat retenu, s'il est actif (`status` `Active`) |
 | `TCO_CERTIFIED_VALID_UNTIL` | DATE ou TEXT ISO | `expiry_date` |
 
 Aucune n'entre dans un score avant la méthode (N4).
@@ -155,3 +156,21 @@ Décision de Goulven du 29/12/2026 (GOU-5572, n° 11), règle complète dans
   ("Non certifié") dans son `numericMapping` : le catalogue partagé ne connaît que `9` et `10`.
 - Preuve : `TcoCertifiedProviderTest`, `ReferenceProjectionEprelModelTest` (chaque ligne de la règle, iiyama certifié,
   `GW2790`/`GW2790TC`), `ReferenceProjectionServiceIT` (lecture des champs EPREL sur un vrai Elasticsearch).
+
+## 12. Portables : certificat archivé (GOU-5644)
+
+Décidé par le CTO le 29/12/2026, même règle que les écrans (§ 11) ; règle datée dans
+[`docs/impactscore/decisions.md`](../../impactscore/decisions.md) ("Portables : un certificat TCO expiré ne compte plus").
+
+- Un certificat portable archivé ne porte que `TCO_CERTIFIED_VALID_UNTIL`, sans `TCO_CERTIFIED_GENERATION` : il ne
+  donne plus de points. Le reste ne change pas : rapprochement par famille, certificat actif retenu d'abord, portable
+  absent du registre sans valeur (jamais "non certifié").
+- Une famille aux seuls certificats archivés garde le plus récent, sans génération.
+- Valeur déjà écrite : l'enregistrement change, donc son empreinte ; la passe suivante réécrit toute la contribution
+  de la source sur la fiche (`removeDatasourceData`, GOU-4166) et la génération disparaît.
+- 651 portables neufs notés attendus en prod (simulation du 29/12), au-dessus du seuil de 300 ; la bêta en notait 695
+  le 29/12 avec la génération des certificats archivés.
+- Preuve : `TcoCertifiedProviderTest` (actif seul, archivé seul, précédence), `ReferenceProjectionFamilyTest` (actif et
+  archivé dans une famille : l'actif), `ReferenceProjectionServiceIT` (génération écrite, puis retirée à la passe
+  suivante, sur un vrai Elasticsearch).
+- Retour arrière : revert de la PR ; la passe suivante réécrit la génération des certificats archivés.

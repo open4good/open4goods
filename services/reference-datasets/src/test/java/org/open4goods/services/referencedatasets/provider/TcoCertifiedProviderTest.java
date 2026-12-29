@@ -83,13 +83,28 @@ class TcoCertifiedProviderTest {
         assertThat(provider.absenceRecord(null)).isNull();
     }
 
+    /** GOU-5644: as a display, a notebook certificate carries its generation while active only. */
     @Test
-    void hpCertificateCarriesItsRegulatoryModelGenerationAndDates() throws IOException {
+    void notebookCertificatesCarryTheirGenerationWhileActiveOnly() throws IOException {
+        Map<String, ReferenceRecord> records = read(new ReferenceImportReport(provider.id()));
+
+        assertThat(records.get("N1026020221").attributes())
+                .containsExactlyInAnyOrderEntriesOf(Map.of(GENERATION, "10", VALID_UNTIL, "2027-04-14"));
+        assertThat(records.get("N924040471").attributes()).containsExactly(Map.entry(VALID_UNTIL, "2026-04-14"));
+        assertThat(records.values().stream().filter(record -> "laptop".equals(record.category()))).allSatisfy(
+                record -> assertThat(record.attributes().containsKey(GENERATION))
+                        .as(record.sourceRecordId())
+                        .isEqualTo("Active".equals(record.payload().get(TcoCertifiedProvider.STATUS))));
+    }
+
+    @Test
+    void hpCertificateCarriesItsRegulatoryModelAndDates() throws IOException {
         ReferenceRecord record = read(new ReferenceImportReport(provider.id())).get("N924040470");
 
         assertThat(record.brand()).isEqualTo("HP");
         assertThat(record.models()).containsExactlyInAnyOrder("HSN-Q38C-4", "HP EliteBook 640 14 inch G11 Notebook PC");
-        assertThat(record.attributes()).containsExactlyInAnyOrderEntriesOf(Map.of(GENERATION, "9", VALID_UNTIL, "2026-04-14"));
+        // Archived: its expiry date only (GOU-5644).
+        assertThat(record.attributes()).containsExactly(Map.entry(VALID_UNTIL, "2026-04-14"));
         assertThat(record.payload()).containsEntry(TcoCertifiedProvider.STATUS, "Archived")
                 .containsEntry(TcoCertifiedProvider.CERTIFIED_ON, "2024-04-14");
         assertThat(record.sourceUpdatedAt()).isEqualTo(Instant.parse("2024-04-14T00:00:00Z"));
@@ -116,7 +131,7 @@ class TcoCertifiedProviderTest {
         // HP ProBook 445 G11: archived G9, active G10
         assertThat(Stream.of("N924040471", "N1026020221").map(records::get).sorted(provider.familyPrecedence())
                 .map(ReferenceRecord::sourceRecordId)).containsExactly("N1026020221", "N924040471");
-        // ThinkBook 16 G8 IRL: both archived, G10 first
+        // ThinkBook 16 G8 IRL: both archived, without generation (GOU-5644), the most recent first
         assertThat(Stream.of("N924100532", "N1024110005").map(records::get).sorted(provider.familyPrecedence())
                 .map(ReferenceRecord::sourceRecordId)).containsExactly("N1024110005", "N924100532");
         // Same status and generation: the most recent certification first
