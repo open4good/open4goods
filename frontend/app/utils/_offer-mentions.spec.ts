@@ -55,6 +55,12 @@ describe('isBestPriceUnderOtherBarcode (GOU-5504)', () => {
       [twin, { price: 479 }],
       false,
     ],
+    [
+      'an out-of-stock offer of the page at the same price',
+      twin,
+      [twin, { price: 479, quantityInStock: 0 }],
+      true,
+    ],
     ['another barcode at the same price', twin, [twin, { ...twin }], true],
     ['an out-of-stock offer', { ...twin, quantityInStock: 0 }, [twin], false],
   ])('%s', (_, offer, sameStateOffers, expected) => {

@@ -190,33 +190,56 @@ describe('price verdict usual price', () => {
     expect(verdict.level).toBe('fair')
   })
 
-  // The history is the one of the page's barcode, the shown offer is another page's (GOU-5504).
-  it('has no verdict when the shown offer comes from another barcode', () => {
-    const own = { price: 480, datasourceName: 'e.leclerc' }
+  // The history is the one of the page's barcode (GOU-5504).
+  describe('offer of another barcode', () => {
+    const own = { price: 480, datasourceName: 'e.leclerc', condition: 'NEW' }
     const twin = { ...own, price: 300, twinGtin: '4000000000002' }
-    const withOffers = (bestNewOffer: object | null, bestPrice: object) =>
-      ({
+    const ownUsed = { ...own, price: 310, condition: 'OCCASION' }
+    const twinUsed = { ...twin, condition: 'OCCASION' }
+
+    it.each([
+      ['new, put forward', { headlineOffer: twin, bestNewOffer: twin }],
+      ['only offer, without condition', { headlineOffer: twin }],
+      [
+        'second-hand, put forward before the new one of the page',
+        { headlineOffer: twinUsed, bestNewOffer: own },
+      ],
+      [
+        'new, behind the second-hand one of the page',
+        { headlineOffer: ownUsed, bestNewOffer: twin },
+      ],
+    ])('has no verdict: %s', (_, offers) => {
+      const product = {
         offers: {
-          bestPrice,
-          bestNewOffer,
-          offersByCondition: { NEW: [twin, own] },
+          ...offers,
+          bestPrice: offers.headlineOffer,
           newHistory: { entries: history(polluted) },
         },
-      }) as unknown as ProductDto
-
-    for (const merchantOnly of [true, false]) {
-      for (const product of [withOffers(twin, twin), withOffers(null, twin)]) {
+      } as unknown as ProductDto
+      for (const merchantOnly of [true, false]) {
         expect(getPriceVerdict(product, merchantOnly)).toMatchObject({
           level: 'insufficient',
           deviationPercent: null,
           currentPrice: null,
         })
       }
-      // The best new offer is the one of the page: judged as before.
-      expect(
-        getPriceVerdict(withOffers(own, twin), merchantOnly)
-      ).toMatchObject({ level: 'poor', currentPrice: 480 })
-    }
+    })
+
+    it('judges the new offer of the page behind its own second-hand one, as before', () => {
+      const product = {
+        offers: {
+          headlineOffer: ownUsed,
+          bestPrice: ownUsed,
+          bestNewOffer: own,
+          newHistory: { entries: history(polluted) },
+        },
+      } as unknown as ProductDto
+      expect(getPriceVerdict(product)).toMatchObject({
+        level: 'poor',
+        currentPrice: 480,
+        medianPrice: 380,
+      })
+    })
   })
 
   it('has no verdict without history', () => {

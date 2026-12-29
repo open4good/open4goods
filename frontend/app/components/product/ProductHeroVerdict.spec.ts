@@ -194,22 +194,36 @@ describe('ProductHeroVerdict', () => {
     await wrapper.unmount()
   })
 
-  // GOU-5504: the page's own offer, dearer than usual, is not the one shown.
+  // GOU-5504: new offer of the page at 480 EUR, usual price 380 EUR. The panel opens on the second-hand offer.
   it.each([
-    [2, undefined, "Prix au-dessus de l'habituel, impact sous la médiane."],
-    [2, '4000000000002', 'Impact sous la médiane.'],
-    [1, '4000000000002', null],
+    [2, 'own', "Prix au-dessus de l'habituel, impact sous la médiane."],
+    [2, 'twin', 'Impact sous la médiane.'],
+    [2, 'second-hand twin', 'Impact sous la médiane.'],
+    [1, 'second-hand twin', null],
   ])(
-    'says nothing of the price of an offer under another barcode (V%i, %s)',
-    async (version, twinGtin, sentence) => {
-      const own = { price: 480, currency: 'EUR', datasourceName: 'shop' }
-      const shown = twinGtin ? { ...own, price: 300, twinGtin } : own
+    'says nothing of the price beside an offer of another barcode (V%i, %s)',
+    async (version, shown, sentence) => {
+      const own = {
+        price: 480,
+        currency: 'EUR',
+        datasourceName: 'shop',
+        condition: 'NEW',
+      }
+      const priced = shown === 'own'
+      const headlineOffer = priced
+        ? own
+        : {
+            ...own,
+            price: 300,
+            twinGtin: '4000000000002',
+            condition: shown === 'twin' ? 'NEW' : 'OCCASION',
+          }
       const product = structuredClone(v2Fridge)
       product.scores!.impactScore!.currentMethodologyVersion = version
       product.offers = {
-        bestPrice: shown,
-        bestNewOffer: shown,
-        offersByCondition: { NEW: twinGtin ? [shown, own] : [own] },
+        headlineOffer,
+        bestPrice: headlineOffer,
+        bestNewOffer: shown === 'twin' ? headlineOffer : own,
         newHistory: {
           entries: [370, 380, 390].map((price, timestamp) => ({
             price,
@@ -224,7 +238,6 @@ describe('ProductHeroVerdict', () => {
 
       const phrase = wrapper.find('.product-hero-verdict__sentence')
       expect(phrase.exists() ? phrase.text() : null).toBe(sentence)
-      const priced = twinGtin === undefined
       expect(wrapper.find('.product-hero-verdict__chip').exists()).toBe(priced)
       expect(wrapper.text().includes('prix habituel')).toBe(priced)
       expect(wrapper.findAll('.product-hero-verdict__fact')).toHaveLength(
