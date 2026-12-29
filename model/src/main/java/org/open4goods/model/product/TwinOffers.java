@@ -70,7 +70,7 @@ public final class TwinOffers {
 	}
 
 	/**
-	 * Offers that a page must carry for its twins.
+	 * Offers that a page must carry for its twins. A twin excluded from the catalogue since the batch gives none.
 	 *
 	 * @param page        a page of the group
 	 * @param group       the pages of the group, {@code page} included
@@ -82,7 +82,7 @@ public final class TwinOffers {
 		long seenSince = nowMillis - maxOfferAge.minus(EXPIRY_MARGIN).toMillis();
 		Map<Market, List<AggregatedPrice>> offers = new EnumMap<>(Market.class);
 		for (Product twin : group) {
-			if (twin == page || twin.getPrice() == null) {
+			if (Objects.equals(twin.getId(), page.getId()) || twin.isExcluded() || twin.getPrice() == null) {
 				continue;
 			}
 			for (Market market : twin.getPrice().knownMarkets()) {

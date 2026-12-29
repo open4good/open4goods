@@ -39,6 +39,7 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -54,6 +55,9 @@ import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMa
 import org.springframework.data.elasticsearch.core.query.Query;
 import org.springframework.mock.env.MockEnvironment;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.mapping.Property;
 import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
@@ -322,6 +326,92 @@ class ProductIndexModelGroupIT {
         }
     }
 
+    /**
+     * The batch has joined a third page and written the first two; the third one, not proved before, is not read yet. A
+     * group left in that state (a feed can put back the list of before the batch) is reported from the second pass on.
+     */
+    @Test
+    void aGroupThatNamesAPageNotReadIsLeftAndReportedWhenItLasts() throws IOException {
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        Product third = page(TWIN + 1, "WFQP901418VM inox", offer("boulanger.com", 459, 1));
+        indexed(ENABLED, head, twin, third);
+        for (String index : indexes()) {
+            client.update(u -> u.index(index).id(id(TWIN + 1))
+                    .doc(Map.of("modelGroup", Map.of("confidence", "UNPROVEN"))), Map.class);
+        }
+        client.indices().refresh(r -> r.index(indexes()));
+
+        TwinOffersSweepService service = sweep(100);
+        TwinOffersSweepService.SweepReport first = service.sweep(NOW);
+        assertThat(first.read).isEqualTo(2);
+        assertThat(first.skippedGroups).isEqualTo(1);
+        assertThat(first.stuckGroups).isZero();
+        assertThat(first.changed + first.updated).isZero();
+        for (String index : indexes()) {
+            assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString())
+                    .contains("459", "479");
+        }
+
+        try (LogCaptor logs = new LogCaptor()) {
+            TwinOffersSweepService.SweepReport second = service.sweep(NOW);
+            assertThat(second.stuckGroups).isEqualTo(1);
+            assertThat(second.changed + second.updated).isZero();
+            assertThat(logs.lines()).singleElement().asString().startsWith("WARN").contains("skipped again: " + id(HEAD));
+        }
+
+        // The batch ends: every page is read again, nothing to report nor to write
+        store(head, twin, third);
+        TwinOffersSweepService.SweepReport repaired = service.sweep(NOW);
+        assertThat(repaired.read).isEqualTo(3);
+        assertThat(repaired.skippedGroups + repaired.stuckGroups + repaired.changed).isZero();
+    }
+
+    /** A twin excluded by a feed between two batches. */
+    @Test
+    void theOffersOfAnExcludedTwinAreRemoved() throws IOException {
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        indexed(ENABLED, head, twin);
+        twin.setExcluded(true);
+        store(twin);
+
+        assertThat(pass(NOW).updated).isEqualTo(1);
+        for (String index : indexes()) {
+            assertThat((Map<String, Object>) source(index, HEAD).get("modelGroup")).doesNotContainKey("twins");
+            assertThat((Map<String, Object>) source(index, TWIN).get("modelGroup")).containsKey("twins");
+        }
+    }
+
+    /** The head moves in the sort order between the two searches: read twice, it must not stand for its twin. */
+    @Test
+    void aPageReadTwiceDoesNotHideAMissingOne() throws IOException {
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        indexed(ENABLED, head, twin);
+        ProductRepository moving = new ProductRepository(operations, List.of(VERTICAL)) {
+            private final List<SearchHits<Product>> answers = new ArrayList<>();
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public SearchHits<Product> search(Query query, String index) {
+                // The head, the head again, then nothing
+                answers.add(answers.isEmpty() ? super.search(query, index)
+                        : answers.size() == 1 ? answers.getFirst() : mock(SearchHits.class));
+                return answers.getLast();
+            }
+        };
+
+        try (LogCaptor logs = new LogCaptor()) {
+            TwinOffersSweepService.SweepReport report = new TwinOffersSweepService(moving, client,
+                    Product.DEFAULT_REPO, () -> List.of(VERTICAL), 1, 100).sweep(NOW);
+            assertThat(report.read + report.changed + report.updated).isZero();
+            // Expected while the batch writes: a warning without stack trace
+            assertThat(logs.lines()).first().asString().startsWith("WARN").contains("1 pages read out of 2");
+            assertThat(logs.withStackTrace()).isZero();
+        }
+    }
+
     @Test
     void aWriteRefusedByTheGlobalIndexAloneIsRepeated() throws IOException {
         Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
@@ -493,5 +583,30 @@ class ProductIndexModelGroupIT {
             product.getPrice().addOffer(offer);
         }
         return product;
+    }
+
+    /** Logs of the pass while it is open. */
+    private static final class LogCaptor implements AutoCloseable {
+
+        private final Logger logger = (Logger) LoggerFactory.getLogger(TwinOffersSweepService.class);
+        private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+
+        LogCaptor() {
+            appender.start();
+            logger.addAppender(appender);
+        }
+
+        List<String> lines() {
+            return appender.list.stream().map(event -> event.getLevel() + " " + event.getFormattedMessage()).toList();
+        }
+
+        long withStackTrace() {
+            return appender.list.stream().filter(event -> event.getThrowableProxy() != null).count();
+        }
+
+        @Override
+        public void close() {
+            logger.detachAppender(appender);
+        }
     }
 }

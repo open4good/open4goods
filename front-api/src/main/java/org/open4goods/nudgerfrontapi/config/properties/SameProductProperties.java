@@ -10,7 +10,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * <p>
  * The vertical flag {@code sameProduct.enabled} is the same in every environment. This list turns the joined view on
  * for more verticals in one environment only, so that QA can check it in beta. The api declares the same key with the
- * same value ({@code BrandCriteriaVerticalsParityTest}). {@code smartphones} is never concerned. Empty by default.
+ * same value ({@code BrandCriteriaVerticalsParityTest}). {@code smartphones} and {@code laptop} are never
+ * concerned. Empty by default.
  * </p>
  */
 @ConfigurationProperties(prefix = "same-product")

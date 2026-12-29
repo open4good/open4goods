@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -50,16 +51,17 @@ import co.elastic.clients.json.JsonData;
  *
  * <p>The script replaces {@code modelGroup.twins} alone and does nothing ({@code noop}) when the page no longer has the
  * GTINs the pass read: the batch grouped it again meanwhile. It is not guarded by {@code lastChange}, which says
- * nothing of the twins. A group of which one page carries another list of GTINs is being written by the batch: it is
- * left for the next pass.
+ * nothing of the twins. A group is computed only when every page it names was read with the same list of GTINs.
+ * Otherwise the batch is writing it, a page has left the index, or a feed has put back the list of before the batch: the
+ * group is left as it is, and reported when that lasts for two passes in a row. The next batch repairs it.
  */
 public class TwinOffersSweepService {
 
 	private static final Logger logger = LoggerFactory.getLogger(TwinOffersSweepService.class);
 
-	/** Fields read for each page: its GTIN ({@link Product#gtin()}), the group and the offers of every market. */
+	/** Fields read for each page: GTIN ({@link Product#gtin()}), exclusion, group and offers of every market. */
 	private static final String[] SOURCE_FIELDS = Stream.concat(
-			Stream.of("id", "attributes.referentielAttributes.GTIN", "modelGroup"),
+			Stream.of("id", "excluded", "attributes.referentielAttributes.GTIN", "modelGroup"),
 			Arrays.stream(Market.values()).map(market -> MarketPriceFields.path(market, MarketPriceFields.OFFERS)))
 			.toArray(String[]::new);
 
@@ -86,6 +88,9 @@ public class TwinOffersSweepService {
 	 * reads the index of the vertical, where the write may have succeeded.
 	 */
 	private final Set<Long> toRepeat = new HashSet<>();
+
+	/** Groups skipped by the last complete read of each vertical, by their GTINs. */
+	private final Map<String, Set<List<String>>> skippedBefore = new HashMap<>();
 
 	/**
 	 * @param productRepository reads the pages
@@ -114,8 +119,12 @@ public class TwinOffersSweepService {
 		int read;
 		/** Groups of joined pages. */
 		int groups;
-		/** Groups left for the next pass, the batch being writing them. */
+		/** Groups left as they are: a page they name was not read, or carries another list of GTINs. */
 		int skippedGroups;
+		/** Groups among them that the pass before had skipped too. */
+		int stuckGroups;
+		/** GTIN of a page of such a group, {@code null} without any. */
+		String stuckGtin;
 		/** Head pages without active offer of their own, whose twins have some. */
 		int headsWithoutOffer;
 		/** Pages to write because an offer came, left or changed. */
@@ -151,11 +160,11 @@ public class TwinOffersSweepService {
 	}
 
 	/**
-	 * Runs one pass. A vertical that cannot be read is logged as an error and does not stop the others.
+	 * Runs one pass. A vertical that cannot be read is logged as a warning and does not stop the others.
 	 *
 	 * @param now current time, epoch millis
-	 * @return the counters of the pass, also logged on one line (WARN when a write failed or was postponed); all zero,
-	 *         without any log nor request, when no vertical has the joined view
+	 * @return the counters of the pass, also logged on one line (WARN when a write failed or was postponed, or when a
+	 *         group is skipped again); all zero, without any log nor request, when no vertical has the joined view
 	 */
 	public SweepReport sweep(long now) {
 		SweepReport report = new SweepReport();
@@ -171,7 +180,7 @@ public class TwinOffersSweepService {
 			try {
 				compare(vertical, now, report, changed, renewed);
 			} catch (RuntimeException e) {
-				logger.error("Twin offers sweep: vertical {} could not be read", vertical, e);
+				logger.warn("Twin offers sweep: vertical {} left for the next pass, {}", vertical, e.toString());
 			}
 		}
 		report.changed = changed.size();
@@ -185,13 +194,15 @@ public class TwinOffersSweepService {
 		}
 
 		String line = String.format(
-				"Twin offers sweep: %d verticals, %d pages read, %d groups (%d being rewritten, skipped), %d heads "
-						+ "without own offer, %d changed, %d renewed, %d postponed, %d updated, %d noop, %d failed in %d ms",
-				verticals.size(), report.read, report.groups, report.skippedGroups, report.headsWithoutOffer,
-				report.changed, report.renewed, report.postponed, report.updated, report.noop, report.failed,
+				"Twin offers sweep: %d verticals, %d pages read, %d groups (%d skipped, %d of them again), "
+						+ "%d heads without own offer, %d changed, %d renewed, %d postponed, %d updated, %d noop, %d failed in %d ms",
+				verticals.size(), report.read, report.groups, report.skippedGroups, report.stuckGroups,
+				report.headsWithoutOffer, report.changed, report.renewed, report.postponed, report.updated, report.noop, report.failed,
 				System.currentTimeMillis() - started);
 		if (report.failed > 0) {
 			logger.warn("{}, first failure: {}", line, report.firstFailure);
+		} else if (report.stuckGroups > 0) {
+			logger.warn("{}, group skipped again: {}", line, report.stuckGtin);
 		} else if (report.postponed > 0) {
 			logger.warn(line);
 		} else {
@@ -214,13 +225,18 @@ public class TwinOffersSweepService {
 		Map<String, List<String>> gtinsByPage = new HashMap<>();
 		pages.forEach(page -> gtinsByPage.put(page.gtin(), page.getModelGroup().getGtins()));
 
+		Set<List<String>> skipped = new HashSet<>();
 		for (Map.Entry<List<String>, List<Product>> entry : TwinOffers.groups(pages).entrySet()) {
 			List<String> gtins = entry.getKey();
 			List<Product> group = entry.getValue();
 			report.groups++;
-			if (gtins.stream().anyMatch(gtin -> gtinsByPage.containsKey(gtin)
-					&& !gtins.equals(gtinsByPage.get(gtin)))) {
+			if (gtins.stream().anyMatch(gtin -> !gtins.equals(gtinsByPage.get(gtin)))) {
+				skipped.add(gtins);
 				report.skippedGroups++;
+				if (skippedBefore.getOrDefault(vertical, Set.of()).contains(gtins)) {
+					report.stuckGroups++;
+					report.stuckGtin = report.stuckGtin == null ? group.getFirst().gtin() : report.stuckGtin;
+				}
 				continue;
 			}
 			for (Product page : group) {
@@ -236,17 +252,19 @@ public class TwinOffersSweepService {
 				}
 			}
 		}
+		skippedBefore.put(vertical, skipped);
 	}
 
 	/**
 	 * Every page of the vertical whose proof is certain: the joined ones, and those alone in their case.
 	 *
-	 * @throws IllegalStateException when fewer pages are read than the first search counts (batch writing meanwhile):
+	 * @throws IllegalStateException when fewer distinct pages are read than the first search counts (batch writing meanwhile):
 	 *                               the offers of a missing page would be removed from its twins. A vertical index has
 	 *                               one shard, so a failed shard fails the search itself
 	 */
 	private List<Product> read(String vertical, String verticalIndex) {
-		List<Product> pages = new ArrayList<>();
+		// By id: a page that moves in the sort order between two searches can be read twice, and hide a missing one
+		Map<Long, Product> pages = new LinkedHashMap<>();
 		List<Object> after = null;
 		long expected = 0;
 		SearchHits<Product> hits;
@@ -254,14 +272,14 @@ public class TwinOffersSweepService {
 			hits = productRepository.search(query(vertical, after), verticalIndex);
 			expected = after == null ? hits.getTotalHits() : expected;
 			for (SearchHit<Product> hit : hits.getSearchHits()) {
-				pages.add(hit.getContent());
+				pages.put(hit.getContent().getId(), hit.getContent());
 				after = hit.getSortValues();
 			}
 		} while (hits.getSearchHits().size() == pageSize);
 		if (pages.size() < expected) {
 			throw new IllegalStateException(pages.size() + " pages read out of " + expected);
 		}
-		return pages;
+		return new ArrayList<>(pages.values());
 	}
 
 	/** No filter on {@code lastChange}: a head whose own offers all expired still answers for its twins. */

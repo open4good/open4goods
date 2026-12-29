@@ -384,7 +384,7 @@ class SameProductGroupsTest {
 	}
 
 	@Test
-	void smartphonesAreNeverConcernedAndTheFlagOnlyDrivesTheReaders() {
+	void smartphonesAreNeverConcernedAndTheProofIgnoresTheFlag() {
 		VerticalConfig washingMachine = vertical();
 		assertThat(SameProductGroups.isEnabled(washingMachine, Set.of())).isFalse();
 		assertThat(SameProductGroups.isEnabled(washingMachine, null)).isFalse();
@@ -428,6 +428,8 @@ class SameProductGroupsTest {
 		assertThat(twins.get(Market.BE).minPrice()).isEqualTo(new TwinPrices.MinPrice(450.0, NOW - hours(2), NEW));
 
 		assertThat(TwinOffers.of(third, List.of(third), NOW, MAX_AGE)).isNull();
+		// The same page read twice is not its own twin
+		assertThat(TwinOffers.of(page, List.of(joinedPage(A, offer(499, NEW, Market.FR, 1))), NOW, MAX_AGE)).isNull();
 		assertThat(TwinOffers.of(page, List.of(page, joinedPage(B)), NOW, MAX_AGE)).isNull();
 	}
 

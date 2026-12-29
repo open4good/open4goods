@@ -6,14 +6,15 @@ import java.util.List;
 /**
  * Same product rule of a vertical (ADR 0027, GOU-5502).
  * <p>
- * The batch judges the duplicate pages one by one in every vertical ({@code SameProductGroups}). The readers use the
- * joined pages only when {@code sameProduct.enabled} is {@code true}. The default ({@code _default.yml}) is
- * {@code false}; {@code smartphones} is never concerned, whatever its flag.
+ * The batch judges the duplicate pages one by one in every vertical ({@code SameProductGroups}). Only when
+ * {@code sameProduct.enabled} is {@code true} does the api compute the offers of the joined pages ({@code TwinOffers}),
+ * and do the readers use them. The default ({@code _default.yml}) is {@code false}; {@code smartphones} and
+ * {@code laptop} are never concerned, whatever their flag.
  * </p>
  */
 public class SameProductConfig {
 
-	/** Whether the readers use the joined pages of the vertical. */
+	/** Whether the api computes the offers of the joined pages of the vertical, and the readers use them. */
 	private boolean enabled = false;
 
 	/**
@@ -22,14 +23,14 @@ public class SameProductConfig {
 	private List<String> labelAttributes = new ArrayList<>();
 
 	/**
-	 * @return {@code true} when the readers use the joined pages of the vertical
+	 * @return {@code true} when the api computes the offers of the joined pages and the readers use them
 	 */
 	public boolean isEnabled() {
 		return enabled;
 	}
 
 	/**
-	 * @param enabled whether the readers use the joined pages of the vertical
+	 * @param enabled whether the api computes the offers of the joined pages and the readers use them
 	 */
 	public void setEnabled(boolean enabled) {
 		this.enabled = enabled;
