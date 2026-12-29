@@ -64,4 +64,16 @@ public interface FeedReadListener {
 	default FeedStockValues lastOkStockValues(String feedKey) {
 		return null;
 	}
+
+	/**
+	 * Whether a feed was already read by a pass that the api resumes after a stop (GOU-5539): the worker then skips its
+	 * URL. Always false for a pass that is not resumed.
+	 *
+	 * @param feedKey       key of the feed ({@link FeedKeys})
+	 * @param passStartedAt start of the feed pass that queued the datasource, {@code null} outside a pass
+	 * @return true when the URL must not be read again
+	 */
+	default boolean readBeforeResume(String feedKey, Long passStartedAt) {
+		return false;
+	}
 }

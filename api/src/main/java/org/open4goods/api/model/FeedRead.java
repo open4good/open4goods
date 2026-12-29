@@ -61,10 +61,10 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	}
 
 	/**
-	 * @param at date the fragments queued before the end of the read were all seen aggregated
-	 * @return this read, settled
+	 * @param at date the fragments queued before the end of the read were all seen aggregated, {@code null} to forget it
+	 * @return this read, settled at this date
 	 */
-	public FeedRead settled(long at) {
+	public FeedRead settled(Long at) {
 		return new FeedRead(startedAt, endedAt, outcome, linesRead, offersIndexed, at, passStartedAt, importedAt,
 				stockValues);
 	}

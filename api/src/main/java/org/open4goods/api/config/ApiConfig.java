@@ -21,6 +21,7 @@ import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
+import org.open4goods.api.services.FeedPassResumeService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedRereadService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
@@ -660,9 +661,15 @@ public class ApiConfig {
 	/** Empties the fragment queue, then the product queues, before the context destroys its beans (GOU-5092). */
 	@Bean
 	IndexationShutdown indexationShutdown(DataFragmentStoreService dataFragmentStoreService, ProductRepository productRepository,
-			ApiProperties config) {
-		return new IndexationShutdown(dataFragmentStoreService, productRepository,
-				config.getIndexationConfig().getShutdownTimeout());
+			ApiProperties config, FeedIndexingProperties feedIndexingProperties, FeedReadJournalService feedReadJournalService,
+			OfferExpiryByFeedRead offerExpiryByFeedRead) {
+		Duration timeout = config.getIndexationConfig().getShutdownTimeout();
+		if (!feedIndexingProperties.getResumePass().isEnabled()) {
+			return new IndexationShutdown(dataFragmentStoreService, productRepository, timeout);
+		}
+		// The resumed pass then trusts the reads ended before the stop (GOU-5539)
+		return new IndexationShutdown(dataFragmentStoreService, productRepository, timeout,
+				() -> feedReadJournalService.stoppedWithoutLoss(offerExpiryByFeedRead.storesOfferPerFeed()));
 	}
 
 	/**
@@ -755,6 +762,16 @@ public class ApiConfig {
 			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget) {
 		return new FeedRereadService(feedIndexingProperties.getReread(), awinFeedService, feedService, feedIndexingService,
 				feedReadJournalService, offerExpiryByFeedRead, !reindexTarget.isBlank());
+	}
+
+	/** Resumes at startup the full feed pass cut by the stop of the api (GOU-5539). */
+	@Bean
+	FeedPassResumeService feedPassResumeService(FeedIndexingProperties feedIndexingProperties, FeedService feedService,
+			FeedIndexingService feedIndexingService, FeedReadJournalService feedReadJournalService,
+			OfferExpiryByFeedRead offerExpiryByFeedRead,
+			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget) {
+		return new FeedPassResumeService(feedIndexingProperties.getResumePass(), feedService, feedIndexingService,
+				feedReadJournalService, offerExpiryByFeedRead.storesOfferPerFeed(), !reindexTarget.isBlank());
 	}
 
 	@Bean

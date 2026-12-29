@@ -317,6 +317,12 @@ feed:
     reread:
       cron: "-"
       feed-ids: []
+    # GOU-5539: at startup, the api resumes the last full pass it had not finished, with its original start. Not after
+    # max-age, nor more than max-resumes times. To stop a pass for good: false, then restart (api/AGENTS.md).
+    resume-pass:
+      enabled: false
+      max-age: 16h
+      max-resumes: 3
   # Exact feed names, every network. GOU-5308: these two feeds give a new barcode to each item at every export.
   exclude-feed-key-contains:
     - maxxess.fr

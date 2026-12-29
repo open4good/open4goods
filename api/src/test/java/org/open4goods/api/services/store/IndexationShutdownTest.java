@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -78,6 +79,9 @@ class IndexationShutdownTest {
 
 	/** Holds the answers of Elasticsearch, so that the queues are not empty when the context closes. */
 	private final CountDownLatch answers = new CountDownLatch(1);
+
+	/** Stops told to the feed read journal as having lost nothing (GOU-5539). */
+	private final AtomicInteger stopsWithoutLoss = new AtomicInteger();
 
 	private final Logger logger = (Logger) LoggerFactory.getLogger(IndexationShutdown.class);
 
@@ -142,6 +146,7 @@ class IndexationShutdownTest {
 		assertThat(events.subList(expected.size(), events.size()))
 				.containsExactlyInAnyOrder("feed readers destroyed", "Elasticsearch client destroyed");
 		assertThat(levels()).doesNotContain(Level.ERROR, Level.WARN);
+		assertThat(stopsWithoutLoss).hasValue(1);
 	}
 
 	/** Criterion 2: the workers empty the queues in errors, each lost element is counted. */
@@ -170,6 +175,7 @@ class IndexationShutdownTest {
 				"Api shutdown: 35 elements of the full products queue lost, 0 not handled in time (limit of PT30S for all the queues) and 35 in error",
 				"Api shutdown: 18 elements of the partial products queue lost, 0 not handled in time (limit of PT30S for all the queues) and 18 in error");
 		assertThat(fragments.lostSince("shop.yml | feed", 1_000L)).isTrue();
+		assertThat(stopsWithoutLoss).hasValue(0);
 	}
 
 	/** Criterion 2: Elasticsearch never answers. The batches held by the workers are counted too. */
@@ -187,6 +193,7 @@ class IndexationShutdownTest {
 		assertThat(errors().get(2)).startsWith("Api shutdown: 35 elements of the partial products queue lost, 35 not handled in time");
 		// Dropped fragments are never settled: no offer expires from their read
 		assertThat(fragments.aggregatedThrough()).isLessThan(fragments.queuedFragments());
+		assertThat(stopsWithoutLoss).hasValue(0);
 	}
 
 	/** Producers blocked on a full queue are released by its closing, and what they still add is refused. */
@@ -314,7 +321,8 @@ class IndexationShutdownTest {
 				mock(DatasourceOfferActivityService.class)));
 		context.registerBean("feedReaders", DisposableBean.class, () -> () -> events.add("feed readers destroyed"));
 		context.registerBean(IndexationShutdown.class, () -> new IndexationShutdown(
-				context.getBean(DataFragmentStoreService.class), context.getBean(ProductRepository.class), timeout));
+				context.getBean(DataFragmentStoreService.class), context.getBean(ProductRepository.class), timeout,
+				stopsWithoutLoss::incrementAndGet));
 		context.refresh();
 		repository = context.getBean(ProductRepository.class);
 		fragments = context.getBean(DataFragmentStoreService.class);

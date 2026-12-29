@@ -3,6 +3,7 @@ package org.open4goods.api.services;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -15,6 +16,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
@@ -55,6 +58,10 @@ import org.slf4j.LoggerFactory;
  * ({@link FeedPass#incompleteBy()}, GOU-4953), counted by {@link #incompletePasses(String)}.
  * </p>
  * <p>
+ * The last pass over every feed, cut by a stop of the api, is resumed at the next start with its original start
+ * ({@link #resumeFullPass}, GOU-5539), by {@link FeedPassResumeService}.
+ * </p>
+ * <p>
  * Two limits for GOU-4803:
  * </p>
  * <ul>
@@ -93,6 +100,12 @@ public class FeedReadJournalService implements FeedReadListener {
 	 */
 	private static final String NO_URL = "no URL";
 
+	/**
+	 * A read is settled when its products are in the indexation queues, not in the index: those of the reads settled this
+	 * long before the api was killed may be lost. As long as {@code indexation-config.batch-write-timeout}.
+	 */
+	static final Duration WRITE_MARGIN = Duration.ofMinutes(10);
+
 	/** JSON file holding the journal. */
 	private final Path journalFile;
 
@@ -118,6 +131,27 @@ public class FeedReadJournalService implements FeedReadListener {
 	 * queued fragments, so these reads never settle.
 	 */
 	private final Map<String, List<PendingRead>> pendingReads = new HashMap<>();
+
+	/** Last full feed pass, {@code null} when none is known, guarded by {@code this}. */
+	private FullPass fullPass;
+
+	/** Set once the api stopped without losing a queued element, guarded by {@code this}. */
+	private boolean stoppedWithoutLoss;
+
+	/** Date of the last write of the file, guarded by {@code this}. */
+	private long writtenAt;
+
+	/** Last date a read was settled since the start of the api, guarded by {@code this}. */
+	private long lastSettledAt;
+
+	/** Until when a read settled before this start of the api is known to be in the index, set at startup. */
+	private long writtenThrough;
+
+	/** Start of the pass resumed by this api, {@code null} without resume, guarded by {@code this}. */
+	private Long resumedPass;
+
+	/** Feeds the resumed pass had finished before the stop, guarded by {@code this}. */
+	private Set<String> finishedBeforeResume = Set.of();
 
 	/** Longest wait for the fragments of a read; {@code null}: no limit. */
 	private volatile Duration settleTimeout;
@@ -156,6 +190,28 @@ public class FeedReadJournalService implements FeedReadListener {
 	public synchronized long startPass(Collection<DataSourceProperties> configured,
 			Collection<DataSourceProperties> toRead) {
 		long startedAt = clock.millis();
+		recordPass(startedAt, configured, toRead);
+		persist();
+		return startedAt;
+	}
+
+	/**
+	 * Records the start of a pass over every configured feed, like {@link #startPass}: the only kind of pass resumed after
+	 * a stop of the api ({@link #resumeFullPass}).
+	 *
+	 * @param datasources every datasource configured
+	 * @return start of the pass (epoch ms)
+	 */
+	public synchronized long startFullPass(Collection<DataSourceProperties> datasources) {
+		long startedAt = clock.millis();
+		recordPass(startedAt, datasources, datasources);
+		fullPass = new FullPass(startedAt, 0);
+		persist();
+		return startedAt;
+	}
+
+	private void recordPass(long startedAt, Collection<DataSourceProperties> configured,
+			Collection<DataSourceProperties> toRead) {
 		Map<String, Set<String>> expected = new TreeMap<>();
 		toRead.forEach(ds -> expected.computeIfAbsent(groupOf(ds), group -> new TreeSet<>()).addAll(expectedKeys(ds)));
 		for (DataSourceProperties ds : configured) {
@@ -171,8 +227,144 @@ public class FeedReadJournalService implements FeedReadListener {
 			passes.getOrDefault(group, List.of()).stream().limit(KEPT_PASSES - 1L).forEach(kept::add);
 			passes.put(group, List.copyOf(kept));
 		});
+	}
+
+	/**
+	 * Tells why the last full pass is not resumed (GOU-5539), before the feed list is loaded.
+	 *
+	 * @param maxAge     age from which a pass is not resumed
+	 * @param maxResumes resumes of one pass at most
+	 * @param settling   false when no read is ever settled ({@code api.offer-expiry.by-feed-read} off): an {@code OK} read
+	 *                   is then finished
+	 * @return the reason, {@code null} when it can be resumed
+	 */
+	public synchronized String resumeRefusal(Duration maxAge, int maxResumes, boolean settling) {
+		if (fullPass == null) {
+			return "no full pass in the journal";
+		}
+		String pass = "the pass started at " + Instant.ofEpochMilli(fullPass.startedAt());
+		if (newerPassThan(fullPass.startedAt())) {
+			return "a newer pass started since " + pass;
+		}
+		if (clock.millis() - fullPass.startedAt() > maxAge.toMillis()) {
+			return pass + " is older than " + maxAge;
+		}
+		if (unfinishedFeeds(settling).isEmpty()) {
+			return pass + " is finished";
+		}
+		return fullPass.resumes() >= maxResumes ? pass + " was already resumed " + fullPass.resumes() + " times" : null;
+	}
+
+	/**
+	 * @param passStartedAt start of a feed pass
+	 * @return true when another pass started after it, whatever it reads
+	 */
+	public synchronized boolean newerPassThan(long passStartedAt) {
+		return passes.values().stream().flatMap(List::stream).anyMatch(pass -> pass.startedAt() > passStartedAt);
+	}
+
+	/**
+	 * Resumes the last full pass after a stop of the api (GOU-5539), with its original start. To be called once, at
+	 * startup. The resume is counted and written before any feed is queued, so that a feed stopping the api cannot be read
+	 * for ever. {@link PassIncompleteCause#RESTART} is removed from the groups whose unfinished feeds are all read again.
+	 *
+	 * @param configured every datasource configured
+	 * @return what to queue, or why nothing is
+	 * @see #resumeRefusal(Duration, int, boolean)
+	 */
+	public synchronized PassResume resumeFullPass(Collection<DataSourceProperties> configured, Duration maxAge,
+			int maxResumes, boolean settling) {
+		String refusal = resumeRefusal(maxAge, maxResumes, settling);
+		if (refusal != null) {
+			return PassResume.refused(refusal);
+		}
+		long startedAt = fullPass.startedAt();
+		Set<String> unfinished = unfinishedFeeds(settling);
+		// Their products may be lost: such a read must not complete its group before the feed is read again
+		unfinished.forEach(feedKey -> unsettle(feedKey, startedAt));
+		List<DataSourceProperties> toQueue = readOrder(configured).stream()
+				.filter(ds -> feedKeys(ds).stream().anyMatch(unfinished::contains)).toList();
+		Set<String> queued = toQueue.stream().flatMap(ds -> feedKeys(ds).stream()).filter(unfinished::contains)
+				.collect(Collectors.toSet());
+		if (queued.isEmpty()) {
+			persist();
+			return PassResume.refused("none of its " + unfinished.size() + " unfinished feeds is in the feed list");
+		}
+		fullPass = new FullPass(startedAt, fullPass.resumes() + 1);
+		if (!persist()) {
+			return PassResume.refused("the journal cannot be written");
+		}
+		List<FeedPass> resumed = fullPassGroups();
+		resumed.stream().filter(pass -> pass.incompleteBy() == PassIncompleteCause.RESTART)
+				.filter(pass -> pass.feedKeys().stream().anyMatch(queued::contains)
+						&& pass.feedKeys().stream().allMatch(key -> queued.contains(key) || !unfinished.contains(key)))
+				.forEach(this::removeRestart);
+		finishedBeforeResume = resumed.stream().flatMap(pass -> pass.feedKeys().stream())
+				.filter(key -> !unfinished.contains(key)).collect(Collectors.toSet());
+		resumedPass = startedAt;
 		persist();
-		return startedAt;
+		return new PassResume(null, startedAt, fullPass.resumes(), finishedBeforeResume.size(), toQueue, queued,
+				unfinished.size() - queued.size());
+	}
+
+	/** The last full pass, for each group it reads. */
+	private List<FeedPass> fullPassGroups() {
+		return allPasses().stream().filter(pass -> pass.startedAt() == fullPass.startedAt()).toList();
+	}
+
+	/**
+	 * Feeds the last full pass still has to read: neither {@code FAILED}, nor {@code OK} with its products in the index. A
+	 * feed without URL is never read: left out.
+	 */
+	private Set<String> unfinishedFeeds(boolean settling) {
+		long startedAt = fullPass.startedAt();
+		return fullPassGroups().stream()
+				.flatMap(pass -> pass.feedKeys().stream()
+						.filter(key -> !key.equals(FeedKeys.fromLabel(pass.datasourceConfigName(), NO_URL))))
+				.filter(key -> !failedIn(key, startedAt) && okReads(key).stream()
+						.filter(read -> Objects.equals(read.passStartedAt(), startedAt))
+						.noneMatch(read -> !settling || read.settledAt() != null && read.settledAt() <= writtenThrough))
+				.collect(Collectors.toCollection(TreeSet::new));
+	}
+
+	private boolean failedIn(String feedKey, long passStartedAt) {
+		return lastRead(feedKey).filter(read -> read.outcome() == FeedReadOutcome.FAILED
+				&& Objects.equals(read.passStartedAt(), passStartedAt)).isPresent();
+	}
+
+	private void unsettle(String feedKey, long passStartedAt) {
+		UnaryOperator<FeedRead> unsettled = read -> Objects.equals(read.passStartedAt(), passStartedAt)
+				&& read.settledAt() != null ? read.settled(null) : read;
+		histories.computeIfPresent(feedKey, (key, history) -> new FeedReadHistory(key, history.datasourceConfigName(),
+				unsettled.apply(history.lastRead()), history.okReads().stream().map(unsettled).toList()));
+	}
+
+	/** The cause of a feed that failed before the stop, hidden by the restart, is not lost with it. */
+	private void removeRestart(FeedPass pass) {
+		PassIncompleteCause cause = pass.feedKeys().stream().anyMatch(key -> failedIn(key, pass.startedAt()))
+				? PassIncompleteCause.READ_FAILED : null;
+		passes.computeIfPresent(pass.datasourceConfigName(), (group, kept) -> kept.stream()
+				.map(other -> other.equals(pass) ? pass.incomplete(cause) : other).toList());
+	}
+
+	@Override
+	public synchronized boolean readBeforeResume(String feedKey, Long passStartedAt) {
+		return feedKey != null && resumedPass != null && resumedPass.equals(passStartedAt)
+				&& finishedBeforeResume.contains(feedKey);
+	}
+
+	/**
+	 * Records that the api stops with its indexation queues empty and nothing lost (GOU-5539): the products of every
+	 * settled read are in the index.
+	 *
+	 * @param settling true to settle first the reads ended since the last {@link #settleReads()}
+	 */
+	public synchronized void stoppedWithoutLoss(boolean settling) {
+		if (settling) {
+			settleReads();
+		}
+		stoppedWithoutLoss = true;
+		persist();
 	}
 
 	private static String groupOf(DataSourceProperties datasource) {
@@ -316,7 +508,11 @@ public class FeedReadJournalService implements FeedReadListener {
 					pending.remove(0);
 				}
 			}
-			okReads = kept(Stream.concat(Stream.of(ended), okReads.stream()).toList());
+			// A feed read again by a resumed pass (GOU-5539) must not weigh twice in the median. A settled read still
+			// completes its pass, and a cut file keeps its group out of the expiry by feed read (GOU-5035)
+			boolean resumed = resumedPass != null && resumedPass.equals(ended.passStartedAt());
+			okReads = kept(Stream.concat(Stream.of(ended), okReads.stream().filter(read -> !resumed
+					|| !resumedPass.equals(read.passStartedAt()) || read.settledAt() != null || read.capped())).toList());
 		}
 		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(), ended, okReads));
 		if (ending != FeedReadOutcome.OK) {
@@ -384,6 +580,11 @@ public class FeedReadJournalService implements FeedReadListener {
 	 * up: its pass is incomplete.
 	 */
 	public synchronized void settleReads() {
+		// The date of the file proves that the api outlived the writes of the last settled reads (WRITE_MARGIN)
+		long provenAt = lastSettledAt + WRITE_MARGIN.toMillis();
+		if (lastSettledAt > 0 && writtenAt < provenAt && clock.millis() >= provenAt) {
+			write();
+		}
 		FragmentProgress progress = fragmentProgress;
 		if (pendingReads.isEmpty() || progress == null) {
 			return;
@@ -441,6 +642,7 @@ public class FeedReadJournalService implements FeedReadListener {
 				.map(read -> read.startedAt() == startedAt ? read.settled(now) : read).toList();
 		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(),
 				last.startedAt() == startedAt && !last.running() ? last.settled(now) : last, okReads));
+		lastSettledAt = now;
 		logger.info("Feed read of {} started at {} settled: its fragments are aggregated", feedKey, startedAt);
 		return true;
 	}
@@ -608,10 +810,17 @@ public class FeedReadJournalService implements FeedReadListener {
 	/**
 	 * Marks the journal changed, then writes it through a temporary file renamed over the journal file. A failure is
 	 * logged; the journal is written again at the next event.
+	 *
+	 * @return true when the file is written
 	 */
-	private void persist() {
+	private boolean persist() {
 		version++;
-		stateFile.write(new JournalFile(histories(), allPasses()));
+		return write();
+	}
+
+	private boolean write() {
+		writtenAt = clock.millis();
+		return stateFile.write(new JournalFile(histories(), allPasses(), fullPass, stoppedWithoutLoss, writtenAt));
 	}
 
 	/**
@@ -623,6 +832,9 @@ public class FeedReadJournalService implements FeedReadListener {
 		if (persisted == null || persisted.feeds() == null) {
 			return;
 		}
+		fullPass = persisted.fullPass();
+		writtenThrough = persisted.stoppedWithoutLoss() ? Long.MAX_VALUE
+				: persisted.writtenAt() - WRITE_MARGIN.toMillis();
 		int interrupted = 0;
 		for (FeedReadHistory history : persisted.feeds()) {
 			if (history == null || StringUtils.isBlank(history.feedKey()) || history.lastRead() == null) {
@@ -686,7 +898,39 @@ public class FeedReadJournalService implements FeedReadListener {
 	 * @param feeds  reads of every feed, sorted by key
 	 * @param passes last feed passes of every datasource configuration, newest first; {@code null} in a file written
 	 *               before GOU-4952
+	 * @param fullPass           last pass over every feed; {@code null} in a file written before GOU-5539
+	 * @param stoppedWithoutLoss true once the api that wrote the file stopped with its indexation queues empty
+	 * @param writtenAt          date of the file (epoch ms)
 	 */
-	record JournalFile(List<FeedReadHistory> feeds, List<FeedPass> passes) {
+	record JournalFile(List<FeedReadHistory> feeds, List<FeedPass> passes, FullPass fullPass,
+			boolean stoppedWithoutLoss, long writtenAt) {
+	}
+
+	/**
+	 * Last pass over every configured feed.
+	 *
+	 * @param startedAt start of the pass, that of its {@link FeedPass} in each group
+	 * @param resumes   times it was resumed after a stop of the api
+	 */
+	record FullPass(long startedAt, int resumes) {
+	}
+
+	/**
+	 * Resume of a pass by {@link #resumeFullPass}.
+	 *
+	 * @param refusal   why nothing is resumed, {@code null} when the pass is
+	 * @param startedAt original start of the pass, to queue its datasources with
+	 * @param resume    number of this resume, from 1
+	 * @param finished  feeds the pass had finished, not read again
+	 * @param toQueue   datasources with a feed to read again, in reading order
+	 * @param feedKeys  feeds read again
+	 * @param absent    unfinished feeds that are not in the feed list any more
+	 */
+	public record PassResume(String refusal, long startedAt, int resume, int finished,
+			List<DataSourceProperties> toQueue, Set<String> feedKeys, int absent) {
+
+		private static PassResume refused(String refusal) {
+			return new PassResume(refusal, 0, 0, 0, List.of(), Set.of(), 0);
+		}
 	}
 }

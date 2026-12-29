@@ -78,8 +78,10 @@ final class JsonStateFile<T> {
 	/**
 	 * Writes the content through a temporary file renamed over the file: a stop of the api leaves the previous content
 	 * or the new one. A failure is logged.
+	 *
+	 * @return true when the content is written
 	 */
-	void write(T content) {
+	boolean write(T content) {
 		Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
 		try {
 			Path folder = file.toAbsolutePath().getParent();
@@ -90,8 +92,10 @@ final class JsonStateFile<T> {
 				JSON.writeValue(out, content);
 			}
 			Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			return true;
 		} catch (IOException | JacksonException e) {
 			logger.error("Cannot write the {} to {}", label, file, e);
+			return false;
 		}
 	}
 }

@@ -115,7 +115,7 @@ api and move the file away.
 
   | Cause | Meaning |
   |---|---|
-  | `RESTART` | the api stopped during the pass: queued feeds, running reads and reads waiting to settle are lost |
+  | `RESTART` | the api stopped during the pass: queued feeds, running reads and reads waiting to settle are lost. Removed when the pass is resumed (GOU-5539, below) |
   | `READ_FAILED` | a read ended `FAILED` |
   | `BATCH_FAILED` | an aggregation batch holding fragments of a read failed |
   | `SETTLE_TIMEOUT` | the fragments of a read were not aggregated within `settle-timeout` |
@@ -195,6 +195,16 @@ even when the stop had time to aggregate them (GOU-5092). Once the pass is compl
 restart costs nothing more: a sweep not started, or cut before its end, runs
 after it. In `on`, the products such a cut sweep had already written are missing
 from the next `cameBack`.
+
+With `feed.indexation.resume-pass.enabled` (GOU-5539: on in beta, off in prod), the
+next start of the api resumes the last full pass instead: it reads the feeds the
+pass had not finished, with the original start of the pass, and removes `RESTART`
+from the groups whose missing feeds are all queued again. Those groups become
+complete the same night. The api logs one WARN at startup, `Feed pass resumed:
+...` or `Feed pass not resumed: <reason>`. A pass is resumed 3 times at most and
+not after 16 hours. To stop a pass for good, set the property to `false`, then
+restart the api. Do not compare the `RESTART` counts of beta and prod while the
+property differs. Rules and limits: `api/AGENTS.md`.
 
 `previousExpired = 0` means no previous sweep to compare with, or nothing expired
 at that sweep, not a safe merchant.

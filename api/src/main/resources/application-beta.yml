@@ -50,6 +50,9 @@ feed:
     presumed-stock: on
     # GOU-5247: next feed file downloaded while the current one is processed; also on in prod (GOU-5440).
     download-ahead: true
+    # GOU-5539: a restart no longer drops the rest of the pass. Prod by its own PR. Rollback: false, then restart.
+    resume-pass:
+      enabled: true
     # GOU-5439: at 11:30 and 18:30 (Paris), these feeds are read again when Awin imported them since their last OK read.
     # They hold the offers of most product pages. Beta only, prod needs the owner's approval. Rollback: empty the list.
     # Never the feed of a merchant that has only one: its reread would make offers expire (skipped with a WARN).
