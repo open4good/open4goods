@@ -14,8 +14,10 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.ui.config.properties.IndexNowProperties;
 import org.open4goods.ui.config.yml.UiConfig;
 import org.open4goods.ui.interceptors.ImageResizeInterceptor;
+import org.open4goods.ui.services.IndexNowService;
 import org.open4goods.ui.services.SitemapGenerationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -57,8 +59,13 @@ public class AppConfig {
 
 	@Bean
 	SitemapGenerationService sitemapGenerationService(ProductRepository repository,
-			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry) {
-		return new SitemapGenerationService(repository, config, verticalConfigService, meterRegistry);
+			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry, IndexNowService indexNowService) {
+		return new SitemapGenerationService(repository, config, verticalConfigService, meterRegistry, indexNowService);
+	}
+
+	@Bean
+	IndexNowService indexNowService(IndexNowProperties properties, MeterRegistry meterRegistry) {
+		return new IndexNowService(properties, config, meterRegistry);
 	}
 
 	@Bean

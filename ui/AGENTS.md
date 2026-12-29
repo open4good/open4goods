@@ -27,6 +27,8 @@ built and deployed (`ui-latest.jar`, port 8082) because it does three jobs:
    `fr-BE` follows the same rules as `de`.
    A product page's `lastmod` is its last visible change, from the state of the previous generation in
    `sitemap-state/{lang}.tsv` (GOU-5590, `frontend/docs/sitemap-generation.md`).
+   `IndexNowService` sends the changed, entered and exited pages of `https://nudger.fr` to IndexNow after a generation,
+   when `indexnow.enabled` is true (default false; GOU-5591, `docs/operations/indexnow-product-pages.md`).
 3. **Open data redirect.** `OpenDataController` answers
    `/opendata/{gtin,isbn}-open-data.zip` (301 to
    `open-data-config.redirect-base-url` when set).
