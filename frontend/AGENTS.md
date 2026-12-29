@@ -515,6 +515,18 @@ never on a build that is deployed.
   Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors.
   `tests/ci/charts-on-demand.spec.ts` checks that pages without a chart do not download ECharts and that the charts of
   the product page, the guides and /metriks are drawn.
+- Chunk names (GOU-5641): a chunk changes name only when its own code changes, so that a release leaves the other
+  files in the browser cache (`immutable`, one year). The chunks import the entry as `#entry`, which an import map
+  the server writes before any module script resolves (Nuxt `experimental.entryImportMap`, on by default). Nuxt drops
+  it without a message when `vite.build.target` predates import maps: keep the JavaScript target at Safari 16.4 and
+  Firefox 108 at least, the CSS one apart in `cssTarget` (GOU-4843). Without the map, every chunk that imports the
+  entry embeds its hash and changes name with it, 184 of 293. `config/preload-css-hash.ts` puts the names of the style
+  sheets a chunk preloads in its hash: Vite writes them into `__vite__mapDeps` after hashing, so a chunk kept its name
+  with other bytes when a sheet changed. `scripts/check-stable-entry-import.mjs` (CI, after the build) fails when the
+  server renders no import map or a chunk imports the entry by its file name; `tests/ci/entry-import-map.spec.ts`
+  checks that the map comes before the modules, under no CSP, and that navigation loads `#entry` chunks. The entry
+  still exports minified names, given in order: a new export of the entry renames the chunks that import it
+  (`minifyInternalExports: false` would keep them, at +2.3 % of the JavaScript of a product page).
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`, 4 workers, one app server for
   all of them). The browser resolves no host but `127.0.0.1` and `static.nudger.fr` (GOU-4809): a page that needs a
   third-party resource (merchant image) shows its fallback.
