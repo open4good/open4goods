@@ -14,6 +14,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.product.FieldMetadataDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -41,7 +42,8 @@ class SearchServiceFieldTitlesTest {
         SearchService searchService = new SearchService(mock(ProductRepository.class), verticals,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticals, new SameProductProperties()));
 
         List<String> rawTitles = new ArrayList<>();
         List<String> checked = new ArrayList<>();
@@ -71,7 +73,8 @@ class SearchServiceFieldTitlesTest {
         SearchService searchService = new SearchService(mock(ProductRepository.class), verticals,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticals, new SameProductProperties()));
         VerticalConfig smartphones = verticals.getConfigById("smartphones");
 
         assertThat(title(searchService.resolveVerticalFields(smartphones, Edition.FR_FR, List.of())))

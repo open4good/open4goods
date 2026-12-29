@@ -30,6 +30,7 @@ import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
 import org.open4goods.nudgerfrontapi.service.ProductCommercialNameService;
 import org.open4goods.nudgerfrontapi.service.ProductDuplicateGroupService;
 import org.open4goods.nudgerfrontapi.service.ProductSeoMetaService;
+import org.open4goods.nudgerfrontapi.service.SameProductViewService;
 import org.open4goods.services.contribution.repository.AffiliationClickRepository;
 import org.open4goods.services.contribution.repository.ContributionVoteRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -47,10 +48,15 @@ final class CssTestFixtures {
     }
 
     static CssEligibilityService eligibility(CssProperties properties) {
+        return eligibility(properties, mock(SameProductViewService.class));
+    }
+
+    static CssEligibilityService eligibility(CssProperties properties, SameProductViewService sameProductViewService) {
         ApiProperties api = new ApiProperties();
         api.setResourceRootPath("https://static.nudger.fr");
         return new CssEligibilityService(new OfferFreshnessService(new OfferFreshnessProperties()),
-                new ProductDuplicateGroupService(new MasterCanonicalProperties()), properties, api);
+                new ProductDuplicateGroupService(new MasterCanonicalProperties()),
+                sameProductViewService, properties, api);
     }
 
     /** Real title and governed attributes, as the product page builds them. */

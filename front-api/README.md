@@ -341,8 +341,9 @@ product without offer. Price histories and trends are kept.
 computed once by `OfferFreshnessService.headlineOffer`: the cheapest fresh
 second-hand offer (`OCCASION` or `REFURBISHED`, GOU-4578) when there is one,
 otherwise the cheapest fresh new offer. At equal price the order is
-`AggregatedPrice.DISPLAY_ORDER` (shipping cost, then merchant, then URL, then
-condition in `ProductCondition` declaration order), so the same offers always
+`AggregatedPrice.DISPLAY_ORDER` (shipping cost, then the offers of the page
+before those of its twins, then merchant, then URL, then condition in
+`ProductCondition` declaration order), so the same offers always
 give the same headline offer. The hero opens its condition first, the frontend
 JSON-LD `AggregateOffer` summarises the offers of its condition bucket (out of
 stock ones left out), and the Google CSS input sends it. None of them recomputes

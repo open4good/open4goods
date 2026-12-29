@@ -287,6 +287,7 @@ public class ProductCardMappingService {
                 offer.price(),
                 offer.currency(),
                 offer.shortPrice(),
-                offer.quantityInStock());
+                offer.quantityInStock(),
+                offer.twinGtin());
     }
 }

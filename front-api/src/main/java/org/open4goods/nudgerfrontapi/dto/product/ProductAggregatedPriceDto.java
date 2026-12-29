@@ -4,6 +4,8 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ProductCondition;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -44,6 +46,10 @@ public record ProductAggregatedPriceDto(
         Long importedAt,
         @Schema(description = "Home market of the merchant when it is not the market of the edition: the merchant is in another country, and its delivery cost and time are not known. Absent otherwise",
                 example = "FR", nullable = true)
-        Market homeMarket
+        Market homeMarket,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(description = "GTIN of the other page of the same product the offer comes from, with joinedOffers. Absent for an offer of the page itself",
+                example = "7676716858490", nullable = true)
+        String twinGtin
 ) {
 }

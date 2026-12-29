@@ -26,6 +26,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService.MerchantDomain;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
 import org.open4goods.nudgerfrontapi.service.ProductDuplicateGroupService;
+import org.open4goods.nudgerfrontapi.service.SameProductViewService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -69,6 +70,7 @@ public class CssEligibilityService {
 
     private final OfferFreshnessService offerFreshnessService;
     private final ProductDuplicateGroupService duplicateGroupService;
+    private final SameProductViewService sameProductViewService;
     private final CssProperties properties;
     private final ApiProperties apiProperties;
     private final Clock clock;
@@ -76,20 +78,24 @@ public class CssEligibilityService {
     /**
      * @param offerFreshnessService single freshness filter of the offers
      * @param duplicateGroupService duplicate group of a page and its master page, as the page exposes it
+     * @param sameProductViewService verticals whose pages show the offers of their twins
      * @param properties            CSS settings
      * @param apiProperties         resource root of the images
      */
     @Autowired
     public CssEligibilityService(OfferFreshnessService offerFreshnessService,
-            ProductDuplicateGroupService duplicateGroupService, CssProperties properties, ApiProperties apiProperties) {
-        this(offerFreshnessService, duplicateGroupService, properties, apiProperties, Clock.systemUTC());
+            ProductDuplicateGroupService duplicateGroupService, SameProductViewService sameProductViewService,
+            CssProperties properties, ApiProperties apiProperties) {
+        this(offerFreshnessService, duplicateGroupService, sameProductViewService, properties, apiProperties, Clock.systemUTC());
     }
 
     CssEligibilityService(OfferFreshnessService offerFreshnessService,
-            ProductDuplicateGroupService duplicateGroupService, CssProperties properties, ApiProperties apiProperties,
+            ProductDuplicateGroupService duplicateGroupService, SameProductViewService sameProductViewService,
+            CssProperties properties, ApiProperties apiProperties,
             Clock clock) {
         this.offerFreshnessService = offerFreshnessService;
         this.duplicateGroupService = duplicateGroupService;
+        this.sameProductViewService = sameProductViewService;
         this.properties = properties;
         this.apiProperties = apiProperties;
         this.clock = clock;
@@ -178,13 +184,19 @@ public class CssEligibilityService {
      * @return the offers served by the product page ({@link OfferFreshnessService}), without price-less ones
      */
     public List<AggregatedPrice> usableOffers(Product product) {
-        AggregatedPrices fresh = offerFreshnessService.freshPrices(product, properties.getMarket());
+        AggregatedPrices fresh = freshPrices(product);
         if (fresh == null) {
             return List.of();
         }
         return fresh.getOffers().stream()
                 .filter(CssEligibilityService::isUsable)
                 .toList();
+    }
+
+    /** Fresh offers of the page, with those of its twins in a vertical whose joined view is on (GOU-5504). */
+    private AggregatedPrices freshPrices(Product product) {
+        return offerFreshnessService.freshPrices(product, properties.getMarket(),
+                sameProductViewService.isEnabled(product.getVertical()));
     }
 
     /**
@@ -195,7 +207,7 @@ public class CssEligibilityService {
      * @return the headline offer, or null without fresh offer
      */
     public AggregatedPrice headlineOffer(Product product) {
-        return OfferFreshnessService.headlineOffer(offerFreshnessService.freshPrices(product, properties.getMarket()));
+        return OfferFreshnessService.headlineOffer(freshPrices(product));
     }
 
     /**
@@ -208,7 +220,7 @@ public class CssEligibilityService {
      *         JSON-LD price range of the page summarises
      */
     public List<AggregatedPrice> headlineConditionOffers(Product product, AggregatedPrice headline) {
-        return OfferFreshnessService.headlineConditionOffers(offerFreshnessService.freshPrices(product, properties.getMarket()), headline)
+        return OfferFreshnessService.headlineConditionOffers(freshPrices(product), headline)
                 .stream()
                 .filter(CssEligibilityService::isUsable)
                 .filter(offer -> !isOutOfStock(offer))

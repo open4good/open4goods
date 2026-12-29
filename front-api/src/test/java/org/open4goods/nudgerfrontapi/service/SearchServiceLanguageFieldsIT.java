@@ -32,6 +32,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -124,7 +125,7 @@ class SearchServiceLanguageFieldsIT {
                 .thenReturn(configs.stream().filter(VerticalConfig::isEnabled).toList());
         configs.forEach(config -> when(verticalsConfigService.getConfigById(config.getId())).thenReturn(config));
         ProductMappingService productMappingService = mock(ProductMappingService.class);
-        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean()))
                 .thenAnswer(invocation -> {
                     ProductDto dto = mock(ProductDto.class);
                     when(dto.gtin()).thenReturn(invocation.<Product>getArgument(0).getId());
@@ -133,7 +134,8 @@ class SearchServiceLanguageFieldsIT {
         searchService = new SearchService(new ProductRepository(operations), verticalsConfigService,
                 productMappingService, mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         searchService.initializeSuggestIndex();
     }
 
@@ -169,7 +171,7 @@ class SearchServiceLanguageFieldsIT {
             "Backöfen,oven" })
     void germanCategoryNameListsTheProductsOfThatCategoryOnly(String query, String vertical) {
         List<SearchService.GlobalSearchVerticalGroup> groups = searchService
-                .globalSearch(query, Edition.DE_AT, null, Sort.unsorted(), null).verticalGroups();
+                .globalSearch(query, Edition.DE_AT, null, Sort.unsorted(), null, false).verticalGroups();
 
         // 20 products are read at most: the page then says "over 20" and links to the category
         assertThat(groups).singleElement().satisfies(group -> {
@@ -186,23 +188,23 @@ class SearchServiceLanguageFieldsIT {
                 .sorted(Comparator.comparing((Integer i) -> (i * 7) % PER_CATEGORY).reversed())
                 .map(i -> gtin(1, i)).toList();
 
-        assertThat(searchService.globalSearch("Waschmaschine", Edition.DE_AT, null, Sort.unsorted(), null)
+        assertThat(searchService.globalSearch("Waschmaschine", Edition.DE_AT, null, Sort.unsorted(), null, false)
                 .verticalGroups().getFirst().results()).extracting(hit -> hit.product().gtin())
                 .containsExactlyElementsOf(byOffers.subList(0, 20));
         // Filtered search and filter counts of the same page
         PageDto<ProductDto> filtered = searchService.searchProducts(PageRequest.of(0, 5), Set.of(), null, Edition.DE_AT,
-                null, "Waschmaschine", null).products();
+                null, "Waschmaschine", null, false).products();
         assertThat(filtered.page().totalElements()).isEqualTo(PER_CATEGORY);
         assertThat(filtered.data()).extracting(ProductDto::gtin).containsExactlyElementsOf(byOffers.subList(0, 5));
         assertThat(searchService.searchProducts(PageRequest.of(0, 5), Set.of(), null, Edition.FR_FR, null,
-                "Waschmaschine", null).products().page().totalElements()).isZero();
+                "Waschmaschine", null, false).products().page().totalElements()).isZero();
     }
 
     @Test
     void aDisabledCategoryOrAPartOfANameNamesNoCategory() {
         assertThat(verticals("Gefriergerät", Edition.DE_AT)).isEmpty();
         assertThat(searchService.searchProducts(PageRequest.of(0, 5), Set.of(), null, Edition.DE_AT, null,
-                "Gefriergerät", null).products().page().totalElements()).isZero();
+                "Gefriergerät", null, false).products().page().totalElements()).isZero();
         assertThat(verticals("Bosch Waschmaschine", Edition.DE_AT)).isEmpty();
         assertThat(verticals("schrank", Edition.DE_AT)).isEmpty();
     }
@@ -216,7 +218,7 @@ class SearchServiceLanguageFieldsIT {
     }
 
     private List<String> verticals(String query, Edition edition) {
-        return searchService.globalSearch(query, edition, null, Sort.unsorted(), null).verticalGroups().stream()
+        return searchService.globalSearch(query, edition, null, Sort.unsorted(), null, false).verticalGroups().stream()
                 .map(SearchService.GlobalSearchVerticalGroup::verticalId).toList();
     }
 
