@@ -7,10 +7,13 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.stream.Collectors;
 
 import org.apache.commons.codec.digest.DigestUtils;
@@ -82,6 +85,48 @@ public class ResourceCompletionService extends AbstractCompletionService
     private final SourceImageCap imageCap;
 
     private volatile LanguageDetector pdfLanguageDetector;
+
+    /** Counts of the image analysis, shared by the products completed in parallel (GOU-5526). */
+    private final LongAdder imagesAnalysed = new LongAdder();
+    private final LongAdder analysesCopied = new LongAdder();
+    private final LongAdder duplicatesLeftOut = new LongAdder();
+    private final LongAdder tooSmallLeftOut = new LongAdder();
+
+    /** Usable analysis of an image, and the status its analysis gave it. */
+    private record KnownAnalysis(ImageInfo imageInfo, ResourceStatus status)
+    {
+    }
+
+    /**
+     * Counts of the image analysis (GOU-5526), read before and after the completion of a vertical.
+     *
+     * @param analysed images analysed (perceptive hash, added text, embedding)
+     * @param copied images that took the analysis of an identical file instead
+     * @param duplicatesLeftOut images left out as MD5 duplicates before their analysis
+     * @param tooSmallLeftOut images left out as too small before their analysis
+     */
+    public record ImageOutcomes(long analysed, long copied, long duplicatesLeftOut, long tooSmallLeftOut)
+    {
+
+        /**
+         * @param before counts taken earlier
+         * @return the counts added since {@code before}
+         */
+        public ImageOutcomes minus(ImageOutcomes before)
+        {
+            return new ImageOutcomes(analysed - before.analysed, copied - before.copied,
+                    duplicatesLeftOut - before.duplicatesLeftOut, tooSmallLeftOut - before.tooSmallLeftOut);
+        }
+
+        /**
+         * @return e.g. {@code analysed 120, analysis copied 40, duplicates left out 1235, too small left out 3}
+         */
+        public String summary()
+        {
+            return "analysed %d, analysis copied %d, duplicates left out %d, too small left out %d"
+                    .formatted(analysed, copied, duplicatesLeftOut, tooSmallLeftOut);
+        }
+    }
 
     /**
      * Creates the resource completion service.
@@ -188,7 +233,16 @@ public class ResourceCompletionService extends AbstractCompletionService
     }
 
     /**
-     * Completes all product resources and updates the product cover image.
+     * Completes all product resources and updates the product cover image, in three steps (GOU-5526):
+     * <ol>
+     *   <li><b>read</b> each resource to process: file, size, MD5, MIME type and, for an image, its dimensions, with no
+     *       computation on the image;</li>
+     *   <li><b>choose</b> with {@link #filterRetainedResources}: MD5 exclusions, MD5 duplicates, images too small;</li>
+     *   <li><b>analyse</b> (perceptive hash, added text, embedding) only the images chosen, unless an identical file of
+     *       the product already holds a usable analysis, which is then copied.</li>
+     * </ol>
+     * The choice is the one made before this split: the same file wins, even when it is the one the feed has just added
+     * back, and takes the analysis of its identical twin.
      *
      * @param vertical vertical configuration
      * @param data product being processed
@@ -200,15 +254,28 @@ public class ResourceCompletionService extends AbstractCompletionService
         addTemplateResources(data);
         data.getResources().forEach(r -> r.setGroup(null));
 
+        boolean override = overrideResources(vertical);
+        // Taken before reading: a resource read again gets a new ImageInfo
+        Map<String, KnownAnalysis> knownAnalyses = override ? Map.of() : knownAnalyses(data);
         List<Resource> resourcesToProcess = data.getResources().stream()
-                .filter(r -> overrideResources(vertical) || !r.isEvicted())
-                .filter(r -> overrideResources(vertical) || !r.isProcessed() || isCacheFileMissing(r))
-                .map(r -> fetchResource(r, vertical))
+                .filter(r -> override || !r.isEvicted())
+                .filter(r -> override || !r.isProcessed() || isCacheFileMissing(r))
                 .toList();
+        Map<String, ImageInfo> sizesByMd5 = new HashMap<>();
+        List<Resource> imagesToAnalyse = new ArrayList<>();
+        for (Resource resource : resourcesToProcess)
+        {
+            if (readResource(resource, vertical, knownAnalyses, sizesByMd5))
+            {
+                imagesToAnalyse.add(resource);
+            }
+        }
 
         data.getResources().forEach(r -> normalizeFileNameIfNeeded(r, data));
 
         List<Resource> retainedResources = filterRetainedResources(data, vertical, coverInPlace);
+        int analysed = analyseChosenImages(imagesToAnalyse, knownAnalyses, vertical);
+        retainedResources = retainedResources.stream().filter(r -> !r.isEvicted()).toList();
         data.setResources(retainedResources.stream().collect(Collectors.toSet()));
 
         List<Resource> imageResources = retainedResources.stream()
@@ -227,13 +294,127 @@ public class ResourceCompletionService extends AbstractCompletionService
                 .map(List::getFirst)
                 .toList();
 
-        logger.info("{} - {} retained resources, {} processed, {} left out by the image cap, {} clusters",
-                data.gtin(), data.getResources().size(), resourcesToProcess.size(), trimmed, clusters.size());
+        logger.info("{} - {} retained resources, {} processed, {} images analysed, {} left out by the image cap, {} clusters",
+                data.gtin(), data.getResources().size(), resourcesToProcess.size(), analysed, trimmed, clusters.size());
 
         if (!keepCoverInPlace(data, coverInPlace, representativeImages))
         {
             setCoverImage(data, representativeImages);
         }
+    }
+
+    /**
+     * Counts of the image analysis since the start of the application, to be read before and after a pass (GOU-5526).
+     *
+     * @return the current counts
+     */
+    public ImageOutcomes imageOutcomes()
+    {
+        return new ImageOutcomes(imagesAnalysed.sum(), analysesCopied.sum(), duplicatesLeftOut.sum(),
+                tooSmallLeftOut.sum());
+    }
+
+    /**
+     * Usable analyses of the images of the product, by MD5, before any resource is read again. Of several identical
+     * files, the one whose added text is known is preferred.
+     *
+     * @param data product to inspect
+     * @return analyses by MD5
+     */
+    private Map<String, KnownAnalysis> knownAnalyses(Product data)
+    {
+        Map<String, KnownAnalysis> analyses = new HashMap<>();
+        for (Resource resource : data.getResources())
+        {
+            if (resource.getResourceType() != ResourceType.IMAGE || StringUtils.isBlank(resource.getMd5())
+                    || !isUsableAnalysis(resource.getImageInfo()))
+            {
+                continue;
+            }
+            KnownAnalysis analysis = new KnownAnalysis(resource.getImageInfo(), resource.getStatus());
+            analyses.merge(resource.getMd5(), analysis,
+                    (first, second) -> first.imageInfo().getAddedText() == null ? second : first);
+        }
+        return analyses;
+    }
+
+    /**
+     * An analysis can be copied when it holds the dimensions and the embedding of the image.
+     *
+     * @param imageInfo analysis to inspect, may be null
+     * @return true when usable
+     */
+    private static boolean isUsableAnalysis(ImageInfo imageInfo)
+    {
+        return imageInfo != null && imageInfo.getWidth() != null && imageInfo.getHeight() != null
+                && imageInfo.getEmbedding() != null && imageInfo.getEmbedding().length > 0;
+    }
+
+    /**
+     * Analyses the images read during this pass and still retained after the choice, or copies the analysis of an
+     * identical file. Counts the images read during this pass and left out before their analysis.
+     *
+     * @param imagesToAnalyse images read during this pass, before the choice
+     * @param knownAnalyses usable analyses by MD5, empty when resources are processed again by override
+     * @param vertical vertical of the product
+     * @return number of images analysed
+     */
+    private int analyseChosenImages(List<Resource> imagesToAnalyse, Map<String, KnownAnalysis> knownAnalyses,
+            VerticalConfig vertical)
+    {
+        int analysed = 0;
+        for (Resource image : imagesToAnalyse)
+        {
+            if (image.isEvicted())
+            {
+                if (image.getStatus() == ResourceStatus.MD5_DUPLICATE)
+                {
+                    duplicatesLeftOut.increment();
+                }
+                else if (image.getStatus() == ResourceStatus.TOO_SMALL)
+                {
+                    tooSmallLeftOut.increment();
+                }
+                continue;
+            }
+            KnownAnalysis known = knownAnalyses.get(image.getMd5());
+            if (known != null)
+            {
+                copyAnalysis(known, image);
+                analysesCopied.increment();
+                continue;
+            }
+            analyseImage(image, vertical);
+            analysed++;
+        }
+        return analysed;
+    }
+
+    /**
+     * Gives an image a separate copy of the analysis of an identical file: the consistency score is then written for
+     * each image, and the group is computed again.
+     *
+     * @param source analysis of the identical file
+     * @param image image to update
+     */
+    private void copyAnalysis(KnownAnalysis source, Resource image)
+    {
+        ImageInfo from = source.imageInfo();
+        ImageInfo copy = new ImageInfo();
+        copy.setWidth(from.getWidth());
+        copy.setHeight(from.getHeight());
+        copy.setpHashValue(from.getpHashValue());
+        copy.setpHashLength(from.getpHashLength());
+        copy.setEmbedding(from.getEmbedding().clone());
+        // Unknown stays unknown: the image-text backfill fills it
+        copy.setAddedText(from.getAddedText());
+        image.setImageInfo(copy);
+        image.setResourceType(ResourceType.IMAGE);
+        if (source.status() == ResourceStatus.PERCEPTIV_HASH_FAIL)
+        {
+            image.setStatus(ResourceStatus.PERCEPTIV_HASH_FAIL);
+        }
+        logger.info("Analysis copied from an identical file: {}", safeLogUrl(image.getUrl()));
     }
 
     /**
@@ -319,13 +500,34 @@ public class ResourceCompletionService extends AbstractCompletionService
     }
 
     /**
-     * Downloads and analyzes one resource.
+     * Downloads and analyzes one resource, outside of the choice made by {@link #processProduct}.
      *
      * @param resource resource to fetch
      * @param vertical vertical configuration
      * @return enriched resource
      */
     public Resource fetchResource(Resource resource, VerticalConfig vertical)
+    {
+        if (readResource(resource, vertical, Map.of(), new HashMap<>()))
+        {
+            analyseImage(resource, vertical);
+        }
+        return resource;
+    }
+
+    /**
+     * Reads one resource: downloads it when its file is not in the cache, then sets its size, MD5 and MIME type. An
+     * image only gets its dimensions here, taken from an identical file when one is known; documents and videos are
+     * processed in full. A resource in failure is evicted, before the choice.
+     *
+     * @param resource resource to read
+     * @param vertical vertical configuration
+     * @param knownAnalyses usable analyses by MD5, whose dimensions are reused
+     * @param sizesByMd5 dimensions read during this pass, by MD5
+     * @return true when the resource is an image waiting for its analysis
+     */
+    private boolean readResource(Resource resource, VerticalConfig vertical, Map<String, KnownAnalysis> knownAnalyses,
+            Map<String, ImageInfo> sizesByMd5)
     {
         logger.info("Handling resource: {}", safeLogUrl(resource.getUrl()));
 
@@ -339,7 +541,7 @@ public class ResourceCompletionService extends AbstractCompletionService
             downloadResource(resource, target);
             if (resource.isEvicted())
             {
-                return resource;
+                return false;
             }
         }
         else
@@ -353,12 +555,12 @@ public class ResourceCompletionService extends AbstractCompletionService
             logger.warn("Empty resource file: {}", safeLogUrl(resource.getUrl()));
             resource.setStatus(ResourceStatus.EMPTY_FILE);
             resource.setEvicted(true);
-            return resource;
+            return false;
         }
 
         if (!computeMd5(resource, target) || !detectMimeType(resource, target))
         {
-            return resource;
+            return false;
         }
 
         try
@@ -367,7 +569,8 @@ public class ResourceCompletionService extends AbstractCompletionService
             {
                 if (target.length() <= config.getMaxImageSizeToProcessBytes())
                 {
-                    processImage(resource, target, vertical);
+                    // A resource evicted before this pass and read again by override is not analysed
+                    return readImage(resource, target, knownAnalyses, sizesByMd5) && !resource.isEvicted();
                 }
                 else
                 {
@@ -408,7 +611,7 @@ public class ResourceCompletionService extends AbstractCompletionService
             resource.setEvicted(true);
         }
 
-        return resource;
+        return false;
     }
 
     /**
@@ -980,24 +1183,56 @@ public class ResourceCompletionService extends AbstractCompletionService
     }
 
     /**
-     * Extracts image dimensions, perceptive hash, optional embedding and presence of added text.
+     * Reads the type and the dimensions of an image, the only data the choice needs. The dimensions of an identical
+     * file, already known or read during this pass, are reused.
      *
      * @param resource resource to update
      * @param src local image file
-     * @param vertical vertical of the product, may be null
+     * @param knownAnalyses usable analyses by MD5
+     * @param sizesByMd5 dimensions read during this pass, by MD5
+     * @return true when the image can be analysed, false when it is evicted
      */
-    private void processImage(Resource resource, File src, VerticalConfig vertical)
+    private boolean readImage(Resource resource, File src, Map<String, KnownAnalysis> knownAnalyses,
+            Map<String, ImageInfo> sizesByMd5)
     {
         resource.setResourceType(ResourceType.IMAGE);
-        ImageInfo imageInfo = imageService.buildImageInfo(src);
+        KnownAnalysis known = knownAnalyses.get(resource.getMd5());
+        ImageInfo sameFile = known != null ? known.imageInfo() : sizesByMd5.get(resource.getMd5());
+        ImageInfo imageInfo;
+        if (sameFile != null)
+        {
+            imageInfo = new ImageInfo();
+            imageInfo.setWidth(sameFile.getWidth());
+            imageInfo.setHeight(sameFile.getHeight());
+        }
+        else
+        {
+            imageInfo = imageService.buildImageInfo(src);
+        }
         if (imageInfo == null || imageInfo.getHeight() == null || imageInfo.getWidth() == null)
         {
             logger.error("Cannot analyse image: {}", safeLogUrl(resource.getUrl()));
             resource.setStatus(ResourceStatus.CANNOT_ANALYSE);
             resource.setEvicted(true);
-            return;
+            return false;
         }
+        sizesByMd5.putIfAbsent(resource.getMd5(), imageInfo);
+        resource.setImageInfo(imageInfo);
+        return true;
+    }
 
+    /**
+     * Analyses an image whose dimensions are read: perceptive hash, presence of added text and optional embedding. A
+     * failure leaves the image usable without the missing data, as before the split of GOU-5526.
+     *
+     * @param resource image to update, with its dimensions
+     * @param vertical vertical of the product, may be null
+     */
+    private void analyseImage(Resource resource, VerticalConfig vertical)
+    {
+        imagesAnalysed.increment();
+        File src = resourceService.getCacheFile(resource);
+        ImageInfo imageInfo = resource.getImageInfo();
         File normalizedImage = null;
         try
         {
@@ -1074,8 +1309,6 @@ public class ResourceCompletionService extends AbstractCompletionService
                 logger.debug("Could not delete normalized temporary image: {}", normalizedImage.getAbsolutePath());
             }
         }
-
-        resource.setImageInfo(imageInfo);
     }
 
     /**

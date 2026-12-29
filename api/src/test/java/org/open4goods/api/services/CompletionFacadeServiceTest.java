@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.util.HashSet;
 import java.util.Set;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.api.config.yml.ApiProperties;
@@ -19,6 +20,12 @@ import org.open4goods.api.services.completion.ResourceCompletionService;
 import org.open4goods.api.services.completion.WikidataCompletionService;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Durations and counters of the completion pass (GOU-2099).
@@ -68,6 +75,30 @@ class CompletionFacadeServiceTest {
 				.contains(eprelName + ": processed 1 (failed 0");
 		verify(eprel).process(any(), eq(product));
 		verify(wikidata).process(any(), eq(product));
+	}
+
+	/** GOU-5526: the duration line of the vertical gives the image analysis of the pass only. */
+	@Test
+	void theDurationLineGivesTheImageOutcomesOfThePass() {
+		when(resource.imageOutcomes()).thenReturn(new ResourceCompletionService.ImageOutcomes(10, 1, 3, 2),
+				new ResourceCompletionService.ImageOutcomes(14, 3, 10, 3));
+		Logger timingsLogger = (Logger) LoggerFactory.getLogger(BatchService.TIMINGS_LOGGER);
+		ListAppender<ILoggingEvent> appender = new ListAppender<>();
+		appender.start();
+		Level level = timingsLogger.getLevel();
+		timingsLogger.setLevel(Level.INFO);
+		timingsLogger.addAppender(appender);
+		try {
+			facade(4).processAll(products(2), vertical());
+		} finally {
+			timingsLogger.detachAppender(appender);
+			timingsLogger.setLevel(level);
+		}
+
+		assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+				.anySatisfy(line -> assertThat(line).startsWith("Completion of vertical")
+						.endsWith(" ; Image outcomes: analysed 4, analysis copied 2, duplicates left out 7, "
+								+ "too small left out 1"));
 	}
 
 	private CompletionFacadeService facade(int concurrency) {

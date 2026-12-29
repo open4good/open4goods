@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -20,6 +21,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.imageio.ImageIO;
+
+import org.apache.commons.codec.digest.DigestUtils;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -614,6 +617,274 @@ class ResourceCompletionServiceTest {
         assertThat(product.getResources()).extracting(Resource::getGroup).contains(0, 1, 2, 3, 4, 5, 6, 7);
         assertThat(before).isGreaterThan(5_000_000);
         assertThat(after).as("%d bytes before", before).isLessThan(500_000);
+    }
+
+    /** GOU-5526: of two new identical files, only the one chosen is analysed. */
+    @Test
+    void aDuplicateOfThePassIsNeitherHashedNorReadForTextNorEmbedded() throws Exception {
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        when(imageService.buildImageInfo(any(File.class))).thenAnswer(call -> imageInfo(200, 200, null));
+        Product product = new Product(123L);
+        product.getResources().add(newImage("https://shop.test/a.png", "shop", 1));
+        product.getResources().add(newImage("https://shop.test/b.png", "shop", 1));
+        ResourceCompletionService.ImageOutcomes before = service.imageOutcomes();
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).singleElement().satisfies(kept -> {
+            assertThat(kept.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
+            assertThat(kept.getImageInfo().getpHashValue()).isNotNull();
+        });
+        verify(embeddingService, times(1)).embed(any(Path.class));
+        verify(addedTextDetector, times(1)).detect(any(File.class), any());
+        // The dimensions of the twin are taken from the first file read
+        verify(imageService, times(1)).buildImageInfo(any(File.class));
+        assertThat(service.imageOutcomes().minus(before))
+                .isEqualTo(new ResourceCompletionService.ImageOutcomes(1, 0, 1, 0));
+    }
+
+    /**
+     * GOU-5526: the feed adds back the URL the completion left out. The same file wins as before this card, even the
+     * URL just added when it comes first, and takes the analysis of its twin: nothing is analysed again.
+     */
+    @Test
+    void aCopyAddedBackThatComesFirstTakesTheAnalysisOfItsTwin() throws Exception {
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        Product product = new Product(123L);
+        Resource analysed = analysedImage("https://shop.test/analysed.png", "shop", 1, new float[] { 0.6f, 0.8f });
+        analysed.getImageInfo().setAddedText(true);
+        analysed.getImageInfo().setpHashValue(42L);
+        analysed.getImageInfo().setpHashLength(64);
+        analysed.getImageInfo().setConsistencyScore(0.5);
+        product.getResources().add(analysed);
+        product.setCoverImagePath(analysed.path());
+        Resource added = addFirst(product, analysed, "https://shop.test/added-", "shop", 1);
+        ResourceCompletionService.ImageOutcomes before = service.imageOutcomes();
+
+        assertThat(service.process(vertical, product)).isTrue();
+
+        assertThat(product.getResources()).containsExactly(added);
+        assertThat(analysed.getStatus()).isEqualTo(ResourceStatus.MD5_DUPLICATE);
+        ImageInfo copy = added.getImageInfo();
+        assertThat(copy).isNotSameAs(analysed.getImageInfo());
+        assertThat(copy.getEmbedding()).containsExactly(0.6f, 0.8f).isNotSameAs(analysed.getImageInfo().getEmbedding());
+        assertThat(copy.getAddedText()).isTrue();
+        assertThat(copy.getpHashValue()).isEqualTo(42L);
+        assertThat(copy.getpHashLength()).isEqualTo(64);
+        assertThat(copy.getWidth()).isEqualTo(200);
+        assertThat(added.getResourceType()).isEqualTo(ResourceType.IMAGE);
+        assertThat(added.getGroup()).isZero();
+        assertThat(product.getCoverImagePath()).isEqualTo(added.path());
+
+        // The next feed adds back the URL left out: it comes after the image kept, and is left out before its analysis
+        Resource addedBack = new Resource(analysed.getUrl());
+        addedBack.setDatasourceName("shop");
+        product.getResources().add(addedBack);
+        assertThat(service.process(vertical, product)).isTrue();
+
+        assertThat(product.getResources()).containsExactly(added);
+        assertThat(product.getCoverImagePath()).isEqualTo(added.path());
+        verify(embeddingService, never()).embed(any(Path.class));
+        verify(addedTextDetector, never()).detect(any(File.class), any());
+        verify(imageService, never()).buildImageInfo(any(File.class));
+        assertThat(service.imageOutcomes().minus(before))
+                .isEqualTo(new ResourceCompletionService.ImageOutcomes(0, 1, 1, 0));
+    }
+
+    /** GOU-5526: at its maximum, the source keeps its cover among identical files, as GOU-5019 does. */
+    @Test
+    void theCoverInPlaceOfAFullSourceStaysWhenACopyComesFirst() throws Exception {
+        capImagesAt(2);
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        Product product = new Product(123L);
+        Resource cover = analysedImage("https://shop.test/cover.png", "shop", 10, new float[] { 1.0f, 0.0f });
+        Resource other = analysedImage("https://shop.test/other.png", "shop", 11, new float[] { 0.0f, 1.0f });
+        product.getResources().add(cover);
+        product.getResources().add(other);
+        product.setCoverImagePath(cover.path());
+        service.processProduct(vertical, product);
+        Set<Resource> kept = Set.copyOf(product.getResources());
+        Integer coverGroup = cover.getGroup();
+        Integer otherGroup = other.getGroup();
+        assertThat(product.getCoverImagePath()).isEqualTo(cover.path());
+
+        addFirst(product, cover, "https://other.test/copy-", "other", 10);
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).containsExactlyInAnyOrderElementsOf(kept);
+        assertThat(product.getCoverImagePath()).isEqualTo(cover.path());
+        assertThat(cover.getGroup()).isEqualTo(coverGroup);
+        assertThat(other.getGroup()).isEqualTo(otherGroup);
+        verify(embeddingService, never()).embed(any(Path.class));
+        verify(addedTextDetector, never()).detect(any(File.class), any());
+    }
+
+    /** GOU-5526: at its maximum, the image declared main wins among identical files, and takes the analysis. */
+    @Test
+    void theMainImageOfAFullSourceTakesTheAnalysisOfTheIdenticalFile() throws Exception {
+        capImagesAt(2);
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        Product product = new Product(123L);
+        Resource cover = analysedImage("https://shop.test/large.png", "shop", 20, new float[] { 1.0f, 0.0f });
+        cover.getImageInfo().setWidth(300);
+        cover.getImageInfo().setHeight(300);
+        Resource twin = analysedImage("https://shop.test/twin.png", "shop", 21, new float[] { 1.0f, 0.0f });
+        product.getResources().add(cover);
+        product.getResources().add(twin);
+        service.processProduct(vertical, product);
+        assertThat(product.getCoverImagePath()).isEqualTo(cover.path());
+
+        // Comes after its twin: without the rule of GOU-5019, the twin would win
+        Resource primary = null;
+        for (int i = 0; primary == null; i++) {
+            Resource candidate = newImage("https://other.test/main-" + i + ".png", "other", 21);
+            product.getResources().add(candidate);
+            if (firstOf(product, twin, candidate) == twin) {
+                primary = candidate;
+            } else {
+                product.getResources().remove(candidate);
+            }
+        }
+        primary.getTags().add(ResourceTag.PRIMARY.toString());
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).containsExactlyInAnyOrder(cover, primary);
+        assertThat(twin.getStatus()).isEqualTo(ResourceStatus.MD5_DUPLICATE);
+        assertThat(primary.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
+        assertThat(primary.getGroup()).isEqualTo(cover.getGroup()).isZero();
+        assertThat(product.getCoverImagePath()).isEqualTo(cover.path());
+        verify(embeddingService, never()).embed(any(Path.class));
+        verify(addedTextDetector, never()).detect(any(File.class), any());
+    }
+
+    @Test
+    void anImageTooSmallIsNeitherHashedNorReadForTextNorEmbedded() throws Exception {
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        vertical.getResourcesConfig().setMinPixelsEvictionSize(2_000);
+        when(imageService.buildImageInfo(any(File.class))).thenAnswer(call -> imageInfo(20, 20, null));
+        Product product = new Product(123L);
+        Resource small = newImage("https://shop.test/small.png", "shop", 1);
+        product.getResources().add(small);
+        ResourceCompletionService.ImageOutcomes before = service.imageOutcomes();
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).isEmpty();
+        assertThat(small.getStatus()).isEqualTo(ResourceStatus.TOO_SMALL);
+        assertThat(small.getImageInfo().getpHashValue()).isNull();
+        verify(embeddingService, never()).embed(any(Path.class));
+        verify(addedTextDetector, never()).detect(any(File.class), any());
+        assertThat(service.imageOutcomes().minus(before))
+                .isEqualTo(new ResourceCompletionService.ImageOutcomes(0, 0, 0, 1));
+    }
+
+    /** A file lost from the cache whose download fails is left out first: it does not take the place of its twin. */
+    @Test
+    void aResourceInFailureDoesNotLeaveOutItsValidTwin() throws Exception {
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        Product product = new Product(123L);
+        Resource valid = newImage("https://shop.test/valid.png", "shop", 5);
+        Resource lost = analysedImage("http://127.0.0.1:1/lost.png", "shop", 5, new float[] { 0.6f, 0.8f });
+        assertThat(cacheFileFor(lost.getUrl()).delete()).isTrue();
+        product.getResources().add(lost);
+        product.getResources().add(valid);
+        product.setCoverImagePath(lost.path());
+
+        service.processProduct(vertical, product);
+
+        assertThat(lost.isEvicted()).isTrue();
+        assertThat(lost.getStatus()).isNotEqualTo(ResourceStatus.MD5_DUPLICATE);
+        assertThat(product.getResources()).containsExactly(valid);
+        assertThat(valid.getImageInfo().getEmbedding()).containsExactly(0.6f, 0.8f);
+        assertThat(product.getCoverImagePath()).isEqualTo(valid.path());
+        verify(embeddingService, never()).embed(any(Path.class));
+    }
+
+    /** With override, the analysis is made again, once per file, without taking the previous one. */
+    @Test
+    void anOverrideAnalysesEachFileOnceAgain() throws Exception {
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        when(imageService.buildImageInfo(any(File.class))).thenAnswer(call -> imageInfo(200, 200, null));
+        vertical.getResourcesConfig().setOverrideResources(true);
+        Product product = new Product(123L);
+        product.getResources().add(analysedImage("https://shop.test/analysed.png", "shop", 1, new float[] { 0.6f, 0.8f }));
+        product.getResources().add(newImage("https://shop.test/added.png", "shop", 1));
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).singleElement()
+                .satisfies(kept -> assertThat(kept.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f));
+        verify(embeddingService, times(1)).embed(any(Path.class));
+        verify(addedTextDetector, times(1)).detect(any(File.class), any());
+    }
+
+    /** An analysis without embedding cannot be copied: the image chosen is analysed. */
+    @Test
+    void anAnalysisWithoutEmbeddingIsMadeAgain() throws Exception {
+        DjlImageEmbeddingService embeddingService = embeddingReturning(new float[] { 1.0f, 0.0f });
+        when(imageService.buildImageInfo(any(File.class))).thenAnswer(call -> imageInfo(200, 200, null));
+        Product product = new Product(123L);
+        Resource analysed = analysedImage("https://shop.test/analysed.png", "shop", 1, null);
+        product.getResources().add(analysed);
+        Resource added = addFirst(product, analysed, "https://shop.test/added-", "shop", 1);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).containsExactly(added);
+        assertThat(added.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
+        verify(embeddingService, times(1)).embed(any(Path.class));
+    }
+
+    private DjlImageEmbeddingService embeddingReturning(float[] embedding) throws Exception {
+        DjlImageEmbeddingService embeddingService = mock(DjlImageEmbeddingService.class);
+        when(embeddingService.embed(any(Path.class))).thenAnswer(call -> embedding.clone());
+        service = newService(embeddingService);
+        return embeddingService;
+    }
+
+    /** Adds a new copy of {@code existing} whose URL the product iterates first, as a HashSet orders them. */
+    private Resource addFirst(Product product, Resource existing, String urlPrefix, String source, int seed)
+            throws Exception {
+        for (int i = 0;; i++) {
+            Resource candidate = newImage(urlPrefix + i + ".png", source, seed);
+            product.getResources().add(candidate);
+            if (firstOf(product, existing, candidate) == candidate) {
+                return candidate;
+            }
+            product.getResources().remove(candidate);
+        }
+    }
+
+    private Resource firstOf(Product product, Resource a, Resource b) {
+        return product.getResources().stream().filter(r -> r.equals(a) || r.equals(b)).findFirst().orElseThrow();
+    }
+
+    /** A resource sent by a feed, never downloaded, whose cached file is the image of {@code seed}. */
+    private Resource newImage(String url, String source, int seed) throws Exception {
+        writeSeededPng(url, seed);
+        Resource resource = new Resource(url);
+        resource.setDatasourceName(source);
+        return resource;
+    }
+
+    /** A resource analysed by an earlier pass, whose cached file is the image of {@code seed}. */
+    private Resource analysedImage(String url, String source, int seed, float[] embedding) throws Exception {
+        String md5 = writeSeededPng(url, seed);
+        Resource resource = processedImageWithoutFile(url, md5, 200, 200);
+        resource.setDatasourceName(source);
+        resource.setGroup(0);
+        resource.getImageInfo().setEmbedding(embedding);
+        return resource;
+    }
+
+    /** Writes the same bytes for the same seed, and returns their MD5. */
+    private String writeSeededPng(String url, int seed) throws Exception {
+        BufferedImage image = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+        image.setRGB(seed % 200, seed / 200, 0xFFFFFF);
+        File file = cacheFileFor(url);
+        ImageIO.write(image, "png", file);
+        return DigestUtils.md5Hex(java.nio.file.Files.readAllBytes(file.toPath()));
     }
 
     private MediaAggregationService capImagesAt(int max) {
