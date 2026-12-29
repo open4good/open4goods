@@ -3,6 +3,8 @@ package org.open4goods.api.services;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,6 +14,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -28,6 +31,7 @@ import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 
@@ -105,6 +109,26 @@ class FeedProvidersConfigBindingTest {
 
         assertThat(Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin").getAwin()
                 .getMaxImportAge()).isEqualTo(Duration.ofDays(30));
+    }
+
+    /** GOU-5615: a host is a key with dots, and the sites declared by the deployment are added to nudger.fr. */
+    @Test
+    void theMarketsOfTheTradeTrackerSitesAreAddedToTheFrenchOne(@TempDir Path folder) throws IOException {
+        StandardEnvironment environment = loadApplicationYml();
+        Path deployed = Files.writeString(folder.resolve("deployed.yml"), """
+                feed:
+                  providers:
+                    tradetracker:
+                      tradetracker:
+                        site-markets:
+                          nudger.be: BE
+                """);
+        new YamlPropertySourceLoader().load("deployed", new FileSystemResource(deployed))
+                .forEach(environment.getPropertySources()::addFirst);
+
+        assertThat(Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("tradetracker")
+                .getTradetracker().getSiteMarkets())
+                .containsExactlyInAnyOrderEntriesOf(Map.of("nudger.fr", Market.FR, "nudger.be", Market.BE));
     }
 
     /** GOU-5306: off by default, on in beta (GOU-5441); YAML reads off and on as booleans. The api bean gets the value. */
