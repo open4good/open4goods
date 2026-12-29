@@ -241,8 +241,9 @@ public class TwinOffersSweepService {
 	/**
 	 * Every page of the vertical whose proof is certain: the joined ones, and those alone in their case.
 	 *
-	 * @throws IllegalStateException when fewer pages are read than the first search counts (failed shard, or batch
-	 *                               writing): the offers of a missing page would be removed from its twins
+	 * @throws IllegalStateException when fewer pages are read than the first search counts (batch writing meanwhile):
+	 *                               the offers of a missing page would be removed from its twins. A vertical index has
+	 *                               one shard, so a failed shard fails the search itself
 	 */
 	private List<Product> read(String vertical, String verticalIndex) {
 		List<Product> pages = new ArrayList<>();

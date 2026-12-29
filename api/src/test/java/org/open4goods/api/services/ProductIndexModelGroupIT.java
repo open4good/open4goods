@@ -207,6 +207,35 @@ class ProductIndexModelGroupIT {
     }
 
     @Test
+    void existingIndexesGetTheTwinsInPlaceAtStartup() throws IOException {
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutTwins(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutTwins(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        String verticalIndex = concreteIndex(VerticalIndexManager.alias(VERTICAL));
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        BatchService.assignSameProductGroups(List.of(head, twin), vertical(), ENABLED);
+        assertThatThrownBy(() -> operations.save(head)).hasMessageContaining("dynamic introduction of [twins]");
+
+        assertThat(new ProductIndexMappingRunner(operations, client, Duration.ZERO).applyMapping())
+                .contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+        assertThat(concreteIndex(VerticalIndexManager.alias(VERTICAL))).isEqualTo(verticalIndex);
+
+        store(head, twin);
+        for (String index : indexes()) {
+            assertThat(idsWith(index, "modelGroup.twins.FR.minPrice.price", "479")).containsExactly(id(HEAD));
+        }
+    }
+
+    @Test
     void thePassWritesTheDifferencesAloneInBothIndexes() throws IOException {
         Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
         Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
@@ -428,6 +457,13 @@ class ProductIndexModelGroupIT {
     @SuppressWarnings("unchecked")
     private static Document withoutModelGroup(Document mapping) {
         assertThat(((Map<String, Object>) mapping.get("properties")).remove("modelGroup")).isNotNull();
+        return mapping;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Document withoutTwins(Document mapping) {
+        Map<String, Map<String, Object>> fields = (Map<String, Map<String, Object>>) mapping.get("properties");
+        assertThat(((Map<String, Object>) fields.get("modelGroup").get("properties")).remove("twins")).isNotNull();
         return mapping;
     }
 
