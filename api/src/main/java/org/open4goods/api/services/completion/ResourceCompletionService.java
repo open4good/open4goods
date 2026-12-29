@@ -891,8 +891,8 @@ public class ResourceCompletionService extends AbstractCompletionService
      *       threshold requires. Otherwise an accessory or the back of the product could take the place of its front;</li>
      *   <li>it does not make the product lose the size Google CSS requires.</li>
      * </ul>
-     * Inside a group, a {@code PRIMARY} image comes first, then the cover in place, so that it does not change from a
-     * batch to the next, then the elected image.
+     * Inside a group, a {@code PRIMARY} image comes first, then the elected image, which keeps the usual cover when it
+     * has no added text, then the cover in place, so that a replacement does not change from a batch to the next.
      *
      * @param elected image chosen without looking at the added text
      * @param coverInPlace image used as cover before this completion, may be null
@@ -913,8 +913,8 @@ public class ResourceCompletionService extends AbstractCompletionService
                         || cosine(getEmbeddingSafe(r), centre) >= config.getEmbeddingSimilarityThreshold())
                 .min(Comparator.comparingInt(this::coverTier)
                         .thenComparing(r -> !r.getHardTags().contains(ResourceTag.PRIMARY))
-                        .thenComparing(r -> !isSameFile(r, coverInPlace))
                         .thenComparing(r -> !r.equals(elected))
+                        .thenComparing(r -> !isSameFile(r, coverInPlace))
                         .thenComparing(r -> !sameCluster.contains(r))
                         .thenComparing(r -> -cosine(getEmbeddingSafe(r), centre))
                         .thenComparing(r -> -safePixels(r))

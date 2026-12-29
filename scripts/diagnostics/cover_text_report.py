@@ -28,8 +28,10 @@ from stale_offers_report import DEFAULT_CONFIG, DEFAULT_INDEX, Es
 
 SOURCE = ["vertical", "coverImagePath"] + [f"resources.{field}" for field in (
     "cacheKey", "evicted", "resourceType", "group", "imageInfo.width", "imageInfo.height", "imageInfo.addedText")]
-FIELDS = ["gtin", "vertical", "cover", "cover_text", "short_side", "group", "images", "not_analysed"]
+FIELDS = ["gtin", "vertical", "cover", "cover_text", "short_side", "group", "images", "not_analysed",
+          "clean_same_group", "clean_other_group"]
 PAGE = 100
+CLEAN_SIDE = 300  # smallest short side of a replacement (ADR 0029, section 7)
 
 
 def row(gtin: str, source: dict) -> dict:
@@ -39,9 +41,12 @@ def row(gtin: str, source: dict) -> dict:
     infos = [r.get("imageInfo") or {} for r in images]
     cover = next((r for r in images if r.get("cacheKey") and path.endswith(f"_{r['cacheKey']}.webp")), {})
     info = cover.get("imageInfo") or {}
+    clean = [r.get("group") == cover.get("group") for r, i in zip(images, infos)
+             if i.get("addedText") is False and min(i.get("width") or 0, i.get("height") or 0) >= CLEAN_SIDE]
     return {"gtin": gtin, "vertical": source.get("vertical"), "cover": path, "cover_text": info.get("addedText", ""),
             "short_side": min(info.get("width") or 0, info.get("height") or 0), "group": cover.get("group", ""),
-            "images": len(images), "not_analysed": sum(i.get("addedText") is None for i in infos)}
+            "images": len(images), "not_analysed": sum(i.get("addedText") is None for i in infos),
+            "clean_same_group": sum(clean), "clean_other_group": len(clean) - sum(clean)}
 
 
 def sample(es: Es, index: str, args: argparse.Namespace) -> None:
@@ -86,6 +91,12 @@ def compare(before: Path, after: Path) -> None:
     for vertical, count in sorted(products.items()):
         shares = " | ".join(f"{f[vertical]} ({100 * f[vertical] / count:.1f} %)" for f in flagged)
         print(f"| {vertical} | {count} | {shares} |")
+    print("\nCovers with text, by where an image without text exists: same group / other group only / none")
+    for name, rows in zip(("before", "after"), analysed):
+        texts = [rows[gtin] for gtin in both if rows[gtin]["cover_text"] == "True"]
+        same = sum(r["clean_same_group"] != "0" for r in texts)
+        none = sum(r["clean_same_group"] == r["clean_other_group"] == "0" for r in texts)
+        print(f"{name}: {same} / {len(texts) - same - none} / {none}")
     print("\nChanged covers: gtin, then path, text, short side and group before -> after")
     for gtin in both:
         old, new = analysed[0][gtin], analysed[1][gtin]

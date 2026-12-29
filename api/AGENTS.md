@@ -811,8 +811,8 @@ bonne :
   Une fiche dont les seules images sans texte sont un accessoire ou une vue de dos garde donc sa couverture ;
 - **taille Google CSS** : une fiche dont l'image élue atteint 500 px ne passe pas en dessous (`COVER_TOO_SMALL`).
 
-**Stabilité.** Au sein d'un palier : une image `PRIMARY` (`hardTags`), puis la couverture en place (même URL ou même MD5),
-puis l'image élue, puis les autres dans un ordre total. Une fiche sans image nouvelle est reprise par `shouldProcess`
+**Stabilité.** Au sein d'un palier : une image `PRIMARY` (`hardTags`), puis l'image élue (sans texte, la couverture est donc
+celle du réglage éteint), puis la couverture en place (même URL ou même MD5), puis les autres dans un ordre total. Une fiche sans image nouvelle est reprise par `shouldProcess`
 seulement si une image d'un palier meilleur est connue : c'est ainsi que le rattrapage `image-text` change les couvertures,
 au batch suivant.
 
@@ -824,11 +824,13 @@ fiches stables. Une fiche dont une source est au plafond garde sa couverture en 
 
 **Mesure avant / après**, par catégorie (`scripts/diagnostics/cover_text_report.py`, lecture seule) :
 1. `sample --verticals washing-machine,tv,smartphones --size 500 --out before.csv`, réglage éteint et rattrapage
-   `image-text` terminé (sinon les fiches partiellement analysées sont écartées du calcul) ;
-2. allumer le réglage, laisser passer un batch ;
+   `image-text` terminé (les fiches partiellement analysées sont écartées du calcul). En bêta, le réglage s'allume avec la
+   version qui l'apporte : prendre ce relevé avant son déploiement ;
+2. allumer le réglage (ou déployer), laisser passer un batch ;
 3. `sample --gtins before.csv --out after.csv` : les mêmes fiches ;
 4. `compare before.csv after.csv` : part des couvertures avec texte par catégorie, sur les fiches entièrement analysées des deux
-   côtés, puis liste des couvertures changées. En regarder 50 : accessoire, vue de dos, image trop petite.
+   côtés, puis les couvertures avec texte dont une image propre est dans le même groupe, dans un autre groupe seulement, ou
+   absente (les groupes approchent la condition "même vue"), puis la liste des couvertures changées. En regarder 50 : accessoire, vue de dos, image trop petite.
 
 Le rapport du dry run CSS (`Covers with added text`) ne porte que sur les fiches éligibles à Google CSS, analysées ou non :
 il sert à surveiller, pas à comparer. Chaque changement est aussi dans le log de complétion (`cover changed:`).

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.services.aggregation.services.realtime.MediaAggregationService;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
+import org.open4goods.api.services.imagetext.ImageTextProperties;
 import org.open4goods.api.services.resource.SourceImageCap;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ResourceCompletionConfig;
@@ -845,17 +846,19 @@ class ResourceCompletionServiceTest {
     /** GOU-5540: on in beta, where image-text runs, off in prod. */
     @Test
     void theCoverWithoutAddedTextIsOnInBetaOnly() throws Exception {
-        assertThat(profileValue("beta", "image-text.enabled")).isTrue();
-        assertThat(profileValue("beta", "resource-completion-config.cover-without-added-text")).isTrue();
-        assertThat(profileValue("prod", "resource-completion-config.cover-without-added-text")).isFalse();
+        assertThat(profile("beta").bind("image-text", ImageTextProperties.class).get().isEnabled()).isTrue();
+        assertThat(profile("beta").bind("resource-completion-config", ResourceCompletionConfig.class).get()
+                .isCoverWithoutAddedText()).isTrue();
+        assertThat(profile("prod").bindOrCreate("resource-completion-config", ResourceCompletionConfig.class)
+                .isCoverWithoutAddedText()).isFalse();
     }
 
-    private static boolean profileValue(String profile, String property) throws Exception {
+    private static Binder profile(String profile) throws Exception {
         MutablePropertySources sources = new MutablePropertySources();
         for (String file : List.of("application-" + profile + ".yml", "application.yml")) {
             new YamlPropertySourceLoader().load(file, new ClassPathResource(file)).forEach(sources::addLast);
         }
-        return new Binder(ConfigurationPropertySources.from(sources)).bind(property, Boolean.class).orElse(false);
+        return new Binder(ConfigurationPropertySources.from(sources));
     }
 
     /** GOU-5540: with the setting off, the verdicts change neither the cover nor the products to process. */
@@ -954,11 +957,27 @@ class ResourceCompletionServiceTest {
         assertThat(product.getCoverImagePath()).isEqualTo(clean.path());
         assertThat(service.shouldProcess(vertical, product)).isFalse();
 
-        // A larger image of the same view arrives: the cover stays
-        coverCandidate(product, "clean-larger", 1500, FRONT, false).setGroup(null);
+        // A larger image that stays behind the one with added text arrives: the replacement stays
+        coverCandidate(product, "clean-larger", 900, FRONT, false).setGroup(null);
         assertThat(service.shouldProcess(vertical, product)).isTrue();
         service.processProduct(vertical, product);
         assertThat(product.getCoverImagePath()).isEqualTo(clean.path());
+    }
+
+    /** The usual cover, replaced while it had no verdict, comes back once it is known to carry no added text. */
+    @Test
+    void theUsualCoverWithoutAddedTextComesBeforeItsReplacement() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        Product product = new Product(123L);
+        Resource usual = coverCandidate(product, "usual", 1500, FRONT, null);
+        Resource replacement = coverCandidate(product, "replacement", 620, FRONT, false);
+        service.processProduct(vertical, product);
+        assertThat(product.getCoverImagePath()).isEqualTo(replacement.path());
+
+        usual.getImageInfo().setAddedText(false);
+        service.processProduct(vertical, product);
+
+        assertThat(product.getCoverImagePath()).isEqualTo(usual.path());
     }
 
     /** The feed adds back the file of the cover under another URL, which takes its place: the picture does not change. */
