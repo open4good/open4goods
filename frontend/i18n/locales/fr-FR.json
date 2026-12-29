@@ -4683,7 +4683,7 @@
         },
         "priceAdvice": {
           "title": "Savoir si c'est le bon moment",
-          "text": "Situer le prix actuel par rapport à son historique (plus bas, moyenne, tendance) et rappeler les prochains temps forts commerciaux, comme les soldes ou le Black Friday."
+          "text": "Situer le prix actuel par rapport à son historique (plus bas, médiane, tendance), pour le neuf et pour l'occasion."
         },
         "explainImpactScore": {
           "title": "Expliquer l'Impact Score",

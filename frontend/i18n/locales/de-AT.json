@@ -4683,7 +4683,7 @@
         },
         "priceAdvice": {
           "title": "Wissen, ob jetzt der richtige Zeitpunkt ist",
-          "text": "Den aktuellen Preis anhand seines Verlaufs einordnen (Tiefstwert, Durchschnitt, Tendenz) und an die nächsten Aktionszeiträume erinnern, etwa Schlussverkauf oder Black Friday."
+          "text": "Den aktuellen Preis anhand seines Verlaufs einordnen (Tiefstwert, Median, Tendenz), für neue und gebrauchte Angebote."
         },
         "explainImpactScore": {
           "title": "Den ImpactScore erklären",
