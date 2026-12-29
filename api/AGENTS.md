@@ -975,8 +975,7 @@ libellé de l'URL du flux (`FeedKeys.fromLabel`, feedservice), jamais l'URL ni s
 affiché (`darty.com`), que plusieurs flux peuvent donner. Ce n'est pas `DataSourceProperties#getFeedKey()` (clé
 catalogue d'un réseau d'affiliation). `FeedIndexingWorker.parseCsvLine` la pose sur le `DataFragment`, qui va en
 mémoire jusqu'à l'agrégation (file de `DataFragmentStoreService`, sans sérialisation) ; le constructeur
-`AggregatedPrice(DataFragment)` la recopie. Une offre hors flux (crawl, microdata, complétion) n'en a pas ; un fragment
-poussé par `IndexationController` (rôle crawler) perd la sienne avant la file.
+`AggregatedPrice(DataFragment)` la recopie. Une offre hors flux (crawl, microdata, complétion) n'en a pas.
 
 `price.offerFeedKeys` (`keyword`) liste les `feedKey` des offres retenues de la fiche : une offre par (nom de
 datasource, état), donc de deux flux du même nom seul celui de l'offre gardée compte, sauf quand GOU-4803 garde une
