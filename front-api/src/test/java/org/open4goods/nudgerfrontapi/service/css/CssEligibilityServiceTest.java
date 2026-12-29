@@ -73,6 +73,7 @@ class CssEligibilityServiceTest {
         Product p = product(offer("darty.com", 100));
         p.setVertical("tv");
         ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("tv");
         Product twin = product(offer("boulanger.com", 90));
         twin.setId(4006381333948L);
         group.setTwins(TwinOffers.of(p, List.of(p, twin), System.currentTimeMillis(),

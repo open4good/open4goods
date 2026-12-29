@@ -10,7 +10,6 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.MarketPriceFields;
 import org.springframework.data.elasticsearch.core.query.RuntimeField;
 
-import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 
 /**
@@ -25,6 +24,9 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * while its own best offer is fresh: a master page whose offers expired keeps its last price and count in the index.
  * Without twins, the values of the page count as before.</p>
  *
+ * <p>A page moved to another vertical since the batch ignores its twins. {@code modelGroup.vertical} is not searchable:
+ * the clauses read {@code duplicateGroup.vertical}, which the batch writes with it, from the same vertical.</p>
+ *
  * @param market     market of the edition
  * @param freshSince oldest timestamp of a fresh offer
  * @param verticals  verticals whose joined view is on
@@ -38,12 +40,15 @@ record JoinedOffersQuery(Market market, long freshSince, List<String> verticals,
             MarketPriceFields.OFFERS_COUNT, "joinedOffersCount",
             MarketPriceFields.CONDITIONS, "joinedConditions");
 
+    private static final String GROUP_VERTICAL = "duplicateGroup.vertical";
+
     /** Above it, a filter on the number of offers behaves as this number: one clause per number. */
     private static final int MAX_FILTERED_COUNT = 100;
 
     /** Opens the scripts: {@code t}, the offers of the twins count; {@code u}, the values of the page count. */
     private static final String USABLE_SCRIPT = """
-            boolean t = doc.containsKey(params.twinsSeen) && doc[params.twinsSeen].size() > 0
+            boolean t = doc[params.group].size() > 0 && doc[params.group].value == params.vertical
+                && doc.containsKey(params.twinsSeen) && doc[params.twinsSeen].size() > 0
                 && doc[params.twinsSeen].value.toInstant().toEpochMilli() >= params.since;
             boolean u = !t || (doc.containsKey(params.ownSeen) && doc[params.ownSeen].size() > 0
                 && doc[params.ownSeen].value.toInstant().toEpochMilli() >= params.since);
@@ -172,8 +177,17 @@ record JoinedOffersQuery(Market market, long freshSince, List<String> verticals,
 
     private Query twinsUsable(Market offersMarket) {
         Query fresh = since(MarketPriceFields.twinsPath(offersMarket, MarketPriceFields.MIN_PRICE_TIMESTAMP));
-        return scoped ? fresh : Query.of(q -> q.bool(b -> b.filter(fresh).filter(f -> f.terms(t -> t.field("vertical")
-                .terms(v -> v.value(verticals.stream().map(FieldValue::of).toList()))))));
+        return Query.of(q -> q.bool(b -> b.filter(fresh).should(verticals.stream().map(this::linkedIn).toList())
+                .minimumShouldMatch("1")));
+    }
+
+    private Query linkedIn(String vertical) {
+        Query linked = term(GROUP_VERTICAL, vertical);
+        return scoped ? linked : Query.of(q -> q.bool(b -> b.filter(linked, term("vertical", vertical))));
+    }
+
+    private static Query term(String path, String value) {
+        return Query.of(q -> q.term(t -> t.field(path).value(value)));
     }
 
     private Query ownUsable() {
@@ -213,6 +227,8 @@ record JoinedOffersQuery(Market market, long freshSince, List<String> verticals,
             RuntimeScript script = RUNTIME_SCRIPTS.get(entry.getKey());
             return new RuntimeField(entry.getValue(), script.type(), USABLE_SCRIPT + script.source(), Map.of(
                     "since", freshSince,
+                    "group", GROUP_VERTICAL,
+                    "vertical", verticals.getFirst(),
                     "ownSeen", MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_TIMESTAMP),
                     "twinsSeen", MarketPriceFields.twinsPath(market, MarketPriceFields.MIN_PRICE_TIMESTAMP),
                     "own", MarketPriceFields.path(market, entry.getKey()),

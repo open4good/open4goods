@@ -58,7 +58,9 @@ class ProductControllerTest {
     void setUp() {
         controller = new ProductController(productMappingService, verticalsConfigService, searchService,
                 new org.open4goods.nudgerfrontapi.config.properties.ApiProperties(),
-                new org.open4goods.nudgerfrontapi.service.ProductCardMappingService(verticalsConfigService));
+                new org.open4goods.nudgerfrontapi.service.ProductCardMappingService(verticalsConfigService),
+                new org.open4goods.nudgerfrontapi.service.SameProductViewService(verticalsConfigService,
+                        new org.open4goods.nudgerfrontapi.config.properties.SameProductProperties()));
         // Default lenient mock for vertical existence check
         org.mockito.Mockito.lenient().when(verticalsConfigService.getConfigById(any())).thenReturn(new VerticalConfig());
     }

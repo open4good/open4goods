@@ -212,11 +212,6 @@ public class ProductFactualSummaryService {
                 && properties.getEnabledVerticals().contains(vConfig.getId());
     }
 
-    /** {@link #build(Product, VerticalConfig, Edition, boolean)} on the offers of the page alone. */
-    public ProductFactualSummaryDto build(Product product, VerticalConfig vConfig, Edition edition) {
-        return build(product, vConfig, edition, false);
-    }
-
     /**
      * Build the factual summary of a product.
      *

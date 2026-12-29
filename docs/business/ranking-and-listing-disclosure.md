@@ -82,7 +82,7 @@ to one of these behaviours:
 | Other sorts | `ProductDto.ProductDtoSortableFields`, `SearchService.resolveVerticalFields` |
 | Price used for sorting (lowest, new and used) | `PriceAggregationService.computeMinPrice` (api) |
 | Search relevance and suggestions | `SearchService.globalSearch`, `OFFER_NAMES_DENSITY_SCRIPT` |
-| Highlighted offer and offer list order | `OfferFreshnessService.bestPrice`, `AggregatedPrices.sortedOffers`, `ProductHeroPricing.vue`, `ProductPriceSection.vue` |
+| Highlighted offer and offer list order | `OfferFreshnessService.headlineOffer`, `AggregatedPrices.sortedOffers`, `ProductHeroPricing.vue`, `ProductPriceSection.vue` |
 | Alternatives and choice assistant | `ProductAlternatives.vue`, `NudgeToolWizard.vue` |
 | Merchant sources (joined affiliate programmes) | `services/feedservice`, `feed.*` in `api/src/main/resources/application.yml` |
 | Amazon search link (no offer only) | `AmazonSearchLinkService` (front-api) |

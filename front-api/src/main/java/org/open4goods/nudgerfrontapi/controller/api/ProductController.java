@@ -47,6 +47,7 @@ import org.open4goods.nudgerfrontapi.dto.search.SortRequestDto;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.ProductCardMappingService;
 import org.open4goods.nudgerfrontapi.service.ProductMappingService;
+import org.open4goods.nudgerfrontapi.service.SameProductViewService;
 import org.open4goods.nudgerfrontapi.service.SearchService;
 import org.open4goods.nudgerfrontapi.service.SearchService.GlobalSearchHit;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -101,9 +102,11 @@ public class ProductController {
     private final SearchService searchService;
     private final ApiProperties apiProperties;
     private final ProductCardMappingService cardMappingService;
+    private final SameProductViewService sameProductViewService;
 
-    private static final String JOINED_OFFERS = "Show one page per product, with the offers of its pages under other "
-            + "barcodes. No effect in a category where this view is off.";
+    private static final String JOINED_OFFERS = "Add the offers of the same product sold under other barcodes, each with "
+            + "its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a "
+            + "category where this view is off.";
     private static final String VALUE_TYPE_NUMERIC = "numeric";
     /** Score and indexed attribute fields: mapped only by the vertical indexes (ADR 0026, section 5). */
     private static final String SCORE_FIELD_PREFIX = "scores.";
@@ -126,12 +129,15 @@ public class ProductController {
      * @param searchService search service
      * @param apiProperties front API settings (Elasticsearch result window)
      * @param cardMappingService projection of listing products to cards
+     * @param sameProductViewService verticals whose joined view is on
      */
     public ProductController(ProductMappingService service,
                              VerticalsConfigService verticalsConfigService,
                              SearchService searchService,
                              ApiProperties apiProperties,
-                             ProductCardMappingService cardMappingService) {
+                             ProductCardMappingService cardMappingService,
+                             SameProductViewService sameProductViewService) {
+        this.sameProductViewService = sameProductViewService;
         this.apiProperties = apiProperties;
         this.cardMappingService = cardMappingService;
         this.service = service;
@@ -540,7 +546,8 @@ public class ProductController {
             filtersByKey.put(count.key(), count.filters());
         }
         return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
-                .body(searchService.countProducts(vertical, edition, filtersByKey, joinedOffers));
+                .body(searchService.countProducts(vertical, edition, filtersByKey,
+                        sameProductViewService.applies(joinedOffers, vertical)));
     }
 
     /**
@@ -590,7 +597,7 @@ public class ProductController {
      * @param query          optional free text query
      * @param edition language driving localisation
      * @param searchPayload  optional sort, aggregation and filter definitions
-     * @param joinedOffers   whether to list each product once, with the offers of its joined pages
+     * @param joinedOffers   whether to add the offers of the joined pages of each product
      * @return the validation error (400, 404) or the search response and its effective sort
      */
     private ProductSearchExecution executeProductSearch(Pageable page, Set<String> include, String verticalId,
@@ -658,7 +665,8 @@ public class ProductController {
         Set<String> requestedComponents = include == null ? Set.of() : include;
 
         ProductSearchResponseDto body = searchService.searchProducts(effectivePageable, requestedComponents, aggDto,
-                edition, normalizedVerticalId, normalizedQuery, filterDto, joinedOffers);
+                edition, normalizedVerticalId, normalizedQuery, filterDto,
+                sameProductViewService.applies(joinedOffers, normalizedVerticalId));
 
         return new ProductSearchExecution(null, body, effectivePageable.getSort());
     }
@@ -744,7 +752,8 @@ public class ProductController {
         Pageable missingVerticalPageable = PageRequest.of(pageNumber, pageSize);
 
         SearchService.GlobalSearchResult result = searchService.globalSearch(query, edition, filterDto,
-                sortValidation.value().getSort(), missingVerticalPageable, joinedOffers);
+                sortValidation.value().getSort(), missingVerticalPageable,
+                sameProductViewService.applies(joinedOffers, null));
 
         List<GlobalSearchVerticalGroupDto> groups = result.verticalGroups().stream()
                 .map(group -> new GlobalSearchVerticalGroupDto(
@@ -813,7 +822,8 @@ public class ProductController {
             @Parameter(description = JOINED_OFFERS)
             @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers) {
         LOGGER.info("Entering suggest(query='{}', edition={})", query, edition);
-        SearchService.SuggestResult result = searchService.suggest(query, edition, joinedOffers);
+        SearchService.SuggestResult result = searchService.suggest(query, edition,
+                sameProductViewService.applies(joinedOffers, null));
 
         List<SearchSuggestCategoryDto> categoryMatches = result.categoryMatches().stream()
                 .map(this::toCategoryDto)

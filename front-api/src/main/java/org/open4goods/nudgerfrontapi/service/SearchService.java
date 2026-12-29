@@ -1519,7 +1519,8 @@ public class SearchService {
 		NativeQueryBuilder builder = new NativeQueryBuilder().withQuery(query)
 				.withPageable(PageRequest.of(0, SUGGEST_RESULT_LIMIT))
 				.withSourceFilter(ProductRepository.customSourceFilter(
-						joined == null ? sources : StringUtils.addStringToArray(sources, MarketPriceFields.TWINS), null));
+						joined == null ? sources : StringUtils.concatenateStringArrays(sources,
+								new String[] { MarketPriceFields.TWINS, "modelGroup.vertical" }), null));
 		try {
 			return repository.search(builder.build());
 		} catch (Exception e) {

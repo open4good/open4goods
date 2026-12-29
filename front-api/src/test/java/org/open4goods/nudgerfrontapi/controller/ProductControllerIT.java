@@ -21,6 +21,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.kohsuke.github.GHRepository;
 import org.open4goods.icecat.repository.IcecatCategoryRepository;
@@ -44,6 +45,7 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.SameProductConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -715,11 +717,16 @@ class ProductControllerIT {
 
     /** GOU-5504: absent, the parameter is false: the MCP server and the alerts get the answer they had. */
     @ParameterizedTest
-    @ValueSource(strings = { "", "false", "true" })
-    void joinedOffersReachesEveryReadAndIsOffByDefault(String value) throws Exception {
-        boolean joined = "true".equals(value);
+    @CsvSource({ "'', true", "false, true", "true, true", "true, false" })
+    void joinedOffersReachesEveryReadAndIsOffByDefault(String value, boolean enabled) throws Exception {
         VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
+        SameProductConfig sameProduct = new SameProductConfig();
+        sameProduct.setEnabled(enabled);
+        config.setSameProduct(sameProduct);
         given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
+        given(verticalsConfigService.getConfigsWithoutDefault()).willReturn(List.of(config));
+        // The searches are cached: where no joined offer can show, they are the ones without the parameter
+        boolean joined = "true".equals(value) && enabled;
         String body = "{\"counts\": [{\"key\": \"all\"}], \"query\": \"tv\"}";
         for (var request : List.of(get("/products/321"), post("/products").param("verticalId", "electronics"),
                 post("/products/cards").param("verticalId", "electronics"),
@@ -736,7 +743,7 @@ class ProductControllerIT {
                 // The mocked services answer null: only their arguments are checked
             }
         }
-        then(service).should().getProduct(anyLong(), nullable(java.util.Set.class), any(), eq(joined));
+        then(service).should().getProduct(anyLong(), nullable(java.util.Set.class), any(), eq("true".equals(value)));
         then(searchService).should(org.mockito.Mockito.times(2)).searchProducts(any(), any(), any(), any(), any(),
                 any(), any(), eq(joined));
         then(searchService).should().countProducts(any(), any(), any(), eq(joined));

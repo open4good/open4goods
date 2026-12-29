@@ -104,7 +104,8 @@ class SearchServiceAggregationBoundTest {
     @Test
     void everySortFieldOfEveryVerticalIsSortableInTheProductMapping() {
         ProductController controller = new ProductController(mock(ProductMappingService.class), verticalsConfigService,
-                searchService, new ApiProperties(), new ProductCardMappingService(verticalsConfigService));
+                searchService, new ApiProperties(), new ProductCardMappingService(verticalsConfigService),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
 
         Set<String> unsortable = new TreeSet<>();
         for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(false)) {
@@ -132,7 +133,8 @@ class SearchServiceAggregationBoundTest {
         SearchService counting = spy(searchService);
         doReturn(Map.of()).when(counting).countProducts(any(), any(), any(), anyBoolean());
         ProductController controller = new ProductController(mock(ProductMappingService.class), verticalsConfigService,
-                counting, new ApiProperties(), new ProductCardMappingService(verticalsConfigService));
+                counting, new ApiProperties(), new ProductCardMappingService(verticalsConfigService),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
 
         Set<String> refused = new TreeSet<>();
         for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(false)) {

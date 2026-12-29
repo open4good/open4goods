@@ -516,6 +516,7 @@ class ProductSeoMetaServiceTest {
         Product twin = new Product(product.getId() + 1);
         withOffers(twin, offer);
         ProductModelGroup group = new ProductModelGroup();
+        group.setVertical(product.getVertical());
         group.setTwins(TwinOffers.of(product, List.of(product, twin), System.currentTimeMillis(),
                 new OfferFreshnessProperties().getMaxAge()));
         product.setModelGroup(group);

@@ -1129,6 +1129,7 @@ class ProductMappingServiceTest {
         Product other = productWithOffers(4_000_000_000_002L, offer("fnac.com", 479, ProductCondition.NEW),
                 offer("backmarket.fr", 390, ProductCondition.OCCASION));
         ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("hood");
         group.setTwins(TwinOffers.of(product, List.of(product, other), System.currentTimeMillis(),
                 new OfferFreshnessProperties().getMaxAge()));
         product.setModelGroup(group);
@@ -1172,6 +1173,7 @@ class ProductMappingServiceTest {
         product.setVertical("hood");
         Product other = productWithOffers(4_000_000_000_002L, offer("fnac.com", 479, ProductCondition.NEW));
         ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("hood");
         group.setTwins(TwinOffers.of(product, List.of(product, other), System.currentTimeMillis(),
                 new OfferFreshnessProperties().getMaxAge()));
         product.setModelGroup(group);

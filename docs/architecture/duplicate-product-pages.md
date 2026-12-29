@@ -108,7 +108,8 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   `base.duplicateGroup`, `front.master-canonical.enabled-verticals` included).
   The clause is in the base query, so the total and the facets follow it. A
   page whose GTIN is typed as the whole query stays listed. The page itself
-  stays served at its URL.
+  stays served at its URL. In the joined view (`joinedOffers`, GOU-5504), `modelGroup.head = false` replaces
+  `duplicateGroup.canonicalised`: only the pages joined to another one leave the lists, and an unproven page comes back.
 - **frontend** (`app/utils/seo/product-canonical.ts`, `product-robots.ts`,
   `ProductPage.vue`): the `<link rel="canonical">` and `og:url` of a non
   master page point to `masterFullSlug`, without `noindex`, in the server HTML.
@@ -121,7 +122,8 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
 ADR [0027](../adr/0027-same-product-link-and-proof.md) (GOU-5502). A duplicate group is a list of candidates, not a
 proof. `BatchService.assignSameProductGroups` runs right after `assignDuplicateGroups` and judges its pages one by one
 (`SameProductGroups`, model). The verdict is stored in `modelGroup` (`ProductModelGroup`). It never changes
-`duplicateGroup`, the canonical, the sitemap, the lists or a score, and no page reads it yet.
+`duplicateGroup`, the canonical, the sitemap or a score. The pages and the lists read it only in a vertical whose flag
+is on.
 Joined pages also carry the [offers of their twins](#offers-of-the-twins).
 
 - **`CERTAIN`**: an offer title cites the base model, and nothing contradicts the pages already joined. Letters and
@@ -144,7 +146,7 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins).
 - **Log** (`timings` logger): `Same product proof of vertical ...` with the certain, unproven, contradicted and
   corrected pages, then the joined groups and pages.
 - **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
-  front-api, same value, empty) drive the offers of the twins and the readers to come. The proof is computed whatever
+  front-api, same value, empty) drive the offers of the twins and their readers. The proof is computed whatever
   the flag, except for `smartphones` and `laptop`, never concerned.
 
 ### Offers of the twins

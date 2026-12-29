@@ -184,25 +184,14 @@ public class OfferFreshnessService {
     }
 
     private TwinPrices twins(Product product, Market market) {
-        if (product == null || product.getModelGroup() == null || product.getModelGroup().getTwins() == null) {
+        if (product == null || product.getModelGroup() == null || product.getModelGroup().getTwins() == null
+                // A product moved to another vertical ignores its stale link
+                || !Objects.equals(product.getVertical(), product.getModelGroup().getVertical())) {
             return null;
         }
         TwinPrices twins = product.getModelGroup().getTwins().get(market);
         return twins == null || twins.offers() == null || twins.minPrice() == null
                 || twins.minPrice().timeStamp() == null || twins.minPrice().timeStamp() < freshSince() ? null : twins;
-    }
-
-    /**
-     * Cheapest fresh offer of a product on a market, replacing {@link Product#bestPrice()} which reads the minimal price
-     * precomputed at aggregation time.
-     *
-     * @param product product to read, may be {@code null}
-     * @param market  market of the edition
-     * @return cheapest fresh offer, or {@code null} when the product has no fresh offer on the market
-     */
-    public AggregatedPrice bestPrice(Product product, Market market) {
-        AggregatedPrices fresh = freshPrices(product, market);
-        return fresh == null ? null : fresh.getMinPrice();
     }
 
     /**
@@ -319,18 +308,6 @@ public class OfferFreshnessService {
         return offers.stream()
                 .filter(offer -> offer.getQuantityInStock() == null || offer.getQuantityInStock() > 0)
                 .toList();
-    }
-
-    /**
-     * Number of fresh offers of a product on a market.
-     *
-     * @param product product to read, may be {@code null}
-     * @param market  market of the edition
-     * @return number of fresh offers, {@code 0} when the product has none on the market
-     */
-    public int offersCount(Product product, Market market) {
-        AggregatedPrices fresh = freshPrices(product, market);
-        return fresh == null ? 0 : fresh.getOffers().size();
     }
 
     /**

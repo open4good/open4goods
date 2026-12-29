@@ -522,16 +522,17 @@ class SearchServiceVerticalIndexIT {
                 PageRequest.of(0, 50, Sort.by(PRICE)), Set.of(), aggs, Edition.FR_FR, "hood", null, null, true);
         assertThat(response.products().data()).extracting(ProductDto::gtin).containsExactly(
                 // The head without own offer, at 230 EUR by its twin: neither its dead price of 100 EUR nor its 3 offers
-                BASE + 35, BASE + 33, BASE + 34, BASE + 32, BASE + 39, BASE + 31, BASE + 40, BASE + 37);
+                BASE + 35, BASE + 33, BASE + 34, BASE + 32, BASE + 39, BASE + 31, BASE + 40,
+                BASE + 45, BASE + 37);
         // Under the names of the request
         assertThat(response.aggregations()).extracting(AggregationResponseDto::field)
                 .containsExactly(PRICE, CONDITIONS, COUNT);
         assertThat(response.aggregations().get(0).min()).isEqualTo(180.0);
         assertThat(response.aggregations().get(0).max()).isEqualTo(900.0);
         assertThat(buckets(response, 0)).containsExactlyInAnyOrder(tuple("100.0", 1L), tuple("200.0", 4L),
-                tuple("300.0", 2L), tuple("900.0", 1L));
-        assertThat(buckets(response, 1)).containsExactlyInAnyOrder(tuple("NEW", 8L), tuple("OCCASION", 3L));
-        assertThat(buckets(response, 2)).containsExactlyInAnyOrder(tuple("1.0", 2L), tuple("2.0", 5L),
+                tuple("300.0", 3L), tuple("900.0", 1L));
+        assertThat(buckets(response, 1)).containsExactlyInAnyOrder(tuple("NEW", 9L), tuple("OCCASION", 3L));
+        assertThat(buckets(response, 2)).containsExactlyInAnyOrder(tuple("1.0", 3L), tuple("2.0", 5L),
                 tuple("4.0", 1L));
     }
 
@@ -582,6 +583,38 @@ class SearchServiceVerticalIndexIT {
         assertThat(mapped(vertical(operations)).searchProducts(PageRequest.of(0, 5), Set.of(), null, Edition.FR_FR,
                 "hood", String.valueOf(BASE + 36), null, true).products().data()).extracting(ProductDto::gtin)
                 .contains(BASE + 36);
+    }
+
+    /**
+     * GOU-5504, accepted gap: the best offer of the page itself has expired, another one is fresh, and its twins count.
+     * The index only knows the expired one, so the list shows the best offer of the twins while the page shows its own,
+     * until {@code PriceExpirySweepService} of the api writes the new best offer (every 30 minutes).
+     */
+    @Test
+    void theListIgnoresTheOtherOffersOfAPageWhoseBestOneHasExpired() {
+        long now = System.currentTimeMillis();
+        long fresh = now - Duration.ofHours(1).toMillis();
+        Product product = twins(hood(46, now, offer(100, now - Duration.ofDays(20).toMillis()), offer(200, fresh)), now,
+                offer(250, fresh));
+        AggregatedPrices page = new OfferFreshnessService(new OfferFreshnessProperties()).freshPrices(product, Market.FR,
+                true);
+        assertThat(page.getMinPrice().getPrice()).isEqualTo(200);
+        assertThat(page.getOffers()).hasSize(2);
+        String index = "products-v-hood";
+        save(List.of(product), index);
+        try {
+            assertThat(joinedIds(PageRequest.of(0, 50), Edition.FR_FR, filters(new Filter(PRICE, FilterOperator.range,
+                    null, 250.0, 250.0, null, null)))).contains(product.getId());
+            for (double price : List.of(100.0, 200.0)) {
+                assertThat(joinedIds(PageRequest.of(0, 50), Edition.FR_FR, filters(new Filter(PRICE, FilterOperator.range,
+                        null, price, price, null, null)))).doesNotContain(product.getId());
+            }
+            assertThat(joinedIds(PageRequest.of(0, 50), Edition.FR_FR, filters(new Filter(COUNT, FilterOperator.range,
+                    null, 1.0, 1.0, null, null)))).contains(product.getId());
+        } finally {
+            operations.delete(String.valueOf(product.getId()), IndexCoordinates.of(index));
+            operations.indexOps(IndexCoordinates.of(index)).refresh();
+        }
     }
 
     /**
@@ -748,6 +781,10 @@ class SearchServiceVerticalIndexIT {
         Product twinOfExcluded = hood(43, now, offer(185, fresh));
         twinOfExcluded.getModelGroup().setHead(false);
         twinOfExcluded.getDuplicateGroup().setCanonicalised(true);
+        // Moved from another vertical since the batch: the link computed there no longer holds
+        Product moved = twins(hood(45, now, offer(330, fresh)), now, offer(60, fresh));
+        moved.getModelGroup().setVertical("oven");
+        moved.getDuplicateGroup().setVertical("oven");
         AggregatedPrice belgianOffer = belgian(offer(310, fresh));
         return List.of(
                 hood(31, now, offer(300, fresh), offer(350, fresh)),
@@ -763,7 +800,7 @@ class SearchServiceVerticalIndexIT {
                 // Its twins have no Belgian offer: listed there without price
                 twins(hood(40, now, offer(310, fresh)), now, offer(305, fresh)),
                 twins(belgianOnly, now, belgian(offer(210, fresh))),
-                twins(excluded, now, offer(185, fresh)), twinOfExcluded);
+                twins(excluded, now, offer(185, fresh)), twinOfExcluded, moved);
     }
 
     private static Product hood(long id, long lastChange, AggregatedPrice... offers) {
@@ -780,6 +817,7 @@ class SearchServiceVerticalIndexIT {
         product.setOffersCount(offers.length);
         ProductModelGroup modelGroup = new ProductModelGroup();
         modelGroup.setHead(true);
+        modelGroup.setVertical("hood");
         product.setModelGroup(modelGroup);
         ProductDuplicateGroup duplicateGroup = new ProductDuplicateGroup();
         duplicateGroup.setVertical("hood");

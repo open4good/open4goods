@@ -221,7 +221,8 @@ class ProductFactualSummaryCasesTest {
         when(repository.verticalMedianBestPrice(anyString(), any())).thenReturn(data.get("medianPrice").asDouble());
         ProductFactualSummaryService service = new ProductFactualSummaryService(
                 new OfferFreshnessService(new OfferFreshnessProperties()), repository, new FactualSummaryProperties());
-        return service.build(product(data), verticals.getConfigById(data.get("vertical").asString()), Edition.FR_FR);
+        return service.build(product(data), verticals.getConfigById(data.get("vertical").asString()), Edition.FR_FR,
+                false);
     }
 
     private static Product product(JsonNode data) {

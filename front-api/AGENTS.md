@@ -180,7 +180,14 @@ and the alerts never send it.
 - Filters are plain clauses. Runtime fields serve only the sort and the aggregations of the index of one vertical, never
   the global index: without that index, the list is not joined.
 - Price histories, trends, last offer dates, indexability, sitemap and `BrandScoreService` stay on the offers of the page.
-- The Google CSS feed always reads the joined offers in an enabled vertical, like the page.
+- The Google CSS feed always reads the joined offers in an enabled vertical, while a page shows them only once the site
+  sends `joinedOffers`. Never enable a vertical in production before that site is online, and disable it first when the
+  site is rolled back: Google would get a price that the page does not show.
+- The list and the page may differ in one case: the best offer of the page itself has expired, others of its own are
+  fresh, and its twins count. The list then ignores every offer of the page itself until `PriceExpirySweepService` (api,
+  every 30 minutes) writes the new best offer.
+- `ProductController` passes `joinedOffers` through `SameProductViewService.applies`: where no joined offer can show, the
+  one-hour caches of `SearchService` hold a single answer.
 
 The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
 products of the category page (current methodology only, `ProductRepository.currentImpactScoreQuery`), brand keys merged through `BrandService.resolve` (never string equality), threshold
