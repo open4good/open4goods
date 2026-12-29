@@ -106,7 +106,8 @@ A single component, `ProductIndexWriter` (product-repository), turns a write int
   `_source` only. `absolute.count` is no longer searched (section 5).
 - `scores` and `attributes.indexed` are `dynamic: false` in vertical indexes, not `strict`: a key produced but not
   declared (a brand score named from data) does not reject the product. The writer counts undeclared keys per
-  vertical and logs them, so the declaration is added instead of discovered in production.
+  vertical and logs each one when it first appears in a vertical, then at most once a day with the number of products
+  written since its last log (GOU-5584), so the declaration is added instead of discovered in production.
 - **Change of mapping.** At api startup the index manager compares the generated mapping with the live one.
   - An added key is a `PUT _mapping` (additive).
   - Any other difference (type changed, key removed) rebuilds the vertical index: create
