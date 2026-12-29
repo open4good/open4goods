@@ -198,7 +198,7 @@ describe('ProductSourcesSection brand site (GOU-5535)', () => {
         plugins: [
           createI18n<object, string>({
             legacy: false,
-            locale,
+            locale: locale as 'fr-FR',
             messages: { 'de-AT': deAT, 'en-US': enUS, 'fr-FR': frFR },
           }),
         ],
