@@ -107,6 +107,11 @@ test('the known freeze is replayed once, on a new page with the same options', a
     { page: PATH, width: 390, theme: 'dark-v1', cpu: expect.any(Number) },
   ])
   expect(records[0].cpu).toBeLessThanOrEqual(0.1)
+  // TEMPORARY (GOU-5582): leaves the simulated freeze in the CI summary, removed before the merge.
+  test.info().annotations.push({
+    type: FREEZE_ANNOTATION,
+    description: JSON.stringify(records[0]),
+  })
 })
 
 test('a second freeze fails', async ({ page }) => {
