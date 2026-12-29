@@ -1,0 +1,98 @@
+package org.open4goods.api.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.api.config.yml.SameProductSettings;
+import org.open4goods.api.services.TwinOffersSweepService;
+import org.open4goods.model.product.SameProductCorrections;
+import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.boot.Banner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.util.StringUtils;
+
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+
+/**
+ * GOU-5504: the pass is always scheduled, but reads and writes nothing while no vertical has the joined view, which is
+ * the case in every environment.
+ */
+class TwinOffersSweepConfigTest {
+
+	private final ProductRepository repository = mock(ProductRepository.class);
+	private final ElasticsearchClient client = mock(ElasticsearchClient.class);
+
+	private ApplicationContextRunner runner(Set<String> enabledVerticals) {
+		VerticalsConfigService verticals = mock(VerticalsConfigService.class);
+		when(verticals.getConfigsWithoutDefault()).thenReturn(List.of(vertical("tv"), vertical("laptop")));
+		return new ApplicationContextRunner().withUserConfiguration(TwinOffersSweepConfig.class)
+				.withBean(ProductRepository.class, () -> repository)
+				.withBean(ElasticsearchClient.class, () -> client)
+				.withBean(VerticalsConfigService.class, () -> verticals)
+				.withBean(SameProductSettings.class,
+						() -> new SameProductSettings(enabledVerticals, SameProductCorrections.NONE));
+	}
+
+	/** A laptop listed by mistake is not enabled either. */
+	@ParameterizedTest
+	@ValueSource(strings = { "", "laptop" })
+	void withoutEnabledVerticalAPassSendsNoRequest(String enabledVerticals) {
+		runner(StringUtils.commaDelimitedListToSet(enabledVerticals)).run(context -> {
+			context.getBean(TwinOffersSweepService.class).scheduledSweep();
+			verifyNoInteractions(repository, client);
+		});
+	}
+
+	@Test
+	void aVerticalWithoutIndexOfItsOwnIsNeverReadInTheGlobalIndex() {
+		runner(Set.of("tv")).run(context -> {
+			context.getBean(TwinOffersSweepService.class).scheduledSweep();
+			verify(repository).verticalSearchIndex("tv");
+			verify(repository, never()).search(any());
+			verify(repository, never()).search(any(), any());
+			verifyNoInteractions(client);
+		});
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+	void noEnvironmentTurnsOnAVertical(String profiles) {
+		SpringApplication application = new SpringApplication(EmptyConfiguration.class);
+		application.setWebApplicationType(WebApplicationType.NONE);
+		application.setBannerMode(Banner.Mode.OFF);
+		try (ConfigurableApplicationContext context = application.run(
+				"--spring.config.location=classpath:/application.yml", "--spring.profiles.active=" + profiles,
+				"--spring.docker.compose.enabled=false", "--logging.register-shutdown-hook=false")) {
+			assertThat(context.getEnvironment().getProperty(SameProductGroups.ENABLED_VERTICALS_PROPERTY)).isEmpty();
+			assertThat(context.getEnvironment().getProperty("api.twin-offers-sweep.interval")).isEqualTo("PT10M");
+		}
+	}
+
+	private static VerticalConfig vertical(String id) {
+		VerticalConfig vertical = new VerticalConfig();
+		vertical.setId(id);
+		return vertical;
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	static class EmptyConfiguration {
+	}
+}

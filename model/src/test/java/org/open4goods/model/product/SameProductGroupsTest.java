@@ -1,6 +1,9 @@
 package org.open4goods.model.product;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.open4goods.model.product.ProductCondition.NEW;
+import static org.open4goods.model.product.ProductCondition.OCCASION;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -16,13 +19,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.ProductModelGroup.Evidence;
 import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
+import org.open4goods.model.product.TwinOffers.Difference;
 import org.open4goods.model.vertical.SameProductConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 
@@ -356,7 +362,29 @@ class SameProductGroupsTest {
 	}
 
 	@Test
-	void smartphonesAreNeverConcernedAndTheFlagOnlyDrivesTheReaders() {
+	void laptopsKeepTheirDuplicateGroupButAreNeverJudgedNorEnabled() {
+		VerticalConfig laptop = vertical();
+		laptop.setId("laptop");
+		laptop.getSameProduct().setEnabled(true);
+		assertThat(SameProductGroups.isEnabled(laptop, Set.of("laptop"))).isFalse();
+		Product first = sold(A, "WFQP901418VM", 400, "WFQP901418VM");
+		Product second = sold(B, "WFQP901418VM", 400, "WFQP901418VM");
+		List<Product> pages = List.of(first, second);
+		pages.forEach(page -> page.setVertical("laptop"));
+		second.setModelGroup(new ProductModelGroup());
+
+		ProductDuplicateGroups.assign(pages, laptop, NOW, MAX_AGE);
+
+		assertThat(SameProductGroups.assign(pages, laptop, SameProductCorrections.NONE, NOW, MAX_AGE))
+				.isEqualTo(SameProductGroups.Report.EMPTY);
+		assertThat(pages).allSatisfy(page -> {
+			assertThat(page.getModelGroup()).isNull();
+			assertThat(page.getDuplicateGroup().getGtins()).containsExactly(first.gtin(), second.gtin());
+		});
+	}
+
+	@Test
+	void smartphonesAreNeverConcernedAndTheProofIgnoresTheFlag() {
 		VerticalConfig washingMachine = vertical();
 		assertThat(SameProductGroups.isEnabled(washingMachine, Set.of())).isFalse();
 		assertThat(SameProductGroups.isEnabled(washingMachine, null)).isFalse();
@@ -374,6 +402,140 @@ class SameProductGroupsTest {
 		assertThat(SameProductGroups.assign(List.of(first, second), smartphones, SameProductCorrections.NONE, NOW,
 				MAX_AGE)).isEqualTo(SameProductGroups.Report.EMPTY);
 		assertThat(first.getModelGroup()).isNull();
+	}
+
+	// Offers of the twins (GOU-5504)
+
+	@Test
+	void aPageCarriesTheActiveOffersOfItsTwinsByMarketAndNeverItsOwn() {
+		Product page = joinedPage(A, offer(500, NEW, Market.FR, 1));
+		Product second = joinedPage(B, offer(479, NEW, Market.FR, 3), offer(520, NEW, Market.FR, 1),
+				offer(300, OCCASION, Market.FR, 5), offer(450, NEW, Market.BE, 2), offer(10, NEW, Market.FR, 49));
+		Product third = joinedPage(C, offer(479, NEW, Market.FR, 2));
+		// Expires within the margin: already left out
+		third.getPrice().addOffer(offer(20, NEW, Market.FR, 47.6));
+
+		Map<Market, TwinPrices> twins = TwinOffers.of(page, List.of(page, second, third), NOW, MAX_AGE);
+
+		assertThat(twins).containsOnlyKeys(Market.FR, Market.BE);
+		TwinPrices french = twins.get(Market.FR);
+		assertThat(french.offers()).extracting(AggregatedPrice::getPrice, AggregatedPrice::getGtin).containsExactly(
+				tuple(300.0, second.gtin()), tuple(479.0, second.gtin()), tuple(479.0, third.gtin()),
+				tuple(520.0, second.gtin()));
+		assertThat(french.offersCount()).isEqualTo(4);
+		assertThat(french.minPrice()).isEqualTo(new TwinPrices.MinPrice(300.0, NOW - hours(5), OCCASION));
+		assertThat(french.conditions()).containsExactlyInAnyOrder(NEW, OCCASION);
+		assertThat(twins.get(Market.BE).minPrice()).isEqualTo(new TwinPrices.MinPrice(450.0, NOW - hours(2), NEW));
+
+		assertThat(TwinOffers.of(third, List.of(third), NOW, MAX_AGE)).isNull();
+		// The same page read twice is not its own twin
+		assertThat(TwinOffers.of(page, List.of(joinedPage(A, offer(499, NEW, Market.FR, 1))), NOW, MAX_AGE)).isNull();
+		assertThat(TwinOffers.of(page, List.of(page, joinedPage(B)), NOW, MAX_AGE)).isNull();
+	}
+
+	@Test
+	void aCopyLosesWhatServesTheAggregationAndTheSourceNeverHasAGtin() {
+		AggregatedPrice source = offer(479, NEW, Market.FR, 3);
+		source.setFeedKey("feed");
+		source.setLastPassSeenAt(NOW);
+
+		AggregatedPrice copy = source.forTwin("4000000000002");
+
+		assertThat(copy).usingRecursiveComparison().ignoringFields("feedKey", "lastPassSeenAt", "gtin")
+				.isEqualTo(source);
+		assertThat(json(copy)).contains("\"gtin\":\"4000000000002\"").doesNotContain("\"feed\"", "lastPassSeenAt");
+		Product page = joinedPage(A, source);
+		page.getPrice().setMinPrice(source);
+		assertThat(json(page.getPrice())).contains("479").doesNotContain("\"gtin\"");
+		assertThat(json(joinedPage(A).getModelGroup())).doesNotContain("twins");
+	}
+
+	@Test
+	void onlyADifferenceOfContentOrAnOldDateIsWritten() {
+		Product page = joinedPage(A);
+		Product twin = joinedPage(B, offer(479, NEW, Market.FR, 3));
+		Map<Market, TwinPrices> stored = TwinOffers.of(page, List.of(page, twin), NOW, MAX_AGE);
+		AggregatedPrice source = twin.getPrice().getOffers().iterator().next();
+
+		assertThat(difference(stored, page, twin, NOW)).isEqualTo(Difference.NONE);
+		assertThat(TwinOffers.difference(null, null, NOW)).isEqualTo(Difference.NONE);
+		assertThat(TwinOffers.difference(null, stored, NOW)).isEqualTo(Difference.CHANGED);
+		assertThat(TwinOffers.difference(stored, null, NOW)).isEqualTo(Difference.CHANGED);
+
+		// Seen again: only once the copy is old
+		source.setTimeStamp(NOW + hours(8));
+		source.setImportedAt(NOW + hours(8));
+		assertThat(difference(stored, page, twin, NOW + hours(8))).isEqualTo(Difference.NONE);
+		assertThat(difference(stored, page, twin, NOW + hours(9))).isEqualTo(Difference.NONE);
+		assertThat(difference(stored, page, twin, NOW + hours(10))).isEqualTo(Difference.RENEWED);
+
+		source.setPrice(478.0);
+		assertThat(difference(stored, page, twin, NOW + hours(8))).isEqualTo(Difference.CHANGED);
+		source.setPrice(479.0);
+		source.setStockStatus(InStock.OUTOFSTOCK);
+		assertThat(difference(stored, page, twin, NOW + hours(8))).isEqualTo(Difference.CHANGED);
+		source.setStockStatus(null);
+		// The source went back to an older offer: the copy must not outlive it
+		source.setTimeStamp(NOW - hours(6));
+		assertThat(difference(stored, page, twin, NOW)).isEqualTo(Difference.CHANGED);
+	}
+
+	/**
+	 * Five days of passes every 10 minutes on an offer that never changes but is seen again every {@code readEvery}
+	 * hours: after each pass, the copy and its source give the same answer to both age limits of the readers.
+	 */
+	@ParameterizedTest(name = "seen every {0} h -> {1} writes")
+	@CsvSource({ "1, 10", "6, 10", "24, 5", "47, 3" })
+	void anActiveOfferNeverExpiresInTheCopyAndIsNotWrittenAtEachRead(int readEvery, int expectedWrites) {
+		Product page = joinedPage(A);
+		Product twin = joinedPage(B, offer(479, NEW, Market.FR, 0));
+		AggregatedPrice source = twin.getPrice().getOffers().iterator().next();
+		Map<Market, TwinPrices> stored = null;
+		int writes = 0;
+		for (long now = NOW; now < NOW + hours(120); now += Duration.ofMinutes(10).toMillis()) {
+			if ((now - NOW) % hours(readEvery) == 0) {
+				source.setTimeStamp(now);
+			}
+			if (difference(stored, page, twin, now) != Difference.NONE) {
+				stored = TwinOffers.of(page, List.of(page, twin), now, MAX_AGE);
+				writes++;
+			}
+			long copyAge = now - stored.get(Market.FR).minPrice().timeStamp();
+			long sourceAge = now - source.getTimeStamp();
+			assertThat(copyAge).isLessThanOrEqualTo(hours(48));
+			assertThat(copyAge <= hours(24)).as("24 h limit, source %d ms old", sourceAge)
+					.isEqualTo(sourceAge <= hours(24));
+		}
+		assertThat(writes).isEqualTo(expectedWrites);
+	}
+
+	private static Difference difference(Map<Market, TwinPrices> stored, Product page, Product twin, long now) {
+		return TwinOffers.difference(stored, TwinOffers.of(page, List.of(page, twin), now, MAX_AGE), now);
+	}
+
+	private static Product joinedPage(long id, AggregatedPrice... offers) {
+		Product product = new Product(id);
+		ProductModelGroup group = new ProductModelGroup();
+		group.setGtins(List.of(String.valueOf(A), String.valueOf(B)));
+		product.setModelGroup(group);
+		for (AggregatedPrice offer : offers) {
+			product.getPrice().addOffer(offer);
+		}
+		return product;
+	}
+
+	private static AggregatedPrice offer(double price, ProductCondition condition, Market market, double ageInHours) {
+		AggregatedPrice offer = new AggregatedPrice(price, Currency.EUR);
+		offer.setDatasourceName("shop");
+		offer.setUrl("https://shop.example/" + price);
+		offer.setProductState(condition);
+		offer.setMarket(market);
+		offer.setTimeStamp(NOW - hours(ageInHours));
+		return offer;
+	}
+
+	private static long hours(double hours) {
+		return (long) (hours * Duration.ofHours(1).toMillis());
 	}
 
 	// Helpers

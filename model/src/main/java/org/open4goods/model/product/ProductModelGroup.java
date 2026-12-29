@@ -2,6 +2,11 @@ package org.open4goods.model.product;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+
+import org.open4goods.model.localization.Market;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * Typed link between the pages of the same product, decided on proof by the last batch (ADR 0027, GOU-5502). Stored on
@@ -9,7 +14,8 @@ import java.util.List;
  *
  * <p>The key of the duplicate group only gives candidates; {@link SameProductGroups} judges each page on its own. The
  * object is written whatever the vertical's {@code sameProduct} flag, so that the proof can be measured before a
- * vertical is turned on. It changes neither {@code duplicateGroup}, nor the offers, nor the scores.</p>
+ * vertical is turned on, except {@link #getTwins()}. It changes neither {@code duplicateGroup}, nor the offers of the
+ * page, nor the scores.</p>
  */
 public class ProductModelGroup {
 
@@ -79,6 +85,13 @@ public class ProductModelGroup {
 	 */
 	private boolean head;
 
+	/**
+	 * Offers of the other joined pages, by market (GOU-5504, {@link TwinOffers}). {@code null} when there is none and in
+	 * a vertical whose joined view is off.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Map<Market, TwinPrices> twins;
+
 	public String getCandidateKey() {
 		return candidateKey;
 	}
@@ -141,5 +154,13 @@ public class ProductModelGroup {
 
 	public void setHead(boolean head) {
 		this.head = head;
+	}
+
+	public Map<Market, TwinPrices> getTwins() {
+		return twins;
+	}
+
+	public void setTwins(Map<Market, TwinPrices> twins) {
+		this.twins = twins;
 	}
 }

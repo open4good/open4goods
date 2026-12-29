@@ -55,6 +55,8 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.TwinPrices;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
@@ -1078,6 +1080,29 @@ class ProductMappingServiceTest {
         assertThat(dto.offers().headlineOffer().condition()).isEqualTo(ProductCondition.OCCASION);
         assertThat(dto.offers().headlineOffer().url()).isEqualTo("/contrib/token-backmarket.fr");
         assertThat(dto.offers().bestPrice().price()).isEqualTo(300.0);
+    }
+
+    /**
+     * GOU-5504: the offers of the twins stored on a joined page change nothing in the answer, read by the site, the MCP
+     * server and the alerts.
+     */
+    @Test
+    void theOffersOfTheTwinsAreNotInTheAnswer() throws Exception {
+        long gtin = 4_000_000_000_001L;
+        Product product = productWithOffers(gtin, offer("darty.com", 500, ProductCondition.NEW));
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        String without = mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR));
+
+        AggregatedPrice twin = offer("fnac.com", 479, ProductCondition.NEW).forTwin("4000000000002");
+        ProductModelGroup joined = new ProductModelGroup();
+        joined.setTwins(Map.of(Market.FR, new TwinPrices(
+                new TwinPrices.MinPrice(479.0, twin.getTimeStamp(), ProductCondition.NEW), 1,
+                List.of(ProductCondition.NEW), List.of(twin))));
+        product.setModelGroup(joined);
+
+        assertThat(mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR))).isEqualTo(without)
+                .contains("darty.com").doesNotContain("fnac.com", "4000000000002");
     }
 
     /** GOU-4375: each edition shows the offers, count and history of its market, never those of another one. */

@@ -41,6 +41,13 @@ public final class SameProductGroups {
 	 */
 	public static final String ENABLED_VERTICALS_PROPERTY = "same-product.enabled-verticals";
 
+	/**
+	 * Verticals never concerned by the joined view, beyond {@link ProductDuplicateGroups#EXCLUDED_VERTICALS}. Laptops:
+	 * one model name covers several configurations (processor, memory, storage), which are not the same product. Their
+	 * duplicate groups, canonical included, do not change.
+	 */
+	public static final Set<String> EXCLUDED_VERTICALS = Set.of("laptop");
+
 	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId,
 			Comparator.nullsLast(Comparator.naturalOrder()));
 
@@ -77,12 +84,16 @@ public final class SameProductGroups {
 	 * @return {@code true} when the vertical is concerned and enabled by its flag or by the environment
 	 */
 	public static boolean isEnabled(VerticalConfig vertical, Set<String> extraEnabledVerticals) {
-		if (!ProductDuplicateGroups.isConcerned(vertical)) {
+		if (!isConcerned(vertical)) {
 			return false;
 		}
 		SameProductConfig config = vertical.getSameProduct();
 		return (config != null && config.isEnabled())
 				|| (extraEnabledVerticals != null && extraEnabledVerticals.contains(vertical.getId()));
+	}
+
+	private static boolean isConcerned(VerticalConfig vertical) {
+		return ProductDuplicateGroups.isConcerned(vertical) && !EXCLUDED_VERTICALS.contains(vertical.getId());
 	}
 
 	/**
@@ -98,7 +109,7 @@ public final class SameProductGroups {
 	 */
 	public static Report assign(Collection<Product> cohort, VerticalConfig vertical,
 			SameProductCorrections corrections, long nowMillis, Duration maxOfferAge) {
-		boolean concerned = ProductDuplicateGroups.isConcerned(vertical);
+		boolean concerned = isConcerned(vertical);
 		Map<String, List<Product>> candidates = new TreeMap<>();
 		for (Product product : cohort) {
 			product.setModelGroup(null);
