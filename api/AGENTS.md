@@ -1589,7 +1589,10 @@ EPREL de la marque catalogue lu en mots entiers dans une majorité de titres ou 
 titre, modèle court comme `G7` seulement à côté de la marque, variante sœur nommée par un titre = rejet ; dans le
 groupe smartphone, modèle suivi de la même fin de nom que GOU-4047, GOU-4056 : `Note 56 Plus` ne donne pas
 `Note 56` ; modèles de
-la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire) et GOU-4047
+la marque lus par `EprelSearchService.searchModelsBySupplier`, gardés 12 h en mémoire ; GOU-5622 : modèle EPREL
+comparé aux titres sans son suffixe EPREL de la liste fermée, `E24 G4` pour `E24 G4 HSD-0054-W` chez HP,
+`L27-45` pour `L27-45(A24270FL0)` chez Lenovo, et fournisseurs EPREL d'une marque lus par `brand-suppliers` :
+`HP, Inc.` pour HP) et GOU-4047
 (`smartphone-references`, après GOU-3283, groupe `smartphonestablets20231669` seulement : code Samsung `SM-XnnnL` lu
 dans le modèle, les références ou les titres, région `B` par défaut, vers `SM-XnnnL/DS` puis `SM-XnnnL`, marque
 catalogue nommant Samsung, plusieurs codes = rejet ; sinon nom commercial lu juste après une marque de
