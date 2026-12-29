@@ -50,8 +50,9 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   - Known limits: a title that writes the model of a close variant differently
     can stay grouped (`BS 48SB6-S` with `GD48SB6S`), and the pages left out are
     not grouped again under their own model: the `MODEL` must be fixed. A `MODEL`
-    that names no product (`12V-220V`) groups several sizes, and a variant word
-    that merchants often leave out (`A400` and `A400 Pro`) separates nothing.
+    that names no product (`12V-220V`) groups several sizes, and a title
+    that only lacks a variant word (`A400` for `A400 Pro`) counts as a shortened
+    model and separates nothing.
     Colours that share one `MODEL` are one group.
 - **Master page**, chosen among the pages that are indexable under D2
   (`ProductIndexability`), in this order:
