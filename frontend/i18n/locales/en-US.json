@@ -1666,7 +1666,7 @@
         },
         "impact": {
           "title": "Impact by category",
-          "description": "One CSV file per product category with the raw criteria Nudger uses to assess impact, their coverage and their source.",
+          "description": "One CSV file per product category with the raw values of the impact criteria and, for some categories, information columns outside the score, with their coverage and source.",
           "features": {
             "refresh": "Updated every week",
             "coverage": "Fill rate published for every column",
@@ -2115,8 +2115,8 @@
       "hub": {
         "eyebrow": "Open data",
         "title": "Impact datasets by category",
-        "subtitle": "One CSV file per product category, with the raw criteria Nudger uses to assess impact, their coverage and their source.",
-        "description": "Download the raw criteria of each product category for free under the ODbL licence: warranty, repairability, consumption, weight. Fill rate and source of every column.",
+        "subtitle": "One CSV file per product category: the raw values of the criteria Nudger uses to assess impact and, for some categories, information columns outside the score, with their coverage and source.",
+        "description": "Download the raw values of each product category for free under the ODbL licence: warranty, repairability, consumption, weight. Fill rate and source of every column.",
         "seoTitle": "Impact open data by product category (CSV, ODbL) - Nudger",
         "listTitle": "Datasets by category",
         "empty": "The datasets are not available right now.",
@@ -2128,8 +2128,8 @@
       "category": {
         "eyebrow": "Impact open data",
         "title": "Impact criteria: {vertical}",
-        "subtitle": "CSV file of the raw criteria of the {vertical} category, with their coverage and source.",
-        "description": "Raw criteria of the {vertical} category as open data (CSV, ODbL): {rows} products, fill rate and source of each criterion.",
+        "subtitle": "CSV file of the raw values of the {vertical} category, with their coverage and source.",
+        "description": "Raw values of the {vertical} category as open data (CSV, ODbL): {rows} products, fill rate of each column and source of each value.",
         "seoTitle": "{vertical} open data: impact criteria (CSV, ODbL) - Nudger",
         "dictionaryTitle": "Published columns",
         "dictionarySubtitle": "Each value is published raw, with the source that carries it. An empty cell means the value is missing.",
@@ -2149,6 +2149,7 @@
         "air-conditioner": "Air conditioners",
         "dishwasher": "Dishwashers",
         "freezer": "Freezers",
+        "laptop": "Laptops",
         "oven": "Ovens",
         "refrigerator": "Refrigerators",
         "smartphones": "Smartphones",
