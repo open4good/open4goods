@@ -121,5 +121,7 @@ display a value of a proven twin, marked as such.** Product families stay out of
   `enabled: false`; only the summary, the head and the confidence are indexed. No reindex; the release that carries
   it needs the owner's approval, like any mapping change.
 - Offers of twins are stored twice. Groups are small (2 to 3 pages), so the cost is a few kilobytes per joined page.
-- The joined price in the index can be up to 10 minutes late on a twin's change.
+- The joined price in the index can be up to 10 minutes late on a twin's change, 20 minutes when a twin leaves the
+  vertical. In a group whose pages disagree on their GTINs (a feed wrote an old copy over the batch), it stays late until
+  the next batch, 48 hours at most for one offer: the readers then drop it.
 - Rollback: the vertical flag. The stored object is then ignored.

@@ -326,45 +326,118 @@ class ProductIndexModelGroupIT {
         }
     }
 
-    /**
-     * The batch has joined a third page and written the first two; the third one, not proved before, is not read yet. A
-     * group left in that state (a feed can put back the list of before the batch) is reported from the second pass on.
-     */
+    /** The batch has joined a third page and written the first two; the third one, not proved before, is not read yet. */
     @Test
-    void aGroupThatNamesAPageNotReadIsLeftAndReportedWhenItLasts() throws IOException {
+    void aPageThatTheBatchHasNotWrittenYetErasesNothing() throws IOException {
         Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
         Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
         Product third = page(TWIN + 1, "WFQP901418VM inox", offer("boulanger.com", 459, 1));
         indexed(ENABLED, head, twin, third);
-        for (String index : indexes()) {
-            client.update(u -> u.index(index).id(id(TWIN + 1))
-                    .doc(Map.of("modelGroup", Map.of("confidence", "UNPROVEN"))), Map.class);
-        }
-        client.indices().refresh(r -> r.index(indexes()));
+        unproven(TWIN + 1);
 
         TwinOffersSweepService service = sweep(100);
         TwinOffersSweepService.SweepReport first = service.sweep(NOW);
         assertThat(first.read).isEqualTo(2);
         assertThat(first.skippedGroups).isEqualTo(1);
-        assertThat(first.stuckGroups).isZero();
         assertThat(first.changed + first.updated).isZero();
         for (String index : indexes()) {
             assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString())
                     .contains("459", "479");
         }
 
+        store(head, twin, third);
+        TwinOffersSweepService.SweepReport finished = service.sweep(NOW);
+        assertThat(finished.read).isEqualTo(3);
+        assertThat(finished.skippedGroups + finished.changed).isZero();
+    }
+
+    /** Reclassified by a feed, the page leaves the index of the vertical: the others go on without it. */
+    @Test
+    void aPageMovedToAnotherVerticalLeavesItsGroupAtTheSecondPass() throws IOException {
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        Product third = page(TWIN + 1, "WFQP901418VM inox", offer("boulanger.com", 459, 1));
+        indexed(ENABLED, head, twin, third);
+        third.setVertical("it-dryer");
+        store(third);
+
+        TwinOffersSweepService service = sweep(100);
         try (LogCaptor logs = new LogCaptor()) {
+            TwinOffersSweepService.SweepReport first = service.sweep(NOW);
+            assertThat(first.read).isEqualTo(2);
+            assertThat(first.skippedGroups).isEqualTo(1);
+            assertThat(first.changed + first.updated).isZero();
+
             TwinOffersSweepService.SweepReport second = service.sweep(NOW);
-            assertThat(second.stuckGroups).isEqualTo(1);
-            assertThat(second.changed + second.updated).isZero();
-            assertThat(logs.lines()).singleElement().asString().startsWith("WARN").contains("skipped again: " + id(HEAD));
+            assertThat(second.skippedGroups).isZero();
+            assertThat(second.updated).isEqualTo(2);
+            client.indices().refresh(r -> r.index(indexes()));
+            for (String index : indexes()) {
+                assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString())
+                        .contains("479").doesNotContain("459");
+            }
+
+            // The copies left are followed as before
+            twin.getPrice().setOffers(new HashSet<>(List.of(offer("fnac.com", 439, 0))));
+            store(twin);
+            TwinOffersSweepService.SweepReport followed = service.sweep(NOW);
+            assertThat(followed.skippedGroups).isZero();
+            assertThat(followed.changed).isPositive();
+            client.indices().refresh(r -> r.index(indexes()));
+            assertThat(((Map<?, ?>) source(Product.DEFAULT_REPO, HEAD).get("modelGroup")).get("twins").toString())
+                    .contains("439");
+            // Nothing to repair: no warning (INFO lines are off in the tests)
+            assertThat(logs.lines()).noneMatch(line -> line.startsWith("WARN") || line.startsWith("ERROR"));
+        }
+    }
+
+    /** A feed that had read the page before the batch puts back its old list of GTINs. */
+    @Test
+    void aGroupWhosePagesDisagreeIsReportedFromTheSecondPass() throws IOException {
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        Product third = page(TWIN + 1, "WFQP901418VM inox", offer("boulanger.com", 459, 1));
+        indexed(ENABLED, head, twin, third);
+        for (String index : indexes()) {
+            regroup(index, HEAD, List.of(id(HEAD), id(TWIN)));
+        }
+        client.indices().refresh(r -> r.index(indexes()));
+
+        TwinOffersSweepService service = sweep(100);
+        try (LogCaptor logs = new LogCaptor()) {
+            TwinOffersSweepService.SweepReport first = service.sweep(NOW);
+            assertThat(first.skippedGroups).isEqualTo(2);
+            assertThat(first.stuckGroups).isZero();
+            assertThat(logs.lines()).noneMatch(line -> line.startsWith("WARN"));
+            // A page not read as well does not release the group
+            unproven(TWIN + 1);
+            TwinOffersSweepService.SweepReport second = service.sweep(NOW);
+            assertThat(second.stuckGroups).isEqualTo(2);
+            assertThat(first.changed + second.changed).isZero();
+            assertThat(logs.lines().getLast()).startsWith("WARN").contains("skipped again: " + id(HEAD));
         }
 
-        // The batch ends: every page is read again, nothing to report nor to write
-        store(head, twin, third);
-        TwinOffersSweepService.SweepReport repaired = service.sweep(NOW);
-        assertThat(repaired.read).isEqualTo(3);
-        assertThat(repaired.skippedGroups + repaired.stuckGroups + repaired.changed).isZero();
+        // The head written again: the third page has only just gone missing, the group waits one more pass
+        store(head);
+        TwinOffersSweepService.SweepReport written = service.sweep(NOW);
+        assertThat(written.skippedGroups).isEqualTo(1);
+        assertThat(written.stuckGroups + written.changed).isZero();
+    }
+
+    /** An index that cannot be read is an incident: an error with its stack trace, and the other verticals go on. */
+    @Test
+    void aVerticalThatFailsDoesNotStopTheOthers() throws IOException {
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        indexed(SameProductSettings.DEFAULT, head, twin);
+        try (LogCaptor logs = new LogCaptor()) {
+            TwinOffersSweepService.SweepReport report = new TwinOffersSweepService(
+                    new ProductRepository(operations, List.of("it-missing", VERTICAL)), client, Product.DEFAULT_REPO,
+                    () -> List.of("it-missing", VERTICAL), 500, 100).sweep(NOW);
+            assertThat(report.updated).isEqualTo(2);
+            assertThat(logs.lines()).first().asString().startsWith("ERROR").contains("it-missing");
+            assertThat(logs.withStackTrace()).isEqualTo(1);
+        }
     }
 
     /** A twin excluded by a feed between two batches. */
@@ -503,6 +576,15 @@ class ProductIndexModelGroupIT {
     /** The global index, then the index of the vertical. */
     private static List<String> indexes() {
         return List.of(Product.DEFAULT_REPO, VerticalIndexManager.alias(VERTICAL));
+    }
+
+    /** The page is no longer proved, so no longer read. */
+    private static void unproven(long id) throws IOException {
+        for (String index : indexes()) {
+            client.update(u -> u.index(index).id(id(id))
+                    .doc(Map.of("modelGroup", Map.of("confidence", "UNPROVEN"))), Map.class);
+        }
+        client.indices().refresh(r -> r.index(indexes()));
     }
 
     private static void regroup(String index, long id, List<String> gtins) {

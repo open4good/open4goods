@@ -161,6 +161,10 @@ the offers of the page itself, and `gtin` is never set on them. No page reads th
   is over 12 h old. The copy then gives the same answer as the source to the age limits of the readers (48 h, and 24 h
   for the headline offer of Google CSS), without a write at each feed read.
 - **Expiry**: an offer that expires within 30 minutes is already left out, so nothing expires between two passes.
+- **Skipped group**: a group that the batch is writing, or in which a feed put back the list of GTINs of before the
+  batch, is not computed again until its pages agree, at the next batch at the latest. Its copies then keep their old
+  price, and an offer can expire in them. The readers drop an expired offer, but show an old price until then. A page
+  deleted or moved to another vertical is left out of its group at the second pass that misses it, within 20 minutes.
 
 ## Follow-up after activation
 

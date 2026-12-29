@@ -51,9 +51,13 @@ import co.elastic.clients.json.JsonData;
  *
  * <p>The script replaces {@code modelGroup.twins} alone and does nothing ({@code noop}) when the page no longer has the
  * GTINs the pass read: the batch grouped it again meanwhile. It is not guarded by {@code lastChange}, which says
- * nothing of the twins. A group is computed only when every page it names was read with the same list of GTINs.
- * Otherwise the batch is writing it, a page has left the index, or a feed has put back the list of before the batch: the
- * group is left as it is, and reported when that lasts for two passes in a row. The next batch repairs it.
+ * nothing of the twins. A group is computed when every page it names was read with the same list of GTINs. If not:
+ * <ul>
+ * <li>a page carries another list: the batch is writing the group, or a feed has put back the list of before the batch.
+ * The group is left as it is, and reported when that lasts for two passes in a row; the next batch repairs it;</li>
+ * <li>a page was not read: the batch has not written it yet, or it was deleted or has changed vertical. The group is left
+ * as it is, then computed without that page when the next pass misses it too.</li>
+ * </ul>
  */
 public class TwinOffersSweepService {
 
@@ -89,8 +93,11 @@ public class TwinOffersSweepService {
 	 */
 	private final Set<Long> toRepeat = new HashSet<>();
 
-	/** Groups skipped by the last complete read of each vertical, by their GTINs. */
-	private final Map<String, Set<List<String>>> skippedBefore = new HashMap<>();
+	/**
+	 * Unfinished groups of the last complete read of each vertical: by their GTINs, those of the pages not read, none
+	 * when a page carried another list.
+	 */
+	private final Map<String, Map<List<String>, List<String>>> unfinishedBefore = new HashMap<>();
 
 	/**
 	 * @param productRepository reads the pages
@@ -119,9 +126,9 @@ public class TwinOffersSweepService {
 		int read;
 		/** Groups of joined pages. */
 		int groups;
-		/** Groups left as they are: a page they name was not read, or carries another list of GTINs. */
+		/** Groups left as they are: a page they name carries another list of GTINs, or was not read for the first time. */
 		int skippedGroups;
-		/** Groups among them that the pass before had skipped too. */
+		/** Groups among them that the pass before had skipped too, for another list of GTINs. */
 		int stuckGroups;
 		/** GTIN of a page of such a group, {@code null} without any. */
 		String stuckGtin;
@@ -148,6 +155,13 @@ public class TwinOffersSweepService {
 		}
 	}
 
+	/** Fewer pages read than counted, expected while the batch writes. */
+	private static final class IncompleteReadException extends RuntimeException {
+		private IncompleteReadException(String message) {
+			super(message);
+		}
+	}
+
 	/** Scheduled pass; an error is logged and the next pass runs as planned. */
 	@Scheduled(fixedDelayString = "${api.twin-offers-sweep.interval:PT10M}",
 			initialDelayString = "${api.twin-offers-sweep.initial-delay:PT5M}")
@@ -160,7 +174,8 @@ public class TwinOffersSweepService {
 	}
 
 	/**
-	 * Runs one pass. A vertical that cannot be read is logged as a warning and does not stop the others.
+	 * Runs one pass. A vertical that cannot be read is logged and does not stop the others: as an error, or as a
+	 * warning when the read is only incomplete.
 	 *
 	 * @param now current time, epoch millis
 	 * @return the counters of the pass, also logged on one line (WARN when a write failed or was postponed, or when a
@@ -179,8 +194,10 @@ public class TwinOffersSweepService {
 		for (String vertical : verticals) {
 			try {
 				compare(vertical, now, report, changed, renewed);
+			} catch (IncompleteReadException e) {
+				logger.warn("Twin offers sweep: vertical {} left for the next pass, {}", vertical, e.getMessage());
 			} catch (RuntimeException e) {
-				logger.warn("Twin offers sweep: vertical {} left for the next pass, {}", vertical, e.toString());
+				logger.error("Twin offers sweep: vertical {} could not be read", vertical, e);
 			}
 		}
 		report.changed = changed.size();
@@ -225,19 +242,27 @@ public class TwinOffersSweepService {
 		Map<String, List<String>> gtinsByPage = new HashMap<>();
 		pages.forEach(page -> gtinsByPage.put(page.gtin(), page.getModelGroup().getGtins()));
 
-		Set<List<String>> skipped = new HashSet<>();
+		Map<List<String>, List<String>> before = unfinishedBefore.getOrDefault(vertical, Map.of());
+		Map<List<String>, List<String>> unfinished = new HashMap<>();
 		for (Map.Entry<List<String>, List<Product>> entry : TwinOffers.groups(pages).entrySet()) {
 			List<String> gtins = entry.getKey();
 			List<Product> group = entry.getValue();
 			report.groups++;
-			if (gtins.stream().anyMatch(gtin -> !gtins.equals(gtinsByPage.get(gtin)))) {
-				skipped.add(gtins);
-				report.skippedGroups++;
-				if (skippedBefore.getOrDefault(vertical, Set.of()).contains(gtins)) {
+			List<String> missing = gtins.stream().filter(gtin -> !gtinsByPage.containsKey(gtin)).toList();
+			boolean conflict = gtins.stream()
+					.anyMatch(gtin -> gtinsByPage.containsKey(gtin) && !gtins.equals(gtinsByPage.get(gtin)));
+			if (conflict || !missing.isEmpty()) {
+				List<String> state = conflict ? List.of() : missing;
+				boolean again = state.equals(before.get(gtins));
+				unfinished.put(gtins, state);
+				if (conflict && again) {
 					report.stuckGroups++;
 					report.stuckGtin = report.stuckGtin == null ? group.getFirst().gtin() : report.stuckGtin;
 				}
-				continue;
+				if (conflict || !again) {
+					report.skippedGroups++;
+					continue;
+				}
 			}
 			for (Product page : group) {
 				Map<Market, TwinPrices> twins = TwinOffers.of(page, group, now, MAX_OFFER_AGE);
@@ -252,13 +277,13 @@ public class TwinOffersSweepService {
 				}
 			}
 		}
-		skippedBefore.put(vertical, skipped);
+		unfinishedBefore.put(vertical, unfinished);
 	}
 
 	/**
 	 * Every page of the vertical whose proof is certain: the joined ones, and those alone in their case.
 	 *
-	 * @throws IllegalStateException when fewer distinct pages are read than the first search counts (batch writing meanwhile):
+	 * @throws IncompleteReadException when fewer distinct pages are read than the first search counts (batch writing meanwhile):
 	 *                               the offers of a missing page would be removed from its twins. A vertical index has
 	 *                               one shard, so a failed shard fails the search itself
 	 */
@@ -277,7 +302,7 @@ public class TwinOffersSweepService {
 			}
 		} while (hits.getSearchHits().size() == pageSize);
 		if (pages.size() < expected) {
-			throw new IllegalStateException(pages.size() + " pages read out of " + expected);
+			throw new IncompleteReadException(pages.size() + " pages read out of " + expected);
 		}
 		return new ArrayList<>(pages.values());
 	}

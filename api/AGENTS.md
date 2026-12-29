@@ -167,13 +167,15 @@ Dans une verticale à la vue réunie active, il pose aussi sur chaque fiche réu
 - Lecture de l'index `products-v-<id>`, jamais de l'index global. Sans verticale active : aucune requête.
 - Écriture des seules fiches qui diffèrent, dans les deux index, par un script sur `modelGroup.twins`, sans effet si les
   `gtins` de la fiche ont changé depuis la lecture.
-- Un groupe n'est calculé que si toutes les fiches citées dans `gtins` ont été lues avec la même liste. Sinon il est sauté
-  et compté : batch en cours d'écriture, fiche sortie de l'index, ou ancienne liste remise par un flux. Sauté à deux
-  passages de suite : WARN avec un GTIN. Pas de réparation automatique, le batch suivant réécrit le groupe.
+- Un groupe est calculé quand toutes les fiches citées dans `gtins` ont été lues avec la même liste. Sinon, compté à part :
+  - une fiche a une autre liste (batch en cours, ou ancienne liste remise par un flux) : groupe sauté, WARN avec un GTIN à
+    partir du deuxième passage de suite. Pas de réparation automatique, le batch suivant réécrit le groupe ;
+  - une fiche n'est pas lue (batch en cours, fiche supprimée ou passée dans une autre verticale) : groupe sauté une fois,
+    puis calculé sans elle si elle manque encore au passage suivant.
 - Une jumelle exclue depuis le batch ne donne plus ses offres.
 - Un log par passage, `Twin offers sweep: ...` : fiches lues, groupes, têtes sans offre propre, écritures, échecs. WARN en
-  cas d'échec (écriture refaite au passage suivant), de plafond atteint ou de verticale mal lue (laissée au passage
-  suivant), ERROR seulement si le passage entier tombe.
+  cas d'échec (écriture refaite au passage suivant), de plafond atteint ou de lecture incomplète d'une verticale
+  (laissée au passage suivant), ERROR si une verticale n'est pas lue (les autres continuent).
 - Une offre d'une fiche n'a jamais de `gtin` ; seule sa copie sur une jumelle en a un.
 
 `same-product.enabled-verticals` doit avoir la même valeur dans front-api (`BrandCriteriaVerticalsParityTest`).
