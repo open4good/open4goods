@@ -4683,7 +4683,7 @@
         },
         "priceAdvice": {
           "title": "Know if it is the right time",
-          "text": "Compare the current price with its history (lowest, average, trend) and give the next sales events, such as the sales or Black Friday."
+          "text": "Compare the current price with its history (lowest, median, trend), for new and used offers."
         },
         "explainImpactScore": {
           "title": "Explain the Impact Score",
