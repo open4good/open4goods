@@ -73,12 +73,12 @@ public class NudgerTools {
     @McpTool(generateOutputSchema = true, name = "list_categories", title = "Catégories notées par Nudger",
             description = "Liste les catégories de produits que Nudger note avec l'ImpactScore (id, nom, page) "
                     + "et leurs sous-catégories (pages par usage ou format, id à passer en subcategoryId). "
-                    + "Hors de ces catégories, les produits n'ont pas d'ImpactScore ; search_products et "
-                    + "get_product donnent leurs offres neuves, d'occasion et reconditionnées.\n"
+                    + "Hors de ces catégories, les produits n'ont pas d'ImpactScore ; get_product donne "
+                    + "leurs offres neuves, d'occasion et reconditionnées.\n"
                     + "Lists the product categories Nudger rates with the ImpactScore (id, name, page) and "
                     + "their sub-categories (pages by use or format, id for subcategoryId). Outside these "
-                    + "categories, products have no ImpactScore; search_products and get_product give their "
-                    + "new, used and refurbished offers.",
+                    + "categories, products have no ImpactScore; get_product gives their new, used and "
+                    + "refurbished offers.",
             annotations = @McpTool.McpAnnotations(title = "Catégories notées par Nudger", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public CategoriesResult listCategories() {
@@ -102,19 +102,18 @@ public class NudgerTools {
      */
     @McpTool(generateOutputSchema = true, name = "search_products", title = "Chercher des produits",
             description = "Cherche des produits neufs, d'occasion ou reconditionnés. La recherche attend des "
-                    + "mots français. Avec categoryId (voir list_categories) : produits notés, par "
-                    + "ImpactScore décroissant ou par prix. Sans categoryId : tout le site, par "
-                    + "pertinence ; les produits sans catégorie notée sont dans notCovered, avec prix et "
-                    + "marchand, sans ImpactScore ni lien. Donne ImpactScore sur 20, rang, capacité "
-                    + "(couverts, kg, litres, pouces, Go) et meilleure offre (meilleur prix parmi les "
-                    + "marchands suivis, lien affilié), une ligne par modèle (autres GTIN dans "
-                    + "variantGtins).\n"
+                    + "mots français. Avec categoryId : ses produits, par ImpactScore décroissant (notés "
+                    + "seulement) ou par prix. Sans categoryId : tout le site, par pertinence ; les "
+                    + "produits sans catégorie sont dans notCovered, avec prix et marchand, sans "
+                    + "ImpactScore ni lien. Donne ImpactScore sur 20, rang, capacité (couverts, kg, litres, "
+                    + "pouces, Go) et meilleure offre (meilleur prix parmi les marchands suivis, lien "
+                    + "affilié), une ligne par modèle (autres GTIN dans variantGtins).\n"
                     + "Searches new, used or refurbished products. The search expects French words. With "
-                    + "categoryId (see list_categories): rated products, by descending ImpactScore or by "
-                    + "price. Without it: whole site, by relevance; those without a rated category are in "
-                    + "notCovered, with price and merchant, no ImpactScore, no link. Gives ImpactScore out "
-                    + "of 20, rank, capacity and best offer (best price among tracked merchants, affiliate "
-                    + "link), one line per model (others in variantGtins).",
+                    + "categoryId: its products, by descending ImpactScore (rated only) or by price. "
+                    + "Without it: whole site, by relevance; those without a category are in notCovered, "
+                    + "with price and merchant, no ImpactScore, no link. Gives ImpactScore out of 20, rank, "
+                    + "capacity and best offer (best price among tracked merchants, affiliate link), one "
+                    + "line per model (others in variantGtins).",
             annotations = @McpTool.McpAnnotations(title = "Chercher des produits", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public SearchResult searchProducts(McpTransportContext context,

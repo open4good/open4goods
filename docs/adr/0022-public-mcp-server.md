@@ -277,7 +277,7 @@ Constraints known on 2026-11-28:
   - The counters stay in memory. No address is written, logged, measured nor sent.
   - Accepted: a client that changes address escapes the budget, a restart clears it, and the users of a hosted service
     that is not exempt share the budget of its address.
-- 2026-12-29: prices without rated category, descriptions in two languages (GOU-5513). Normative:
+- 2026-12-29: prices of the products without category, descriptions in two languages (GOU-5513). Normative:
   - A product of `search_products.notCovered` gives its number of offers and its best offer: merchant, condition and
     price, those of `get_product` (or of the `condition` asked for). They come with the hits of the same front-api
     call, on the French market, so no call is added; an agent no longer calls `get_product` once per product.

@@ -8,7 +8,7 @@ French content; tools and arguments described in French and in English. Design a
 | Tool | What it answers |
 |---|---|
 | `list_categories` | Categories that carry an ImpactScore (id, name, page), with their sub-categories. Call it first. |
-| `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search. The search expects French words: "quiet washing machine 8 kg" finds nothing, "lave-linge silencieux 8 kg" does. Site-wide, the products without rated category are in `notCovered` (see "Products without rated category"). Each product gives its `capacity` (place settings, kg, litres, inches, GB), one line per model (`variantGtins`). Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks`. `maxPrice`, `condition` and the active offer are checked on the offer shown (see "Search filters and price order") |
+| `search_products` | Products of a category ranked by ImpactScore (or price), or a site-wide text search. The search expects French words: "quiet washing machine 8 kg" finds nothing, "lave-linge silencieux 8 kg" does. Site-wide, the products without category are in `notCovered` (see "Products without category"). Each product gives its `capacity` (place settings, kg, litres, inches, GB), one line per model (`variantGtins`). Optional `subcategoryId`, technical `filters`, `minImpactScore`, `activeOffersOnly`, `includeLinks`. `maxPrice`, `condition` and the active offer are checked on the offer shown (see "Search filters and price order") |
 | `get_category_stats` | Counts, new price quartiles and ImpactScore histogram of a category or sub-category |
 | `list_category_filters` | Technical filters of a category (key, name, type, unit, observed bounds or values; energy classes from A+++ to G) |
 | `get_product` | ImpactScore and the criteria of its category's matrix with their score and applied weight (a brand criterion as an entry of `type: brand`), energy label, technical attributes, new and used offers, price history |
@@ -39,11 +39,12 @@ until that many models are kept.
 | Line shown | The first of the group in the list order (ImpactScore order, the cheapest for a price order, relevance site-wide); `variantGtins` lists the GTINs of the others, in the same order |
 | Scope | The products of the list only: a variant the checks left out, or that was not read, is not listed |
 
-### Products without rated category
+### Products without category
 
-A site-wide search sets apart, in `notCovered`, the products that no rated category holds (not classified yet, an
-accessory, a category Nudger does not rate). Each gives `gtin`, `name`, `offersCount` and `bestOffer` (`merchant`,
-`condition`, `price`), so that an agent needs no `get_product` call per product to compare prices.
+A site-wide search sets apart, in `notCovered`, the products without category (not classified yet, or accessories).
+The products of a category that is not enabled are not in the search: front-api hides them. Each gives `gtin`,
+`name`, `offersCount` and `bestOffer` (`merchant`, `condition`, `price`), so that an agent needs no `get_product`
+call per product to compare prices.
 
 | Rule | Detail |
 |---|---|

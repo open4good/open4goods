@@ -115,7 +115,7 @@ public final class ToolResults {
     }
 
     /**
-     * Product of a site-wide search without rated category: its price facts, but no score and no link (GOU-5513).
+     * Product of a site-wide search without category: its price facts, but no score and no link (GOU-5513).
      *
      * @param offersCount current offers, of any condition, as {@code get_product}
      * @param bestOffer   {@code product.bestOffer} of {@code get_product} without its {@code link}, or the best offer of

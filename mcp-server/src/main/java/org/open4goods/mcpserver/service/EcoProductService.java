@@ -715,7 +715,8 @@ public class EcoProductService {
             // well be rated.
             note += " Les produits de notCovered ne sont classés dans aucune catégorie notée (pas encore classés, ou "
                     + "accessoires) : pas d'ImpactScore, ne les présente pas comme des choix écologiques. Leur bestOffer "
-                    + "est le meilleur prix parmi les marchands suivis ; get_product donne les liens de leurs offres.";
+                    + "est le meilleur prix parmi les marchands suivis, pour l'état demandé si condition est donné ; "
+                    + "get_product donne les liens de leurs offres.";
         }
         return new SearchResult(null, null, "pertinence", products, notCovered.isEmpty() ? null : notCovered,
                 withOffersNote(note, activeOffersOnly), products.isEmpty() || !includeLinks ? null : DISCLOSURE);
