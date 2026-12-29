@@ -2176,6 +2176,33 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-5611: the kWh per 100 cycles of a washer-dryer is the EPREL one of the washing cycle, not the one of another
+	 * source, plausible or not, nor the EPREL one of the wash and dry cycle, whatever the order they are read in.
+	 */
+	@ParameterizedTest(name = "{0} {1} -> 49")
+	@CsvSource({ "icecat.biz, 377", "darty.com, 60" }) // Samsung WD90T984ASE, then a plausible value
+	void onProductReadsTheWashOnlyEnergyOfEprelBeforeTheOtherSources(String otherSource, String other)
+			throws Exception {
+		for (boolean eprelFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (eprelFirst) {
+				addSourcedAttribute(product, "ENERGYCONSUMPTION100WASH", "49", "eprel");
+			}
+			addSourcedAttribute(product, "CONSOMMATION D'ENERGIE POUR 100 CYCLES", other, otherSource);
+			addSourcedAttribute(product, "ENERGYCONSUMPTION100WASHANDDRY", "95", "eprel");
+			if (!eprelFirst) {
+				addSourcedAttribute(product, "ENERGYCONSUMPTION100WASH", "49", "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+			assertThat(product.getAttributes().getIndexed().get("ENERGY_CONSUMPTION_100_CYCLES").getNumericValue())
+					.as("EPREL read first: %s", eprelFirst).isEqualTo(49.0);
+		}
+	}
+
+	/**
 	 * GOU-5385: the impossible value of EPREL, first source of the matrix, gives way to the plausible value of another
 	 * source, whatever the order they are read in.
 	 */
