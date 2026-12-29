@@ -96,8 +96,10 @@ The `verticals` module stores YAML configuration describing product verticals.
   (`AttributeRealtimeAggregationService.rejectedValuesBySource`).
 - `status: legacy` (the 9 verticals migrated by GOU-3833): sources in the former order (`preferredSources`, else
   `EPREL` then `ICECAT`), then `ANY`; no definition, no admitted values: the loader refuses a `range` or
-  `allowedValues` there (GOU-3910). The behaviour is the former one,
-  `AttributeMatrixEquivalenceTest` compares it with the snapshot taken before the migration. A governed matrix has
+  `allowedValues` there (GOU-3910). A key added after the migration may leave `ANY` out: only the listed classes feed
+  it (GOU-5523: dimensions of `refrigerator` and `wine-cooler`), and its plausible range goes in `parsers.bounds`.
+  `VerticalYamlValidationTest` holds the list of those keys, so a migrated key never loses `ANY` unseen.
+  The behaviour of the others is the former one, `AttributeMatrixEquivalenceTest` compares it with the snapshot taken before the migration. A governed matrix has
   no snapshot.
 - `status: governed` (`laptop` and every new vertical): each attribute has a definition, a type, a unit when NUMERIC,
   its `uses`, explicit sources each with a `confidence` (`HIGH` with its `evidence`, `VERIFIED` for `REGISTRY` or
@@ -253,8 +255,8 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   `HEIGHT` bounds of the vertical, has no indexed height and stays a washer-dryer. Raising these bounds is safe, the
   100 cm limit still tells them apart.
   Rules: `api/AGENTS.md`.
-- The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY` still lets a source not listed
-  win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of
+- The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY`, when listed, still lets a source
+  not listed win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of
   `attributes/{KEY}.yml` (GOU-3830): its contributions neither vote nor give a value, and the attribute stays absent
   when it is the only contributor. `REPAIRABILITY_INDEX` excludes `icecat.biz` (wrong on 14 laptops out of 26
   against the FR registry). A governed matrix refuses a source by not listing its class.

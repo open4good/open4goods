@@ -16,7 +16,8 @@ public enum MatrixStatus {
 
 	/**
 	 * Output of the migration of {@code attributesConfig}: definitions may be empty and the sources end with
-	 * {@code ANY}, so that the former behaviour is kept.
+	 * {@code ANY}, so that the former behaviour is kept. A key added after the migration has no former behaviour to
+	 * keep and may leave {@code ANY} out.
 	 */
 	@JsonProperty("legacy")
 	LEGACY

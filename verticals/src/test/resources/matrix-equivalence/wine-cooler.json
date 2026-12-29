@@ -1296,6 +1296,147 @@
           "fr" : "Semi-intégré"
         }
       }
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-arrow-expand-vertical",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "HEIGHT",
+      "name" : {
+        "default" : "Height",
+        "fr" : "Hauteur"
+      },
+      "parser" : {
+        "clazz" : "org.open4goods.api.services.aggregation.services.realtime.parser.UnitAwareNumericParser",
+        "defaultUnitHint" : "cm",
+        "dimension" : "LENGTH",
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "targetUnit" : "cm",
+        "trim" : true,
+        "unitlessHints" : [ "cm", "mm" ],
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "icecat" : [ {
+          "featureId" : 1464
+        }, {
+          "featureId" : 5478
+        } ]
+      },
+      "synonyms" : {
+        "123comparer.fr" : [ "HAUTEUR" ],
+        "eprel" : [ "DIMENSIONHEIGHT" ],
+        "icecat.biz" : [ "HAUTEUR" ]
+      },
+      "unit" : {
+        "default" : "cm",
+        "fr" : "cm"
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-arrow-expand-horizontal",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "WIDTH",
+      "name" : {
+        "default" : "Width",
+        "fr" : "Largeur"
+      },
+      "parser" : {
+        "clazz" : "org.open4goods.api.services.aggregation.services.realtime.parser.UnitAwareNumericParser",
+        "defaultUnitHint" : "cm",
+        "dimension" : "LENGTH",
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "targetUnit" : "cm",
+        "trim" : true,
+        "unitlessHints" : [ "cm", "mm" ],
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "icecat" : [ {
+          "featureId" : 1649
+        }, {
+          "featureId" : 4157
+        } ]
+      },
+      "synonyms" : {
+        "123comparer.fr" : [ "LARGEUR" ],
+        "eprel" : [ "DIMENSIONWIDTH" ],
+        "icecat.biz" : [ "LARGEUR" ]
+      },
+      "unit" : {
+        "default" : "cm",
+        "fr" : "cm"
+      },
+      "userBetterIs" : "GREATER"
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-arrow-collapse-vertical",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "GREATER",
+      "key" : "DEPTH",
+      "name" : {
+        "default" : "Depth",
+        "fr" : "Profondeur"
+      },
+      "parser" : {
+        "clazz" : "org.open4goods.api.services.aggregation.services.realtime.parser.UnitAwareNumericParser",
+        "defaultUnitHint" : "cm",
+        "dimension" : "LENGTH",
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "targetUnit" : "cm",
+        "trim" : true,
+        "unitlessHints" : [ "cm", "mm" ],
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : false,
+        "eprel" : [ {
+          "featureName" : "dimensionDepth",
+          "name" : "Depth (mm)"
+        } ],
+        "etim" : [ {
+          "featureId" : "EF000049",
+          "name" : "Depth",
+          "unit" : "EU570060"
+        } ],
+        "icecat" : [ {
+          "featureId" : 1650
+        }, {
+          "featureId" : 33219
+        }, {
+          "featureId" : 5486
+        } ],
+        "wikidata" : [ {
+          "name" : "horizontal depth",
+          "pid" : "P5524"
+        } ]
+      },
+      "synonyms" : {
+        "123comparer.fr" : [ "PROFONDEUR" ],
+        "eprel" : [ "DIMENSIONDEPTH" ],
+        "icecat.biz" : [ "PROFONDEUR" ]
+      },
+      "unit" : {
+        "default" : "cm",
+        "fr" : "cm"
+      },
+      "userBetterIs" : "GREATER"
     } ],
     "exclusions" : [ "CATEGORY_ID", "PRICE_NOREBATE", "ETAT", "ETAT_PRODUIT", "ADVERT_RAKUPON_AMOUNT", "PRODUCT_MODEL", "MERCHANT_PRODUCT_THIRD_CATEGORY", "MPN", "DELIVERY_TIME", "MERCHANT_CATEGORY", "DELIVERY_COST", "PRIX", "CODEBARRE", "WEB_OFFER", "PRODUCT_GTIN", "MERCHANT_DEEP_LINK", "PRICE_NEW", "SOLDES", "CRAWLER", "CUSTOM_5", "DATEEXPEDITION", "REVIEWS", "LANGUAGE", "CUSTOM_4", "MERCHANT_IMAGE_URL", "IDPRODUIT", "CUSTOM_3", "CUSTOM_2", "SOUSCATEGORIE", "CUSTOM_1", "STOCK_STATUS", "PRICE", "SAVING", "CUSTOM_9", "CUSTOM_8", "CUSTOM_7", "DATA_FEED_ID", "MERCHANT_NAME", "CUSTOM_6", "PRODUCT_PRICE_OLD", "EAN", "ALTERNATE_IMAGE", "BASE_PRICE", "PROPRIÉTAIRE", "RATING", "CONDITION", "STOCK_QUANTITY", "SAVINGS_PERCENT", "LIVRES ORIGINE", "AW_DEEP_LINK", "TOP100", "IS_FOR_SALE", "MERCHANT_PRODUCT_ID", "URLFICHEPRODUIT", "STOCK", "EAN GGSHOPPING", "PRICE_WITH_RAKUPON", "BRAND_ID", "ATTRIBUTS", "ADVERT_RAKUPON_NAME", "SEARCH KEYWORDS", "LINK", "REFURBISHED", "AW_PRODUCT_ID", "PRE_ORDER", "CURRENCY", "CLASSIFICATION DECITRE 2", "FRAISDEPORT", "CLASSIFICATION DECITRE 3", "MERCHANT_PRODUCT_SECOND_CATEGORY", "DISPONIBILITE", "DELIVERY_WEIGHT", "FEED_URL", "ADVERT_RAKUPON_CONDITION", "PARENT_PRODUCT_ID", "AW_IMAGE_URL", "CLASSIFICATION DECITRE 1", "IN_STOCK", "SIZE_STOCK_STATUS", "CNET INLINE CONTENT", "MERCHANT_PRODUCT_CATEGORY_PATH", "PROPRIETAIRE", "PRODUCT_TYPE", "SEARCH_PRICE", "ADVERT_RAKUPON_END", "ADVERT_RAKUPON_DISCOUNT", "AW_THUMB_URL", "AVERAGE_RATING", "MERCHANT_ID" ],
     "featuredValues" : [ "OUI", "YES", "Y" ]
