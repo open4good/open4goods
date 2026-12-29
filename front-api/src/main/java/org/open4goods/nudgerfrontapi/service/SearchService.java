@@ -693,8 +693,8 @@ public class SearchService {
 	 * @param verticalId     optional vertical identifier used to scope the search
 	 * @param query          optional free text query applied on offer names
 	 * @param filters        optional structured filters applied on the search query
-	 * @param joinedOffers   whether to list each product once, with the offers of its joined pages (ADR 0027, GOU-5504):
-	 *                       only for a search on one vertical whose joined view is on and which has its own index;
+	 * @param joinedOffers   whether to list the products with the offers of their joined pages (ADR 0027, GOU-5504), once
+	 *                       each where the vertical enables the canonical to the master page: only for a search on one vertical whose joined view is on and which has its own index;
 	 *                       otherwise the result is the one without this parameter
 	 * @return the mapped product page and its aggregation metadata
 	 */

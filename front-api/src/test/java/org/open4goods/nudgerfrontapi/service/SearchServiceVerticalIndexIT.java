@@ -584,6 +584,38 @@ class SearchServiceVerticalIndexIT {
                 .contains(BASE + 36);
     }
 
+    /**
+     * GOU-5504: the head excluded since the last batch leaves the list, and its twin comes back with the next batch only,
+     * joined view or not: the duplicates of an excluded master wait for it as well.
+     */
+    @Test
+    void theTwinOfAnExcludedHeadWaitsForTheNextBatchAsToday() {
+        SearchService service = mapped(vertical(operations));
+        FilterRequestDto price = filters(new Filter(PRICE, FilterOperator.range, null, 184.0, 191.0, null, null));
+        for (boolean joinedOffers : List.of(false, true)) {
+            assertThat(service.searchProducts(PageRequest.of(0, 50), Set.of(), null, Edition.FR_FR, "hood", null, null,
+                    joinedOffers).products().data()).extracting(ProductDto::gtin).isNotEmpty()
+                    .doesNotContain(BASE + 42, BASE + 43);
+            assertThat(service.countProducts("hood", Edition.FR_FR, Map.of("a", price), joinedOffers))
+                    .containsEntry("a", 0L);
+        }
+    }
+
+    /** ADR 0027, section 4: without canonical to the master, no page leaves the list, and the head has its twins' price. */
+    @Test
+    void theJoinedListKeepsEveryPageWithoutMasterCanonical() {
+        VerticalsConfigService config = onlyVertical("hood");
+        config.getConfigById("hood").getMasterCanonical().setEnabled(false);
+        ProductMappingService mapping = mock(ProductMappingService.class);
+        when(mapping.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean())).thenAnswer(call -> new ProductDto(
+                call.<Product>getArgument(0).getId(), null, null, null, null, null, null, null, null, null, null, null,
+                null));
+
+        assertThat(service(vertical(operations), config, mapping).searchProducts(PageRequest.of(0, 50, Sort.by(PRICE)),
+                Set.of(), null, Edition.FR_FR, "hood", null, null, true).products().data())
+                .extracting(ProductDto::gtin).contains(BASE + 32, BASE + 36, BASE + 37, BASE + 43);
+    }
+
     /** GOU-5504: the global search and the suggestions show the price of the page, without computed field. */
     @Test
     void theGlobalSearchAndTheSuggestionsShowTheJoinedPrice() {
@@ -713,6 +745,9 @@ class SearchServiceVerticalIndexIT {
         // Excluded by a feed since the batch, but still the head of its group: not listed, whatever its twins offer
         Product excluded = hood(42, now, offer(190, fresh));
         excluded.setExcluded(true);
+        Product twinOfExcluded = hood(43, now, offer(185, fresh));
+        twinOfExcluded.getModelGroup().setHead(false);
+        twinOfExcluded.getDuplicateGroup().setCanonicalised(true);
         AggregatedPrice belgianOffer = belgian(offer(310, fresh));
         return List.of(
                 hood(31, now, offer(300, fresh), offer(350, fresh)),
@@ -728,7 +763,7 @@ class SearchServiceVerticalIndexIT {
                 // Its twins have no Belgian offer: listed there without price
                 twins(hood(40, now, offer(310, fresh)), now, offer(305, fresh)),
                 twins(belgianOnly, now, belgian(offer(210, fresh))),
-                twins(excluded, now, offer(185, fresh)));
+                twins(excluded, now, offer(185, fresh)), twinOfExcluded);
     }
 
     private static Product hood(long id, long lastChange, AggregatedPrice... offers) {
