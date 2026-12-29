@@ -4756,7 +4756,7 @@
       },
       "email": {
         "label": "E-mail (facultatif)",
-        "hint": "Uniquement pour vous prévenir de la publication ou d'un refus, puis supprimé."
+        "hint": "Uniquement pour vous prévenir de la décision de notre équipe, puis supprimé. Si votre question est hors sujet ou expire, il est supprimé sans envoi : la page de suivi vous l'indique."
       },
       "suggestions": {
         "title": "Des questions proches ont déjà une réponse :"

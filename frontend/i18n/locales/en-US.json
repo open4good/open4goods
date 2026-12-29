@@ -4756,7 +4756,7 @@
       },
       "email": {
         "label": "Email (optional)",
-        "hint": "Only to tell you about publication or a refusal, then deleted."
+        "hint": "Only to tell you what our team decides, then deleted. If your question is off topic or expires, it is deleted without any email: the tracking page tells you."
       },
       "suggestions": {
         "title": "Close questions already have an answer:"

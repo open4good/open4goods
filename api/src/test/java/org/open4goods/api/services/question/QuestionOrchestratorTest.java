@@ -28,6 +28,8 @@ class QuestionOrchestratorTest {
 
     private static final Instant NOW = Instant.parse("2026-11-28T12:00:00Z");
 
+    private static final String EMAIL = "visitor@example.org";
+
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final InMemoryStore store = new InMemoryStore();
     private final FakeRunner runner = new FakeRunner();
@@ -45,6 +47,7 @@ class QuestionOrchestratorTest {
         r.setId(id);
         r.setStatus(status);
         r.setQuestion("Quel lave-linge acheter pour une famille de quatre ?");
+        r.setEmail(EMAIL);
         r.setCreatedAt(NOW.toEpochMilli() - 60_000);
         r.setUpdatedAt(NOW.toEpochMilli() - 60_000);
         if (status == QuestionStatus.GRILL_ANSWERED) {
@@ -89,6 +92,7 @@ class QuestionOrchestratorTest {
         QuestionRequest done = store.get("a");
         assertThat(done.getStatus()).isEqualTo(QuestionStatus.REJECTED);
         assertThat(done.getRejectionReason()).contains("pas un produit couvert");
+        assertThat(done.getEmail()).isNull();
     }
 
     @Test
@@ -229,6 +233,7 @@ class QuestionOrchestratorTest {
         assertThat(failed.getStatus()).isEqualTo(QuestionStatus.FAILED);
         assertThat(failed.getFailureReason()).contains("offre active");
         assertThat(failed.getRunId()).isNull();
+        assertThat(failed.getEmail()).as("kept: the editor may still regenerate or refuse").isEqualTo(EMAIL);
     }
 
     @Test
@@ -278,7 +283,9 @@ class QuestionOrchestratorTest {
         store.put(fresh);
         orchestrator("i1").tick();
         assertThat(store.get("a").getStatus()).isEqualTo(QuestionStatus.EXPIRED);
+        assertThat(store.get("a").getEmail()).isNull();
         assertThat(store.get("b").getStatus()).isEqualTo(QuestionStatus.GRILL_READY);
+        assertThat(store.get("b").getEmail()).isEqualTo(EMAIL);
     }
 
     @Test

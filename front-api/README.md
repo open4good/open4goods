@@ -89,7 +89,8 @@ This module serves the public and editor endpoints; the `api` module orchestrate
   `GET /questions/editor/{id}`, `POST .../approve`, `POST .../reject {motif}`, `POST .../regenerate {note}`.
   `regenerate` also works on a published page, which is withdrawn until the new article is approved.
 - **Email**: approval and refusal notify the visitor once through `ContactMailService`; the address is deleted from
-  the document when the status changes, before the send, whatever the send result.
+  the document when the status changes, before the send, whatever the send result. A question that expires or is out of scope is ended by `api`, which deletes
+  the address without any send; a `failed` one keeps it until the editor decides.
 - **Privacy**: the typed question, the email and the tracking token are never logged (the access log masks
   `/questions/suivi/{token}`; `QuestionsExceptionHandler` logs no message or payload). Public DTOs carry only the
   reformulation and the article.
