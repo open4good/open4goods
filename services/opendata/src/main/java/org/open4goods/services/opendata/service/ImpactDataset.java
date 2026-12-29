@@ -39,9 +39,9 @@ final class ImpactDataset {
     static final String EXCLUDED_CRITERION = "DATA_QUALITY";
 
     /**
-     * Attributes published for information (GOU-5583): the consumption of the energy label, as the label gives it. Each
-     * vertical whose attributes declare the key and whose criteria do not hold it gets the columns, last of the file, in
-     * this order. The order of the file follows the criteria: when one of these keys, or any other attribute, becomes a
+     * Attributes published for information (GOU-5583): the consumption of the energy label, in the unit of the label,
+     * never converted. Each vertical whose attributes declare the key and whose criteria do not hold it gets the columns,
+     * last of the file, in this order. The order of the file follows the criteria: when one of these keys, or any other attribute, becomes a
      * criterion of such a vertical, the published order must first be frozen here for that vertical, otherwise these
      * columns move ({@code ImpactDictionaryRealVerticalsTest} then fails).
      */
@@ -189,8 +189,8 @@ final class ImpactDataset {
 
     /**
      * @return the {@code _source} fields the rows read, on top of {@link #COMMON_SOURCE_FIELDS}: the value of
-     *         each published attribute and, per source, the datasource name, raw and cleaned values (GOU-2327). Never the whole
-     *         {@code attributes.indexed.<key>}, whose sources weigh tens of KB per product.
+     *         each published attribute and, per source, the datasource name, raw and cleaned values (GOU-2327). Never the
+     *         whole {@code attributes.indexed.<key>}, whose sources weigh tens of KB per product.
      */
     List<String> sourceFields() {
         return attributes.stream().flatMap(key -> Stream.of(
