@@ -36,9 +36,10 @@ reference-datasets:
     enabled: true
   fr-indice-reparabilite:
     enabled: true
-  # GOU-4170: TCO Certified stays off in prod while beta checks it; opening it in prod is a decision of its own.
+  # GOU-5598: TCO Certified for the laptops, accepted by Goulven on 29/12 after the beta checks (GOU-4170, GOU-5598).
+  # The laptop vertical stays hidden: opening it is a decision of its own. First pass on the Monday after the release.
   tco-certified:
-    enabled: false
+    enabled: true
   # GOU-4171: ENERGY STAR computers stay off in prod while beta checks them; opening them in prod is a decision of its
   # own.
   energy-star-computers:

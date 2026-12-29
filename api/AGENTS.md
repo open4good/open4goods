@@ -462,8 +462,8 @@ si un passage de la source est déjà en file ou en cours) et `GET /reference-da
 rapports en mémoire ; en bêta et en prod, lisible sans détenir la clé par le workflow `referenceDatasetsSnapshot.yml`,
 voir `docs/operations/reference-datasets-snapshot.md`). Configuration : bloc `reference-datasets` de `application.yml`, les sources à
 `enabled: false` (`tco-certified` et `energy-star-computers` : `match: FAMILY`, le lundi à 05:15 et 05:30 ;
-`tco-certified` et `energy-star-computers` activées en bêta seulement pour leur contrôle QA, GOU-4170 et GOU-4171,
-`enabled: false` explicite en prod) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
+`tco-certified` activée en bêta, GOU-4170, puis en prod, GOU-5598 ; `energy-star-computers` en bêta seulement pour son
+contrôle QA, GOU-4171, `enabled: false` explicite en prod) ; `application-beta.yml` les active en bêta (GOU-3309), puis `application-prod.yml` en prod (GOU-3710),
 vérifié par `ReferenceDatasetsProfilesTest` (classpath seulement : il ne voit pas le dépôt de config). Preuve :
 `ReferenceProjectionServiceTest`, `ReferenceProjectionFamilyTest` (paire G9/G10, source désactivée), `ReferenceProjectionEnergyStarTest` (famille
 `X1605V`/`X1605VAP`, source désactivée),
