@@ -23,6 +23,7 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductIndexability;
@@ -211,6 +212,12 @@ public class ProductSeoMetaService {
                 .orElseGet(() -> cutAtWordBoundary(label, MAX_TITLE_LENGTH));
     }
 
+    /** {@link #buildMetaDescription(Product, String, VerticalConfig, Edition, boolean)} on the offers of the page alone. */
+    public String buildMetaDescription(Product product, String fallbackName, VerticalConfig vConfig,
+            Edition edition) {
+        return buildMetaDescription(product, fallbackName, vConfig, edition, false);
+    }
+
     /**
      * Build the meta description of a product page.
      *
@@ -218,11 +225,12 @@ public class ProductSeoMetaService {
      * @param fallbackName   localised product name used when brand or model is missing
      * @param vConfig        vertical configuration, may be {@code null}
      * @param edition edition of the site
+     * @param joined         whether the page also shows the offers of its twins (GOU-5504)
      * @return a description of at most {@value #MAX_DESCRIPTION_LENGTH} characters, or
      *         {@code null} when no product name is available
      */
     public String buildMetaDescription(Product product, String fallbackName, VerticalConfig vConfig,
-            Edition edition) {
+            Edition edition, boolean joined) {
         String label = EditionTexts.available(edition)
                 ? resolveProductLabel(product, fallbackName, vConfig, edition) : null;
         if (!StringUtils.hasText(label)) {
@@ -239,9 +247,10 @@ public class ProductSeoMetaService {
                 .map(value -> EditionTexts.text(edition, "seo.description.score",
                         formatNumber(value, edition.locale())))
                 .orElse(null);
-        String closing = closing(offerFreshnessService.offersCount(product, edition.market()) > 0, score != null, edition);
+        AggregatedPrices fresh = offerFreshnessService.freshPrices(product, edition.market(), joined);
+        String closing = closing(fresh != null && !fresh.getOffers().isEmpty(), score != null, edition);
         List<String> features = resolveFeatures(product, vConfig, edition, false, MAX_DESCRIPTION_FEATURES);
-        String prices = formatPriceRange(product, edition);
+        String prices = formatPriceRange(fresh, edition);
 
         // Facts in priority order; the last ones are dropped first when too long.
         List<String> facts = new ArrayList<>();
@@ -956,13 +965,13 @@ public class ProductSeoMetaService {
      * ({@link OfferFreshnessService#priceRangeOffers}): the fresh offers of the headline offer's condition bucket, so
      * the meta description and {@code lowPrice}/{@code highPrice} give the same range (GOU-4775).
      *
-     * @param product product being mapped
+     * @param fresh   fresh prices of the page
      * @param edition edition of the site
      * @return price fact, or {@code null} when the range holds no positive price
      */
-    String formatPriceRange(Product product, Edition edition) {
+    private String formatPriceRange(AggregatedPrices fresh, Edition edition) {
         List<AggregatedPrice> offers = OfferFreshnessService
-                .priceRangeOffers(offerFreshnessService.freshPrices(product, edition.market())).stream()
+                .priceRangeOffers(fresh).stream()
                 .filter(offer -> offer.getPrice() > 0 && Double.isFinite(offer.getPrice()))
                 .toList();
         if (offers.isEmpty()) {

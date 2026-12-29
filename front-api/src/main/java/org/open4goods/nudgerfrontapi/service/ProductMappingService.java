@@ -155,6 +155,7 @@ public class ProductMappingService {
     private final MerchantDomainsService merchantDomainsService;
     private final BrandPageService brandPageService;
     private final EditionIndexingService editionIndexingService;
+    private final SameProductViewService sameProductViewService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -172,7 +173,8 @@ public class ProductMappingService {
             ProductDuplicateGroupService productDuplicateGroupService,
             MerchantDomainsService merchantDomainsService,
             BrandPageService brandPageService,
-            EditionIndexingService editionIndexingService) {
+            EditionIndexingService editionIndexingService,
+            SameProductViewService sameProductViewService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -190,6 +192,7 @@ public class ProductMappingService {
         this.merchantDomainsService = merchantDomainsService;
         this.brandPageService = brandPageService;
         this.editionIndexingService = editionIndexingService;
+        this.sameProductViewService = sameProductViewService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -207,8 +210,18 @@ public class ProductMappingService {
      */
     public ProductDto getProduct(long gtin, Set<String> includes, Edition edition)
             throws ResourceNotFoundException {
+        return getProduct(gtin, includes, edition, false);
+    }
+
+    /**
+     * {@link #getProduct(long, Set, Edition)}, with the joined view of the same product (ADR 0027, GOU-5504).
+     *
+     * @param joinedOffers whether to add the offers of the other joined pages, in a vertical whose joined view is on
+     */
+    public ProductDto getProduct(long gtin, Set<String> includes, Edition edition, boolean joinedOffers)
+            throws ResourceNotFoundException {
         Product product = repository.getByIdWithoutEmbedding(gtin);
-        return mapProduct(product, includes, Edition.orDefault(edition), true);
+        return mapProduct(product, includes, Edition.orDefault(edition), true, joinedOffers);
     }
 
     /**
@@ -224,6 +237,17 @@ public class ProductMappingService {
      */
     public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
             boolean resolveProductReferences) {
+        return mapProduct(product, includes, edition, resolveProductReferences, false);
+    }
+
+    /**
+     * {@link #mapProduct(Product, Set, Edition, boolean)}, with the joined view of the same product (GOU-5504).
+     *
+     * @param joinedOffers whether to add the offers of the other joined pages, in a vertical whose joined view is on
+     */
+    public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
+            boolean resolveProductReferences, boolean joinedOffers) {
+        boolean joined = joinedOffers && sameProductViewService.isEnabled(product.getVertical());
 
     	io.micrometer.core.instrument.Timer.Sample sample = io.micrometer.core.instrument.Timer.start(io.micrometer.core.instrument.Metrics.globalRegistry);
 
@@ -237,7 +261,7 @@ public class ProductMappingService {
                 ? mapIdentity(product, edition)
                 : null;
         ProductNamesDto names = components.contains(ProductDtoComponent.names)
-                ? mapNames(product, edition, vConfig)
+                ? mapNames(product, edition, vConfig, joined)
                 : null;
         ProductAttributesDto attributes = components.contains(ProductDtoComponent.attributes)
                 ? mapAttributes(product, vConfig, edition)
@@ -257,7 +281,9 @@ public class ProductMappingService {
         ProductEprelDto eprel = components.contains(ProductDtoComponent.eprel)
                 ? mapEprel(product)
                 : null;
-        ProductOffersDto offers = components.contains(ProductDtoComponent.offers) ? mapOffers(product, edition) : null;
+        ProductOffersDto offers = components.contains(ProductDtoComponent.offers)
+                ? mapOffers(product, edition, joined)
+                : null;
         ProductTimelineDto timeline = components.contains(ProductDtoComponent.timeline)
                 ? productTimelineService.mapTimeline(product, edition.market())
                 : null;
@@ -548,14 +574,16 @@ public class ProductMappingService {
      * @param product        product being mapped
      * @param edition edition of the site
      * @param vConfig        resolved vertical configuration
+     * @param joined         whether the page also shows the offers of its twins
      * @return localised names or {@code null} when the product has no names
      */
-    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig) {
+    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig, boolean joined) {
         if (product.getNames() == null) {
             return null;
         }
         String seoName = resolveProductSeoName(product, edition);
-        String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, edition);
+        String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, edition,
+                joined);
         // A model that does not name the product (APPLE A3094, SAMSUNG SM-A175F/DSB) gives way to the commercial name
         String commercialLabel = productSeoMetaService.commercialLabel(product, seoName, vConfig, edition);
         String pageTitleLabel = commercialLabel == null ? null
@@ -575,7 +603,7 @@ public class ProductMappingService {
                         : edition.localise(product.getNames().getMetaDescription()),
                 edition.localise(product.getNames().getProductMetaOpenGraphTitle()),
                 edition.localise(product.getNames().getProductMetaOpenGraphDescription()),
-                productFactualSummaryService.build(product, vConfig, edition));
+                productFactualSummaryService.build(product, vConfig, edition, joined));
     }
 
     /**
@@ -1094,10 +1122,14 @@ public class ProductMappingService {
      * ({@link OfferFreshnessService#headlineOffer}, GOU-4562). Price histories and
      * trends are kept, and the date an offer was last seen per condition is read from the indexed prices,
      * stale offers included. Everything is read on the market of the edition (GOU-4375).
+     * <p>
+     * In the joined view, the offers of the twins are mapped with those of the page. The histories stay those of the
+     * page, and its trends compare them with its own best offer.
      */
-    private ProductOffersDto mapOffers(Product product, Edition edition) {
+    private ProductOffersDto mapOffers(Product product, Edition edition, boolean joined) {
         Market market = edition.market();
-        AggregatedPrices aggregatedPrices = offerFreshnessService.freshPrices(product, market);
+        AggregatedPrices own = offerFreshnessService.freshPrices(product, market);
+        AggregatedPrices aggregatedPrices = joined ? offerFreshnessService.freshPrices(product, market, true) : own;
         String gtin = product.gtin();
         ProductAggregatedPriceDto bestPrice = aggregatedPrices == null ? null
                 : mapAggregatedPrice(aggregatedPrices.getMinPrice(), gtin, edition);
@@ -1127,14 +1159,19 @@ public class ProductMappingService {
                                             .collect(Collectors.toList()),
                                     (left, right) -> right,
                                     () -> new EnumMap<>(ProductCondition.class)));
-            newHistory = mapPriceHistory(aggregatedPrices.getNewPricehistory());
-            occasionHistory = mapPriceHistory(aggregatedPrices.getOccasionPricehistory());
-            newMerchantHistory = mapMerchantPriceHistory(aggregatedPrices, ProductCondition.NEW);
-            occasionMerchantHistory = mapMerchantPriceHistory(aggregatedPrices, ProductCondition.OCCASION);
-            newTrend = mapPriceTrend(computePriceTrend(aggregatedPrices.getNewPricehistory(),
-                    aggregatedPrices.bestNewOffer(), aggregatedPrices.getTrends(), ProductCondition.NEW));
-            occasionTrend = mapPriceTrend(computePriceTrend(aggregatedPrices.getOccasionPricehistory(),
-                    aggregatedPrices.bestOccasionOffer(), aggregatedPrices.getTrends(), ProductCondition.OCCASION));
+        }
+        if (own != null) {
+            newHistory = mapPriceHistory(own.getNewPricehistory());
+            occasionHistory = mapPriceHistory(own.getOccasionPricehistory());
+            newMerchantHistory = mapMerchantPriceHistory(own, ProductCondition.NEW);
+            occasionMerchantHistory = mapMerchantPriceHistory(own, ProductCondition.OCCASION);
+            // No own offer, no trend in the joined view: the shown offer is another page's
+            newTrend = joined && own.bestNewOffer() == null ? null : mapPriceTrend(computePriceTrend(
+                    own.getNewPricehistory(),
+                    own.bestNewOffer(), own.getTrends(), ProductCondition.NEW));
+            occasionTrend = joined && own.bestOccasionOffer() == null ? null : mapPriceTrend(computePriceTrend(
+                    own.getOccasionPricehistory(),
+                    own.bestOccasionOffer(), own.getTrends(), ProductCondition.OCCASION));
         }
 
         Integer offersCount = aggregatedPrices == null ? Integer.valueOf(product.offersCount(market))
@@ -1635,7 +1672,8 @@ public class ProductMappingService {
                 price.getShippingCost(),
                 price.getShippingTime(),
                 price.getImportedAt(),
-                price.getHomeMarket() == edition.market() ? null : price.getHomeMarket());
+                price.getHomeMarket() == edition.market() ? null : price.getHomeMarket(),
+                price.getGtin());
     }
 
     /**

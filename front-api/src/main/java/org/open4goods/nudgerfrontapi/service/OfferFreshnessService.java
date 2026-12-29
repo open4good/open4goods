@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
@@ -16,6 +17,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.product.TwinPrices;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -135,15 +137,7 @@ public class OfferFreshnessService {
                 : prices.getOffers().stream().filter(this::isFresh).filter(kept).collect(Collectors.toSet());
 
         AggregatedPrices fresh = new AggregatedPrices();
-        fresh.setOffers(offers);
-        fresh.setMinPrice(offers.stream()
-                .filter(offer -> offer.getPrice() != null)
-                .min(AggregatedPrice.DISPLAY_ORDER)
-                .orElse(null));
-        fresh.setConditions(offers.stream()
-                .map(AggregatedPrice::getProductState)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(() -> EnumSet.noneOf(ProductCondition.class))));
+        setOffers(fresh, offers);
         fresh.setNewPricehistory(prices.getNewPricehistory());
         fresh.setOccasionPricehistory(prices.getOccasionPricehistory());
         fresh.setNewMerchantPricehistory(prices.getNewMerchantPricehistory());
@@ -151,6 +145,51 @@ public class OfferFreshnessService {
         fresh.setTrends(prices.getTrends());
         fresh.setLastOfferSeen(prices.getLastOfferSeen());
         return fresh;
+    }
+
+    /** Sets the offers, with the best price and the conditions they give. */
+    private static void setOffers(AggregatedPrices prices, Set<AggregatedPrice> offers) {
+        prices.setOffers(offers);
+        prices.setMinPrice(offers.stream()
+                .filter(offer -> offer.getPrice() != null)
+                .min(AggregatedPrice.DISPLAY_ORDER)
+                .orElse(null));
+        prices.setConditions(offers.stream()
+                .map(AggregatedPrice::getProductState)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(ProductCondition.class))));
+    }
+
+    /**
+     * {@link #freshPrices(Product, Market)}, with the fresh offers of the other joined pages of the product when the
+     * joined view is asked for (ADR 0027, GOU-5504): same instances as stored, each with its GTIN. The offers of the
+     * twins count as long as the best one is fresh, the rule of the lists ({@link JoinedOffersQuery}). Histories,
+     * trends and last offer dates stay those of the page.
+     *
+     * @param product product to read, may be {@code null}
+     * @param market  market of the offers to keep
+     * @param joined  whether to add the offers of the twins
+     * @return filtered copy, or {@code null} when the product has no prices nor twin
+     */
+    public AggregatedPrices freshPrices(Product product, Market market, boolean joined) {
+        AggregatedPrices own = freshPrices(product, market);
+        TwinPrices twins = joined ? twins(product, market) : null;
+        if (twins == null) {
+            return own;
+        }
+        AggregatedPrices prices = own == null ? new AggregatedPrices() : own;
+        setOffers(prices, Stream.concat(own == null ? Stream.empty() : own.getOffers().stream(),
+                twins.offers().stream().filter(this::isFresh)).collect(Collectors.toSet()));
+        return prices;
+    }
+
+    private TwinPrices twins(Product product, Market market) {
+        if (product == null || product.getModelGroup() == null || product.getModelGroup().getTwins() == null) {
+            return null;
+        }
+        TwinPrices twins = product.getModelGroup().getTwins().get(market);
+        return twins == null || twins.offers() == null || twins.minPrice() == null
+                || twins.minPrice().timeStamp() == null || twins.minPrice().timeStamp() < freshSince() ? null : twins;
     }
 
     /**

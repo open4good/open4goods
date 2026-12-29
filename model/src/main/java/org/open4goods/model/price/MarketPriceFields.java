@@ -36,6 +36,9 @@ public final class MarketPriceFields {
 
 	private static final String MARKETS_PREFIX = "price.markets.";
 
+	/** Offers of the other joined pages of the product (ADR 0027): {@code Product.modelGroup.twins}. */
+	public static final String TWINS = "modelGroup.twins";
+
 	/** Fields that cover the offers of every market: same path whatever the market. */
 	private static final Set<String> EVERY_MARKET = Set.of("price.datasources", "price.offerFeedKeys");
 
@@ -59,5 +62,15 @@ public final class MarketPriceFields {
 			return field;
 		}
 		return MARKETS_PREFIX + market.name() + "." + field.substring(PRICE_PREFIX.length());
+	}
+
+	/**
+	 * @param market market read, {@code null} read as France
+	 * @param field  {@link #OFFERS_COUNT}, {@link #CONDITIONS} or one of the {@code MIN_PRICE} fields
+	 * @return the path of the same field in the offers copied from the twins of the page ({@code TwinPrices})
+	 */
+	public static String twinsPath(Market market, String field) {
+		return TWINS + "." + Market.orDefault(market).name() + "."
+				+ (field.startsWith(PRICE_PREFIX) ? field.substring(PRICE_PREFIX.length()) : field);
 	}
 }

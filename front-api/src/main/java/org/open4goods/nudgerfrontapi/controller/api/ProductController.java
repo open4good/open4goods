@@ -102,6 +102,8 @@ public class ProductController {
     private final ApiProperties apiProperties;
     private final ProductCardMappingService cardMappingService;
 
+    private static final String JOINED_OFFERS = "Show one page per product, with the offers of its pages under other "
+            + "barcodes. No effect in a category where this view is off.";
     private static final String VALUE_TYPE_NUMERIC = "numeric";
     /** Score and indexed attribute fields: mapped only by the vertical indexes (ADR 0026, section 5). */
     private static final String SCORE_FIELD_PREFIX = "scores.";
@@ -349,6 +351,8 @@ public class ProductController {
             @RequestParam(required = false) String verticalId,
             @RequestParam(required = false) String query,
             @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
+            @Parameter(description = JOINED_OFFERS)
+            @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers,
             @RequestBody(required = false) ProductSearchRequestDto searchPayload) {
 
         LOGGER.info(
@@ -356,7 +360,7 @@ public class ProductController {
                 page, include, verticalId, query, edition, searchPayload != null);
 
         ProductSearchExecution execution = executeProductSearch(page, include, verticalId, query, edition,
-                searchPayload);
+                searchPayload, joinedOffers);
         if (execution.error() != null) {
             return castError(execution.error());
         }
@@ -432,6 +436,8 @@ public class ProductController {
             @RequestParam(required = false) String verticalId,
             @RequestParam(required = false) String query,
             @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
+            @Parameter(description = JOINED_OFFERS)
+            @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers,
             @RequestBody(required = false) ProductSearchRequestDto searchPayload) {
 
         LOGGER.info(
@@ -439,7 +445,7 @@ public class ProductController {
                 page, verticalId, query, edition, searchPayload != null);
 
         ProductSearchExecution execution = executeProductSearch(page, ProductCardMappingService.CARD_COMPONENTS,
-                verticalId, query, edition, searchPayload);
+                verticalId, query, edition, searchPayload, joinedOffers);
         if (execution.error() != null) {
             return castError(execution.error());
         }
@@ -499,6 +505,8 @@ public class ProductController {
     public ResponseEntity<Map<String, Long>> productCounts(
             @RequestParam String verticalId,
             @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
+            @Parameter(description = JOINED_OFFERS)
+            @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers,
             @RequestBody(required = false) ProductCountsRequestDto request) {
 
         List<ProductCountsRequestDto.Count> counts = request == null ? null : request.counts();
@@ -532,7 +540,7 @@ public class ProductController {
             filtersByKey.put(count.key(), count.filters());
         }
         return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
-                .body(searchService.countProducts(vertical, edition, filtersByKey));
+                .body(searchService.countProducts(vertical, edition, filtersByKey, joinedOffers));
     }
 
     /**
@@ -582,10 +590,11 @@ public class ProductController {
      * @param query          optional free text query
      * @param edition language driving localisation
      * @param searchPayload  optional sort, aggregation and filter definitions
+     * @param joinedOffers   whether to list each product once, with the offers of its joined pages
      * @return the validation error (400, 404) or the search response and its effective sort
      */
     private ProductSearchExecution executeProductSearch(Pageable page, Set<String> include, String verticalId,
-            String query, Edition edition, ProductSearchRequestDto searchPayload) {
+            String query, Edition edition, ProductSearchRequestDto searchPayload, boolean joinedOffers) {
 
         ResponseEntity<?> windowError = checkResultWindow(page.getPageNumber(), page.getPageSize());
         if (windowError != null) {
@@ -649,7 +658,7 @@ public class ProductController {
         Set<String> requestedComponents = include == null ? Set.of() : include;
 
         ProductSearchResponseDto body = searchService.searchProducts(effectivePageable, requestedComponents, aggDto,
-                edition, normalizedVerticalId, normalizedQuery, filterDto);
+                edition, normalizedVerticalId, normalizedQuery, filterDto, joinedOffers);
 
         return new ProductSearchExecution(null, body, effectivePageable.getSort());
     }
@@ -1168,9 +1177,12 @@ public class ProductController {
     public ResponseEntity<ProductDto> product(@PathVariable Long gtin,
                                                    @RequestParam(required = false)
                                                    Set<String> include,
-                                                   @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) throws ResourceNotFoundException {
-        LOGGER.info("Entering product(gtin={}, include={}, edition={})", gtin, include, edition);
-        ProductDto body = service.getProduct(gtin, include, edition);
+                                                   @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
+                                                   @Parameter(description = JOINED_OFFERS)
+                                                   @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers) throws ResourceNotFoundException {
+        LOGGER.info("Entering product(gtin={}, include={}, edition={}, joinedOffers={})", gtin, include, edition,
+                joinedOffers);
+        ProductDto body = service.getProduct(gtin, include, edition, joinedOffers);
 
 
 

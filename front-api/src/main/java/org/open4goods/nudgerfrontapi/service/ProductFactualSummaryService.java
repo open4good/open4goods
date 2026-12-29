@@ -27,6 +27,7 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.Product;
@@ -211,17 +212,24 @@ public class ProductFactualSummaryService {
                 && properties.getEnabledVerticals().contains(vConfig.getId());
     }
 
+    /** {@link #build(Product, VerticalConfig, Edition, boolean)} on the offers of the page alone. */
+    public ProductFactualSummaryDto build(Product product, VerticalConfig vConfig, Edition edition) {
+        return build(product, vConfig, edition, false);
+    }
+
     /**
      * Build the factual summary of a product.
      *
      * @param product        product being mapped
      * @param vConfig        vertical configuration, may be {@code null}
      * @param edition edition of the site
+     * @param joined         whether the page also shows the offers of its twins (GOU-5504)
      * @return the summary, or {@code null} when the summary is off for the vertical, the language has no templates, fewer
      *         than {@value #MIN_FACTS} facts are known or the text falls outside {@value #MIN_WORDS} to
      *         {@value #MAX_WORDS} words
      */
-    public ProductFactualSummaryDto build(Product product, VerticalConfig vConfig, Edition edition) {
+    public ProductFactualSummaryDto build(Product product, VerticalConfig vConfig, Edition edition,
+            boolean joined) {
         if (product == null || vConfig == null) {
             return null;
         }
@@ -233,7 +241,7 @@ public class ProductFactualSummaryService {
             return null;
         }
         try {
-            return assemble(product, vConfig, templates, edition);
+            return assemble(product, vConfig, templates, edition, joined);
         } catch (RuntimeException e) {
             // A summary is optional: a bad template or datum never breaks the product page.
             LOGGER.warn("Cannot build the factual summary of product {}", product.getId(), e);
@@ -242,7 +250,7 @@ public class ProductFactualSummaryService {
     }
 
     private ProductFactualSummaryDto assemble(Product product, VerticalConfig vConfig,
-            FactualSummaryTemplates templates, Edition edition) {
+            FactualSummaryTemplates templates, Edition edition, boolean joined) {
         Formats formats = new Formats(edition);
         long gtin = product.getId() == null ? 0L : product.getId();
 
@@ -310,7 +318,8 @@ public class ProductFactualSummaryService {
         if (!usualWarranty) {
             add(sentences, 2, "warranty", templates.getWarranty(), warranty, gtin);
         }
-        addPrice(sentences, product, edition.market(), templates, formats, gtin);
+        addPrice(sentences, product, offerFreshnessService.freshPrices(product, edition.market(), joined), edition.market(),
+                templates, formats, gtin);
         addAdvice(sentences, product, templates, gtin);
         openWithTheMostStrikingFact(sentences, product, situation);
         markContrasts(sentences, product, situation, templates, gtin);
@@ -806,9 +815,9 @@ public class ProductFactualSummaryService {
      * the price cannot be checked against the median best price of the vertical, or is below
      * {@value #MIN_SHARE_OF_MEDIAN} of it.
      */
-    private void addPrice(List<Sentence> sentences, Product product, Market market,
+    private void addPrice(List<Sentence> sentences, Product product, AggregatedPrices fresh, Market market,
             FactualSummaryTemplates templates, Formats formats, long gtin) {
-        AggregatedPrice best = offerFreshnessService.bestPrice(product, market);
+        AggregatedPrice best = fresh == null ? null : fresh.getMinPrice();
         if (!isPriceInEuros(best)) {
             return;
         }
@@ -816,7 +825,7 @@ public class ProductFactualSummaryService {
         if (!isFinite(median) || median <= 0 || best.getPrice() < MIN_SHARE_OF_MEDIAN * median) {
             return;
         }
-        List<AggregatedPrice> newOffers = offerFreshnessService.freshPrices(product, market).getOffers().stream()
+        List<AggregatedPrice> newOffers = fresh.getOffers().stream()
                 .filter(offer -> isPriceInEuros(offer) && !isUsed(offer)).toList();
         Map<String, String> variables = new HashMap<>();
         variables.put("price", formats.euros(BigDecimal.valueOf(best.getPrice())));

@@ -19,9 +19,21 @@ import org.springframework.data.domain.Sort;
  * ({@code price.minPrice.price}, {@code offersCount}…), and the fields of the market of the edition in the index
  * ({@link MarketPriceFields#path}, ADR 0025 section 4). The site keeps the same names on every edition.
  *
- * @param market market of the edition; France leaves every request and response as is
+ * In the joined view of the same product, the sort and the aggregations read the runtime fields of
+ * {@link JoinedOffersQuery}; the filters keep the indexed fields, which it turns into clauses.
+ *
+ * @param market market of the edition
+ * @param joined whether the list is joined; France without joined view leaves every request and response as is
  */
-record MarketFieldConversion(Market market) {
+record MarketFieldConversion(Market market, boolean joined) {
+
+    MarketFieldConversion(Market market) {
+        this(market, false);
+    }
+
+    private boolean unchanged() {
+        return market == Market.FR && !joined;
+    }
 
     FilterRequestDto toIndexed(FilterRequestDto request) {
         if (market == Market.FR || request == null) {
@@ -33,33 +45,33 @@ record MarketFieldConversion(Market market) {
     }
 
     AggregationRequestDto toIndexed(AggregationRequestDto request) {
-        if (market == Market.FR || request == null || request.aggs() == null) {
+        if (unchanged() || request == null || request.aggs() == null) {
             return request;
         }
         return new AggregationRequestDto(request.aggs().stream()
                 .map(agg -> agg == null ? null
-                        : new Agg(agg.name(), path(agg.field()), agg.type(), agg.min(), agg.max(), agg.buckets(),
+                        : new Agg(agg.name(), computedPath(agg.field()), agg.type(), agg.min(), agg.max(), agg.buckets(),
                                 agg.step()))
                 .toList());
     }
 
     Pageable toIndexed(Pageable pageable) {
-        if (market == Market.FR || pageable == null || pageable.isUnpaged() || pageable.getSort().isUnsorted()) {
+        if (unchanged() || pageable == null || pageable.isUnpaged() || pageable.getSort().isUnsorted()) {
             return pageable;
         }
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(pageable.getSort().stream()
-                .map(order -> order.withProperty(path(order.getProperty()))).toList()));
+                .map(order -> order.withProperty(computedPath(order.getProperty()))).toList()));
     }
 
     /** Gives the results of the aggregations the field names of the request. */
     List<AggregationResponseDto> toPublic(List<AggregationResponseDto> aggregations, AggregationRequestDto request) {
-        if (market == Market.FR || request == null || request.aggs() == null) {
+        if (unchanged() || request == null || request.aggs() == null) {
             return aggregations;
         }
         return aggregations.stream()
                 .map(result -> request.aggs().stream()
                         .filter(agg -> agg != null && agg.field() != null && agg.type() == result.type()
-                                && path(agg.field()).equals(result.field()))
+                                && computedPath(agg.field()).equals(result.field()))
                         .findFirst()
                         .map(agg -> new AggregationResponseDto(result.name(), agg.field(), result.type(),
                                 result.buckets(), result.min(), result.max()))
@@ -73,6 +85,11 @@ record MarketFieldConversion(Market market) {
                         : new Filter(path(filter.field()), filter.operator(), filter.terms(), filter.min(),
                                 filter.max(), filter.minExclusive(), filter.maxExclusive()))
                 .toList();
+    }
+
+    /** Field of a sort or of an aggregation. */
+    private String computedPath(String field) {
+        return joined ? JoinedOffersQuery.runtimeName(market, path(field)) : path(field);
     }
 
     private String path(String field) {
