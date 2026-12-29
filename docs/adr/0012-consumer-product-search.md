@@ -52,9 +52,9 @@ revised with its results.
   are compared with the current search: a model shared by images and text, and a text model, both on French queries.
 - **Threshold.** The gain required is written in the issue of the trial before the first run. Semantic search is kept
   only if it is clearly better than keywords alone, with no loss on queries that name an exact model.
-- **Capacity.** The query vector is computed on the server at all times, never by the external worker (ADR 0028). The
+- **Capacity.** The query vector is computed on the server at all times, never by the external worker (ADR 0029). The
   trial names the process that computes it and measures the added latency and memory.
-- **Storage.** Vectors are kept in the analysis store (ADR 0028). For search, the starting point is a copy in the
+- **Storage.** Vectors are kept in the analysis store (ADR 0029). For search, the starting point is a copy in the
   vertical indexes, never in the global index. A full write of a product (ADR 0026) would erase a vector that is not in
   `Product`, so the trial also settles who writes this copy and what it costs at each price change.
 

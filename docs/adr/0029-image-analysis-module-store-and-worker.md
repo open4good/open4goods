@@ -1,11 +1,11 @@
 ---
-title: "ADR 0028: Image analysis module, analysis store and optional worker"
+title: "ADR 0029: Image analysis module, analysis store and optional worker"
 status: accepted
 normative: true
 audience: PROJECT_SCOPED
 ---
 
-# ADR 0028: Image analysis module, analysis store and optional worker
+# ADR 0029: Image analysis module, analysis store and optional worker
 
 ## Context
 

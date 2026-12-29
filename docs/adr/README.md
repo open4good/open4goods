@@ -56,7 +56,7 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   twins on proof, or stays separate. A joined page carries the fresh offers
   of its twins next to its own, so the page and the lists show the same best
   price. Scores, canonicals and per-GTIN readers do not change.
-- [ADR 0028: Image analysis module, analysis store and optional worker](0028-image-analysis-module-store-and-worker.md).
+- [ADR 0029: Image analysis module, analysis store and optional worker](0029-image-analysis-module-store-and-worker.md).
   `services/image-analysis` does every image computation on ONNX Runtime and
   knows no product; `api` keeps the product rules. Results live in a store
   keyed by content hash and function version, not in the product. An optional
