@@ -8,6 +8,8 @@ audience: PROJECT_SCOPED
 # ADR 0021: Reference datasets and projection onto products
 
 Supersedes ADR 0010, deleted on 2026-11-28 and kept in the git history.
+Amended by [ADR 0028](0028-manufacturer-sites-as-a-source.md) (2026-12-29): manufacturer sites, read into a store, may also
+write images.
 
 ## Context
 
