@@ -771,7 +771,7 @@ def run_zenodo(args: argparse.Namespace, transport: Transport, fetch: Fetch, tod
 HF_ENDPOINT = "https://huggingface.co"
 # Manifest entries the repository holds, written with each commit and read back to stay idempotent.
 HF_MARKER = "nudger-manifest.json"
-HF_LAYOUT = 2  # bump when the Parquet layout or the card changes, to republish an unchanged manifest
+HF_LAYOUT = 1  # bump when the Parquet layout or the card changes, to republish an unchanged manifest
 # Manifest datasets mirrored on Hugging Face. Empty means every dataset of the manifest except the bundles.
 HF_DATASETS: tuple[str, ...] = ()
 # Zips of several CSVs: impact-all holds the per-category files, already mirrored one by one.
