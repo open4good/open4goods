@@ -312,3 +312,24 @@ miroir est désactivé par défaut. Procédure : [opendata-mirrors.md](../operat
 - Zenodo : une nouvelle version mensuelle du record des zips GTIN et ISBN (DOI de concept
   `10.5281/zenodo.14035435`), sous ODbL. Non activé ; l'accès aux fichiers du record est restreint depuis le 24/12/2026.
 - Hugging Face : tous les jeux sauf `impact-all`, en Parquet, avec une fiche et sans historique git.
+
+## Règle Cloudflare de reprise des téléchargements (GOU-2237, posée à la main le 29/12/2026)
+
+La reprise des téléchargements (en-tête `Range`) dépend d'une règle posée à la main dans Cloudflare. Rien dans le
+dépôt ne la crée : si elle est retirée, le défaut revient sans alerte.
+
+- **Règle** : Cache Rule `opendata-zip-bypass`, zone nudger.fr, action « Bypass cache », expression
+  `(http.host eq "data.nudger.fr" and http.request.uri.path.extension eq "zip")`.
+- **Raison** : sans elle, Cloudflare retire `Range` de la première requête d'un fichier absent du cache. Le zip GTIN
+  (7,4 Go) dépasse la taille maximale du cache : la reprise reçoit `200` et tout le fichier. Source :
+  <https://developers.cloudflare.com/cache/reference/range-requests/>.
+- **Contrôle** : cinq clés de cache neuves, à froid ; attendu `206` cinq fois et `cf-cache-status: DYNAMIC`.
+
+  ```bash
+  for n in 1 2 3 4 5; do
+    curl -s --max-time 25 --max-filesize 5000000 -r 1000000-1001023 -o /dev/null \
+      -w '%{http_code}\n' "https://data.nudger.fr/gtin-open-data.zip?cold=$(date +%s)-$n"
+  done
+  ```
+
+  Pour l'en-tête, ajouter `-D -` et lire la ligne `cf-cache-status`.
