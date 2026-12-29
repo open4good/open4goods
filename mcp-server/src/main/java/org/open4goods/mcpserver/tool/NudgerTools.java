@@ -294,16 +294,16 @@ public class NudgerTools {
             description = "Pour un produit (GTIN) noté, liste les produits de sa catégorie dont l'ImpactScore "
                     + "est strictement plus élevé, de capacité voisine (couverts, kg, litres, pouces) ou de "
                     + "même stockage pour un smartphone (Go) quand elle est connue, avec une offre neuve à "
-                    + "120 % au plus de celle du produit, ou à maxPrice au plus. ImpactScore décroissant, "
-                    + "une ligne par modèle (autres GTIN dans variantGtins), avec gain en points, capacité "
-                    + "et meilleure offre neuve. find_used_alternatives donne l'occasion et le "
-                    + "reconditionné. Un produit non noté n'a pas d'alternative.\n"
+                    + "120 % au plus de celle du produit quand il en a une, ou à maxPrice au plus. "
+                    + "ImpactScore décroissant, une ligne par modèle (autres GTIN dans variantGtins), avec "
+                    + "gain en points, capacité et meilleure offre neuve. find_used_alternatives donne "
+                    + "l'occasion et le reconditionné.\n"
                     + "For a rated product (GTIN), lists the products of its category with a strictly "
                     + "higher ImpactScore, of similar capacity or same smartphone storage when known, with "
-                    + "a new offer at most 120 % of the product's, or at most maxPrice. Highest ImpactScore "
-                    + "first, one line per model (other GTINs in variantGtins), with gain in points, "
-                    + "capacity and best new offer. find_used_alternatives gives used and refurbished. An "
-                    + "unrated product has no alternative.",
+                    + "a new offer at most 120 % of the product's when it has one, or at most maxPrice. "
+                    + "Highest ImpactScore first, one line per model (other GTINs in variantGtins), with "
+                    + "gain in points, capacity and best new offer. find_used_alternatives gives used and "
+                    + "refurbished.",
             annotations = @McpTool.McpAnnotations(title = "Alternatives mieux notées", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public BetterAlternativesResult findBetterAlternatives(McpTransportContext context,
