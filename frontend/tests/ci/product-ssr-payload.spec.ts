@@ -82,6 +82,77 @@ test('the product page payload keeps the vertical config and the release body ou
   expect(rawPayload).not.toContain('"attributesConfig"')
 })
 
+test('the product payload keeps only the reference and raw attribute fields the page reads (GOU-5635)', async ({
+  page,
+}) => {
+  const hydrationMessages: string[] = []
+  page.on('console', message => {
+    if (/hydrat/i.test(message.text())) hydrationMessages.push(message.text())
+  })
+  const response = await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+  expect(response?.status()).toBe(200)
+
+  const html = await response!.text()
+  const rawPayload = html.match(
+    /<script type="application\/json"[^>]*id="__NUXT_DATA__"[^>]*>(.*?)<\/script>/s
+  )?.[1]
+  const product = decodePayload(JSON.parse(rawPayload!)).data[
+    'product-8718863041000'
+  ] as {
+    scores: {
+      scores: Record<
+        string,
+        {
+          lowestScore?: Record<string, unknown>
+          highestScore?: Record<string, unknown>
+        }
+      >
+      ecoscore: Record<string, unknown>
+      ranking: Record<string, Record<string, unknown>>
+    }
+    attributes: {
+      allAttributes: Record<string, unknown>
+      indexedAttributes: Record<string, unknown>
+    }
+  }
+
+  // Reference products of the radar: name, brand, model, link and score values only.
+  const best = product.scores.scores.ECOSCORE!.highestScore!
+  expect(best).toMatchObject({
+    bestName: 'NEVIR NVR-8430-32WBT',
+    brand: 'NEVIR',
+    model: 'NVR-8430-32WBT',
+    fullSlug: expect.stringMatching(/^\/televiseurs\//),
+  })
+  const bestScores = (best.scores as { scores: Record<string, object> }).scores
+  expect(Object.keys(bestScores).length).toBeGreaterThan(5)
+  for (const score of Object.values(bestScores)) {
+    expect(
+      Object.keys(score).every(key =>
+        ['id', 'value', 'absolute', 'relativ', 'percent', 'on20'].includes(key)
+      )
+    ).toBe(true)
+  }
+  expect(product.scores.scores.ECOSCORE!.lowestScore).toMatchObject({
+    bestName: 'LG OLED88Z29LA',
+  })
+  // `scores.ecoscore` stays (alternatives, compare page); ranking references lose their scores.
+  expect(product.scores.ecoscore).toMatchObject({ id: 'ECOSCORE' })
+  expect(product.scores.ranking.globalBest).toEqual({
+    id: expect.any(Number),
+    fullSlug: expect.stringMatching(/^\/televiseurs\//),
+    bestName: 'NEVIR NVR-8430-32WBT',
+    brand: 'NEVIR',
+    model: 'NVR-8430-32WBT',
+  })
+  // Raw attributes: the conflicting one (vigilance) stays, the 143 others are loaded on demand.
+  expect(Object.keys(product.attributes.allAttributes)).toEqual(['SMART TV'])
+  expect(
+    Object.keys(product.attributes.indexedAttributes).length
+  ).toBeGreaterThan(0)
+  expect(hydrationMessages).toEqual([])
+})
+
 test('the Product JSON-LD description is the meta description alone (GOU-4776)', async ({
   page,
 }) => {

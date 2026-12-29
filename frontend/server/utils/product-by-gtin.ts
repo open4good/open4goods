@@ -1,0 +1,61 @@
+import { createError, getRouterParam } from 'h3'
+import type { H3Event } from 'h3'
+import { useProductService } from '~~/shared/api-client/services/products.services'
+import type { ProductDto } from '~~/shared/api-client'
+import { resolveEdition } from '~~/shared/utils/editions'
+
+import {
+  extractBackendErrorDetails,
+  logBackendError,
+} from './log-backend-error'
+import { setEditionCacheHeaders } from './cache-headers'
+
+/**
+ * Reads the `gtin` route parameter and fetches the product of the request's
+ * edition from front-api, with the edition cache headers. Shared by
+ * `/api/products/{gtin}` and `/api/products/{gtin}/attributes` (GOU-5635).
+ * Backend errors are logged under `namespace` and rethrown with their status.
+ */
+export const fetchProductByGtinParam = async (
+  event: H3Event,
+  namespace: string
+): Promise<ProductDto> => {
+  setEditionCacheHeaders(event, 'public, max-age=300, s-maxage=300')
+
+  const gtinParam = getRouterParam(event, 'gtin')
+
+  if (!gtinParam) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Product GTIN is required',
+    })
+  }
+
+  const parsedGtin = Number.parseInt(gtinParam, 10)
+
+  if (!Number.isFinite(parsedGtin)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Product GTIN must be numeric',
+    })
+  }
+
+  const rawHost =
+    event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
+  const { edition } = resolveEdition(rawHost)
+
+  const productService = useProductService(edition)
+
+  try {
+    return await productService.getProductByGtin(parsedGtin)
+  } catch (error) {
+    const backendError = await extractBackendErrorDetails(error)
+    logBackendError({ namespace, details: backendError })
+
+    throw createError({
+      statusCode: backendError.statusCode,
+      statusMessage: backendError.statusMessage,
+      cause: error,
+    })
+  }
+}
