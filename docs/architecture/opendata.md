@@ -38,10 +38,10 @@ flowchart LR
      (`terms` sur
      `vertical`, seulement les verticales des jeux impact), `_source` limité aux colonnes communes
      (`ImpactDataset.COMMON_SOURCE_FIELDS`) et à `value` et `source.{dataSourcename,value,cleanedValue}` de chaque
-     critère (GOU-2327), pages de `impact-export-page-size` (500).
+     critère ou attribut d'information (GOU-2327, GOU-5583), pages de `impact-export-page-size` (500).
 
   Avant GOU-2556, un seul scroll lisait les critères de toutes les verticales sur tout le catalogue, par pages de 500 :
-  plus de 17 h 30 le 22/11. Les seules clés d'attribut lues sont les 5 clés ISBN et les critères des jeux impact
+  plus de 17 h 30 le 22/11. Les seules clés d'attribut lues sont les 5 clés ISBN, les critères et les attributs d'information des jeux impact
   (`attributes.indexed.{CRITERE}`, GOU-2250) ; pas de clé Decitre (GOU-2262). Ne relève jamais le buffer du client.
 - **Lecture adaptative** (GOU-2956) : point in time (keep-alive 5 min), tri `_shard_doc`, pages par `search_after`.
   Une réponse au-dessus du buffer de 100 Mo (`entity content is too long ... buffer limit`) relit la même page, depuis
