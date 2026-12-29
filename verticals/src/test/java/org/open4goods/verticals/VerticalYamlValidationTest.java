@@ -47,7 +47,6 @@ import org.open4goods.model.vertical.matrix.MatrixRange;
 import org.open4goods.model.vertical.matrix.MatrixSource;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.MatrixValueType;
-import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
 import org.open4goods.model.vertical.matrix.SourceKind;
 import org.open4goods.model.vertical.referential.IcecatReferential;
