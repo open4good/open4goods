@@ -30,6 +30,8 @@ import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.TwinOffers;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
@@ -772,6 +774,23 @@ class ProductFactualSummaryServiceTest {
     }
 
     /** Under a tenth of the vertical median (870 €), an offer is another product. */
+    /** GOU-5504: the price sentence gives the best price of the joined page. */
+    @Test
+    void priceOfATwinIsSaidInTheJoinedViewOnly() {
+        Product product = appliance(3_500_000_000_000L, "refrigerator", false);
+        Product twin = appliance(3_500_000_000_001L, "refrigerator", false);
+        twin.getPrice().getOffers().forEach(offer -> offer.setPrice(701.0));
+        ProductModelGroup group = new ProductModelGroup();
+        group.setTwins(TwinOffers.of(product, List.of(product, twin), System.currentTimeMillis(),
+                new OfferFreshnessProperties().getMaxAge()));
+        product.setModelGroup(group);
+        VerticalConfig refrigerator = verticals.getConfigById("refrigerator");
+
+        assertThat(text(service.build(product, refrigerator, Edition.FR_FR))).contains("768\u00A0€");
+        assertThat(text(service.build(product, refrigerator, Edition.FR_FR, true))).contains("701\u00A0€")
+                .doesNotContain("768");
+    }
+
     @Test
     void priceUnderATenthOfTheMedianIsLeftOut() {
         Product product = fullTv(8806097120667L);

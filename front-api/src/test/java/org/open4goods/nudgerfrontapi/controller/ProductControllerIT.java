@@ -3,6 +3,7 @@ package org.open4goods.nudgerfrontapi.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -710,6 +711,37 @@ class ProductControllerIT {
         assertThat(captor.getValue()).containsOnlyKeys("all", "cheap").containsEntry("all", null);
         assertThat(captor.getValue().get("cheap").clauses()).extracting(Filter::field).containsExactly(
                 "price.minPrice.price", "scores.ECOSCORE.ranking", "attributes.indexed.battery_life.numericValue");
+    }
+
+    /** GOU-5504: absent, the parameter is false: the MCP server and the alerts get the answer they had. */
+    @ParameterizedTest
+    @ValueSource(strings = { "", "false", "true" })
+    void joinedOffersReachesEveryReadAndIsOffByDefault(String value) throws Exception {
+        boolean joined = "true".equals(value);
+        VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
+        given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
+        String body = "{\"counts\": [{\"key\": \"all\"}], \"query\": \"tv\"}";
+        for (var request : List.of(get("/products/321"), post("/products").param("verticalId", "electronics"),
+                post("/products/cards").param("verticalId", "electronics"),
+                post("/products/counts").param("verticalId", "electronics").content(body),
+                post("/products/search").content(body), get("/products/suggest").param("query", "tv"))) {
+            if (!value.isEmpty()) {
+                request.param("joinedOffers", value);
+            }
+            try {
+                mockMvc.perform(request.param("edition", "fr-FR").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .header("X-Shared-Token", SHARED_TOKEN)
+                        .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))));
+            } catch (jakarta.servlet.ServletException e) {
+                // The mocked services answer null: only their arguments are checked
+            }
+        }
+        then(service).should().getProduct(anyLong(), nullable(java.util.Set.class), any(), eq(joined));
+        then(searchService).should(org.mockito.Mockito.times(2)).searchProducts(any(), any(), any(), any(), any(),
+                any(), any(), eq(joined));
+        then(searchService).should().countProducts(any(), any(), any(), eq(joined));
+        then(searchService).should().globalSearch(any(), any(), any(), any(), any(), eq(joined));
+        then(searchService).should().suggest(any(), any(), eq(joined));
     }
 
     @Test

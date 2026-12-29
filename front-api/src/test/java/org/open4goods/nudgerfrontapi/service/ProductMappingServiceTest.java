@@ -1155,6 +1155,8 @@ class ProductMappingServiceTest {
         assertThat(joined.offers().newTrend().actualPrice()).isEqualTo(500);
         assertThat(joined.offers().occasionTrend()).isNull();
         assertThat(joined.offers().newHistory()).isEqualTo(own.offers().newHistory());
+        assertThat(new ProductCardMappingService(verticalsConfigService).toCard(joined, Set.of()).offers().bestPrice()
+                .twinGtin()).isEqualTo("4000000000002");
         assertThat(product.getPrice().getOffers()).as("the cached product is not modified").hasSize(1);
     }
 

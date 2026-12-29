@@ -170,7 +170,17 @@ non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU
 `docs/architecture/duplicate-product-pages.md`.
 
 `same-product.enabled-verticals` (`SameProductProperties`, ADR 0027, GOU-5502) is declared with the same value as the
-api and has no reader yet: `modelGroup` changes no response. Test a vertical with `SameProductGroups.isEnabled`.
+api. Test a vertical with `SameProductViewService`. In an enabled vertical, a caller that sends `joinedOffers=true`
+(GOU-5504) gets the offers of the twins (`modelGroup.twins`) on the page, the cards, the lists, their counts, `/search` and
+`/suggest`, each with its `twinGtin`. Without it, or elsewhere, neither the request nor the answer changes: the MCP server
+and the alerts never send it.
+
+- Java reads the offers through `OfferFreshnessService.freshPrices(product, market, joined)`, Elasticsearch through
+  `JoinedOffersQuery`. Same rule on both sides: change them together (`SearchServiceVerticalIndexIT` compares them).
+- Filters are plain clauses. Runtime fields serve only the sort and the aggregations of the index of one vertical, never
+  the global index: without that index, the list is not joined.
+- Price histories, trends, last offer dates, indexability, sitemap and `BrandScoreService` stay on the offers of the page.
+- The Google CSS feed always reads the joined offers in an enabled vertical, like the page.
 
 The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
 products of the category page (current methodology only, `ProductRepository.currentImpactScoreQuery`), brand keys merged through `BrandService.resolve` (never string equality), threshold
