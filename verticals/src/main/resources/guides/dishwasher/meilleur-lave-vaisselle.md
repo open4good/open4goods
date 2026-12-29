@@ -53,7 +53,8 @@ Prix du premier prix de chaque fiche 60 cm avec offre au 29/12/2026 (quartiles, 
 | A | 649 à 1 098 € (855 €) |
 | B | 519 à 827 € (699 €) |
 | C | 411 à 717 € (550 €) |
-| D et E | 389 à 610 € (488 €) |
+| D | 389 à 610 € (488 €) |
+| E | 407 à 565 € (493 €) |
 
 Lecture : passer de la classe D à la classe A ajoute en médiane environ 370 € à l'achat. Cet écart se compare au coût d'usage, calculé plus bas.
 
@@ -104,7 +105,7 @@ Un lave-vaisselle se mesure en décibels (dB). Au-delà de 45 dB, il est clairem
 
 Un lave-vaisselle à 400 € qui tombe en panne après 5 ans revient plus cher qu'un modèle à 700 € qui dure 12 ans, et génère deux fois plus de déchets électroniques.
 
-L'**Impact Score** (sur 20) classe les appareils d'une même catégorie. Pour les lave-vaisselles, la méthode a changé : la consommation d'énergie s'appuie désormais sur l'indice d'efficacité énergétique de l'étiquette européenne, rapporté aux couverts. Les autres critères sont la consommation d'eau, la réparabilité, la garantie, la classe énergie, le niveau sonore, la disponibilité des pièces et le poids. Il ne mesure pas l'impact de la fabrication.
+L'**Impact Score** (sur 20) classe les appareils d'une même catégorie. Pour les lave-vaisselles, la méthode a changé : la consommation d'énergie s'appuie désormais sur l'indice d'efficacité énergétique de l'étiquette européenne, rapporté aux couverts. Les autres critères sont la consommation d'eau, la réparabilité, la garantie, la classe énergie, le niveau sonore, la consommation en veille et à l'arrêt, et le poids. Il ne mesure ni la disponibilité des pièces ni l'impact de la fabrication.
 
 L'**indice de réparabilité** est noté de 0 à 10, obligatoire en France depuis janvier 2021. Au-dessus de 7, les pièces sont accessibles. En dessous de 5, préparez-vous à jeter plutôt qu'à réparer.
 
@@ -170,9 +171,9 @@ Pour un budget plus haut, ce Miele encastrable 14 couverts fait partie des premi
 
 ## Verdict final
 
-Au 29/12/2026, la classe A est accessible dès la gamme moyenne et les indices de réparabilité dépassent 9 sur 10 sur les meilleures références. Notre conseil : ne pas descendre sous 42 dB si votre cuisine est ouverte, et exiger un indice de réparabilité d'au moins 9.
+Au 29/12/2026, la classe A est accessible dès la gamme moyenne et les indices de réparabilité dépassent 9 sur 10 sur les meilleures références. Notre conseil : ne pas dépasser 42 dB si votre cuisine est ouverte, et exiger un indice de réparabilité d'au moins 9.
 
-Les modèles ci-dessus respectent ces critères et sont classés par Impact Score. Leur note et leur prix s'affichent en direct dans les cartes, jamais figés dans ce texte.
+Tous les modèles présentés ont un indice de réparabilité d'au moins 9. Pour une cuisine ouverte, prenez ceux qui ne dépassent pas 42 dB. Leur note et leur prix s'affichent en direct dans les cartes, jamais figés dans ce texte.
 
 ## FAQ
 
@@ -201,12 +202,12 @@ Nettoyez le filtre deux fois par mois, lancez un cycle à vide au vinaigre blanc
 La zéolithe sèche mieux, y compris les plastiques, sans énergie en plus, mais elle équipe surtout les gammes hautes. L'ouverture automatique suffit sur les gammes moyennes.
 
 **Lave-vaisselle ou lavage à la main : qui consomme moins d'eau ?**
-Le lave-vaisselle, à condition de le remplir.
+Le lave-vaisselle, à condition de le remplir : environ 11 litres par cycle en programme Éco (classe A, 12 couverts) contre environ 40 litres à la main (ADEME, cité par [Selectra](https://selectra.info/energie/guides/conso/lave-vaisselle)).
 
 ## Sources et méthodologie
 
 - Nudger, index Elasticsearch products-verticals (production), vertical dishwasher, hors exclus, avec offre active, relevé du 29/12/2026 : tailles de marché, médianes d'énergie, quartiles de prix.
-- [Selectra, consommation d'un lave-vaisselle](https://selectra.info/energie/guides/conso/lave-vaisselle) : 166 cycles par an (ADEME).
+- [Selectra, consommation d'un lave-vaisselle](https://selectra.info/energie/guides/conso/lave-vaisselle) : 166 cycles par an (ADEME), litres d'eau par cycle et à la main.
 - [Commission européenne, étiquetage énergétique](https://energy-efficient-products.ec.europa.eu/product-list/dishwashers_en) : barème A à G depuis mars 2021.
 
 Écrit par l'équipe Nudger, avec l'aide d'une IA, à partir des données Nudger au 29/12/2026.
