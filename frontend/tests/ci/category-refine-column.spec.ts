@@ -405,7 +405,7 @@ test.describe('phone', () => {
     })
   }
 
-  // The panel is rendered by the browser only: for search engines, the footer holds the links.
+  // The column holds those of its category only: for search engines, the footer links every one.
   test('the server HTML links every sub-category of the open categories', async ({
     request,
   }) => {

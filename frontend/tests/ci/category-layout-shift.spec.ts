@@ -1,11 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * The category page does not move at hydration (GOU-3204). The server picks the desktop or mobile
- * markup from the User-Agent, the browser from the viewport: a desktop User-Agent in a 390 px
- * window (iPad in desktop mode, narrow window, QA iframe) got the desktop toolbar and quick-filter
- * toggle, then the mobile ones at hydration (CLS 0.21). With a mobile User-Agent, the empty
- * <ClientOnly> placeholder of the filters drawer was a grid row that pushed the results 16 px down.
+ * The server renders one HTML for every device, so one entry per URL in the edge cache (GOU-5597), and the category
+ * page does not move at hydration (GOU-3204): the viewport picks the layout, through CSS first.
  */
 const DESKTOP_UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
@@ -14,6 +11,45 @@ const MOBILE_UA =
 
 const PATH = '/televiseurs'
 const WATCHED = ['category-page__results', 'category-results-toolbar__sort']
+
+/** What the edge can send for a page: its device class, the User-Agent of the visitor, or the latter alone. */
+const DEVICES: Record<string, string>[] = [
+  { 'user-agent': DESKTOP_UA, 'cf-device-type': 'desktop' },
+  { 'user-agent': MOBILE_UA, 'cf-device-type': 'mobile' },
+  { 'user-agent': MOBILE_UA, 'cf-device-type': 'tablet' },
+  { 'user-agent': MOBILE_UA, 'cf-device-type': 'desktop' },
+  { 'user-agent': DESKTOP_UA, 'cf-device-type': 'mobile' },
+  { 'user-agent': DESKTOP_UA },
+  { 'user-agent': MOBILE_UA },
+]
+
+for (const path of [
+  PATH,
+  '/congelateurs',
+  '/frigos',
+  '/televiseurs/televiseur-55-pouces',
+]) {
+  test(`${path} has the same server HTML on every device`, async ({
+    request,
+  }) => {
+    // The first render of a worker lists the icons of the payload in another order, its lazy components being still to
+    // load: read again. A page that depends on the device never passes.
+    await expect(async () => {
+      const pages: string[] = []
+      for (const headers of DEVICES) {
+        const response = await request.get(path, { headers })
+        expect(response.status()).toBe(200)
+        pages.push(await response.text())
+      }
+      const [reference, ...others] = pages
+      // Payload included. Booleans: a failure would otherwise print 400 KB twice.
+      expect(others.map(html => html === reference)).toEqual(
+        others.map(() => true)
+      )
+      expect(reference).toContain('data-testid="refine-column"')
+    }).toPass({ timeout: 20_000 })
+  })
+}
 
 type Shift = { value: number; sources: string[] }
 
@@ -65,7 +101,7 @@ for (const [label, userAgent] of [
 
       const response = await page.goto(PATH)
       expect(response?.status()).toBe(200)
-      // The drawer is client-only: once it is in the DOM, the page is hydrated.
+      // The drawer is rendered by the browser only: once it is in the DOM, the page is hydrated.
       await expect(
         page.locator('.category-page__filters-drawer')
       ).toBeAttached()
@@ -76,6 +112,10 @@ for (const [label, userAgent] of [
         page.getByTestId('results-toolbar-filter-button')
       ).toBeVisible()
       await expect(page.getByTestId('results-toolbar-view-toggle')).toBeHidden()
+      // The filters column of the server HTML is gone: one copy of the filters, in the drawer.
+      await expect(page.locator('.category-page__filters-surface')).toHaveCount(
+        0
+      )
 
       const shifts = await readShifts(page)
       const total = shifts.reduce((sum, shift) => sum + shift.value, 0)

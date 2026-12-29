@@ -15,8 +15,8 @@ export const UNCACHEABLE_HTML_CACHE_CONTROL = 'no-store'
 
 /**
  * What the shared HTML of a public page varies on, besides the URL:
- * the domain (locale), the device class (category page layout) and cookies
- * (auth, theme). Cloudflare ignores `Vary`: its cache rule carries the same
+ * the domain (locale) and cookies (auth, theme). The device class stays while
+ * the edge caches by device type: no page depends on it any more (GOU-5597). Cloudflare ignores `Vary`: its cache rule carries the same
  * split (docs/operations/html-edge-cache.md).
  */
 export const PUBLIC_HTML_VARY =

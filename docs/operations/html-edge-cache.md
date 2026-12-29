@@ -62,14 +62,15 @@ couverte par la clé de cache ou par un contournement du cache :
 | Variation | Où | Prise en compte |
 | --- | --- | --- |
 | Langue et textes | `server/plugins/edition-hosts.ts` : édition choisie par `Host` / `X-Forwarded-Host`, donc locale et table des routes. Ni `Accept-Language`, ni cookie i18n | Clé de cache (l'hôte en fait partie) |
-| Mise en page mobile ou bureau de la page catégorie | `CategoryPage.vue`, `shared/utils/ssr-device.ts` : `CF-Device-Type` d'abord, puis le User-Agent | Clé de cache par type d'appareil |
+| Mise en page mobile ou bureau de la page catégorie | `CategoryPage.vue` : le serveur rend le même HTML pour tous les appareils, le CSS choisit au seuil de 1145 px (GOU-5597) | Sans objet |
 | État connecté : menu du compte, section admin et audit de la fiche, filtres admin, catégories désactivées visibles, assistant du blog, verticales désactivées du NudgeTool | cookies `access_token` et `refresh_token` lus par `app/plugins/auth-init.server.ts`, qui écrit aussi l'expiration de la session (`expiresAt`) dans la page, jamais un jeton | Contournement (cookie) et `private, no-store` |
 | Thème sombre | cookie `open4goods-preferred-theme` lu au SSR (`app/plugins/vuetify-theme.ts`). Sans cookie ou en `light`, le rendu est le même (clair). Sans cookie, un système sombre bascule la page après l'hydratation et écrit le cookie `dark` (GOU-3961) : ses pages suivantes contournent le cache. Le bouton de thème (GOU-5114) écrit le même cookie, `light` ou `dark` : le HTML reste identique sans cookie et en `light`, les deux balises `theme-color` comprises (une par préférence du système), et suit le thème choisi après l'hydratation | Contournement si `=dark` |
 | Filtres repliés de la page catégorie | cookie `refine-category-page-filters-collapsed` lu au SSR, écrit par le client seulement (action de l'utilisateur). Sans cookie ou en `false`, rendu par défaut (dépliés). Ce nom ne change pas (GOU-5128) : il contient l'ancien, `category-page-filters-collapsed`, que cherche la règle Cloudflare (`contains`). Un visiteur qui garde l'ancien cookie à `true` contourne Cloudflare, mais l'origine lui rend la page publique | Contournement si `=true` |
 | Requête de recherche | paramètre `q` de `/search` | Clé de cache (chaîne de requête) |
 | Quotas IP | `useIpQuota`, garde `import.meta.client` | Côté client |
 | IP affichée dans la carte de confidentialité | `AccountPrivacyCard.vue`, dans un `v-menu` chargé à l'ouverture | Côté client |
-| Tiroir mobile, scanner de code-barres | `useDevice()` dans `<ClientOnly>` | Côté client |
+| Tiroir du menu mobile | `layouts/default.vue` : rendu par le serveur pour tous les appareils (`useDisplay()` n'y connaît pas la largeur), retiré par le navigateur sur grand écran | Sans objet |
+| Scanner de code-barres | `useDevice()` dans `<ClientOnly>` | Côté client |
 | Accueil mobile ou bureau | les deux mises en page sont rendues et basculées en CSS (GOU-2458) | Sans objet |
 | Variante d'aplat de l'accueil, icône animée | `Math.random` au SSR | Acceptée : figée pendant le TTL, cosmétique |
 | Année du pied de page, dates relatives | `new Date()` au SSR | Acceptée : dépend du temps, pas du visiteur |
@@ -103,8 +104,10 @@ Réglages :
   une réponse `private`, `no-store` ou avec `Set-Cookie` n'est jamais stockée.
 - **Browser TTL** : respecter l'origine.
 - **Cache key** : activer "Cache by device type" (tous les plans). Cloudflare envoie alors `CF-Device-Type`
-  (`mobile`, `tablet`, `desktop`) à l'origine, qui rend la page catégorie d'après cette valeur : la page
-  stockée correspond toujours à sa clé. Garder la chaîne de requête dans la clé.
+  (`mobile`, `tablet`, `desktop`) à l'origine. Depuis GOU-5597, aucune page n'en dépend : le réglage garde
+  jusqu'à trois copies identiques par URL. Il pourra être retiré, avec `CF-Device-Type` et `User-Agent` dans `Vary`
+  (`frontend/server/utils/html-cache-control.ts`), une fois ce code en production et après l'accord de Goulven.
+  Garder la chaîne de requête dans la clé.
 - **Serve stale content while revalidating** : laisser activé.
 
 Le contournement par cookie se fait dans l'expression : sur les plans hors Enterprise, la clé de cache ne
