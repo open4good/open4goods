@@ -91,21 +91,36 @@ nothing to the store.
 
 `services/analysis-store` owns a dedicated Elasticsearch index. Nothing else reads or writes that index.
 
-- **One entry per content**, whose key is the content hash. It has one part per function, with the version that produced
+- **One entry per content**, whose key is the content hash, already held by the product (`Resource.md5`). It has one part per function, with the version that produced
   the result. Two products that share an image share its analysis.
 - **GTINs.** The entry lists the GTINs of the products that carry the image, for information, statistics and later
   computations. `api` adds a GTIN when it registers the image for a product. The product stays the reference for the
   images it has: a GTIN can remain in the list after the product has dropped the image. The list is capped, because a
   placeholder image can be shared by thousands of products.
 - **Work to do** is a query: the entries with a function that is pending, or whose version is older than the current one.
-  There is no queue to maintain. An image is registered as pending when it is downloaded.
+  There is no queue to maintain. An image is registered as pending once `api` has read its file and kept it for a
+  product: an excluded, duplicate or too small file is never registered.
 - **Each function has its own version.** A new OCR model recomputes the OCR only.
 - **A failure is a result.** It is stored with its cause, the number of attempts and the date of the next one, further
   away each time. A permanent cause (unreadable file, over the size limit) waits for a new version. A failed download
   has no content hash: the same state is kept on the resource, by URL.
-- **Vectors leave the product.** `ImageInfo.embedding` is removed, and grouping reads the store. No reindex is needed:
-  the field is in `_source` only, and the batch rewrites the products of the verticals.
-- **No backup.** The store can be computed again from the image files. Lot 4 measures how long that takes.
+- **Lot 1 stays valid.** Lot 1 copies the analysis of an identical image to the one that is kept (GOU-5526). The store
+  replaces that copy, since both images have the same key. The rules that choose the image do not change. What depends
+  on the product (`consistencyScore`, group, added text verdict) stays in the product.
+- **Vectors leave the product, without a new reindex.** `imageInfo` is mapped `enabled: false`, so its vectors are in
+  `_source` only: neither the mapping nor the indexes of ADR 0026 change. The batch rewrites the products of the
+  verticals in full, which removes the field. A product outside the verticals keeps it until its next full write, which
+  is harmless. Elasticsearch frees the disk space as it merges segments.
+- **Order of the change.** One release writes the store and fills it with the vectors already in the products, without
+  computing them again. The next one groups from the store and removes `ImageInfo.embedding`, once the store covers the
+  images of the verticals. Until then, a rollback loses nothing. Restoring an older product backup must ignore the
+  field.
+- **A missing analysis changes nothing.** When the store is unavailable, empty or being rebuilt, a product whose images
+  are already grouped keeps its images, groups and cover. `api` never regroups with part of the vectors.
+- **No backup, on one condition.** The store can be computed again from the image files. The raw text boxes exist nowhere
+  today, so the first fill reads the text of every image again. Lot 4 measures the full rebuild (vectors and text) on
+  beta and estimates it for production. If the CPU of the server cannot do it within a week of nightly batches, the
+  store gets an Elasticsearch snapshot before it is enabled in production.
 
 Text vectors will use the same store, with the hash of the text as key and the GTINs of its products, if the trial of
 ADR 0012 concludes.
@@ -123,8 +138,20 @@ A lot that is not returned in time is available again. A result is the same whoe
 is harmless.
 
 The worker is `image-worker`, a Java application in a Docker image that embeds the same `image-analysis` module. It
-calls `api` over HTTPS, receives the images from it, and holds one revocable key limited to these routes. It has no
-access to Elasticsearch and no other secret. Only machines run by the owner are workers.
+calls `api` over HTTPS and receives the images from it. It has no access to Elasticsearch and no secret other than its
+key. Only machines run by the owner are workers.
+
+The worker routes are a new entry point on `api`:
+
+- **Off by default.** A property enables them, per environment. When it is off, the routes do not exist. Opening them in
+  production needs a separate approval of the owner.
+- **One key of its own**, with its own role, which authenticates on the worker paths only, like the Metriks key
+  (`WebSecurityConfig`). It opens no other route, and without a configured key no worker is accepted. It is read from
+  the header only, never from a URL parameter, which would end up in the logs.
+- **Revocation.** Removing or replacing the key and restarting `api` cuts the worker off. Its reserved lots become
+  available again at their deadline.
+- **Three operations only**: take a lot, read an image of a lot it holds, return the results. An image is named by its
+  content hash, never by a path or a URL. The size of a lot and of a request is capped.
 
 **The server never depends on it.** With no worker, the batch computes everything, as before.
 
@@ -174,7 +201,7 @@ An image that has not been analysed only enters at step 3.
 | `api` | downloads and computes in the batch | downloads at night, applies product rules, serves the worker routes |
 | `model` | vector stored in `ImageInfo` | field removed |
 | `front-api` | links to the original | links to the cleaned file where the vertical is enabled |
-| `ui` | serves the original files | also serves the cleaned files |
+| `ui` | serves the original files, depends on `image-processing` without using it | also serves the cleaned files, dependency dropped |
 | `commons` | depends on the two removed modules | dependencies dropped |
 
 ## Lots
@@ -186,8 +213,8 @@ Each lot is useful alone, and the work can stop after any of them.
 | 1 | Duplicates set aside before the analysis, with a counter (GOU-5525) | batch time and number of images analysed, before and after |
 | 2 | Cover rule (section 7), once OCR runs in production | share of covers with added text, per vertical |
 | 3 | `image-analysis`, reference set, ONNX Runtime alone; PDF code in its own module | same results on the reference set |
-| 4 | `analysis-store`, vectors out of the product | size of a product, time to rebuild the store |
-| 5 | Night download, lots, `image-worker` | images per second on CPU and GPU, batch with the worker off |
+| 4 | `analysis-store`, vectors out of the product | size of a product, same groups and covers, time to rebuild the store |
+| 5 | Night download, lots, `image-worker` | images per second on CPU and GPU, batch with the worker off, key refused on every other route |
 | 6 | Trial of one model for images and text, against the current one; it also feeds the trial of ADR 0012 | reference set, judged queries |
 | 7 | `kind` and `clean`, one vertical at a time | review of 200 images per vertical, disk space checked first |
 

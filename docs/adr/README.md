@@ -64,7 +64,7 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
 
 ### Search and public surfaces
 
-- [ADR 0012: Consumer product search](0012-consumer-product-search.md).
+- [ADR 0012: Consumer product search](0012-consumer-product-search.md)
   (amended 2026-12-29). Public search is lexical, with no text embedding. A
   trial of semantic search within the verticals is authorised; it needs judged
   relevance and capacity benchmarks before any code reaches production.
