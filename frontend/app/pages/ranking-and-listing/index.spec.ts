@@ -156,6 +156,9 @@ describe('ranking and listing page (GOU-1995)', () => {
       expect(text).toContain(frMessages['rankingPolicy.sections.brands.p3'])
       expect(text).toContain('au plus 5 produits')
       expect(text).toContain('une seule fiche par modèle')
+      // A duplicate group holds pages without proof: never "the same product".
+      expect(text).toContain('que nous rattachons au même modèle')
+      expect(text).not.toContain('reconnues comme le même produit')
       expect(text).toContain('Aucune commission')
     })
   })

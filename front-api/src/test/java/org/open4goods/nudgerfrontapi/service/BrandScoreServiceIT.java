@@ -81,6 +81,9 @@ class BrandScoreServiceIT {
     private static final long HOB_RAW_VALUE = 3_000_000_200_004L;
     private static final long HOB_FIFTH = 3_000_000_200_005L;
     private static final long HOB_SIXTH = 3_000_000_200_006L;
+    private static final long HOB_VARIANT = 3_000_000_300_000L;
+    private static final int HOB_VARIANTS = 2 * BrandTopProductsService.PAGE_SIZE + 5;
+    private static final long HOB_OTHER_MODEL = 3_000_000_400_000L;
 
     private BrandScoreService brandScoreService;
     private BrandTopProductsService brandTopProductsService;
@@ -178,6 +181,13 @@ class BrandScoreServiceIT {
         products.add(duplicate);
         products.add(page(product(id++, "hob", "BOSCH", 19, now)));
         products.add(page(methodology(product(id++, "hob", "SMEG", 19, now), 1)));
+        // More variants of the best model than a page of the search, saved from the last, then five other models
+        for (int i = HOB_VARIANTS - 1; i >= 0; i--) {
+            products.add(model(page(product(HOB_VARIANT + i, "hob", "NEFF", 17, now)), "T58"));
+        }
+        for (int i = 0; i < 5; i++) {
+            products.add(model(page(product(HOB_OTHER_MODEL + i, "hob", "NEFF", 16 - i, now)), "N" + i));
+        }
 
         operations.save(products, IndexCoordinates.of(Product.INDEX_ALIAS));
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
@@ -254,6 +264,20 @@ class BrandScoreServiceIT {
         assertThat(top).extracting(BrandTopProductDto::impactScore).containsExactly(18.0, 15.0, 15.0, 12.0, 11.0);
         assertThat(top.get(0).name()).isEqualTo("Table " + HOB_BEST);
         assertThat(brandTopProductsService.topProducts(hob, "BEKO", List.of("BEKO"), Edition.FR_FR)).isEmpty();
+    }
+
+    /**
+     * GOU-5589: a model with more GTINs than two pages of the search does not hide the next ones, and the first GTIN of
+     * the model stands for it: the pages follow each other in the order of the ImpactScore then of the GTIN.
+     */
+    @Test
+    void theVariantsOfAModelDoNotHideTheNextModelsOfTheBrand() {
+        List<BrandTopProductDto> top = brandTopProductsService.topProducts(hob, "NEFF", List.of("NEFF"),
+                Edition.FR_FR);
+
+        assertThat(top).extracting(BrandTopProductDto::name).containsExactly("Table " + HOB_VARIANT,
+                "Table " + HOB_OTHER_MODEL, "Table " + (HOB_OTHER_MODEL + 1), "Table " + (HOB_OTHER_MODEL + 2),
+                "Table " + (HOB_OTHER_MODEL + 3));
     }
 
     @Test
@@ -369,6 +393,12 @@ class BrandScoreServiceIT {
         product.getNames().getUrl().put("fr", product.getId() + "-table-" + product.getId());
         product.getNames().getPageTitle().put("fr", "Table " + product.getId());
         product.getNames().getMetaDescription().put("fr", "Table de cuisson " + product.getId());
+        return product;
+    }
+
+    private static Product model(Product product, String model) {
+        product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, model);
+        product.getGtinInfos().setNormalizedGtin14(String.format("%014d", product.getId()));
         return product;
     }
 

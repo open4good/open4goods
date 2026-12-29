@@ -3,7 +3,9 @@ package org.open4goods.nudgerfrontapi.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -19,6 +21,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
@@ -42,6 +46,9 @@ import org.open4goods.nudgerfrontapi.service.BrandScoreService.CacheKey;
 import org.open4goods.nudgerfrontapi.service.BrandTopProductsService.TopProduct;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
@@ -54,6 +61,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * Choice of the product pages linked from a brand page (GOU-5589): order, products left out, one page per model and
  * cache. The real search, sort and projection are proved by {@code BrandScoreServiceIT}.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class BrandTopProductsServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-29T10:00:00Z");
@@ -223,8 +231,127 @@ class BrandTopProductsServiceTest {
         assertThat(service.topProducts(null, "SMEG", List.of("SMEG"), Edition.FR_FR)).isEmpty();
     }
 
-    @SuppressWarnings("unchecked")
+    @Test
+    void readsTheNextPagesUntilEnoughDistinctModels(CapturedOutput output) {
+        // GOU-5589: 45 variants of the best model fill the first page, then variants and products left out
+        List<Product> products = new ArrayList<>();
+        for (long gtin = 100; gtin < 145; gtin++) {
+            products.add(model(product(gtin, 18.0), "APPLE", "A3523"));
+        }
+        for (long gtin = 200; gtin < 230; gtin++) {
+            Product noOffer = model(product(gtin, 17.0), "APPLE", "N" + gtin);
+            noOffer.getPrice().forMarketToUpdate(Market.FR).getOffers().clear();
+            products.add(noOffer);
+        }
+        for (long gtin = 300; gtin < 400; gtin++) {
+            // Models of 3 variants
+            long rank = (gtin - 300) / 3;
+            products.add(model(product(gtin, 16.0 - rank / 10.0), "APPLE", "M" + rank));
+        }
+        pagesOf(products);
+
+        List<BrandTopProductDto> top = service.topProducts(vertical, "APPLE", List.of("APPLE"), Edition.FR_FR);
+
+        assertThat(top).extracting(BrandTopProductDto::fullSlug).containsExactly("/lave-vaisselle/100-produit-100",
+                "/lave-vaisselle/300-produit-300", "/lave-vaisselle/303-produit-303",
+                "/lave-vaisselle/306-produit-306", "/lave-vaisselle/309-produit-309");
+        // The second page ends on model M1 (3 models), the third gives the 10 models: the last products are not read
+        List<NativeQuery> queries = queries(3);
+        assertThat(queries).extracting(query -> query.getPageable().getPageNumber()).containsExactly(0, 1, 2);
+        assertThat(queries).allSatisfy(query -> assertThat(query.getPageable().getSort().stream()
+                .map(order -> order.getProperty() + " " + order.getDirection())).containsExactly(
+                        BrandScoreService.SCORE_FIELD + " DESC",
+                        ProductRepository.STABLE_SORT_TIE_BREAK_FIELD + " ASC"));
+        assertThat(output).doesNotContain("is not read");
+    }
+
+    @Test
+    void stopsAtTheEndOfTheProductsWithoutWarning(CapturedOutput output) {
+        List<Product> products = variants(BrandTopProductsService.PAGE_SIZE);
+        products.add(product(900L, 5.0));
+        pagesOf(products);
+
+        assertThat(service.topProducts(vertical, "APPLE", List.of("APPLE"), Edition.FR_FR))
+                .extracting(BrandTopProductDto::name).containsExactly("Produit 1", "Produit 900");
+        queries(2);
+        assertThat(output).doesNotContain("is not read");
+    }
+
+    @Test
+    void stopsAtTheLastPageAllowedAndWarnsOnce(CapturedOutput output) {
+        pagesOf(variants(BrandTopProductsService.PAGE_SIZE * (BrandTopProductsService.MAX_PAGES + 2)));
+
+        assertThat(service.topProducts(vertical, "APPLE", List.of("APPLE"), Edition.FR_FR)).hasSize(1);
+        assertThat(service.topProducts(vertical, "APPLE", List.of("APPLE"), Edition.FR_FR)).hasSize(1);
+
+        queries(BrandTopProductsService.MAX_PAGES);
+        assertThat(output.getOut()).containsOnlyOnce("only 1 of 10 models after 400 products");
+    }
+
+    @Test
+    void aFailedSearchGivesAnEmptyListLogsOnceAndIsNotCached(CapturedOutput output) {
+        when(repository.searchVertical(any(NativeQuery.class), anyString()))
+                .thenThrow(new IllegalStateException("Elasticsearch down"));
+
+        assertThat(service.topProducts(vertical, "SMEG", List.of("SMEG"), Edition.FR_FR)).isEmpty();
+        assertThat(output.getOut()).containsOnlyOnce("Best rated products of brand SMEG");
+
+        searchReturns(List.of(product(10L, 9.0)));
+        assertThat(service.topProducts(vertical, "SMEG", List.of("SMEG"), Edition.FR_FR)).hasSize(1);
+        assertThat(output.getOut()).containsOnlyOnce("Best rated products of brand SMEG");
+    }
+
+    @Test
+    void aFailureOnTheSecondPageCachesNoPartialList() {
+        List<Product> products = variants(BrandTopProductsService.PAGE_SIZE);
+        products.add(product(900L, 5.0));
+        SearchHits<Product> first = hits(products.subList(0, BrandTopProductsService.PAGE_SIZE));
+        when(repository.searchVertical(any(NativeQuery.class), anyString())).thenReturn(first)
+                .thenThrow(new IllegalStateException("Elasticsearch down"));
+        assertThat(service.topProducts(vertical, "SMEG", List.of("SMEG"), Edition.FR_FR)).isEmpty();
+
+        pagesOf(products);
+        assertThat(service.topProducts(vertical, "SMEG", List.of("SMEG"), Edition.FR_FR)).hasSize(2);
+    }
+
+    @Test
+    void anUnreadableMethodologyNeverFailsThePage() {
+        doThrow(new IllegalStateException("no methodology")).when(brandScoreService).cacheKey("dishwasher");
+
+        assertThat(service.topProducts(vertical, "SMEG", List.of("SMEG"), Edition.FR_FR)).isEmpty();
+    }
+
+    /** Variants of one model, in the order of the search. */
+    private static List<Product> variants(int count) {
+        List<Product> products = new ArrayList<>();
+        for (long gtin = 1; gtin <= count; gtin++) {
+            products.add(model(product(gtin, 15.0), "APPLE", "A3523"));
+        }
+        return products;
+    }
+
+    /** Searches answered with the page each one asks. */
+    private void pagesOf(List<Product> products) {
+        doAnswer(call -> {
+            Pageable page = call.<NativeQuery>getArgument(0).getPageable();
+            int from = Math.min((int) page.getOffset(), products.size());
+            return hits(products.subList(from, Math.min(from + page.getPageSize(), products.size())));
+        }).when(repository).searchVertical(any(NativeQuery.class), anyString());
+    }
+
+    private List<NativeQuery> queries(int count) {
+        ArgumentCaptor<NativeQuery> queries = ArgumentCaptor.forClass(NativeQuery.class);
+        verify(repository, times(count)).searchVertical(queries.capture(), anyString());
+        return queries.getAllValues();
+    }
+
     private void searchReturns(List<Product> products) {
+        SearchHits<Product> searchHits = hits(products);
+        doReturn(searchHits).when(repository).searchVertical(any(NativeQuery.class), anyString());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SearchHits<Product> hits(List<Product> products) {
         List<SearchHit<Product>> hits = new ArrayList<>();
         for (Product product : products) {
             SearchHit<Product> hit = mock(SearchHit.class);
@@ -233,7 +360,7 @@ class BrandTopProductsServiceTest {
         }
         SearchHits<Product> searchHits = mock(SearchHits.class);
         when(searchHits.getSearchHits()).thenReturn(hits);
-        when(repository.searchVertical(any(NativeQuery.class), anyString())).thenReturn(searchHits);
+        return searchHits;
     }
 
     private static Product grouped(Product product, String key, long masterId, long... gtins) {

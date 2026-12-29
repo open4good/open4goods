@@ -66,14 +66,17 @@ import jakarta.annotation.PreDestroy;
  * ({@link ProductDuplicateGroups#isCanonicalisedDuplicate} false): the pages the product sitemap lists;</li>
  * <li>one product per model, as the Top 5 of the category hubs: the pages of one model (same brand and model once
  * normalized), of one duplicate group or joined into one model ({@code modelGroup}) give their best ranked page
- * only;</li>
+ * only. The duplicate group counts whatever the proof on its pages ({@link ProductModelGroup.Confidence}), as in the
+ * sitemap;</li>
  * <li>ordered by decreasing ImpactScore, then by GTIN; at most {@value #MAX_PRODUCTS}.</li>
  * </ul>
  *
- * <p>One Elasticsearch search per brand, vertical and edition, kept for {@code front.brands.score-cache-ttl} and
- * reloaded off the request thread every {@code front.brands.score-refresh-interval}: a brand page with a warm cache
- * reads memory only. A product whose offers expired since the search leaves the list at once. A failed search is not
- * cached and gives an empty list.</p>
+ * <p>The search of a brand, vertical and edition is read page by page until enough distinct models are kept, up to
+ * {@value #MAX_PAGES} pages of {@value #PAGE_SIZE} products: a model may have dozens of GTINs. Its result is kept for
+ * {@code front.brands.score-cache-ttl} and reloaded off the request thread every
+ * {@code front.brands.score-refresh-interval}: a brand page with a warm cache reads memory only; the first page asked
+ * with a cold cache waits for the search. A product whose offers expired since the search leaves the list at once. A
+ * failed search, whatever its page, is not cached and gives an empty list: it never fails the brand page.</p>
  */
 @Service
 public class BrandTopProductsService {
@@ -86,8 +89,20 @@ public class BrandTopProductsService {
     /** Products kept in the cache per brand and vertical: a spare for those whose offers expire before the reload. */
     static final int KEPT_PRODUCTS = 2 * MAX_PRODUCTS;
 
-    /** Products read per search: enough for the products left out (offers, duplicates) and the variants of a model. */
-    static final int CANDIDATES = 40;
+    /** Products read per page of the search. */
+    static final int PAGE_SIZE = 40;
+
+    /** Maximum number of pages read for a brand and vertical, whose products may all be left out or of few models. */
+    static final int MAX_PAGES = 10;
+
+    /**
+     * Heavy source fields that neither the choice nor the name, the path and the indexability of a page read. Fields are
+     * left out rather than listed: a missing field would silently leave products out, above all outside the default
+     * edition, whose rule reads the texts of the page.
+     */
+    private static final String[] UNREAD_FIELDS = { "embedding", "resources", "attributes.all", "eprelDatas",
+            "descriptionsByDatasource", "datasourceCategories", "categoriesByDatasources", "datasourceCodes",
+            "modelGroup.evidence" };
 
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern NOT_ALPHANUMERIC = Pattern.compile("[^\\p{L}\\p{N}]+");
@@ -177,12 +192,12 @@ public class BrandTopProductsService {
         if (vertical == null || StringUtils.isBlank(brandName) || brandValues == null || brandValues.isEmpty()) {
             return List.of();
         }
-        CacheKey methodology = brandScoreService.cacheKey(vertical.getId());
-        if (methodology == null) {
-            return List.of();
-        }
         List<TopProduct> products;
         try {
+            CacheKey methodology = brandScoreService.cacheKey(vertical.getId());
+            if (methodology == null) {
+                return List.of();
+            }
             products = cache.get(new Key(methodology, brandName, List.copyOf(brandValues), edition));
         } catch (RuntimeException e) {
             LOGGER.warn("Best rated products of brand {} in vertical {} not read", brandName, vertical.getId(), e);
@@ -197,7 +212,9 @@ public class BrandTopProductsService {
     }
 
     /**
-     * Searches the brand's rated products of the vertical, best first, and keeps those the brand page may link.
+     * Reads the brand's rated products of the vertical, best first and page by page, until {@link #KEPT_PRODUCTS}
+     * distinct models may be linked, the products are all read or {@link #MAX_PAGES} pages are. The failure of a page
+     * fails the load: a partial list never enters the cache.
      *
      * @param key brand, vertical and edition
      * @return the products to link, best first, at most {@link #KEPT_PRODUCTS}
@@ -213,14 +230,27 @@ public class BrandTopProductsService {
         Query rated = brandScoreService.ratedProductsQuery(key.methodology());
         Sort order = Sort.by(Sort.Order.desc(BrandScoreService.SCORE_FIELD))
                 .and(Sort.by(ProductRepository.stableSortTieBreak()));
-        NativeQueryBuilder query = new NativeQueryBuilder()
-                .withQuery(Query.of(q -> q.bool(b -> b.filter(rated).filter(brand))))
-                .withPageable(PageRequest.of(0, CANDIDATES, order))
-                .withSourceFilter(ProductRepository.productFieldsWithoutEmbeddingSourceFilter());
-        SearchHits<Product> hits = repository.searchVertical(query.build(), verticalId);
-        List<Product> products = hits == null ? List.of()
-                : hits.getSearchHits().stream().map(SearchHit::getContent).toList();
-        return select(products, vertical, key.edition());
+        Query query = Query.of(q -> q.bool(b -> b.filter(rated).filter(brand)));
+        List<Product> products = new ArrayList<>();
+        List<TopProduct> kept = List.of();
+        for (int page = 0; page < MAX_PAGES; page++) {
+            SearchHits<Product> hits = repository.searchVertical(new NativeQueryBuilder()
+                    .withQuery(query)
+                    .withPageable(PageRequest.of(page, PAGE_SIZE, order))
+                    .withSourceFilter(ProductRepository.customSourceFilter(null, UNREAD_FIELDS))
+                    .build(), verticalId);
+            List<Product> read = hits == null ? List.of()
+                    : hits.getSearchHits().stream().map(SearchHit::getContent).toList();
+            products.addAll(read);
+            // Chosen again from every product read: the models counted here are those the page links
+            kept = select(products, vertical, key.edition());
+            if (kept.size() >= KEPT_PRODUCTS || read.size() < PAGE_SIZE) {
+                return kept;
+            }
+        }
+        LOGGER.warn("Best rated products of brand {} in vertical {}: only {} of {} models after {} products, the rest"
+                + " is not read", key.brandName(), verticalId, kept.size(), KEPT_PRODUCTS, products.size());
+        return kept;
     }
 
     /**

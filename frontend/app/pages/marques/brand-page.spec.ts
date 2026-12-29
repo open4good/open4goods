@@ -153,7 +153,11 @@ describe('/marques/[slug] page', () => {
       '/televiseurs/8806095654321-samsung-ue43du7175',
     ])
     expect(links[0]!.text()).toBe('Samsung QE55S95D')
-    expect(block.text()).toContain('16,40/20')
+    // The score is read by its hidden label, not by "16,40/20".
+    const item = block.get('li')
+    expect(item.get('[aria-hidden="true"]').text()).toBe('16,40/20')
+    expect(item.get('.d-sr-only').text()).toBe('Impact Score 16,40 sur 20')
+    expect(item.find('[aria-label]').exists()).toBe(false)
     // The filtered category link stays.
     expect(
       tv!.get('[data-test="brand-products-link"]').attributes('href')

@@ -81,11 +81,18 @@ a page the product sitemap lists (`ProductIndexability.isIndexable` through
 `EditionIndexingService`, not `ProductDuplicateGroups.isCanonicalisedDuplicate`).
 One page per model: same brand and model once normalized (the rule of the hub
 Top 5), same duplicate group or same joined model (`modelGroup.headId`); the
-best ranked page stands for it. No commission, programme or merchant takes
+best ranked page stands for it. The duplicate group (same brand and base model)
+counts whatever the proof on its pages (`modelGroup.confidence`), because the
+sitemap rule does the same: where `masterCanonical` is on, a page of the group
+that is not the master is left out, proven or not. The public text therefore says
+"pages that we attach to the same model", never "the same product". No commission, programme or merchant takes
 part. A category without such a product shows no block.
 
-One search per brand, category and edition, cached and reloaded off the request
-thread with the brand scores (`front.brands.score-cache-ttl`,
+The products are read by pages of 40 in this order until 10 distinct models are
+kept (5 shown, 5 spare) or the products are all read, at most 10 pages: past 400
+products, the block may show fewer models than the brand has, and front-api logs a
+warning. The result is cached per brand, category and edition and reloaded off the
+request thread (`front.brands.score-cache-ttl`,
 `front.brands.score-refresh-interval`); a product whose offers expire in the
 meantime leaves the list at once. The public page describes it in
 `rankingPolicy.sections.brands.p3`.

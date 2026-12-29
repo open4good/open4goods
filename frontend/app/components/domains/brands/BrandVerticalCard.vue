@@ -114,15 +114,12 @@
             data-test="brand-top-product-link"
             >{{ product.name }}</a
           >
-          <span
-            class="brand-vertical-card__top-score"
-            :aria-label="
-              t('brands.page.topProducts.scoreLabel', {
-                score: product.score,
-              })
-            "
+          <span class="brand-vertical-card__top-score" aria-hidden="true"
             >{{ product.score }}/20</span
           >
+          <span class="d-sr-only">{{
+            t('brands.page.topProducts.scoreLabel', { score: product.score })
+          }}</span>
         </li>
       </ol>
     </v-card-text>
