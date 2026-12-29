@@ -310,6 +310,25 @@ class SearchOfferFiltersTest {
                 new OfferView("darty.com", "neuf", 249.99, null)));
     }
 
+    @Test
+    void anOfferWithoutPriceIsNotTheBestOfferOfAProductWithoutCategory() {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
+                .andRespond(withSuccess("""
+                        {"verticalGroups":[],"accessoryResults":[],"missingVerticalResults":[{"product":
+                          {"gtin":4548736132580,"names":{"displayName":"Casque X"},"offers":{"offersCount":2,
+                           "bestNewOffer":{"datasourceName":"darty.com","condition":"NEW","affiliationToken":"n"},
+                           "offersByCondition":{
+                             "NEW":[{"datasourceName":"darty.com","condition":"NEW","affiliationToken":"n"}],
+                             "OCCASION":[{"datasourceName":"fnac.com","condition":"OCCASION","price":159.5,
+                                          "affiliationToken":"o"}]}}}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        SearchResult result = service.search(new SearchQuery("casque", null, null, null, "neuf", null, null, null,
+                null, null, null), "claude");
+
+        assertThat(result.notCovered()).containsExactly(new NotCoveredProduct("4548736132580", "Casque X", 2, null));
+    }
+
     /** {@code POST /products} answer of a count: its total and optional aggregations (JSON fragment). */
     private static String countPage(long total, String aggregations) {
         return "{\"products\":{\"page\":{\"number\":0,\"size\":1,\"totalElements\":" + total + "},\"data\":[]},"

@@ -279,7 +279,8 @@ Constraints known on 2026-11-28:
     that is not exempt share the budget of its address.
 - 2026-12-29: prices of the products without category, descriptions in two languages (GOU-5513). Normative:
   - A product of `search_products.notCovered` gives its number of offers and its best offer: merchant, condition and
-    price, those of `get_product` (or of the `condition` asked for). They come with the hits of the same front-api
+    price, those of `get_product` (or of the `condition` asked for; the number counts every condition). The two may
+    differ for a while, as front-api caches a search one hour. The offers come with the hits of the same front-api
     call, on the French market, so no call is added; an agent no longer calls `get_product` once per product.
   - The rule "no score, no link" of these products stands. A price and its merchant are facts that rank nothing, and
     the order stays front-api's relevance. A link is given by `get_product`, with the affiliation disclosure:

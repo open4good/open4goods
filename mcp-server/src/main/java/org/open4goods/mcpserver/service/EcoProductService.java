@@ -696,7 +696,7 @@ public class EcoProductService {
                 .map(product -> mapper.summary(product, false, criteria.condition(), channel, false))
                 .filter(criteria::accepts)
                 .map(summary -> new NotCoveredProduct(summary.gtin(), summary.name(), summary.offersCount(),
-                        summary.bestOffer()))
+                        shownPrice(summary) == null ? null : summary.bestOffer()))
                 .limit(size)
                 .toList();
         String note;
@@ -915,7 +915,7 @@ public class EcoProductService {
          * @return whether the product shows an active offer that meets the criteria
          */
         boolean accepts(ProductSummary summary) {
-            // Whatever activeOffersOnly: front-api lists products on sale only (tool description).
+            // Whatever activeOffersOnly: front-api lists products for sale only (tool description).
             if (summary.offersCount() == null || summary.offersCount() <= 0) {
                 return false;
             }

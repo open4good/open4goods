@@ -49,7 +49,7 @@ call per product to compare prices.
 | Rule | Detail |
 |---|---|
 | Source | The same `POST /products/search` call: front-api returns each hit with its offers, mapped as on the product sheet (offers of the last two days, French market) |
-| Same as `get_product` | `offersCount` and `bestOffer` are those of `product` in `get_product`, without `link`. With `condition`, `bestOffer` is the best offer of that condition |
+| Same as `get_product` | `offersCount` and `bestOffer` are those of `product` in `get_product`, without `link`. With `condition`, `bestOffer` is the best offer of that condition, while `offersCount` still counts every condition. The two tools may differ for a while: front-api caches a search one hour |
 | No price | `bestOffer` is absent when no offer has both a price and a tracked link; `offersCount` still counts the offers |
 | Never given | No ImpactScore, no `link` whatever `includeLinks`, no `productUrl`: `get_product` has the links, with the affiliation disclosure |
 

@@ -117,12 +117,14 @@ public final class ToolResults {
     /**
      * Product of a site-wide search without category: its price facts, but no score and no link (GOU-5513).
      *
-     * @param offersCount current offers, of any condition, as {@code get_product}
+     * @param offersCount current offers, of any condition even when one is asked for, as {@code get_product}
      * @param bestOffer   {@code product.bestOffer} of {@code get_product} without its {@code link}, or the best offer of
      *                    the {@code condition} asked for; absent when no offer has both a price and a tracked link
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record NotCoveredProduct(String gtin, @Nullable String name, @Nullable Integer offersCount,
+    public record NotCoveredProduct(String gtin, @Nullable String name,
+            @JsonPropertyDescription("Nombre d'offres en cours, tous états confondus, même quand condition est donné.")
+            @Nullable Integer offersCount,
             @JsonPropertyDescription("Meilleur prix parmi les marchands suivis, sans lien : marchand, état, prix en "
                     + "euros. Pour l'état demandé quand condition est donné. Absent sans offre à afficher.")
             @Nullable OfferView bestOffer) {

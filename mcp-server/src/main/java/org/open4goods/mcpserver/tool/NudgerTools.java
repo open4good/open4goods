@@ -103,17 +103,18 @@ public class NudgerTools {
     @McpTool(generateOutputSchema = true, name = "search_products", title = "Chercher des produits",
             description = "Cherche des produits neufs, d'occasion ou reconditionnés. La recherche attend des "
                     + "mots français. Avec categoryId : ses produits, par ImpactScore décroissant (notés "
-                    + "seulement) ou par prix. Sans categoryId : tout le site, par pertinence ; les "
-                    + "produits sans catégorie sont dans notCovered, avec prix et marchand, sans "
-                    + "ImpactScore ni lien. Donne ImpactScore sur 20, rang, capacité (couverts, kg, litres, "
-                    + "pouces, Go) et meilleure offre (meilleur prix parmi les marchands suivis, lien "
-                    + "affilié), une ligne par modèle (autres GTIN dans variantGtins).\n"
+                    + "seulement) ou par prix. Sans categoryId : tout le site, par pertinence ; produits "
+                    + "sans catégorie dans notCovered (prix et marchand, ni ImpactScore ni lien). Donne "
+                    + "ImpactScore sur 20, rang, capacité (couverts, kg, litres, pouces, Go) et meilleure "
+                    + "offre (meilleur prix parmi les marchands suivis, lien affilié), une ligne par modèle "
+                    + "(autres GTIN dans variantGtins).\n"
                     + "Searches new, used or refurbished products. The search expects French words. With "
                     + "categoryId: its products, by descending ImpactScore (rated only) or by price. "
-                    + "Without it: whole site, by relevance; those without a category are in notCovered, "
-                    + "with price and merchant, no ImpactScore, no link. Gives ImpactScore out of 20, rank, "
-                    + "capacity and best offer (best price among tracked merchants, affiliate link), one "
-                    + "line per model (others in variantGtins).",
+                    + "Without it: whole site, by relevance; products without a category in notCovered "
+                    + "(price and merchant, no ImpactScore nor link). Gives ImpactScore out of 20, rank, "
+                    + "capacity (place settings, kg, litres, inches, GB) and best offer (best price among "
+                    + "tracked merchants, affiliate link), one line per model (other GTINs in "
+                    + "variantGtins).",
             annotations = @McpTool.McpAnnotations(title = "Chercher des produits", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public SearchResult searchProducts(McpTransportContext context,
@@ -155,7 +156,7 @@ public class NudgerTools {
                     + "active. false n'ajoute pas de produits sans offre : Nudger ne liste que des produits "
                     + "en vente.\n"
                     + "true by default: only products with at least one active offer. false adds no product "
-                    + "without offer: Nudger only lists products on sale.",
+                    + "without offer: Nudger only lists products for sale.",
                     required = false) Boolean activeOffersOnly,
             @McpToolParam(description = "true par défaut. false : aucun lien marchand, les offres gardent "
                     + "marchand et prix ; gtin et productUrl identifient les produits.\n"
@@ -172,17 +173,19 @@ public class NudgerTools {
      * @return the figures of the category
      */
     @McpTool(generateOutputSchema = true, name = "get_category_stats", title = "Chiffres d'une catégorie",
-            description = "Chiffres d'une catégorie ou d'une sous-catégorie, à la date asOf : produits "
-                    + "référencés (catégorie seulement), avec une offre active et notés ; prix neuf (min, "
-                    + "p25, médiane, p75, max) ; répartition de l'ImpactScore (médiane, 10 tranches de 2 "
-                    + "points sur 20). Prix neuf : meilleure offre neuve active, une valeur par produit "
-                    + "dont l'offre la moins chère est neuve ; les offres d'occasion et reconditionnées n'y "
-                    + "comptent pas. approximate=true : percentiles estimés.\n"
-                    + "Figures of a category or sub-category, at the asOf date: products listed (category "
-                    + "only), with an active offer, and rated; new price (min, p25, median, p75, max); "
-                    + "ImpactScore distribution (median, 10 bands of 2 points out of 20). New price: best "
-                    + "active new offer, one value per product whose cheapest offer is new; used and "
-                    + "refurbished offers do not count. approximate=true: estimated percentiles.",
+            description = "Chiffres d'une catégorie ou d'une sous-catégorie, à la date asOf : nombre de "
+                    + "produits référencés (catégorie seulement), nombre de produits avec une offre active, "
+                    + "nombre de produits notés ; prix neuf (min, p25, médiane, p75, max) ; répartition de "
+                    + "l'ImpactScore (médiane, 10 tranches de 2 points sur 20). Prix neuf : meilleure offre "
+                    + "neuve active, une valeur par produit dont l'offre la moins chère est neuve ; les "
+                    + "offres d'occasion et reconditionnées n'y comptent pas. approximate=true : "
+                    + "percentiles estimés.\n"
+                    + "Figures of a category or sub-category, at the asOf date: number of products listed "
+                    + "(category only), number of products with an active offer, number of rated products; "
+                    + "new price (min, p25, median, p75, max); ImpactScore distribution (median, 10 bands "
+                    + "of 2 points out of 20). New price: best active new offer, one value per product "
+                    + "whose cheapest offer is new; used and refurbished offers do not count. "
+                    + "approximate=true: estimated percentiles.",
             annotations = @McpTool.McpAnnotations(title = "Chiffres d'une catégorie", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public CategoryStatsResult getCategoryStats(
@@ -298,11 +301,11 @@ public class NudgerTools {
                     + "gain en points, capacité et meilleure offre neuve. find_used_alternatives donne "
                     + "l'occasion et le reconditionné.\n"
                     + "For a rated product (GTIN), lists the products of its category with a strictly "
-                    + "higher ImpactScore, of similar capacity or same smartphone storage when known, with "
-                    + "a new offer at most 120 % of the product's when it has one, or at most maxPrice. "
-                    + "Highest ImpactScore first, one line per model (other GTINs in variantGtins), with "
-                    + "gain in points, capacity and best new offer. find_used_alternatives gives used and "
-                    + "refurbished.",
+                    + "higher ImpactScore, of similar capacity (place settings, kg, litres, inches) or same "
+                    + "smartphone storage (GB) when known, with a new offer at most 120 % of the product's "
+                    + "when it has one, or at most maxPrice. Highest ImpactScore first, one line per model "
+                    + "(other GTINs in variantGtins), with gain in points, capacity and best new offer. "
+                    + "find_used_alternatives gives used and refurbished.",
             annotations = @McpTool.McpAnnotations(title = "Alternatives mieux notées", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public BetterAlternativesResult findBetterAlternatives(McpTransportContext context,
