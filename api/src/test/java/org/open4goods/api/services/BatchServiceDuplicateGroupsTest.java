@@ -11,6 +11,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.config.yml.SameProductSettings;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
@@ -122,6 +123,18 @@ class BatchServiceDuplicateGroupsTest {
 				.containsExactly("Same product proof of vertical dishwasher (joined view enabled) : 2 certain pages, "
 						+ "0 unproven, 0 contradicted, 1 corrected by the table, 2 pages joined in 1 groups");
 		assertThat(other.getModelGroup().getHeadId()).isEqualTo(master.getId());
+		// GOU-5504: the offer of the master on the other page, none on the master, whose twin has no offer
+		assertThat(other.getModelGroup().getTwins().get(Market.FR).offers()).singleElement().satisfies(offer -> {
+			assertThat(offer.getPrice()).isEqualTo(299.0);
+			assertThat(offer.getGtin()).isEqualTo(master.gtin());
+		});
+		assertThat(master.getModelGroup().getTwins()).isNull();
+
+		// Joined all the same without the flag, but without any copy of offers
+		BatchService.assignSameProductGroups(products, vertical(),
+				new SameProductSettings(Set.of(), settings.corrections()));
+		assertThat(other.getModelGroup().getGtins()).containsExactly(master.gtin(), other.gtin());
+		assertThat(other.getModelGroup().getTwins()).isNull();
 	}
 
 	@Test

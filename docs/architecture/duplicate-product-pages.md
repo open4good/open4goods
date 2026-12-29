@@ -122,6 +122,7 @@ ADR [0027](../adr/0027-same-product-link-and-proof.md) (GOU-5502). A duplicate g
 proof. `BatchService.assignSameProductGroups` runs right after `assignDuplicateGroups` and judges its pages one by one
 (`SameProductGroups`, model). The verdict is stored in `modelGroup` (`ProductModelGroup`). It never changes
 `duplicateGroup`, the canonical, the sitemap, the lists or a score, and no page reads it yet.
+Joined pages also carry the [offers of their twins](#offers-of-the-twins).
 
 - **`CERTAIN`**: an offer title cites the base model, and nothing contradicts the pages already joined. Letters and
   digits only are compared. Up to 3 last characters may be missing, with at least 5 kept, when the title has no letter
@@ -143,8 +144,27 @@ proof. `BatchService.assignSameProductGroups` runs right after `assignDuplicateG
 - **Log** (`timings` logger): `Same product proof of vertical ...` with the certain, unproven, contradicted and
   corrected pages, then the joined groups and pages.
 - **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
-  front-api, same value, empty) drive the readers to come. The proof is computed whatever the flag, except for
-  `smartphones`, never concerned.
+  front-api, same value, empty) drive the offers of the twins and the readers to come. The proof is computed whatever
+  the flag, except for `smartphones` and `laptop`, never concerned.
+
+### Offers of the twins
+
+In a vertical whose flag is on, each joined page carries in `modelGroup.twins.<MARKET>` the active offers of the other
+joined pages, each with its GTIN, and their summary: `minPrice` (price, date, condition), `offersCount`, `conditions`
+(GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are stored only. `price` and `offersCount` stay
+the offers of the page itself, and `gtin` is never set on them. No page reads the twins yet.
+
+- **Batch**: computed right after the verdicts, from the offers loaded.
+- **Pass**: `TwinOffersSweepService` (api, every 10 minutes) computes them again from the index of the vertical and
+  writes only the pages that differ, in both indexes. Operation: `api/AGENTS.md`.
+- **Dates**: a page is written when an offer comes, leaves or changes, or when a twin was seen again and the copied date
+  is over 12 h old. The copy then gives the same answer as the source to the age limits of the readers (48 h, and 24 h
+  for the headline offer of Google CSS), without a write at each feed read.
+- **Expiry**: an offer that expires within 30 minutes is already left out, so nothing expires between two passes.
+- **Skipped group**: a group that the batch is writing, or in which a feed put back the list of GTINs of before the
+  batch, is not computed again until its pages agree, at the next batch at the latest. Its copies then keep their old
+  price, and an offer can expire in them. The readers drop an expired offer, but show an old price until then. A page
+  deleted or moved to another vertical is left out of its group at the second pass that misses it, within 20 minutes.
 
 ## Follow-up after activation
 

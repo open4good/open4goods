@@ -160,6 +160,24 @@ drapeau `masterCanonical.enabled`. Une erreur garde les groupes du batch précé
 (`SameProductGroups`, model) : certaine, sans preuve ou contredite. Il ne change ni `duplicateGroup` ni une note, et
 rien ne l'affiche encore. Compté par verticale dans le log `Same product proof of vertical ...`. Une paire de GTIN se
 corrige dans la [table de corrections](../docs/operations/same-product-corrections.md).
+
+Dans une verticale à la vue réunie active, il pose aussi sur chaque fiche réunie les offres de ses jumelles
+(`modelGroup.twins`, GOU-5504). `TwinOffersSweepService` les recalcule toutes les 10 min (`api.twin-offers-sweep.*`) :
+
+- Lecture de l'index `products-v-<id>`, jamais de l'index global. Sans verticale active : aucune requête.
+- Écriture des seules fiches qui diffèrent, dans les deux index, par un script sur `modelGroup.twins`, sans effet si les
+  `gtins` de la fiche ont changé depuis la lecture.
+- Un groupe est calculé quand toutes les fiches citées dans `gtins` ont été lues avec la même liste. Sinon, compté à part :
+  - une fiche a une autre liste (batch en cours, ou ancienne liste remise par un flux) : groupe sauté, WARN avec un GTIN à
+    partir du deuxième passage de suite. Pas de réparation automatique, le batch suivant réécrit le groupe ;
+  - une fiche n'est pas lue (batch en cours, fiche supprimée ou passée dans une autre verticale) : groupe sauté une fois,
+    puis calculé sans elle si elle manque encore au passage suivant.
+- Une jumelle exclue depuis le batch ne donne plus ses offres.
+- Un log par passage, `Twin offers sweep: ...` : fiches lues, groupes, têtes sans offre propre, écritures, échecs. WARN en
+  cas d'échec (écriture refaite au passage suivant), de plafond atteint ou de lecture incomplète d'une verticale
+  (laissée au passage suivant), ERROR si une verticale n'est pas lue (les autres continuent).
+- Une offre d'une fiche n'a jamais de `gtin` ; seule sa copie sur une jumelle en a un.
+
 `same-product.enabled-verticals` doit avoir la même valeur dans front-api (`BrandCriteriaVerticalsParityTest`).
 
 ## Sauvegarde produits
