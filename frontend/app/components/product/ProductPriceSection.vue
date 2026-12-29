@@ -283,7 +283,12 @@
                     v-if="bestNewOffer && bestNewOfferLink"
                     class="product-price__history-cta-mentions"
                   >
-                    <ProductOfferMentions :offer="bestNewOffer" />
+                    <ProductOfferMentions
+                      :offer="bestNewOffer"
+                      :best-among="
+                        offersOfBucket(offers?.offersByCondition, 'new')
+                      "
+                    />
                     <ProductOfferReportLink
                       :gtin="productGtin"
                       :merchant="bestNewOffer.datasourceName"
@@ -498,7 +503,12 @@
                     v-if="bestOccasionOffer && bestOccasionOfferLink"
                     class="product-price__history-cta-mentions"
                   >
-                    <ProductOfferMentions :offer="bestOccasionOffer" />
+                    <ProductOfferMentions
+                      :offer="bestOccasionOffer"
+                      :best-among="
+                        offersOfBucket(offers?.offersByCondition, 'occasion')
+                      "
+                    />
                     <ProductOfferReportLink
                       :gtin="productGtin"
                       :merchant="bestOccasionOffer.datasourceName"
@@ -678,6 +688,7 @@ import type {
 import {
   OFFER_CONDITIONS,
   isRefurbished,
+  offersOfBucket,
 } from '~~/shared/utils/offer-condition'
 import { ensureECharts } from '~/utils/echarts-loader'
 import type { ChartColorKey } from '~~/config/theme/palettes'
@@ -1391,10 +1402,7 @@ const formatStat = (
 
 const newTrendLabel = computed(() =>
   resolvePriceTrendLabel(
-    resolveShownTrend(
-      props.offers?.newTrend,
-      bestNewOffer.value?.datasourceName
-    ),
+    resolveShownTrend(props.offers?.newTrend, bestNewOffer.value),
     bestNewOffer.value?.currency ??
       props.offers?.bestPrice?.currency ??
       marketCurrency

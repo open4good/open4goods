@@ -120,13 +120,16 @@ export default defineEventHandler(
       !hasProductSearchRouteQuery(routeQuery)
     ) {
       try {
-        return await productService.searchGlobalProducts({
-          query: payload.query ?? '',
-          filters: widenSecondHandFilters(payload.filters),
-          sort: payload.sort,
-          pageNumber: payload.pageNumber,
-          pageSize: payload.pageSize,
-        })
+        return await productService.searchGlobalProducts(
+          {
+            query: payload.query ?? '',
+            filters: widenSecondHandFilters(payload.filters),
+            sort: payload.sort,
+            pageNumber: payload.pageNumber,
+            pageSize: payload.pageSize,
+          },
+          true
+        )
       } catch (error) {
         const backendError = await extractBackendErrorDetails(error)
         console.error(
@@ -191,6 +194,7 @@ export default defineEventHandler(
         pageSize: normalizedProductsPayload.pageSize,
         query: normalizedProductsPayload.query,
         include: normalizedProductsPayload.include,
+        joinedOffers: true,
         ...(searchBody ? { body: searchBody } : {}),
       })
       logFacetQualityIssues(response.aggregations)

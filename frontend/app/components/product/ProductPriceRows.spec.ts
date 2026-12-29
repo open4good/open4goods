@@ -154,6 +154,33 @@ describe('ProductPriceRows', () => {
     expect(trendIconComp).toBeUndefined()
   })
 
+  it('hides the trend of the page for an offer under another barcode (GOU-5504)', async () => {
+    const offer = {
+      price: 90,
+      currency: 'EUR' as const,
+      datasourceName: 'fnac.com',
+      twinGtin: '4000000000002',
+    }
+    const trend = {
+      trend: 'PRICE_DECREASE' as const,
+      variation: -10,
+      period: 86400000 * 2,
+      lastPriceDatasourceName: 'fnac.com',
+    }
+    const wrapper = await mountComponent({
+      ...baseProduct,
+      offers: {
+        bestNewOffer: offer,
+        bestOccasionOffer: offer,
+        newTrend: trend,
+        occasionTrend: trend,
+      },
+    })
+
+    expect(wrapper.findAll('.product-price-rows__row')).toHaveLength(2)
+    expect(wrapper.find('.product-price-rows__trend').exists()).toBe(false)
+  })
+
   it('shows the merchant name next to the favicon, which uses it as alt', async () => {
     const product: ProductDto = {
       ...baseProduct,

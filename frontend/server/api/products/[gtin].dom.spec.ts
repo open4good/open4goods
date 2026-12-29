@@ -233,7 +233,7 @@ describe('server/api/products/[gtin]', () => {
     )
     expect(resolveEditionMock).toHaveBeenCalledWith('nudger.example')
     expect(useProductServiceMock).toHaveBeenCalledWith('fr-FR')
-    expect(getProductByGtinMock).toHaveBeenCalledWith(1234567890123)
+    expect(getProductByGtinMock).toHaveBeenCalledWith(1234567890123, true)
     expect(response).toEqual(productResponse)
   })
 

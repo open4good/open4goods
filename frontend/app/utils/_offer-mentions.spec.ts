@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   formatOfferCheckedAt,
+  isBestPriceUnderOtherBarcode,
   resolveOfferAvailability,
 } from './_offer-mentions'
 
@@ -39,6 +40,26 @@ describe('formatOfferCheckedAt', () => {
       expect(formatOfferCheckedAt(timeStamp, 'fr-FR')).toBeNull()
     }
   )
+})
+
+describe('isBestPriceUnderOtherBarcode (GOU-5504)', () => {
+  const twin = { price: 479, twinGtin: '4000000000002' }
+
+  it.each([
+    ['an offer of the page', { price: 479 }, [{ price: 479 }], false],
+    ['the only offer, under another barcode', twin, [twin], true],
+    ['a dearer offer of the page', twin, [twin, { price: 499 }], true],
+    [
+      'an offer of the page at the same price',
+      twin,
+      [twin, { price: 479 }],
+      false,
+    ],
+    ['another barcode at the same price', twin, [twin, { ...twin }], true],
+    ['an out-of-stock offer', { ...twin, quantityInStock: 0 }, [twin], false],
+  ])('%s', (_, offer, sameStateOffers, expected) => {
+    expect(isBestPriceUnderOtherBarcode(offer, sameStateOffers)).toBe(expected)
+  })
 })
 
 describe('resolveOfferAvailability', () => {

@@ -190,6 +190,39 @@ describe('price verdict usual price', () => {
     expect(verdict.level).toBe('fair')
   })
 
+  // The history is the one of the page's barcode, the shown offer is another page's (GOU-5504).
+  it('judges the best new offer of the page itself, and nothing without it', () => {
+    const twin = {
+      price: 300,
+      datasourceName: 'e.leclerc',
+      twinGtin: '4000000000002',
+    }
+    const own = { price: 380, datasourceName: 'e.leclerc' }
+    const withOffers = (offers: object[]): ProductDto =>
+      ({
+        offers: {
+          bestPrice: twin,
+          bestNewOffer: twin,
+          offersByCondition: {
+            NEW: offers,
+            OCCASION: [{ price: 200, datasourceName: 'e.leclerc' }],
+          },
+          newHistory: { entries: history(polluted) },
+        },
+      }) as ProductDto
+
+    const verdict = getPriceVerdict(
+      withOffers([twin, own, { price: 700, datasourceName: 'e.leclerc' }])
+    )
+    expect(verdict.currentPrice).toBe(380)
+    expect(verdict.level).toBe('fair')
+
+    expect(getPriceVerdict(withOffers([twin]))).toMatchObject({
+      level: 'insufficient',
+      currentPrice: null,
+    })
+  })
+
   it('has no verdict without history', () => {
     const product = withShownOffer(380, 'e.leclerc', [])
     expect(calculateUsualPrice([], 'e.leclerc')).toBeNull()

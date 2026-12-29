@@ -93,6 +93,7 @@ describe('server/api/products/cards.post', () => {
       sort,
       aggs,
       filters,
+      joinedOffers: true,
     })
     expect(setEditionCacheHeadersMock).toHaveBeenCalledWith(
       expect.anything(),

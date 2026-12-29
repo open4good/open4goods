@@ -8,12 +8,17 @@ type ProductTrend = NonNullable<ProductDto['offers']>['newTrend']
  * with another merchant's (GOU-3044). A best price of 1,000 EUR at fnac.com
  * would otherwise read "drop of 50 EUR" while the best price rose from 399 EUR
  * because darty left. A trend without `lastPriceDatasourceName` is hidden too:
- * its merchant is unknown.
+ * its merchant is unknown. So is the one of an offer under another barcode, even
+ * at the same merchant: the trend follows the offers of the page (GOU-5504).
  */
 export const resolveShownTrend = (
   trend: ProductTrend,
-  shownMerchant: string | null | undefined
+  shownOffer:
+    | { datasourceName?: string | null; twinGtin?: string | null }
+    | null
+    | undefined
 ): ProductTrend => {
+  const shownMerchant = shownOffer?.twinGtin ? null : shownOffer?.datasourceName
   if (!trend?.lastPriceDatasourceName || !shownMerchant) {
     return undefined
   }

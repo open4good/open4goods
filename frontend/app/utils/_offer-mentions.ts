@@ -34,6 +34,21 @@ export const formatOfferCheckedAt = (
   return { date, time }
 }
 
+/**
+ * Whether the best offer shown is only found under another barcode of the product (`twinGtin`, GOU-5504): no offer of
+ * the page itself, among those of the same state, has its price. An out-of-stock offer is never called the best price.
+ */
+export const isBestPriceUnderOtherBarcode = (
+  offer: Pick<
+    ProductAggregatedPriceDto,
+    'twinGtin' | 'price' | 'quantityInStock'
+  >,
+  sameStateOffers: Pick<ProductAggregatedPriceDto, 'twinGtin' | 'price'>[]
+): boolean =>
+  Boolean(offer.twinGtin) &&
+  offer.quantityInStock !== 0 &&
+  !sameStateOffers.some(own => !own.twinGtin && own.price === offer.price)
+
 /** A positive quantity says nothing: a presumed stock looks like a confirmed one. */
 export const resolveOfferAvailability = (
   offer: Pick<ProductAggregatedPriceDto, 'quantityInStock'>
