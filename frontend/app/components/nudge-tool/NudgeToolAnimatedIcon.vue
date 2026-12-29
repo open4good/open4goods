@@ -17,8 +17,7 @@
 
 <script setup lang="ts">
 import { usePreferredReducedMotion } from '@vueuse/core'
-import { storeToRefs } from 'pinia'
-import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
+import { useReducedMotionOverride } from '~/composables/useReducedMotionOverride'
 
 type AnimatedIconVariant =
   'pulse' | 'fadeIn' | 'bounce' | 'float' | 'wiggle' | 'glow'
@@ -76,8 +75,7 @@ const normalizeRange = (range: [number, number]) => {
 
 const isHovered = ref(false)
 const reducedMotion = usePreferredReducedMotion()
-const accessibilityStore = useAccessibilityStore()
-const { prefersReducedMotionOverride } = storeToRefs(accessibilityStore)
+const prefersReducedMotionOverride = useReducedMotionOverride()
 const shouldReduceMotion = computed(
   () => prefersReducedMotionOverride.value || reducedMotion.value === 'reduce'
 )

@@ -1,5 +1,5 @@
 import { useStorage } from '@vueuse/core'
-import { defineStore } from 'pinia'
+import { defineStore, skipHydrate } from 'pinia'
 import { computed, watch } from 'vue'
 import { applyAccessibilityLayout } from '~/utils/accessibilityLayout'
 
@@ -24,5 +24,11 @@ export const useAccessibilityStore = defineStore('accessibility', () => {
     { immediate: true }
   )
 
-  return { isZoomed, prefersReducedMotionOverride, setZoomed, toggleZoom }
+  return {
+    // The server knows no setting: without `skipHydrate`, Pinia writes its `false` over the browser storage (GOU-5571).
+    isZoomed: skipHydrate(isZoomed),
+    prefersReducedMotionOverride,
+    setZoomed,
+    toggleZoom,
+  }
 })

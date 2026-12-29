@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { ref } from 'vue'
+import { createSSRApp, nextTick, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import NudgeToolAnimatedIcon from './NudgeToolAnimatedIcon.vue'
 
 const zoomedState = ref(false)
@@ -37,6 +38,10 @@ describe('NudgeToolAnimatedIcon', () => {
     zoomedState.value = false
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('renders correctly', () => {
     const wrapper = mountIcon()
 
@@ -52,13 +57,14 @@ describe('NudgeToolAnimatedIcon', () => {
     expect(el.attributes('style')).toContain('scale(1)')
   })
 
-  it('reduces motion when zoom override is active', () => {
+  it('reduces motion when zoom override is active', async () => {
     zoomedState.value = true
     const wrapper = mountIcon({
       props: {
         variant: 'float',
       },
     })
+    await nextTick()
 
     const el = wrapper.find('.nudge-tool-animated-icon')
     expect(el.attributes('style')).toContain('animation: none')
@@ -75,5 +81,36 @@ describe('NudgeToolAnimatedIcon', () => {
 
     const style = wrapper.find('.nudge-tool-animated-icon').attributes('style')
     expect(style).toContain('--nudge-icon-animation-duration: 2200ms')
+  })
+
+  // Vue does not patch a style at hydration: with the setting read too early, the icon kept its animation (GOU-5571).
+  it('stops the animation of the server HTML when zoom override is active', async () => {
+    const createIconApp = () => {
+      const app = createSSRApp(NudgeToolAnimatedIcon, {
+        variant: 'float',
+        randomizeOnMount: false,
+      }).use(createPinia())
+      app.config.globalProperties.$t = ((key: string) => key) as never
+      return app
+    }
+    const root = document.createElement('div')
+    root.innerHTML = await renderToString(createIconApp())
+    const icon = root.querySelector<HTMLElement>('.nudge-tool-animated-icon')!
+    expect(icon.getAttribute('style')).not.toContain('animation:none')
+
+    const messages: string[] = []
+    const keep = (...parts: unknown[]) => messages.push(parts.join(' '))
+    vi.spyOn(console, 'warn').mockImplementation(keep)
+    vi.spyOn(console, 'error').mockImplementation(keep)
+    zoomedState.value = true
+    const app = createIconApp()
+    app.mount(root)
+    await nextTick()
+
+    // Same element: hydrated, not rendered again.
+    expect(root.querySelector('.nudge-tool-animated-icon')).toBe(icon)
+    expect(messages.filter(message => /hydration/i.test(message))).toEqual([])
+    expect(icon.getAttribute('style')).toMatch(/animation: ?none/)
+    app.unmount()
   })
 })

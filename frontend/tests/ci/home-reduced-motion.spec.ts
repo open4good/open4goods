@@ -52,3 +52,61 @@ for (const width of [390, 1440]) {
     await expect(last).toHaveCSS('opacity', '1')
   })
 }
+
+/**
+ * The zoom of the site (`is-zoomed`, which also asks for less motion) lives in the browser storage. The server knows
+ * none: Pinia wrote its `false` over the storage at every full page load (GOU-5571). No control of the site sets it
+ * at the moment, so the test writes the storage, once: an init script would write it again at each load.
+ */
+for (const path of ['/', '/televiseurs']) {
+  test(`the zoom of the site survives full page loads, ${path}`, async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('console', message => {
+      if (/hydration/i.test(message.text())) errors.push(message.text())
+    })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const root = page.locator('html')
+
+    await page.goto(path, { waitUntil: 'networkidle' })
+    await expect(root).not.toHaveClass(/accessibility-layout/)
+    await page.evaluate(() => localStorage.setItem('is-zoomed', 'true'))
+
+    for (const load of ['first', 'second']) {
+      await page.reload({ waitUntil: 'networkidle' })
+      await page.waitForFunction(() => {
+        const app = document.querySelector('#__nuxt') as
+          | (Element & {
+              __vue_app__?: { $nuxt?: { isHydrating?: boolean } }
+            })
+          | null
+        return app?.__vue_app__?.$nuxt?.isHydrating === false
+      })
+      expect(
+        await page.evaluate(() => localStorage.getItem('is-zoomed')),
+        `storage after the ${load} reload`
+      ).toBe('true')
+      for (const name of [
+        'accessibility-layout',
+        'accessibility-layout--wide',
+        'accessibility-reduced-motion',
+      ]) {
+        await expect(root).toContainClass(name)
+      }
+      // 120 % of the 16 px of the browser.
+      await expect(root).toHaveCSS('font-size', '19.2px')
+    }
+
+    if (path === '/') {
+      const sections = page.locator(contents)
+      await expect(sections).toHaveCount(8)
+      for (const section of await sections.all()) {
+        await expect(section).toHaveCSS('opacity', '1')
+        await expect(section).not.toHaveClass(/--hidden/)
+      }
+    }
+    expect(errors).toEqual([])
+  })
+}

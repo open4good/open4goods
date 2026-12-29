@@ -10,8 +10,7 @@
  */
 import { computed, onMounted, ref, watch, useAttrs } from 'vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
-import { storeToRefs } from 'pinia'
-import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
+import { useReducedMotionOverride } from '~/composables/useReducedMotionOverride'
 
 defineOptions({ inheritAttrs: false })
 
@@ -39,8 +38,7 @@ const props = withDefaults(
 
 const attrs = useAttrs()
 const prefersReducedMotion = usePreferredReducedMotion()
-const accessibilityStore = useAccessibilityStore()
-const { prefersReducedMotionOverride } = storeToRefs(accessibilityStore)
+const prefersReducedMotionOverride = useReducedMotionOverride()
 
 const shouldReduceMotion = computed(
   () =>
