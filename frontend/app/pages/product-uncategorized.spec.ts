@@ -172,6 +172,32 @@ describe('Uncategorized Product Page', () => {
     expect(breadcrumbs).toBeDefined()
   })
 
+  it('shows the attributes section when the only values come from other barcodes (GOU-5506)', async () => {
+    const attributesSection = async (attributes: Record<string, unknown>) => {
+      useAsyncDataMock.mockResolvedValue({
+        data: ref({ ...productMockData, identity: {}, attributes }),
+        pending: ref(false),
+        error: ref(null),
+      })
+      const wrapper = await mountProductPage()
+      const exists = wrapper
+        .findComponent({ name: 'ProductAttributesSection-stub' })
+        .exists()
+      wrapper.unmount()
+      return exists
+    }
+
+    expect(await attributesSection({ indexedAttributes: {} })).toBe(false)
+    expect(
+      await attributesSection({
+        indexedAttributes: {},
+        twinAttributes: {
+          DEPTH: { name: 'Depth', value: '60', twinGtin: '4000000000002' },
+        },
+      })
+    ).toBe(true)
+  })
+
   it('renders the same navigation layout markup whatever the viewport reported by useDisplay', async () => {
     // useDisplay reports a 0px width on the server: any layout class bound to it
     // differs between the server HTML and the hydrated desktop page (CLS).

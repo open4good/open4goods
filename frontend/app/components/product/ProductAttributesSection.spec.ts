@@ -456,6 +456,7 @@ const i18n = createI18n<object, string>({
               empty: 'Indexed attributes will appear here when available.',
               outOfTen: '{value}\u00a0/10',
               unverified: 'not verified',
+              fromTwin: 'read under barcode {gtin}',
             },
           },
           detailed: {
@@ -683,6 +684,58 @@ describe('ProductAttributesSection', () => {
     )
     expect(enUS.product.attributes.main.attributes.unverified).toBe(
       'not verified'
+    )
+  })
+
+  it('adds the values of the other barcodes after those of the page (GOU-5506)', async () => {
+    const product = buildProduct()
+    product.attributes = {
+      ...product.attributes,
+      indexedAttributes: {
+        WIDTH: { name: 'Width', value: '59.5', numericValue: 59.5 },
+      },
+    } as ProductDto['attributes']
+    const rowsOf = async () =>
+      (await mountComponent(product)).findAll('table.v-table-stub tbody tr')
+    const alone = await rowsOf()
+    expect(alone).toHaveLength(1)
+    expect(alone[0]?.find('.product-attributes__twin').exists()).toBe(false)
+
+    product.attributes!.twinAttributes = {
+      DEPTH: {
+        name: 'Depth',
+        value: '60',
+        numericValue: 60,
+        unverified: true,
+        sourcing: { bestValue: '60', conflicts: false },
+        twinGtin: '4000000000002',
+      },
+    }
+    const joined = await rowsOf()
+
+    expect(joined).toHaveLength(2)
+    expect(joined[0]?.html()).toBe(alone[0]?.html())
+    expect(joined[1]?.text()).toContain('Depth')
+    expect(joined[1]?.text()).toContain('60')
+    expect(joined[1]?.find('.product-attributes__unverified').text()).toBe(
+      'not verified'
+    )
+    expect(joined[1]?.find('.product-attributes__twin').text()).toBe(
+      'read under barcode 4000000000002'
+    )
+    // The record of the same source on this page is another one
+    expect(
+      joined.map(row =>
+        row
+          .findComponent({ name: 'ProductAttributeSourcingLabel' })
+          .props('fromTwin')
+      )
+    ).toEqual([false, true])
+    expect(frFR.product.attributes.main.attributes.fromTwin).toBe(
+      'relevée sous le code-barres {gtin}'
+    )
+    expect(enUS.product.attributes.main.attributes.fromTwin).toBe(
+      'read under barcode {gtin}'
     )
   })
 

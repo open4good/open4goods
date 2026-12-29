@@ -2668,7 +2668,8 @@
         "attributes": {
           "empty": "Les attributs indexés apparaîtront ici dès qu'ils seront disponibles.",
           "outOfTen": "{value} /10",
-          "unverified": "non vérifiée"
+          "unverified": "non vérifiée",
+          "fromTwin": "relevée sous le code-barres {gtin}"
         }
       },
       "timeline": {

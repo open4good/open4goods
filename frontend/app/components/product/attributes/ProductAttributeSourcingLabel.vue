@@ -201,6 +201,14 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  /**
+   * The value was read under another barcode (GOU-5506): the record of the same
+   * source on this page is not the one of the value, its link and date are left out.
+   */
+  fromTwin: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const { t, n, locale } = useI18n()
@@ -212,7 +220,12 @@ const resolveProductSource = useProductSources()
 // licence; any other keeps its plain name.
 const attributedSource = (name: string | null | undefined) => {
   const source = resolveProductSource(name)
-  return declaresAttribution(source) ? source : undefined
+  if (!declaresAttribution(source)) {
+    return undefined
+  }
+  return props.fromTwin
+    ? { ...source, recordUrl: null, sourceUpdatedAt: null }
+    : source
 }
 
 const tooltipContentClass =
