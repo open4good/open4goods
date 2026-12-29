@@ -542,6 +542,42 @@ class ProductDuplicateGroupsTest {
 	}
 
 	@Test
+	void aTvModelThatStartsLikeACharacteristicIsAnotherModel() {
+		// GOU-5494: "85P8L", "50V6D" and "32LK500B" were read as a definition, a voltage and a volume
+		Product p8k = sold(5_901_292_525_866L, "TCL", "85P8K", 979, "Tcl 85P8K", "TV 4K QLED 85'' (216 cm) 85P8K TCL");
+		Product sameP8k = sold(5_901_292_526_269L, "TCL", "85P8K", 1059, "Tcl – Tv Qled 85 Pouces 4k Ultra Hd");
+		Product p8l = sold(5_901_292_530_174L, "TCL", "85P8K", 1089, "TCL 85P8L", "TV QLED Smart TV P8L 85P8L 85\" 4K");
+		assign("tv", p8k, sameP8k, p8l);
+		assertGrouped(p8k, sameP8k);
+		assertAlone(p8l);
+
+		Product c805 = sold(5_901_292_521_509L, "TCL", "55C805X1", 667, "TCL 55C805");
+		Product v6d = sold(5_901_292_530_303L, "TCL", "55C805X1", 386, "Tcl - Tv Led 50v6d (2026) 50\" (127 Cm)");
+		assign("tv", c805, v6d);
+		assertAlone(c805, v6d);
+
+		Product lj510 = sold(8_806_084_548_542L, "LG", "32LJ510BZA", 899, "LG 32LJ510B TV LED HD 80 cm (32)");
+		Product lk500 = sold(8_806_098_178_940L, "LG", "32LJ510BZA", 749, "LG 32LK500B - Classe de diagonale 32\"");
+		assign("tv", lj510, lk500);
+		assertAlone(lj510, lk500);
+	}
+
+	@Test
+	void measuresWrittenInOneWordDoNotSeparateTheSameProduct() {
+		Product tv = sold(5_901_292_525_866L, "TCL", "85P8K", 979, "Tcl 85P8K");
+		Product electric = sold(5_901_292_525_873L, "TCL", "85P8K", 989, "TV TCL 230V50HZ", "TV TCL 220V240V",
+				"TV TCL 24V230V", "TV TCL 60W220V50HZ");
+		Product sound = sold(5_901_292_525_880L, "TCL", "85P8K", 999, "TV TCL 20W2X10W", "TV TCL 20W2CH", "TV TCL 40W4K");
+		Product definition = sold(5_901_292_525_897L, "TCL", "85P8K", 999, "TV TCL 720P60HZ", "TV TCL 144HZ4K",
+				"TV TCL 1080P50HZ", "TV TCL 85LED4K", "TV TCL 43X51X95CM");
+		assertThat(assign("tv", tv, electric, sound, definition).outsiders()).isZero();
+
+		Product fridge = sold(8_435_484_000_017L, "CECOTEC", "BOLERO12V", 60, "Cecotec Bolero12V");
+		Product sameFridge = sold(8_435_484_000_024L, "CECOTEC", "BOLERO12V", 62, "Cecotec 12V24V", "Cecotec 90L55W3KG");
+		assertThat(assign("refrigerator", fridge, sameFridge).outsiders()).isZero();
+	}
+
+	@Test
 	void aPageWhoseTitlesNameAnotherModelLeavesTheGroup() {
 		Product rf65 = sold(8_806_095_000_019L, "SAMSUNG", "RF65DG9H0ESR", 1999, "Samsung RF65DG9H0ESR multi-portes");
 		Product sameRf65 = sold(8_806_095_000_026L, "SAMSUNG", "RF65DG9H0ESR", 2099, "SAMSUNG RF65DG9H0ESR/EF");

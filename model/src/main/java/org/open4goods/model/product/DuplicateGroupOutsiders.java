@@ -57,6 +57,14 @@ final class DuplicateGroupOutsiders {
 			"\\d+(?:" + UNITS + "|L|W|T|V|M3H?|S\\d+DB)\\w*"
 					+ "|[LHP]\\d+(?:CM|MM)?|\\d+X\\d+\\w*|\\d+[KDP]\\w{0,3}|\\d+P\\w*|\\d+E(?:ME)?|R\\d{3}A?"
 					+ "|(?:HDR|HDMI|USB|DVB|WIFI|WEBOS|QLED|OLED|LED|UHD|FULLHD)\\w*|HD\\d+\\w*|H26\\d|MP[34]");
+	/** Start of a TV model, its screen size in inches: {@code 85P8K}, {@code 32LJ510B}. */
+	private static final Pattern SCREEN_SIZE = Pattern.compile("(?:[2-9]\\d|1[0-4]\\d)[A-Z]");
+	/** TV model that starts like a characteristic: {@code 85P8L}, {@code 50V6D}, {@code 32LK500B}. */
+	private static final Pattern SCREEN_CODE = Pattern.compile(
+			"(?:[2-9]\\d|1[0-4]\\d)[DKLPTVW][A-Z]{0,3}\\d+[A-Z]\\w*");
+	/** Specifications written in one word: {@code 24V230V}, {@code 60W220V50HZ}, {@code 20W2X10W}, {@code 55LED4K}. */
+	private static final Pattern SPECIFICATIONS = Pattern.compile("(?:(?:\\d+X)?\\d+(?:" + UNITS + "|L|W|V|A|K|CH))+"
+			+ "|\\w*(?:LED|LCD|UHD|HDR|HDMI|USB|CLASSE)\\w*");
 	private static final Pattern SET_WORD = Pattern.compile("\\b(?:PACK|SET|ENSEMBLE|LOT)\\b(?! DE COUVERTS)");
 	private static final Pattern CONNECTOR = Pattern.compile("\\+| (?:ET|AVEC|AND|MIT|UND) ");
 	private static final Pattern CODE_LETTERS = Pattern.compile("[A-Z]{2,5}");
@@ -349,7 +357,13 @@ final class DuplicateGroupOutsiders {
 
 	private static boolean isOtherCode(String word, String model) {
 		return word.length() >= MIN_CODE_LENGTH && LETTER.matcher(word).find() && TWO_DIGITS.matcher(word).find()
-				&& !CHARACTERISTIC.matcher(word).matches() && !model.contains(word);
+				&& (!CHARACTERISTIC.matcher(word).matches() || isScreenCode(word, model)) && !model.contains(word);
+	}
+
+	/** Whether a word that starts like a characteristic is the model of a TV, read only in the group of a TV model. */
+	private static boolean isScreenCode(String word, String model) {
+		return SCREEN_SIZE.matcher(model).lookingAt() && SCREEN_CODE.matcher(word).matches()
+				&& !SPECIFICATIONS.matcher(word).matches();
 	}
 
 	private static String upper(String value) {

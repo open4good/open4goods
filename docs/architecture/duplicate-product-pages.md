@@ -30,7 +30,10 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   - Other product: more titles carry another model code than the model of the
     group. A code written next to the model in a title is an alias of it. A
     regional suffix, a shortened model, a product number after the model or an
-    article number before it do not separate pages.
+    article number before it do not separate pages. In the group of a TV model
+    (it starts with a screen size), a code that starts like a characteristic is
+    read as a model (`85P8L` is another product than `85P8K`, GOU-5494), unless
+    it is a chain of specifications (`24V230V`, `55LED4K`).
   - Finish code: when the model ends with the finish code of a range (VALBERG
     `967847 SBS 532 F X625C`), the designation written before the finish code
     is compared (`SBS 548 E` is another product than `SBS 532 F`). A model that
@@ -46,10 +49,10 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
     stays in its group.
   - Known limits: a title that writes the model of a close variant differently
     can stay grouped (`BS 48SB6-S` with `GD48SB6S`), and the pages left out are
-    not grouped again under their own model: the `MODEL` must be fixed. A TV code
-    that starts like a characteristic (`50V6D`, `85P8L`, `32LK500B`) is not read
-    as another code, and a `MODEL` that names no product (`12V-220V`) groups
-    several sizes. Colours that share one `MODEL` are one group.
+    not grouped again under their own model: the `MODEL` must be fixed. A `MODEL`
+    that names no product (`12V-220V`) groups several sizes, and a variant word
+    that merchants often leave out (`A400` and `A400 Pro`) separates nothing.
+    Colours that share one `MODEL` are one group.
 - **Master page**, chosen among the pages that are indexable under D2
   (`ProductIndexability`), in this order:
   1. the most active offers;
@@ -122,7 +125,9 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   master loses its last offer but keeps an ImpactScore, or is excluded, its
   group is out of the lists until the batches elect another master (two
   batches in the first case, one in the second). The master is elected on the
-  French offers (`MASTER_MARKET`), for every edition.
+  French offers (`MASTER_MARKET`), for every edition. The offers of a group
+  are not merged: the price of the master page is that of its own offers, and a
+  lower price on another page of the group is out of the lists.
 - **frontend** (`app/utils/seo/product-canonical.ts`, `product-robots.ts`,
   `ProductPage.vue`): the `<link rel="canonical">` and `og:url` of a non
   master page point to `masterFullSlug`, without `noindex`, in the server HTML.
