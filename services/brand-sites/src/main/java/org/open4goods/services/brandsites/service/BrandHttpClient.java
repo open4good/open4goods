@@ -27,7 +27,8 @@ import crawlercommons.robots.SimpleRobotRulesParser;
  * every request (robots.txt, sitemaps, pages);</li>
  * <li>robots.txt read at the start of the session (crawler-commons); a forbidden address is never requested;</li>
  * <li>only the hosts of the YAML are contacted, redirects included: the redirects are followed one by one;</li>
- * <li>401, 403, 429, 503 or a cut connection stops the session ({@link Kind#REFUSED}).</li>
+ * <li>401, 403, 429, 503 or a cut connection stops the session ({@link Kind#REFUSED}); an interruption of the thread,
+ * even while a body is read, is an {@link InterruptedException}, not a refusal.</li>
  * </ul>
  * No cookie and no session state is kept.
  */
@@ -175,6 +176,12 @@ public class BrandHttpClient {
             return new Response(status, response.headers().firstValue("Content-Type").orElse(null),
                     response.headers().firstValue("Location").orElse(null), body);
         } catch (IOException e) {
+            // the JDK body stream turns an interruption into an IOException: the api stops, the site did not refuse
+            if (Thread.currentThread().isInterrupted() || e.getCause() instanceof InterruptedException) {
+                InterruptedException interrupted = new InterruptedException("interrupted while reading " + uri);
+                interrupted.initCause(e);
+                throw interrupted;
+            }
             throw new SessionStopException(Kind.REFUSED, "connection cut on " + uri + ": " + e.getClass().getSimpleName());
         } finally {
             throttle.done(origin, delays.getOrDefault(origin, site.delay()));

@@ -46,10 +46,10 @@ import crawlercommons.sitemaps.SiteMapURL;
  * {@link #BrandSiteReader priority references} first. The session keeps no cursor: an interrupted session goes on
  * with the next one, which skips the fresh pages.
  * <p>
- * A page is a product only with a valid GTIN and the reference of its address. A reading that loses the GTIN or
- * every listed label never replaces a product already stored. The reader stops the brand for the session on a
- * refusal of the site, and suspends it after three refused sessions in a row or when more than
- * {@value #POOR_LIMIT} of the last {@value #POOR_WINDOW} pages are poor.
+ * A page is a product only with a valid GTIN and the reference of its address. A reading that loses the GTIN, the
+ * category or every listed label never replaces a product already stored, and counts as poor. The reader stops
+ * the brand for the session on a refusal of the site, and suspends it after three refused sessions in a row or
+ * when more than {@value #POOR_LIMIT} of the last {@value #POOR_WINDOW} pages are poor.
  * <p>
  * Calls are not safe from several threads: the api runs the sessions one by one.
  */
@@ -310,8 +310,13 @@ public class BrandSiteReader {
         CategoryRule rule = site.categoryFromUrl() ? item.rule() : site.category(category).orElse(null);
         if (rule == null && (category != null || gtin != null)) {
             BrandReadReport.increment(report.getOutOfScope(), category == null ? "(none)" : category);
-            store.save(site.brand(), new BrandPageRecord(item.url(), fetch.finalUri().toString(), item.reference(), null,
-                    category, null, List.of(), List.of(), now, now, null, PageOutcome.OUT_OF_SCOPE, status));
+            keepOrStore(site, item, stored, new BrandPageRecord(item.url(), fetch.finalUri().toString(), item.reference(),
+                    null, category, null, List.of(), List.of(), now, now, null, PageOutcome.OUT_OF_SCOPE, status), report);
+            if (category == null) {
+                // a product page that lost its category: the category mark may be broken
+                recordPoor(state, true);
+                checkPoor(state);
+            }
             return;
         }
         long listed = page.rows().stream().filter(row -> site.target(row.label()).isPresent()).count();
@@ -338,13 +343,15 @@ public class BrandSiteReader {
         checkPoor(state);
     }
 
-    /** A refused or unproven reading never replaces a product: it is stored only when no product is. */
-    private void keepOrStore(BrandSite site, Due item, Optional<BrandPageRecord> stored, BrandPageRecord unproven,
+    /**
+     * A refused, unproven or out of scope reading never replaces a product: it is stored only when no product is.
+     */
+    private void keepOrStore(BrandSite site, Due item, Optional<BrandPageRecord> stored, BrandPageRecord reading,
             BrandReadReport report) {
         if (stored.filter(p -> p.outcome() == PageOutcome.PRODUCT).isPresent()) {
             report.setKept(report.getKept() + 1);
         } else {
-            store.save(site.brand(), unproven);
+            store.save(site.brand(), reading);
         }
     }
 
@@ -367,7 +374,8 @@ public class BrandSiteReader {
         if (poor > POOR_LIMIT) {
             state.setRecentPoorReadings(List.of());
             throw new SessionStopException(Kind.BROKEN_READER,
-                    "broken reader: " + poor + " of the last " + POOR_WINDOW + " pages lost the GTIN or every label");
+                    "broken reader: " + poor + " of the last " + POOR_WINDOW
+                            + " pages lost the GTIN, the category or every label");
         }
     }
 

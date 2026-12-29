@@ -276,6 +276,77 @@ class BrandSiteReaderTest {
     }
 
     @Test
+    void anInterruptionWhileABodyIsReadIsNotARefusal() throws Exception {
+        sitemap("/p/A1", "/p/B1");
+        page("B1", product("B1", gtin(24)));
+        AtomicReference<Thread> session = new AtomicReference<>();
+        byte[] pageA = product("A1", gtin(25)).getBytes(StandardCharsets.UTF_8);
+        routes.put("/p/A1", exchange -> {
+            exchange.getResponseHeaders().add("Content-Type", "text/html; charset=utf-8");
+            exchange.sendResponseHeaders(200, pageA.length);
+            OutputStream out = exchange.getResponseBody();
+            out.write(pageA, 0, 100);
+            out.flush();
+            try {
+                // the reader is in the body when the api stops
+                Thread.sleep(300);
+                session.get().interrupt();
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            out.write(pageA, 100, pageA.length - 100);
+            out.close();
+        });
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread thread = new Thread(() -> {
+            try {
+                reader().read(BRAND);
+            } catch (Throwable e) {
+                failure.set(e);
+            }
+        });
+        session.set(thread);
+        thread.start();
+        thread.join(30_000);
+
+        assertThat(failure.get()).isInstanceOf(InterruptedException.class);
+        assertThat(paths()).doesNotContain("/p/B1");
+        BrandSiteState state = store.state(BRAND);
+        assertThat(state.isInterrupted()).isTrue();
+        assertThat(state.getRefusedSessions()).isZero();
+        assertThat(state.isProbePending()).isFalse();
+    }
+
+    @Test
+    void aReadingThatLostItsCategoryKeepsTheProductAndCountsAsPoor() throws Exception {
+        String smegRef = "FAB32LRD6";
+        BrandSiteCatalog smeg = smegCatalog();
+        sitemap("/p/" + smegRef);
+        String html = fixture("smeg-FAB32LRD6.html");
+        page(smegRef, html);
+        BrandSiteReader reader = new BrandSiteReader(smeg, store, new BarcodeValidationService(), clock,
+                BrandHttpClient.defaultHttpClient(), brand -> Set.of());
+        reader.read("smeg");
+        BrandPageRecord good = store.page("smeg", smegRef).orElseThrow();
+        assertThat(good.outcome()).isEqualTo(PageOutcome.PRODUCT);
+        assertThat(good.vertical()).isEqualTo("refrigerator");
+        int poorBefore = (int) store.state("smeg").getRecentPoorReadings().stream().filter(Boolean::booleanValue).count();
+
+        clock.advance(Duration.ofDays(300));
+        // Smeg renames its category row: the page keeps its GTIN but has no category
+        page(smegRef, html.replace("Famille:", "Gamme:"));
+        BrandReadReport late = reader.read("smeg");
+
+        assertThat(late.getKept()).isEqualTo(1);
+        assertThat(late.getOutOfScope()).containsEntry("(none)", 1);
+        assertThat(store.page("smeg", smegRef).orElseThrow()).isEqualTo(good);
+        List<Boolean> window = store.state("smeg").getRecentPoorReadings();
+        assertThat(window.getLast()).isTrue();
+        assertThat(window.stream().filter(Boolean::booleanValue).count()).isEqualTo(poorBefore + 1);
+    }
+
+    @Test
     void manyPoorPagesSuspendTheBrokenReader() throws Exception {
         BrandSiteState state = new BrandSiteState();
         state.setRecentPoorReadings(Collections.nCopies(BrandSiteReader.POOR_LIMIT, true));
@@ -360,6 +431,15 @@ class BrandSiteReaderTest {
                 new FieldSpec(null, null, null, null, true), List.of(new CategoryRule("/p/", "dishwasher")),
                 real.extraction(), real.controlPageMarkers(), real.labels());
         return new BrandSiteCatalog(List.of(new BrandSiteDefinition(BRAND, List.of(local))));
+    }
+
+    /** The real Smeg rules on the local server: the category is the "Famille" row of the page. */
+    private BrandSiteCatalog smegCatalog() {
+        Site real = BrandSiteCatalog.load().sites("smeg").getFirst().definition();
+        Site local = new Site(real.id(), List.of(origin), List.of(origin + "/sitemap.xml"),
+                "http://127\\.0\\.0\\.1:\\d+/p/(?<ref>[A-Z0-9][A-Za-z0-9-]*)", 1000L, real.category(),
+                real.categories(), real.extraction(), real.controlPageMarkers(), real.labels());
+        return new BrandSiteCatalog(List.of(new BrandSiteDefinition("smeg", List.of(local))));
     }
 
     private void robots(String body) {

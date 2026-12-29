@@ -78,7 +78,10 @@ public class BrandSiteState {
         this.sessionEndedAt = sessionEndedAt;
     }
 
-    /** @return for the last pages answered 200 in scope, {@code true} when the reading lost the GTIN or every label */
+    /**
+     * @return for the last pages answered 200 in scope or without category, {@code true} when the reading lost the
+     *         GTIN, the category or every label
+     */
     public List<Boolean> getRecentPoorReadings() {
         return recentPoorReadings;
     }

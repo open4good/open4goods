@@ -36,9 +36,9 @@ the projection onto products is GOU-5535.
   `OUT_OF_SCOPE`. With `category: {url: true}` a page out of scope is never requested.
 - **Freshness**: a page is read again after 180 days plus 0 to 30 days given by its reference. The session keeps no
   cursor: an interrupted session (api stopped, `sessionEndedAt` not written) is resumed by the next one, which skips
-  the fresh pages.
-- **A poor reading never replaces a good one**: a page that lost its GTIN or every listed label leaves a stored
-  `PRODUCT` as it is (`kept`). An unproven or refused reading neither.
+  the fresh pages. An interruption while a page body is read is an interruption too, never a refusal.
+- **A poor reading never replaces a good one**: a page that lost its GTIN, its category or every listed label leaves
+  a stored `PRODUCT` as it is (`kept`) and counts as poor. An unproven, refused or out of scope reading neither.
 - **Refusal**: the first refusal stops the session. The next session reads robots.txt only (probe). Three refused
   sessions in a row suspend the brand; a full session without refusal resets the counter.
 - **Broken reader**: more than 10 poor pages out of the last 50 suspend the brand. A person enables it again with
