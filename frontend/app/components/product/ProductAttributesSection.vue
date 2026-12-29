@@ -114,12 +114,20 @@
               <div
                 class="product-attributes__identity-value product-attributes__gtin"
               >
-                <img
-                  v-if="gtinBarcodeUrl"
-                  :src="gtinBarcodeUrl"
-                  :alt="gtinDisplay"
+                <!-- Dark bars on white in both themes: most readers reject inverted colours. -->
+                <svg
+                  v-if="gtinBarcode"
+                  :viewBox="`0 0 ${gtinBarcode.width} ${gtinBarcode.height}`"
+                  :width="gtinBarcode.width * 2"
+                  :height="gtinBarcode.height * 2"
+                  shape-rendering="crispEdges"
+                  role="img"
+                  :aria-label="gtinDisplay"
                   class="product-attributes__gtin-image"
-                />
+                >
+                  <rect width="100%" height="100%" fill="#fff" />
+                  <path :d="gtinBarcode.path" fill="#000" />
+                </svg>
                 <div class="product-attributes__gtin-content">
                   <span v-if="gtinType">
                     {{
@@ -829,7 +837,7 @@ import {
   mdiViewList,
 } from '@mdi/js'
 import { useAuth } from '~/composables/useAuth'
-import { buildGtinBarcodeUrl, normalizeGtin } from '~/utils/_gtin-barcode'
+import { buildGtinBarcode, normalizeGtin } from '~/utils/_gtin-barcode'
 import {
   appendAttributeUnit,
   resolveAttributeUnit,
@@ -922,7 +930,7 @@ const gtinCountry = computed(() => {
 const gtinDisplay = computed(
   () => normalizeGtin(gtin.value)?.digits ?? String(gtin.value ?? '')
 )
-const gtinBarcodeUrl = computed(() => buildGtinBarcodeUrl(gtin.value))
+const gtinBarcode = computed(() => buildGtinBarcode(gtin.value))
 
 const normalizeIdentityValue = (
   value: string | null | undefined
@@ -1836,9 +1844,7 @@ const toggleDetailGroup = (id: string) => {
 }
 
 .product-attributes__gtin-image {
-  width: min(200px, 100%);
-  max-width: 200px;
-  max-height: 80px;
+  max-width: 100%;
   height: auto;
   align-self: flex-start;
 }

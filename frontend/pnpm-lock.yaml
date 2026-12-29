@@ -152,6 +152,9 @@ importers:
       '@vueuse/nuxt':
         specifier: 14.4.0
         version: 14.4.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(nuxt@4.7.1(f54aaebd6f2c407ef6df588a0c6784f7))(oxc-parser@0.154.0)(rolldown@1.6.0)(unplugin@3.8.0(esbuild@0.25.12)(rolldown@1.6.0)(rollup@4.71.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(vue@3.5.48(typescript@6.0.3))
+      '@zxing/library':
+        specifier: 0.19.3
+        version: 0.19.3
       eslint:
         specifier: 10.17.0
         version: 10.17.0(jiti@2.7.0)

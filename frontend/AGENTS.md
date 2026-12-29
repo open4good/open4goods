@@ -513,7 +513,7 @@ never on a build that is deployed.
   the product page, the guides and /metriks are drawn.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`, 4 workers, one app server for
   all of them). The browser resolves no host but `127.0.0.1` and `static.nudger.fr` (GOU-4809): a page that needs a
-  third-party resource (barcode, merchant image) shows its fallback.
+  third-party resource (merchant image) shows its fallback.
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`, keyed by method and path (`method` of the fixture, GET by default; the product
   rows of `/televiseurs` come from the POST `/products/cards`, GOU-4073); any other route answers 404

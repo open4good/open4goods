@@ -89,6 +89,7 @@
     "@vue/test-utils": "2.6.0",
     "@vuetify/mcp": "0.12.2",
     "@vueuse/nuxt": "14.4.0",
+    "@zxing/library": "0.19.3",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-vue": "10.14.0",
