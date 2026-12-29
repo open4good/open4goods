@@ -21,7 +21,8 @@ reference-datasets:
     enabled: true
   fr-indice-reparabilite:
     enabled: true
-  # GOU-4170: TCO Certified (plan 17, match FAMILY) in beta only, for its QA check of 30 links; prod stays off.
+  # GOU-4170: TCO Certified (plan 17, match FAMILY), in beta first for its QA check of 30 links, then in prod (GOU-5598,
+  # application-prod.yml).
   tco-certified:
     enabled: true
   # GOU-4171: ENERGY STAR computers (plan 14 section 11, match FAMILY) in beta only, for its QA check of 30 links;
