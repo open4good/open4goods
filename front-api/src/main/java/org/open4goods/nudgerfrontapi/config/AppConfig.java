@@ -81,9 +81,10 @@ public class AppConfig {
 
     /**
      * Product recalls of a brand (RappelConso, Safety Gate) shown by {@code GET /brands/{slug}} (GOU-3732). Sources
-     * are read lazily on the first call, never at startup, with the default settings of {@link BrandServiceProperties},
-     * on the service's own threads so that a request never waits for a load (GOU-3740); its {@code close()} stops them
-     * when the context closes.
+     * are read with the default settings of {@link BrandServiceProperties}, from the startup on
+     * ({@link org.open4goods.nudgerfrontapi.service.BrandRecallPreloadRunner}), on the service's own threads so that
+     * neither the startup nor a request waits for a load (GOU-3740); its {@code close()} stops them when the context
+     * closes.
      */
     @Bean
     BrandRecallService brandRecallService(RemoteFileCachingService remoteFileCachingService,

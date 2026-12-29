@@ -681,8 +681,9 @@ on: the feature flag was removed after the opening in production (GOU-5058).
   - `recalls`, `recallCount`: `BrandRecallService.recallsForBrand(name)` (RappelConso, Safety Gate), most recent
     first, limited to `front.brands.max-recalls` (20 by default), with the total. A failing recall source gives an
     empty list and a 200, never an error. Recall sources load in the background, never in the request thread
-    (GOU-3740): the first call of an instance starts the loads and gets an empty list, later calls get the last
-    loaded recalls, including during a daily reload.
+    (GOU-3740). `BrandRecallPreloadRunner` starts them once the application is ready, without delaying the startup
+    (GOU-5498; not in the `local` profile, where the first call starts them). A call made before the end of the first
+    load gets an empty or partial list, later calls get the last loaded recalls, including during a daily reload.
   Since GOU-4000, additive fields for the Fnac Darty Baromètre SAV (GOU-3725), information only (no aggregated note,
   never part of the ImpactScore nor of the brand score):
   - `serviceBarometer` (`BrandServiceBarometerDto`): the notes of `BrandService.serviceBarometer(name)`, one entry per
