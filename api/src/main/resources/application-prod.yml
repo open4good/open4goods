@@ -16,6 +16,14 @@ api:
   price-expiry-sweep:
     enabled: true
 
+# GOU-5534: the brand sites reader (ADR 0028) stays off in production. Opening a brand needs the approval of the owner,
+# asked once its beta checks are passed (ADR 0028, section 10).
+brand-sites:
+  bosch:
+    enabled: false
+  smeg:
+    enabled: false
+
 # GOU-3710: the two data.gouv reference sources (plans 01 and 02), checked in beta (GOU-3309, GOU-3310) and accepted by
 # Goulven on 05/12 (GOU-3296). Datasource YAMLs (licence, attribution) are in the prod config (open4goods-config#263).
 # Cron, projection, match and project stay the application.yml values.

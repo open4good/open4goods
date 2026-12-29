@@ -582,6 +582,20 @@ Preuves : `LaptopCoverageServiceTest` (fixtures, dépôt simulé : une lecture e
 registre absent ; population vide ; second run refusé), `ReferenceDatasetControllerLaptopCoverageTest` (202, 409,
 état) et `ProductRepositoryAdaptiveExportIT` (la projection garde ce que lit la clé, sur un vrai Elasticsearch).
 
+## Lecture des sites des marques (GOU-5534)
+
+`services/brandsites/BrandSiteSessionService` lance les sessions de lecture de `services/brand-sites` (ADR 0028), dans
+l'api et hors du batch, une à la fois sur un seul fil : un cron par marque activée (`brand-sites.<marque>.cron`) et,
+deux minutes après le démarrage, la reprise d'une session coupée par un arrêt de l'api. Le magasin est
+`<root-folder>/brand-sites/<marque>/` ; aucune fiche ne change (la projection est GOU-5535).
+
+- Drapeau `brand-sites.<marque>.enabled` : `false` par défaut et en production, `true` en bêta. Une marque désactivée
+  n'est jamais lue, même à la main.
+- `POST /brand-sites/{marque}/read` (202 ; 400 si la marque est désactivée ; 409 si une session est déjà en file ou en
+  cours), `POST /brand-sites/{marque}/enable` (lève la suspension après vérification par une personne) et
+  `GET /brand-sites` (réglages, état, dernier rapport). Rôle `ADMIN`.
+- Chaque session écrit `_report.json` et la ligne `Brand site session: ...` dans le journal de l'api.
+
 ## Reprises de l'index produits par lots (backfill)
 
 GOU-2266. Le paquet `services/backfill` réécrit quelques champs de beaucoup de produits sans relire ni réécrire les

@@ -250,6 +250,16 @@ eprel-matching:
   curated-matches: true
   curated-matches-location: classpath:eprel/eprel-curated-matches-v2.csv
 
+# Brand sites read into <root-folder>/brand-sites/ (ADR 0028, GOU-5534; services/brand-sites/AGENTS.md), in the api
+# and outside the batch. Off here: beta turns a brand on first, production needs the approval of the owner.
+brand-sites:
+  bosch:
+    enabled: false
+    cron: "0 0 8 * * *"
+  smeg:
+    enabled: false
+    cron: "0 0 9 * * *"
+
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
 reference-datasets:
