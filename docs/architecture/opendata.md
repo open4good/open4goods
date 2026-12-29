@@ -318,7 +318,7 @@ miroir est désactivé par défaut. Procédure : [opendata-mirrors.md](../operat
 La reprise des téléchargements (en-tête `Range`) dépend d'une règle posée à la main dans Cloudflare. Rien dans le
 dépôt ne la crée : si elle est retirée, le défaut revient sans alerte.
 
-- **Règle** : Cache Rule `opendata-zip-bypass`, zone nudger.fr, action « Bypass cache », expression
+- **Règle** : Cache Rule `opendata-zip-bypass`, zone nudger.fr, action "Bypass cache", expression
   `(http.host eq "data.nudger.fr" and http.request.uri.path.extension eq "zip")`.
 - **Raison** : sans elle, Cloudflare retire `Range` de la première requête d'un fichier absent du cache. Le zip GTIN
   (7,4 Go) dépasse la taille maximale du cache : la reprise reçoit `200` et tout le fichier. Source :
