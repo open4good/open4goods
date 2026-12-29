@@ -146,8 +146,12 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins).
 - **Log** (`timings` logger): `Same product proof of vertical ...` with the certain, unproven, contradicted and
   corrected pages, then the joined groups and pages.
 - **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
-  front-api, same value, empty) drive the offers of the twins and their readers. The proof is computed whatever
-  the flag, except for `smartphones` and `laptop`, never concerned.
+  front-api, same value) drive the offers of the twins and their readers. The list is empty in production and holds
+  `washing-machine`, `dishwasher`, `tv` and `refrigerator` in beta. The proof is computed whatever the flag, except for
+  `smartphones` and `laptop`, never concerned.
+- **Activation in production**: never before the site that sends `joinedOffers` is online, since the Google CSS feed
+  reads the joined offers as soon as a vertical is on and would send a price that the page does not show. Before the site is
+  rolled back, turn the verticals off.
 
 ### Offers of the twins
 
