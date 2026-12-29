@@ -60,16 +60,37 @@ language**: texts, formats, `html lang` and URLs come from the edition.
 An **edition** is one market plus one language (D7), written as a BCP 47 tag: `fr-FR`, `de-AT`, `fr-BE`, `en-IE`. It
 is the unit of everything a visitor sees:
 
-- **One national domain per edition, one language per domain** (D8): nudger.fr is `fr-FR`, nudger.at is `de-AT`,
-  nudger.ie will be `en-IE`. No sub-folder and no sub-domain of nudger.fr, English included. nudger.com is not
-  owned and plays no part.
-- **A country with two languages has one host per language** (D22). The national domain keeps the language that opened
-  it, for good: nudger.be is `fr-BE`. The next one is a language sub-domain of that national domain: nl.nudger.be will
-  be `nl-BE`. Each host still serves one edition and one locale, without a prefix in the paths (`no_prefix`), without
-  a redirect on the browser language.
+- **One national domain per country** (D8), whose main language has the paths without prefix: nudger.fr is `fr-FR`,
+  nudger.at is `de-AT`, nudger.be is `fr-BE`, nudger.ie will be `en-IE`. Another country never gets a folder nor a
+  sub-domain of nudger.fr, English included. nudger.com is not owned and plays no part.
+- **A second language of a country is a path prefix on its national domain** (D25), not a sub-domain. The edition of a
+  request is given by its host **and** the start of its path:
+
+  | Address | Edition |
+  |---|---|
+  | `nudger.be/...` | `fr-BE`, the language that opened the domain, for good |
+  | `nudger.be/nl/...` | `nl-BE` |
+  | `nudger.fr/...` | `fr-FR` |
+  | `nudger.fr/br/...` | `br-FR`, a Breton showcase |
+
+  - **The main language keeps its addresses**: none is added, moved or redirected.
+  - A prefix exists only on the host that declares it: `/nl/` is a 404 on nudger.fr and on nudger.at. nudger.fr has no
+    other prefix than `/br/`.
+  - The prefix is a whole path segment, a language code (`/nl`, `/nl/...`), and nothing redirects on the browser language.
+  - **Breton is a showcase of about ten pages** (D27), without product nor category page. It comes after Dutch, and is
+    not indexed before a Breton speaker has proofread it. It selects no feed: `br` is not in the `languages` of the market
+    `FR` (section 1).
+  - **Order.** nudger.be opens in French first and waits for none of this. The work on `nl-BE` starts once nudger.be is
+    online and a Belgian electronics or appliance merchant accepts the site in Dutch (D26).
+  - **How.** The i18n strategy stays `no_prefix`: the prefixed paths are written in the route table
+    (`LOCALIZED_ROUTE_PATHS`). `prefix_except_default` with `multiDomainLocales` was tried and rejected: it adds
+    duplicate `/fr-FR/...` routes and needs `nl` instead of `nl-BE` as the locale code (GOU-5529).
+  - **Stop condition.** If the first pull request changes nudger.fr on beta, the work stops there and `nl-BE` goes to
+    the sub-domain nl.nudger.be, the fallback. Until then that sub-domain is not created.
 - The market fixes merchants, currency, offers, mentions and the CSS property; the language fixes the texts.
 - Each edition has a production host and a beta host (`beta.nudger.at` behind the same SSO as `beta.nudger.fr`).
-  The host → edition map is configuration, not code.
+  The map (host, and prefix when there is one → edition) is configuration, not code. Without a declared prefix, the
+  host alone gives the edition. Removing a prefix from the configuration closes its addresses (404) and changes no other.
 - `fr-FR` stays the default edition. A host that is not in the map is served as `fr-FR` with a logged warning, as
   today; this is a routing default, not a content fallback.
 
@@ -225,12 +246,13 @@ The rule is absolute (D13): **a text in one language is never served in another 
 - **An alternate is emitted only if the page exists and is indexable in the other edition.** The same function
   computes the cluster for every edition from the same data, so alternates are reciprocal by construction; a
   cluster of one page emits nothing.
-- Codes are language-region tags (`fr-FR`, `de-AT`); URLs are absolute, on the other edition's domain. Each page
-  keeps a self canonical on its own domain, never a cross-domain canonical.
+- Codes are language-region tags (`fr-FR`, `de-AT`); URLs are absolute, on the other edition's domain and with its
+  prefix when it has one. Each page keeps a self canonical in its own edition (`nudger.be/nl/...` for `nl-BE`), never a
+  canonical to another edition.
 - Two editions of the same language are two members of the cluster (`fr-FR`, `fr-BE`), each with its self canonical:
   the region tells them apart. No bare `fr` is emitted.
 - The sitemap files are chosen by edition, not by language: two French editions never share a file. Those of `fr-FR`
-  keep their URLs.
+  keep their URLs. Two editions on one host (`fr-BE`, `nl-BE`) each have their own files, listed in the index of the host.
 - `x-default` points to the page in `fr-FR`, then to the page in the English edition once it opens (D10). It is
   emitted only when that page is in the cluster.
 - A CI validator checks reciprocity, codes and absolute URLs on a rendered `fr-FR` + `fr-BE` +
@@ -242,7 +264,8 @@ Each edition has a status in the environment configuration, changed without a co
 
 - `noindex`: the edition is served, every page carries `noindex,follow` (meta and `X-Robots-Tag`), no sitemap is
   announced, and no other edition points to it in hreflang. `robots.txt` does not disallow crawling, otherwise the
-  `noindex` would not be seen.
+  `noindex` would not be seen. On a host with two editions, the status is the one of the edition of the path: `/nl/` can
+  be `noindex` while the French pages of nudger.be are `live`.
 - `live`: the rules of sections 5 to 7 apply.
 
 nudger.at goes online in `noindex` with the catalogue and the ImpactScore in German, before its first offers (D19).
@@ -300,7 +323,7 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 | Icecat categories | read by id (`icecatCategoryId`), not by French name, in `matchingCategories`; the Icecat language follows the market |
 | Search | per-language fields in the base mapping shared by the product indexes (ADR 0026); stemming belongs to the relevance work (ADR 0012) |
 | Slugs | translated per language (section 3) |
-| Analytics | one Plausible site per domain |
+| Analytics | one Plausible site per domain; an edition with a prefix is counted in the site of its domain and read by its path (`/nl/`) |
 | front-api `Locale` | derived from the edition, the other channels deleted (section 2) |
 | Prices | the market currency only, no conversion between markets at first (section 4) |
 | Amazon | one tracking id per marketplace, under the EU Associates programme; the edition picks the marketplace |
@@ -347,6 +370,10 @@ The owner delegated these choices with defaults; this ADR keeps every default:
   language of its market do not enter the names of the product, which every edition reads.
 - 2026-12-26 (GOU-5367): section 4, the partners page of a site lists the merchants of its market only. The feeds of a
   programme give one partner, with the markets of all of them.
+- 2026-12-29 (GOU-5605, owner's decisions D25 to D27): the second language of a country is a path prefix on its national
+  domain (`nudger.be/nl/`, `nudger.fr/br/`), no longer a sub-domain (D22, amendment of 2026-12-25). Section 2, the edition
+  comes from the host and the start of the path, the limits of the Breton showcase, the stop condition and its fallback.
+  Sections 7, 8 and 11, canonical, sitemaps, status and analytics of two editions on one host. Not in the code yet.
 - 2026-12-29 (GOU-5615): section 4, the home market of a TradeTracker source comes from the affiliate site of the
   account, declared by host in the configuration (`nudger.fr` alone by default). The feeds of an undeclared site are not
   read, except for the only site of an account.
