@@ -317,7 +317,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - `sameProduct` (ADR 0027, GOU-5502) follows the same activation rule: `enabled` is `false` everywhere, the batch
   computes the proof whatever the flag. `smartphones` and `laptop` are never concerned. A vertical with an energy label
   lists in `sameProduct.labelAttributes` the attributes whose values separate two pages with different EPREL numbers
-  (`VerticalYamlValidationTest` checks the keys).
+  (`VerticalYamlValidationTest` checks the keys). A vertical whose appliances are sold in lots lists in
+  `sameProduct.bundleTerms` the other appliances a title may add (oven: hood, hob); only those verticals read `+` and
+  `ET` after the model as a lot (GOU-5550).
 
 ## Build and test this module only
 
