@@ -441,7 +441,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   cette verticale **par modèle exact** au lieu de la famille (`EprelModelMatcher`) : la référence EPREL du produit
   (`EPREL_MODEL_FIELDS`), sans la marque en tête ni les noms de gamme, contre le nom entier et les noms entre
   parenthèses de chaque enregistrement. Nom égal : l'enregistrement retenu par `familyPrecedence()` (`MATCHED_EPREL_MODEL`,
-  portée `FAMILY`). Nom proche (inclusion, joker `*`) : rien (`nearModels`). Aucun nom égal ni proche, mise sur le marché
+  portée `SKU`). Nom proche (inclusion, joker `*`) : rien (`nearModels`). Aucun nom égal ni proche, mise sur le marché
   EPREL l'année `absent-from-year` ou après : l'enregistrement d'absence du provider (`absenceRecord`, portée `SKU`,
   compté `notCertified`) ; date absente ou plus ancienne : rien ;
 - retire du produit la contribution précédente de la source (`removeDatasourceData`), pour qu'un attribut que

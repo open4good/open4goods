@@ -361,5 +361,6 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   "Nombre minimal de critères réels" ci-dessus).
 - **Empreinte carbone déclarée** : affichée, jamais notée. Cette règle remplace la réponse de Goulven du 30/11/2026.
 - **Version de méthode** : rien ne change pour les verticales notées ; la note des moniteurs naît avec leur verticale.
-- **Retour arrière** : retirer `eprel-model.monitor` de `reference-datasets.sources.tco-certified` dans
-  `api/src/main/resources/application.yml` ; la passe suivante retire les valeurs écrites.
+- **Retour arrière** : revert de la PR ; la passe suivante ne lit plus les certificats d'écran et retire les valeurs
+  écrites. Ne pas retirer `eprel-model.monitor` seul : les moniteurs passeraient au rapprochement par famille, que la
+  décision exclut.
