@@ -973,8 +973,10 @@ describe('ProductAttributesSection', () => {
     const wrapper = await mountComponent(product)
 
     const image = wrapper.find('.product-attributes__gtin-image')
-    expect(image.attributes('src')).toBe(
-      'https://bwipjs-api.metafloor.com/?bcid=ean13&text=0042420096072&scale=3&height=10&includetext'
+    expect(image.attributes('aria-label')).toBe('0042420096072')
+    expect(image.attributes('role')).toBe('img')
+    expect(image.find('path').attributes('d')).toBe(
+      buildGtinBarcode('0042420096072')!.path
     )
     expect(wrapper.find('.product-attributes__gtin-value').text()).toBe(
       '0042420096072'
