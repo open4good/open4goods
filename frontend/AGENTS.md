@@ -539,8 +539,14 @@ never on a build that is deployed.
   its list for an editor, expired session included, 403 for anyone else, never cacheable and `noindex`.
 - Scroll a page through `scrollThrough` (`tests/ci/scroll-through.ts`, GOU-4835), not with a local loop: a page that
   stops answering for 10 s fails with its JavaScript stack and the CPU time of its renderer. A stack is a loop in our
-  code: fix it. No stack and a CPU near 0 is the known freeze of Chromium 158 and 159 on the product page: the main
-  thread waits in `window.scrollTo` for a compositor commit that never ends (`LayerTreeHost::WaitForCommitCompletion`).
+  code: fix it. No stack and a CPU near 0 is the known freeze of Chromium (158, 159 and 161), mostly on the product
+  page: the main thread waits in `window.scrollTo` for a compositor commit that never ends
+  (`LayerTreeHost::WaitForCommitCompletion`).
+- Put the body of a test that scrolls inside `replayOnFreeze` (`tests/ci/chromium-freeze.ts`, GOU-5582) and use the
+  `page` and `context` it gives, never those of the test. On the known freeze only (no stack and at most 0.1 s of CPU
+  over 2 s), it closes the page and runs the whole body once more in a new context. A second freeze, a failure in
+  `runChecks` before the freeze and any other error stay red; `retries` stays at 0. Each replay is a row of the step
+  summary of the build job, green run included (`tests/ci/chromium-freeze-reporter.ts`).
 - `tests/ci/front-api-fixtures.test.ts` (Vitest) passes each fixture through the generated OpenAPI
   client and fails on a field the types do not know. In `tests/ci`, `*.spec.ts` are Playwright
   tests and `*.test.ts` Vitest tests.

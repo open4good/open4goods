@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { ChromiumFreezeError } from './chromium-freeze'
 import { scrollThrough } from './scroll-through'
 import { readContrastFailures } from './text-contrast'
 
@@ -1581,3 +1582,28 @@ export const CHECKS = {
 } satisfies Record<string, Check>
 
 export type CheckName = keyof typeof CHECKS
+
+/**
+ * Runs the checks of a load, each in its own step: a failed check does not hide the next ones. The known freeze of
+ * Chromium stops the visit and goes up to `replayOnFreeze`, unless a check already failed: a replay would erase it.
+ */
+export const runChecks = async (checks: Check[], visit: Visit) => {
+  const failures: Array<{ title: string; error: Error }> = []
+  for (const check of checks) {
+    try {
+      await test.step(check.title, () => check.run(visit))
+    } catch (error) {
+      const isFreeze = error instanceof ChromiumFreezeError
+      if (isFreeze && !failures.length) throw error
+      failures.push({ title: check.title, error: error as Error })
+      if (isFreeze) break
+    }
+  }
+  if (failures.length) {
+    throw new Error(
+      failures
+        .map(({ title, error }) => `[${title}]\n${error.stack}`)
+        .join('\n\n')
+    )
+  }
+}
