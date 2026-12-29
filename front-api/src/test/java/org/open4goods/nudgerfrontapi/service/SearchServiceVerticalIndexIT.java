@@ -3,9 +3,11 @@ package org.open4goods.nudgerfrontapi.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -16,11 +18,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,13 +45,19 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.rating.Cardinality;
+import org.open4goods.model.vertical.MasterCanonicalConfig;
+import org.open4goods.model.vertical.SameProductConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.AggType;
@@ -56,6 +72,7 @@ import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -73,6 +90,7 @@ import org.springframework.data.elasticsearch.core.index.Settings;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.springframework.data.elasticsearch.core.query.Query;
+import org.springframework.data.elasticsearch.core.query.RuntimeField;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -94,6 +112,11 @@ class SearchServiceVerticalIndexIT {
     private static final String RANKING = "scores.ECOSCORE.ranking";
     /** ImpactScore ranking written by the batch: 0 for the worst rated TV, 3 for the best, of 4 rated TVs. */
     private static final Map<Long, Integer> RANKINGS = Map.of(5L, 0, 2L, 1, 1L, 2, 3L, 3);
+
+    private static final String PRICE = "price.minPrice.price";
+    private static final String COUNT = "offersCount";
+    private static final String CONDITIONS = "price.conditions";
+    private static final List<Product> HOODS = new ArrayList<>();
 
     static ElasticsearchOperations operations;
 
@@ -138,18 +161,21 @@ class SearchServiceVerticalIndexIT {
                         now));
         save(dryers, Product.INDEX_ALIAS);
         save(dryers, verticalIndex("dryer"));
+        HOODS.addAll(hoods(now));
+        save(HOODS, Product.INDEX_ALIAS);
+        save(HOODS, verticalIndex("hood"));
     }
 
     @BeforeEach
     void setUp() {
         verticals = mock(VerticalsConfigService.class);
         List<VerticalConfig> configs = List.of(vertical("tv"), vertical("fridge"), vertical("laptop"),
-                vertical("oven"), vertical("dryer"));
+                vertical("oven"), vertical("dryer"), hoodVertical());
         when(verticals.getConfigsWithoutDefault()).thenReturn(configs);
         configs.forEach(config -> when(verticals.getConfigById(config.getId())).thenReturn(config));
         global = service(new ProductRepository(operations), verticals);
         // laptop is listed but its index is missing
-        vertical = service(new ProductRepository(operations, List.of("tv", "fridge", "laptop", "oven", "dryer")),
+        vertical = service(new ProductRepository(operations, List.of("tv", "fridge", "laptop", "oven", "dryer", "hood")),
                 verticals);
     }
 
@@ -405,6 +431,346 @@ class SearchServiceVerticalIndexIT {
         }
     }
 
+    /**
+     * GOU-5504: the price, the number of offers and the conditions that Elasticsearch filters, sorts and counts are those
+     * of the page ({@link OfferFreshnessService#freshPrices(Product, Market, boolean)}), read here for each product.
+     */
+    @Test
+    void theJoinedListAgreesWithThePageOnEveryProduct() {
+        for (Edition edition : List.of(Edition.FR_FR, Edition.FR_BE)) {
+            Market market = edition.market();
+            Map<Long, AggregatedPrices> listed = joinedList(market);
+            Map<String, FilterRequestDto> filters = new LinkedHashMap<>();
+            Map<String, Predicate<AggregatedPrices>> rules = new LinkedHashMap<>();
+            filters.put("all", null);
+            rules.put("all", prices -> true);
+            for (Double min : Arrays.asList(null, 180.0, 220.0, 250.5)) {
+                for (Double max : Arrays.asList(null, 180.0, 220.0, 300.0)) {
+                    for (boolean exclusive : List.of(false, true)) {
+                        if (min == null && max == null || min != null && max != null && min > max) {
+                            continue;
+                        }
+                        String key = "price " + min + " " + max + " " + exclusive;
+                        filters.put(key, filters(new Filter(PRICE, FilterOperator.range, null, min, max, exclusive,
+                                exclusive)));
+                        rules.put(key, prices -> prices != null && prices.getMinPrice() != null
+                                && in(prices.getMinPrice().getPrice(), min, max, exclusive));
+                    }
+                }
+            }
+            for (Double min : Arrays.asList(null, 0.0, 1.0, 1.5, 2.0, 3.0, 4.0)) {
+                for (Double max : Arrays.asList(null, 1.0, 2.0, 2.5, 3.0)) {
+                    for (boolean exclusive : List.of(false, true)) {
+                        if (min == null && max == null || min != null && max != null && min > max) {
+                            continue;
+                        }
+                        String key = "count " + min + " " + max + " " + exclusive;
+                        filters.put(key, filters(new Filter(COUNT, FilterOperator.range, null, min, max, exclusive,
+                                exclusive)));
+                        rules.put(key, prices -> hasOffer(prices)
+                                && in(prices.getOffers().size(), min, max, exclusive));
+                    }
+                }
+            }
+            filters.put("prices", filters(new Filter(PRICE, FilterOperator.term, List.of("220", "300"), null, null, null,
+                    null)));
+            rules.put("prices", prices -> prices != null && prices.getMinPrice() != null
+                    && List.of(220.0, 300.0).contains(prices.getMinPrice().getPrice()));
+            for (ProductCondition condition : ProductCondition.values()) {
+                filters.put(condition.name(), filters(new Filter(CONDITIONS, FilterOperator.term,
+                        List.of(condition.name()), null, null, null, null)));
+                rules.put(condition.name(), prices -> prices != null && prices.getConditions().contains(condition));
+            }
+
+            Map<String, Long> counts = vertical.countProducts("hood", edition, filters, true);
+            filters.forEach((key, filter) -> {
+                Set<Long> expected = listed.entrySet().stream().filter(entry -> rules.get(key).test(entry.getValue()))
+                        .map(Map.Entry::getKey).collect(Collectors.toSet());
+                assertThat(joinedIds(PageRequest.of(0, 50), edition, filter)).as("%s %s", market, key)
+                        .containsExactlyInAnyOrderElementsOf(expected);
+                assertThat(counts.get(key)).as("%s %s", market, key).isEqualTo(expected.size());
+            });
+
+            Map<Long, Double> prices = new HashMap<>();
+            Map<Long, Double> offers = new HashMap<>();
+            listed.forEach((id, fresh) -> {
+                prices.put(id, hasOffer(fresh) ? fresh.getMinPrice().getPrice() : null);
+                offers.put(id, hasOffer(fresh) ? (double) fresh.getOffers().size() : null);
+            });
+            for (Sort.Direction direction : Sort.Direction.values()) {
+                Comparator<Double> order = Comparator.nullsLast(direction.isAscending()
+                        ? Comparator.<Double>naturalOrder() : Comparator.<Double>reverseOrder());
+                assertThat(joinedIds(PageRequest.of(0, 50, Sort.by(direction, PRICE)), edition, null))
+                        .as("%s price %s", market, direction).hasSameSizeAs(listed.keySet())
+                        .isSortedAccordingTo(Comparator.comparing(prices::get, order));
+                assertThat(joinedIds(PageRequest.of(0, 50, Sort.by(direction, COUNT)), edition, null))
+                        .as("%s offers %s", market, direction).hasSameSizeAs(listed.keySet())
+                        .isSortedAccordingTo(Comparator.comparing(offers::get, order));
+            }
+        }
+    }
+
+    /** GOU-5504: the three cases of the plan, on the filter bar as well. */
+    @Test
+    void theJoinedListShowsTheBestOfferOfThePageAndItsTwins() {
+        AggregationRequestDto aggs = new AggregationRequestDto(List.of(
+                new Agg("price", PRICE, AggType.range, null, null, null, 100.0),
+                new Agg("conditions", CONDITIONS, AggType.terms, null, null, 10, null),
+                new Agg("offers", COUNT, AggType.range, null, null, null, 1.0)));
+
+        ProductSearchResponseDto response = mapped(vertical(operations)).searchProducts(
+                PageRequest.of(0, 50, Sort.by(PRICE)), Set.of(), aggs, Edition.FR_FR, "hood", null, null, true);
+        assertThat(response.products().data()).extracting(ProductDto::gtin).containsExactly(
+                // The head without own offer, at 230 EUR by its twin: neither its dead price of 100 EUR nor its 3 offers
+                BASE + 35, BASE + 33, BASE + 34, BASE + 32, BASE + 39, BASE + 31, BASE + 40, BASE + 37);
+        // Under the names of the request
+        assertThat(response.aggregations()).extracting(AggregationResponseDto::field)
+                .containsExactly(PRICE, CONDITIONS, COUNT);
+        assertThat(response.aggregations().get(0).min()).isEqualTo(180.0);
+        assertThat(response.aggregations().get(0).max()).isEqualTo(900.0);
+        assertThat(buckets(response, 0)).containsExactlyInAnyOrder(tuple("100.0", 1L), tuple("200.0", 4L),
+                tuple("300.0", 2L), tuple("900.0", 1L));
+        assertThat(buckets(response, 1)).containsExactlyInAnyOrder(tuple("NEW", 8L), tuple("OCCASION", 3L));
+        assertThat(buckets(response, 2)).containsExactlyInAnyOrder(tuple("1.0", 2L), tuple("2.0", 5L),
+                tuple("4.0", 1L));
+    }
+
+    /**
+     * GOU-5504: without a vertical whose joined view is on, the parameter changes neither the request nor the result; in
+     * such a vertical, a search is still one request.
+     */
+    @Test
+    void theRequestIsTheSameWhereTheJoinedViewIsOff() {
+        ElasticsearchOperations spied = spy(operations);
+        SearchService service = mapped(vertical(spied));
+        AggregationRequestDto aggs = new AggregationRequestDto(List.of(
+                new Agg("price", PRICE, AggType.range, null, null, null, 100.0),
+                new Agg("conditions", CONDITIONS, AggType.terms, null, null, 10, null)));
+        FilterRequestDto filter = filters(new Filter(PRICE, FilterOperator.range, null, 1.0, 900.0, null, null));
+        for (String id : List.of("tv", "dryer")) {
+            for (Edition edition : List.of(Edition.FR_FR, Edition.FR_BE)) {
+                List<String> requests = new ArrayList<>();
+                List<Object> answers = new ArrayList<>();
+                for (boolean joinedOffers : List.of(false, true)) {
+                    clearInvocations(spied);
+                    answers.add(service.searchProducts(PageRequest.of(0, 5, Sort.by(PRICE)), Set.of(), aggs, edition, id,
+                            "offer", filter, joinedOffers));
+                    answers.add(service.countProducts(id, edition, Map.of("a", filter), joinedOffers));
+                    requests.add(requests(spied, 2));
+                }
+                assertThat(requests.get(1)).isEqualTo(requests.get(0)).doesNotContain("twins", "joined");
+                assertThat(answers.subList(2, 4)).isEqualTo(answers.subList(0, 2));
+            }
+        }
+
+        clearInvocations(spied);
+        service.searchProducts(PageRequest.of(0, 5, Sort.by(PRICE)), Set.of(), aggs, Edition.FR_FR, "hood", null, filter,
+                true);
+        assertThat(requests(spied, 1)).contains("joinedPrice", "joinedConditions").doesNotContain("joinedOffersCount");
+        // The global index has no computed field: a missing vertical index gives the list without joined view
+        assertThat(global.searchProducts(PageRequest.of(0, 50), Set.of(), null, Edition.FR_FR, "hood", null, null, true)
+                .products().page().totalElements())
+                .isEqualTo(ids(global.search(PageRequest.of(0, 50), "hood", null, null, null, Market.FR)).size());
+    }
+
+    /** GOU-5504: one page per product, but the GTIN typed as the query still finds its page. */
+    @Test
+    void theJoinedListLeavesTheTwinsOutAndKeepsTheDuplicatesWithoutProof() {
+        assertThat(joinedIds(PageRequest.of(0, 50), Edition.FR_FR, null)).doesNotContain(BASE + 36).contains(BASE + 37);
+        assertThat(ids(vertical.search(PageRequest.of(0, 50), "hood", null, null, null, Market.FR)))
+                .doesNotContain(BASE + 36, BASE + 37);
+        assertThat(mapped(vertical(operations)).searchProducts(PageRequest.of(0, 5), Set.of(), null, Edition.FR_FR,
+                "hood", String.valueOf(BASE + 36), null, true).products().data()).extracting(ProductDto::gtin)
+                .contains(BASE + 36);
+    }
+
+    /** GOU-5504: the global search and the suggestions show the price of the page, without computed field. */
+    @Test
+    void theGlobalSearchAndTheSuggestionsShowTheJoinedPrice() {
+        ElasticsearchOperations spied = spy(operations);
+        SearchService service = mapped(vertical(spied));
+        service.initializeSuggestIndex();
+        Map<Long, AggregatedPrices> listed = joinedList(Market.FR);
+
+        SearchService.GlobalSearchResult result = service.globalSearch("zephyr", Edition.FR_FR, null,
+                Sort.by(PRICE), null, true);
+        assertThat(result.verticalGroups()).singleElement().satisfies(group -> assertThat(group.results())
+                .extracting(hit -> hit.product().gtin()).hasSameSizeAs(listed.keySet())
+                .containsExactlyInAnyOrderElementsOf(listed.keySet())
+                .isSortedAccordingTo(Comparator.comparing(id -> listed.get(id).getMinPrice().getPrice())));
+        assertThat(service.globalSearch("zephyr", Edition.FR_FR, filters(new Filter(PRICE, FilterOperator.range, null,
+                null, 230.0, null, null)), Sort.unsorted(), null, true).verticalGroups().getFirst().results())
+                .extracting(hit -> hit.product().gtin())
+                .containsExactlyInAnyOrder(BASE + 32, BASE + 33, BASE + 34, BASE + 35);
+
+        List<SearchService.ProductSuggestHit> suggestions = service.suggest("zephyr h32", Edition.FR_FR, true)
+                .productMatches();
+        assertThat(suggestions).singleElement().extracting(SearchService.ProductSuggestHit::bestPrice).isEqualTo(230.0);
+        assertThat(service.suggest("zephyr h32", Edition.FR_FR, false).productMatches()).isEmpty();
+        assertThat(mockingDetails(spied).getInvocations().toString()).doesNotContain("joinedPrice");
+
+        // On nowhere: the same requests with and without the parameter
+        SearchService off = service(new ProductRepository(spied, List.of("tv")), onlyVertical("tv"));
+        List<String> requests = new ArrayList<>();
+        for (boolean joinedOffers : List.of(false, true)) {
+            clearInvocations(spied);
+            off.globalSearch("offer", Edition.FR_FR, null, Sort.by(PRICE), null, joinedOffers);
+            off.suggest("offer", Edition.FR_FR, joinedOffers);
+            requests.add(requests(spied, (int) mockingDetails(spied).getInvocations().stream()
+                    .filter(call -> call.getMethod().getName().equals("search")).count()));
+        }
+        assertThat(requests.get(1)).isEqualTo(requests.get(0)).doesNotContain("twins");
+    }
+
+    private static List<Tuple> buckets(ProductSearchResponseDto response, int aggregation) {
+        return response.aggregations().get(aggregation).buckets().stream().filter(bucket -> bucket.count() > 0)
+                .map(bucket -> tuple(bucket.key(), bucket.count())).toList();
+    }
+
+    /** Requests sent to Elasticsearch, without the instants that change from one call to the next. */
+    private static String requests(ElasticsearchOperations spied, int expected) {
+        ArgumentCaptor<Query> captor = ArgumentCaptor.forClass(Query.class);
+        verify(spied, times(expected)).search(captor.capture(), eq(Product.class), any(IndexCoordinates.class));
+        return captor.getAllValues().stream().map(NativeQuery.class::cast)
+                .map(query -> query.getQuery() + " " + query.getAggregations() + " " + query.getSort() + " "
+                        + query.getSortOptions() + " " + query.getPageable() + " " + (query.getSourceFilter() == null ? null
+                                : Arrays.toString(query.getSourceFilter().getIncludes())
+                                        + Arrays.toString(query.getSourceFilter().getExcludes())) + " "
+                        + query.getRuntimeFields().stream().map(RuntimeField::getName).toList())
+                .collect(Collectors.joining("\n")).replaceAll("\\b\\d{13}\\b(?!\\\\)", "<instant>");
+    }
+
+    private static List<Long> joinedIds(PageRequest page, Edition edition, FilterRequestDto filter) {
+        return mapped(vertical(operations)).searchProducts(page, Set.of(), null, edition, "hood", null, filter, true)
+                .products().data().stream().map(ProductDto::gtin).toList();
+    }
+
+    /** Fresh prices that the page shows, for each product of the joined list. */
+    private static Map<Long, AggregatedPrices> joinedList(Market market) {
+        OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties());
+        Map<Long, AggregatedPrices> listed = new HashMap<>();
+        HOODS.stream().filter(product -> product.getModelGroup().isHead() && freshness.isListedIn(product, market, true))
+                .forEach(product -> listed.put(product.getId(), freshness.freshPrices(product, market, true)));
+        return listed;
+    }
+
+    private static boolean hasOffer(AggregatedPrices prices) {
+        return prices != null && !prices.getOffers().isEmpty();
+    }
+
+    private static boolean in(double value, Double min, Double max, boolean exclusive) {
+        return (min == null || value > min || !exclusive && value == min)
+                && (max == null || value < max || !exclusive && value == max);
+    }
+
+    private static ProductRepository vertical(ElasticsearchOperations operations) {
+        return new ProductRepository(operations, List.of("tv", "dryer", "hood"));
+    }
+
+    private static VerticalsConfigService onlyVertical(String id) {
+        VerticalsConfigService service = mock(VerticalsConfigService.class);
+        VerticalConfig config = "hood".equals(id) ? hoodVertical() : vertical(id);
+        when(service.getConfigsWithoutDefault()).thenReturn(List.of(config));
+        when(service.getConfigById(id)).thenReturn(config);
+        return service;
+    }
+
+    /** A search on the hoods whose products are mapped with their id alone. */
+    private static SearchService mapped(ProductRepository repository) {
+        ProductMappingService mapping = mock(ProductMappingService.class);
+        when(mapping.mapProduct(any(), any(), any(), anyBoolean(), anyBoolean())).thenAnswer(call -> new ProductDto(
+                call.<Product>getArgument(0).getId(), null, null, null, null, null, null, null, null, null, null, null,
+                null));
+        VerticalsConfigService verticals = onlyVertical("hood");
+        return service(repository, verticals, mapping);
+    }
+
+    private static VerticalConfig hoodVertical() {
+        VerticalConfig config = vertical("hood");
+        MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
+        masterCanonical.setEnabled(true);
+        config.setMasterCanonical(masterCanonical);
+        SameProductConfig sameProduct = new SameProductConfig();
+        sameProduct.setEnabled(true);
+        config.setSameProduct(sameProduct);
+        return config;
+    }
+
+    /** Heads of the hoods, with every state of their own offers and of the copy of their twins' ones. */
+    private static List<Product> hoods(long now) {
+        long fresh = now - Duration.ofHours(1).toMillis();
+        long dead = now - Duration.ofDays(20).toMillis();
+        Product deadHead = hood(32, dead, offer(100, dead), offer(110, dead), offer(120, dead));
+        Product deadTwin = hood(33, now, offer(200, fresh));
+        Product twin = hood(36, now, offer(250, fresh));
+        twin.getModelGroup().setHead(false);
+        twin.getDuplicateGroup().setCanonicalised(true);
+        Product unproven = hood(37, now, offer(900, fresh));
+        unproven.getDuplicateGroup().setCanonicalised(true);
+        Product belgian = hood(39, now, offer(300, fresh));
+        Product belgianOnly = hood(41, dead, offer(80, dead));
+        AggregatedPrice belgianOffer = belgian(offer(310, fresh));
+        return List.of(
+                hood(31, now, offer(300, fresh), offer(350, fresh)),
+                twins(deadHead, now, offer(230, fresh), used(280, fresh)),
+                // The pass that writes the copies has stopped: the best offer of the twins has expired
+                twins(deadTwin, dead + Duration.ofHours(1).toMillis(), offer(90, dead), offer(95, dead)),
+                twins(hood(34, now, offer(400, fresh)), now, used(220, fresh)),
+                twins(hood(35, now, offer(180, fresh), used(500, fresh)), now, offer(260, fresh), offer(270, fresh)),
+                twin, unproven,
+                // Its single offer has expired
+                hood(38, now, offer(70, dead)),
+                twins(belgian, now, offer(290, fresh), belgianOffer),
+                // Its twins have no Belgian offer: listed there without price
+                twins(hood(40, now, offer(310, fresh)), now, offer(305, fresh)),
+                twins(belgianOnly, now, belgian(offer(210, fresh))));
+    }
+
+    private static Product hood(long id, long lastChange, AggregatedPrice... offers) {
+        Product product = new Product(BASE + id);
+        product.setVertical("hood");
+        product.setExcluded(false);
+        product.setLastChange(lastChange);
+        product.setOfferNames(Set.of("zephyr h" + id));
+        AggregatedPrices prices = new AggregatedPrices();
+        prices.setOffers(new HashSet<>(List.of(offers)));
+        prices.setMinPrice(Arrays.stream(offers).min(AggregatedPrice.DISPLAY_ORDER).orElseThrow());
+        prices.setConditions(Arrays.stream(offers).map(AggregatedPrice::getProductState).collect(Collectors.toSet()));
+        product.setPrice(prices);
+        product.setOffersCount(offers.length);
+        ProductModelGroup modelGroup = new ProductModelGroup();
+        modelGroup.setHead(true);
+        product.setModelGroup(modelGroup);
+        ProductDuplicateGroup duplicateGroup = new ProductDuplicateGroup();
+        duplicateGroup.setVertical("hood");
+        product.setDuplicateGroup(duplicateGroup);
+        return product;
+    }
+
+    /** Copies the offers of a twin as the api does ({@link TwinOffers}) at an instant. */
+    private static Product twins(Product product, long at, AggregatedPrice... offers) {
+        Product twin = new Product(BASE + 90);
+        twin.setPrice(new AggregatedPrices());
+        List.of(offers).forEach(twin.getPrice()::addOffer);
+        product.getModelGroup().setTwins(TwinOffers.of(product, List.of(product, twin), at,
+                new OfferFreshnessProperties().getMaxAge()));
+        assertThat(product.getModelGroup().getTwins()).isNotEmpty();
+        return product;
+    }
+
+    private static AggregatedPrice offer(double price, long seen) {
+        return OfferFreshnessServiceTest.offer("shop" + (int) price, price, ProductCondition.NEW, seen);
+    }
+
+    private static AggregatedPrice used(double price, long seen) {
+        return OfferFreshnessServiceTest.offer("shop" + (int) price, price, ProductCondition.OCCASION, seen);
+    }
+
+    private static AggregatedPrice belgian(AggregatedPrice offer) {
+        offer.setMarket(Market.BE);
+        return offer;
+    }
+
     private static FilterRequestDto percentile(Double from, Double to) {
         return filters(new Filter(RANKING, FilterOperator.rankingPercentile, null, from, to, null, null));
     }
@@ -414,7 +780,12 @@ class SearchServiceVerticalIndexIT {
     }
 
     private static SearchService service(ProductRepository repository, VerticalsConfigService verticals) {
-        return new SearchService(repository, verticals, mock(ProductMappingService.class), mock(ApiProperties.class),
+        return service(repository, verticals, mock(ProductMappingService.class));
+    }
+
+    private static SearchService service(ProductRepository repository, VerticalsConfigService verticals,
+            ProductMappingService mapping) {
+        return new SearchService(repository, verticals, mapping, mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
                 new MasterCanonicalProperties(),
                 new SameProductViewService(verticals, new SameProductProperties()));

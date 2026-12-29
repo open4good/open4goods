@@ -1,6 +1,8 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.delivered;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.offer;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.product;
@@ -22,9 +24,13 @@ import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.service.SameProductViewService;
 
 class CssEligibilityServiceTest {
 
@@ -67,7 +73,9 @@ class CssEligibilityServiceTest {
         Product p = product(offer("darty.com", 100));
         p.setVertical("tv");
         ProductModelGroup group = new ProductModelGroup();
-        group.setTwins(TwinOffers.of(p, List.of(p, product(offer("boulanger.com", 90))), System.currentTimeMillis(),
+        Product twin = product(offer("boulanger.com", 90));
+        twin.setId(4006381333948L);
+        group.setTwins(TwinOffers.of(p, List.of(p, twin), System.currentTimeMillis(),
                 new OfferFreshnessProperties().getMaxAge()));
         p.setModelGroup(group);
         SameProductViewService view = mock(SameProductViewService.class);

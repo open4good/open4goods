@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -56,6 +57,7 @@ import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.product.TwinPrices;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
@@ -83,6 +85,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductAggregatedPriceDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductScoreDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
 import org.open4goods.model.localization.Edition;
@@ -1132,10 +1135,10 @@ class ProductMappingServiceTest {
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
         ProductDto own = service.getProduct(gtin, null, Edition.FR_FR);
-        int reads = org.mockito.Mockito.mockingDetails(repository).getInvocations().size();
+        int reads = mockingDetails(repository).getInvocations().size();
         ProductDto joined = service.getProduct(gtin, null, Edition.FR_FR, true);
 
-        assertThat(org.mockito.Mockito.mockingDetails(repository).getInvocations()).hasSize(2 * reads);
+        assertThat(mockingDetails(repository).getInvocations()).hasSize(2 * reads);
         assertThat(own.offers().offersCount()).isEqualTo(1);
         assertThat(joined.offers().offersCount()).isEqualTo(3);
         assertThat(joined.offers().bestPrice().price()).isEqualTo(390);
@@ -1144,9 +1147,9 @@ class ProductMappingServiceTest {
         assertThat(joined.offers().bestOccasionOffer().datasourceName()).isEqualTo("backmarket.fr");
         assertThat(joined.offers().offersByCondition().values().stream().flatMap(List::stream))
                 .extracting(ProductAggregatedPriceDto::datasourceName, ProductAggregatedPriceDto::twinGtin)
-                .containsExactlyInAnyOrder(org.assertj.core.api.Assertions.tuple("darty.com", null),
-                        org.assertj.core.api.Assertions.tuple("fnac.com", "4000000000002"),
-                        org.assertj.core.api.Assertions.tuple("backmarket.fr", "4000000000002"));
+                .containsExactlyInAnyOrder(tuple("darty.com", null),
+                        tuple("fnac.com", "4000000000002"),
+                        tuple("backmarket.fr", "4000000000002"));
         // The best new offer of the page itself; no second-hand offer of its own, no second-hand trend
         assertThat(joined.offers().newTrend()).isEqualTo(own.offers().newTrend()).isNotNull();
         assertThat(joined.offers().newTrend().actualPrice()).isEqualTo(500);

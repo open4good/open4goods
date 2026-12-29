@@ -71,7 +71,7 @@ class CategoriesControllerTest {
         SearchHits<Product> noHit = mock(SearchHits.class);
         when(noHit.getSearchHits()).thenReturn(List.of());
         when(search.search(any(), isNull(), isNull(), isNull(), any(), any()))
-                .thenReturn(new SearchService.SearchResult(noHit, List.of()));
+                .thenReturn(new SearchService.SearchResult(noHit, List.of(), false));
         when(mapping.toCategoryNavigationDto(eq(category), eq(Edition.FR_FR), anyBoolean(), any(), any()))
                 .thenReturn(mock(CategoryNavigationDto.class));
         CategoriesController controller = new CategoriesController(null, mapping, taxonomy, search, null, null);
