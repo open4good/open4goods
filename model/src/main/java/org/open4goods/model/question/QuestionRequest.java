@@ -94,7 +94,10 @@ public class QuestionRequest {
 	@Field(type = FieldType.Long)
 	private Long leaseExpiresAt;
 
-	/** Optional notification address; deleted once the notification is sent. */
+	/**
+	 * Optional notification address; deleted when an editor publishes or refuses the question (the visitor is notified),
+	 * and without any send when the question expires or is out of scope. A failed question keeps it.
+	 */
 	@Field(type = FieldType.Keyword, index = false)
 	private String email;
 
@@ -306,12 +309,12 @@ public class QuestionRequest {
 		this.leaseExpiresAt = leaseExpiresAt;
 	}
 
-	/** @return optional notification address; deleted once the notification is sent. */
+	/** @return optional notification address; see the field for when it is deleted. */
 	public String getEmail() {
 		return email;
 	}
 
-	/** @param email optional notification address; deleted once the notification is sent. */
+	/** @param email optional notification address; see the field for when it is deleted. */
 	public void setEmail(String email) {
 		this.email = email;
 	}
