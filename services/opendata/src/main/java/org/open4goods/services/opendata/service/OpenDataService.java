@@ -137,6 +137,7 @@ public class OpenDataService implements HealthIndicator {
      * {@code datasetVersion} per dataset id, {@link #DEFAULT_DATASET_VERSION} for the others. Written by hand, + 1 each
      * time a column is appended to a published dataset, with an entry in the schema log of
      * {@code docs/architecture/opendata.md}: never derived from the columns, a version must not go down.
+     * {@code ImpactDictionaryRealVerticalsTest} holds the columns of each version and fails on a change without one.
      */
     static final Map<String, Integer> DATASET_VERSIONS = Map.of(
             "gtin", GTIN_DATASET_VERSION,
