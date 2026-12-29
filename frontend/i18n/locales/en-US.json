@@ -2638,6 +2638,11 @@
       "title": "Technical specifications",
       "subtitle": "Browse every specification and filter with keywords.",
       "searchPlaceholder": "Search a specification",
+      "report": {
+        "label": "Report incorrect data",
+        "subject": "Error on a product page: {gtin}",
+        "message": "Product: {name}\nGTIN: {gtin}\nPage: {url}\n\nIncorrect data, and the correct value if you know it:"
+      },
       "main": {
         "title": "Key specifications",
         "identity": {

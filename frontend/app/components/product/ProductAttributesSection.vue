@@ -225,6 +225,13 @@
           </p>
         </v-card>
       </div>
+
+      <ProductOfferReportLink
+        v-if="reportSheet"
+        :gtin="gtinDisplay"
+        :sheet="reportSheet"
+        class="product-attributes__report"
+      />
     </div>
 
     <div
@@ -828,6 +835,7 @@ import {
   resolveAttributeUnit,
 } from '~/utils/_product-attributes'
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
+import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'
 import ProductAttributesDetailCard from '~/components/product/attributes/ProductAttributesDetailCard.vue'
 
 import type {
@@ -855,6 +863,11 @@ const props = defineProps({
   },
   product: {
     type: Object as PropType<ProductDto | null>,
+    default: null,
+  },
+  /** Name and address of the page, for the link that reports wrong data. */
+  reportSheet: {
+    type: Object as PropType<{ name: string; url: string } | null>,
     default: null,
   },
 })
@@ -1690,6 +1703,10 @@ const toggleDetailGroup = (id: string) => {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+}
+
+.product-attributes__report {
+  align-self: flex-start;
 }
 
 .product-attributes__block-title {

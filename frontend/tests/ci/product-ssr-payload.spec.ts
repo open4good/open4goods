@@ -134,6 +134,40 @@ test('the time an offer was read is the same on the server and in a browser of a
   await context.close()
 })
 
+test('the link that reports wrong data is the same on the server and in the browser, and fills the form (GOU-5600)', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const response = await page.goto(`${PRODUCT_PATH}?utm_source=test#prix`, {
+    waitUntil: 'networkidle',
+  })
+  const link = page.locator('[data-test="sheet-report"]')
+  await expect(link).toHaveCount(1)
+  await expect(link).toHaveAttribute('rel', 'nofollow')
+  // A production build does not report a mismatch on an attribute: both values are compared.
+  const serverHref = (await response!.text())
+    .match(/<a[^>]*data-test="sheet-report"[^>]*>/)?.[0]
+    .match(/href="([^"]*)"/)?.[1]
+    ?.replaceAll('&amp;', '&')
+    .replaceAll('&#39;', "'")
+  expect(await link.getAttribute('href')).toBe(serverHref)
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+
+  const name = (await page.locator('h1').innerText()).trim()
+  await link.focus()
+  await page.keyboard.press('Enter')
+  await page.waitForURL(/\/contact\?/)
+  // The form is never sent.
+  await expect(page.getByLabel('Objet de votre demande')).toHaveValue(
+    'Erreur sur une fiche : 8718863041000'
+  )
+  await expect(page.getByLabel('Votre message')).toHaveValue(
+    `Produit : ${name}\nGTIN : 8718863041000\nFiche : ${baseURL}${PRODUCT_PATH}\n\n` +
+      'Donnée fausse et valeur correcte, si vous la connaissez :'
+  )
+})
+
 test.describe('the "Description" block of the server HTML (GOU-5105)', () => {
   test.use({ javaScriptEnabled: false })
 
