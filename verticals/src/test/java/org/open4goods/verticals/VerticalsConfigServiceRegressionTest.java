@@ -69,6 +69,15 @@ class VerticalsConfigServiceRegressionTest {
     }
 
     @Test
+    void onlyCheckedVerticalsListTheMasterPageOfDuplicatesAlone() {
+        // GOU-2860, then GOU-5494: a vertical is turned on by its own PR, after a beta check
+        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+            .filteredOn(config -> config.getMasterCanonical().isEnabled())
+            .extracting(VerticalConfig::getId)
+            .containsExactlyInAnyOrder("washing-machine", "dishwasher", "tv", "refrigerator");
+    }
+
+    @Test
     void onlyLaptopsTakeTheModelFamilyAsModel() {
         // GOU-4688: the families of ModelFamilyRules are laptop families
         assertThat(verticalsConfigService.getConfigsWithoutDefault())

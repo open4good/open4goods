@@ -60,6 +60,11 @@ mdiIcon: mdi-fridge-outline
 # Indicates if the vertical must be UI / sitemap / search rendered
 enabled: true
 
+# Pages of the same product under several GTINs point their canonical to one master page, which alone stays in
+# the sitemap and the product lists (GOU-2733). Turned on by GOU-5494. Rollback: enabled: false.
+masterCanonical:
+  enabled: true
+
 # Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
 # lot 1 GOU-4571. Rollback: enabled: false.
 factualSummary:
