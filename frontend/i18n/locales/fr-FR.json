@@ -2110,7 +2110,7 @@
     },
     "impact": {
       "verticalLabel": "Catégorie : {vertical}",
-      "noScore": "Le score agrégé, les sous-scores, les percentiles et les rangs ne sont pas publiés : la méthode de calcul est en cours d'audit. Les fichiers contiennent uniquement les critères bruts, avec leur couverture et leur source, pour que chacun puisse les vérifier.",
+      "noScore": "Le score agrégé, les sous-scores, les percentiles et les rangs ne sont pas publiés : la méthode de calcul est en cours d'audit. Les fichiers contiennent uniquement des valeurs brutes, avec leur couverture et leur source, pour que chacun puisse les vérifier.",
       "allProducts": "Chaque fichier contient tous les produits connus de la catégorie, y compris ceux sans offre en cours : pour eux, offers_count vaut 0. Un fichier compte donc plus de lignes que la liste des produits affichée sur le site.",
       "hub": {
         "eyebrow": "Open data",
@@ -2131,7 +2131,7 @@
         "subtitle": "Fichier CSV des critères bruts de la catégorie {vertical}, avec leur couverture et leur source.",
         "description": "Critères bruts de la catégorie {vertical} en open data (CSV, ODbL) : {rows} produits, taux de remplissage et source de chaque critère.",
         "seoTitle": "Open data {vertical} : critères d'impact (CSV, ODbL) - Nudger",
-        "dictionaryTitle": "Critères publiés",
+        "dictionaryTitle": "Colonnes publiées",
         "dictionarySubtitle": "Chaque critère est publié avec la valeur brute et la source qui la porte. Une cellule vide signifie que la valeur est absente.",
         "categoryLink": "Voir la page de la catégorie {vertical}",
         "downloadLink": "Télécharger le fichier (ZIP)",

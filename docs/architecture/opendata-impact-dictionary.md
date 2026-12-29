@@ -22,6 +22,8 @@ Chaque fichier contient tous les produits connus de la catégorie, y compris ceu
 
 Pour chaque critère, et pour chaque colonne d'information : une colonne de valeur `{critere}` (suffixée de l'unité quand elle existe, ex. `warranty_year`) et une colonne `{critere}_source` (sources qui confirment la valeur publiée, par ordre alphabétique, séparées par ` | ` ; vide quand aucune source ne porte cette valeur ; la fiche produit liste aussi les sources contraires). Comparaison : texte normalisé ; pour `WARRANTY` (années) et `WEIGHT` (kg), la valeur brute de la source est d'abord convertie dans l'unité publiée ("24 mois" = 2, "52000 g" = 52, "5,20 kg" = 5.2), comparée à 2 décimales. Les parsers d'agrégation sont dans le module `api`, inaccessible d'ici : cette conversion en reprend les unités courantes (GOU-2313). Date de la source : non disponible dans l'index, voir `last_updated`.
 
+La valeur d'une colonne d'information peut venir d'Icecat ou d'un marchand, sans étiquette EPREL : la colonne `_source` le dit.
+
 ## air-conditioner (`impact-air-conditioner.zip`)
 
 | Colonne | Unité | Définition | Source |
@@ -100,6 +102,8 @@ Pour chaque critère, et pour chaque colonne d'information : une colonne de vale
 
 ## refrigerator (`impact-refrigerator.zip`)
 
+`energy_consumption_annual_kwh_year` réunit l'ancienne étiquette énergie et la nouvelle, toutes deux en kWh par an ; une `classe_energy` de A+ à A+++ signale l'ancienne.
+
 | Colonne | Unité | Définition | Source |
 |---|---|---|---|
 | `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL, Icecat, marchands) |
@@ -175,6 +179,8 @@ Pour chaque critère, et pour chaque colonne d'information : une colonne de vale
 | `durability_index_source` | - | Sources qui confirment la valeur publiée de Indice de durabilité, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `DURABILITY_INDEX` |
 
 ## washing-machine (`impact-washing-machine.zip`)
+
+`energy_consumption_100_cycles_kwh_100_cycles` est en kWh pour 100 cycles de lavage ; les lavantes-séchantes restent le plus souvent vides, leur consommation de lavage n'étant pas lue.
 
 | Colonne | Unité | Définition | Source |
 |---|---|---|---|

@@ -2110,7 +2110,7 @@
     },
     "impact": {
       "verticalLabel": "Kategorie: {vertical}",
-      "noScore": "Der aggregierte Score, die Teilscores, die Perzentile und die Ränge sind nicht veröffentlicht: Die Berechnungsmethode wird derzeit geprüft. Die Dateien enthalten nur die Rohkriterien mit Abdeckung und Quelle, damit jede und jeder sie überprüfen kann.",
+      "noScore": "Der aggregierte Score, die Teilscores, die Perzentile und die Ränge sind nicht veröffentlicht: Die Berechnungsmethode wird derzeit geprüft. Die Dateien enthalten nur Rohwerte mit Abdeckung und Quelle, damit jede und jeder sie überprüfen kann.",
       "allProducts": "Jede Datei enthält alle bekannten Produkte der Kategorie, auch solche ohne laufendes Angebot: Für sie ist offers_count 0. Eine Datei hat daher mehr Zeilen als die auf der Website angezeigte Produktliste.",
       "hub": {
         "eyebrow": "Open Data",
@@ -2131,7 +2131,7 @@
         "subtitle": "CSV-Datei der Rohkriterien der Kategorie {vertical}, mit Abdeckung und Quelle.",
         "description": "Rohkriterien der Kategorie {vertical} als Open Data (CSV, ODbL): {rows} Produkte, Befüllungsquote und Quelle jedes Kriteriums.",
         "seoTitle": "Open Data {vertical}: Wirkungskriterien (CSV, ODbL) - Nudger",
-        "dictionaryTitle": "Veröffentlichte Kriterien",
+        "dictionaryTitle": "Veröffentlichte Spalten",
         "dictionarySubtitle": "Jedes Kriterium wird mit dem Rohwert und der Quelle veröffentlicht, die ihn liefert. Eine leere Zelle bedeutet, dass der Wert fehlt.",
         "categoryLink": "Die Seite der Kategorie {vertical} ansehen",
         "downloadLink": "Datei herunterladen (ZIP)",

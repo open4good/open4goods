@@ -47,7 +47,10 @@ final class ImpactDataset {
      */
     static final List<String> INFORMATION_ATTRIBUTES = List.of("ENERGY_CONSUMPTION_ANNUAL", "ENERGY_CONSUMPTION_100_CYCLES");
 
-    /** End of the description of the columns of the {@link #INFORMATION_ATTRIBUTES} in the manifest. */
+    /**
+     * End of the description of the columns of the {@link #INFORMATION_ATTRIBUTES} in the manifest;
+     * {@code scripts/opendata/mirrors.py} recognises these columns by it.
+     */
     static final String INFORMATION_NOTE = " ; colonne d'information, n'entre pas dans l'ImpactScore";
 
     /** Prefix of the brand scores of the V2 matrix, which rate the brand and are not product attributes. */
