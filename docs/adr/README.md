@@ -56,6 +56,11 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   twins on proof, or stays separate. A joined page carries the fresh offers
   of its twins next to its own, so the page and the lists show the same best
   price. Scores, canonicals and per-GTIN readers do not change.
+- [ADR 0028: Manufacturer sites as a product data source](0028-manufacturer-sites-as-a-source.md).
+  `services/brand-sites` reads the site of a brand, declared by a YAML file,
+  into a store on disk; the projection of ADR 0021 completes products by GTIN
+  from that store, under the class `MANUFACTURER`, ranked between EPREL and
+  Icecat. Off by default; a brand is checked before it is enabled.
 
 ### Search and public surfaces
 

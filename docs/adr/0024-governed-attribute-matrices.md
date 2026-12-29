@@ -36,6 +36,9 @@ unit, admitted values and a source order. The matrix is versioned in the reposit
 Amended by [ADR 0027](0027-same-product-link-and-proof.md) (2026-12-29): one stored and scored value per GTIN, but a
 page may display a value of a proven twin.
 
+Amended by [ADR 0028](0028-manufacturer-sites-as-a-source.md) (2026-12-29): `MANUFACTURER` has a datasource, ranked between EPREL
+and Icecat.
+
 ## Decision
 
 ### 1. One matrix file per vertical
