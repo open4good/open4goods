@@ -70,6 +70,7 @@ public class CompletionFacadeService {
 		String verticalId = vertical == null ? null : vertical.getId();
 		CompletionTimings timings = new CompletionTimings();
 		WikidataCompletionService.Outcomes wikidataBefore = wikidataCompletionService.outcomes();
+		ResourceCompletionService.ImageOutcomes imagesBefore = resourceCompletionService.imageOutcomes();
 		long start = System.nanoTime();
 		int concurrency = apiProperties.getCompletionConcurrency();
 		if (concurrency <= 1) {
@@ -94,9 +95,9 @@ public class CompletionFacadeService {
 				}
 			}
 		}
-		TIMINGS.info("Completion of vertical {} : {} products in {} s, concurrency {} ; {}{}", verticalId,
+		TIMINGS.info("Completion of vertical {} : {} products in {} s, concurrency {} ; {}{}{}", verticalId,
 				products.size(), (System.nanoTime() - start) / 1_000_000_000L, concurrency, timings.summary(),
-				wikidataOutcomes(wikidataBefore));
+				wikidataOutcomes(wikidataBefore), imageOutcomes(imagesBefore));
 		return timings;
 	}
 
@@ -113,6 +114,22 @@ public class CompletionFacadeService {
 			return "";
 		}
 		return " ; Wikidata outcomes: " + after.minus(before).summary();
+	}
+
+	/**
+	 * Image analysis of this pass (GOU-5526): images analysed, images that took the analysis of an identical file, and
+	 * images left out before their analysis as duplicates or as too small. Same difference as
+	 * {@link #wikidataOutcomes}.
+	 *
+	 * @param before the counts taken at the start of the pass
+	 * @return {@code " ; Image outcomes: ..."}, or empty when no count is available
+	 */
+	private String imageOutcomes(ResourceCompletionService.ImageOutcomes before) {
+		ResourceCompletionService.ImageOutcomes after = resourceCompletionService.imageOutcomes();
+		if (before == null || after == null) {
+			return "";
+		}
+		return " ; Image outcomes: " + after.minus(before).summary();
 	}
 
 	/**

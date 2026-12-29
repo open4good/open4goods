@@ -304,6 +304,29 @@ et vidéos reconnus (type après téléchargement, extension de l'URL avant) et 
 image avant son téléchargement : une source pleine ne l'apporte donc pas. Aucun fichier n'est supprimé du
 disque, mais ceux des images retirées ne sont plus référencés : le nettoyage ci-dessous les classe orphelins.
 
+## Lire, choisir, puis analyser les images (GOU-5526)
+
+`ResourceCompletionService.processProduct` traite une fiche en trois temps :
+
+1. **Lire** chaque ressource à traiter : fichier (cache ou téléchargement), taille, MD5, type MIME et, pour une image,
+   ses dimensions (`buildImageInfo`, reprises d'un fichier identique déjà connu ou lu dans la passe). PDF et vidéos sont
+   traités en entier ici, comme avant. Une ressource en échec (téléchargement, fichier vide, taille dépassée, MIME
+   refusé, image illisible) est écartée à ce stade : elle n'élimine pas sa jumelle valide.
+2. **Choisir** (`filterRetainedResources`, règles inchangées) : exclusions MD5, doublons MD5, images trop petites.
+   Entre deux fichiers identiques, le gagnant reste le même qu'avant : la couverture en place puis l'image déclarée
+   principale quand une source est au plafond, sinon le premier dans l'ordre du `HashSet`, souvent l'URL que le flux
+   vient de rajouter.
+3. **Analyser** (`analyseImage` : empreinte visuelle, texte ajouté, embedding) seulement les images lues dans la passe
+   et choisies. Si une image identique (même MD5) de la fiche a déjà une analyse exploitable (dimensions et embedding),
+   le gagnant en reçoit une copie séparée (`ImageInfo` neuf, embedding recopié, `consistencyScore` recalculé ensuite) ;
+   un `addedText` absent reste absent, le rattrapage image-text le remplit. Avec `overrideResources`, rien n'est
+   repris : une analyse par contenu dans la passe.
+
+Le flux du soir rajoute l'URL écartée comme doublon ; elle est relue (MD5) puis écartée avant l'analyse, ou reçoit
+l'analyse de sa jumelle si elle passe devant. La ligne `Completion of vertical ...` de `batch-timings.log` se termine par
+`Image outcomes:` : images analysées, analyses recopiées d'un fichier identique, doublons écartés avant l'analyse,
+images trop petites écartées avant l'analyse, pour la verticale seule (différence des compteurs entre début et fin).
+
 ## Nettoyage des ressources orphelines
 
 `POST /batch/clean-resources?mode=DRY_RUN|MOVE|DELETE` répond `202` immédiatement et exécute le balayage en tâche de
@@ -745,7 +768,7 @@ RapidOCR (licence Apache-2.0), dans la JVM, sans appel externe. `AddedTextRule` 
 `.models/image-text` sous le dossier racine, depuis une révision fixe, et refusés si leur SHA-256 diffère. Un échec de
 chargement est retenté au bout de 10 minutes.
 
-**Quand.** À l'ingestion d'une nouvelle image, dans `ResourceCompletionService.processImage`. Pour les images déjà en
+**Quand.** À l'ingestion d'une nouvelle image, dans `ResourceCompletionService.analyseImage`, seulement pour une image choisie dont aucun fichier identique n'a déjà d'analyse (voir la section Lire, choisir, puis analyser les images). Pour les images déjà en
 index, `POST /batch/backfill/image-text` :
 - lit les produits avec offres des verticales activées (ou de `verticals`) et analyse le fichier en cache de chaque
   image sans valeur. Il ne lit que les fiches avec offres : une fiche qui retrouve une offre revient avec des images
