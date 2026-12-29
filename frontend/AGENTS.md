@@ -451,7 +451,7 @@ never on a build that is deployed.
   and 1440 px, on two recorded product pages (`product-dishwasher-occasion.json`, `product-tv-no-offer.json`,
   `category-dishwasher.json`). It fails on a text under AA in the price verdict, the occasion chip, the method
   link, the not-rated block, the breadcrumb, the affiliate disclosure, the offer mentions and
-  the report link (GOU-5032) and the "no new offer" block, measured
+  the report links (offer GOU-5032, specifications GOU-5600) and the "no new offer" block, measured
   against the worst stop of a gradient background, and on that block left light in dark A.
 - `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091, GOU-5340) runs on the default build: `/opendata`, its GTIN,
   ISBN and impact pages, one category included (fixtures `opendata*.json`) and `/equipe` (`team.json`), light and dark, 390 and 1440 px. It

@@ -126,9 +126,36 @@ prod only configures `fr`).
   `docs/architecture/duplicate-product-pages.md`). The ui stats log
   (`logs/stats-sitemap.log`) records the URL count per vertical and the
   duplicate pages left out.
-- **`lastmod`** is the product `lastChange` (last real data change), omitted
-  when unknown. In `category-pages.xml`, the vertical home and sub-category
-  pages carry the latest `lastChange` of the vertical's products; a guide
+- **`lastmod`** of a product page is the date of its last change a visitor
+  sees, omitted when unknown (GOU-5590). It is not the product `lastChange`,
+  which moves with every reading of the offers. Each generation computes a
+  fingerprint per page (`ProductPageFingerprint`), one digest per group: title,
+  shown attributes (not excluded by the vertical), texts, main image, impact
+  score as the page shows it (on 20, one decimal, as `ProductPage.vue`) and
+  whether an active offer exists on the edition's market. Prices, offer count,
+  technical dates, list order, the raw score and hidden attributes do not
+  count. The fingerprints are compared with those of the previous generation,
+  kept in `{rootFolder}/sitemap-state/{lang}.tsv` (`SitemapLastModState`, not
+  served, written atomically after the sitemap, never after a failed export):
+  - without a state, or with an unreadable one, the pages are recorded
+    without date, so without `lastmod`;
+  - a changed group dates the page of the generation; a page new to the
+    sitemap is dated of the generation; a page that left is remembered 90
+    days and keeps its date when it comes back unchanged;
+  - a state of another fingerprint version keeps its dates, the digests are
+    recomputed;
+  - when more than 20 % of the listed pages of a vertical (10 at least) leave
+    at once, the previous state of that vertical is kept, logged at ERROR, for
+    3 generations at most.
+
+  `logs/stats-sitemap.log` records, per vertical, the pages changed per group,
+  entered and exited. `SitemapGenerationService.getLastGenerationChanges()`
+  exposes the changed, entered and exited URLs of the last generation
+  (`SitemapGenerationChanges`), for IndexNow. Reverting removes the use of the
+  state file, which can then be deleted.
+  In `category-pages.xml`, the vertical home and sub-category
+  pages carry the latest visible change of the vertical's products, none
+  while no date is known; a guide
   carries the `updatedAt` of its front matter (`date` when absent) and no
   `lastmod` without a date; the `/ecoscore` and editorial pages carry none, as
   their content does not follow the products (GOU-4453).

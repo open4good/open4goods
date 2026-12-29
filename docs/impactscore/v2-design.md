@@ -460,6 +460,8 @@ fewer) in the V2 top 20, among them D classes, and a Spearman score/place settin
 - **Water of washer-dryers** (GOU-5390). `WATER_CONSUMPTION` reads the EPREL water of the washing cycle,
   `WATERCONSUMPTIONWASH`, also a synonym (`WATERCONSUMPTIONWASHANDDRY` is not). A value above 100 L is the wash and dry
   cycle and is rejected by `parsers.bounds`.
+- **kWh of washer-dryers** (GOU-5611). `ENERGY_CONSUMPTION_100_CYCLES`, displayed and out of the matrix, reads the EPREL
+  `ENERGYCONSUMPTION100WASH` of the washing cycle, also a synonym (`ENERGYCONSUMPTION100WASHANDDRY` is not).
 - **Matrix.** The EEI takes the V2 weight of `ENERGY_CONSUMPTION_100_CYCLES` (0.3863636 dishwashers, 0.25 washing
   machines) and its bounds (`MINMAX_QUANTILE` 0.02 / 0.98); the kWh leaves the V2 matrix (still displayed). The
   water weight is unchanged. V1 is unchanged. Ovens are unchanged: their EEI sits on two steps and the option
