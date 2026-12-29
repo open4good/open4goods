@@ -72,7 +72,6 @@ for (const [french, german] of CLUSTERS) {
 
 for (const [french, german] of [
   ['/blog', '/blog'],
-  ['/mentions-legales', '/impressum'],
   ['/versions', '/versionen'],
 ] as const) {
   test(`${french} is a page of nudger.fr only: no alternate, noindex elsewhere`, async ({
@@ -90,6 +89,30 @@ for (const [french, german] of [
     }
   })
 }
+
+test('a legal page links the two French editions, noindex on nudger.at without its text', async ({
+  request,
+}) => {
+  for (const path of ['/mentions-legales', '/politique-confidentialite']) {
+    const pages = [
+      await crawl(request, `https://nudger.fr${path}`),
+      await crawl(request, `https://nudger.be${path}`),
+    ]
+
+    expect(validateHreflang(pages), path).toEqual([])
+    for (const page of pages) {
+      expect(page.isNoindex, page.url).toBe(false)
+      expect(page.alternates, page.url).toEqual([
+        { hreflang: 'fr-FR', href: `https://nudger.fr${path}` },
+        { hreflang: 'fr-BE', href: `https://nudger.be${path}` },
+        { hreflang: 'x-default', href: `https://nudger.fr${path}` },
+      ])
+    }
+  }
+
+  const austrian = await crawl(request, 'https://nudger.at/impressum')
+  expect([austrian.alternates, austrian.isNoindex]).toEqual([[], true])
+})
 
 test('a noindex page and the second page of a list have no alternate', async ({
   request,
@@ -139,8 +162,15 @@ test('each host lists the pages of its edition in its sitemap', async ({
   for (const path of ['/blog', '/impressum', '/categories']) {
     expect(german).not.toContain(path)
   }
-  expect(belgian).toEqual(expect.arrayContaining(['/', '/categories']))
-  for (const path of ['/blog', '/mentions-legales', '/versions']) {
+  expect(belgian).toEqual(
+    expect.arrayContaining([
+      '/',
+      '/categories',
+      '/mentions-legales',
+      '/politique-confidentialite',
+    ])
+  )
+  for (const path of ['/blog', '/versions']) {
     expect(french).toContain(path)
     expect(belgian).not.toContain(path)
   }

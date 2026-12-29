@@ -26,7 +26,6 @@ describe('unlinkPagesOutsideEdition', () => {
     '/televiseurs/questions',
     '/televiseurs/questions/quelle-taille',
     '/versions',
-    '/mentions-legales',
   ])('removes the link to %s in fr-BE', target => {
     expect(unlinkPagesOutsideEdition(`[texte](${target})`, 'fr-BE')).toBe(
       'texte'
@@ -37,6 +36,7 @@ describe('unlinkPagesOutsideEdition', () => {
     '[texte](https://example.org/blog/article)',
     '[texte](//example.org/blog/article)',
     '[texte](/televiseurs)',
+    '[texte](/mentions-legales)',
     '[texte](/televiseurs/televiseur-55-pouces)',
     '[texte](/televiseurs/tv-60-hz-ou-120-hz-quelle-difference)',
     '[texte](/blogueurs)',

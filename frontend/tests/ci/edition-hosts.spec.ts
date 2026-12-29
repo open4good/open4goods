@@ -55,16 +55,15 @@ for (const [host, edition] of [
   })
 }
 
-test('a legal text is served on nudger.fr only', async ({ request }) => {
+test('a legal text is the one of its edition, and absent without one', async ({
+  request,
+}) => {
   const path = '/api/pages/webpages:default:legal-notice:WebHome'
-  const french = await get(request, 'nudger.fr', path)
+  const text = async (host: string) => (await get(request, host, path)).text()
 
-  expect(await french.text()).toContain('Présentation du site')
-  for (const host of ['nudger.at', 'nudger.be']) {
-    expect(await (await get(request, host, path)).text()).not.toContain(
-      'Présentation du site'
-    )
-  }
+  expect(await text('nudger.fr')).toContain('https://nudger.fr/contact')
+  expect(await text('nudger.be')).toContain('https://nudger.be/contact')
+  expect(await text('nudger.at')).not.toContain('Présentation du site')
 })
 
 /** Slugs of the pages, translated per edition (ADR 0025, D16): each host answers on its own ones only. */

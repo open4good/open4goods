@@ -57,9 +57,9 @@
   },
   "rankingPolicy": {
     "seo": {
-      "description": "Comment Nudger classe les produits et les offres, quels marchands sont référencés et comment Nudger est rémunéré (article D111-6 du Code de la consommation français)."
+      "description": "Comment Nudger classe les produits et les offres, quels marchands sont référencés et comment Nudger est rémunéré (règles européennes de transparence du classement)."
     },
-    "intro": "Cette rubrique répond à l'article D111-6 du Code de la consommation français. Elle décrit le fonctionnement du site à la date de mise à jour indiquée ci-dessous."
+    "intro": "Cette rubrique explique comment Nudger classe les produits et les offres et comment il est rémunéré, conformément aux règles européennes sur la transparence du classement (directive (UE) 2019/2161). Elle décrit le fonctionnement du site à la date de mise à jour indiquée ci-dessous."
   },
   "siteIdentity": {
     "footer": {
