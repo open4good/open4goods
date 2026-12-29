@@ -98,6 +98,10 @@ export interface GlobalSearchRequest {
    * Edition of the site: market and language. Without it, fr-FR.
    */
   edition?: GlobalSearchEditionEnum
+  /**
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   */
+  joinedOffers?: boolean
 }
 
 export interface ProductRequest {
@@ -113,6 +117,10 @@ export interface ProductRequest {
    * Edition of the site: market and language. Without it, fr-FR.
    */
   edition?: ProductEditionEnum
+  /**
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   */
+  joinedOffers?: boolean
 }
 
 export interface ProductCardsRequest {
@@ -137,6 +145,10 @@ export interface ProductCardsRequest {
    */
   edition?: ProductCardsEditionEnum
   /**
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   */
+  joinedOffers?: boolean
+  /**
    * Optional JSON payload carrying sort, aggregation and filter definitions.
    */
   productSearchRequestDto?: ProductSearchRequestDto
@@ -155,6 +167,10 @@ export interface ProductCountsRequest {
    * Edition of the site: market and language. Without it, fr-FR.
    */
   edition?: ProductCountsEditionEnum
+  /**
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   */
+  joinedOffers?: boolean
 }
 
 export interface ProductsRequest {
@@ -182,6 +198,10 @@ export interface ProductsRequest {
    * Edition of the site: market and language. Without it, fr-FR.
    */
   edition?: ProductsEditionEnum
+  /**
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   */
+  joinedOffers?: boolean
   /**
    * Optional JSON payload carrying sort, aggregation and filter definitions.
    */
@@ -215,6 +235,10 @@ export interface SuggestRequest {
    * Edition of the site: market and language. Without it, fr-FR.
    */
   edition?: SuggestEditionEnum
+  /**
+   * Add the offers of the same product sold under other barcodes, each with its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a category where this view is off.
+   */
+  joinedOffers?: boolean
 }
 
 /**
@@ -477,6 +501,10 @@ export class ProductApi extends runtime.BaseAPI {
       queryParameters['edition'] = requestParameters['edition']
     }
 
+    if (requestParameters['joinedOffers'] != null) {
+      queryParameters['joinedOffers'] = requestParameters['joinedOffers']
+    }
+
     const headerParameters: runtime.HTTPHeaders = {}
 
     headerParameters['Content-Type'] = 'application/json'
@@ -568,6 +596,10 @@ export class ProductApi extends runtime.BaseAPI {
 
     if (requestParameters['edition'] != null) {
       queryParameters['edition'] = requestParameters['edition']
+    }
+
+    if (requestParameters['joinedOffers'] != null) {
+      queryParameters['joinedOffers'] = requestParameters['joinedOffers']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -662,6 +694,10 @@ export class ProductApi extends runtime.BaseAPI {
 
     if (requestParameters['edition'] != null) {
       queryParameters['edition'] = requestParameters['edition']
+    }
+
+    if (requestParameters['joinedOffers'] != null) {
+      queryParameters['joinedOffers'] = requestParameters['joinedOffers']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -764,6 +800,10 @@ export class ProductApi extends runtime.BaseAPI {
       queryParameters['edition'] = requestParameters['edition']
     }
 
+    if (requestParameters['joinedOffers'] != null) {
+      queryParameters['joinedOffers'] = requestParameters['joinedOffers']
+    }
+
     const headerParameters: runtime.HTTPHeaders = {}
 
     headerParameters['Content-Type'] = 'application/json'
@@ -863,6 +903,10 @@ export class ProductApi extends runtime.BaseAPI {
 
     if (requestParameters['edition'] != null) {
       queryParameters['edition'] = requestParameters['edition']
+    }
+
+    if (requestParameters['joinedOffers'] != null) {
+      queryParameters['joinedOffers'] = requestParameters['joinedOffers']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -1118,6 +1162,10 @@ export class ProductApi extends runtime.BaseAPI {
 
     if (requestParameters['edition'] != null) {
       queryParameters['edition'] = requestParameters['edition']
+    }
+
+    if (requestParameters['joinedOffers'] != null) {
+      queryParameters['joinedOffers'] = requestParameters['joinedOffers']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
