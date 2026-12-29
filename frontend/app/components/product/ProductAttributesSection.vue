@@ -1705,8 +1705,11 @@ const toggleDetailGroup = (id: string) => {
   gap: 1.5rem;
 }
 
+/* The section hides its overflow: the focus ring is drawn inside the link. */
 .product-attributes__report {
   align-self: flex-start;
+  padding-inline: 4px;
+  outline-offset: -2px;
 }
 
 .product-attributes__block-title {
