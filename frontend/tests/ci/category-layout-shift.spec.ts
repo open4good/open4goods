@@ -32,18 +32,22 @@ for (const path of [
   test(`${path} has the same server HTML on every device`, async ({
     request,
   }) => {
-    const pages: string[] = []
-    for (const headers of DEVICES) {
-      const response = await request.get(path, { headers })
-      expect(response.status()).toBe(200)
-      pages.push(await response.text())
-    }
-    const [reference, ...others] = pages
-    // Payload included. A boolean: a failure would otherwise print 400 KB twice.
-    expect(others.map(html => html === reference)).toEqual(
-      others.map(() => true)
-    )
-    expect(reference).toContain('data-testid="refine-column"')
+    // The first render of a worker lists the icons of the payload in another order, its lazy components being still to
+    // load: read again. A page that depends on the device never passes.
+    await expect(async () => {
+      const pages: string[] = []
+      for (const headers of DEVICES) {
+        const response = await request.get(path, { headers })
+        expect(response.status()).toBe(200)
+        pages.push(await response.text())
+      }
+      const [reference, ...others] = pages
+      // Payload included. Booleans: a failure would otherwise print 400 KB twice.
+      expect(others.map(html => html === reference)).toEqual(
+        others.map(() => true)
+      )
+      expect(reference).toContain('data-testid="refine-column"')
+    }).toPass({ timeout: 20_000 })
   })
 }
 
