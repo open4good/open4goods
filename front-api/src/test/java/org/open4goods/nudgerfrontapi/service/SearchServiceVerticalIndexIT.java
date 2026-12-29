@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
 import org.open4goods.model.localization.Edition;
@@ -285,7 +286,7 @@ class SearchServiceVerticalIndexIT {
 
     private void assertCounts(Map<String, FilterRequestDto> filters, Map<String, Long> expected) {
         for (SearchService service : List.of(global, vertical)) {
-            Map<String, Long> counts = service.countProducts("tv", Edition.FR_FR, filters);
+            Map<String, Long> counts = service.countProducts("tv", Edition.FR_FR, filters, false);
             assertThat(counts).containsExactlyInAnyOrderEntriesOf(expected);
             assertThat(counts.keySet()).containsExactlyElementsOf(filters.keySet());
             filters.forEach((key, filter) -> assertThat(service.search(PageRequest.of(0, 1), "tv", null, null, filter, Market.FR)
@@ -308,18 +309,18 @@ class SearchServiceVerticalIndexIT {
             filters.put("impact-" + i, percentile(10.0 * i, 100.0));
         }
 
-        assertThat(service.countProducts("tv", Edition.FR_FR, filters)).hasSize(20);
+        assertThat(service.countProducts("tv", Edition.FR_FR, filters, false)).hasSize(20);
         verify(spied, times(2)).search(any(Query.class), eq(Product.class), any(IndexCoordinates.class));
 
         clearInvocations(spied);
-        assertThat(service.countProducts("tv", Edition.FR_FR, filters)).hasSize(20);
+        assertThat(service.countProducts("tv", Edition.FR_FR, filters, false)).hasSize(20);
         ArgumentCaptor<Query> request = ArgumentCaptor.forClass(Query.class);
         verify(spied).search(request.capture(), eq(Product.class), eq(IndexCoordinates.of("products-v-tv")));
         verify(spied, times(1)).search(any(Query.class), eq(Product.class), any(IndexCoordinates.class));
         assertThat(request.getValue().getMaxResults()).isZero();
 
         clearInvocations(spied);
-        assertThat(service.countProducts("tv", Edition.FR_FR, Map.of())).isEmpty();
+        assertThat(service.countProducts("tv", Edition.FR_FR, Map.of(), false)).isEmpty();
         verifyNoInteractions(spied);
     }
 
@@ -339,15 +340,15 @@ class SearchServiceVerticalIndexIT {
         PageRequest page = PageRequest.of(0, 10);
 
         ProductSearchResponseDto french = global.searchProducts(page, Set.of(), aggs, Edition.FR_FR, "tv", null,
-                atLeast40);
+                atLeast40, false);
         ProductSearchResponseDto belgian = global.searchProducts(page, Set.of(), aggs, Edition.FR_BE, "tv", null,
-                atLeast40);
+                atLeast40, false);
 
         assertThat(french.products().page().totalElements()).isEqualTo(2);
         assertThat(belgian.products().page().totalElements()).isEqualTo(3);
         Map<String, FilterRequestDto> choice = Map.of("cost", atLeast40);
-        assertThat(global.countProducts("tv", Edition.FR_FR, choice)).containsExactly(Map.entry("cost", 2L));
-        assertThat(global.countProducts("tv", Edition.FR_BE, choice)).containsExactly(Map.entry("cost", 3L));
+        assertThat(global.countProducts("tv", Edition.FR_FR, choice, false)).containsExactly(Map.entry("cost", 2L));
+        assertThat(global.countProducts("tv", Edition.FR_BE, choice, false)).containsExactly(Map.entry("cost", 3L));
         assertThat(french.aggregations().getFirst().max()).isEqualTo(50.0);
         assertThat(belgian.aggregations().getFirst().max()).isEqualTo(100.0);
         assertThat(belgian.aggregations().getFirst().buckets()).filteredOn(b -> !b.missing() && b.count() > 0)
@@ -397,9 +398,9 @@ class SearchServiceVerticalIndexIT {
             Map<String, FilterRequestDto> choices = new LinkedHashMap<>();
             choices.put("all", null);
             choices.put("cheap", atMost70);
-            assertThat(service.countProducts("dryer", Edition.DE_AT, choices))
+            assertThat(service.countProducts("dryer", Edition.DE_AT, choices, false))
                     .containsExactlyInAnyOrderEntriesOf(Map.of("all", 4L, "cheap", 2L));
-            assertThat(service.countProducts("dryer", Edition.FR_FR, choices))
+            assertThat(service.countProducts("dryer", Edition.FR_FR, choices, false))
                     .containsExactlyInAnyOrderEntriesOf(Map.of("all", 2L, "cheap", 0L));
         }
     }
@@ -415,7 +416,8 @@ class SearchServiceVerticalIndexIT {
     private static SearchService service(ProductRepository repository, VerticalsConfigService verticals) {
         return new SearchService(repository, verticals, mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticals, new SameProductProperties()));
     }
 
     private static List<Long> ids(SearchService.SearchResult result) {

@@ -353,7 +353,13 @@ public class OfferFreshnessService {
      * @return {@code true} with a fresh offer on one of these markets
      */
     public boolean isListedIn(Product product, Market market) {
-        return listingMarkets(market).stream().anyMatch(listing -> offersCount(product, listing) > 0);
+        return isListedIn(product, market, false);
+    }
+
+    /** {@link #isListedIn(Product, Market)}, with the offers of the twins when the joined view is asked for. */
+    boolean isListedIn(Product product, Market market, boolean joined) {
+        return listingMarkets(market).stream().map(listing -> freshPrices(product, listing, joined))
+                .anyMatch(fresh -> fresh != null && !fresh.getOffers().isEmpty());
     }
 
     /**

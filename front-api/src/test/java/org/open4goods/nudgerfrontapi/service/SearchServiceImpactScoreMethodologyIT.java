@@ -23,6 +23,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.AggType;
@@ -123,7 +124,8 @@ class SearchServiceImpactScoreMethodologyIT {
         searchService = new SearchService(new ProductRepository(operations), verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
     }
 
     @Test

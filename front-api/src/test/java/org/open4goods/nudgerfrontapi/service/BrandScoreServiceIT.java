@@ -25,6 +25,7 @@ import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
@@ -153,7 +154,8 @@ class BrandScoreServiceIT {
         searchService = new SearchService(repository, verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         brandScoreService = new BrandScoreService(searchService, repository, BrandScoreServiceTest.brandService(),
                 verticalsConfigService, new BrandsProperties(), Ticker.systemTicker());
     }

@@ -708,6 +708,8 @@ public class ProductController {
     )
     public ResponseEntity<GlobalSearchResponseDto> globalSearch(
             @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
+            @Parameter(description = JOINED_OFFERS)
+            @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers,
             @RequestBody GlobalSearchRequestDto request) {
         LOGGER.info("Entering globalSearch(edition={}, request={})", edition, request);
         String query = request != null ? request.query() : null;
@@ -742,7 +744,7 @@ public class ProductController {
         Pageable missingVerticalPageable = PageRequest.of(pageNumber, pageSize);
 
         SearchService.GlobalSearchResult result = searchService.globalSearch(query, edition, filterDto,
-                sortValidation.value().getSort(), missingVerticalPageable);
+                sortValidation.value().getSort(), missingVerticalPageable, joinedOffers);
 
         List<GlobalSearchVerticalGroupDto> groups = result.verticalGroups().stream()
                 .map(group -> new GlobalSearchVerticalGroupDto(
@@ -807,9 +809,11 @@ public class ProductController {
     )
     public ResponseEntity<SearchSuggestResponseDto> suggest(
             @RequestParam(name = "query") String query,
-            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
+            @Parameter(description = JOINED_OFFERS)
+            @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers) {
         LOGGER.info("Entering suggest(query='{}', edition={})", query, edition);
-        SearchService.SuggestResult result = searchService.suggest(query, edition);
+        SearchService.SuggestResult result = searchService.suggest(query, edition, joinedOffers);
 
         List<SearchSuggestCategoryDto> categoryMatches = result.categoryMatches().stream()
                 .map(this::toCategoryDto)

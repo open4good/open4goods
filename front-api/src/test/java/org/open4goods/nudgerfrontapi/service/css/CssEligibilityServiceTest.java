@@ -61,6 +61,25 @@ class CssEligibilityServiceTest {
         assertThat(CssTestFixtures.eligibility(austria).headlineOffer(p)).isSameAs(austrian);
     }
 
+    /** GOU-5504: Google checks the price sent against the page, which shows the offers of its twins. */
+    @Test
+    void theOffersOfTheTwinsCountInAVerticalWhoseJoinedViewIsOn() {
+        Product p = product(offer("darty.com", 100));
+        p.setVertical("tv");
+        ProductModelGroup group = new ProductModelGroup();
+        group.setTwins(TwinOffers.of(p, List.of(p, product(offer("boulanger.com", 90))), System.currentTimeMillis(),
+                new OfferFreshnessProperties().getMaxAge()));
+        p.setModelGroup(group);
+        SameProductViewService view = mock(SameProductViewService.class);
+        when(view.isEnabled("tv")).thenReturn(true);
+
+        assertThat(service.headlineOffer(p).getDatasourceName()).isEqualTo("darty.com");
+        assertThat(evaluate(p).reasons()).contains(CssExclusionReason.NOT_ENOUGH_MERCHANT_DOMAINS);
+        CssEligibilityService joined = CssTestFixtures.eligibility(new CssProperties(), view);
+        assertThat(joined.headlineOffer(p).getDatasourceName()).isEqualTo("boulanger.com");
+        assertThat(joined.sentOffers(p, joined.headlineOffer(p))).hasSize(2);
+    }
+
     @Test
     void sameRegistrableDomainTwiceIsExcluded() {
         CssEligibility result = evaluate(product(offer("fr.aliexpress.com", 10), offer("aliexpress.com", 12)));

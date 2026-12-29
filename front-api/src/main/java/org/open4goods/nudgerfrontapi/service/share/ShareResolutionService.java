@@ -222,7 +222,7 @@ public class ShareResolutionService {
      * @return candidates ordered by search score, vertical groups first, without confidence
      */
     private List<ShareCandidateDto> searchByQuery(String query, Edition edition) {
-        GlobalSearchResult searchResult = searchService.globalSearch(query, edition, null, Sort.unsorted(), null);
+        GlobalSearchResult searchResult = searchService.globalSearch(query, edition, null, Sort.unsorted(), null, false);
         List<ShareCandidateDto> mapped = new ArrayList<>();
 
         searchResult.verticalGroups().forEach(group -> group.results().stream()

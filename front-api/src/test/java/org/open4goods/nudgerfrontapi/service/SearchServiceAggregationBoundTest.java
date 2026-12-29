@@ -2,6 +2,7 @@ package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -23,6 +24,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.controller.api.ProductController;
 import org.open4goods.nudgerfrontapi.dto.product.FieldMetadataDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto.ProductDtoFilterFields;
@@ -67,7 +69,8 @@ class SearchServiceAggregationBoundTest {
         searchService = new SearchService(mock(ProductRepository.class), verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
-                new MasterCanonicalProperties());
+                new MasterCanonicalProperties(),
+                new SameProductViewService(verticalsConfigService, new SameProductProperties()));
         productMapping = Document.parse(ResourceUtil.readFileFromClasspath("/product-mappings.json"));
     }
 
@@ -127,7 +130,7 @@ class SearchServiceAggregationBoundTest {
     @Test
     void everyFilterFieldOfEveryVerticalCanBeCounted() {
         SearchService counting = spy(searchService);
-        doReturn(Map.of()).when(counting).countProducts(any(), any(), any());
+        doReturn(Map.of()).when(counting).countProducts(any(), any(), any(), anyBoolean());
         ProductController controller = new ProductController(mock(ProductMappingService.class), verticalsConfigService,
                 counting, new ApiProperties(), new ProductCardMappingService(verticalsConfigService));
 
@@ -146,7 +149,7 @@ class SearchServiceAggregationBoundTest {
                 Filter filter = new Filter(field, FilterOperator.term, List.of("1"), null, null, null, null);
                 ProductCountsRequestDto request = new ProductCountsRequestDto(List.of(new ProductCountsRequestDto.Count(
                         "choice", new FilterRequestDto(List.of(filter), null))));
-                if (!controller.productCounts(vertical.getId(), Edition.FR_FR, request).getStatusCode()
+                if (!controller.productCounts(vertical.getId(), Edition.FR_FR, false, request).getStatusCode()
                         .is2xxSuccessful()) {
                     refused.add(vertical.getId() + ": " + field);
                 }

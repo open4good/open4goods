@@ -77,6 +77,7 @@ import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties;
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
 import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
 import org.open4goods.nudgerfrontapi.dto.product.ProductAggregatedPriceDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
@@ -115,6 +116,7 @@ class ProductMappingServiceTest {
     private CommercialNameProperties commercialNameProperties;
     private AffiliationPartnerService affiliationPartnerService;
     private BrandPageService brandPageService;
+    private SameProductProperties sameProductProperties;
 
     @BeforeEach
     void setUp() {
@@ -137,6 +139,7 @@ class ProductMappingServiceTest {
         affiliationPartnerService = mock(AffiliationPartnerService.class);
         brandPageService = mock(BrandPageService.class);
         when(brandPageService.servedSlug(anyString())).thenReturn(java.util.Optional.empty());
+        sameProductProperties = new SameProductProperties();
         service = newService(datasourceAttributionService);
     }
 
@@ -154,7 +157,8 @@ class ProductMappingServiceTest {
                 new MerchantDomainsService(mock(RestClient.class), new MerchantDomainsProperties(),
                         affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()),
                 brandPageService, new EditionIndexingService(apiProperties, offerFreshnessService, seoMetaService,
-                        duplicateGroupService));
+                        duplicateGroupService),
+                new SameProductViewService(verticalsConfigService, sameProductProperties));
     }
 
     @Test
@@ -1103,6 +1107,78 @@ class ProductMappingServiceTest {
 
         assertThat(mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR))).isEqualTo(without)
                 .contains("darty.com").doesNotContain("fnac.com", "4000000000002");
+        // Asked for in a vertical whose joined view is off: the same answer
+        assertThat(mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR, true))).isEqualTo(without)
+                .doesNotContain("twinGtin");
+    }
+
+    /** GOU-5504: price, count, range and description read every offer; histories and trends stay those of the page. */
+    @Test
+    void theJoinedPageShowsTheOffersOfItsTwins_withoutAnotherRead() throws Exception {
+        long gtin = 4_000_000_000_001L;
+        VerticalConfig hood = new VerticalConfig();
+        hood.setId("hood");
+        when(verticalsConfigService.getConfigById("hood")).thenReturn(hood);
+        sameProductProperties.setEnabledVerticals(Set.of("hood"));
+        Product product = productWithOffers(gtin, offer("darty.com", 500, ProductCondition.NEW));
+        product.setVertical("hood");
+        product.getPrice().setTrends(Map.of(ProductCondition.NEW, -1, ProductCondition.OCCASION, 1));
+        Product other = productWithOffers(4_000_000_000_002L, offer("fnac.com", 479, ProductCondition.NEW),
+                offer("backmarket.fr", 390, ProductCondition.OCCASION));
+        ProductModelGroup group = new ProductModelGroup();
+        group.setTwins(TwinOffers.of(product, List.of(product, other), System.currentTimeMillis(),
+                new OfferFreshnessProperties().getMaxAge()));
+        product.setModelGroup(group);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        ProductDto own = service.getProduct(gtin, null, Edition.FR_FR);
+        int reads = org.mockito.Mockito.mockingDetails(repository).getInvocations().size();
+        ProductDto joined = service.getProduct(gtin, null, Edition.FR_FR, true);
+
+        assertThat(org.mockito.Mockito.mockingDetails(repository).getInvocations()).hasSize(2 * reads);
+        assertThat(own.offers().offersCount()).isEqualTo(1);
+        assertThat(joined.offers().offersCount()).isEqualTo(3);
+        assertThat(joined.offers().bestPrice().price()).isEqualTo(390);
+        assertThat(joined.offers().bestPrice().twinGtin()).isEqualTo("4000000000002");
+        assertThat(joined.offers().bestNewOffer().price()).isEqualTo(479);
+        assertThat(joined.offers().bestOccasionOffer().datasourceName()).isEqualTo("backmarket.fr");
+        assertThat(joined.offers().offersByCondition().values().stream().flatMap(List::stream))
+                .extracting(ProductAggregatedPriceDto::datasourceName, ProductAggregatedPriceDto::twinGtin)
+                .containsExactlyInAnyOrder(org.assertj.core.api.Assertions.tuple("darty.com", null),
+                        org.assertj.core.api.Assertions.tuple("fnac.com", "4000000000002"),
+                        org.assertj.core.api.Assertions.tuple("backmarket.fr", "4000000000002"));
+        // The best new offer of the page itself; no second-hand offer of its own, no second-hand trend
+        assertThat(joined.offers().newTrend()).isEqualTo(own.offers().newTrend()).isNotNull();
+        assertThat(joined.offers().newTrend().actualPrice()).isEqualTo(500);
+        assertThat(joined.offers().occasionTrend()).isNull();
+        assertThat(joined.offers().newHistory()).isEqualTo(own.offers().newHistory());
+        assertThat(product.getPrice().getOffers()).as("the cached product is not modified").hasSize(1);
+    }
+
+    /** GOU-5504: a master page that has lost its own offers shows those of its twins, and no trend. */
+    @Test
+    void theJoinedPageWithoutOwnOfferShowsThoseOfItsTwins() throws Exception {
+        long gtin = 4_000_000_000_001L;
+        VerticalConfig hood = new VerticalConfig();
+        hood.setId("hood");
+        when(verticalsConfigService.getConfigById("hood")).thenReturn(hood);
+        sameProductProperties.setEnabledVerticals(Set.of("hood"));
+        Product product = new Product(gtin);
+        product.setVertical("hood");
+        Product other = productWithOffers(4_000_000_000_002L, offer("fnac.com", 479, ProductCondition.NEW));
+        ProductModelGroup group = new ProductModelGroup();
+        group.setTwins(TwinOffers.of(product, List.of(product, other), System.currentTimeMillis(),
+                new OfferFreshnessProperties().getMaxAge()));
+        product.setModelGroup(group);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        assertThat(service.getProduct(gtin, null, Edition.FR_FR).offers().bestPrice()).isNull();
+        ProductOffersDto joined = service.getProduct(gtin, null, Edition.FR_FR, true).offers();
+        assertThat(joined.offersCount()).isEqualTo(1);
+        assertThat(joined.bestPrice().price()).isEqualTo(479);
+        assertThat(joined.newTrend()).isNull();
+        // Another market: no offer copied from France
+        assertThat(service.getProduct(gtin, null, Edition.FR_BE, true).offers().offersCount()).isZero();
     }
 
     /** GOU-4375: each edition shows the offers, count and history of its market, never those of another one. */
