@@ -72,6 +72,7 @@ USER_AGENT = "open4goods-opendata-mirrors/1.0 (+https://nudger.fr/opendata)"
 VERTICAL_LABELS = {
     "air-conditioner": "climatiseurs",
     "dishwasher": "lave-vaisselle",
+    "laptop": "ordinateurs portables",
     "oven": "fours",
     "refrigerator": "réfrigérateurs",
     "smartphones": "smartphones",

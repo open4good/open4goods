@@ -207,6 +207,9 @@ La valeur d'une colonne d'information peut venir d'Icecat ou d'un marchand, sans
 | `energy_consumption_100_cycles_kwh_100_cycles` | kWh/100 cycles | Consommation d'énergie pour 100 cycles ; colonne d'information, n'entre pas dans l'ImpactScore | Attribut `ENERGY_CONSUMPTION_100_CYCLES` (EPREL, Icecat, marchands) |
 | `energy_consumption_100_cycles_source` | - | Sources qui confirment la valeur publiée de Consommation d'énergie pour 100 cycles, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires ; colonne d'information, n'entre pas dans l'ImpactScore | Sources de l'attribut `ENERGY_CONSUMPTION_100_CYCLES` |
 
+Une valeur hors de 15 à 102 kWh pour 100 cycles n'est pas publiée (`parsers.bounds`, GOU-5611) : sèche-linge mal classé,
+cycle lavage et séchage, ou kWh d'un seul cycle.
+
 ## laptop (`impact-laptop.zip`)
 
 Verticale masquée (`enabled: false`) : le fichier n'est publié qu'à son ouverture, la publication ne lisant que les verticales activées. Couche score de GOU-4311.
