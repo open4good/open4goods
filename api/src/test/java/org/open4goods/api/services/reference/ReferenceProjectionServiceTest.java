@@ -1,5 +1,6 @@
 package org.open4goods.api.services.reference;
 
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
@@ -24,6 +26,7 @@ import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
@@ -56,6 +59,8 @@ import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.support.CronTrigger;
 
 /**
  * GOU-3308: the projection skips unchanged records, keeps unknown products pending, writes attributes only, and
@@ -262,6 +267,37 @@ class ReferenceProjectionServiceTest {
 		assertThat(bosch.reads).isZero();
 		assertThat(folder.resolve("snapshots/brand-bosch.json")).doesNotExist();
 		verifyNoInteractions(repository, aggregator);
+	}
+
+	/** GOU-5535: the usual cron of a disabled brand runs the pass that removes its values, and none once they are gone. */
+	@Test
+	void theCronOfADisabledBrandRemovesItsValues() throws Exception {
+		StandardAggregator realAggregator = realAggregator();
+		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
+		TestBrandProvider bosch = new TestBrandProvider("bosch");
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		service(realAggregator, Map.of("brand-bosch", source()), bosch).project("brand-bosch", false);
+		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
+				.thenAnswer(invocation -> index.values().stream());
+		ReferenceSourceProperties settings = disabled();
+		settings.setCron("0 0 11 * * *");
+		Map<String, ReferenceSourceProperties> sources = Map.of("brand-bosch", settings);
+		ReferenceProjectionService disabled = service(realAggregator, sources, bosch);
+		TaskScheduler tasks = mock(TaskScheduler.class);
+
+		new ReferenceDatasetScheduler(disabled, new ReferenceDatasetsProperties(sources), tasks)
+				.afterSingletonsInstantiated();
+
+		ArgumentCaptor<Runnable> pass = ArgumentCaptor.forClass(Runnable.class);
+		verify(tasks).schedule(pass.capture(), eq(new CronTrigger("0 0 11 * * *")));
+		pass.getValue().run();
+		await().atMost(Duration.ofSeconds(20)).until(() -> disabled.sourcesToRetract().isEmpty());
+		assertThat(index.get(Long.valueOf(GTIN)).getSourceAttributions()).isEmpty();
+
+		TaskScheduler none = mock(TaskScheduler.class);
+		new ReferenceDatasetScheduler(disabled, new ReferenceDatasetsProperties(sources), none)
+				.afterSingletonsInstantiated();
+		verifyNoInteractions(none);
 	}
 
 	/** GOU-5535: a product that could not be read keeps the values to remove, and the next pass removes them. */
