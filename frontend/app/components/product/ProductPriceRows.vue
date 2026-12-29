@@ -116,7 +116,7 @@
           aria-haspopup="menu"
           :aria-expanded="Boolean(menus.open[badge.key])"
           @click.stop.prevent="menus.activate(badge.key, $event)"
-          @keydown.down.up.prevent="menus.activate(badge.key, $event)"
+          @keydown.down.up.prevent="openMenuByArrow(badge.key, $event)"
         >
           <span class="v-btn__overlay" /><span class="v-btn__underlay" />
           <span class="v-btn__content">
@@ -140,7 +140,12 @@
           location="bottom end"
           :close-on-content-click="true"
         >
-          <v-list density="compact" nav class="product-price-rows__menu-list">
+          <v-list
+            :ref="list => setMenuList(badge.key, list)"
+            density="compact"
+            nav
+            class="product-price-rows__menu-list"
+          >
             <v-list-item
               v-for="alt in badge.alternatives"
               :key="alt.id"
@@ -288,6 +293,50 @@ const resolveTrendIcon = (tone: 'decrease' | 'increase' | 'stable') => {
 
 const trendTooltips = useDeferredOverlay()
 const menus = useDeferredOverlay()
+
+type MenuList = {
+  $el: HTMLElement
+  focus: (location: 'first' | 'last', options?: FocusOptions) => void
+}
+const menuLists = new Map<string, MenuList>()
+
+const setMenuList = (key: string, list: unknown) => {
+  if (list) {
+    menuLists.set(key, list as MenuList)
+  } else {
+    menuLists.delete(key)
+  }
+}
+
+/** Frames left to the menu to render its offers, as in Vuetify's `VMenu`. */
+const MENU_FOCUS_ATTEMPTS = 10
+
+/**
+ * Opens the menu and moves the focus to its first offer (last one with the up arrow) (GOU-5570).
+ *
+ * `VMenu` does not do it here: the key that creates the menu comes before its listeners, and with a `v-model` it
+ * reads the state of before the key, so it gives up. Once open, its own listener handles the arrows.
+ */
+const openMenuByArrow = (key: string, event: KeyboardEvent) => {
+  if (menus.open[key]) {
+    return
+  }
+  menus.activate(key, event)
+
+  const location = event.key === 'ArrowUp' ? 'last' : 'first'
+  const focusOffer = (attemptsLeft: number) => {
+    if (!menus.open[key]) {
+      return
+    }
+    const list = menuLists.get(key)
+    // The menu is not placed yet: a scroll would follow its temporary position.
+    list?.focus(location, { preventScroll: true })
+    if (!list?.$el.contains(document.activeElement) && attemptsLeft > 1) {
+      requestAnimationFrame(() => focusOffer(attemptsLeft - 1))
+    }
+  }
+  requestAnimationFrame(() => focusOffer(MENU_FOCUS_ATTEMPTS))
+}
 
 const activateTrendTooltip = (badge: Badge, event: Event) => {
   if (badge.trendDescription) {
