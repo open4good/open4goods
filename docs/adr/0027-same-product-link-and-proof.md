@@ -31,9 +31,9 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 
 | Confidence | Rule | Effect |
 |---|---|---|
-| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept) and nothing contradicts the pages already joined | joined |
+| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept) and no title of the page cites another model, sells a lot or gives another measure (GOU-5550), and nothing contradicts the pages already joined | joined |
 | `UNPROVEN` | nothing contradicts, no title cites the model | separate |
-| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings) or, between two different EPREL numbers, a label value differs | separate |
+| `CONTRADICTED` | a title of the page cites another model or sells a lot, a measure read in the titles (inches, litres, kg, place settings) differs within the page or from a joined page, or, between two different EPREL numbers, a label value differs | separate |
 
 - A shared EPREL number proves nothing: it is often found through the model name.
 - The label values compared are declared per vertical, never in code.

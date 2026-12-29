@@ -33,15 +33,18 @@ public class ProductModelGroup {
 		CERTAIN,
 		/** Nothing contradicts the joined pages, no title cites the base model. */
 		UNPROVEN,
-		/** A measure, a label value or the corrections table separates the page from the joined ones. */
+		/**
+		 * A measure, a label value or the corrections table separates the page from the joined ones, or its own titles
+		 * cast a doubt on it: another model, a bundle, measures that differ (GOU-5550).
+		 */
 		CONTRADICTED
 	}
 
 	/** Where a piece of evidence comes from. */
 	public enum EvidenceKind {
-		/** An offer title that cites the base model. */
+		/** An offer title that cites the base model, another model of its range, or a bundle. */
 		TITLE,
-		/** A measure read in the offer titles that differs from a joined page. */
+		/** A measure read in the offer titles that differs from a joined page, or between two titles of the page. */
 		MEASURE,
 		/** An energy label value that differs from a joined page registered under another EPREL number. */
 		LABEL,
@@ -53,10 +56,13 @@ public class ProductModelGroup {
 	 * One piece of evidence behind the verdict.
 	 *
 	 * @param kind       origin of the evidence
-	 * @param name       measure, attribute key or decision of the corrections table, {@code null} for a title
+	 * @param name       measure, attribute key or decision of the corrections table; for a title, {@code null} when it
+	 *                   cites the base model, {@code OTHER_MODEL} when it cites another model of the range,
+	 *                   {@code BUNDLE} when it sells the appliance with another one
 	 * @param value      value of this page, title, or proof of the correction
 	 * @param otherValue value of the other page, {@code null} for a title or a correction
-	 * @param otherGtin  GTIN of the other page, {@code null} for a title
+	 * @param otherGtin  GTIN of the other page, {@code null} for a title; the page's own GTIN when two of its titles
+	 *                   disagree on a measure
 	 */
 	public record Evidence(EvidenceKind kind, String name, String value, String otherValue, String otherGtin) {
 	}

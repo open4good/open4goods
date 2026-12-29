@@ -3,8 +3,6 @@ package org.open4goods.model.product;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,7 +10,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.DoublePredicate;
 import java.util.regex.Matcher;
@@ -27,8 +24,17 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
  * What proves or contradicts that two pages are the same product (ADR 0027, section 1): the base model cited by an
  * offer title, the measures read in the titles, and the energy label values between two different EPREL numbers. A
  * shared EPREL number proves nothing, since it is often found through the model name.
+ *
+ * <p>A page whose own titles disagree is never proven (GOU-5550): a title that cites another model of the range, a
+ * title that sells a bundle, or two titles whose measures differ.</p>
  */
 final class SameProductProof {
+
+	/** {@link Evidence#name()} of a title that cites another model of the range than the base model. */
+	static final String OTHER_MODEL = "OTHER_MODEL";
+
+	/** {@link Evidence#name()} of a title that sells the appliance with another one. */
+	static final String BUNDLE = "BUNDLE";
 
 	/** Last characters of the base model that a title may leave out. */
 	private static final int MISSING_CHARACTERS = 3;
@@ -36,38 +42,68 @@ final class SameProductProof {
 	/** Characters of the base model that a title always keeps. A shorter base model is never cited. */
 	private static final int KEPT_CHARACTERS = 5;
 
+	/**
+	 * First characters of the base model that a word shares with it before differing, from which the word is another
+	 * model of the range: {@code 85P8L} for {@code 85P8K}, {@code OLED65C61LA} for {@code OLED55C61LA}.
+	 */
+	private static final int RANGE_CHARACTERS = 4;
+
+	/** Words after a connector of which one must hold a digit for the connector to add a model. */
+	private static final int CONNECTED_MODEL_WORDS = 2;
+
+	/** Longest word without a digit that starts a connected model, as {@code KCT} in {@code KCT 97 FI}. */
+	private static final int CONNECTED_MODEL_PREFIX = 4;
+
 	private static final Pattern NO_BREAK_SPACE = Pattern.compile("[\\u00A0\\u202F]");
+
+	/**
+	 * A washer dryer: one title gives the washing capacity, another the drying one, so the kilograms of all its titles
+	 * are read together.
+	 */
+	private static final Pattern WASHER_DRYER = Pattern.compile(
+			"\\b(?:S[EÉ]CHANTE?S?|S[EÉ]CHAGE|DRYER|WASCHTROCKNER|LAVASCIUGA|LAVASECADORA)\\b");
 
 	/**
 	 * Measures read in the titles, with the gap from which two values are two products: the titles round the values, so
 	 * a small gap says nothing.
 	 */
-	private enum Measure {
+	enum Measure {
 		INCHES("(?<![\\d.,])(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:POUCES?\\b|PO\\b|INCH(?:ES)?\\b|ZOLL\\b|\"|''|\u201D|\u2033)",
-				value -> value >= 19 && value <= 120, 0.05, 0),
-		LITRES("(?<![\\d.,])(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:L|LITRES?|LITERS?)\\b", value -> true, 0.05, 0),
-		KILOGRAMS("(?<![\\d.,])(\\d{1,2}(?:[.,]\\d+)?)\\s*KG\\b", value -> true, 0, 0.5),
-		PLACE_SETTINGS("(?<![\\d.,])(\\d{1,2})\\s*(?:COUVERTS?|CVTS|(?:MASS)?GEDECKE)\\b", value -> true, 0.05, 0);
+				value -> value >= 19 && value <= 120, 0.05, 0, true),
+		// A page gives several volumes (total, fridge and freezer, gross and usable): compared page with page only
+		// "250/100 L" and "9/5 kg" give both values: fridge and freezer, washing and drying
+		LITRES("(?<![\\d.,])(?:(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:L|LITRES?|LITERS?)?\\s*/\\s*)?(\\d{2,3}(?:[.,]\\d+)?)"
+				+ "\\s*(?:L|LITRES?|LITERS?)\\b", value -> true, 0.05, 0, false),
+		KILOGRAMS("(?<![\\d.,])(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*(?:KG)?\\s*/\\s*)?(\\d{1,2}(?:[.,]\\d+)?)\\s*KG\\b",
+				value -> value > 0 && value <= 30, 0, 0.5, true),
+		PLACE_SETTINGS("(?<![\\d.,])(\\d{1,2})\\s*(?:COUVERTS?|CVTS|(?:MASS)?GEDECKE)\\b", value -> true, 0.05, 0, true);
 
 		private final Pattern pattern;
 		private final DoublePredicate plausible;
 		private final double relativeGap;
 		private final double absoluteGap;
+		/** Whether two titles of one page that differ on this measure describe two appliances. */
+		private final boolean single;
 
-		Measure(String pattern, DoublePredicate plausible, double relativeGap, double absoluteGap) {
+		Measure(String pattern, DoublePredicate plausible, double relativeGap, double absoluteGap, boolean single) {
 			this.pattern = Pattern.compile(pattern);
 			this.plausible = plausible;
 			this.relativeGap = relativeGap;
 			this.absoluteGap = absoluteGap;
+			this.single = single;
 		}
 
 		private Set<Double> read(String upperTitle) {
 			Set<Double> values = new TreeSet<>();
 			Matcher matcher = pattern.matcher(upperTitle);
 			while (matcher.find()) {
-				double value = Double.parseDouble(matcher.group(1).replace(',', '.'));
-				if (plausible.test(value)) {
-					values.add(value);
+				for (int group = 1; group <= matcher.groupCount(); group++) {
+					if (matcher.group(group) != null) {
+						double value = Double.parseDouble(matcher.group(group).replace(',', '.'));
+						if (plausible.test(value)) {
+							values.add(value);
+						}
+					}
 				}
 			}
 			return values;
@@ -76,6 +112,20 @@ final class SameProductProof {
 		private boolean differ(double value, double other) {
 			return Math.abs(value - other) > Math.max(absoluteGap, relativeGap * Math.max(value, other));
 		}
+
+		/** Whether two titles may describe the same product: one value of each is close to one of the other. */
+		private boolean agree(Set<Double> values, Set<Double> others) {
+			return values.stream().anyMatch(value -> others.stream().anyMatch(other -> !differ(value, other)));
+		}
+
+		/**
+		 * Whether two titles that do not agree describe two products: no title holds a value of each, as a washer dryer
+		 * of {@code 9/5 kg} between {@code 9 kg} and {@code séchage 5 kg}.
+		 */
+		private boolean conflict(Set<Double> values, Set<Double> others, List<Map<Measure, Set<Double>>> titles) {
+			return !agree(values, others) && titles.stream().map(title -> title.get(this))
+					.noneMatch(bridge -> bridge != null && agree(bridge, values) && agree(bridge, others));
+		}
 	}
 
 	/**
@@ -83,12 +133,91 @@ final class SameProductProof {
 	 *
 	 * @param product     the page
 	 * @param citingTitle first title, in alphabetical order, that cites the base model; {@code null} when none does
-	 * @param measures    per measure, the values of the titles with their number of titles
+	 * @param doubts      what the page's own titles say against it being one appliance of the base model: another
+	 *                    model, a bundle or two measures that differ; empty when nothing
+	 * @param measures    per title that has some, in alphabetical order, the values read for each measure
 	 * @param eprel       EPREL registration number, {@code null} when unknown
 	 * @param labels      label values declared by the vertical that the page has, per attribute key
 	 */
-	record Page(Product product, String citingTitle, Map<Measure, Map<Double, Integer>> measures, String eprel,
-			Map<String, IndexedAttribute> labels) {
+	record Page(Product product, String citingTitle, List<Evidence> doubts, List<Map<Measure, Set<Double>>> measures,
+			String eprel, Map<String, IndexedAttribute> labels) {
+	}
+
+	/**
+	 * What one title says about the base model.
+	 *
+	 * @param cites      the title cites the base model and no other model of its range
+	 * @param otherModel the title cites another model of the range
+	 * @param bundle     the title sells the appliance with another one
+	 */
+	record TitleReading(boolean cites, boolean otherModel, boolean bundle) {
+	}
+
+	/**
+	 * Words of a title, upper case, letters and digits only.
+	 *
+	 * @param words      the words, in order
+	 * @param separators characters after each word, up to the next one
+	 * @param kept       the words put end to end
+	 * @param ends       positions in {@code kept} after which a word ends, {@code kept.length()} included
+	 */
+	private record Words(List<String> words, List<String> separators, String kept, List<Integer> ends) {
+
+		static Words of(String title) {
+			String raw = Normalizer.normalize(title, Normalizer.Form.NFD).toUpperCase(Locale.ROOT);
+			List<String> words = new ArrayList<>();
+			List<String> separators = new ArrayList<>();
+			StringBuilder word = new StringBuilder();
+			StringBuilder separator = new StringBuilder();
+			for (int i = 0; i < raw.length(); i++) {
+				char character = raw.charAt(i);
+				if (character >= 'A' && character <= 'Z' || character >= '0' && character <= '9') {
+					if (word.isEmpty() && !words.isEmpty()) {
+						separators.set(words.size() - 1, separator.toString());
+					}
+					separator.setLength(0);
+					word.append(character);
+				} else if (Character.getType(character) != Character.NON_SPACING_MARK) {
+					if (!word.isEmpty()) {
+						words.add(word.toString());
+						separators.add("");
+						word.setLength(0);
+					}
+					separator.append(character);
+				}
+			}
+			if (!word.isEmpty()) {
+				words.add(word.toString());
+				separators.add("");
+			} else if (!words.isEmpty()) {
+				separators.set(words.size() - 1, separator.toString());
+			}
+			StringBuilder kept = new StringBuilder();
+			List<Integer> ends = new ArrayList<>();
+			for (String each : words) {
+				kept.append(each);
+				ends.add(kept.length());
+			}
+			if (ends.isEmpty()) {
+				ends.add(0);
+			}
+			return new Words(words, separators, kept.toString(), ends);
+		}
+
+		/** Index of the word that holds the character at a position of {@code kept}. */
+		int wordAt(int position) {
+			for (int index = 0; index < ends.size(); index++) {
+				if (position < ends.get(index)) {
+					return index;
+				}
+			}
+			return ends.size() - 1;
+		}
+
+		/** Position in {@code kept} where a word starts. */
+		int start(int index) {
+			return index == 0 ? 0 : ends.get(index - 1);
+		}
 	}
 
 	private SameProductProof() {
@@ -100,19 +229,54 @@ final class SameProductProof {
 	 * @param product         the page
 	 * @param baseModel       base model of the candidate key
 	 * @param labelAttributes label attribute keys declared by the vertical
+	 * @param bundleTerms     words that name another appliance in a title of the vertical
 	 * @return what the proof needs of it
 	 */
-	static Page read(Product product, String baseModel, Collection<String> labelAttributes) {
+	static Page read(Product product, String baseModel, Collection<String> labelAttributes,
+			Collection<String> bundleTerms) {
 		List<String> titles = product.getOfferNames() == null ? List.of()
 				: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted().toList();
-		Map<Measure, Map<Double, Integer>> measures = new EnumMap<>(Measure.class);
+		List<List<String>> terms = bundleTerms.stream().map(term -> Words.of(term).words())
+				.filter(words -> !words.isEmpty()).toList();
+		String citingTitle = null;
+		List<Evidence> doubts = new ArrayList<>();
+		String otherModel = null;
+		String bundle = null;
+		List<Map<Measure, Set<Double>>> measures = new ArrayList<>();
+		boolean washerDryer = false;
 		for (String title : titles) {
+			TitleReading reading = readTitle(title, baseModel, terms);
+			if (reading.cites() && citingTitle == null) {
+				citingTitle = title;
+			}
+			otherModel = otherModel == null && reading.otherModel() ? title : otherModel;
+			bundle = bundle == null && reading.bundle() ? title : bundle;
 			String upper = NO_BREAK_SPACE.matcher(title).replaceAll(" ").toUpperCase(Locale.ROOT);
+			washerDryer |= WASHER_DRYER.matcher(upper).find();
+			Map<Measure, Set<Double>> values = new EnumMap<>(Measure.class);
 			for (Measure measure : Measure.values()) {
-				measure.read(upper).forEach(value -> measures.computeIfAbsent(measure, m -> new TreeMap<>())
-						.merge(value, 1, Integer::sum));
+				Set<Double> read = measure.read(upper);
+				if (!read.isEmpty()) {
+					values.put(measure, read);
+				}
+			}
+			if (!values.isEmpty()) {
+				measures.add(values);
 			}
 		}
+		if (washerDryer) {
+			Set<Double> kilograms = new TreeSet<>();
+			measures.forEach(values -> kilograms.addAll(values.getOrDefault(Measure.KILOGRAMS, Set.of())));
+			measures.stream().filter(values -> values.containsKey(Measure.KILOGRAMS))
+					.forEach(values -> values.put(Measure.KILOGRAMS, kilograms));
+		}
+		if (otherModel != null) {
+			doubts.add(new Evidence(EvidenceKind.TITLE, OTHER_MODEL, otherModel, null, null));
+		}
+		if (bundle != null) {
+			doubts.add(new Evidence(EvidenceKind.TITLE, BUNDLE, bundle, null, null));
+		}
+		doubts.addAll(measureContradictions(measures, measures, product.gtin()));
 		Map<String, IndexedAttribute> labels = new LinkedHashMap<>();
 		if (product.getAttributes() != null && product.getAttributes().getIndexed() != null) {
 			for (String key : labelAttributes) {
@@ -122,46 +286,194 @@ final class SameProductProof {
 				}
 			}
 		}
-		return new Page(product, titles.stream().filter(title -> cites(title, baseModel)).findFirst().orElse(null),
-				measures, product.getExternalIds() == null ? null
-						: StringUtils.trimToNull(product.getExternalIds().getEprel()),
+		return new Page(product, citingTitle, List.copyOf(doubts), List.copyOf(measures),
+				product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
 				labels);
 	}
 
 	/**
-	 * Whether a title cites the base model, comparing letters and digits only. The last characters may be
-	 * <em>missing</em>, not different: a shortened model only counts when the title goes on with something else than a
-	 * letter or a digit, so that the next model of the range does not prove this one.
+	 * Whether a title cites the base model, comparing letters and digits only, and cites no other model of its range
+	 * ({@link #readTitle}).
 	 *
 	 * @param title     offer title
 	 * @param baseModel base model, letters and digits only
 	 * @return {@code true} when the model is cited
 	 */
 	static boolean cites(String title, String baseModel) {
-		if (title == null || baseModel == null || baseModel.length() < KEPT_CHARACTERS) {
-			return false;
+		return title != null && readTitle(title, baseModel, List.of()).cites();
+	}
+
+	/**
+	 * What a title says about the base model, comparing letters and digits only.
+	 * <ul>
+	 * <li><b>Cited</b>: the title holds the base model. The last characters may be <em>missing</em>, not different: a
+	 * shortened model only counts when its word ends there, so that the next model of the range does not prove this
+	 * one.</li>
+	 * <li><b>Another model</b>: a word starts with at least {@value #RANGE_CHARACTERS} characters of the base model,
+	 * then goes on with another letter where the model has a letter, or another digit where it has a digit
+	 * ({@code 85P8L} for {@code 85P8K}), in a word that holds a digit. Past a word end, the next word is another model
+	 * only if it is glued by a hyphen, slash or dot, holds a digit and differs by one character from those it replaces
+	 * ({@code ELF814-3b} for {@code ELF8142B7158448000}), so that {@code OLED83G6 4K} still cites
+	 * {@code OLED83G64LW}; a word of letters as long as the rest of the model ({@code CI-54177 ST} for
+	 * {@code CI54177NF}) is ambiguous and cites nothing. A title that cites another model does not cite the base
+	 * model.</li>
+	 * <li><b>Bundle</b>, in a vertical that declares {@code bundleTerms}: the title names another appliance of the
+	 * vertical, or a {@code +} or {@code ET} right after the base model adds another model
+	 * ({@code EH 6427 AD+KCT 97 FI}).</li>
+	 * </ul>
+	 *
+	 * @param title     offer title
+	 * @param baseModel base model, letters and digits only
+	 * @param terms     bundle terms of the vertical, as words
+	 * @return the reading
+	 */
+	static TitleReading readTitle(String title, String baseModel, List<List<String>> terms) {
+		Words words = Words.of(title);
+		// A vertical without bundle terms does not sell bundles: a split air conditioner is "MSZ-HR50VF + MUZ-HR50VF"
+		boolean bundles = !terms.isEmpty();
+		boolean bundle = bundles && hasTerm(words.words(), terms);
+		if (baseModel == null || baseModel.length() < KEPT_CHARACTERS) {
+			return new TitleReading(false, false, bundle);
 		}
-		String raw = Normalizer.normalize(title, Normalizer.Form.NFD).toUpperCase(Locale.ROOT);
-		StringBuilder kept = new StringBuilder(raw.length());
-		// Positions in kept after which a word of the title ends
-		Set<Integer> wordEnds = new TreeSet<>();
-		for (int i = 0; i < raw.length(); i++) {
-			char character = raw.charAt(i);
-			if (character >= 'A' && character <= 'Z' || character >= '0' && character <= '9') {
-				kept.append(character);
-			} else if (Character.getType(character) != Character.NON_SPACING_MARK) {
-				wordEnds.add(kept.length());
+		String kept = words.kept();
+		int shortest = Math.max(KEPT_CHARACTERS, baseModel.length() - MISSING_CHARACTERS);
+		boolean cited = false;
+		boolean otherModel = false;
+		// A citation may start anywhere, as before GOU-5550; another model starts a word
+		for (int at = 0; at < kept.length(); at++) {
+			int shared = sharedLength(kept, at, baseModel);
+			if (shared == baseModel.length()) {
+				cited = true;
+				bundle |= bundles && connectsAnotherModel(words, at + shared, baseModel);
+				continue;
+			}
+			int end = at + shared;
+			boolean wordStart = at == 0 || words.ends().contains(at);
+			Departure departure = wordStart && shared >= RANGE_CHARACTERS && end < kept.length()
+					? departure(words, at, end, baseModel)
+					: Departure.NONE;
+			if (departure == Departure.OTHER_MODEL) {
+				otherModel = true;
+			} else if (departure == Departure.NONE) {
+				int cut = shortenedEnd(words, at + shortest, end);
+				if (cut >= 0) {
+					cited = true;
+					bundle |= bundles && connectsAnotherModel(words, cut, baseModel);
+				}
 			}
 		}
-		wordEnds.add(kept.length());
-		if (kept.indexOf(baseModel) >= 0) {
+		return new TitleReading(cited && !otherModel, otherModel, bundle);
+	}
+
+	/** Characters of the base model found at a position of the title, from its start. */
+	private static int sharedLength(String kept, int at, String baseModel) {
+		int shared = 0;
+		while (shared < baseModel.length() && at + shared < kept.length()
+				&& kept.charAt(at + shared) == baseModel.charAt(shared)) {
+			shared++;
+		}
+		return shared;
+	}
+
+	/** What a title holds where it leaves the base model. */
+	private enum Departure {
+		/** Nothing that looks like the rest of a model. */
+		NONE,
+		/** Another model of the range. */
+		OTHER_MODEL,
+		/** A word of letters shaped as the rest of the model: perhaps another model, perhaps a plain word. */
+		AMBIGUOUS
+	}
+
+	/**
+	 * What the title holds where it leaves the base model. A model holds a digit and is written in one piece: the word
+	 * where the title leaves the model must hold a digit and, when it is not the word where the citation starts, be
+	 * glued to the previous one by a hyphen, a slash or a dot ({@code ELF814-3b}), not by a space ({@code OLED83G6 4K}).
+	 * Inside a word, another letter where the model has a letter, or another digit where it has a digit, is another
+	 * model ({@code 85P8L} for {@code 85P8K}); {@code OCEANIC} does not rival {@code OCEACCF97W4}. Past a word end, the
+	 * next word is another model when it differs by one character, of the same kind, from those it replaces
+	 * ({@code ELF814-3b} for {@code ELF8142B…}); a word of letters that replaces all of them ({@code CI-54177 ST} for
+	 * {@code CI54177NF}) is ambiguous and neither proves nor contradicts.
+	 *
+	 * @param words title words
+	 * @param at    position in {@code kept} where the model starts
+	 * @param end   position in {@code kept} where the title and the base model differ
+	 * @param base  base model
+	 */
+	private static Departure departure(Words words, int at, int end, String base) {
+		int index = words.wordAt(end);
+		String word = words.words().get(index);
+		String rest = base.substring(end - at);
+		boolean glued = index == words.wordAt(at) || !words.separators().get(index - 1).isEmpty()
+				&& words.separators().get(index - 1).chars().noneMatch(Character::isWhitespace);
+		if (!words.ends().contains(end)) {
+			boolean sameKind = Character.isDigit(words.kept().charAt(end)) == Character.isDigit(rest.charAt(0));
+			return sameKind && glued && word.chars().anyMatch(Character::isDigit) ? Departure.OTHER_MODEL : Departure.NONE;
+		}
+		if (word.length() > rest.length()) {
+			return Departure.NONE;
+		}
+		int differences = 0;
+		for (int i = 0; i < word.length(); i++) {
+			if (Character.isDigit(word.charAt(i)) != Character.isDigit(rest.charAt(i))) {
+				return Departure.NONE;
+			}
+			differences += word.charAt(i) == rest.charAt(i) ? 0 : 1;
+		}
+		if (word.chars().anyMatch(Character::isDigit)) {
+			return glued && word.length() > 1 && differences == 1 ? Departure.OTHER_MODEL : Departure.NONE;
+		}
+		return word.length() == rest.length() ? Departure.AMBIGUOUS : Departure.NONE;
+	}
+
+	/** Last word end from which a shortened base model is cited, {@code -1} when none. */
+	private static int shortenedEnd(Words words, int shortest, int end) {
+		int cut = -1;
+		for (int wordEnd : words.ends()) {
+			if (wordEnd >= shortest && wordEnd <= end) {
+				cut = wordEnd;
+			}
+		}
+		return cut;
+	}
+
+	/**
+	 * Whether a {@code +} or {@code ET} right after the base model adds another model: a word that holds a digit, or a
+	 * short word followed by one that does ({@code KCT 97}).
+	 *
+	 * @param words     title words
+	 * @param end       position in {@code kept} where the citation ends
+	 * @param baseModel base model, that the title may repeat after the connector
+	 */
+	private static boolean connectsAnotherModel(Words words, int end, String baseModel) {
+		if (!words.ends().contains(end) || end == 0) {
+			return false;
+		}
+		int index = words.wordAt(end - 1);
+		int next;
+		if (words.separators().get(index).contains("+")) {
+			next = index + 1;
+		} else if (index + 1 < words.words().size() && "ET".equals(words.words().get(index + 1))) {
+			next = index + 2;
+		} else {
+			return false;
+		}
+		if (next >= words.words().size() || !Character.isLetter(words.words().get(next).charAt(0))
+				|| words.kept().startsWith(baseModel, words.start(next))) {
+			return false;
+		}
+		String first = words.words().get(next);
+		if (first.chars().anyMatch(Character::isDigit)) {
 			return true;
 		}
-		int shortest = Math.max(KEPT_CHARACTERS, baseModel.length() - MISSING_CHARACTERS);
-		for (int length = baseModel.length() - 1; length >= shortest; length--) {
-			String shortened = baseModel.substring(0, length);
-			for (int at = kept.indexOf(shortened); at >= 0; at = kept.indexOf(shortened, at + 1)) {
-				if (wordEnds.contains(at + length)) {
+		return first.length() <= CONNECTED_MODEL_PREFIX && words.words().stream().skip(next + 1L)
+				.limit(CONNECTED_MODEL_WORDS - 1L).anyMatch(word -> word.chars().anyMatch(Character::isDigit));
+	}
+
+	private static boolean hasTerm(List<String> words, List<List<String>> terms) {
+		for (List<String> term : terms) {
+			for (int at = 0; at + term.size() <= words.size(); at++) {
+				if (words.subList(at, at + term.size()).equals(term)) {
 					return true;
 				}
 			}
@@ -177,20 +489,8 @@ final class SameProductProof {
 	 * @return the contradictions, empty when nothing separates the pages
 	 */
 	static List<Evidence> contradictions(Page page, Page other) {
-		List<Evidence> evidence = new ArrayList<>();
 		String otherGtin = other.product().gtin();
-		page.measures().forEach((measure, values) -> {
-			Map<Double, Integer> otherValues = other.measures().get(measure);
-			if (otherValues == null || !Collections.disjoint(values.keySet(), otherValues.keySet())) {
-				return;
-			}
-			double value = mostFrequent(values);
-			double otherValue = mostFrequent(otherValues);
-			if (measure.differ(value, otherValue)) {
-				evidence.add(new Evidence(EvidenceKind.MEASURE, measure.name(), String.valueOf(value),
-						String.valueOf(otherValue), otherGtin));
-			}
-		});
+		List<Evidence> evidence = new ArrayList<>(measureContradictions(page.measures(), other.measures(), otherGtin));
 		if (page.eprel() != null && other.eprel() != null && !page.eprel().equals(other.eprel())) {
 			page.labels().forEach((key, label) -> {
 				IndexedAttribute otherLabel = other.labels().get(key);
@@ -203,12 +503,59 @@ final class SameProductProof {
 		return evidence;
 	}
 
-	/** Value of the most titles, the smallest on a tie. */
-	private static double mostFrequent(Map<Double, Integer> values) {
-		return values.entrySet().stream()
-				.min(Map.Entry.<Double, Integer>comparingByValue(Comparator.reverseOrder())
-						.thenComparing(Map.Entry.comparingByKey()))
-				.orElseThrow().getKey();
+	/**
+	 * Per measure, the first pair of titles whose values differ: no value of one is close to a value of the other, and
+	 * no title of the two pages holds both. Comparing title with title, a page that mixes 55 and 65 inches never hides
+	 * the gap behind a shared value. A page gives several volumes (total, fridge alone, usable volume): volumes are not
+	 * compared within a page, and two pages differ on volume only when no volume of one is close to one of the other.
+	 *
+	 * @param titles      measures of the titles of a page
+	 * @param otherTitles measures of the titles of the other page, or of the same one
+	 * @param otherGtin   GTIN of the other page
+	 */
+	private static List<Evidence> measureContradictions(List<Map<Measure, Set<Double>>> titles,
+			List<Map<Measure, Set<Double>>> otherTitles, String otherGtin) {
+		List<Evidence> evidence = new ArrayList<>();
+		List<Map<Measure, Set<Double>>> all = new ArrayList<>(titles);
+		if (otherTitles != titles) {
+			all.addAll(otherTitles);
+		}
+		for (Measure measure : Measure.values()) {
+			if (!measure.single) {
+				if (otherTitles != titles) {
+					Set<Double> values = pooled(titles, measure);
+					Set<Double> otherValues = pooled(otherTitles, measure);
+					if (!values.isEmpty() && !otherValues.isEmpty() && !measure.agree(values, otherValues)) {
+						evidence.add(new Evidence(EvidenceKind.MEASURE, measure.name(),
+								String.valueOf(values.iterator().next()), String.valueOf(otherValues.iterator().next()),
+								otherGtin));
+					}
+				}
+				continue;
+			}
+			search: for (Map<Measure, Set<Double>> title : titles) {
+				Set<Double> values = title.get(measure);
+				if (values == null) {
+					continue;
+				}
+				for (Map<Measure, Set<Double>> otherTitle : otherTitles) {
+					Set<Double> otherValues = otherTitle.get(measure);
+					if (otherValues != null && measure.conflict(values, otherValues, all)) {
+						evidence.add(new Evidence(EvidenceKind.MEASURE, measure.name(),
+								String.valueOf(values.iterator().next()), String.valueOf(otherValues.iterator().next()),
+								otherGtin));
+						break search;
+					}
+				}
+			}
+		}
+		return evidence;
+	}
+
+	private static Set<Double> pooled(List<Map<Measure, Set<Double>>> titles, Measure measure) {
+		Set<Double> values = new TreeSet<>();
+		titles.forEach(title -> values.addAll(title.getOrDefault(measure, Set.of())));
+		return values;
 	}
 
 	private static boolean sameValue(IndexedAttribute label, IndexedAttribute other) {

@@ -134,14 +134,15 @@ public final class SameProductGroups {
 		Long masterId = members.getFirst().getDuplicateGroup().getMasterId();
 		SameProductConfig config = vertical.getSameProduct();
 		List<String> labelAttributes = config == null ? List.of() : config.getLabelAttributes();
+		List<String> bundleTerms = config == null ? List.of() : config.getBundleTerms();
 		List<Page> pages = new ArrayList<>(members.stream().sorted(BY_ID)
-				.map(product -> SameProductProof.read(product, baseModel, labelAttributes)).toList());
-		pages.sort(Comparator.comparing(page -> page.citingTitle() == null || !isMaster(page, masterId)));
+				.map(product -> SameProductProof.read(product, baseModel, labelAttributes, bundleTerms)).toList());
+		pages.sort(Comparator.comparing(page -> !isProvable(page) || !isMaster(page, masterId)));
 
 		// The rule: only the pages it joins are witnesses against the next ones
 		List<Page> proven = new ArrayList<>();
 		for (Page page : pages) {
-			if (page.citingTitle() != null && correction(page, proven, corrections, Decision.SEPARATE) == null
+			if (isProvable(page) && correction(page, proven, corrections, Decision.SEPARATE) == null
 					&& contradictions(page, proven).isEmpty()) {
 				proven.add(page);
 			}
@@ -219,12 +220,21 @@ public final class SameProductGroups {
 			return new Verdict(page, Confidence.CONTRADICTED, with(titleEvidence(page), correction));
 		}
 		List<Evidence> contradictions = contradictions(page, proven);
-		if (contradictions.isEmpty()) {
+		if (page.doubts().isEmpty() && contradictions.isEmpty()) {
 			return new Verdict(page, Confidence.UNPROVEN, List.of());
 		}
 		List<Evidence> evidence = new ArrayList<>(titleEvidence(page));
+		evidence.addAll(page.doubts());
 		evidence.addAll(contradictions);
 		return new Verdict(page, Confidence.CONTRADICTED, evidence);
+	}
+
+	/**
+	 * Whether the rule may join a page: a title cites the base model and no title casts a doubt on it (another model, a
+	 * bundle, measures that differ, GOU-5550).
+	 */
+	private static boolean isProvable(Page page) {
+		return page.citingTitle() != null && page.doubts().isEmpty();
 	}
 
 	/** The master page of the duplicate group when it is joined, else the first joined page by the master order. */

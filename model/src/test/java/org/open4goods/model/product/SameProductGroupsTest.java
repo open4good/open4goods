@@ -117,16 +117,6 @@ class SameProductGroupsTest {
 	}
 
 	@Test
-	void aMeasureSharedByOneTitleOfEachPageDoesNotContradict() {
-		Product first = sold(A, "WFQP901418VM", 400, "WFQP901418VM 9 kg", "Lave-linge WFQP901418VM 10 kg");
-		Product second = sold(B, "WFQP901418VM", 410, "WFQP901418VM 9 kg");
-
-		judge(SameProductCorrections.NONE, first, second);
-
-		assertJoined(first, second);
-	}
-
-	@Test
 	void theSameEprelNumberDoesNotProveAgainstDifferentMeasures() {
 		Product first = labelled(sold(A, "WFQP901418VM", 400, "WFQP901418VM 9 kg"), "1420419", "57");
 		Product second = labelled(sold(B, "WFQP901418VM", 410, "WFQP901418VM 12 kg"), "1420419", "57");
