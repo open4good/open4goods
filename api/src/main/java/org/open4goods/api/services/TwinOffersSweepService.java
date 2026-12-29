@@ -314,7 +314,7 @@ public class TwinOffersSweepService {
 						.filter(f -> f.term(t -> t.field("vertical").value(vertical)))
 						.filter(f -> f.term(t -> t.field("modelGroup.confidence").value(Confidence.CERTAIN.name()))))))
 				.withSourceFilter(ProductRepository.customSourceFilter(SOURCE_FIELDS,
-						new String[] { "modelGroup.evidence" }))
+						new String[] { "modelGroup.evidence", "modelGroup.twinAttributes" }))
 				.withSort(Sort.by(Sort.Order.asc("modelGroup.headId"), ProductRepository.stableSortTieBreak()))
 				.withTrackTotalHits(after == null)
 				.withPageable(PageRequest.of(0, pageSize));

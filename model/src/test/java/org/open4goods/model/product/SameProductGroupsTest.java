@@ -17,8 +17,11 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
@@ -29,8 +32,15 @@ import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
 import org.open4goods.model.product.TwinOffers.Difference;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributeValueDerivationConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.SameProductConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.AttributeScope;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.SourceConfidence;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -544,6 +554,192 @@ class SameProductGroupsTest {
 	private static SameProductGroups.Report judge(SameProductCorrections corrections, Product... pages) {
 		ProductDuplicateGroups.assign(List.of(pages), vertical(), NOW, MAX_AGE);
 		return SameProductGroups.assign(List.of(pages), vertical(), corrections, NOW, MAX_AGE);
+	}
+
+	// Attributes of the twins (GOU-5506)
+
+	private static final long D = 4_000_000_000_004L;
+
+	@Test
+	void aMissingAttributeTakesTheValueOfTheBestRankedSourceThenOfTheHighestConfidence() {
+		Product page = joinedPage(A);
+		Product merchant = with(joinedPage(B), "WEIGHT", "70", "MERCHANT", "shop", null);
+		Product icecat = with(joinedPage(C), "WEIGHT", "71", "ICECAT", "icecat.biz", SourceConfidence.LOW);
+		Product eprel = with(joinedPage(D), "WEIGHT", "72", "EPREL", "eprel", null);
+
+		assertThat(twinAttributes(page, merchant, icecat, eprel).get("WEIGHT")).isEqualTo(
+				new TwinAttribute(eprel.gtin(), "72", 72.0, new ValueProvenance("EPREL", "eprel", "path", null, NOW, null)));
+		assertThat(twinAttributes(page, merchant, icecat).get("WEIGHT").value()).isEqualTo("71");
+		with(eprel, "WEIGHT", "72", "ICECAT", "icecat.biz", SourceConfidence.HIGH);
+		assertThat(twinAttributes(page, merchant, icecat, eprel).get("WEIGHT").value()).isEqualTo("72");
+		with(eprel, "WEIGHT", "72", "ICECAT", "icecat.biz", null);
+		assertThat(twinAttributes(page, icecat, eprel).get("WEIGHT").value()).as("no declared confidence comes last")
+				.isEqualTo("71");
+		assertThat(json(page.getAttributes().getIndexed())).as("never written on the page itself").isEqualTo("{}");
+	}
+
+	/** The titles and the derivations fill a gap that no other source fills. */
+	@Test
+	void aValueOfTheTitlesComesAfterEveryOtherSourceWhateverItsRank() {
+		AttributesConfig attributes = attributes();
+		attributes.getAttributeConfigByKey("WEIGHT").setPreferredSources(List.of("offerNames", "CATEGORY", "eprel"));
+		Product titles = with(joinedPage(B), "WEIGHT", "70", "TITLE_RULES", "offerNames", null);
+		Product derived = with(joinedPage(C), "WEIGHT", "70", "COMPUTED", "CATEGORY", null);
+		Product merchant = with(joinedPage(D), "WEIGHT", "72", "MERCHANT", "shop", null);
+		Product page = joinedPage(A);
+
+		assertThat(TwinAttributes.of(page, List.of(page, titles, derived, merchant), attributes).get("WEIGHT").value())
+				.isEqualTo("72");
+		assertThat(TwinAttributes.of(page, List.of(page, titles, derived), attributes).get("WEIGHT").value())
+				.isEqualTo("70");
+	}
+
+	/**
+	 * Unlike on one page, where a derivation of LOADING_TYPE or OVEN_INSTALLATION_TYPE replaces the merchant value it is
+	 * configured to correct: a page takes the merchant value of a twin, not the corrected one of the other.
+	 */
+	@Test
+	void betweenTwinsAMerchantValueWinsOverADerivationThatOverridesTheMerchants() {
+		AttributeConfig loading = attribute("LOADING_TYPE", AttributeScope.MODEL);
+		loading.setValueDerivations(List.of(new AttributeValueDerivationConfig("FRONT_LOADING", null, null,
+				List.of("HUBLOT"), null, null, null, null, null, null, null, List.of("MERCHANT"), null, null)));
+		Product page = joinedPage(A);
+		Product corrected = with(joinedPage(B), "LOADING_TYPE", "FRONT_LOADING", "COMPUTED", "shop", null);
+		Product merchant = with(joinedPage(C), "LOADING_TYPE", "TOP_LOADING", "MERCHANT", "shop", null);
+
+		assertThat(TwinAttributes.of(page, List.of(page, corrected, merchant), new AttributesConfig(List.of(loading)))
+				.get("LOADING_TYPE")).extracting(TwinAttribute::gtin, TwinAttribute::value)
+				.containsExactly(merchant.gtin(), "TOP_LOADING");
+	}
+
+	/** WEIGHT has the unit kg, SPIN the suffix tr/min. */
+	@ParameterizedTest(name = "{0}: {1} and {2} agree: {3}")
+	@CsvSource({ "WEIGHT, 1400, 1400.0, true", "WEIGHT, '59,5', 59.50, true", "WEIGHT, 72 kg, 72, true",
+			"WEIGHT, 72 KG, 72.0kg, true", "WEIGHT, 72, 73, false", "WEIGHT, 72 kg, 72 g, false",
+			"SPIN, 1400 tr/min, 1400, true", "SPIN, 1400 TR/MIN, 1200 tr/min, false",
+			"TYPE, Pose  libre, POSE LIBRE, true", "TYPE, FREE_STANDING, BUILT_IN, false", "TYPE, 0, 0.0, true" })
+	void twinsOfTheSameRankGiveAValueOnlyWhenTheyAgree(String key, String value, String other, boolean agree) {
+		Product page = joinedPage(A);
+		Product second = with(joinedPage(B), key, value, "MERCHANT", "shop", null);
+		Product third = with(joinedPage(C), key, other, "MERCHANT", "other-shop", null);
+
+		Map<String, TwinAttribute> values = twinAttributes(page, second, third);
+
+		assertThat(twinAttributes(page, third, second)).as("whatever the order of the pages").isEqualTo(values);
+		if (agree) {
+			assertThat(values.get(key).gtin()).isEqualTo(second.gtin());
+		} else {
+			assertThat(values).isNull();
+		}
+	}
+
+	/** Even without provenance, of the lowest confidence, or with sources that disagree. */
+	@Test
+	void theValueOfThePageAlwaysWins() {
+		Product twin = with(joinedPage(B), "WEIGHT", "72", "EPREL", "eprel", SourceConfidence.VERIFIED);
+		Product unknown = joinedPage(A);
+		unknown.getAttributes().getIndexed().put("WEIGHT", new IndexedAttribute("WEIGHT", "70"));
+		Product low = with(joinedPage(A), "WEIGHT", "70", "ICECAT", "icecat.biz", SourceConfidence.LOW);
+		Product contested = with(joinedPage(A), "WEIGHT", "70", "MERCHANT", "shop", null);
+		contested.getAttributes().getIndexed().get("WEIGHT").getSource().addAll(List.of(sourced("shop", "70"),
+				sourced("other-shop", "75")));
+		assertThat(contested.getAttributes().getIndexed().get("WEIGHT").hasConflicts()).isTrue();
+
+		for (Product page : List.of(unknown, low, contested)) {
+			assertThat(twinAttributes(page, twin)).isNull();
+		}
+		Product blank = joinedPage(A);
+		blank.getAttributes().getIndexed().put("WEIGHT", new IndexedAttribute("WEIGHT", " "));
+		assertThat(twinAttributes(blank, twin)).containsOnlyKeys("WEIGHT");
+	}
+
+	@Test
+	void aVariantAttributeAnUnknownOneAndAValueWithoutProvenanceAreNotTaken() {
+		Product twin = with(joinedPage(B), "COLOR", "BLACK", "ICECAT", "icecat.biz", null);
+		with(twin, "NOT_IN_THE_MATRIX", "1", "ICECAT", "icecat.biz", null);
+		with(twin, "UNGOVERNED", "1", "ICECAT", "icecat.biz", null);
+		twin.getAttributes().getIndexed().put("WEIGHT", new IndexedAttribute("WEIGHT", "72"));
+
+		assertThat(twinAttributes(joinedPage(A), twin)).isNull();
+		assertThat(TwinAttributes.of(joinedPage(A), List.of(twin), null)).isNull();
+	}
+
+	/** Between two batches: what the page may still show of the values the last one stored. */
+	@Test
+	void aStoredValueIsShownOnlyWhileItsPageIsJoinedAndThePageLacksIt() {
+		Product page = joinedPage(A);
+		Product twin = with(with(joinedPage(B), "WEIGHT", "72", "EPREL", "eprel", null), "TYPE", "BUILT_IN", "EPREL",
+				"eprel", null);
+		page.getModelGroup().setVertical("washing-machine");
+		page.setVertical("washing-machine");
+		page.getModelGroup().setGtins(List.of(page.gtin(), twin.gtin()));
+		assertThat(TwinAttributes.shown(page)).isEmpty();
+		page.getModelGroup().setTwinAttributes(twinAttributes(page, twin));
+		assertThat(TwinAttributes.shown(page)).containsOnlyKeys("WEIGHT", "TYPE");
+
+		// A feed gives the page a value of its own
+		with(page, "WEIGHT", "70", "MERCHANT", "shop", SourceConfidence.LOW);
+		assertThat(TwinAttributes.shown(page)).containsOnlyKeys("TYPE");
+
+		// The page of the value is no longer joined
+		page.getModelGroup().setGtins(List.of(page.gtin(), "4000000000003"));
+		assertThat(TwinAttributes.shown(page)).isEmpty();
+		page.getModelGroup().setGtins(null);
+		assertThat(TwinAttributes.shown(page)).isEmpty();
+
+		// The page has changed vertical
+		page.getModelGroup().setGtins(List.of(page.gtin(), twin.gtin()));
+		page.setVertical("dishwasher");
+		assertThat(TwinAttributes.shown(page)).isEmpty();
+		page.setModelGroup(null);
+		assertThat(TwinAttributes.shown(page)).isEmpty();
+	}
+
+	private static Map<String, TwinAttribute> twinAttributes(Product page, Product... twins) {
+		List<Product> group = new ArrayList<>(List.of(twins));
+		group.add(page);
+		return TwinAttributes.of(page, group, attributes());
+	}
+
+	/** A legacy matrix: EPREL, then Icecat, the merchants sharing the last rank. */
+	private static AttributesConfig attributes() {
+		AttributeConfig weight = attribute("WEIGHT", AttributeScope.MODEL);
+		weight.setUnit(localised("kg"));
+		AttributeConfig spin = attribute("SPIN", AttributeScope.MODEL);
+		spin.setSuffix(localised("tr/min"));
+		AttributeConfig ungoverned = attribute("UNGOVERNED", AttributeScope.MODEL);
+		ungoverned.setGovernance(null);
+		return new AttributesConfig(List.of(attribute("COLOR", AttributeScope.VARIANT), weight, spin,
+				attribute("TYPE", AttributeScope.MODEL), ungoverned));
+	}
+
+	private static AttributeConfig attribute(String key, AttributeScope scope) {
+		AttributeConfig attribute = new AttributeConfig();
+		attribute.setKey(key);
+		attribute.setGovernance(new AttributeGovernance(MatrixStatus.LEGACY, List.of(), null, null, Set.of(), List.of(),
+				null, List.of(), scope));
+		return attribute;
+	}
+
+	private static Localisable<String, String> localised(String text) {
+		Localisable<String, String> localised = new Localisable<>();
+		localised.put("default", text);
+		return localised;
+	}
+
+	private static Product with(Product page, String key, String value, String sourceClass, String datasource,
+			SourceConfidence confidence) {
+		IndexedAttribute attribute = new IndexedAttribute(key, value);
+		attribute.setProvenance(new ValueProvenance(sourceClass, datasource, "path", null, NOW, confidence));
+		page.getAttributes().getIndexed().put(key, attribute);
+		return page;
+	}
+
+	private static SourcedAttribute sourced(String datasource, String value) {
+		SourcedAttribute source = new SourcedAttribute();
+		source.setDataSourcename(datasource);
+		source.setValue(value);
+		return source;
 	}
 
 	/** The verdicts on groups already stored. */

@@ -27,6 +27,10 @@ public record ProductIndexedAttributeDto(
                 + "attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: "
                 + "no fallback to another language, the value stays the code.", nullable = true, example = "Pose libre")
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        String label
+        String label,
+        @Schema(description = "GTIN of the other page of the same product the value comes from, in twinAttributes only. Absent for a value of the page itself",
+                nullable = true, example = "7676716858490")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String twinGtin
 ) {
 }

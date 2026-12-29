@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *
  * <p>The key of the duplicate group only gives candidates; {@link SameProductGroups} judges each page on its own. The
  * object is written whatever the vertical's {@code sameProduct} flag, so that the proof can be measured before a
- * vertical is turned on, except {@link #getTwins()}. It changes neither {@code duplicateGroup}, nor the offers of the
+ * vertical is turned on, except {@link #getTwins()} and {@link #getTwinAttributes()}. It changes neither {@code duplicateGroup}, nor the offers of the
  * page, nor the scores.</p>
  */
 public class ProductModelGroup {
@@ -92,6 +92,14 @@ public class ProductModelGroup {
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	private Map<Market, TwinPrices> twins;
 
+	/**
+	 * Values of the other joined pages for the attributes this page lacks, by attribute key (GOU-5506,
+	 * {@link TwinAttributes}, which also reads them). {@code null} when there is none and in a vertical whose joined
+	 * view is off.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Map<String, TwinAttribute> twinAttributes;
+
 	public String getCandidateKey() {
 		return candidateKey;
 	}
@@ -162,5 +170,13 @@ public class ProductModelGroup {
 
 	public void setTwins(Map<Market, TwinPrices> twins) {
 		this.twins = twins;
+	}
+
+	public Map<String, TwinAttribute> getTwinAttributes() {
+		return twinAttributes;
+	}
+
+	public void setTwinAttributes(Map<String, TwinAttribute> twinAttributes) {
+		this.twinAttributes = twinAttributes;
 	}
 }

@@ -13,6 +13,8 @@ import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
@@ -107,6 +109,20 @@ class ExclusionRulesTest {
 		ExclusionRules.Result r = ExclusionRules.evaluate(product(true, true, false, true), vertical(2, true));
 		assertThat(r.excluded()).isTrue();
 		assertThat(r.excludedCauses()).containsExactly("missing_eprel");
+	}
+
+	/** GOU-5506: the value of a twin fills no gap for the rules; the same value on the page itself does. */
+	@Test
+	void theValueOfATwinChangesNoExclusionCause() {
+		Product page = bare(true, true, false, true);
+		ProductModelGroup joined = new ProductModelGroup();
+		joined.setTwinAttributes(Map.of(HEAVY, new TwinAttribute("2", "10", 10.0, null)));
+		page.setModelGroup(joined);
+
+		assertThat(ExclusionRules.evaluate(page, vertical(2, false)))
+				.isEqualTo(ExclusionRules.evaluate(bare(true, true, false, true), vertical(2, false)))
+				.extracting(ExclusionRules.Result::excludedCauses).isEqualTo(Set.of("missing_eprel_low_coverage"));
+		assertThat(ExclusionRules.evaluate(with(page, HEAVY, "10"), vertical(2, false)).excluded()).isFalse();
 	}
 
 	@Test

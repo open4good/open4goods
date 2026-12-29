@@ -38,7 +38,8 @@ import tools.jackson.databind.ObjectMapper;
  * admitted but not ranked, and an order left empty is the default one;</li>
  * <li>{@code referentials.icecat}: the Icecat features of the {@code ICECAT} sources, in matrix order;</li>
  * <li>{@code numericMapping}: the catalogue scale of the vertical when {@code numericMappingByVertical} has one;</li>
- * <li>{@code governance}: the admitted source classes and values, read by the aggregation.</li>
+ * <li>{@code governance}: the admitted source classes and values, read by the aggregation, and the {@code scope}, read
+ * for the twins of a page (ADR 0027).</li>
  * <li>{@code scoreSources} of a {@link ScoreDerivationMethod#FIRST_AVAILABLE} derived attribute: the catalogue
  * sources the matrix lists, in catalogue order, so that a vertical where a source is not legal never reads it
  * (GOU-4668: no {@code DURABILITY_INDEX} on a dishwasher). A source missing from the catalogue is kept for the
@@ -141,7 +142,7 @@ final class AttributeMatrixCompiler {
 		compiled.getReferentials().setIcecat(icecatFeatures);
 		compiled.setGovernance(new AttributeGovernance(matrix.getStatus(), classes, attribute.getType(),
 				attribute.getRange(), new LinkedHashSet<>(attribute.getAllowedValues()), attribute.getUses(),
-				attribute.getScoreMinConfidence(), confidences));
+				attribute.getScoreMinConfidence(), confidences, attribute.getScope()));
 		return compiled;
 	}
 }

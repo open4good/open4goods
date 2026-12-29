@@ -27,6 +27,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.AttributeScope;
 import org.open4goods.model.vertical.matrix.AttributeGovernance.DeclaredConfidence;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.SourceClass;
@@ -74,7 +75,7 @@ class AttributeProvenanceTest {
 				null, null, Set.of(), List.of(), null,
 				List.of(new DeclaredConfidence(REPAIRABILITY, null, SourceConfidence.VERIFIED),
 						new DeclaredConfidence(ICECAT, 1766, SourceConfidence.HIGH),
-						new DeclaredConfidence(MERCHANT, null, SourceConfidence.MEDIUM))));
+						new DeclaredConfidence(MERCHANT, null, SourceConfidence.MEDIUM)), AttributeScope.MODEL));
 		vertical = new VerticalConfig();
 		vertical.setAttributesConfig(new AttributesConfig(List.of(config)));
 	}

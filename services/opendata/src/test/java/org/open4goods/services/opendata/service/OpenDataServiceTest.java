@@ -65,6 +65,7 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -173,6 +174,8 @@ class OpenDataServiceTest {
         ProductModelGroup joined = new ProductModelGroup();
         joined.setTwins(Map.of(Market.FR, new TwinPrices(new TwinPrices.MinPrice(10.0, 1L, null), 1, List.of(),
                 List.of(twinOffer))));
+        // GOU-5506: nor are their attributes
+        joined.setTwinAttributes(Map.of("WEIGHT", new TwinAttribute("1234567890128", "72", 72.0, null)));
         inVertical.setModelGroup(joined);
         assertThat(OpenDataService.EXPORT_SOURCE_FIELDS).noneMatch(field -> field.startsWith("modelGroup"));
         exportReturns(inVertical, buildProduct("1234567890128", BarcodeType.GTIN_13));

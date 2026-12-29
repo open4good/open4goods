@@ -47,7 +47,9 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
@@ -694,6 +696,55 @@ class ImpactScoreRealVerticalsTest {
             assertThat(json.jsonMapper().readTree(json.toJson(actual))).as("product %s", actual.getId())
                     .isEqualTo(json.jsonMapper().readTree(json.toJson(expected)));
         }
+    }
+
+    /**
+     * GOU-5506 (ADR 0027, section 5): a page that lacks a weighted criterion, and carries the value of a twin for it as
+     * the previous batch stored it, gets the same scores, ranks and coverage as without, in V1 and in V2. The same value
+     * in its own attributes does change them: the test can fail.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("realVerticals")
+    void theValuesOfTheTwinsChangeNoScore(VerticalConfig vertical, @TempDir Path logs) throws Exception {
+        assertTwinsChangeNoScore(vertical, logs);
+        withV2(vertical, threshold -> assertTwinsChangeNoScore(vertical, logs));
+    }
+
+    private static void assertTwinsChangeNoScore(VerticalConfig vertical, Path logs) throws Exception {
+        List<Product> without = products(vertical);
+        List<Product> with = products(vertical);
+        List<Product> own = products(vertical);
+        Set<String> missing = new TreeSet<>(vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet());
+        missing.retainAll(without.getFirst().getAttributes().getIndexed().keySet());
+        assertThat(missing).as("weighted criteria of %s read on an attribute", vertical.getId()).isNotEmpty();
+        Map<String, TwinAttribute> values = new TreeMap<>();
+        for (String key : missing) {
+            IndexedAttribute value = with.getLast().getAttributes().getIndexed().get(key);
+            values.put(key, new TwinAttribute("4000000000002", value.getValue(), value.getNumericValue(), null));
+            without.getFirst().getAttributes().getIndexed().remove(key);
+            with.getFirst().getAttributes().getIndexed().remove(key);
+            own.getFirst().getAttributes().getIndexed().put(key, new IndexedAttribute(key, value.getValue()));
+        }
+        ProductModelGroup joined = new ProductModelGroup();
+        joined.setTwinAttributes(values);
+        with.getFirst().setModelGroup(joined);
+
+        List<String> expected = scored(without, vertical, logs);
+        assertThat(scored(with, vertical, logs)).isEqualTo(expected);
+        assertThat(scored(own, vertical, logs)).isNotEqualTo(expected);
+    }
+
+    /** What the batch writes on each product once scored: scores, ranking and assessment. */
+    private static List<String> scored(List<Product> products, VerticalConfig vertical, Path logs) throws Exception {
+        aggregationFacadeService(logs).getScoringAggregator().score(products, vertical);
+        SerialisationService json = new SerialisationService();
+        List<String> scored = new ArrayList<>();
+        for (Product product : products) {
+            product.getImpactScoreMeta().setScoredAt(0);
+            scored.add(json.toJson(product.getScores()) + json.toJson(product.getRanking())
+                    + json.toJson(product.getImpactScoreMeta()));
+        }
+        return scored;
     }
 
     private static void assertNotRated(Product product, ImpactScoreMeta.NotRatedReason reason) {

@@ -34,6 +34,7 @@ import org.open4goods.api.services.aggregation.services.realtime.PriceAggregatio
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.product.TwinAttributes;
 import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
@@ -1149,8 +1150,10 @@ public class BatchService {
 	 * once the groups of this batch are known. Computed in every vertical, whatever its {@code sameProduct} flag, so
 	 * that the proof is measured before a vertical is turned on. An excluded page loses its link, a page moved to
 	 * another vertical keeps it until the batch of its new vertical. In a vertical whose joined view is on, the joined
-	 * pages also get the offers of their twins ({@link TwinOffers}, GOU-5504). A failure leaves the pages not judged yet without
-	 * link and never stops the indexation.
+	 * pages also get the offers of their twins ({@link TwinOffers}, GOU-5504) and their values for the attributes they
+	 * lack ({@link TwinAttributes}, GOU-5506), after the scoring, which must not see them. A failure on the
+	 * attributes of a group leaves the other groups and every offer in place; any other one leaves the pages not judged
+	 * yet without link. None stops the indexation.
 	 *
 	 * @param products every product of the vertical, with its duplicate group
 	 * @param vertical the vertical being batched
@@ -1176,8 +1179,16 @@ public class BatchService {
 			SameProductGroups.Report report = SameProductGroups.assign(cohort, vertical, settings.corrections(), now,
 					maxOfferAge);
 			if (enabled) {
-				TwinOffers.groups(cohort).values().forEach(group -> group.forEach(
-						page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge))));
+				TwinOffers.groups(cohort).values().forEach(group -> {
+					group.forEach(page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge)));
+					try {
+						group.forEach(page -> page.getModelGroup().setTwinAttributes(
+								TwinAttributes.of(page, group, vertical.getAttributesConfig())));
+					} catch (RuntimeException e) {
+						logger.error("Attributes of the twins could not be computed for the group {} of vertical {}",
+								group.getFirst().getModelGroup().getGtins(), vertical.getId(), e);
+					}
+				});
 			}
 			timings.info("Same product proof of vertical {} (joined view {}) : {} certain pages, {} unproven, {} "
 					+ "contradicted, {} corrected by the table, {} pages joined in {} groups", vertical.getId(),

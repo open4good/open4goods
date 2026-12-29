@@ -368,7 +368,8 @@ Détail :
   seul dans l'infobulle et le bloc n'est pas rendu sans source créditée.
   Aucune source n'en déclare aujourd'hui (`amazon.fr.yml`, `icecat.biz.yml`) : l'affichage
   apparaîtra quand les YAML des sources de référence (EPREL, RappelConso...) déclareront
-  `license`/`attribution`. `icecat.biz.miss` rejoint `Product.TECHNICAL_DATASOURCE_CODES`. Le lien
+  `license`/`attribution`. Dans la vue réunie, `sources` cite aussi les sources des valeurs de jumelles montrées
+  (`attributes.twinAttributes`), sans lien d'enregistrement ni date (GOU-5506). `icecat.biz.miss` rejoint `Product.TECHNICAL_DATASOURCE_CODES`. Le lien
   vers l'enregistrement et sa date attendent `sourceAttributions` (P0-5).
 - **Livré par GOU-3302 (P0-5, partie "Produit")** : `sourceAttributions` est le modèle, le mapping et
   l'affichage ; la projection (issue H de GOU-3296) est la seule à l'écrire. Rien n'apparaît avant.

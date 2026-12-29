@@ -112,7 +112,8 @@ lifecycle for a few thousand records. The lot that matches by model adds it if i
   product, on a sample judged by someone other than the author of its YAML. The PR that enables it cites the check.
   There is no simulation of the ImpactScore: the data changes, the method does not.
 - Whether an attribute is common to a model or specific to a variant is **one field of the matrix**, shared with the
-  exclusions of ADR 0027, section 5. The first lot that needs it adds it; matching by GTIN does not.
+  exclusions of ADR 0027, section 5: `scope`, `MODEL` by default or `VARIANT` (GOU-5506). Matching by GTIN does not
+  need it.
 
 ### 7. Border with the twins of ADR 0027
 

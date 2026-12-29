@@ -124,7 +124,8 @@ proof. `BatchService.assignSameProductGroups` runs right after `assignDuplicateG
 (`SameProductGroups`, model). The verdict is stored in `modelGroup` (`ProductModelGroup`). It never changes
 `duplicateGroup`, the canonical, the sitemap or a score. The pages and the lists read it only in a vertical whose flag
 is on.
-Joined pages also carry the [offers of their twins](#offers-of-the-twins).
+Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
+[their values for the attributes the page lacks](#attributes-of-the-twins).
 
 - **`CERTAIN`**: an offer title cites the base model, and nothing contradicts the pages already joined. Letters and
   digits only are compared. Up to 3 last characters may be missing, with at least 5 kept, when the title has no letter
@@ -168,6 +169,23 @@ the offers of the page itself, and `gtin` is never set on them. front-api reads 
   batch, is not computed again until its pages agree, at the next batch at the latest. Its copies then keep their old
   price, and an offer can expire in them. The readers drop an expired offer, but show an old price until then. A page
   deleted or moved to another vertical is left out of its group at the second pass that misses it, within 20 minutes.
+
+### Attributes of the twins
+
+With the same flag, each joined page carries in `modelGroup.twinAttributes.<KEY>` the value of a twin for each attribute
+it lacks, with its GTIN and its provenance (GOU-5506, `TwinAttributes`, model). Rule: ADR 0027, section 5. The values are
+stored only, not searchable. front-api gives them in `attributes.twinAttributes` when the caller sends
+`joinedOffers=true`, apart from the attributes of the page.
+
+- **Scores**: written after the scoring, outside `attributes.indexed`. Scores, exclusion causes, filters, open data and
+  the MCP server do not see them.
+- **Excluded attributes**: those the matrix declares `scope: VARIANT` (`verticals/AGENTS.md`).
+- **Between two batches**, the values do not follow the twins, unlike the offers:
+  - a twin whose value changes, or that is deleted, excluded or moved to another vertical, keeps showing its former value
+    on the page until the next batch;
+  - a value whose GTIN is not in `modelGroup.gtins` is never shown;
+  - a page that gets its own value shows it at once, and a page that changes vertical shows no value of a twin.
+- **Flag off**: front-api ignores the stored values at once, and the next batch removes them.
 
 ## Follow-up after activation
 
