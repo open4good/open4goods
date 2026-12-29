@@ -15,11 +15,14 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -28,9 +31,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.Localisable;
+import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
@@ -71,11 +76,15 @@ class SitemapGenerationServiceTest {
 	private VerticalConfig tv;
 	private UiConfig uiConfig;
 	private Localisable<String, String> baseUrls;
+	private MutableClock clock;
+	/** Products the repository exports for the vertical {@code tv}, read again by each generation. */
+	private final List<Product> catalogue = new ArrayList<>();
 
 	@BeforeEach
 	void setUp() {
 		uiConfig = mock(UiConfig.class);
 		when(uiConfig.siteMapFolder()).thenReturn(rootFolder.resolve("sitemap").toFile());
+		when(uiConfig.sitemapStateFolder()).thenReturn(rootFolder.resolve("sitemap-state").toFile());
 		when(uiConfig.logsFolder()).thenReturn(rootFolder.resolve("logs") + File.separator);
 		SiteNaming naming = new SiteNaming();
 		baseUrls = new Localisable<>();
@@ -90,8 +99,8 @@ class SitemapGenerationServiceTest {
 
 		repository = mock(ProductRepository.class);
 		meterRegistry = new SimpleMeterRegistry();
-		service = new SitemapGenerationService(repository, uiConfig, verticalsConfigService, meterRegistry,
-				Clock.fixed(NOW, ZoneOffset.UTC));
+		clock = new MutableClock(NOW);
+		service = new SitemapGenerationService(repository, uiConfig, verticalsConfigService, meterRegistry, clock);
 	}
 
 	@Test
@@ -118,7 +127,8 @@ class SitemapGenerationServiceTest {
 				"https://nudger.fr/televiseurs/2-oled-55");
 		// No product URL of the sitemap lacks its name part (GOU-4310): "/vertical/<gtin>" answers 404.
 		assertThat(texts(xml, "loc")).noneMatch(loc -> loc.matches("https://nudger\\.fr/[a-z-]+/\\d{6,}"));
-		assertThat(texts(xml, "lastmod")).hasSize(2).allMatch(value -> value.startsWith("2026-10-2"));
+		// First generation: the pages are recorded without a date (GOU-5590), whatever their lastChange.
+		assertThat(texts(xml, "lastmod")).isEmpty();
 		assertThat(texts(xml, "changefreq")).isEmpty();
 		assertThat(texts(xml, "priority")).isEmpty();
 
@@ -128,9 +138,9 @@ class SitemapGenerationServiceTest {
 		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/category-pages.xml"))).isTrue();
 		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/category-pages.xml")), "loc"))
 				.contains("https://nudger.fr/televiseurs/ecoscore");
-		// Category pages carry the latest product change of their vertical as lastmod.
+		// Category pages follow the same signal: no product date known yet, no lastmod.
 		Document categoryXml = parse(rootFolder.resolve("sitemap/fr/category-pages.xml"));
-		assertThat(texts(categoryXml, "lastmod")).isNotEmpty().allMatch(value -> value.startsWith("2026-10-2"));
+		assertThat(texts(categoryXml, "lastmod")).isEmpty();
 		assertThat(texts(categoryXml, "changefreq")).isEmpty();
 		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/sitemap.xml"))).isTrue();
 		assertThat(Files.exists(rootFolder.resolve("sitemap/fr/guides.xml"))).isFalse();
@@ -445,14 +455,334 @@ class SitemapGenerationServiceTest {
 		assertThat(service.generate()).isTrue();
 
 		Map<String, String> lastMods = lastModsByLoc(parse(rootFolder.resolve("sitemap/fr/category-pages.xml")));
-		// The vertical home lists products: it keeps the latest product change.
-		assertThat(lastMods.get("https://nudger.fr/televiseurs")).startsWith("2026-10-2");
+		// The vertical home lists products: no visible change of its products is known at the first generation.
+		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs", null);
 		// A dated guide carries its front-matter date, an undated guide no lastmod.
 		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/guide-date", "2026-09-15");
 		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/guide-sans-date", null);
 		// The Impact Score page and the editorial pages do not follow the products.
 		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/ecoscore", null);
 		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/comment-choisir", null);
+	}
+
+	@Test
+	void offerReadingsAndPricesDoNotDateAPage() throws Exception {
+		Product product = product(1L, "tv", "1-oled-55");
+		withOffers(product, day(1));
+		attribute(product, "SCREEN_SIZE", "55");
+		attribute(product, "COLOR", "noir");
+		catalogue.add(product);
+		stubCatalogue();
+		generateOn(1);
+
+		// A new reading of the offers: other prices, another count, other dates, other order, a raw score that
+		// the page rounds to the same value
+		withOffers(product, day(2), day(2).minus(Duration.ofHours(3)));
+		product.getPrice().getOffers().forEach(offer -> offer.setPrice(offer.getPrice() - 100));
+		product.setLastChange(day(2).toEpochMilli());
+		Map<String, IndexedAttribute> reordered = new LinkedHashMap<>();
+		reordered.put("COLOR", product.getAttributes().getIndexed().get("COLOR"));
+		reordered.put("SCREEN_SIZE", product.getAttributes().getIndexed().get("SCREEN_SIZE"));
+		product.getAttributes().setIndexed(reordered);
+		product.getScores().get(Product.ECOSCORE_NAME).setValue(14.04);
+		generateOn(2);
+
+		assertThat(productLastMods()).containsEntry("https://nudger.fr/televiseurs/1-oled-55", null);
+		assertThat(service.getLastGenerationChanges().get("fr").changedUrls()).isEmpty();
+
+		product.getNames().getPageTitle().put("fr", "OLED 55 pouces");
+		generateOn(3);
+		withOffers(product, day(4));
+		product.setLastChange(day(4).toEpochMilli());
+		generateOn(4);
+
+		assertThat(productLastMods()).containsEntry("https://nudger.fr/televiseurs/1-oled-55", date(3));
+	}
+
+	@Test
+	void eachVisibleGroupDatesThePage() throws Exception {
+		tv.getAttributesConfig().getExclusions().add("HIDDEN");
+		for (long gtin = 1; gtin <= 9; gtin++) {
+			Product product = product(gtin, "tv", gtin + "-tv");
+			attribute(product, "SCREEN_SIZE", "55");
+			attribute(product, "HIDDEN", "a");
+			product.getDescriptionsByDatasource().put("icecat", "Un téléviseur.");
+			product.setCoverImagePath("/images/" + gtin + ".webp");
+			catalogue.add(product);
+		}
+		withOffers(catalogue.get(6), day(1));
+		// Without offers, 7-tv keeps its score, of the current revision, so its page stays listed (GOU-4734)
+		catalogue.get(6).setImpactScoreMeta(meta(1));
+		catalogue.get(6).getImpactScoreMeta().setMethodologyRevision(tv.getImpactScoreConfig().getMethodologyRevision());
+		stubCatalogue();
+		generateOn(1);
+
+		catalogue.get(0).getNames().getPageTitle().put("fr", "Nouveau titre");
+		attribute(catalogue.get(1), "SCREEN_SIZE", "65");
+		catalogue.get(2).getDescriptionsByDatasource().put("icecat", "Un autre texte.");
+		catalogue.get(3).setCoverImagePath("/images/autre.webp");
+		catalogue.get(4).getScores().get(Product.ECOSCORE_NAME).setValue(15.0);
+		withOffers(catalogue.get(5), day(2));
+		catalogue.get(6).setPrice(new AggregatedPrices());
+		catalogue.get(6).setOffersCount(0);
+		// A hidden attribute is not seen; 9-tv does not change at all
+		attribute(catalogue.get(7), "HIDDEN", "b");
+		generateOn(2);
+
+		Map<String, String> lastMods = productLastMods();
+		for (int i = 1; i <= 7; i++) {
+			assertThat(lastMods).as("page %d-tv", i).containsEntry("https://nudger.fr/televiseurs/" + i + "-tv", date(2));
+		}
+		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/8-tv", null)
+				.containsEntry("https://nudger.fr/televiseurs/9-tv", null);
+		SitemapGenerationChanges changes = service.getLastGenerationChanges().get("fr");
+		assertThat(changes.changedUrls()).hasSize(7).allMatch(url -> url.matches("https://nudger\\.fr/televiseurs/[1-7]-tv"));
+		assertThat(changes.enteredUrls()).isEmpty();
+		assertThat(changes.exitedUrls()).isEmpty();
+		// The vertical pages carry the latest visible change of their products
+		assertThat(lastModDays("category-pages.xml")).containsEntry("https://nudger.fr/televiseurs", date(2));
+	}
+
+	@Test
+	void aSecondGenerationWithoutChangeKeepsEveryDate() throws Exception {
+		catalogue.add(product(1L, "tv", "1-oled-55"));
+		catalogue.add(product(2L, "tv", "2-qled-50"));
+		stubCatalogue();
+		generateOn(1);
+		catalogue.get(0).getNames().getPageTitle().put("fr", "OLED 55");
+		generateOn(2);
+		String products = Files.readString(rootFolder.resolve("sitemap/fr/product-pages.xml"));
+		String categories = Files.readString(rootFolder.resolve("sitemap/fr/category-pages.xml"));
+
+		generateOn(3);
+		generateOn(3);
+
+		assertThat(Files.readString(rootFolder.resolve("sitemap/fr/product-pages.xml"))).isEqualTo(products);
+		assertThat(Files.readString(rootFolder.resolve("sitemap/fr/category-pages.xml"))).isEqualTo(categories);
+		assertThat(service.getLastGenerationChanges().get("fr").changedUrls()).isEmpty();
+	}
+
+	@Test
+	void aPageThatLeftAndCameBackUnchangedKeepsItsDate() throws Exception {
+		Product leaving = product(1L, "tv", "1-oled-55");
+		catalogue.add(leaving);
+		catalogue.add(product(2L, "tv", "2-qled-50"));
+		stubCatalogue();
+		generateOn(1);
+		leaving.getNames().getPageTitle().put("fr", "OLED 55");
+		generateOn(2);
+
+		catalogue.remove(leaving);
+		generateOn(3);
+		assertThat(service.getLastGenerationChanges().get("fr").exitedUrls())
+				.containsExactly("https://nudger.fr/televiseurs/1-oled-55");
+
+		catalogue.add(leaving);
+		catalogue.add(product(3L, "tv", "3-new"));
+		generateOn(4);
+
+		assertThat(productLastMods()).containsEntry("https://nudger.fr/televiseurs/1-oled-55", date(2))
+				.containsEntry("https://nudger.fr/televiseurs/3-new", date(4))
+				.containsEntry("https://nudger.fr/televiseurs/2-qled-50", null);
+		assertThat(service.getLastGenerationChanges().get("fr").enteredUrls()).containsExactlyInAnyOrder(
+				"https://nudger.fr/televiseurs/1-oled-55", "https://nudger.fr/televiseurs/3-new");
+
+		// A page gone for more than the retention is forgotten: back, it is new and dated of its return
+		catalogue.remove(leaving);
+		generateOn(5);
+		generateOn(5 + 91);
+		assertThat(Files.readString(stateFile())).doesNotContain("/televiseurs/1-oled-55");
+		catalogue.add(leaving);
+		generateOn(5 + 92);
+		assertThat(productLastMods()).containsEntry("https://nudger.fr/televiseurs/1-oled-55", date(5 + 92));
+	}
+
+	@Test
+	void anUnreadableStateRecordsThePagesWithoutDate() throws Exception {
+		catalogue.add(product(1L, "tv", "1-oled-55"));
+		stubCatalogue();
+		Files.createDirectories(stateFile().getParent());
+		Files.writeString(stateFile(), "sitemap-lastmod-state\t1\n/televiseurs/1-oled-55\ttv\tnot-a-fingerprint\t1\t-\n");
+
+		generateOn(1);
+
+		assertThat(productLastMods()).containsEntry("https://nudger.fr/televiseurs/1-oled-55", null);
+		assertThat(Files.readString(stateFile())).startsWith("sitemap-lastmod-state\t1\n")
+				.contains("/televiseurs/1-oled-55\ttv\t").doesNotContain("not-a-fingerprint");
+		assertThat(service.getLastGenerationChanges().get("fr").enteredUrls()).isEmpty();
+	}
+
+	@Test
+	void anotherFingerprintVersionKeepsTheDates() throws Exception {
+		Product product = product(1L, "tv", "1-oled-55");
+		catalogue.add(product);
+		stubCatalogue();
+		Files.createDirectories(stateFile().getParent());
+		Files.writeString(stateFile(), "sitemap-lastmod-state\t0\n/televiseurs/1-oled-55\ttv\tab,cd\t"
+				+ day(0).toEpochMilli() + "\t-\n");
+
+		generateOn(1);
+		generateOn(2);
+
+		assertThat(productLastMods()).containsEntry("https://nudger.fr/televiseurs/1-oled-55", date(0));
+		assertThat(Files.readString(stateFile())).startsWith("sitemap-lastmod-state\t" + ProductPageFingerprint.VERSION + "\n");
+		assertThat(service.getLastGenerationChanges().get("fr").changedUrls()).isEmpty();
+
+		product.getNames().getPageTitle().put("fr", "OLED 55");
+		generateOn(3);
+		assertThat(productLastMods()).containsEntry("https://nudger.fr/televiseurs/1-oled-55", date(3));
+	}
+
+	@Test
+	void aFailedExportLeavesTheStateAsItWas() throws Exception {
+		catalogue.add(product(1L, "tv", "1-oled-55"));
+		stubCatalogue();
+		generateOn(1);
+		catalogue.getFirst().getNames().getPageTitle().put("fr", "OLED 55");
+		generateOn(2);
+		String state = Files.readString(stateFile());
+		SitemapGenerationChanges changes = service.getLastGenerationChanges().get("fr");
+
+		catalogue.getFirst().getNames().getPageTitle().put("fr", "OLED 55 pouces");
+		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(1), any(), any()))
+				.thenThrow(new IllegalStateException("Elasticsearch unavailable"));
+		clock.set(day(3));
+		assertThat(service.generate()).isFalse();
+
+		assertThat(Files.readString(stateFile())).isEqualTo(state);
+		assertThat(service.getLastGenerationChanges().get("fr")).isEqualTo(changes);
+	}
+
+	@Test
+	void aMassiveExitKeepsThePreviousStateOfTheVertical() throws Exception {
+		IntStream.rangeClosed(1, 20).forEach(gtin -> catalogue.add(product(gtin, "tv", gtin + "-tv")));
+		stubCatalogue();
+		generateOn(1);
+		String state = Files.readString(stateFile());
+
+		// Half of the vertical leaves at once, and a page changes
+		List<Product> leaving = List.copyOf(catalogue.subList(10, 20));
+		catalogue.removeAll(leaving);
+		catalogue.getFirst().getNames().getPageTitle().put("fr", "Nouveau titre");
+		generateOn(2);
+
+		assertThat(Files.readString(stateFile())).isEqualTo(state.replaceFirst("\n", "\nheld\ttv\t1\n"));
+		SitemapGenerationChanges changes = service.getLastGenerationChanges().get("fr");
+		assertThat(changes.changedUrls()).isEmpty();
+		assertThat(changes.exitedUrls()).isEmpty();
+		assertThat(productLastMods()).hasSize(10).containsEntry("https://nudger.fr/televiseurs/1-tv", null);
+
+		// The vertical is held three generations at most, then its exits are accepted
+		generateOn(3);
+		generateOn(4);
+		assertThat(service.getLastGenerationChanges().get("fr").exitedUrls()).isEmpty();
+		generateOn(5);
+		changes = service.getLastGenerationChanges().get("fr");
+		assertThat(changes.exitedUrls()).hasSize(10);
+		assertThat(changes.changedUrls()).containsExactly("https://nudger.fr/televiseurs/1-tv");
+		assertThat(Files.readString(stateFile())).doesNotContain("held\t");
+	}
+
+	@Test
+	void theRatingIsComparedAsTheProductPageShowsIt() {
+		Product product = product(1L, "tv", "1-tv");
+		Score score = product.getScores().get(Product.ECOSCORE_NAME);
+		Map<Double, String> shown = new LinkedHashMap<>();
+		for (double value : new double[] { 14.0, 14.04, 14.05, 14.25, 14.249, 19.96, 21.0, -1.0 }) {
+			score.setValue(value);
+			shown.put(value, ProductPageFingerprint.shownRating(product, tv));
+		}
+		assertThat(shown).containsExactly(Map.entry(14.0, "14"), Map.entry(14.04, "14"), Map.entry(14.05, "14.1"),
+				Map.entry(14.25, "14.3"), Map.entry(14.249, "14.2"), Map.entry(19.96, "20"), Map.entry(21.0, "20"),
+				Map.entry(-1.0, "0"));
+
+		// A score of an older methodology is not shown
+		ImpactScoreConfig v2 = new ImpactScoreConfig();
+		v2.setMethodologyVersionOverride(2);
+		VerticalConfig v2Tv = vertical("tv", "televiseurs");
+		v2Tv.setImpactScoreConfig(v2);
+		product.setImpactScoreMeta(meta(1));
+		assertThat(ProductPageFingerprint.shownRating(product, v2Tv)).isEmpty();
+	}
+
+	private void stubCatalogue() {
+		when(repository.exportVerticalForSitemap(eq("tv"), any(), eq(1), any(), any()))
+				.thenAnswer(call -> List.copyOf(catalogue).stream());
+	}
+
+	private void generateOn(int day) {
+		clock.set(day(day));
+		assertThat(service.generate()).isTrue();
+	}
+
+	/** Ten o'clock UTC of a day of November 2026, day 0 being October 31. */
+	private static Instant day(int day) {
+		return Instant.parse("2026-10-31T10:00:00Z").plus(Duration.ofDays(day));
+	}
+
+	/** The day of the {@code lastmod} the sitemap writes for a page dated {@link #day(int)}. */
+	private static String date(int day) {
+		return day(day).atZone(ZoneId.systemDefault()).toLocalDate().toString();
+	}
+
+	/** The day of each {@code lastmod} of a sitemap file of {@code fr}, by URL. */
+	private Map<String, String> lastModDays(String file) throws Exception {
+		Map<String, String> days = new HashMap<>();
+		lastModsByLoc(parse(rootFolder.resolve("sitemap/fr/" + file)))
+				.forEach((loc, lastMod) -> days.put(loc, lastMod == null ? null : lastMod.substring(0, 10)));
+		return days;
+	}
+
+	private Map<String, String> productLastMods() throws Exception {
+		return lastModDays("product-pages.xml");
+	}
+
+	private Path stateFile() {
+		return rootFolder.resolve("sitemap-state/fr.tsv");
+	}
+
+	/** Replaces the offers of a product by active French offers of the given dates. */
+	private static void withOffers(Product product, Instant... timeStamps) {
+		product.setPrice(new AggregatedPrices());
+		for (int i = 0; i < timeStamps.length; i++) {
+			AggregatedPrice offer = offer(timeStamps[i]);
+			offer.setDatasourceName("shop-" + i);
+			offer.setMarket(Market.FR);
+			product.getPrice().addOffer(offer);
+		}
+		product.setOffersCount(timeStamps.length);
+	}
+
+	private static void attribute(Product product, String key, String value) {
+		product.getAttributes().getIndexed().put(key, new IndexedAttribute(key, value));
+	}
+
+	/** A clock the test moves from one generation to the next. */
+	private static final class MutableClock extends Clock {
+		private Instant instant;
+
+		MutableClock(Instant instant) {
+			this.instant = instant;
+		}
+
+		void set(Instant instant) {
+			this.instant = instant;
+		}
+
+		@Override
+		public Instant instant() {
+			return instant;
+		}
+
+		@Override
+		public ZoneId getZone() {
+			return ZoneOffset.UTC;
+		}
+
+		@Override
+		public Clock withZone(ZoneId zone) {
+			return this;
+		}
 	}
 
 	private static Map<String, String> lastModsByLoc(Document xml) {
