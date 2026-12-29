@@ -10,8 +10,6 @@
  */
 import { computed, onMounted, ref, watch, useAttrs } from 'vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
-import { storeToRefs } from 'pinia'
-import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
 
 defineOptions({ inheritAttrs: false })
 
@@ -39,13 +37,9 @@ const props = withDefaults(
 
 const attrs = useAttrs()
 const prefersReducedMotion = usePreferredReducedMotion()
-const accessibilityStore = useAccessibilityStore()
-const { prefersReducedMotionOverride } = storeToRefs(accessibilityStore)
 
 const shouldReduceMotion = computed(
-  () =>
-    prefersReducedMotionOverride.value ||
-    prefersReducedMotion.value === 'reduce'
+  () => prefersReducedMotion.value === 'reduce'
 )
 
 // Both start as the server renders them: Vue does not patch classes at hydration.

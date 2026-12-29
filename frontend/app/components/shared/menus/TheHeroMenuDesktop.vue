@@ -455,59 +455,6 @@
                   :text="themeToggleLabel"
                 />
               </v-btn>
-              <!-- TODO: enable later
-            <v-menu
-              location="bottom"
-              transition="fade-transition"
-              :offset="[0, 12]"
-              :close-on-content-click="true"
-              open-on-hover
-            >
-              <template #activator="{ props, isActive }">
-                <v-btn
-                  v-bind="props"
-                  variant="text"
-                  class="accessibility-menu__activator"
-                  :aria-label="accessibilityLabel"
-                >
-                  <v-icon :icon="mdiSunglasses" start />
-                  <span class="accessibility-menu__label">{{
-                    accessibilityLabel
-                  }}</span>
-                  <v-icon
-                    :icon="isActive ? mdiMenuUp : mdiMenuDown"
-                    size="18"
-                    end
-                  />
-                </v-btn>
-              </template>
-
-              <v-card
-                class="accessibility-menu"
-                color="surface-default"
-                elevation="8"
-              >
-                <div
-                  class="accessibility-menu__zoom-row d-flex align-center px-4 py-2"
-                >
-                  <v-switch
-                    :model-value="isZoomed"
-                    inset
-                    color="primary"
-                    density="compact"
-                    hide-details
-                    class="mr-3"
-                    :aria-label="t('siteIdentity.menu.zoom.label')"
-                    @click.stop
-                    @update:model-value="setZoomed"
-                  />
-                  <span class="text-body-medium font-weight-semibold"
-                    >Mode Accessible</span
-                  >
-                </div>
-              </v-card>
-            </v-menu>
-            -->
               <v-menu
                 location="bottom"
                 transition="fade-transition"
@@ -662,10 +609,6 @@ import { defineAsyncComponent } from 'vue'
 import type { DeepReadonly } from 'vue'
 
 // TODO: enable later
-/*
-import { storeToRefs } from 'pinia'
-*/
-// TODO: enable later
 // import AccountPrivacyCard from './AccountPrivacyCard.vue'
 import { useI18n } from 'vue-i18n'
 import { useCommunityMenu } from './useCommunityMenu'
@@ -684,10 +627,6 @@ import {
   MIN_SEARCH_QUERY_LENGTH,
   useMenuSearchControls,
 } from '~/composables/menus/useMenuSearchControls'
-// TODO: enable later
-/*
-import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
-*/
 
 import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
 import SsrHtmlCache from '~/components/shared/SsrHtmlCache'
@@ -707,14 +646,6 @@ const nuxtApp = useNuxtApp()
 const { isLoggedIn, logout, username, roles } = useAuth()
 const { t, locale } = useI18n()
 const currentLocale = computed(() => normalizeLocale(locale.value))
-
-// TODO: enable later
-/*
-const accessibilityStore = useAccessibilityStore()
-const { isZoomed } = storeToRefs(accessibilityStore)
-const { setZoomed } = accessibilityStore
-const accessibilityLabel = computed(() => t('siteIdentity.menu.zoom.label'))
-*/
 
 const { themeToggleIcon, themeToggleLabel, toggleTheme } = useThemeToggle()
 
@@ -1722,40 +1653,6 @@ const menuHtmlCacheKey = computed(() => {
   background-color: rgb(var(--v-theme-surface-primary-120))
   border: 1px solid rgb(var(--v-theme-border-primary-strong))
   color: rgb(var(--v-theme-text-neutral-strong))
-
-.accessibility-menu__activator
-  text-transform: none
-  color: rgb(var(--v-theme-text-neutral-strong))
-  gap: 0.35rem
-
-  &:hover
-    color: rgb(var(--v-theme-accent-supporting))
-
-.accessibility-menu__label
-  font-weight: 700
-
-.accessibility-menu
-  min-width: 240px
-  padding: 1rem
-  border-radius: 1rem
-  box-shadow: 0 18px 40px rgba(var(--v-theme-shadow-primary-600), 0.16)
-
-.accessibility-menu__zoom-row,
-.accessibility-menu__reading-row
-  border-radius: 0.5rem
-  gap: 0.5rem
-  transition: background-color 0.2s ease
-  &:hover
-    background-color: rgba(var(--v-theme-surface-primary-080), 0.5)
-
-.accessibility-menu__reading-chip
-  font-weight: 700
-  letter-spacing: 0.05em
-
-.accessibility-menu__reading-copy
-  display: inline-flex
-  align-items: center
-  gap: 0.5rem
 
 @media (max-width: 1263px)
   .community-menu

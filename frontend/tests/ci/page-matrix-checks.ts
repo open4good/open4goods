@@ -1085,35 +1085,6 @@ const categoryHeroColumn = async ({ page }: Visit) => {
 }
 
 /**
- * Wide layout of the accessibility mode (`applyAccessibilityLayout`): the containers take the window minus twice
- * the gap, the banner follows them, the category banner (GOU-4020) as the plain one (GOU-4021). Fails when the
- * title of the banner and the content edge of the page are more than 1 px apart, or when the page scrolls sideways.
- * It changes the page: it runs last on its load.
- */
-const wideLayout = async ({ page }: Visit) => {
-  const layout = await page.evaluate(() => {
-    const root = document.documentElement
-    root.style.fontSize = '120%'
-    root.classList.add('accessibility-layout', 'accessibility-layout--wide')
-    const container = document.querySelector<HTMLElement>(
-      '.search-page__results, .category-page__container, .page-column'
-    )!
-    return {
-      overflow: root.scrollWidth - root.clientWidth,
-      title: document
-        .querySelector('.page-banner .page-banner__title')!
-        .getBoundingClientRect().left,
-      content:
-        container.getBoundingClientRect().left +
-        parseFloat(getComputedStyle(container).paddingLeft),
-    }
-  })
-
-  expect(layout.overflow).toBeLessThanOrEqual(0)
-  expect(Math.abs(layout.title - layout.content)).toBeLessThanOrEqual(1)
-}
-
-/**
  * List view of the category page in the page column (GOU-4073), rendered by the list card B since GOU-4362
  * (`ListProductCard`). Fails when no card renders (stubbed `/products/cards`), when a card is wider than its
  * box or its grid cell, or when a price or the compare button leaves the card or its price box: they would be cut.
@@ -1411,7 +1382,7 @@ const detachedBanner = async ({ page }: Visit) => {
 
 /**
  * In the order they run on a shared load: the server HTML and the theme, the readings at scroll 0, the checks that
- * scroll, those that change the page (hover, focus, forced state, wide layout), then the second navigation.
+ * scroll, those that change the page (hover, focus, forced state), then the second navigation.
  */
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1561,10 +1532,6 @@ export const CHECKS = {
   errorToast: {
     title: 'client error toast on its state surface',
     run: errorToast,
-  },
-  wideLayout: {
-    title: 'banner on the content edge in the wide layout',
-    run: wideLayout,
   },
   nextPageDark: {
     title: 'the next page is rendered dark by the server',
