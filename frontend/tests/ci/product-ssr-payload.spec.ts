@@ -149,8 +149,8 @@ test('the link that reports wrong data is the same on the server and in the brow
   const serverHref = (await response!.text())
     .match(/<a[^>]*data-test="sheet-report"[^>]*>/)?.[0]
     .match(/href="([^"]*)"/)?.[1]
-    ?.replaceAll('&amp;', '&')
-    .replaceAll('&#39;', "'")
+    ?.replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&')
   expect(await link.getAttribute('href')).toBe(serverHref)
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
 
