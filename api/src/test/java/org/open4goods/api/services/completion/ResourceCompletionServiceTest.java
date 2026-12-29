@@ -48,6 +48,11 @@ import org.open4goods.services.imageprocessing.service.ImageMagickService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.MutablePropertySources;
+import org.springframework.core.io.ClassPathResource;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -96,6 +101,7 @@ class ResourceCompletionServiceTest {
         assertThat(defaults.getSocketTimeoutMs()).isEqualTo(1_000);
         assertThat(defaults.getEmbeddingSimilarityThreshold()).isEqualTo(0.80);
         assertThat(defaults.getMaxImagesPerSource()).isEqualTo(50);
+        assertThat(defaults.isCoverWithoutAddedText()).isFalse();
         assertThat(defaults.getPerceptiveHashSize()).isEqualTo(32);
         assertThat(defaults.getPerceptiveHashAlphaThreshold()).isEqualTo(243);
         assertThat(defaults.getPdfLanguageMinConfidence()).isEqualTo(0.5);
@@ -834,6 +840,201 @@ class ResourceCompletionServiceTest {
         assertThat(product.getResources()).containsExactly(added);
         assertThat(added.getImageInfo().getEmbedding()).containsExactly(1.0f, 0.0f);
         verify(embeddingService, times(1)).embed(any(Path.class));
+    }
+
+    /** GOU-5540: on in beta, where image-text runs, off in prod. */
+    @Test
+    void theCoverWithoutAddedTextIsOnInBetaOnly() throws Exception {
+        assertThat(profileValue("beta", "image-text.enabled")).isTrue();
+        assertThat(profileValue("beta", "resource-completion-config.cover-without-added-text")).isTrue();
+        assertThat(profileValue("prod", "resource-completion-config.cover-without-added-text")).isFalse();
+    }
+
+    private static boolean profileValue(String profile, String property) throws Exception {
+        MutablePropertySources sources = new MutablePropertySources();
+        for (String file : List.of("application-" + profile + ".yml", "application.yml")) {
+            new YamlPropertySourceLoader().load(file, new ClassPathResource(file)).forEach(sources::addLast);
+        }
+        return new Binder(ConfigurationPropertySources.from(sources)).bind(property, Boolean.class).orElse(false);
+    }
+
+    /** GOU-5540: with the setting off, the verdicts change neither the cover nor the products to process. */
+    @Test
+    void theVerdictsChangeNoCoverWhenTheSettingIsOff() throws Exception {
+        for (Boolean first : new Boolean[] { null, true, false }) {
+            for (Boolean second : new Boolean[] { null, true, false }) {
+                Product product = new Product(123L);
+                Resource large = coverCandidate(product, "large", 1200, FRONT, first);
+                coverCandidate(product, "small", 700, FRONT, second);
+                coverCandidate(product, "back", 900, BACK, second);
+
+                service.processProduct(vertical, product);
+
+                assertThat(product.getCoverImagePath()).isEqualTo(large.path());
+                assertThat(service.shouldProcess(vertical, product)).isFalse();
+            }
+        }
+    }
+
+    @Test
+    void aSmallerImageOfTheSameViewWithoutAddedTextTakesTheCover() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        Product product = new Product(123L);
+        coverCandidate(product, "promo", 1200, FRONT, true);
+        Resource clean = coverCandidate(product, "clean", 700, FRONT, false);
+        coverCandidate(product, "clean-small", 550, FRONT, false);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getCoverImagePath()).isEqualTo(clean.path());
+    }
+
+    @Test
+    void anImageNotAnalysedIsNeverTakenForOneWithoutAddedText() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        Product product = new Product(123L);
+        Resource promo = coverCandidate(product, "promo", 1200, FRONT, true);
+        coverCandidate(product, "unknown", 700, FRONT, null);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getCoverImagePath()).isEqualTo(promo.path());
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+    }
+
+    /** An accessory or the back of the product, even without text, is not better than its front. */
+    @Test
+    void anotherViewWithoutAddedTextDoesNotTakeTheCover() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        Product product = new Product(123L);
+        Resource promo = coverCandidate(product, "promo", 1200, FRONT, true);
+        coverCandidate(product, "promo-2", 1100, FRONT, true);
+        coverCandidate(product, "back", 1300, BACK, false);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getCoverImagePath()).isEqualTo(promo.path());
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+    }
+
+    /** Short side at the limits of ADR 0029: 600 px first, then 300 px, else the usual election. */
+    @Test
+    void theShortSideDecidesTheGroupOfTheCover() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        assertThat(coverAmong(400, 600, 599)).isEqualTo("600");
+        assertThat(coverAmong(400, 599, 300)).isEqualTo("599");
+        assertThat(coverAmong(400, 300, 299)).isEqualTo("300");
+        assertThat(coverAmong(400, 299, 298)).isEqualTo("promo");
+    }
+
+    /** Google CSS refuses a cover under 500 px: a product that has the size keeps it. */
+    @Test
+    void theCoverDoesNotFallUnderTheSizeOfGoogleCss() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        assertThat(coverAmong(1200, 499, 300)).isEqualTo("promo");
+        assertThat(coverAmong(1200, 500, 499)).isEqualTo("500");
+    }
+
+    /** The image-text backfill writes the verdicts only: the next batch chooses the cover again, once. */
+    @Test
+    void theVerdictsOfTheBackfillChangeTheCoverOnceThenItIsStable() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        Product product = new Product(123L);
+        Resource promo = coverCandidate(product, "promo", 1200, FRONT, null);
+        Resource clean = coverCandidate(product, "clean", 700, FRONT, null);
+        service.processProduct(vertical, product);
+        assertThat(product.getCoverImagePath()).isEqualTo(promo.path());
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+
+        promo.getImageInfo().setAddedText(true);
+        clean.getImageInfo().setAddedText(false);
+
+        assertThat(service.shouldProcess(vertical, product)).isTrue();
+        service.processProduct(vertical, product);
+        assertThat(product.getCoverImagePath()).isEqualTo(clean.path());
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+
+        // A larger image of the same view arrives: the cover stays
+        coverCandidate(product, "clean-larger", 1500, FRONT, false).setGroup(null);
+        assertThat(service.shouldProcess(vertical, product)).isTrue();
+        service.processProduct(vertical, product);
+        assertThat(product.getCoverImagePath()).isEqualTo(clean.path());
+    }
+
+    /** The feed adds back the file of the cover under another URL, which takes its place: the picture does not change. */
+    @Test
+    void theCoverKeepsItsPictureWhenACopyComesFirst() throws Exception {
+        config.setCoverWithoutAddedText(true);
+        Product product = new Product(123L);
+        Resource promo = analysedImage("https://example.test/promo.png", "shop", 1, FRONT.clone());
+        Resource clean = analysedImage("https://example.test/clean.png", "shop", 2, FRONT.clone());
+        Resource larger = analysedImage("https://example.test/larger.png", "shop", 3, FRONT.clone());
+        product.getResources().addAll(List.of(promo, clean, larger));
+        int side = 1200;
+        for (Resource image : List.of(promo, larger, clean)) {
+            image.getImageInfo().setWidth(side);
+            image.getImageInfo().setHeight(side);
+            image.getImageInfo().setAddedText(image == promo);
+            side -= 200;
+        }
+        product.setCoverImagePath(clean.path());
+        Resource copy = addFirst(product, clean, "https://example.test/copy", "shop", 2);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).doesNotContain(clean);
+        assertThat(product.getCoverImagePath()).isEqualTo(copy.path());
+    }
+
+    @Test
+    void aProductWithAFullSourceAlsoLosesACoverWithAddedText() throws Exception {
+        config.setMaxImagesPerSource(2);
+        config.setCoverWithoutAddedText(true);
+        service = newService(null);
+        Product product = new Product(123L);
+        Resource promo = coverCandidate(product, "promo", 1200, FRONT, true);
+        Resource clean = coverCandidate(product, "clean", 700, FRONT, false);
+        product.setCoverImagePath(promo.path());
+
+        assertThat(service.shouldProcess(vertical, product)).isTrue();
+        service.processProduct(vertical, product);
+
+        assertThat(product.getCoverImagePath()).isEqualTo(clean.path());
+        assertThat(service.shouldProcess(vertical, product)).isFalse();
+    }
+
+    private static final float[] FRONT = { 1.0f, 0.0f };
+    private static final float[] BACK = { 0.0f, 1.0f };
+
+    /** An image analysed by an earlier pass, in the group of its view. */
+    private Resource coverCandidate(Product product, String name, int shortSide, float[] view, Boolean addedText)
+            throws Exception {
+        String url = "https://example.test/" + name + ".jpg";
+        writeTextToCache(url, name);
+        Resource resource = processedImageWithoutFile(url, name, shortSide, shortSide + 50);
+        resource.setDatasourceName("shop");
+        resource.setGroup(view == FRONT ? 0 : 1);
+        resource.getImageInfo().setEmbedding(view.clone());
+        resource.getImageInfo().setAddedText(addedText);
+        product.getResources().add(resource);
+        return resource;
+    }
+
+    /** @return the name of the cover among an image with added text and two without, named by their short side */
+    private String coverAmong(int promo, int firstClean, int secondClean) throws Exception {
+        Product product = new Product(123L);
+        List<Resource> images = List.of(coverCandidate(product, "promo", promo, FRONT, true),
+                coverCandidate(product, "" + firstClean, firstClean, FRONT, false),
+                coverCandidate(product, "" + secondClean, secondClean, FRONT, false));
+        // A full source: the usual rule keeps the cover in place, whatever its size
+        product.setCoverImagePath(images.getFirst().path());
+        config.setMaxImagesPerSource(3);
+        service = newService(null);
+
+        service.processProduct(vertical, product);
+
+        return images.stream().filter(r -> r.path().equals(product.getCoverImagePath())).findFirst().orElseThrow()
+                .getMd5();
     }
 
     private DjlImageEmbeddingService embeddingReturning(float[] embedding) throws Exception {

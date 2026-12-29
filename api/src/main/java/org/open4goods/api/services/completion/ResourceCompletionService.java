@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.stream.Collectors;
 
@@ -67,6 +68,14 @@ public class ResourceCompletionService extends AbstractCompletionService
 
     /** Default cover path when no usable image remains. */
     private static final String NO_IMAGE_PATH = "/icons/no-image.png";
+
+    /** Short sides, in pixels, of the two first groups of covers without added text (ADR 0029, section 7). */
+    private static final int LARGE_COVER_SIDE = 600;
+    private static final int SMALL_COVER_SIDE = 300;
+    /** Group of the images with added text, not analysed or too small: only the usual election takes them. */
+    private static final int LAST_COVER_TIER = 3;
+    /** Smallest cover side accepted by the Google CSS input ({@code CssEligibilityService} of front-api). */
+    private static final int SHOPPING_COVER_SIDE = 500;
 
     private static final Tika TIKA = new Tika();
     private static final TikaConfig TIKA_CONFIG = TikaConfig.getDefaultConfig();
@@ -184,7 +193,7 @@ public class ResourceCompletionService extends AbstractCompletionService
      * @param data product to inspect
      * @return true when resources need downloading, configured templates are
      *         missing, a source holds more images than its maximum, image grouping/cover
-     *         data is stale, or override is enabled
+     *         data is stale, a better cover without added text is known, or override is enabled
      */
     @Override
     public boolean shouldProcess(VerticalConfig vertical, Product data)
@@ -218,7 +227,7 @@ public class ResourceCompletionService extends AbstractCompletionService
                 .filter(r -> r.getResourceType() == ResourceType.IMAGE)
                 .anyMatch(r -> r.getGroup() == null);
 
-        return imageNeedsGrouping || StringUtils.isBlank(data.getCoverImagePath());
+        return imageNeedsGrouping || StringUtils.isBlank(data.getCoverImagePath()) || isBetterCoverKnown(data);
     }
 
     /**
@@ -289,18 +298,10 @@ public class ResourceCompletionService extends AbstractCompletionService
         {
             clusters = classifyWithEmbeddings(imageResources.stream().filter(data.getResources()::contains).toList());
         }
-        List<Resource> representativeImages = clusters.stream()
-                .filter(cluster -> !cluster.isEmpty())
-                .map(List::getFirst)
-                .toList();
-
         logger.info("{} - {} retained resources, {} processed, {} images analysed, {} left out by the image cap, {} clusters",
                 data.gtin(), data.getResources().size(), resourcesToProcess.size(), analysed, trimmed, clusters.size());
 
-        if (!keepCoverInPlace(data, coverInPlace, representativeImages))
-        {
-            setCoverImage(data, representativeImages);
-        }
+        setCoverImage(data, chooseCover(data, coverInPlace, clusters));
     }
 
     /**
@@ -420,15 +421,15 @@ public class ResourceCompletionService extends AbstractCompletionService
     /**
      * Keeps the cover of a product with a source at its maximum of images: the images left out change the weight of
      * the groups, which must not change the cover (GOU-5019). A {@code PRIMARY} image still replaces a cover that is
-     * not one: only the hard tag counts here, as in {@link #setCoverImage}, otherwise the election would run and could
+     * not one: only the hard tag counts here, as in {@link #electCover}, otherwise the election would run and could
      * pick a third image. The election is unchanged for any other product.
      *
-     * @param data product to update
+     * @param data product to inspect
      * @param coverInPlace image used as cover before this completion, may be null
      * @param representativeImages one image per image cluster
-     * @return true when the cover was kept
+     * @return true when the cover is kept
      */
-    private boolean keepCoverInPlace(Product data, Resource coverInPlace, List<Resource> representativeImages)
+    private boolean isCoverKept(Product data, Resource coverInPlace, List<Resource> representativeImages)
     {
         if (coverInPlace == null || !data.getResources().contains(coverInPlace) || !imageCap.isReached(data))
         {
@@ -439,7 +440,6 @@ public class ResourceCompletionService extends AbstractCompletionService
         {
             return false;
         }
-        data.setCoverImagePath(coverInPlace.path());
         return true;
     }
 
@@ -833,12 +833,36 @@ public class ResourceCompletionService extends AbstractCompletionService
     }
 
     /**
-     * Picks the product cover from representative images.
+     * Chooses the cover: the one of the usual election, or the cover in place of a product with a full source, unless
+     * {@code cover-without-added-text} is on and finds an image of the same view without added text (GOU-5540).
      *
-     * @param data product to update
-     * @param representativeImages one image per image cluster
+     * @param data product to inspect
+     * @param coverInPlace image used as cover before this completion, may be null
+     * @param clusters image clusters sorted by priority, the largest image of each one first
+     * @return the cover, null without image
      */
-    private void setCoverImage(Product data, List<Resource> representativeImages)
+    private Resource chooseCover(Product data, Resource coverInPlace, List<List<Resource>> clusters)
+    {
+        List<Resource> representativeImages = clusters.stream()
+                .filter(cluster -> !cluster.isEmpty())
+                .map(List::getFirst)
+                .toList();
+        Resource elected = isCoverKept(data, coverInPlace, representativeImages)
+                ? coverInPlace : electCover(representativeImages);
+        if (elected == null || !config.isCoverWithoutAddedText())
+        {
+            return elected;
+        }
+        return coverWithoutAddedText(elected, coverInPlace, clusters).orElse(elected);
+    }
+
+    /**
+     * Elects a cover among representative images, whatever the text they carry.
+     *
+     * @param representativeImages one image per image cluster
+     * @return the elected image, null without image
+     */
+    private Resource electCover(List<Resource> representativeImages)
     {
         Resource cover = representativeImages.stream()
                 .filter(r -> r.getHardTags().contains(ResourceTag.PRIMARY))
@@ -856,16 +880,119 @@ public class ResourceCompletionService extends AbstractCompletionService
         {
             cover = representativeImages.getFirst();
         }
+        return cover;
+    }
 
+    /**
+     * Looks for a cover known to carry no added text (ADR 0029, section 7), at least 600 px on the short side, else
+     * 300 px. Every retained image is a candidate, not only the largest of each cluster, under two conditions:
+     * <ul>
+     *   <li>it shows the same view as the elected image: same cluster, or as close to its centre as the grouping
+     *       threshold requires. Otherwise an accessory or the back of the product could take the place of its front;</li>
+     *   <li>it does not make the product lose the size Google CSS requires.</li>
+     * </ul>
+     * Inside a group, a {@code PRIMARY} image comes first, then the cover in place, so that it does not change from a
+     * batch to the next, then the elected image.
+     *
+     * @param elected image chosen without looking at the added text
+     * @param coverInPlace image used as cover before this completion, may be null
+     * @param clusters image clusters
+     * @return the cover, empty when no image qualifies
+     */
+    private Optional<Resource> coverWithoutAddedText(Resource elected, Resource coverInPlace,
+            List<List<Resource>> clusters)
+    {
+        List<Resource> sameCluster = clusters.stream().filter(cluster -> cluster.contains(elected)).findFirst()
+                .orElseGet(() -> List.of(elected));
+        double[] centre = centroid(sameCluster);
+        boolean shoppingSize = shortSide(elected) >= SHOPPING_COVER_SIDE;
+        return clusters.stream().flatMap(List::stream)
+                .filter(r -> coverTier(r) < LAST_COVER_TIER)
+                .filter(r -> !shoppingSize || shortSide(r) >= SHOPPING_COVER_SIDE)
+                .filter(r -> sameCluster.contains(r)
+                        || cosine(getEmbeddingSafe(r), centre) >= config.getEmbeddingSimilarityThreshold())
+                .min(Comparator.comparingInt(this::coverTier)
+                        .thenComparing(r -> !r.getHardTags().contains(ResourceTag.PRIMARY))
+                        .thenComparing(r -> !isSameFile(r, coverInPlace))
+                        .thenComparing(r -> !r.equals(elected))
+                        .thenComparing(r -> !sameCluster.contains(r))
+                        .thenComparing(r -> -cosine(getEmbeddingSafe(r), centre))
+                        .thenComparing(r -> -safePixels(r))
+                        .thenComparing(Resource::getUrl));
+    }
+
+    /**
+     * Group of an image in the choice of the cover: 1 and 2 without added text, by size, 3 for any other image. An
+     * image not analysed yet is never taken for an image without added text.
+     */
+    private int coverTier(Resource image)
+    {
+        if (image.getImageInfo() == null || !Boolean.FALSE.equals(image.getImageInfo().getAddedText()))
+        {
+            return LAST_COVER_TIER;
+        }
+        int side = shortSide(image);
+        return side >= LARGE_COVER_SIDE ? 1 : side >= SMALL_COVER_SIDE ? 2 : LAST_COVER_TIER;
+    }
+
+    private static int shortSide(Resource image)
+    {
+        ImageInfo info = image.getImageInfo();
+        return info == null || info.getWidth() == null || info.getHeight() == null ? 0
+                : Math.min(info.getWidth(), info.getHeight());
+    }
+
+    /** The same URL, or a copy the feed added back under another URL. */
+    private static boolean isSameFile(Resource image, Resource other)
+    {
+        return other != null && (image.equals(other)
+                || StringUtils.isNotBlank(image.getMd5()) && image.getMd5().equals(other.getMd5()));
+    }
+
+    /**
+     * Returns whether a stable product would get a cover of a better group (GOU-5540): the {@code image-text} backfill
+     * writes the verdicts only, and nothing else would choose the cover again. Uses the groups already stored, and
+     * ignores a mere change inside a group, so that a product is not processed at each batch.
+     *
+     * @param data product to inspect, whose images are all grouped
+     * @return true when the cover must be chosen again
+     */
+    private boolean isBetterCoverKnown(Product data)
+    {
+        Resource cover = config.isCoverWithoutAddedText() ? coverResource(data).orElse(null) : null;
+        if (cover == null || coverTier(cover) == 1)
+        {
+            return false;
+        }
+        Map<Integer, List<Resource>> clusters = data.getResources().stream()
+                .filter(r -> !r.isEvicted() && r.getResourceType() == ResourceType.IMAGE && r.getImageInfo() != null)
+                .sorted(Comparator.comparingInt(this::safePixels).reversed())
+                .collect(Collectors.groupingBy(Resource::getGroup, TreeMap::new, Collectors.toList()));
+        Resource chosen = chooseCover(data, cover, List.copyOf(clusters.values()));
+        return chosen != null && coverTier(chosen) < coverTier(cover);
+    }
+
+    /**
+     * Writes the path of the cover.
+     *
+     * @param data product to update
+     * @param cover chosen image, null without image
+     */
+    private void setCoverImage(Product data, Resource cover)
+    {
         if (cover == null)
         {
             logger.warn("No cover image found for product : {}", data.gtin());
             data.setCoverImagePath(NO_IMAGE_PATH);
+            return;
         }
-        else
+        if (config.isCoverWithoutAddedText() && StringUtils.isNotBlank(data.getCoverImagePath())
+                && !cover.path().equals(data.getCoverImagePath()))
         {
-            data.setCoverImagePath(cover.path());
+            logger.info("{} - cover changed: {} -> {} (group {}, {})", data.gtin(), data.getCoverImagePath(),
+                    cover.path(), coverTier(cover), cover.getImageInfo());
         }
+        data.setCoverImagePath(cover.path());
     }
 
     /**
@@ -1313,7 +1440,7 @@ public class ResourceCompletionService extends AbstractCompletionService
 
     /**
      * Tells whether the image carries text added around the product (GOU-4567). A failure leaves the image without
-     * verdict and never changes its status: only the Google CSS input reads it.
+     * verdict and never changes its status: read by the Google CSS input and, when enabled, the choice of the cover.
      */
     private void detectAddedText(Resource resource, ImageInfo imageInfo, File image, VerticalConfig vertical)
     {

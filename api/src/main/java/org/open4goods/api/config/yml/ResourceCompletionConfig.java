@@ -53,6 +53,12 @@ public class ResourceCompletionConfig {
     private int maxImagesPerSource = 50;
 
     /**
+     * Prefers a cover known to carry no added text, of the same view (GOU-5540, ADR 0029 section 7). Needs the verdicts
+     * of {@code image-text}: an image without verdict is never taken for one without text.
+     */
+    private boolean coverWithoutAddedText = false;
+
+    /**
      * Perceptive hash size used by jImageHash.
      */
     @Min(1)
@@ -162,6 +168,14 @@ public class ResourceCompletionConfig {
 
     public void setMaxImagesPerSource(int maxImagesPerSource) {
         this.maxImagesPerSource = maxImagesPerSource;
+    }
+
+    public boolean isCoverWithoutAddedText() {
+        return coverWithoutAddedText;
+    }
+
+    public void setCoverWithoutAddedText(boolean coverWithoutAddedText) {
+        this.coverWithoutAddedText = coverWithoutAddedText;
     }
 
     public int getPerceptiveHashSize() {

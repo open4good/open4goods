@@ -298,7 +298,8 @@ Règle dans `SourceImageCap`, appliquée en deux temps :
   fragment.
 
 Une fiche avec une source au plafond garde sa couverture en place ; seule une image `PRIMARY` dans `hardTags`, le champ que
-lit l'élection, remplace une couverture qui ne l'est pas. Ne sont ni comptés ni retirés : les ressources sans source, les PDF
+lit l'élection, remplace une couverture qui ne l'est pas (et une image sans texte ajouté, voir la section Couverture sans
+texte ajouté). Ne sont ni comptés ni retirés : les ressources sans source, les PDF
 et vidéos reconnus (type après téléchargement, extension de l'URL avant) et les documents déclarés par leur source
 (`MANUAL`, `LEAFLET`, fiches et étiquettes, dans `tags` ou `hardTags`). Un document sans extension ni marque passe pour une
 image avant son téléchargement : une source pleine ne l'apporte donc pas. Aucun fichier n'est supprimé du
@@ -751,8 +752,8 @@ et les gardes du script (dont `creationDate` absente, non numérique ou avant la
 ### Texte ajouté sur les images (GOU-4567)
 
 `resources.imageInfo.addedText` dit si un texte a été ajouté autour du produit (accroche, pastille, étiquette énergie).
-Seul le flux Google CSS de front-api le lit, pour retirer l'image de `additionalImageLinks`. La couverture, les groupes
-d'images et le site ne changent pas.
+Le flux Google CSS de front-api le lit pour retirer l'image de `additionalImageLinks`. Le choix de la couverture le lit
+aussi quand son réglage est allumé (section suivante). Les groupes d'images ne changent pas.
 
 **Valeurs.** `true`, `false`, ou absent tant que l'image n'est pas analysée. Un échec (modèle absent, image illisible)
 laisse la valeur absente et n'évince jamais l'image.
@@ -774,7 +775,8 @@ index, `POST /batch/backfill/image-text` :
   image sans valeur. Il ne lit que les fiches avec offres : une fiche qui retrouve une offre revient avec des images
   sans valeur, donc `toAnalyse` remonte après un rattrapage complet. C'est normal, un passage court suffit ;
 - laisse dans `toAnalyse` une image dont le fichier manque dans le cache ;
-- n'écrit que `addedText`, image par image, retrouvée par sa clé de cache : ni agrégation, ni nouvelle couverture ;
+- n'écrit que `addedText`, image par image, retrouvée par sa clé de cache : ni agrégation, ni nouvelle couverture (elle
+  vient au batch suivant, si son réglage est allumé) ;
 - compte en dry-run (défaut) les images à analyser (`toAnalyse`) sans lancer les modèles ;
 - analyse `parallelism` images à la fois (défaut 2, plafond 8, un coeur chacune), environ 0,6 s par image. Mémoire
   native mesurée en plus du tas : 0,8 Go à 2 images à la fois, 1,7 Go à 10 (mesure faite avant le plafond de 8, que
@@ -791,6 +793,45 @@ pendant qu'il tourne. Relancer tant que `toAnalyse` baisse.
 `IMAGE_TEXT_LABELS` et `IMAGE_TEXT_MODELS` sont définis ; ni les images ni les modèles ne sont dans le dépôt. Mesure du
 20/12/2026 : 5,7 % d'erreurs sur 176 couvertures, 7,6 % sur 341 autres images. Les seuils ont été réglés sur ces mêmes
 images. Relancer la mesure avant de changer un seuil. `AddedTextBackfillIT` couvre l'écriture sur un vrai Elasticsearch.
+
+### Couverture sans texte ajouté (GOU-5540)
+
+`resource-completion-config.cover-without-added-text` (`false` par défaut et en prod, `true` en bêta) : lot 2 de l'ADR 0029,
+section 7. Éteint, la couverture est celle de l'élection habituelle. Allumé, `ResourceCompletionService.chooseCover` part de
+cette image élue (ou de la couverture en place d'une source au plafond) et prend la première qui existe :
+
+1. une image dont `addedText` vaut `false`, d'au moins 600 px de petit côté ;
+2. une image dont `addedText` vaut `false`, d'au moins 300 px de petit côté ;
+3. l'image élue.
+
+Une image sans valeur (pas encore analysée, échec) n'entre qu'au point 3. Toutes les images gardées sont candidates, pas
+seulement la plus grande de chaque groupe. Deux conditions s'ajoutent à l'ADR, pour ne jamais prendre une couverture moins
+bonne :
+- **même vue** que l'image élue : même groupe, ou proche du centre de son groupe d'au moins `embedding-similarity-threshold`.
+  Une fiche dont les seules images sans texte sont un accessoire ou une vue de dos garde donc sa couverture ;
+- **taille Google CSS** : une fiche dont l'image élue atteint 500 px ne passe pas en dessous (`COVER_TOO_SMALL`).
+
+**Stabilité.** Au sein d'un palier : une image `PRIMARY` (`hardTags`), puis la couverture en place (même URL ou même MD5),
+puis l'image élue, puis les autres dans un ordre total. Une fiche sans image nouvelle est reprise par `shouldProcess`
+seulement si une image d'un palier meilleur est connue : c'est ainsi que le rattrapage `image-text` change les couvertures,
+au batch suivant.
+
+**Galerie.** `Product.images()` garde la plus grande image de chaque groupe : la page produit montre la nouvelle couverture en
+premier, et l'image avec texte peut rester ensuite dans la galerie.
+
+**Retour arrière.** Réglage à `false`, redémarrage, puis `POST /completion/resources/{vertical}` : le batch ne reprend pas les
+fiches stables. Une fiche dont une source est au plafond garde sa couverture en place.
+
+**Mesure avant / après**, par catégorie (`scripts/diagnostics/cover_text_report.py`, lecture seule) :
+1. `sample --verticals washing-machine,tv,smartphones --size 500 --out before.csv`, réglage éteint et rattrapage
+   `image-text` terminé (sinon les fiches partiellement analysées sont écartées du calcul) ;
+2. allumer le réglage, laisser passer un batch ;
+3. `sample --gtins before.csv --out after.csv` : les mêmes fiches ;
+4. `compare before.csv after.csv` : part des couvertures avec texte par catégorie, sur les fiches entièrement analysées des deux
+   côtés, puis liste des couvertures changées. En regarder 50 : accessoire, vue de dos, image trop petite.
+
+Le rapport du dry run CSS (`Covers with added text`) ne porte que sur les fiches éligibles à Google CSS, analysées ou non :
+il sert à surveiller, pas à comparer. Chaque changement est aussi dans le log de complétion (`cover changed:`).
 
 ## Génération open data
 

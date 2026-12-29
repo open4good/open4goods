@@ -43,6 +43,11 @@ impactscore:
 image-text:
   enabled: true
 
+# GOU-5540: cover without added text (ADR 0029 section 7), beta only; it reads the verdicts of image-text above. Prod by
+# its own PR, once its image-text backfill is complete. Rollback: "Couverture sans texte ajouté" of api/AGENTS.md.
+resource-completion-config:
+  cover-without-added-text: true
+
 feed:
   # GOU-5441: in beta, the offers in stock of a feed that says in stock on every line are written PRESUMED (GOU-5306).
   # Rollback and deploy order: "Presumed stock" of services/feedservice/README.md. Prod by its own card.
