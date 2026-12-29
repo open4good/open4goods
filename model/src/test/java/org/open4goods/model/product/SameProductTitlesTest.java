@@ -112,7 +112,7 @@ class SameProductTitlesTest {
 	}
 
 	@Test
-	void twoTitlesOfAPageWithMeasuresThatDifferSeparateIt() {
+	void twoTitlesOfAPageWithMeasuresThatDifferLeaveItUnproven() {
 		Product mixed = page(1L, "washing-machine", "HISENSE", "WFQP901418VM", "WFQP901418VM 9 kg",
 				"Lave-linge WFQP901418VM 10 kg");
 		Product other = page(2L, "washing-machine", "HISENSE", "WFQP901418VM", "WFQP901418VM 9 kg");
@@ -120,7 +120,7 @@ class SameProductTitlesTest {
 
 		judge(vertical("washing-machine"), mixed, other);
 
-		assertSeparate(mixed, Confidence.CONTRADICTED);
+		assertSeparate(mixed, Confidence.UNPROVEN);
 		assertThat(mixed.getModelGroup().getEvidence()).contains(
 				new Evidence(EvidenceKind.MEASURE, "KILOGRAMS", "10.0", "9.0", mixed.gtin()));
 		assertSeparate(other, Confidence.CERTAIN);
@@ -292,7 +292,7 @@ class SameProductTitlesTest {
 
 		judge(vertical("oven"), withHob, alone);
 
-		assertDoubt(withHob, SameProductProof.BUNDLE);
+		assertLot(withHob, alone);
 		assertSeparate(alone, Confidence.CERTAIN);
 	}
 
@@ -306,8 +306,31 @@ class SameProductTitlesTest {
 
 		judge(vertical("oven"), withHob, alone);
 
-		assertDoubt(withHob, SameProductProof.BUNDLE);
+		assertLot(withHob, alone);
 		assertSeparate(alone, Confidence.CERTAIN);
+	}
+
+	@Test
+	void twoDifferentLotsAreNotJoined() {
+		Product withHob = page(1L, "oven", "KAISER", "EH 6427 AD", "Four EH 6427 AD+KCT 97 FI La Perle 73L");
+		Product withHood = page(2L, "oven", "KAISER", "EH 6427 AD", "Four EH 6427 AD + hotte aspirante 60 cm");
+		group("oven|KAISER|EH6427AD", withHob, withHood);
+
+		judge(vertical("oven"), withHob, withHood);
+
+		assertSeparate(withHob, Confidence.CERTAIN);
+		assertLot(withHood, withHob);
+	}
+
+	@Test
+	void aLotIsNotReadInAVerticalWithoutBundleTerms() {
+		Product split = page(1L, "air-conditioner", "MITSUBISHI", "MSZ-HR50VF", "Climatiseur MSZ-HR50VF + MUZ-HR50VF");
+		Product other = page(2L, "air-conditioner", "MITSUBISHI", "MSZ-HR50VF", "Mitsubishi MSZ-HR50VF");
+		group("air-conditioner|MITSUBISHI|MSZHR50VF", split, other);
+
+		judge(vertical("air-conditioner"), split, other);
+
+		assertJoined(split, other);
 	}
 
 	// Helpers
@@ -354,13 +377,25 @@ class SameProductTitlesTest {
 		return vertical;
 	}
 
-	/** The page stays alone, contradicted by what its own titles say. */
+	/** The page stays alone and unproven: its own titles disagree. */
 	private static void assertDoubt(Product page, String doubt) {
-		assertSeparate(page, Confidence.CONTRADICTED);
+		assertSeparate(page, Confidence.UNPROVEN);
 		assertThat(page.getModelGroup().getEvidence())
 				.anySatisfy(evidence -> {
 					assertThat(evidence.kind()).isEqualTo(EvidenceKind.TITLE);
 					assertThat(evidence.name()).isEqualTo(doubt);
+					assertThat(evidence.otherGtin()).isNull();
+				});
+	}
+
+	/** The page sells another lot than a joined page: contradicted by it. */
+	private static void assertLot(Product page, Product joined) {
+		assertSeparate(page, Confidence.CONTRADICTED);
+		assertThat(page.getModelGroup().getEvidence())
+				.anySatisfy(evidence -> {
+					assertThat(evidence.kind()).isEqualTo(EvidenceKind.TITLE);
+					assertThat(evidence.name()).isEqualTo(SameProductProof.BUNDLE);
+					assertThat(evidence.otherGtin()).isEqualTo(joined.gtin());
 				});
 	}
 

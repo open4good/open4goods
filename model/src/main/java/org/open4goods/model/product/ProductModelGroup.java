@@ -31,11 +31,14 @@ public class ProductModelGroup {
 	public enum Confidence {
 		/** A title cites the base model and nothing contradicts the joined pages, or the corrections table says so. */
 		CERTAIN,
-		/** Nothing contradicts the joined pages, no title cites the base model. */
+		/**
+		 * Nothing contradicts the joined pages, and no title cites the base model or the titles of the page disagree:
+		 * another model, a bundle for some titles only, measures that differ (GOU-5550).
+		 */
 		UNPROVEN,
 		/**
-		 * A measure, a label value or the corrections table separates the page from the joined ones, or its own titles
-		 * cast a doubt on it: another model, a bundle, measures that differ (GOU-5550).
+		 * A measure, a label value, a bundle against an appliance alone or another bundle (GOU-5550), or the
+		 * corrections table separates the page from the joined ones.
 		 */
 		CONTRADICTED
 	}
@@ -60,8 +63,9 @@ public class ProductModelGroup {
 	 *                   cites the base model, {@code OTHER_MODEL} when it cites another model of the range,
 	 *                   {@code BUNDLE} when it sells the appliance with another one
 	 * @param value      value of this page, title, or proof of the correction
-	 * @param otherValue value of the other page, {@code null} for a title or a correction
-	 * @param otherGtin  GTIN of the other page, {@code null} for a title; the page's own GTIN when two of its titles
+	 * @param otherValue value of the other page, {@code null} for a title or a correction; for a bundle, the bundle or
+	 *                   the title of the other page
+	 * @param otherGtin  GTIN of the other page, {@code null} for a title of the page alone; the page's own GTIN when two of its titles
 	 *                   disagree on a measure
 	 */
 	public record Evidence(EvidenceKind kind, String name, String value, String otherValue, String otherGtin) {

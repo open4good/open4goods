@@ -137,7 +137,9 @@ public final class SameProductGroups {
 		List<String> bundleTerms = config == null ? List.of() : config.getBundleTerms();
 		List<Page> pages = new ArrayList<>(members.stream().sorted(BY_ID)
 				.map(product -> SameProductProof.read(product, baseModel, labelAttributes, bundleTerms)).toList());
-		pages.sort(Comparator.comparing(page -> !isProvable(page) || !isMaster(page, masterId)));
+		// An appliance alone before a lot, then the master page when it may be proven
+		pages.sort(Comparator.comparing((Page page) -> page.lot() != null)
+				.thenComparing(page -> !isProvable(page) || !isMaster(page, masterId)));
 
 		// The rule: only the pages it joins are witnesses against the next ones
 		List<Page> proven = new ArrayList<>();
@@ -220,18 +222,19 @@ public final class SameProductGroups {
 			return new Verdict(page, Confidence.CONTRADICTED, with(titleEvidence(page), correction));
 		}
 		List<Evidence> contradictions = contradictions(page, proven);
-		if (page.doubts().isEmpty() && contradictions.isEmpty()) {
-			return new Verdict(page, Confidence.UNPROVEN, List.of());
-		}
 		List<Evidence> evidence = new ArrayList<>(titleEvidence(page));
 		evidence.addAll(page.doubts());
 		evidence.addAll(contradictions);
+		if (contradictions.isEmpty()) {
+			// Titles that disagree with each other leave the page unproven, with what they say
+			return new Verdict(page, Confidence.UNPROVEN, page.doubts().isEmpty() ? List.of() : evidence);
+		}
 		return new Verdict(page, Confidence.CONTRADICTED, evidence);
 	}
 
 	/**
-	 * Whether the rule may join a page: a title cites the base model and no title casts a doubt on it (another model, a
-	 * bundle, measures that differ, GOU-5550).
+	 * Whether the rule may join a page: a title cites the base model and its titles agree (no other model, no lot for
+	 * some titles only, no measures that differ, GOU-5550).
 	 */
 	private static boolean isProvable(Page page) {
 		return page.citingTitle() != null && page.doubts().isEmpty();

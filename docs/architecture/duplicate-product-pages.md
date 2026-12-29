@@ -128,26 +128,27 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins).
   pages already joined. Letters and digits only are compared. Up to 3 last characters may be missing, with at least 5
   kept, when the title has no letter or digit right after: `WFQP90141` proves `WFQP901418VM`, `WFQP901414VM` does
   not. A base model under 5 characters is never proven by a title.
-- **Doubts of a page** (GOU-5550): a page is never proven, and stays `CONTRADICTED`, when one of its titles
-  - cites **another model**: at least 4 characters of the base model at a word start, then another letter where the
-    model has a letter, or another digit where it has a digit, in a word holding a digit (`85P8L` for `85P8K`,
-    `OLED65C61LA` for `OLED55C61LA`). Past a word end, the next word counts only when glued by `-`, `/` or `.`, holds
-    a digit and differs by one character (`ELF814-3b` for `ELF8142B7158448000`); `OLED83G6 4K` still cites `OLED83G64LW`. A
-    word of letters as long as the rest of the model (`CI-54177 ST` for `CI54177NF`) cites nothing and proves
-    nothing (`UNPROVEN`). Evidence `TITLE`, name `OTHER_MODEL`.
-  - sells a **lot**, in a vertical that lists `sameProduct.bundleTerms` (oven only: hood, hob, microwave): the title
-    names one of these appliances, or a `+` or `ET` right after the base model adds another model (`EH 6427 AD+KCT 97
-    FI`). Two different lots stay separate too. Evidence `TITLE`, name `BUNDLE`. Without `bundleTerms`, `+` is not
-    read (`MSZ-HR50VF + MUZ-HR50VF`, a split air conditioner).
-  - differs from another title of the same page on inches, kilograms or place settings. Evidence `MEASURE` with the
-    page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume).
-- **`CONTRADICTED`** between pages: titles are compared title with title (inches, place settings: more than 5 %;
-  kilograms: more than 0.5), unless a title of the two pages holds both values. Volumes (more than 5 %) are compared
-  page with page: no volume of one is close to a volume of the other. `9/5 kg` and `250/100 L` give both values; on a
-  washer-dryer, the kilograms of all its titles count for each title (washing and drying). Between two different EPREL
-  numbers, a label value also contradicts: attributes of `sameProduct.labelAttributes` in the vertical YAML. The same
-  EPREL number proves nothing, since it is often found through the model name.
-- **`UNPROVEN`**: no title cites the model and nothing contradicts.
+- **Titles that disagree** (GOU-5550): a page is never proven, and stays `UNPROVEN` with the title as evidence, when
+  - one title cites **another model**: at least 4 characters of the base model at a word start, then another letter
+    where the model has a letter, or another digit where it has a digit, in a word holding a digit (`85P8L` for
+    `85P8K`, `OLED65C61LA` for `OLED55C61LA`). Past a word end, the next word counts only when glued by `-`, `/` or
+    `.`, holds a digit and differs by one character (`ELF814-3b` for `ELF8142B7158448000`); `OLED83G6 4K` still cites
+    `OLED83G64LW`. A word of letters as long as the rest of the model (`CI-54177 ST` for `CI54177NF`) cites nothing.
+    Evidence `TITLE`, name `OTHER_MODEL`.
+  - some titles sell a **lot** and others the appliance alone. Evidence `TITLE`, name `BUNDLE`.
+  - two titles differ on inches, kilograms or place settings, and no title holds both values. Evidence `MEASURE` with
+    the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg` and
+    `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
+- **Lot**, in a vertical that lists `sameProduct.bundleTerms` (oven only: hood, hob, microwave): a title names one of
+  these appliances, or a `+` or `ET` right after the base model adds another model (`EH 6427 AD+KCT 97 FI`). A page
+  whose titles all sell a lot is `CONTRADICTED` by an appliance alone, and by another lot, whose composition the
+  titles do not prove the same: evidence `TITLE`, name `BUNDLE`, with the lot and the other page's title. Pages alone
+  are judged before lots. Without `bundleTerms`, `+` is not read (`MSZ-HR50VF + MUZ-HR50VF`, a split air conditioner).
+- **`CONTRADICTED`** between pages: a measure of the titles differs from a joined page (inches, litres, place
+  settings: more than 5 %; kilograms: more than 0.5), and no title value is common to both pages. Between two
+  different EPREL numbers, a label value also contradicts: attributes of `sameProduct.labelAttributes` in the vertical
+  YAML. The same EPREL number proves nothing, since it is often found through the model name.
+- **`UNPROVEN`**: no title cites the model, or the titles disagree, and nothing contradicts a joined page.
 - **Order**: the master page first when it cites the model without doubt, then by GTIN. A doubtful page leaves without
   breaking the group. Only the pages joined by the rule are witnesses against the next ones.
 - **Head** (`headId`, `head`): the master page when it is joined, else the first joined page by the master order. A

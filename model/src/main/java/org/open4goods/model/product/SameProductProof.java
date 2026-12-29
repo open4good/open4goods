@@ -3,6 +3,8 @@ package org.open4goods.model.product;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.DoublePredicate;
 import java.util.regex.Matcher;
@@ -70,7 +73,7 @@ final class SameProductProof {
 	enum Measure {
 		INCHES("(?<![\\d.,])(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:POUCES?\\b|PO\\b|INCH(?:ES)?\\b|ZOLL\\b|\"|''|\u201D|\u2033)",
 				value -> value >= 19 && value <= 120, 0.05, 0, true),
-		// A page gives several volumes (total, fridge and freezer, gross and usable): compared page with page only
+		// A page gives several volumes (total, fridge and freezer, gross and usable): not compared within a page
 		// "250/100 L" and "9/5 kg" give both values: fridge and freezer, washing and drying
 		LITRES("(?<![\\d.,])(?:(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:L|LITRES?|LITERS?)?\\s*/\\s*)?(\\d{2,3}(?:[.,]\\d+)?)"
 				+ "\\s*(?:L|LITRES?|LITERS?)\\b", value -> true, 0.05, 0, false),
@@ -133,14 +136,18 @@ final class SameProductProof {
 	 *
 	 * @param product     the page
 	 * @param citingTitle first title, in alphabetical order, that cites the base model; {@code null} when none does
-	 * @param doubts      what the page's own titles say against it being one appliance of the base model: another
-	 *                    model, a bundle or two measures that differ; empty when nothing
+	 * @param lot         first title of a lot when every title that cites the model, or that sells a lot, sells a
+	 *                    lot; {@code null} for an appliance alone
+	 * @param doubts      where the page's own titles disagree: another model, a lot for some titles only, two
+	 *                    measures that differ; empty when they agree. Such a page stays unproven.
 	 * @param measures    per title that has some, in alphabetical order, the values read for each measure
+	 * @param counts      per measure, the number of titles that give each value, compared with another page
 	 * @param eprel       EPREL registration number, {@code null} when unknown
 	 * @param labels      label values declared by the vertical that the page has, per attribute key
 	 */
-	record Page(Product product, String citingTitle, List<Evidence> doubts, List<Map<Measure, Set<Double>>> measures,
-			String eprel, Map<String, IndexedAttribute> labels) {
+	record Page(Product product, String citingTitle, String lot, List<Evidence> doubts,
+			List<Map<Measure, Set<Double>>> measures, Map<Measure, Map<Double, Integer>> counts, String eprel,
+			Map<String, IndexedAttribute> labels) {
 	}
 
 	/**
@@ -242,7 +249,9 @@ final class SameProductProof {
 		List<Evidence> doubts = new ArrayList<>();
 		String otherModel = null;
 		String bundle = null;
+		String alone = null;
 		List<Map<Measure, Set<Double>>> measures = new ArrayList<>();
+		Map<Measure, Map<Double, Integer>> counts = new EnumMap<>(Measure.class);
 		boolean washerDryer = false;
 		for (String title : titles) {
 			TitleReading reading = readTitle(title, baseModel, terms);
@@ -251,6 +260,7 @@ final class SameProductProof {
 			}
 			otherModel = otherModel == null && reading.otherModel() ? title : otherModel;
 			bundle = bundle == null && reading.bundle() ? title : bundle;
+			alone = alone == null && reading.cites() && !reading.bundle() ? title : alone;
 			String upper = NO_BREAK_SPACE.matcher(title).replaceAll(" ").toUpperCase(Locale.ROOT);
 			washerDryer |= WASHER_DRYER.matcher(upper).find();
 			Map<Measure, Set<Double>> values = new EnumMap<>(Measure.class);
@@ -258,6 +268,8 @@ final class SameProductProof {
 				Set<Double> read = measure.read(upper);
 				if (!read.isEmpty()) {
 					values.put(measure, read);
+					read.forEach(value -> counts.computeIfAbsent(measure, m -> new TreeMap<>()).merge(value, 1,
+							Integer::sum));
 				}
 			}
 			if (!values.isEmpty()) {
@@ -273,10 +285,10 @@ final class SameProductProof {
 		if (otherModel != null) {
 			doubts.add(new Evidence(EvidenceKind.TITLE, OTHER_MODEL, otherModel, null, null));
 		}
-		if (bundle != null) {
+		if (bundle != null && alone != null) {
 			doubts.add(new Evidence(EvidenceKind.TITLE, BUNDLE, bundle, null, null));
 		}
-		doubts.addAll(measureContradictions(measures, measures, product.gtin()));
+		doubts.addAll(measureContradictions(measures, product.gtin()));
 		Map<String, IndexedAttribute> labels = new LinkedHashMap<>();
 		if (product.getAttributes() != null && product.getAttributes().getIndexed() != null) {
 			for (String key : labelAttributes) {
@@ -286,8 +298,8 @@ final class SameProductProof {
 				}
 			}
 		}
-		return new Page(product, citingTitle, List.copyOf(doubts), List.copyOf(measures),
-				product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
+		return new Page(product, citingTitle, alone == null ? bundle : null, List.copyOf(doubts), List.copyOf(measures),
+				counts, product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
 				labels);
 	}
 
@@ -482,15 +494,33 @@ final class SameProductProof {
 	}
 
 	/**
-	 * What contradicts that two pages are the same product.
+	 * What contradicts that two pages are the same product: a lot against an appliance alone, or two lots, whose
+	 * composition the titles do not prove the same; a measure whose values have none in common and whose most frequent
+	 * values differ; between two different EPREL numbers, a label value.
 	 *
 	 * @param page  the page judged
 	 * @param other a page already joined
 	 * @return the contradictions, empty when nothing separates the pages
 	 */
 	static List<Evidence> contradictions(Page page, Page other) {
+		List<Evidence> evidence = new ArrayList<>();
 		String otherGtin = other.product().gtin();
-		List<Evidence> evidence = new ArrayList<>(measureContradictions(page.measures(), other.measures(), otherGtin));
+		if (page.lot() != null || other.lot() != null) {
+			evidence.add(new Evidence(EvidenceKind.TITLE, BUNDLE, page.lot() != null ? page.lot() : page.citingTitle(),
+					other.lot() != null ? other.lot() : other.citingTitle(), otherGtin));
+		}
+		page.counts().forEach((measure, values) -> {
+			Map<Double, Integer> otherValues = other.counts().get(measure);
+			if (otherValues == null || !Collections.disjoint(values.keySet(), otherValues.keySet())) {
+				return;
+			}
+			double value = mostFrequent(values);
+			double otherValue = mostFrequent(otherValues);
+			if (measure.differ(value, otherValue)) {
+				evidence.add(new Evidence(EvidenceKind.MEASURE, measure.name(), String.valueOf(value),
+						String.valueOf(otherValue), otherGtin));
+			}
+		});
 		if (page.eprel() != null && other.eprel() != null && !page.eprel().equals(other.eprel())) {
 			page.labels().forEach((key, label) -> {
 				IndexedAttribute otherLabel = other.labels().get(key);
@@ -504,33 +534,17 @@ final class SameProductProof {
 	}
 
 	/**
-	 * Per measure, the first pair of titles whose values differ: no value of one is close to a value of the other, and
-	 * no title of the two pages holds both. Comparing title with title, a page that mixes 55 and 65 inches never hides
-	 * the gap behind a shared value. A page gives several volumes (total, fridge alone, usable volume): volumes are not
-	 * compared within a page, and two pages differ on volume only when no volume of one is close to one of the other.
+	 * Per measure that an appliance has once (inches, kilograms, place settings), the first pair of titles of a page
+	 * whose values differ: no value of one is close to a value of the other, and no title of the page holds both. A
+	 * page gives several volumes (total, fridge alone, usable volume): they are not compared within a page.
 	 *
-	 * @param titles      measures of the titles of a page
-	 * @param otherTitles measures of the titles of the other page, or of the same one
-	 * @param otherGtin   GTIN of the other page
+	 * @param titles measures of the titles of a page
+	 * @param gtin   GTIN of the page
 	 */
-	private static List<Evidence> measureContradictions(List<Map<Measure, Set<Double>>> titles,
-			List<Map<Measure, Set<Double>>> otherTitles, String otherGtin) {
+	private static List<Evidence> measureContradictions(List<Map<Measure, Set<Double>>> titles, String gtin) {
 		List<Evidence> evidence = new ArrayList<>();
-		List<Map<Measure, Set<Double>>> all = new ArrayList<>(titles);
-		if (otherTitles != titles) {
-			all.addAll(otherTitles);
-		}
 		for (Measure measure : Measure.values()) {
 			if (!measure.single) {
-				if (otherTitles != titles) {
-					Set<Double> values = pooled(titles, measure);
-					Set<Double> otherValues = pooled(otherTitles, measure);
-					if (!values.isEmpty() && !otherValues.isEmpty() && !measure.agree(values, otherValues)) {
-						evidence.add(new Evidence(EvidenceKind.MEASURE, measure.name(),
-								String.valueOf(values.iterator().next()), String.valueOf(otherValues.iterator().next()),
-								otherGtin));
-					}
-				}
 				continue;
 			}
 			search: for (Map<Measure, Set<Double>> title : titles) {
@@ -538,12 +552,12 @@ final class SameProductProof {
 				if (values == null) {
 					continue;
 				}
-				for (Map<Measure, Set<Double>> otherTitle : otherTitles) {
+				for (Map<Measure, Set<Double>> otherTitle : titles) {
 					Set<Double> otherValues = otherTitle.get(measure);
-					if (otherValues != null && measure.conflict(values, otherValues, all)) {
+					if (otherValues != null && measure.conflict(values, otherValues, titles)) {
 						evidence.add(new Evidence(EvidenceKind.MEASURE, measure.name(),
 								String.valueOf(values.iterator().next()), String.valueOf(otherValues.iterator().next()),
-								otherGtin));
+								gtin));
 						break search;
 					}
 				}
@@ -552,10 +566,12 @@ final class SameProductProof {
 		return evidence;
 	}
 
-	private static Set<Double> pooled(List<Map<Measure, Set<Double>>> titles, Measure measure) {
-		Set<Double> values = new TreeSet<>();
-		titles.forEach(title -> values.addAll(title.getOrDefault(measure, Set.of())));
-		return values;
+	/** Value of the most titles, the smallest on a tie. */
+	private static double mostFrequent(Map<Double, Integer> values) {
+		return values.entrySet().stream()
+				.min(Map.Entry.<Double, Integer>comparingByValue(Comparator.reverseOrder())
+						.thenComparing(Map.Entry.comparingByKey()))
+				.orElseThrow().getKey();
 	}
 
 	private static boolean sameValue(IndexedAttribute label, IndexedAttribute other) {
