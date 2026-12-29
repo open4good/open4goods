@@ -73,5 +73,10 @@ export default defineConfig({
     appServer(FORMER_APP_PORT, 'ci-former-app-server.log'),
   ],
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
+  reporter: [
+    ['list'],
+    ...(process.env.CI ? [['github'] as const] : []),
+    // Freezes of Chromium replayed by `replayOnFreeze`, in the step summary (GOU-5582).
+    ['./tests/ci/chromium-freeze-reporter.ts'],
+  ],
 })

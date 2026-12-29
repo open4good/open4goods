@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { replayOnFreeze } from './chromium-freeze'
 import { scrollThrough } from './scroll-through'
 import { readContrastFailures } from './text-contrast'
 
@@ -48,38 +49,39 @@ for (const theme of THEMES) {
   for (const viewport of VIEWPORTS) {
     for (const { path, ready, texts } of PAGES) {
       test(`${path} has no text under AA in ${theme.vuetify} (${viewport.width} px)`, async ({
-        page,
-        context,
+        page: firstPage,
       }) => {
-        await context.addCookies([
-          {
-            name: 'open4goods-preferred-theme',
-            value: theme.cookie,
-            url: test.info().project.use.baseURL!,
-          },
-        ])
-        await page.emulateMedia({
-          colorScheme: theme.cookie as 'light' | 'dark',
+        await replayOnFreeze(firstPage, async ({ page, context }) => {
+          await context.addCookies([
+            {
+              name: 'open4goods-preferred-theme',
+              value: theme.cookie,
+              url: test.info().project.use.baseURL!,
+            },
+          ])
+          await page.emulateMedia({
+            colorScheme: theme.cookie as 'light' | 'dark',
+          })
+          await page.setViewportSize(viewport)
+          await open(page, path, ready, new RegExp(`v-theme--${theme.vuetify}`))
+
+          const { failures, measured } = await readContrastFailures(page)
+          expect(failures).toEqual([])
+          // The texts are read: a page left in error would pass with nothing measured.
+          expect(measured).toBeGreaterThan(texts)
+
+          // A link inside the text is underlined (text.link role).
+          if (ready === EXPLORE_LINK) {
+            await expect(page.locator(ready).first()).toHaveCSS(
+              'text-decoration-line',
+              'underline'
+            )
+          }
+
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth)
+          ).toBeLessThanOrEqual(viewport.width)
         })
-        await page.setViewportSize(viewport)
-        await open(page, path, ready, new RegExp(`v-theme--${theme.vuetify}`))
-
-        const { failures, measured } = await readContrastFailures(page)
-        expect(failures).toEqual([])
-        // The texts are read: a page left in error would pass with nothing measured.
-        expect(measured).toBeGreaterThan(texts)
-
-        // A link inside the text is underlined (text.link role).
-        if (ready === EXPLORE_LINK) {
-          await expect(page.locator(ready).first()).toHaveCSS(
-            'text-decoration-line',
-            'underline'
-          )
-        }
-
-        expect(
-          await page.evaluate(() => document.documentElement.scrollWidth)
-        ).toBeLessThanOrEqual(viewport.width)
       })
     }
   }
@@ -87,33 +89,35 @@ for (const theme of THEMES) {
 
 for (const viewport of VIEWPORTS) {
   test(`/equipe keeps each portrait and biography inside its card (${viewport.width} px)`, async ({
-    page,
+    page: firstPage,
   }) => {
-    await page.setViewportSize(viewport)
-    await open(page, '/equipe', '.team-member-card', /v-theme--/)
+    await replayOnFreeze(firstPage, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await open(page, '/equipe', '.team-member-card', /v-theme--/)
 
-    const cards = await page.locator('.team-member-card').evaluateAll(nodes =>
-      nodes.map(card => {
-        const box = card.getBoundingClientRect()
-        const inside = ['__avatar', '__title', '__bio', '__actions'].every(
-          part => {
-            const rect = card
-              .querySelector(`.team-member-card${part}`)!
-              .getBoundingClientRect()
-            return (
-              rect.height > 0 &&
-              rect.top >= box.top &&
-              rect.bottom <= box.bottom &&
-              rect.left >= box.left &&
-              rect.right <= box.right
-            )
-          }
-        )
-        const bio = card.querySelector('.team-member-card__bio')!
-        return { inside, cut: bio.scrollHeight > bio.clientHeight + 1 }
-      })
-    )
-    expect(cards).toHaveLength(13)
-    expect(cards.filter(({ inside, cut }) => !inside || cut)).toEqual([])
+      const cards = await page.locator('.team-member-card').evaluateAll(nodes =>
+        nodes.map(card => {
+          const box = card.getBoundingClientRect()
+          const inside = ['__avatar', '__title', '__bio', '__actions'].every(
+            part => {
+              const rect = card
+                .querySelector(`.team-member-card${part}`)!
+                .getBoundingClientRect()
+              return (
+                rect.height > 0 &&
+                rect.top >= box.top &&
+                rect.bottom <= box.bottom &&
+                rect.left >= box.left &&
+                rect.right <= box.right
+              )
+            }
+          )
+          const bio = card.querySelector('.team-member-card__bio')!
+          return { inside, cut: bio.scrollHeight > bio.clientHeight + 1 }
+        })
+      )
+      expect(cards).toHaveLength(13)
+      expect(cards.filter(({ inside, cut }) => !inside || cut)).toEqual([])
+    })
   })
 }

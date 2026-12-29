@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { replayOnFreeze } from './chromium-freeze'
 import { scrollThrough } from './scroll-through'
 import { readContrastFailures } from './text-contrast'
 
@@ -114,28 +115,29 @@ for (const theme of [
   for (const width of [390, 1440]) {
     for (const path of [PATH, '/impact-score']) {
       test(`${path} has no text under AA in ${theme.vuetify} (${width} px)`, async ({
-        page,
-        context,
+        page: firstPage,
       }) => {
-        await context.addCookies([
-          {
-            name: 'open4goods-preferred-theme',
-            value: theme.cookie,
-            url: APP_URL,
-          },
-        ])
-        await page.emulateMedia({ colorScheme: theme.cookie })
-        await page.setViewportSize({ width, height: 900 })
-        await page.goto(`${APP_URL}${path}`, { waitUntil: 'networkidle' })
-        await expect(page.locator('.v-application')).toHaveClass(
-          new RegExp(`v-theme--${theme.vuetify}`)
-        )
-        await scrollThrough(page)
-        await page.waitForTimeout(800)
+        await replayOnFreeze(firstPage, async ({ page, context }) => {
+          await context.addCookies([
+            {
+              name: 'open4goods-preferred-theme',
+              value: theme.cookie,
+              url: APP_URL,
+            },
+          ])
+          await page.emulateMedia({ colorScheme: theme.cookie })
+          await page.setViewportSize({ width, height: 900 })
+          await page.goto(`${APP_URL}${path}`, { waitUntil: 'networkidle' })
+          await expect(page.locator('.v-application')).toHaveClass(
+            new RegExp(`v-theme--${theme.vuetify}`)
+          )
+          await scrollThrough(page)
+          await page.waitForTimeout(800)
 
-        const { failures, measured } = await readContrastFailures(page)
-        expect(failures).toEqual([])
-        expect(measured).toBeGreaterThan(50)
+          const { failures, measured } = await readContrastFailures(page)
+          expect(failures).toEqual([])
+          expect(measured).toBeGreaterThan(50)
+        })
       })
     }
   }
