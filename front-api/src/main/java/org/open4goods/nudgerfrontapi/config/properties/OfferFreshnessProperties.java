@@ -17,8 +17,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class OfferFreshnessProperties {
 
     /**
-     * Maximum age of an offer, measured from its indexation timestamp. An older offer is not served.
-     * Defaults to the api rule ({@link ProductRepository#VALID_UNTIL_DURATION}, 2 days).
+     * Maximum age of an offer, measured from its indexation timestamp. An older offer is not served, unless its
+     * {@code expiresAt} is in the future ({@link org.open4goods.model.price.OfferValidity}, GOU-5705). Defaults to the api rule ({@link ProductRepository#VALID_UNTIL_DURATION}, 2 days).
      */
     private Duration maxAge = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
 

@@ -236,7 +236,7 @@ jobs:
           done
 
       - name: Publish Applications
-        # During a full batch the api restart is deferred on the server until `End of batch` (at most 20 h): the log
+        # During a full batch the api restart is deferred on the server until `End of batch` (at most 36 h): the log
         # shows "DEFERRED: api restart deferred, batch in progress" and a notice (GOU-2106).
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:

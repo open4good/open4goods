@@ -328,7 +328,14 @@ public class ApiProperties {
 	private String feedReadJournalFile;
 
 	/**
-	 * File present while a batch runs, complete or of one vertical (GOU-2106), read by the deployments to postpone the
+	 * Folder of the feed line registry (GOU-5704, ADR 0030): one state file per datasource configuration, the
+	 * observations of the runs not committed, the samples and the reports. Written only when
+	 * {@code feed.indexation.line-registry} is not {@code off}. Defaults to {@code <rootFolder>/.work/feed-line-registry/}.
+	 */
+	private String feedLineRegistryFolder;
+
+	/**
+	 * File present while a batch or another holder of {@code BatchRunningMarker} runs (GOU-2106), read by the deployments to postpone the
 	 * api restart until the end of the batch. Absent or blank, no marker is written.
 	 */
 	private String batchRunningMarker;
@@ -500,6 +507,17 @@ public class ApiProperties {
 
 	public void setFeedReadJournalFile(String feedReadJournalFile) {
 		this.feedReadJournalFile = feedReadJournalFile;
+	}
+
+	public String getFeedLineRegistryFolder() {
+		if (feedLineRegistryFolder == null || feedLineRegistryFolder.isBlank()) {
+			return workFolder() + "feed-line-registry" + File.separator;
+		}
+		return feedLineRegistryFolder;
+	}
+
+	public void setFeedLineRegistryFolder(String feedLineRegistryFolder) {
+		this.feedLineRegistryFolder = feedLineRegistryFolder;
 	}
 
 	public String getBatchRunningMarker() {

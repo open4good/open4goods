@@ -25,6 +25,19 @@ public class FeedIndexingProperties {
     /** Mode of the presumed stock: {@code off}, {@code dry-run} or {@code on}. */
     private PresumedStock presumedStock = PresumedStock.OFF;
 
+    /** What the registry of the feed lines read (GOU-5704, ADR 0030) does. */
+    public enum LineRegistry {
+        /** Nothing: no fingerprint computed, no file written. */
+        OFF,
+        /** Each line read is fingerprinted and recorded, each pass is measured; the offers are sent as with {@link #OFF}. */
+        MEASURE,
+        /** Lines unchanged since the last read are not sent again: refused until GOU-5707. */
+        ON
+    }
+
+    /** Mode of the feed line registry: {@code off}, {@code measure} or {@code on}. */
+    private LineRegistry lineRegistry = LineRegistry.OFF;
+
     private int concurrentFetcherTask = 1;
 
     private int workerPauseDurationMs = 4000;
@@ -47,6 +60,14 @@ public class FeedIndexingProperties {
 
     public void setPresumedStock(PresumedStock presumedStock) {
         this.presumedStock = presumedStock;
+    }
+
+    public LineRegistry getLineRegistry() {
+        return lineRegistry;
+    }
+
+    public void setLineRegistry(LineRegistry lineRegistry) {
+        this.lineRegistry = lineRegistry;
     }
 
     public int getConcurrentFetcherTask() {

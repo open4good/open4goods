@@ -56,6 +56,7 @@
 - A page never needs a new API call to hydrate: what its setup awaits comes from `useAsyncData` or from a state filled during SSR. A bare `await` of a client method runs again in the browser, and its failure throws the page away. `useCategories().selectCategoryBySlug` reads the category of the payload while hydrating (GOU-5437, checked by `tests/ci/hydration-api-failure.spec.ts`). The product page keeps in its payload only the category fields it reads (`useAsyncData('product-category-<slug>')`, `app/utils/_product-page-category.ts`, GOU-5637): a new field read by the page is added there, or it is empty after hydration. The admin section loads the full config in the browser.
 - During SSR, awaits in a row add up in the first byte. Start a `useAsyncData` that does not depend on the previous one before it, and await it where its data is read (events of `ProductPage.vue`, GOU-5161; order checked by `tests/ci/degraded-ssr-cache.spec.ts`). Vue waits for a started one even when the setup then throws: a 404 is as slow as the slowest call already sent.
 - In a server route, recognise an error of `$fetch` with `isOfetchError` (`server/utils/ofetch-error.ts`), never with `instanceof FetchError`: the production build holds two copies of ofetch, and an error of the client of a render comes from the other one (GOU-4888). ESLint refuses the import in `server/**`; `tests/ci/front-api-error-status.spec.ts` checks the five auth routes on the build.
+- Joined offers (ADR 0027, GOU-5504): each route of `server/api/products/` that returns products or counts them passes `joinedOffers` to `useProductService`; `resolve` and `fields/*` do not, and `opendata/explore` does not either. An offer with `twinGtin` comes from another barcode of the product, while histories, trends and usual prices stay those of the page: `resolveShownTrend` shows no trend for it and `getPriceVerdict` gives no verdict when it is the headline offer or the best new one, so the hero and the price section say nothing of the price. A component that compares an offer with a history follows the same rule, and a projection of the offers keeps `twinGtin` (`_search-result-payload.ts`).
 - Keep composables thin; delegate heavy logic to server routes or shared utilities.
 - Offer conditions go through `shared/utils/offer-condition.ts`, never a comparison with `OCCASION`: second-hand is every condition other than `NEW`, refurbished included (GOU-4579). The label comes from the condition of the offer shown; pages and links filter on `OCCASION` alone, and the `products/cards` and `products/search` server routes widen it to `REFURBISHED` and merge both facet counts.
 - All static texts must be internationalised
@@ -408,7 +409,7 @@ never on a build that is deployed.
   JSON-LD (GOU-5106). The sub-category comes from the loaded attributes, without a search; when several hold the
   product, `ATTRIBUTE_PRIORITY` of `app/utils/_product-sub-category.ts` decides: add there the attribute of a new
   kind of sub-category. It also fails when the reference products of the payload carry more than their name, brand,
-  model, link and score values, or when `allAttributes` carries more than its conflicting and `MIN_*` entries
+  model, link and score values, or when `allAttributes` carries more than its conflicting entries
   (GOU-5635).
 - `tests/ci/impact-score-v2.spec.ts` (GOU-5335) opens `/impact-score` and fails when the server HTML lacks an anchor or
   the method page of an open category, when `__NUXT_DATA__` exceeds 40 000 bytes or carries a category configuration,
@@ -524,6 +525,10 @@ never on a build that is deployed.
   Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors.
   `tests/ci/charts-on-demand.spec.ts` checks that pages without a chart do not download ECharts and that the charts of
   the product page, the guides and /metriks are drawn.
+- Room of a chart (GOU-5661): ECharts loads after the hydration of its section, and `ClientOnly` drops its placeholder
+  before that. The height is held by a frame around `ClientOnly`, present in the server HTML (`impact-radar__frame`,
+  `product-price__chart-frame`), not by the chart nor its placeholder: otherwise the section shrinks while the code
+  loads, and a click on the section bar lands beside its target. `tests/ci/product-lazy-sections.spec.ts` checks it.
 - Weight of a product page (GOU-5638): `scripts/check-product-page-weight.mjs` holds four budgets, applied by
   `tests/ci/product-ssr-payload.spec.ts` to the server HTML of the TV product page of `product-tv.json`: HTML (545 KB)
   and `__NUXT_DATA__` (199 KB) uncompressed, linked scripts (`<script src>` and `modulepreload`, 55 files, 434 KB gzip).
@@ -645,8 +650,8 @@ never on a build that is deployed.
 - A `cachedEventHandler` that calls it also passes `varies: EDITION_VARY_HEADERS` (same file): without it Nitro stores nothing, and says nothing (GOU-5160). Its `getKey` holds the edition. Nitro drops every character outside `\w` from the key: encode a free text such as a path. Add the route to `tests/ci/cached-routes.spec.ts`, which counts its front-api calls on the build.
 - `/api/products/{gtin}` returns the product projected to what the product and compare pages read
   (`server/utils/product-page-projection.ts`, GOU-5635): reference products (`lowestScore`, `highestScore`,
-  `globalBest`, `globalBetter`) keep their name, brand, model, link and score values, `allAttributes` its `MIN_*`
-  and conflicting entries. The audit table of signed-in visitors loads every raw attribute after mount from
+  `globalBest`, `globalBetter`) keep their name, brand, model, link and score values, `allAttributes` its
+  conflicting entries. The audit table of signed-in visitors loads every raw attribute after mount from
   `/api/products/{gtin}/attributes`. A new reader of another field of these objects adds it to the projection and
   to its test (`[gtin].dom.spec.ts`).
 - The generated client decodes `uniqueItems` arrays into `Set`s (`externalIds.mpn`, `excludedCauses`, `sourcing.sources`...), which `JSON.stringify` writes as `{}`. `server/plugins/json-sets.ts` turns them into arrays in every JSON response (`setsToArrays`, `server/utils/sets-to-arrays.ts`), SSR calls included. A `cachedEventHandler` stores its body before that hook: return `setsToArrays(...)` from it (GOU-3824). Pages receive arrays: type such fields `Set<T> | T[]`.
@@ -909,6 +914,7 @@ hero and the comparison read it.
 
 - `plugins/plausible-return-visit.client.ts` adds `retour_28j` (`oui` when the last visit is 1 to 28 days old, `non` otherwise) to the first pageview of the day, by completing the body of the automatic pageview (`@nuxtjs/plausible` 3.0.2 does not pass `customProperties`; a manual `trackPageview` would double it). Logic and tests: `utils/return-visit.ts`.
 - localStorage keeps only `nudger_derniere_visite` = `AAAA-MM-JJ` (local date), written only when a pageview is really sent. When `plausible-guard.client.ts` disables Plausible, the key is neither read nor written. Storage errors give no property, never an exception.
+- Off on `de-AT` (GOU-5304): the plugin stops before it touches `fetch`, so neither the key nor `retour_28j` exists there.
 - The privacy policy (XWiki page `webpages:default:data-privacy:WebHome`) describes this marker: update it if the key or the window changes.
 
 ## Content review script (GOU-3085)

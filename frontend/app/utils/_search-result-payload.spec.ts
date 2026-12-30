@@ -132,6 +132,15 @@ describe('slimSearchProduct', () => {
     expect(slim.offers).not.toHaveProperty('bestNewOffer')
   })
 
+  it('keeps the barcode of an offer, which hides the trend of its row (GOU-5504)', () => {
+    const product = buildProduct(8806098241927)
+    product.offers!.bestPrice!.twinGtin = '4000000000002'
+
+    expect(slimSearchProduct(product).offers?.bestPrice?.twinGtin).toBe(
+      '4000000000002'
+    )
+  })
+
   it('keeps the label of a value code, shown on the card (GOU-4925)', () => {
     const slim = slimSearchProduct({
       gtin: 3,

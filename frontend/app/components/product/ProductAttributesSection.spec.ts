@@ -164,16 +164,6 @@ const VBtnStub = defineComponent({
   },
 })
 
-const VBtnToggleStub = defineComponent({
-  name: 'VBtnToggleStub',
-  props: ['modelValue'],
-  emits: ['update:modelValue'],
-  setup(props, { slots, attrs }) {
-    return () =>
-      h('div', { class: ['v-btn-toggle-stub', attrs.class] }, slots.default?.())
-  },
-})
-
 const VDividerStub = defineComponent({
   name: 'VDividerStub',
   setup() {
@@ -412,8 +402,6 @@ const i18n = createI18n<object, string>({
       product: {
         attributes: {
           title: 'Technical specifications',
-          subtitle: 'Browse every specification and filter with keywords.',
-          searchPlaceholder: 'Search a specification',
           report: enUS.product.attributes.report,
           audit: {
             title: 'Attribute sourcing audit',
@@ -462,24 +450,6 @@ const i18n = createI18n<object, string>({
               outOfTen: '{value}\u00a0/10',
               unverified: 'not verified',
               fromTwin: 'read under barcode {gtin}',
-            },
-          },
-          detailed: {
-            title: 'Detailed specifications',
-            unknownLabel: 'Specification',
-            untitledGroup: 'Additional details',
-            empty:
-              'No detailed specifications are available for this product yet.',
-            noResults: 'No specifications match your search.',
-            viewTable: 'Table view',
-            viewCards: 'Card view',
-            tooltips: {
-              viewTable: 'Switch to table view',
-              viewCards: 'Switch to card view',
-            },
-            columns: {
-              group: 'Category',
-              count: 'Count',
             },
           },
           sourcing: {
@@ -542,7 +512,6 @@ const mountComponent = async (
         VChip: VChipStub,
         VTooltip: VTooltipStub,
         VBtn: VBtnStub,
-        VBtnToggle: VBtnToggleStub,
         VDivider: VDividerStub,
         VImg: VImgStub,
         VTextField: VTextFieldStub,
@@ -871,39 +840,13 @@ describe('ProductAttributesSection', () => {
     expect(wrapper.text()).not.toContain('3401598765432_XYZ')
   })
 
-  it('filters detailed groups with the search input', async () => {
+  it('shows no search field nor search promise to a visitor (GOU-5661)', async () => {
     const wrapper = await mountComponent(buildProduct())
 
-    const input = wrapper.find('input.v-text-field-stub__input')
-    await input.setValue('Power')
-
-    // Switch to cards mode as cards are expected
-    // const gridBtn = wrapper
-    //   .findAll('.v-btn-stub')
-    //   .find(b => b.html().includes('mdi-view-grid'))
-    // if (gridBtn) await gridBtn.trigger('click')
-
-    // Simulate toggle change manually as stub doesn't handle click->update
-    const toggle = wrapper.findComponent({ name: 'VBtnToggleStub' })
-    if (toggle.exists()) {
-      toggle.vm.$emit('update:modelValue', 'cards')
-    }
-
-    await flushPromises()
-
-    const cards = wrapper.findAll('.product-attributes__detail-card')
-    if (cards.length !== 1) {
-      console.log('DEBUG: Card count mismatch. Wrapper HTML:', wrapper.html())
-    }
-    expect(cards).toHaveLength(1)
-    expect(cards[0]!.text()).toContain('Power')
-
-    await input.setValue('unknown spec')
-    await flushPromises()
-
-    const emptyState = wrapper.find('.product-attributes__empty--detailed')
-    expect(emptyState.exists()).toBe(true)
-    expect(emptyState.text()).toBe('No specifications match your search.')
+    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.find('.product-section-header__subtitle').exists()).toBe(
+      false
+    )
   })
 
   it('renders the attribute audit table for logged-in users', async () => {

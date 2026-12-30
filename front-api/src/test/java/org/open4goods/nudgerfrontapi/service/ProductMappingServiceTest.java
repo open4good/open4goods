@@ -1185,7 +1185,7 @@ class ProductMappingServiceTest {
         AggregatedPrice twin = offer("fnac.com", 479, ProductCondition.NEW).forTwin("4000000000002");
         ProductModelGroup joined = new ProductModelGroup();
         joined.setTwins(Map.of(Market.FR, new TwinPrices(
-                new TwinPrices.MinPrice(479.0, twin.getTimeStamp(), ProductCondition.NEW), 1,
+                new TwinPrices.MinPrice(479.0, twin.getTimeStamp(), ProductCondition.NEW, null), 1,
                 List.of(ProductCondition.NEW), List.of(twin))));
         product.setModelGroup(joined);
 

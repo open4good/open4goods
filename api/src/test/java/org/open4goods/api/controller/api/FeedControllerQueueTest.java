@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.BatchService;
+import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
@@ -57,6 +58,9 @@ class FeedControllerQueueTest {
 
 	@Autowired
 	private FeedIndexingService feedIndexingService;
+
+	@MockitoBean
+	private FeedLineRegistryService feedLineRegistryService;
 
 	@MockitoBean
 	private BatchService batchService;

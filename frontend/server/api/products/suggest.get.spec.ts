@@ -103,7 +103,7 @@ describe('server/api/products/suggest.get', () => {
     const response = await handler(event)
 
     expect(resolveEditionMock).toHaveBeenCalledWith('nudger.example')
-    expect(fetchSearchSuggestionsMock).toHaveBeenCalledWith('apple')
+    expect(fetchSearchSuggestionsMock).toHaveBeenCalledWith('apple', true)
     expect(extractBackendErrorDetailsMock).toHaveBeenCalledWith(backendFailure)
     expect(consoleErrorSpy).toHaveBeenCalledWith(
       'Search suggest proxy failed',

@@ -1747,7 +1747,6 @@ const subSectionIds = {
   priceHistory: 'price-history',
   attributesMain: 'attributes-main',
   attributesTimeline: 'attributes-timeline',
-  attributesDetails: 'attributes-details',
 } as const
 
 type NavigableSection = {
@@ -1783,21 +1782,12 @@ const impactSubsections = computed(() => {
   return entries
 })
 
-const attributesSubsections = computed(() => {
-  const entries: Array<{ id: string; label: string }> = [
-    {
-      id: subSectionIds.attributesMain,
-      label: t('product.navigation.submenus.attributes.summary'),
-    },
-  ]
-
-  entries.push({
-    id: subSectionIds.attributesDetails,
-    label: t('product.navigation.submenus.attributes.details'),
-  })
-
-  return entries
-})
+const attributesSubsections = computed(() => [
+  {
+    id: subSectionIds.attributesMain,
+    label: t('product.navigation.submenus.attributes.summary'),
+  },
+])
 
 const shouldShowAlternativesNavigation = computed(
   () =>

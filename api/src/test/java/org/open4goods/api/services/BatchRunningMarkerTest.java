@@ -256,7 +256,7 @@ class BatchRunningMarkerTest {
 	}
 
 	/**
-	 * Open data pass at 22:08, then the batch 15 h later: the deployment judges the marker stale after 20 h by its mtime,
+	 * Open data pass at 22:08, then the batch 15 h later: the deployment judges the marker stale after 36 h by its mtime,
 	 * so each entry and each non-final exit rewrites it (GOU-3328).
 	 */
 	@Test

@@ -2,6 +2,7 @@ package org.open4goods.api.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -14,6 +15,9 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import org.apache.commons.io.FileUtils;
@@ -359,13 +363,60 @@ public class BatchServiceResourceCleanupTest {
 
         batchService.startCleanOrphanResources(ResourceCleanupMode.DRY_RUN);
 
+        ResourceCleanupStatus status = awaitCleanupEnd();
+        assertEquals(ResourceCleanupStatus.State.COMPLETED, status.state());
+        assertTrue(status.report().aborted(), "empty stream is below the safety floor");
+    }
+
+    @Test
+    public void testAsyncCleanupHoldsTheMarkerUntilItsEnd() throws Exception {
+        assertMarkerHeldDuringCleanup(Stream::empty, ResourceCleanupStatus.State.COMPLETED);
+    }
+
+    @Test
+    public void testAsyncCleanupReleasesTheMarkerOnFailure() throws Exception {
+        assertMarkerHeldDuringCleanup(() -> {
+            throw new NoClassDefFoundError("test");
+        }, ResourceCleanupStatus.State.FAILED);
+    }
+
+    /**
+     * Blocks the sweep on its product read, checks the marker, also after a refused second call, then lets the sweep end.
+     */
+    private void assertMarkerHeldDuringCleanup(Supplier<Stream<Product>> products, ResourceCleanupStatus.State end)
+            throws Exception {
+        Path marker = tempDeletionDir.resolve("run/api-batch.marker");
+        batchService.setBatchRunningMarker(new BatchRunningMarker(marker.toString()));
+        CountDownLatch reading = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(productRepository.countMainIndex()).thenAnswer(i -> {
+            reading.countDown();
+            assertTrue(release.await(10, TimeUnit.SECONDS));
+            return 1L;
+        });
+        when(productRepository.exportAll(BatchService.RESOURCE_KEY_FIELDS, BatchService.RESOURCE_KEY_PAGE_SIZE))
+                .thenAnswer(i -> products.get());
+        try {
+            ResourceCleanupStatus first = batchService.startCleanOrphanResources(ResourceCleanupMode.DRY_RUN);
+            assertTrue(reading.await(10, TimeUnit.SECONDS));
+            assertTrue(Files.exists(marker), "marker held during the sweep");
+
+            assertSame(first, batchService.startCleanOrphanResources(ResourceCleanupMode.DRY_RUN));
+            assertTrue(Files.exists(marker), "a refused call leaves the marker of the running sweep");
+        } finally {
+            release.countDown();
+        }
+
+        assertEquals(end, awaitCleanupEnd().state());
+        assertFalse(Files.exists(marker), "marker removed at the end, even after a refused second call");
+    }
+
+    private ResourceCleanupStatus awaitCleanupEnd() throws InterruptedException {
         long deadline = System.currentTimeMillis() + 10000;
         while (batchService.getCleanupStatus().state() == ResourceCleanupStatus.State.RUNNING
                 && System.currentTimeMillis() < deadline) {
             Thread.sleep(20);
         }
-        ResourceCleanupStatus status = batchService.getCleanupStatus();
-        assertEquals(ResourceCleanupStatus.State.COMPLETED, status.state());
-        assertTrue(status.report().aborted(), "empty stream is below the safety floor");
+        return batchService.getCleanupStatus();
     }
 }

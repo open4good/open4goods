@@ -50,6 +50,7 @@ public class FeedIndexingService implements HealthIndicator {
     private final Set<String> queuedOrRead = ConcurrentHashMap.newKeySet();
     private volatile FeedIndexingActivityListener activityListener = FeedIndexingActivityListener.NONE;
     private volatile FeedReadListener readListener = FeedReadListener.NONE;
+    private volatile FeedLineRegistry lineRegistry = FeedLineRegistry.NONE;
     /** Set by {@link #contextClosed()} and {@link #destroy()}: workers take no new feed, and reads ending afterwards are INTERRUPTED (GOU-4801). */
     private volatile boolean stopping;
     private final FeedIndexingProperties.PresumedStock presumedStock;
@@ -100,6 +101,87 @@ public class FeedIndexingService implements HealthIndicator {
      */
     public void setReadListener(FeedReadListener readListener) {
         this.readListener = readListener == null ? FeedReadListener.NONE : readListener;
+    }
+
+    /**
+     * Registers the registry told the lines of each feed URL read (GOU-5704), none when the registry is off.
+     *
+     * @param lineRegistry the registry, {@code null} to remove it
+     */
+    public void setLineRegistry(FeedLineRegistry lineRegistry) {
+        this.lineRegistry = lineRegistry == null ? FeedLineRegistry.NONE : lineRegistry;
+    }
+
+    /**
+     * Opens the record of the lines of a feed URL read (GOU-5704). The registry never stops an import: a registry that
+     * fails is no longer told the lines of the read.
+     *
+     * @return the record, {@code null} when nothing is recorded
+     */
+    FeedLineRegistry.FeedLineRead feedLineReadStarted(String feedKey, String datasourceConfigName, String datasourceName,
+            long startedAt, Long passStartedAt, Long importedAt) {
+        try {
+            FeedLineRegistry.FeedLineRead read = lineRegistry.readStarted(feedKey, datasourceConfigName, datasourceName,
+                    startedAt, passStartedAt, importedAt);
+            return read == null ? null : new SafeLineRead(feedKey, read);
+        } catch (RuntimeException e) {
+            LOGGER.error("Feed line registry failed at the start of {}", feedKey, e);
+            return null;
+        }
+    }
+
+    /** Record of the lines of a read whose failures are logged once, never thrown to the worker. */
+    private final class SafeLineRead implements FeedLineRegistry.FeedLineRead {
+
+        private final String feedKey;
+
+        private final FeedLineRegistry.FeedLineRead read;
+
+        /** Set at the first failure: the next calls are skipped, the end is still told. */
+        private boolean failed;
+
+        private SafeLineRead(String feedKey, FeedLineRegistry.FeedLineRead read) {
+            this.feedKey = feedKey;
+            this.read = read;
+        }
+
+        @Override
+        public void accepted(String gtin, FeedLineFingerprint.Line line) {
+            if (!failed) {
+                try {
+                    read.accepted(gtin, line);
+                } catch (RuntimeException e) {
+                    failed(e);
+                }
+            }
+        }
+
+        @Override
+        public void refused() {
+            if (!failed) {
+                try {
+                    read.refused();
+                } catch (RuntimeException e) {
+                    failed(e);
+                }
+            }
+        }
+
+        @Override
+        public void ended(FeedReadOutcome outcome, long fingerprintNanos) {
+            // Like the read journal: a read ending once the api stops is INTERRUPTED. A failed record is cut
+            FeedReadOutcome ending = stopping ? FeedReadOutcome.INTERRUPTED : outcome;
+            try {
+                read.ended(failed && ending == FeedReadOutcome.OK ? FeedReadOutcome.FAILED : ending, fingerprintNanos);
+            } catch (RuntimeException e) {
+                LOGGER.error("Feed line registry failed at the end of {}", feedKey, e);
+            }
+        }
+
+        private void failed(RuntimeException e) {
+            failed = true;
+            LOGGER.error("Feed line registry failed during {}: its next lines are not recorded", feedKey, e);
+        }
     }
 
     /**

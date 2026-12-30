@@ -8,8 +8,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.BrandReliabilityFlag;
@@ -22,6 +24,7 @@ import org.open4goods.api.services.ImpactScoreBatchGuard;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedPassResumeService;
+import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedRereadService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
@@ -245,7 +248,7 @@ public class ApiConfig {
 	}
 
 	/**
-	 * Single marker shared by the batch and the open data pass (GOU-2298): it counts its holders, two instances on
+	 * Single marker shared by all its holders (GOU-2298), listed in {@link BatchRunningMarker}: it counts its holders, two instances on
 	 * the same file would delete each other's marker.
 	 */
 	@Bean
@@ -305,9 +308,13 @@ public class ApiConfig {
 	}
 
 	@Bean
-	DatasourcePurgeService datasourcePurgeService(ProductRepository productRepository) {
-		return new DatasourcePurgeService(productRepository, Path.of(apiProperties.getDatasourcePurgeStatusFile()),
-				apiProperties.getDatasourcePurgeProgressInterval());
+	DatasourcePurgeService datasourcePurgeService(ProductRepository productRepository,
+			FeedLineRegistryService feedLineRegistryService) {
+		DatasourcePurgeService purge = new DatasourcePurgeService(productRepository,
+				Path.of(apiProperties.getDatasourcePurgeStatusFile()), apiProperties.getDatasourcePurgeProgressInterval());
+		// A purged datasource is read again from nothing (GOU-5704)
+		purge.setLineRegistry(feedLineRegistryService);
+		return purge;
 	}
 
 	@Bean
@@ -649,6 +656,31 @@ public class ApiConfig {
 		return new FeedReadJournalService(Path.of(apiProperties.getFeedReadJournalFile()), Clock.systemUTC());
 	}
 
+	/**
+	 * Registry of the feed lines read (GOU-5704, ADR 0030). Always present, for its reports and its resets; told the
+	 * lines only in {@code feed.indexation.line-registry: measure}. Refuses {@code on} until GOU-5707.
+	 */
+	@Bean
+	FeedLineRegistryService feedLineRegistryService(FeedIndexingProperties feedIndexingProperties,
+			FeedReadJournalService feedReadJournalService, BarcodeValidationService barcodeValidationService,
+			ProductRepository productRepository, VerticalsConfigService verticalsConfigService) {
+		FeedLineRegistryService.requireAvailable(feedIndexingProperties.getLineRegistry());
+		return new FeedLineRegistryService(Path.of(apiProperties.getFeedLineRegistryFolder()), feedReadJournalService,
+				barcodeValidationService, () -> categoryProductIds(productRepository, verticalsConfigService),
+				Clock.systemUTC());
+	}
+
+	/** Sorted ids of the products in one of our categories, enabled or not: those the registry never skips. */
+	private static long[] categoryProductIds(ProductRepository productRepository,
+			VerticalsConfigService verticalsConfigService) {
+		List<String> verticals = verticalsConfigService.getConfigsWithoutDefault().stream().map(VerticalConfig::getId)
+				.toList();
+		try (Stream<Product> products = productRepository.exportAllInVerticals(verticals, new String[] { "id" }, 1000)) {
+			return products.map(Product::getId).filter(Objects::nonNull).mapToLong(Long::longValue).sorted().distinct()
+					.toArray();
+		}
+	}
+
 	@Bean
 	DataFragmentStoreService dataFragmentStoreService(final ApiProperties config, @Autowired StandardiserService standardiserService, @Autowired AggregationFacadeService generationService, @Autowired ProductRepository aggregatedDataRepository, @Autowired BarcodeValidationService barcodeValidationService, DatasourceOfferActivityService datasourceOfferActivityService,
 			FeedReadJournalService feedReadJournalService) {
@@ -744,7 +776,7 @@ public class ApiConfig {
 	FeedIndexingService feedIndexingService(FeedIndexingProperties feedIndexingProperties,
 			DataFragmentCompletionService completionService, DataFragmentIndexer dataFragmentIndexer,
 			RemoteFileCachingService remoteFileCachingService, BatchRunningMarker batchRunningMarker,
-			FeedReadJournalService feedReadJournalService) {
+			FeedReadJournalService feedReadJournalService, FeedLineRegistryService feedLineRegistryService) {
 		FeedIndexingService feedIndexingService = new FeedIndexingService(feedIndexingProperties, completionService,
 				dataFragmentIndexer, remoteFileCachingService, apiProperties.logsFolder());
 		// A deployment defers the api restart while feeds are queued or imported (GOU-3118)
@@ -752,6 +784,10 @@ public class ApiConfig {
 		// Journal of the reads per feed URL (GOU-4801). As a dependency of this bean, it is destroyed after it, so the
 		// reads cut by the shutdown are written as INTERRUPTED
 		feedIndexingService.setReadListener(feedReadJournalService);
+		// Registry of the feed lines (GOU-5704): off writes nothing and computes no fingerprint
+		if (feedIndexingProperties.getLineRegistry() == FeedIndexingProperties.LineRegistry.MEASURE) {
+			feedIndexingService.setLineRegistry(feedLineRegistryService);
+		}
 		return feedIndexingService;
 	}
 

@@ -1,6 +1,7 @@
 package org.open4goods.api.services.backup;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.config.yml.BackupConfig;
+import org.open4goods.api.services.BatchRunningMarker;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -47,6 +49,7 @@ class BackupServiceTest {
     private SerialisationService serialisationService;
     private BackupService backupService;
     private Path productBackupFolder;
+    private Path marker;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -63,7 +66,9 @@ class BackupServiceTest {
 
         productRepository = mock(ProductRepository.class);
         serialisationService = mock(SerialisationService.class);
-        backupService = new BackupService(productRepository, backupConfig, serialisationService, null);
+        marker = tempDir.resolve("run/api-batch.marker");
+        backupService = new BackupService(productRepository, backupConfig, serialisationService, null,
+                new BatchRunningMarker(marker.toString()));
     }
 
     @Test
@@ -417,6 +422,62 @@ class BackupServiceTest {
         backupService.backupProducts();
 
         verify(productRepository, times(1)).exportAll(1000);
+    }
+
+    @Test
+    void markerIsHeldDuringTheBackupAndRemovedAfterSuccess() throws Exception {
+        stubExport();
+        AtomicBoolean heldWhileReading = new AtomicBoolean();
+        when(productRepository.exportAll(1000)).thenAnswer(i -> {
+            heldWhileReading.set(Files.exists(marker));
+            return Stream.of(new Product());
+        });
+
+        backupService.backupProducts();
+
+        assertThat(heldWhileReading).isTrue();
+        assertThat(marker).doesNotExist();
+        assertThat(productBackupFolder.resolve("products-backup-manifest.json")).exists();
+    }
+
+    @Test
+    void markerIsRemovedAfterAFailedBackup() throws Exception {
+        AtomicBoolean heldWhileReading = new AtomicBoolean();
+        // An Error escapes the catch blocks of the backup: the marker and the export lock are released all the same
+        when(productRepository.exportAll(1000)).thenAnswer(i -> {
+            heldWhileReading.set(Files.exists(marker));
+            throw new IllegalStateException("stream failed");
+        }).thenThrow(new OutOfMemoryError("test")).thenAnswer(i -> Stream.of(new Product()));
+        when(serialisationService.toJson(any(Product.class))).thenReturn("{\"id\":1}");
+
+        backupService.backupProducts();
+
+        assertThat(heldWhileReading).isTrue();
+        assertThat(backupService.health().getDetails()).containsKey("product_export_exception");
+        assertThat(marker).doesNotExist();
+
+        assertThatThrownBy(() -> backupService.backupProducts()).isInstanceOf(OutOfMemoryError.class);
+        assertThat(marker).doesNotExist();
+
+        backupService.backupProducts();
+        verify(productRepository, times(3)).exportAll(1000);
+    }
+
+    @Test
+    void skippedBackupLeavesTheMarkerOfTheRunningOne() throws Exception {
+        stubExport();
+        AtomicBoolean heldAfterSkippedCall = new AtomicBoolean();
+        when(productRepository.exportAll(1000)).thenAnswer(i -> {
+            backupService.backupProducts();
+            heldAfterSkippedCall.set(Files.exists(marker));
+            return Stream.of(new Product());
+        });
+
+        backupService.backupProducts();
+
+        verify(productRepository, times(1)).exportAll(1000);
+        assertThat(heldAfterSkippedCall).isTrue();
+        assertThat(marker).doesNotExist();
     }
 
     @Test

@@ -164,6 +164,13 @@ class PlanTest(unittest.TestCase):
         self.assertEqual("Nudger.fr : critères d'impact écologique, ordinateurs portables",
                          mirrors.resource_title("impact-laptop"))
 
+    def test_every_open_category_has_a_french_title(self) -> None:
+        verticals = SCRIPT.parents[2] / "verticals/src/main/resources/verticals"
+        open_verticals = {path.stem for path in verticals.glob("*.yml")
+                          if "enabled: true" in path.read_text(encoding="utf-8").splitlines()}
+        self.assertIn("freezer", open_verticals)
+        self.assertEqual(set(), open_verticals - mirrors.VERTICAL_LABELS.keys())
+
     def test_description_links_every_opendata_page(self) -> None:
         for path in ("/opendata)", "/opendata/gtin)", "/opendata/isbn)", "/opendata/impact)"):
             self.assertIn(f"https://nudger.fr{path}", mirrors.DATAGOUV_DESCRIPTION)

@@ -750,31 +750,6 @@ public class DataFragment implements Standardisable, Validable {
 	 * @throws ValidationException
 	 */
 
-	public void addResource( String url) throws ValidationException {
-		if (StringUtils.isEmpty(url)) {
-			return;
-		}
-
-		if (url.startsWith("//")) {
-			url = "https:"+url;
-		} else if (!url.startsWith("http") && url.startsWith("/")) {
-			url = getBaseUrl() + url;
-		}
-
-		final Resource r = new Resource(url);
-
-		// A resource is also a source, but not automatically marked
-		r.setTimeStamp(System.currentTimeMillis());
-	}
-
-
-	/**
-	 * Attempts an auto detection
-	 *
-	 * @param url
-	 * @throws ValidationException
-	 */
-
 //	public void addResource(final String url, final String tag) throws ValidationException {
 //		addResource(url,Sets.newHashSet(tag));
 //	}

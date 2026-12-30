@@ -618,6 +618,42 @@ class SearchServiceVerticalIndexIT {
     }
 
     /**
+     * GOU-5705: offers seen 5 days ago whose {@code expiresAt} is in the future still give the price and the count of
+     * the joined list (runtime fields {@code ownExpires} and {@code twinsExpires}), as the page shows them; a page whose
+     * only offer expired an hour ago leaves the list.
+     */
+    @Test
+    void theJoinedListKeepsTheOffersOfAFutureExpiresAt() {
+        long now = System.currentTimeMillis();
+        long seen = now - Duration.ofDays(5).toMillis();
+        long expiresAt = now + Duration.ofDays(3).toMillis();
+        Product product = twins(hood(47, seen, expiring(offer(170, seen), expiresAt)), now,
+                expiring(offer(160, seen), expiresAt));
+        Product expired = hood(48, seen, expiring(offer(150, seen), now - Duration.ofHours(1).toMillis()));
+        AggregatedPrices page = new OfferFreshnessService(new OfferFreshnessProperties()).freshPrices(product, Market.FR,
+                true);
+        assertThat(page.getMinPrice().getPrice()).isEqualTo(160);
+        assertThat(page.getOffers()).hasSize(2);
+        String index = "products-v-hood";
+        save(List.of(product, expired), index);
+        try {
+            assertThat(joinedIds(PageRequest.of(0, 50), Edition.FR_FR, null)).contains(product.getId())
+                    .doesNotContain(expired.getId());
+            assertThat(joinedIds(PageRequest.of(0, 50), Edition.FR_FR, filters(new Filter(PRICE, FilterOperator.range,
+                    null, 160.0, 160.0, null, null)))).contains(product.getId());
+            assertThat(joinedIds(PageRequest.of(0, 50), Edition.FR_FR, filters(new Filter(PRICE, FilterOperator.range,
+                    null, 170.0, 170.0, null, null)))).doesNotContain(product.getId());
+            assertThat(joinedIds(PageRequest.of(0, 50), Edition.FR_FR, filters(new Filter(COUNT, FilterOperator.range,
+                    null, 2.0, 2.0, null, null)))).contains(product.getId());
+        } finally {
+            for (Product saved : List.of(product, expired)) {
+                operations.delete(String.valueOf(saved.getId()), IndexCoordinates.of(index));
+            }
+            operations.indexOps(IndexCoordinates.of(index)).refresh();
+        }
+    }
+
+    /**
      * GOU-5504: the head excluded since the last batch leaves the list, and its twin comes back with the next batch only,
      * joined view or not: the duplicates of an excluded master wait for it as well.
      */
@@ -838,6 +874,11 @@ class SearchServiceVerticalIndexIT {
 
     private static AggregatedPrice offer(double price, long seen) {
         return OfferFreshnessServiceTest.offer("shop" + (int) price, price, ProductCondition.NEW, seen);
+    }
+
+    private static AggregatedPrice expiring(AggregatedPrice offer, long expiresAt) {
+        offer.setExpiresAt(expiresAt);
+        return offer;
     }
 
     private static AggregatedPrice used(double price, long seen) {

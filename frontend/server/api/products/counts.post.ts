@@ -35,7 +35,8 @@ export default defineEventHandler(
         payload.counts.map(count => ({
           key: count?.key,
           filters: widenSecondHandFilters(count?.filters),
-        }))
+        })),
+        true
       )
     } catch (error) {
       const backendError = await extractBackendErrorDetails(error)

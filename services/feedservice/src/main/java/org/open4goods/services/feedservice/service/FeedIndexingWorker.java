@@ -112,7 +112,7 @@ public class FeedIndexingWorker implements Runnable {
 	private static final String CLASSPATH_PREFIX = "classpath:";
 
 	// Default columns; a source can declare its own
-	private static final List<String> DEFAULT_URL_COLUMNS = List.of(
+	static final List<String> DEFAULT_URL_COLUMNS = List.of(
 	        "product_url",
 	        "product URL",
 	        "product page URL",
@@ -129,7 +129,7 @@ public class FeedIndexingWorker implements Runnable {
 	        "URLproduit",
 	        "urlficheproduit");
 
-	private static final List<String> DEFAULT_AFFILIATED_URL_COLUMNS = List.of(
+	static final List<String> DEFAULT_AFFILIATED_URL_COLUMNS = List.of(
 	        "tracking_url",
 	        "tracked_url",
 	        "tracking link",
@@ -158,7 +158,7 @@ public class FeedIndexingWorker implements Runnable {
 	        // Shopify export without a usual name column: SEO title of the product, empty on some rows (GOU-5020)
 	        "Metafield: title_tag [string]");
 
-	private static final List<String> DEFAULT_PRICE_COLUMNS = List.of(
+	static final List<String> DEFAULT_PRICE_COLUMNS = List.of(
 	        "price",
 	        "Price",
 	        "current price",
@@ -198,7 +198,7 @@ public class FeedIndexingWorker implements Runnable {
 	        "product short description",
 	        "descriptif");
 
-	private static final List<String> DEFAULT_IMAGE_COLUMNS = List.of(
+	static final List<String> DEFAULT_IMAGE_COLUMNS = List.of(
 	        "image",
 	        "Image",
 	        "image_url",
@@ -232,7 +232,7 @@ public class FeedIndexingWorker implements Runnable {
 	        "etat produit",
 	        "état produit");
 
-	private static final List<String> DEFAULT_IN_STOCK_COLUMNS = List.of(
+	static final List<String> DEFAULT_IN_STOCK_COLUMNS = List.of(
 	        "availability",
 	        "Availability",
 	        "product availability",
@@ -249,10 +249,10 @@ public class FeedIndexingWorker implements Runnable {
 	        "stock");
 
 	/** Also read as "Pre Order" or "preorder", see {@link #comparableCsvHeader}. */
-	private static final String PRE_ORDER_COLUMN = "pre_order";
+	static final String PRE_ORDER_COLUMN = "pre_order";
 	private static final Set<String> PRE_ORDER_VALUES = Set.of("1", "true", "yes");
 
-	private static final List<String> DEFAULT_QUANTITY_IN_STOCK_COLUMNS = List.of(
+	static final List<String> DEFAULT_QUANTITY_IN_STOCK_COLUMNS = List.of(
 	        "quantity",
 	        "quantity_in_stock",
 	        "stock quantity",
@@ -637,6 +637,12 @@ public class FeedIndexingWorker implements Runnable {
 			PresumedStock presumedStock = csvService.presumedStock();
 			FeedStockValues previousStock = csvService.lastOkStockValues(read.feedKey());
 			boolean stockProvesNothing = previousStock != null && previousStock.constant();
+			// Line registry (GOU-5704): no fingerprint computed when it records nothing
+			FeedLineRegistry.FeedLineRead lineRead = csvService.feedLineReadStarted(read.feedKey(), dsConfName,
+					dsProperties.getName(), read.startedAt(), passStartedAt, dsProperties.getImportedAt());
+			long lineSeed = lineRead == null ? 0 : FeedLineFingerprint.seed(dsProperties, stockProvesNothing);
+			FeedLineColumns lineColumns = lineRead == null ? null : FeedLineColumns.of(config);
+			long fingerprintNanos = 0;
 			StockValueCounter stockValues = new StockValueCounter();
 			long presumedOffers = 0;
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
@@ -730,6 +736,12 @@ public class FeedIndexingWorker implements Runnable {
 							    ));
 						// Before the parsing, which removes the columns it reads from the line
 						stockValues.add(rawStockValue(line, config));
+						FeedLineFingerprint.Line fingerprint = null;
+						if (lineRead != null) {
+							long fingerprintStart = System.nanoTime();
+							fingerprint = FeedLineFingerprint.of(lineSeed, line, lineColumns);
+							fingerprintNanos += System.nanoTime() - fingerprintStart;
+						}
 						DataFragment df = parseCsvLine(dsProperties, line, dsConfName, dedicatedLogger, feedLabel);
 						// Read outside a pass (GOU-5438): its offers correct those of the feed, without opening a run
 						df.setOffPassReadStartedAt(passStartedAt == null ? read.startedAt() : null);
@@ -744,6 +756,9 @@ public class FeedIndexingWorker implements Runnable {
 						dataFragmentIndexer.index(df, dsConfName);
 						offersIndexed++;
 						okItems++;
+						if (lineRead != null) {
+							lineRead.accepted(df.gtin(), fingerprint);
+						}
 						if (presumed) {
 							presumedOffers++;
 						}
@@ -753,19 +768,23 @@ public class FeedIndexingWorker implements Runnable {
 						throw e;
 					} catch (UnknownConditionException e) {
 						// Counted and summarized once per feed, never logged per line
+						refused(lineRead);
 						unknownConditionItems++;
 						if (unknownConditionSamples.size() < MAX_SAMPLES) {
 							unknownConditionSamples.add(e.conditionLabel());
 						}
 					} catch (ForeignCurrencyException e) {
+						refused(lineRead);
 						foreignCurrencyItems++;
 						if (foreignCurrencySamples.size() < MAX_SAMPLES) {
 							foreignCurrencySamples.add(e.currency());
 						}
 					} catch (ValidationException e) {
+						refused(lineRead);
 						validationFailedItems++;
 						dedicatedLogger.info("Validation exception ({}) while parsing {} (url={})", e.getMessage(), dataFragment(line), feedLabel);
 					} catch (Exception e) {
+						refused(lineRead);
 						errorItems++;
 						dedicatedLogger.warn("Error in {}, while parsing {} ({} cols)", dsConfName, feedLabel, line == null ? 0 : line.size(), e);
 					}
@@ -792,6 +811,9 @@ public class FeedIndexingWorker implements Runnable {
 				// Not reported when the api shutdown already reported this read as INTERRUPTED
 				if (currentRead.compareAndSet(read, null)) {
 					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, linesRead, offersIndexed, stockValues.summary());
+				}
+				if (lineRead != null) {
+					lineRead.ended(outcome, fingerprintNanos);
 				}
 				if (presumedStock == PresumedStock.DRY_RUN || presumedStock == PresumedStock.ON) {
 					logPresumedStock(read.feedKey(), presumedStock, outcome, stockValues.summary(), previousStock, presumedOffers);
@@ -2152,20 +2174,6 @@ public class FeedIndexingWorker implements Runnable {
 
 				// Splitters from conf
 				pd.addAttribute(key, value, config.getLanguage(), null);
-
-				// If the value is a comma-separated list of URLs (e.g. imageURL_large), add each as a resource.
-				if (value.startsWith("http://") || value.startsWith("https://")) {
-					for (String url : value.split(",")) {
-						String trimmed = url.trim();
-						if (!trimmed.isEmpty()) {
-							try {
-								pd.addResource(trimmed);
-							} catch (Exception ignored) {
-								dedicatedLogger.debug("Skipping invalid resource URL from attrs: {}", trimmed);
-							}
-						}
-					}
-				}
 			}
 		}
 
@@ -2291,6 +2299,13 @@ public class FeedIndexingWorker implements Runnable {
 			return loggableFeedUrl(urls.iterator().next());
 		}
 		return dsProperties.getDatasourceConfigName();
+	}
+
+	/** Tells the line registry (GOU-5704) that a line was refused, when it records the read. */
+	private static void refused(FeedLineRegistry.FeedLineRead lineRead) {
+		if (lineRead != null) {
+			lineRead.refused();
+		}
 	}
 
 	/**
