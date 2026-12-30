@@ -649,6 +649,11 @@ class FeedLineRegistryServiceTest {
 		assertThat(registry.reports().get("shop.yml")).extracting(LineRegistryPassReport::kind)
 				.containsExactly("PASS_COMPLETE", "PASS_COMPLETE");
 		assertThat(passSending(line(1, "price", "10"))).isEmpty();
+		write();
+
+		// The state still says 10 while the write of 11 waits: 10, back meanwhile, is not what the index will hold
+		assertThat(passSending(line(1, "price", "11"))).containsExactly(ean(1));
+		assertThat(passSending(line(1, "price", "10"))).containsExactly(ean(1));
 	}
 
 	/**

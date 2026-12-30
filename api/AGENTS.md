@@ -1071,13 +1071,13 @@ Testé sur ES réel par `ProductIndexOfferFeedKeysIT`, `PriceExpirySweepServiceI
 
 ## Registre des lignes de flux (GOU-5704, ADR 0030)
 
-Lot 1 de GOU-5542, en mesure seulement : aucune offre ne change. `FeedLineRegistryService` garde, par
+Lots 1 et 3a de GOU-5542. En `measure`, aucune offre ne change. `FeedLineRegistryService` garde, par
 `datasourceConfigName` (le groupe), le GTIN normalisé, l'empreinte 64 bits de chacune de ses lignes et la date de vue.
 Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLineFingerprint`, prise avant
 `parseCsvLine`). Une ligne refusée ou sans GTIN valide n'a pas d'entrée.
 
 - **Réglage** `feed.indexation.line-registry` : `off` (défaut, ni fichier ni empreinte), `measure` (bêta seule, posée
-  dans `application-beta.yml`), `on` (lots 3a et 3b) refusé au démarrage d'ici là. Retour arrière : `off` puis
+  dans `application-beta.yml`), `on` refusé au démarrage jusqu'au lot 3b. Retour arrière : `off` puis
   redémarrage ; les fichiers restent jusqu'à une remise à zéro.
 - **Fichiers** sous `feed-line-registry/` du dossier de travail (`ApiProperties.getFeedLineRegistryFolder()`) :
   `<groupe>.reg` (état trié, enregistrements de 24 octets, en-tête avec version et CRC32C), `<groupe>.<run>.obs`
@@ -1110,6 +1110,12 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   fusion). Mesure : `mvn -q --offline -pl api test -Dtest='FeedLineRegistryServiceTest#theHeapDoesNotGrowWithTheEntries'
   -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx48m`. Le 30/12/2026, pour 5 M de lignes : tas de 30 Mo après GC
   (comme pour 10 000), état de 114 Mo, fusion de 6,6 s ; jusqu'à 4 fois l'état sur disque pendant la fusion.
+- **Mode `on` (GOU-5707, éteint partout)** : une ligne identique hors de nos catégories est sautée avant
+  `parseCsvLine`, et compte comme lue. Son empreinte n'est valide qu'une fois sa fiche écrite dans Elasticsearch :
+  `DataFragment.onWritten` suit l'écriture complète ou partielle jusqu'à `IndexationQueue.done`, qui ne confirme que les
+  éléments écrits. Le run est fusionné quand ces écritures sont finies (`WriteProgress`, contrôle chaque minute). Toute
+  nouvelle voie d'écriture des fragments doit transmettre `onWritten`, sinon ses lignes repassent à chaque fois. Règles et
+  suite (lot 3b) : ADR 0030, décision 9.
 - **Une erreur du registre n'arrête jamais une lecture** : `FeedIndexingService` journalise la première et ignore les
   appels suivants de cette lecture.
 

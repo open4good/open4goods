@@ -12,8 +12,8 @@ audience: PROJECT_SCOPED
 Each feed pass reads every line of every feed again and writes the offers it finds, even when nothing changed since the
 previous pass. Plan GOU-5542 (owner decision of 2026-12-29, GOU-5531) wants the api to skip the lines it already knows,
 and to remove an offer only when its line is gone. Before a line is skipped, we measure how many lines repeat and what
-changes in the others. Lot 1 (GOU-5704) builds the registry and the measures only; skipping a line, removing an offer
-and confirming the Elasticsearch write are lots 3a and 3b (GOU-5707).
+changes in the others. Lot 1 (GOU-5704) builds the registry and the measures only. Lot 3a (GOU-5707) skips the lines and
+confirms the Elasticsearch writes, off everywhere; removing the absent offers is lot 3b.
 
 ## Decision
 
@@ -44,8 +44,8 @@ and confirming the Elasticsearch write are lots 3a and 3b (GOU-5707).
 6. **Reset.** `DatasourcePurgeService` resets the groups of the datasource it purges; `DELETE
    /feeds/line-registry/{datasourceConfigName}` resets one group. `datasourceCodes` of ADR 0021 is not reused.
 7. **Setting.** `feed.indexation.line-registry`: `off` (default, no file, no fingerprint), `measure` (fingerprints and
-   measures, offers unchanged), `on` (lots 3a and 3b). Until those lots, `on` stops the api at startup with a clear
-   message. `measure` is set on beta only; production needs its own card.
+   measures, offers unchanged), `on` (decision 9). Until lot 3b, `on` stops the api at startup with a clear message: a
+   skipped offer lives 8 days, so one withdrawn by its merchant would stay as long. `measure` is set on beta only; production needs its own card.
 8. **Measures.** At each commit, per group: identical, changed, new, absent, removed and kept lines, lines refused or
    without GTIN, share of lines in one of our categories, columns that change most (sample), GTINs with several lines
    in the group and GTINs shared with another group of the datasource, files not imported again by the network, time
@@ -67,13 +67,51 @@ and confirming the Elasticsearch write are lots 3a and 3b (GOU-5707).
      `(multiLineChangedLines + volatileOnly / sampledChanged × singleLineChanged) / (multiLineChangedLines +
      singleLineChanged)`, in a category and out of it; it counts the multi-line lines as volatile, an upper bound for
      them. It decides whether lot 3 stops computing a product again for a price alone (threshold 30 %, backlog 1.1.1).
+9. **Skipping (`on`, GOU-5707).** Right after its fingerprint, before `parseCsvLine`, the worker asks the registry
+   whether the line can be skipped. A skipped line is recorded as seen, gives no fragment, and counts as an offer indexed,
+   in the stock values and in the activity of the datasource. Whatever is in doubt is sent.
+   - **Confirmed write.** An entry can be skipped only once Elasticsearch wrote its product. The fragment carries a
+     callback; `DataFragmentStoreService` puts it with the write of its product, full or partial; the indexation queue
+     calls it for an element written, never for one refused by Elasticsearch (alone in its bulk or not), lost with its
+     batch or dropped by a stop. The run is merged once these writes have ended (positions of the queues, checked every
+     minute), not at the end of its last read. An observed line without confirmation is sent again.
+   - **Never skipped**: the products of our categories (list read at the start of each file; unknown list: nothing is
+     skipped), the GTINs with several lines at the merchant, all groups of one `datasourceName` together
+     (`FeedLineSkipIndex.severalLines`), and the GTINs whose day it is: one seventh per UTC day, from the hash of the GTIN
+     and the day of the start of the pass. A day without a pass is caught up by the next one, from the day of the last
+     confirmed write.
+   - **Former lines.** The index can no longer hold a line replaced by another: in `on`, the only line of a GTIN replaces
+     its only entry in every kind of run. After a run cut by a stop, or whose lines could not all be recorded, the
+     entries it did not see are sent again. A run skips nothing when it goes on after a stop, or while another run of its
+     group is not merged. When two runs overlap and see two lines, neither write is trusted.
+   - **`expiresAt`** = date of the read + 8 days (7, plus one of margin), only for the offers out of our categories.
+   - **Files.** The third field of a record also holds the day of the confirmed write and whether the line carries an
+     offer (`FeedLineStamp`), in version 2 of the format. `measure` and `on` never read the files of each other; those
+     of `on` are deleted when the api starts in another mode, since the offers then change without the registry. A failed
+     merge deletes the state: everything is sent again. The lines to skip are found by fingerprint in a temporary hash
+     table, mapped outside the heap (16 bytes per slot, 1.5 to 3 slots per entry), built when a run starts.
+   - **Columns left out of the fingerprint**: `FeedLineFingerprint.IGNORED_COLUMNS`, empty until the measure proves a
+     noise.
+
+## Lot 3b must add
+
+- The removal of the offers absent from a complete pass, or not seen for 48 h, from the last seen date of the entries.
+  An entry whose offer is removed must go too, or a line that comes back would be skipped without an offer.
+- `OfferExpiryByFeedRead.isExpired`: in `on`, a skipped offer is older than the pass. For a group followed here, the
+  registry tells what is absent. `FeedReadSweepService` applies the same rule.
+- Lost registry: after a state is lost, the offers older than the start of the first complete pass are removed.
+- Back to `off`: the sweep of the api ignores `expiresAt` again (`honourExpiresAt`, false today).
+- Then only, `FeedLineRegistryService.requireAvailable` accepts `on`.
 
 ## Consequences
 
 - In `measure`, the fragments and offers are the same as in `off`: the tests compare them.
 - Disk: a group of 5 M lines holds a state of about 114 MB, and up to 4 times that during a commit. The commit of such a
   group takes about 7 s, on the worker that ends the last read of the pass.
-- Multi-line GTINs are never skipped in V1 (lot 3). In an incomplete pass, the former fingerprint of a changed line is
-  kept 48 h: lot 3 must not take a line that came back to that value for a known line.
-- Offers expire 8 days after their read (`expiresAt`, lot 2), so a skipped line must still renew its offer.
+- In `off` and `measure`, the skip changes nothing: no fragment carries `expiresAt` nor a callback, no line is skipped.
+- A second line that appears for a GTIN whose first line is skipped takes the place of its offer until the next pass,
+  which sends both.
+- A state lost or reset alone hides the GTINs its group shared with another one of the same datasource: an offer of that
+  other group can be missing until the weekly reread of its line. Reset all the groups of the datasource together.
+- A product that enters a category between the start of a file and its write keeps `expiresAt` until its next read.
 - Precedents: ADR 0021 for the projection, `JsonStateFile` for atomic writes.
