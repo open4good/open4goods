@@ -11,6 +11,7 @@
 | `service` | Tool logic (`EcoProductService`), views, links, client channel |
 | `client` | front-api HTTP client and its JSON subset (`FrontApiDtos`) |
 | `dto` | Tool results returned to agents (`ToolResults`): the public contract |
+| `edition` | Editions a tool can answer for (`Edition`) and the open ones (`Editions`) |
 | `exception` | Agent-facing tool errors (`AgentFacingException`): input, not found, unavailable |
 | `config` | Transport, Origin check, HTTP client, throttling, `config.yml` properties |
 
@@ -24,6 +25,13 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
   `LinkService.offerLink` only (`/contrib/<token>?from=/mcp/<client>`): the stored
   `affiliationToken`, else the offer `url` only when it is front-api's `/contrib/` path, as the
   site does (`resolveOfferHref`). The token is already URL-encoded and is appended as is.
+- Every tool takes `edition` last and runs through `NudgerTools.guard`, which refuses a closed one. From there `Edition` is the
+  first parameter of every service, link and front-api method, with no default (ADR 0022, amendment of 2026-12-30): a
+  new `@Cacheable` has it in its key, a new link is built on it, a new answer with a price gives its `market`
+  (`EditionToolsTest`). Never list the open editions in a description or an `enum`. A list, filter or count goes through
+  `FrontApiClient`, which keeps the products with an offer on the market; `searchCohort` is for rated figures only.
+- Without `edition`, an answer and its front-api requests do not change: `fixtures/golden-fr-FR.json` holds them. Write it again
+  (`-Dmcp.golden.write=true`) for an intended change only, and read its diff.
 - Rank by ImpactScore or price only. A product that is not rated
   (`ImpactScoreView.rated == false`) is never ranked as an eco choice.
 - Never log tool arguments that hold user text (`query`). Log the tool name and the GTIN or
@@ -48,7 +56,7 @@ Layering: `tool -> service -> client`. Every layer may throw an `exception` clas
   add measuring code to a tool method. Its outcome follows the failure class recorded by
   `NudgerTools.guard` (`ToolOutcome`), never the error text. Usage events and metric tags never carry
   a tool argument, an address, a raw `User-Agent` or `clientInfo`: only closed values (tool name,
-  channel, client family, numeric version, outcome, covered category, buckets). Events go to the
+  channel, client family, numeric version, outcome, open edition, covered category, buckets). Events go to the
   dedicated `mcp.nudger.fr` Plausible site, never `nudger.fr`, and only with the `prod` profile. See
   [MCP server usage](../docs/operations/mcp-usage.md).
 - Tool results that hold merchant links carry `EcoProductService.DISCLOSURE`.

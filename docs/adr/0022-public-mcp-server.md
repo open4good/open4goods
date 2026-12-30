@@ -292,8 +292,8 @@ Constraints known on 2026-11-28:
     alone: Nudger does not follow every merchant.
   - The search expects French words, and the descriptions say so with an example. The assistant words the query: the
     index gets no English synonym, and the same English query sent as is may still find nothing.
-- 2026-12-30: edition of the user (GOU-5514, [ADR 0025](0025-market-and-edition.md)). Not in the code yet: until then
-  every tool answers for `fr-FR`. Normative:
+- 2026-12-30: edition of the user (GOU-5514, [ADR 0025](0025-market-and-edition.md)), in the code since GOU-5699 with
+  `fr-FR` alone open. Normative:
   - Every tool takes one optional argument, `edition`, a tag of ADR 0025 (`fr-FR`, `fr-BE`, `de-AT`). Without it,
     `fr-FR`: nothing changes for the current clients, and one directory listing serves every country. The server never
     guesses the country, neither from the address nor from the language: a hosted connector calls from its vendor's
@@ -309,7 +309,8 @@ Constraints known on 2026-11-28:
     configuration of `mcp-server`: without address, the edition is closed. It is set with the switches of the site.
   - Any other tag, unknown or not open yet, gets a tool error, in French, before any front-api call: Nudger does not
     cover this country yet, the open editions, and that `fr-FR` gives the prices of France. Never a French price in
-    place of the answer. In an open edition, a product without offer on its market has none: the offers of France do
+    place of the answer. A value that is not language-COUNTRY (`fr`, `fr_FR`) gets the expected form instead, and a
+    covered country in another language that this language is not open. In an open edition, a product without offer on its market has none: the offers of France do
     not replace them.
   - Languages. The notes, errors, disclosure and names of a result are in the language of the edition (ADR 0025,
     section 5). `fr-BE` reads the texts of today. `de-AT` stays closed here until they exist in German, even once

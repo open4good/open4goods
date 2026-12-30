@@ -15,6 +15,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.SubCategory;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SubsetCriteria;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryView;
 import org.open4goods.mcpserver.dto.ToolResults.SubcategoryView;
+import org.open4goods.mcpserver.edition.Edition;
 import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -45,33 +46,35 @@ public class CategoryCatalogService {
     }
 
     /**
+     * @param edition edition of the call
      * @return the covered categories, in site order
      */
-    public List<CategoryView> coveredCategories() {
-        return enabled().stream()
+    public List<CategoryView> coveredCategories(Edition edition) {
+        return enabled(edition).stream()
                 .map(category -> {
                     List<SubcategoryView> subcategories = subcategories(category).stream()
                             .map(subcategory -> new SubcategoryView(subcategory.id(), subcategoryName(subcategory),
-                                    subcategoryUrl(category, subcategory)))
+                                    subcategoryUrl(edition, category, subcategory)))
                             .toList();
                     // No description: front-api only has the SEO text of the category page (1.8 KB in all).
                     return new CategoryView(category.id(), category.verticalHomeTitle(),
-                            linkService.categoryUrl(category.verticalHomeUrl()),
+                            linkService.categoryUrl(edition, category.verticalHomeUrl()),
                             subcategories.isEmpty() ? null : subcategories);
                 })
                 .toList();
     }
 
     /**
+     * @param edition    edition of the call
      * @param categoryId category identifier given by the agent
      * @return the covered category
      * @throws InvalidInputException when the identifier is too long, unknown or not covered (see
-     *                               {@link #notCoveredMessage(String)})
+     *                               {@link #notCoveredMessage(Edition, String)})
      */
-    public Category requireCovered(String categoryId) {
+    public Category requireCovered(Edition edition, String categoryId) {
         InputLimits.checkId("categoryId", categoryId);
         String id = categoryId == null ? null : categoryId.trim();
-        return find(id).orElseThrow(() -> new InvalidInputException(notCoveredMessage(id)));
+        return find(edition, id).orElseThrow(() -> new InvalidInputException(notCoveredMessage(edition, id)));
     }
 
     /**
@@ -84,12 +87,13 @@ public class CategoryCatalogService {
      * The agent's value is repeated bounded ({@link InputLimits#echo(String)}).</li>
      * </ul>
      *
+     * @param edition    edition of the call
      * @param categoryId trimmed identifier given by the agent, not covered
      * @return the French message
      */
-    public String notCoveredMessage(String categoryId) {
-        String covered = String.join(", ", coveredIds());
-        Optional<Category> known = categoryId == null ? Optional.empty() : frontApiClient.categories().stream()
+    public String notCoveredMessage(Edition edition, String categoryId) {
+        String covered = String.join(", ", coveredIds(edition));
+        Optional<Category> known = categoryId == null ? Optional.empty() : frontApiClient.categories(edition).stream()
                 .filter(Objects::nonNull)
                 .filter(category -> categoryId.equals(category.id()))
                 .findFirst();
@@ -99,7 +103,7 @@ public class CategoryCatalogService {
         }
         String message = "Identifiant de catégorie inconnu : " + InputLimits.echo(categoryId) + ". Utilise un "
                 + "identifiant de list_categories : " + covered + ".";
-        return closest(categoryId).map(id -> message + " Le plus proche : " + id + ".").orElse(message);
+        return closest(edition, categoryId).map(id -> message + " Le plus proche : " + id + ".").orElse(message);
     }
 
     /**
@@ -123,25 +127,27 @@ public class CategoryCatalogService {
     }
 
     /**
+     * @param edition  edition of the call
      * @param category covered category
      * @return the public page of the category
      */
-    public String categoryUrl(Category category) {
-        return linkService.categoryUrl(category.verticalHomeUrl());
+    public String categoryUrl(Edition edition, Category category) {
+        return linkService.categoryUrl(edition, category.verticalHomeUrl());
     }
 
     /**
+     * @param edition     edition of the call
      * @param category    category of the sub-category
      * @param subcategory sub-category
      * @return the public page of the sub-category, as the site builds it
      */
-    public String subcategoryUrl(Category category, SubCategory subcategory) {
+    public String subcategoryUrl(Edition edition, Category category, SubCategory subcategory) {
         String base = category.verticalHomeUrl() == null ? "" : category.verticalHomeUrl().trim();
         if (!StringUtils.hasText(base)) {
             return null;
         }
         String slug = subcategory.slug().trim();
-        return linkService.categoryUrl(base.replaceAll("/+$", "") + "/" + slug.replaceAll("^/+", ""));
+        return linkService.categoryUrl(edition, base.replaceAll("/+$", "") + "/" + slug.replaceAll("^/+", ""));
     }
 
     /**
@@ -228,29 +234,32 @@ public class CategoryCatalogService {
     }
 
     /**
+     * @param edition    edition of the call
      * @param categoryId vertical identifier, possibly {@code null}
      * @return whether the category is covered
      */
-    public boolean isCovered(String categoryId) {
-        return find(categoryId).isPresent();
+    public boolean isCovered(Edition edition, String categoryId) {
+        return find(edition, categoryId).isPresent();
     }
 
     /**
+     * @param edition    edition of the call
      * @param categoryId vertical identifier, possibly {@code null}
      * @return the covered category
      */
-    public Optional<Category> find(String categoryId) {
+    public Optional<Category> find(Edition edition, String categoryId) {
         if (categoryId == null) {
             return Optional.empty();
         }
-        return enabled().stream().filter(category -> categoryId.equals(category.id())).findFirst();
+        return enabled(edition).stream().filter(category -> categoryId.equals(category.id())).findFirst();
     }
 
     /**
+     * @param edition edition of the call
      * @return the identifiers of the covered categories
      */
-    public List<String> coveredIds() {
-        return enabled().stream().map(Category::id).toList();
+    public List<String> coveredIds(Edition edition) {
+        return enabled(edition).stream().map(Category::id).toList();
     }
 
     /**
@@ -265,16 +274,17 @@ public class CategoryCatalogService {
     }
 
     /**
-     * @param value identifier given by the agent
+     * @param edition edition of the call
+     * @param value   identifier given by the agent
      * @return the covered category whose id, page slug or title matches the value once normalised, else the one
      *         whose id or slug is within a small edit distance
      */
-    private Optional<String> closest(String value) {
+    private Optional<String> closest(Edition edition, String value) {
         String wanted = normalize(value);
         if (wanted.isEmpty()) {
             return Optional.empty();
         }
-        List<Category> categories = enabled();
+        List<Category> categories = enabled(edition);
         for (Category category : categories) {
             if (wanted.equals(normalize(category.id())) || wanted.equals(normalize(category.verticalHomeUrl()))
                     || wanted.equals(normalize(category.verticalHomeTitle()))) {
@@ -332,8 +342,8 @@ public class CategoryCatalogService {
         return previous[second.length()];
     }
 
-    private List<Category> enabled() {
-        return frontApiClient.categories().stream()
+    private List<Category> enabled(Edition edition) {
+        return frontApiClient.categories(edition).stream()
                 .filter(Objects::nonNull)
                 .filter(category -> category.id() != null && !Boolean.FALSE.equals(category.enabled()))
                 .sorted(Comparator.comparing(category -> category.order() == null ? Integer.MAX_VALUE : category.order()))

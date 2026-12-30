@@ -2,7 +2,9 @@ package org.open4goods.mcpserver.config.yml;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -22,8 +24,11 @@ public class McpServerProperties {
     /** Frontend shared token sent as {@code X-Shared-Token}; empty means no header. */
     private String sharedToken = "";
 
-    /** Public site base URL used for every link handed to agents. */
+    /** Public site base URL of the edition {@code fr-FR}, used for its links handed to agents. */
     private String siteBaseUrl = "https://nudger.fr";
+
+    /** Public site base URL of each other edition, by tag ({@code fr-BE}); an edition without URL is closed. */
+    private Map<String, String> editionBaseUrls = new LinkedHashMap<>();
 
     /** Products returned when the agent does not ask for a count. */
     private int defaultResults = 5;
@@ -83,6 +88,14 @@ public class McpServerProperties {
 
     public void setSiteBaseUrl(String siteBaseUrl) {
         this.siteBaseUrl = siteBaseUrl;
+    }
+
+    public Map<String, String> getEditionBaseUrls() {
+        return editionBaseUrls;
+    }
+
+    public void setEditionBaseUrls(Map<String, String> editionBaseUrls) {
+        this.editionBaseUrls = editionBaseUrls;
     }
 
     public int getDefaultResults() {

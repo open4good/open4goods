@@ -34,14 +34,17 @@ import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
+import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 
 /**
  * Rules of the product views that the fixtures of {@link EcoProductServiceTest} do not reach.
  */
 class ProductViewMapperTest {
 
-    private final ProductViewMapper mapper = new ProductViewMapper(new LinkService(new McpServerProperties()), new McpServerProperties());
+    private final ProductViewMapper mapper = new ProductViewMapper(new LinkService(new Editions(new McpServerProperties())), new McpServerProperties());
 
     @Test
     void aRatedProductWithoutPositionSaysWhy() {
@@ -133,10 +136,25 @@ class ProductViewMapperTest {
         Offers frontApiSaysDarty = new Offers(2, false, darty, darty, null, Map.of("NEW", List.of(darty, fnac)), null,
                 null, null, null, null, null);
 
-        assertThat(mapper.summary(withOffers(frontApiSaysFnac), true, null, "claude").bestOffer().merchant())
+        assertThat(mapper.summary(Edition.FR_FR, withOffers(frontApiSaysFnac), true, null, "claude").bestOffer().merchant())
                 .isEqualTo("darty.com");
-        assertThat(mapper.summary(withOffers(frontApiSaysDarty), true, null, "claude").bestOffer().merchant())
+        assertThat(mapper.summary(Edition.FR_FR, withOffers(frontApiSaysDarty), true, null, "claude").bestOffer().merchant())
                 .isEqualTo("darty.com");
+    }
+
+    /** GOU-5699: the country of a merchant that is not in the country of the prices, in France as elsewhere. */
+    @Test
+    void anOfferNamesTheCountryOfAForeignMerchantOnly() throws Exception {
+        Product product = new JsonMapper().readValue("""
+                {"gtin":1,"offers":{"offersCount":2,"offersByCondition":{"NEW":[
+                {"datasourceName":"fnac.com","condition":"NEW","affiliationToken":"t1","price":500.0},
+                {"datasourceName":"haendler.de","condition":"NEW","affiliationToken":"t2","price":510.0,"homeMarket":"DE"}
+                ]}}}
+                """, Product.class);
+
+        assertThat(mapper.offers(Edition.FR_FR, product, ProductViewMapper.NEW, 5, "claude"))
+                .extracting(OfferView::merchant, OfferView::homeMarket)
+                .containsExactly(tuple("fnac.com", null), tuple("haendler.de", "DE"));
     }
 
     /** GOU-4578: front-api sends REFURBISHED offers under their own key; they are second-hand offers. */
@@ -151,13 +169,13 @@ class ProductViewMapperTest {
                   "REFURBISHED":[{"datasourceName":"backmarket.fr","condition":"REFURBISHED","affiliationToken":"t2","price":300.0}]}}}
                 """, Product.class);
 
-        assertThat(mapper.offers(product, ProductViewMapper.OCCASION, 5, "claude"))
+        assertThat(mapper.offers(Edition.FR_FR, product, ProductViewMapper.OCCASION, 5, "claude"))
                 .extracting(offer -> offer.merchant() + "/" + offer.condition())
                 .containsExactly("backmarket.fr/occasion");
-        assertThat(mapper.offers(product, ProductViewMapper.NEW, 5, "claude"))
+        assertThat(mapper.offers(Edition.FR_FR, product, ProductViewMapper.NEW, 5, "claude"))
                 .extracting(offer -> offer.merchant() + "/" + offer.condition())
                 .containsExactly("fnac.com/neuf");
-        assertThat(mapper.summary(product, true, ProductViewMapper.OCCASION, "claude").bestOffer().merchant())
+        assertThat(mapper.summary(Edition.FR_FR, product, true, ProductViewMapper.OCCASION, "claude").bestOffer().merchant())
                 .isEqualTo("backmarket.fr");
         // equal price: new before second-hand, refurbished included
         assertThat(java.util.stream.Stream.of(price("b", "REFURBISHED", 10.0), price("b", "NEW", 10.0))
@@ -469,6 +487,6 @@ class ProductViewMapperTest {
     }
 
     private static Price price(String merchant, String condition, Double price) {
-        return new Price(merchant, condition, "token-" + merchant, null, price, "EUR");
+        return new Price(merchant, condition, "token-" + merchant, null, price, "EUR", null);
     }
 }

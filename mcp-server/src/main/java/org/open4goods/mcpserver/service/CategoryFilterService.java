@@ -29,6 +29,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchResponse;
 import org.open4goods.mcpserver.dto.ToolInputs.ProductFilter;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
 import org.open4goods.mcpserver.dto.ToolResults.FilterView;
+import org.open4goods.mcpserver.edition.Edition;
 import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,29 +94,31 @@ public class CategoryFilterService {
 
     /**
      * Lists the filters of a covered category with their observed bounds or most frequent values, computed on
-     * its products with an active offer. Filters that no such product fills in are left out.
+     * its products with an active offer on the market of the edition. Filters that no such product fills in are left
+     * out.
      *
-     * <p>Cached one hour under the trimmed identifier. A front-api failure is not cached: it reaches the agent as
-     * unavailable, and a search with these keys would fail the same way. No {@code sync}: waiters of a failing
+     * <p>Cached one hour under the edition and the trimmed identifier. A front-api failure is not cached: it reaches the
+     * agent as unavailable, and a search with these keys would fail the same way. No {@code sync}: waiters of a failing
      * loader would each run it in turn, outside the bulkhead; the normalized key, the bulkhead and the TTL bound the
      * load.</p>
      *
+     * @param edition    edition of the call
      * @param categoryId covered category identifier
      * @return the filters
      */
     @Cacheable(value = "categoryFilters",
-            key = "T(org.open4goods.mcpserver.service.CategoryCatalogService).normalizedId(#categoryId)")
-    public CategoryFiltersResult describe(String categoryId) {
-        Category category = catalog.requireCovered(categoryId);
+            key = "{#edition, T(org.open4goods.mcpserver.service.CategoryCatalogService).normalizedId(#categoryId)}")
+    public CategoryFiltersResult describe(Edition edition, String categoryId) {
+        Category category = catalog.requireCovered(edition, categoryId);
         LOGGER.info("MCP tool list_category_filters category {}", category.id());
-        List<FilterDefinition> definitions = definitions(category.id());
+        List<FilterDefinition> definitions = definitions(edition, category.id());
         Map<String, AggregationResult> aggregations = new LinkedHashMap<>();
         for (int start = 0; start < definitions.size(); start += AGGREGATIONS_PER_CALL) {
             List<Agg> aggs = definitions.subList(start, Math.min(definitions.size(), start + AGGREGATIONS_PER_CALL))
                     .stream()
                     .map(CategoryFilterService::aggregation)
                     .toList();
-            ProductSearchResponse response = frontApiClient.searchProducts(category.id(), null,
+            ProductSearchResponse response = frontApiClient.searchProducts(edition, category.id(), null,
                     new ProductSearchRequest(null, new AggregationRequest(aggs), null), FrontApiClient.COUNT_INCLUDE,
                     0, 1);
             if (response.aggregations() != null) {
@@ -166,17 +169,18 @@ public class CategoryFilterService {
 
     /**
      * Converts the filters given by the agent to front-api filters. The accepted keys are the ones
-     * {@code list_category_filters} lists ({@code listed}, the cached result of {@link #describe(String)}, read by the
+     * {@code list_category_filters} lists ({@code listed}, the cached result of {@link #describe}, read by the
      * caller through the bean so that the cache applies): a typed attribute that no product with an active offer fills
      * in is refused, as it is not listed.
      *
+     * @param edition   edition of the call
      * @param listed    filters of the category as {@code list_category_filters} gives them
      * @param requested filters of {@code search_products}, possibly {@code null}
      * @return the front-api filters, possibly empty
      * @throws InvalidInputException for a filter too large, an unknown key (named, bounded) or a filter without
      *                               bounds or values
      */
-    public List<Filter> toFilters(CategoryFiltersResult listed, List<ProductFilter> requested) {
+    public List<Filter> toFilters(Edition edition, CategoryFiltersResult listed, List<ProductFilter> requested) {
         if (requested == null || requested.isEmpty()) {
             return List.of();
         }
@@ -187,7 +191,7 @@ public class CategoryFilterService {
                 .collect(Collectors.toSet());
         Map<String, FilterDefinition> byKey = new LinkedHashMap<>();
         // The mapping of a key comes from the table only, never from the agent.
-        definitions(listed.categoryId()).stream()
+        definitions(edition, listed.categoryId()).stream()
                 .filter(definition -> listedKeys.contains(definition.key()))
                 .forEach(definition -> byKey.put(definition.key().toUpperCase(Locale.ROOT), definition));
         List<Filter> filters = new ArrayList<>();
@@ -207,12 +211,13 @@ public class CategoryFilterService {
     }
 
     /**
+     * @param edition    edition of the call
      * @param categoryId covered category identifier
      * @return the filters of the category, in the order of the site's filter panel
      */
-    List<FilterDefinition> definitions(String categoryId) {
-        Optional<FieldOptions> options = frontApiClient.filterFields(categoryId);
-        Map<String, AttributeConfig> configs = attributeConfigs(categoryId);
+    List<FilterDefinition> definitions(Edition edition, String categoryId) {
+        Optional<FieldOptions> options = frontApiClient.filterFields(edition, categoryId);
+        Map<String, AttributeConfig> configs = attributeConfigs(edition, categoryId);
         Map<String, FilterDefinition> definitions = new LinkedHashMap<>();
         options.ifPresent(fields -> Stream.of(fields.global(), fields.impact(), fields.technical())
                 .filter(Objects::nonNull)
@@ -231,9 +236,9 @@ public class CategoryFilterService {
         return List.copyOf(definitions.values());
     }
 
-    private Map<String, AttributeConfig> attributeConfigs(String categoryId) {
+    private Map<String, AttributeConfig> attributeConfigs(Edition edition, String categoryId) {
         Map<String, AttributeConfig> configs = new LinkedHashMap<>();
-        frontApiClient.category(categoryId)
+        frontApiClient.category(edition, categoryId)
                 .map(CategoryDetails::attributesConfig)
                 .filter(config -> config.configs() != null)
                 .ifPresent(config -> config.configs().stream()

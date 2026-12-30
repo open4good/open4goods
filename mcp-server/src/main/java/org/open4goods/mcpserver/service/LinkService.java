@@ -1,11 +1,14 @@
 package org.open4goods.mcpserver.service;
 
-import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
  * Builds the public links handed to agents.
+ *
+ * <p>Every link is on the public address of the edition of the call ({@link Editions}).</p>
  *
  * <p>Offer links reuse the site {@code /contrib/} redirect, so the click is recorded by front-api
  * and the affiliate reference is added there. The {@code from=/mcp/<channel>} parameter becomes the
@@ -13,7 +16,7 @@ import org.springframework.util.StringUtils;
  * statistics.</p>
  *
  * <p>Product, category and sub-category links carry {@link #VISIT_TAGS}, so that Plausible counts these
- * visits on the {@code nudger.fr} site. The tags are the same for every client: the category list is
+ * visits on the site of the edition. The tags are the same for every client: the category list is
  * cached and shared by all of them.</p>
  */
 @Service
@@ -28,14 +31,13 @@ public class LinkService {
     /** Fixed query parameters of the product and category links, read by Plausible. */
     public static final String VISIT_TAGS = "utm_source=mcp&utm_medium=mcp";
 
-    private final String siteBaseUrl;
+    private final Editions editions;
 
     /**
-     * @param properties server settings ({@code mcp.site-base-url})
+     * @param editions open editions and their public address
      */
-    public LinkService(McpServerProperties properties) {
-        String base = properties.getSiteBaseUrl();
-        this.siteBaseUrl = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+    public LinkService(Editions editions) {
+        this.editions = editions;
     }
 
     /**
@@ -44,68 +46,80 @@ public class LinkService {
      * not a {@code /contrib/} path is a raw merchant URL and gives no link: every click must go through
      * the tracked redirect.
      *
+     * @param edition          edition of the call
      * @param affiliationToken stored token of the offer, possibly {@code null}; already URL-encoded,
      *                         appended as is (re-encoding it would break the redirect)
      * @param url              {@code url} of the offer from front-api, possibly {@code null}
      * @param channel          MCP client channel (see {@link ClientChannelResolver})
      * @return the tracked link, {@code null} when the offer has none
      */
-    public String offerLink(String affiliationToken, String url, String channel) {
-        String path;
-        if (StringUtils.hasText(affiliationToken)) {
-            path = CONTRIB_PATH + affiliationToken;
-        }
-        else if (url != null && url.startsWith(CONTRIB_PATH) && url.length() > CONTRIB_PATH.length()) {
-            path = url;
-        }
-        else {
-            return null;
-        }
-        return siteBaseUrl + withQuery(path, "from=" + MCP_CONTENT_PREFIX + channel);
+    public String offerLink(Edition edition, String affiliationToken, String url, String channel) {
+        String path = contribPath(affiliationToken, url);
+        return path == null ? null
+                : editions.baseUrl(edition) + withQuery(path, "from=" + MCP_CONTENT_PREFIX + channel);
     }
 
     /**
+     * @param affiliationToken stored token of the offer, possibly {@code null}
+     * @param url              {@code url} of the offer from front-api, possibly {@code null}
+     * @return whether the offer has a tracked link, on any edition
+     */
+    static boolean hasOfferLink(String affiliationToken, String url) {
+        return contribPath(affiliationToken, url) != null;
+    }
+
+    private static String contribPath(String affiliationToken, String url) {
+        if (StringUtils.hasText(affiliationToken)) {
+            return CONTRIB_PATH + affiliationToken;
+        }
+        return url != null && url.startsWith(CONTRIB_PATH) && url.length() > CONTRIB_PATH.length() ? url : null;
+    }
+
+    /**
+     * @param edition  edition of the call
      * @param fullSlug product path returned by front-api ({@code /<category>/<product>})
      * @return the product page URL with {@link #VISIT_TAGS}, {@code null} without slug
      */
-    public String productUrl(String fullSlug) {
-        return taggedPageUrl(fullSlug);
+    public String productUrl(Edition edition, String fullSlug) {
+        return taggedPageUrl(edition, fullSlug);
     }
 
     /**
+     * @param edition edition of the call
      * @param homeUrl category or sub-category path, with or without leading slash
      * @return the page URL with {@link #VISIT_TAGS}, {@code null} without path
      */
-    public String categoryUrl(String homeUrl) {
-        return taggedPageUrl(homeUrl);
+    public String categoryUrl(Edition edition, String homeUrl) {
+        return taggedPageUrl(edition, homeUrl);
     }
 
     /**
+     * @param edition edition of the call
      * @return the public page explaining the ImpactScore
      */
-    public String methodologyUrl() {
-        return siteBaseUrl + "/impact-score";
+    public String methodologyUrl(Edition edition) {
+        return editions.baseUrl(edition) + "/impact-score";
     }
 
     /**
-     * @return URL of the open data page
+     * @return URL of the open data page of the French site, named before the edition of a call is read
      */
     public String openDataUrl() {
-        return siteBaseUrl + "/opendata";
+        return editions.baseUrl(Edition.FR_FR) + "/opendata";
     }
 
     /**
-     * @return URL of the contact page
+     * @return URL of the contact page of the French site, named before the edition of a call is read
      */
     public String contactUrl() {
-        return siteBaseUrl + "/contact";
+        return editions.baseUrl(Edition.FR_FR) + "/contact";
     }
 
-    private String taggedPageUrl(String path) {
+    private String taggedPageUrl(Edition edition, String path) {
         if (!StringUtils.hasText(path)) {
             return null;
         }
-        return siteBaseUrl + withQuery(path.startsWith("/") ? path : "/" + path, VISIT_TAGS);
+        return editions.baseUrl(edition) + withQuery(path.startsWith("/") ? path : "/" + path, VISIT_TAGS);
     }
 
     private static String withQuery(String path, String parameters) {

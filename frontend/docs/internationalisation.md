@@ -109,16 +109,19 @@ Every edition but `fr-FR` is **closed** until its environment opens it. A closed
   `noindex`;
 - no other edition links to it.
 
-Two switches, both read at start, without a new build. As long as one is closed, no link goes to a product or a category
-of the edition:
+Three switches, read at start, without a new build. As long as one of the first two is closed, no link of the site goes
+to a product or a category of the edition; the third is the only one the MCP server reads:
 
-| Module    | Setting                                                                                          |
-| --------- | ------------------------------------------------------------------------------------------------ |
-| front-api | `front.editions.<edition>.*` ([README](../../front-api/README.md))                               |
-| Nuxt      | `NUXT_PUBLIC_EDITION_STATUSES=de-AT=live,fr-BE=noindex` (`noindex` closes; pairs, comma between) |
+| Module     | Setting                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| front-api  | `front.editions.<edition>.*` ([README](../../front-api/README.md))                               |
+| Nuxt       | `NUXT_PUBLIC_EDITION_STATUSES=de-AT=live,fr-BE=noindex` (`noindex` closes; pairs, comma between) |
+| mcp-server | `mcp.edition-base-urls.<edition>`: public address ([README](../../mcp-server/README.md#editions)) |
 
 To open: front-api, then the sitemap files of `ui` (`namings.base-urls.<folder>`: `de`, `fr-BE`,
-[Sitemap generation](./sitemap-generation.md)), then Nuxt. To close: Nuxt first. A wrong value stops the start.
+[Sitemap generation](./sitemap-generation.md)), then Nuxt, then mcp-server once the pages are indexed (ADR 0022, amendment
+of 2026-12-30). To close: mcp-server, then Nuxt. A wrong value stops the start. An edition in a new language also needs
+the texts of mcp-server: without them, its address leaves it closed there.
 
 ## Host map
 

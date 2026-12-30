@@ -1,8 +1,8 @@
 # MCP server usage: Plausible, Spring Boot Admin, Kibana
 
 How to read the usage of the public Nudger MCP server (`mcp-server`), what is measured and what is
-never collected. Rules: [ADR 0022](../adr/0022-public-mcp-server.md), amendments of 2026-11-28 and
-2026-12-28 (tool call budget).
+never collected. Rules: [ADR 0022](../adr/0022-public-mcp-server.md), amendments of 2026-11-28,
+2026-12-28 (tool call budget) and 2026-12-30 (edition).
 Code: `ObservedServerTransport`, `McpUsageRecorder`, `ToolOutcome`, `PlausibleEventSender` and
 `FrontApiMetricsInterceptor` in `mcp-server`.
 
@@ -23,6 +23,7 @@ Code: `ObservedServerTransport`, `McpUsageRecorder`, `ToolOutcome`, `PlausibleEv
 | `client` | Install channel, the `?client=` value of the URL: an assistant or directory slug of `mcp.known-clients`, or `autre` |
 | `clientName` | Client family read from the `User-Agent` header: `claude`, `chatgpt`, `mistral`, `gemini`, `copilot`, `cursor`, `vscode`, `codex`, a directory slug whose app calls the server itself (`cline`, `raycast`, `docker`...), `inspector` (MCP Inspector, tests) or `other` |
 | `outcome` | `ok`; `input_error` (invalid input, unknown product, category or tool); `unavailable` (front-api unreachable, unavailable or refusing the token, or its bulkhead full); `rate_limited` (budget of the address spent, the tool did not run); `internal_error` (failure of the server) |
+| `edition` | Edition the tool answered for, among the open ones (`fr-FR` for a call without the argument), or `uncovered` for a closed or unknown one |
 | `category` | Covered category of the result (`washing-machine`...), `uncovered` for a category Nudger does not cover, absent otherwise |
 | `results` | Count bucket: `0`, `1`, `2-5`, `6-10`, `11-20`, `>20` (products, categories, filters, used offers or better rated alternatives; `1` for a single answer). `search_products` counts its rated categories' `products` only: a search that finds `notCovered` products alone is `0`, although it gives their prices |
 | `links` | `true` when the result holds at least one `/contrib/` merchant link; the offers of `notCovered` have none |
@@ -48,7 +49,8 @@ local port of the connection, never by a header.
 ### Never collected
 
 - No tool argument: not the text typed by the user (`query`), no GTIN, no filter, not the raw
-  `categoryId` (an unknown category is echoed in some results: it becomes `uncovered`).
+  `categoryId` (an unknown category is echoed in some results: it becomes `uncovered`), not the raw
+  `edition` (a value that is not an open edition becomes `uncovered`).
 - No address of the client, no raw `User-Agent`, no raw `clientInfo`: only the families above, and
   a version only when it is plain numbers.
 - No content of a result: only the counts and flags above.
@@ -97,7 +99,7 @@ visits, bounce rate and visit duration, and the weekly reporting.
   carries the same `User-Agent: Nudger-MCP-Server/<version>` and `X-Forwarded-For: 127.0.0.1`, so that
   no client address or User-Agent ever reaches Plausible.
 - Dashboard of `mcp.nudger.fr`, Goal Conversions: `MCP call` and `MCP init`. Click a goal, then a
-  property (`tool`, `client`, `clientName`, `outcome`...) for its breakdown. Use the event counts
+  property (`tool`, `client`, `clientName`, `outcome`, `edition`...) for its breakdown. Use the event counts
   ("Total conversions"), not the visitor counts.
 - Read adoption without the `registry` channel (directory probes: 9,766 of the 10,716 connections from
   2026-11-28 to 2026-12-25) and without the calls that carry no known channel (`client` = `autre`,
@@ -144,7 +146,8 @@ the site (<https://plausible.io/docs/custom-event-goals>,
 1. Add a website, domain `mcp.nudger.fr`. Skip the script snippet: nothing loads it.
 2. In its settings, Goals, `+ Add goal`, `Custom event`: `MCP call`. Again: `MCP init`.
 3. Custom Properties: `tool`, `client`, `clientName`, `outcome`, `category`, `results`, `links`,
-   `clientVersion`.
+   `clientVersion`, `edition`.
+   Declare a property added later the same way, else the dashboard does not show it.
 4. Optional check from the host that runs `mcp-server`, with a debug request (not recorded):
 
 ```bash
@@ -237,7 +240,7 @@ GET affiliation-clicks/_search
 
 Steps 2, 3 and 5 share the channel: `client` of the events is the `<client>` of `/mcp/<client>`. Step 4
 has no channel, and a merchant link skips it: it goes straight to the merchant. There is no per call
-join, by design: compare the same period. A client that drops the `?client=` of its install URL is
+join, by design, and a click does not record its edition: compare the same period. A client that drops the `?client=` of its install URL is
 `autre` in both.
 
 ## Enabling (open4goods-config)

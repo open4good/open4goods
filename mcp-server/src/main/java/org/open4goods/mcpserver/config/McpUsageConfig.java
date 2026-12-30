@@ -1,5 +1,6 @@
 package org.open4goods.mcpserver.config;
 
+import org.open4goods.mcpserver.edition.Editions;
 import org.open4goods.mcpserver.service.LinkService;
 import org.open4goods.mcpserver.service.McpUsageRecorder;
 import org.open4goods.mcpserver.service.ToolCallBudget;
@@ -24,12 +25,13 @@ public class McpUsageConfig {
      * @param recorder  usage metrics and events
      * @param budget    tool call budget per client address
      * @param links     pages named in a refusal
+     * @param editions  open editions
      * @return the transport the MCP server uses
      */
     @Bean
     @Primary
     public McpStatelessServerTransport observedServerTransport(WebMvcStatelessServerTransport transport,
-            McpUsageRecorder recorder, ToolCallBudget budget, LinkService links) {
-        return new ObservedServerTransport(transport, recorder, budget, links);
+            McpUsageRecorder recorder, ToolCallBudget budget, LinkService links, Editions editions) {
+        return new ObservedServerTransport(transport, recorder, budget, links, editions);
     }
 }

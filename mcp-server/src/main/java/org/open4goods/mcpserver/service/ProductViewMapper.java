@@ -38,6 +38,7 @@ import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
 import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
+import org.open4goods.mcpserver.edition.Edition;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -152,17 +153,20 @@ public class ProductViewMapper {
     }
 
     /**
+     * @param edition         edition of the call
      * @param product         front-api product
      * @param categoryCovered whether the product category is an enabled Nudger category
      * @param condition       {@link #NEW}, {@link #OCCASION} or {@code null} (best offer of any condition)
      * @param channel         MCP client channel for the offer link
      * @return the product line
      */
-    public ProductSummary summary(Product product, boolean categoryCovered, String condition, String channel) {
-        return summary(product, categoryCovered, condition, channel, true);
+    public ProductSummary summary(Edition edition, Product product, boolean categoryCovered, String condition,
+            String channel) {
+        return summary(edition, product, categoryCovered, condition, channel, true);
     }
 
     /**
+     * @param edition         edition of the call
      * @param product         front-api product
      * @param categoryCovered whether the product category is an enabled Nudger category
      * @param condition       {@link #NEW}, {@link #OCCASION} or {@code null} (best offer of any condition)
@@ -170,8 +174,8 @@ public class ProductViewMapper {
      * @param includeLinks    false to leave the {@code /contrib/} link out of the best offer (price only)
      * @return the product line
      */
-    public ProductSummary summary(Product product, boolean categoryCovered, String condition, String channel,
-            boolean includeLinks) {
+    public ProductSummary summary(Edition edition, Product product, boolean categoryCovered, String condition,
+            String channel, boolean includeLinks) {
         Offers offers = product.offers();
         return new ProductSummary(
                 gtin(product.gtin()),
@@ -184,8 +188,8 @@ public class ProductViewMapper {
                 impactScore(product, categoryCovered),
                 offers == null ? null : offers.offersCount(),
                 hasUsedOffers(offers),
-                bestOffer(offers, condition, channel, includeLinks),
-                linkService.productUrl(product.fullSlug()),
+                bestOffer(edition, offers, condition, channel, includeLinks),
+                linkService.productUrl(edition, product.fullSlug()),
                 null);
     }
 
@@ -457,16 +461,17 @@ public class ProductViewMapper {
     }
 
     /**
+     * @param edition   edition of the call
      * @param product   front-api product
      * @param condition {@link #NEW} or {@link #OCCASION}
      * @param limit     maximum offers
      * @param channel   MCP client channel
      * @return the cheapest offers of that condition with a tracked link, in {@link #OFFER_ORDER}
      */
-    public List<OfferView> offers(Product product, String condition, int limit, String channel) {
+    public List<OfferView> offers(Edition edition, Product product, String condition, int limit, String channel) {
         return conditionOffers(product.offers(), condition).stream()
                 .sorted(OFFER_ORDER)
-                .map(price -> offer(price, channel, true))
+                .map(price -> offer(edition, price, channel, true))
                 .filter(Objects::nonNull)
                 .limit(limit)
                 .toList();
@@ -688,8 +693,9 @@ public class ProductViewMapper {
      * so that it is the same with or without links and from one call to the next. front-api's own best offer is the
      * fallback when it lists no offer per condition.
      */
-    private OfferView bestOffer(Offers offers, String condition, String channel, boolean includeLinks) {
-        return offer(shownPrice(offers, condition), channel, includeLinks);
+    private OfferView bestOffer(Edition edition, Offers offers, String condition, String channel,
+            boolean includeLinks) {
+        return offer(edition, shownPrice(offers, condition), channel, includeLinks);
     }
 
     /**
@@ -712,7 +718,7 @@ public class ProductViewMapper {
         }
         return candidates.stream()
                 .sorted(OFFER_ORDER)
-                .filter(price -> offer(price, "", false) != null)
+                .filter(price -> LinkService.hasOfferLink(price.affiliationToken(), price.url()))
                 .findFirst()
                 .orElse(null);
     }
@@ -745,16 +751,16 @@ public class ProductViewMapper {
     /**
      * An offer is only shown when it has a tracked link, so that the best offer is the same with or without links.
      */
-    private OfferView offer(Price price, String channel, boolean includeLink) {
+    private OfferView offer(Edition edition, Price price, String channel, boolean includeLink) {
         if (price == null) {
             return null;
         }
-        String link = linkService.offerLink(price.affiliationToken(), price.url(), channel);
+        String link = linkService.offerLink(edition, price.affiliationToken(), price.url(), channel);
         if (link == null) {
             return null;
         }
         return new OfferView(price.datasourceName(), conditionLabel(price.condition()), round2(price.price()),
-                includeLink ? link : null);
+                includeLink ? link : null, price.homeMarket());
     }
 
     /**

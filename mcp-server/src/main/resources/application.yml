@@ -66,8 +66,12 @@ mcp:
   front-api-url: "${MCP_FRONT_API_URL:http://localhost:8082}"
   # Shared frontend token sent as X-Shared-Token; rendered from the GitHub environment, never committed.
   shared-token: "${MCP_SHARED_TOKEN:}"
-  # Links handed to agents always point at the public site, even when front-api is beta.
+  # Links handed to agents always point at the public site, even when front-api is beta. Address of fr-FR.
   site-base-url: "${MCP_SITE_BASE_URL:https://nudger.fr}"
+  # Address of each other edition: it opens the edition for the tools, an empty one keeps it closed (ADR 0022,
+  # amendment of 2026-12-30). Set it last, once the site is indexed: frontend/docs/internationalisation.md.
+  edition-base-urls:
+    fr-BE: "${MCP_EDITION_FR_BE_BASE_URL:}"
   default-results: 5
   max-results: 20
   max-compared-products: 3

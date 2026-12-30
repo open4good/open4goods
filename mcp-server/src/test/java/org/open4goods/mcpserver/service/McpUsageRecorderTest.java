@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,10 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Category;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.edition.Edition;
 import org.open4goods.mcpserver.service.McpUsageRecorder.ToolCall;
 import org.open4goods.mcpserver.service.PlausibleEventSender.UsageEvent;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
-import org.springframework.cache.interceptor.SimpleKey;
 import org.springframework.mock.env.MockEnvironment;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -34,7 +35,7 @@ class McpUsageRecorderTest {
 
     private static final String USER_TEXT = "lave-linge silencieux pour mon studio";
     private static final Set<String> PROPS = Set.of("tool", "client", "clientName", "outcome", "category", "results",
-            "links");
+            "links", "edition");
 
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final List<UsageEvent> events = new ArrayList<>();
@@ -62,7 +63,7 @@ class McpUsageRecorderTest {
         recorder = new McpUsageRecorder(registry, sender, new McpClientNames(properties), jsonMapper,
                 () -> Set.of("search_products", "get_product", "list_categories", "explain_impact_score",
                         "find_used_alternatives", "find_better_alternatives"),
-                () -> Set.of("washing-machine", "tv"));
+                edition -> edition == Edition.FR_FR ? Set.of("washing-machine", "tv") : Set.of("washing-machine"));
     }
 
     @Test
@@ -112,6 +113,7 @@ class McpUsageRecorderTest {
                 "client", "claude",
                 "clientName", "claude",
                 "outcome", "ok",
+                "edition", "fr-FR",
                 "category", "washing-machine",
                 "results", "2-5",
                 "links", "true"));
@@ -176,6 +178,19 @@ class McpUsageRecorderTest {
     }
 
     @Test
+    void theEditionAppliedIsSentAndARefusedOneIsUncovered() {
+        String result = "{\"categoryId\":\"tv\",\"products\":[]}";
+        for (Edition edition : Arrays.asList(Edition.FR_BE, null)) {
+            recorder.recordToolCall(new ToolCall("search_products", edition, "claude", false, null,
+                    edition == null ? ToolOutcome.INPUT_ERROR : ToolOutcome.OK, 1, textResult(result, false)));
+        }
+
+        // The category is checked against those of the same edition: tv is only covered in France here.
+        assertThat(events).extracting(event -> event.props().get("edition"), event -> event.props().get("category"))
+                .containsExactly(tuple("fr-BE", "uncovered"), tuple("uncovered", null));
+    }
+
+    @Test
     void unknownToolNameIsReplaced() {
         recorder.recordToolCall(call(USER_TEXT, "claude", "Claude-User", ToolOutcome.INPUT_ERROR, 5, null));
 
@@ -202,7 +217,7 @@ class McpUsageRecorderTest {
 
     @Test
     void internalCallsAreMetricsOnlyOnTheInternalChannel() {
-        recorder.recordToolCall(new ToolCall("get_product", "autre", true, "claude-code/2.0", ToolOutcome.OK,
+        recorder.recordToolCall(new ToolCall("get_product", Edition.FR_FR, "autre", true, "claude-code/2.0", ToolOutcome.OK,
                 TimeUnit.MILLISECONDS.toNanos(20), textResult("{\"product\":{}}", false)));
         recorder.recordInitialize("autre", true, "claude-code", "2.0.1");
 
@@ -243,14 +258,15 @@ class McpUsageRecorderTest {
     void coveredCategoriesAreReadFromTheCacheWithoutLoadingNorCountingIt() {
         CaffeineCacheManager cacheManager = new CaffeineCacheManager(McpUsageRecorder.CATEGORIES_CACHE);
         cacheManager.setCaffeine(Caffeine.newBuilder().recordStats());
-        assertThat(McpUsageRecorder.cachedCoveredCategories(cacheManager)).isEmpty();
+        assertThat(McpUsageRecorder.cachedCoveredCategories(cacheManager, Edition.FR_FR)).isEmpty();
 
-        // FrontApiClient.categories() takes no argument: Spring caches it under SimpleKey.EMPTY.
-        cacheManager.getCache(McpUsageRecorder.CATEGORIES_CACHE).put(SimpleKey.EMPTY, List.of(
+        // Read back through the real cache proxy in CategoryCacheTest: the edition is the only argument, hence the key.
+        cacheManager.getCache(McpUsageRecorder.CATEGORIES_CACHE).put(Edition.FR_FR, List.of(
                 new Category("washing-machine", true, 1, null, null, null, null),
                 new Category("dark-launch", false, 2, null, null, null, null)));
 
-        assertThat(McpUsageRecorder.cachedCoveredCategories(cacheManager)).containsExactly("washing-machine");
+        assertThat(McpUsageRecorder.cachedCoveredCategories(cacheManager, Edition.FR_FR)).containsExactly("washing-machine");
+        assertThat(McpUsageRecorder.cachedCoveredCategories(cacheManager, Edition.FR_BE)).isEmpty();
         com.github.benmanes.caffeine.cache.Cache<?, ?> nativeCache = (com.github.benmanes.caffeine.cache.Cache<?, ?>)
                 cacheManager.getCache(McpUsageRecorder.CATEGORIES_CACHE).getNativeCache();
         assertThat(nativeCache.stats().requestCount()).isZero();
@@ -264,7 +280,8 @@ class McpUsageRecorderTest {
 
     private static ToolCall call(String tool, String channel, String userAgent, ToolOutcome outcome, long millis,
             CallToolResult result) {
-        return new ToolCall(tool, channel, false, userAgent, outcome, TimeUnit.MILLISECONDS.toNanos(millis), result);
+        return new ToolCall(tool, Edition.FR_FR, channel, false, userAgent, outcome,
+                TimeUnit.MILLISECONDS.toNanos(millis), result);
     }
 
     private long timerCount(String tool, String channel, String outcome) {

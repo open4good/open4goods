@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ModelVariantsTest {
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
-    private final ProductViewMapper mapper = new ProductViewMapper(new LinkService(properties()), properties());
+    private final ProductViewMapper mapper = new ProductViewMapper(new LinkService(new Editions(properties())), properties());
 
     @Test
     void coloursOfOneModelAndCapacityAreOneLineLedByTheFirst() {
@@ -152,7 +154,7 @@ class ModelVariantsTest {
     }
 
     private ModelVariants.Line line(Product product) {
-        return ModelVariants.line(product, mapper.summary(product, true, null, "claude"));
+        return ModelVariants.line(product, mapper.summary(Edition.FR_FR, product, true, null, "claude"));
     }
 
     private Product phone(long gtin, String brand, String model, Double storage) {

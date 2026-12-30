@@ -24,6 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.FrontApiClient;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 import org.open4goods.mcpserver.exception.UnavailableException;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
@@ -55,9 +57,9 @@ class CategoryCacheTest {
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andRespond(withSuccess(fixture("categories.json"), MediaType.APPLICATION_JSON));
         // Read by the filters only: zero calls allowed.
-        server.expect(between(0, 100), requestTo(FRONT + "/category/washing-machine?domainLanguage=fr"))
+        server.expect(between(0, 100), requestTo(FRONT + "/category/washing-machine?edition=fr-FR"))
                 .andRespond(withSuccess(fixture("category-washing-machine.json"), MediaType.APPLICATION_JSON));
-        server.expect(between(0, 100), requestTo(FRONT + "/products/fields/filters/washing-machine?domainLanguage=fr"))
+        server.expect(between(0, 100), requestTo(FRONT + "/products/fields/filters/washing-machine?edition=fr-FR"))
                 .andRespond(withSuccess(fixture("fields-washing-machine.json"), MediaType.APPLICATION_JSON));
     }
 
@@ -73,9 +75,9 @@ class CategoryCacheTest {
         server.expect(once(), requestTo(Matchers.startsWith(SEARCH)))
                 .andRespond(withSuccess(page(612), MediaType.APPLICATION_JSON));
 
-        filters.describe("washing-machine");
-        filters.describe(" washing-machine");
-        filters.describe("washing-machine \t");
+        filters.describe(Edition.FR_FR, "washing-machine");
+        filters.describe(Edition.FR_FR, " washing-machine");
+        filters.describe(Edition.FR_FR, "washing-machine \t");
 
         server.verify();
     }
@@ -83,19 +85,33 @@ class CategoryCacheTest {
     @Test
     void aBlankSubcategoryIsTheCategoryItselfForTheStatsCache() {
         CategoryStatsService stats = context.getBean(CategoryStatsService.class);
-        server.expect(once(), requestTo(FRONT + "/stats/categories?domainLanguage=fr"))
+        server.expect(once(), requestTo(FRONT + "/stats/categories?edition=fr-FR"))
                 .andRespond(withSuccess(fixture("stats-categories.json"), MediaType.APPLICATION_JSON));
-        server.expect(once(), requestTo(FRONT + "/category/washing-machine/impact-score-stats?domainLanguage=fr"))
+        server.expect(once(), requestTo(FRONT + "/category/washing-machine/impact-score-stats?edition=fr-FR"))
                 .andRespond(withSuccess(fixture("impact-score-stats-washing-machine.json"), MediaType.APPLICATION_JSON));
         // Active offers count, then the new price search: no product with a new offer, so no rank lookups.
         server.expect(times(2), requestTo(Matchers.startsWith(SEARCH)))
                 .andRespond(withSuccess(page(0), MediaType.APPLICATION_JSON));
 
-        stats.stats("washing-machine", null);
-        stats.stats(" washing-machine", " ");
-        stats.stats("washing-machine ", "");
+        stats.stats(Edition.FR_FR, "washing-machine", null);
+        stats.stats(Edition.FR_FR, " washing-machine", " ");
+        stats.stats(Edition.FR_FR, "washing-machine ", "");
 
         server.verify();
+    }
+
+    @Test
+    void theUsageEventsFindTheCategoriesOfTheEditionInTheCacheTheToolsFill() {
+        FrontApiClient client = context.getBean(FrontApiClient.class);
+        CacheManager caches = context.getBean(CacheManager.class);
+
+        client.categories(Edition.FR_BE);
+
+        // Under the key the cache proxy computes: another key would empty the category of every event.
+        assertThat(McpUsageRecorder.cachedCoveredCategories(caches, Edition.FR_BE)).contains("washing-machine");
+        assertThat(McpUsageRecorder.cachedCoveredCategories(caches, Edition.FR_FR)).isEmpty();
+        client.categories(Edition.FR_FR);
+        assertThat(McpUsageRecorder.cachedCoveredCategories(caches, Edition.FR_FR)).contains("washing-machine");
     }
 
     @Test
@@ -106,8 +122,8 @@ class CategoryCacheTest {
                 .andExpect(queryParam("pageSize", "1"))
                 .andRespond(withSuccess(page(612), MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> filters.describe("washing-machine")).isInstanceOf(UnavailableException.class);
-        assertThat(filters.describe("washing-machine").categoryId()).isEqualTo("washing-machine");
+        assertThatThrownBy(() -> filters.describe(Edition.FR_FR, "washing-machine")).isInstanceOf(UnavailableException.class);
+        assertThat(filters.describe(Edition.FR_FR, "washing-machine").categoryId()).isEqualTo("washing-machine");
 
         server.verify();
     }
@@ -164,7 +180,7 @@ class CategoryCacheTest {
 
         @Bean
         LinkService linkService(McpServerProperties properties) {
-            return new LinkService(properties);
+            return new LinkService(new Editions(properties));
         }
 
         @Bean

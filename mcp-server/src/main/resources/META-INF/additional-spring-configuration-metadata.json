@@ -17,9 +17,15 @@
     {
       "name": "mcp.site-base-url",
       "type": "java.lang.String",
-      "description": "Public site base URL of every link handed to agents (product pages, /contrib/ offer links).",
+      "description": "Public site base URL of the edition fr-FR, for its links handed to agents (product pages, /contrib/ offer links).",
       "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties",
       "defaultValue": "https://nudger.fr"
+    },
+    {
+      "name": "mcp.edition-base-urls",
+      "type": "java.util.Map<java.lang.String,java.lang.String>",
+      "description": "Public site base URL of each other edition, by tag (fr-BE). It opens the edition for the tools; an edition without URL is closed.",
+      "sourceType": "org.open4goods.mcpserver.config.yml.McpServerProperties"
     },
     {
       "name": "mcp.default-results",

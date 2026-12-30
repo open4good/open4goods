@@ -30,7 +30,8 @@ class ToolInputConstraintsTest {
     void addsTheBoundsAndKeepsTheRestOfTheSpecification() {
         Map<String, Object> output = Map.of("type", "object");
         SyncToolSpecification original = new SyncToolSpecification(new Tool("get_product", "Fiche produit", "desc",
-                Map.of("type", "object", "properties", Map.of("gtin", Map.of("type", "string"))), output, null,
+                Map.of("type", "object", "properties", Map.of("gtin", Map.of("type", "string"), "edition",
+                        Map.of("type", "string"))), output, null,
                 null, null), (context, request) -> CallToolResult.builder().build());
 
         List<SyncToolSpecification> specifications = new ArrayList<>(otherTools());
@@ -45,7 +46,7 @@ class ToolInputConstraintsTest {
                     assertThat(specification.tool().outputSchema()).isSameAs(output);
                     assertThat(specification.tool().title()).isEqualTo("Fiche produit");
                     assertThat(specification.tool().inputSchema().toString())
-                            .contains("pattern=^\\s*\\d{8,14}\\s*$").contains("type=string");
+                            .contains("pattern=^\\s*\\d{8,14}\\s*$").contains("type=string", "maxLength=35");
                 });
         // The SDK's own map is not modified.
         assertThat(original.tool().inputSchema().toString()).doesNotContain("pattern");

@@ -23,6 +23,7 @@ import org.open4goods.mcpserver.dto.ToolResults.BetterAlternativesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CapacityBand;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
+import org.open4goods.mcpserver.edition.Edition;
 import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.open4goods.mcpserver.service.EcoProductService.OfferCriteria;
 import org.open4goods.mcpserver.service.ModelVariants.Line;
@@ -100,6 +101,7 @@ public class BetterAlternativesService {
     }
 
     /**
+     * @param edition      edition of the call
      * @param gtin         reference product GTIN
      * @param maxPrice     price ceiling of the best new offer in euros, {@code null} for the default
      * @param limit        number of alternatives, {@code null} for the default
@@ -107,8 +109,8 @@ public class BetterAlternativesService {
      * @param channel      MCP client channel
      * @return the alternatives with the filters applied
      */
-    public BetterAlternativesResult find(String gtin, Double maxPrice, Integer limit, Boolean includeLinks,
-            String channel) {
+    public BetterAlternativesResult find(Edition edition, String gtin, Double maxPrice, Integer limit,
+            Boolean includeLinks, String channel) {
         long code = EcoProductService.parseGtin(gtin);
         if (maxPrice != null && (!Double.isFinite(maxPrice) || maxPrice <= 0)) {
             throw new InvalidInputException("maxPrice doit être positif.");
@@ -116,18 +118,18 @@ public class BetterAlternativesService {
         int size = EcoProductService.clampLimit(limit, properties);
         boolean links = !Boolean.FALSE.equals(includeLinks);
         LOGGER.info("MCP tool find_better_alternatives gtin {}", code);
-        Product product = EcoProductService.requireProduct(frontApiClient, code);
+        Product product = EcoProductService.requireProduct(frontApiClient, edition, code);
         String categoryId = EcoProductService.vertical(product);
-        boolean covered = catalog.isCovered(categoryId);
-        ProductSummary reference = mapper.summary(product, covered, ProductViewMapper.NEW, channel, links);
+        boolean covered = catalog.isCovered(edition, categoryId);
+        ProductSummary reference = mapper.summary(edition, product, covered, ProductViewMapper.NEW, channel, links);
         Double referenceScore = ProductViewMapper.impactScoreValue(product);
         if (!reference.impactScore().rated() || referenceScore == null) {
-            return new BetterAlternativesResult(reference, categoryId, null, List.of(), null,
+            return new BetterAlternativesResult(edition.market(), reference, categoryId, null, List.of(), null,
                     "Aucune alternative : sans ImpactScore de référence, aucun produit ne peut être dit mieux noté. "
                             + EcoProductService.notRatedNote(reference),
                     disclosure(links, reference, List.of()));
         }
-        Category category = catalog.find(categoryId).orElseThrow();
+        Category category = catalog.find(edition, categoryId).orElseThrow();
 
         Comparison comparison = comparison(product, category, reference, maxPrice);
         Double ceiling = comparison.applied().maxPrice();
@@ -151,9 +153,10 @@ public class BetterAlternativesService {
         boolean exhausted = false;
         int read = 0;
         for (int page = 0; page < MAX_PAGES && models.models() < size; page++) {
-            List<Product> candidates = frontApiClient.searchInCategory(category.id(), null, request, page, pageSize);
+            List<Product> candidates = frontApiClient.searchInCategory(edition, category.id(), null, request, page,
+                    pageSize);
             read += candidates.size();
-            keep(candidates, reference, criteria, channel, links, size, kept, gains, models, seen);
+            keep(edition, candidates, reference, criteria, channel, links, size, kept, gains, models, seen);
             if (candidates.size() < pageSize) {
                 exhausted = true;
                 break;
@@ -168,8 +171,9 @@ public class BetterAlternativesService {
         boolean partial = !exhausted && alternatives.size() < size;
         String note = joined(alternativesNote(alternatives, reference, partial, read), comparison.note(),
                 EcoProductService.limitNote(limit, size));
-        return new BetterAlternativesResult(reference, category.id(), comparison.applied(), alternatives,
-                "ImpactScore décroissant (" + linkService.methodologyUrl() + ")", note,
+        return new BetterAlternativesResult(edition.market(), reference, category.id(), comparison.applied(),
+                alternatives,
+                "ImpactScore décroissant (" + linkService.methodologyUrl(edition) + ")", note,
                 disclosure(links, reference, alternatives));
     }
 
@@ -179,16 +183,16 @@ public class BetterAlternativesService {
      * one already kept. front-api has already applied the filters on the index; these checks hold whatever it returns.
      * Once {@code size} models are kept, only the variants of these models are still kept ({@link ModelVariants}).
      */
-    private void keep(List<Product> candidates, ProductSummary reference, OfferCriteria criteria, String channel,
-            boolean links, int size, List<Line> kept, Map<String, Double> gains, ModelVariants.Counter models,
-            Set<String> seen) {
+    private void keep(Edition edition, List<Product> candidates, ProductSummary reference, OfferCriteria criteria,
+            String channel, boolean links, int size, List<Line> kept, Map<String, Double> gains,
+            ModelVariants.Counter models, Set<String> seen) {
         double referenceScore = reference.impactScore().scoreOn20();
         for (Product candidate : candidates) {
             ModelVariants.Key key = ModelVariants.key(candidate);
             if (models.models() >= size && !models.has(key)) {
                 continue;
             }
-            ProductSummary summary = mapper.summary(candidate, true, ProductViewMapper.NEW, channel, links);
+            ProductSummary summary = mapper.summary(edition, candidate, true, ProductViewMapper.NEW, channel, links);
             if (summary.gtin() == null || summary.gtin().equals(reference.gtin()) || !seen.add(summary.gtin())
                     || !summary.impactScore().rated() || summary.impactScore().scoreOn20() == null) {
                 continue;
