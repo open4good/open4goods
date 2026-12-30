@@ -340,7 +340,7 @@
         },
         "dataFreshness": {
           "question": "Sind die Daten aktuell?",
-          "answer": "Ja, sie werden zweimal täglich aktualisiert (Produktdaten und ImpactScore)."
+          "answer": "Ja, die Preise und der ImpactScore werden täglich aktualisiert."
         },
         "contact": {
           "question": "Ich habe eine Frage."
@@ -1598,7 +1598,7 @@
         "manufacturing": "<strong>Die Herstellung ist wenig abgedeckt.</strong> Zu Rohstoffgewinnung, Herstellung und Transport gibt es kaum öffentliche Daten. Die Note gewichtet vor allem die Nutzung (Energie), die Lebensdauer (Reparierbarkeit, Ersatzteile, Updates, Garantie) und die verfügbare Dokumentation.",
         "cohort": "<strong>Die Vergleichsgruppe verändert sich.</strong> Die Position hängt von den zum Berechnungsdatum bewerteten Produkten ab. Wenn neue Produkte in den Katalog aufgenommen werden oder ihn verlassen, kann sich die Position eines Produkts ändern, ohne dass sich das Produkt ändert.",
         "catalog": "<strong>Der Katalog ist nicht der Markt.</strong> Nur die von Nudger gelisteten Produkte mit mindestens einem Angebot werden bewertet.",
-        "quality": "<strong>Eine Note ist kein Nachweis für die Qualität</strong> im Gebrauch: Bild, Lautstärke und Leistung werden nicht bewertet."
+        "quality": "<strong>Eine Note ist kein Nachweis für die Qualität</strong> im Gebrauch: Bild und Leistung werden nicht bewertet. Die Lautstärke zählt nur in einigen Kategorien, etwa bei Kühlschränken und Geschirrspülern."
       },
       "error": "Ein Fehler in einer Angabe? Kontaktieren Sie uns.",
       "errorLink": "Kontaktseite"

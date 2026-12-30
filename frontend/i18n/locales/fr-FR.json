@@ -340,7 +340,7 @@
         },
         "dataFreshness": {
           "question": "Les données sont-elles à jour ?",
-          "answer": "Oui, mises à jour 2 fois par jour (données produits et Impact Score)"
+          "answer": "Oui, les prix et l'Impact Score sont mis à jour chaque jour."
         },
         "contact": {
           "question": "J'ai une question !"
@@ -1598,7 +1598,7 @@
         "manufacturing": "<strong>La fabrication est peu couverte.</strong> Peu de données publiques existent sur l'extraction des matières, la fabrication et le transport. La note pèse surtout l'usage (énergie), la durée de vie (réparabilité, pièces, mises à jour, garantie) et la documentation disponible.",
         "cohort": "<strong>La cohorte bouge.</strong> La position dépend des produits notés à la date du calcul. Quand de nouveaux produits entrent au catalogue ou en sortent, la position d'un produit peut changer sans que le produit change.",
         "catalog": "<strong>Le catalogue n'est pas le marché.</strong> Seuls les produits référencés par Nudger, avec au moins une offre, sont notés.",
-        "quality": "<strong>Une note n'est pas une preuve de qualité</strong> d'usage : image, bruit, performances ne sont pas notés."
+        "quality": "<strong>Une note n'est pas une preuve de qualité</strong> d'usage : l'image et les performances ne sont pas notées. Le bruit ne compte que dans certaines catégories, comme les réfrigérateurs et les lave-vaisselle."
       },
       "error": "Une erreur dans une donnée ? Contactez-nous.",
       "errorLink": "Page contact"

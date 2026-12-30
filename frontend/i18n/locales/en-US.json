@@ -1598,7 +1598,7 @@
         "manufacturing": "<strong>Manufacturing is poorly covered.</strong> Little public data exists on material extraction, manufacturing and transport. The score mainly weighs use (energy), lifespan (repairability, parts, updates, warranty) and available documentation.",
         "cohort": "<strong>The cohort moves.</strong> Position depends on the products rated on the calculation date. When products enter or leave the catalogue, a product's position can change although the product did not.",
         "catalog": "<strong>The catalogue is not the market.</strong> Only products listed by Nudger with at least one offer are rated.",
-        "quality": "<strong>A score is not proof of usage quality</strong>: picture, noise and performance are not rated."
+        "quality": "<strong>A score is not proof of usage quality</strong>: picture and performance are not rated. Noise only counts in some categories, such as refrigerators and dishwashers."
       },
       "error": "Spotted a data error? Contact us.",
       "errorLink": "Contact page"
