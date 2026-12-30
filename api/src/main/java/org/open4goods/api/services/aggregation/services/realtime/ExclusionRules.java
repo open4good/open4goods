@@ -22,7 +22,8 @@ import org.open4goods.model.vertical.VerticalConfig;
  * threshold of the vertical: entry only when the product can be rated (GOU-2165). A product whose EPREL category is
  * one of {@link ImpactScoreConfig#excludedEprelCategories()} is excluded, in V1 as in V2: a scope rule of the
  * vertical (GOU-3490). So is a product whose model is one of {@link ImpactScoreConfig#excludedModels()}: the hotel
- * televisions, which EPREL files as ordinary ones (GOU-5744). A vertical without EPREL label declares {@code eprelRequired: false} in its YAML
+ * televisions, which EPREL files as ordinary ones (GOU-5744). A vertical without EPREL label declares
+ * {@code eprelRequired: false} in its YAML
  * ({@link VerticalConfig#getEprelRequired()}), read even without ImpactScore configuration; without ImpactScore
  * criterion no coverage is checked either (GOU-4202, laptops). A vertical declaring {@code lowCoverageExclusion: false}
  * ({@link VerticalConfig#getLowCoverageExclusion()}) lifts the coverage rule: its products without EPREL data stay,
