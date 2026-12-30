@@ -388,7 +388,8 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/oven.yml", "94baf668f969381513ace5d15bd92265aee3db15246254cf9e9691cfa47b7902"),
         Map.entry("verticals/impactscores/refrigerator.yml", "5e601cf07b8950a5e6d2ff4df875bb2accb0fd3301e456f18daee64a9a5a9816"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
-        Map.entry("verticals/impactscores/tv.yml", "5d980efaac5fb05a136debcc193564d2d08b7e5b82d4b0a66e880cadf5772be2"),
+        // GOU-5744 v2.excludedModels, the hotel televisions (decision of 30/12)
+        Map.entry("verticals/impactscores/tv.yml", "1142c58ba3bdaa11898eeb5c07e66ae968aabbdf9bf4c43b990a91caa03e0bc3"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
         Map.entry("verticals/impactscores/washing-machine.yml", "66640c90e5bac8b9c0b1dc9c411e30e85adc00657436ae538693dda4c2a5c05f"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
@@ -1390,6 +1391,28 @@ class VerticalYamlValidationTest {
                 assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");
             } else {
                 assertThat(excluded).as("excludedEprelCategories of %s", config.getId()).isEmpty();
+            }
+        });
+    }
+
+    @Test
+    void v2BlankExcludedModelIsRefused() {
+        assertV2Refused(v2 -> v2.setExcludedModels(Map.of("LG", Arrays.asList("55AM960H0LD", " "))), "excludedModels");
+        assertV2Refused(v2 -> v2.setExcludedModels(Map.of("LG", List.of())), "excludedModels");
+        assertV2Refused(v2 -> v2.setExcludedModels(Map.of(" ", List.of("55AM960H0LD"))), "excludedModels");
+    }
+
+    /** GOU-5744: only the tv vertical excludes models, the hotel televisions, by full reference and without double. */
+    @Test
+    void onlyTvExcludesModels() {
+        assertThat(scoredVerticals()).allSatisfy(config -> {
+            Map<String, List<String>> excluded = config.getImpactScoreConfig().excludedModels();
+            if ("tv".equals(config.getId())) {
+                assertThat(excluded).containsOnlyKeys("LG", "PHILIPS", "SAMSUNG");
+                assertThat(excluded.values()).allSatisfy(models -> assertThat(models).doesNotHaveDuplicates()
+                    .allMatch(model -> model.length() >= 10, "full reference"));
+            } else {
+                assertThat(excluded).as("excludedModels of %s", config.getId()).isEmpty();
             }
         });
     }

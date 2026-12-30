@@ -21,6 +21,8 @@ parsers:
     # stay (GOU-5122). On in tv only.
     # eprelIgnoredBelowRawValue (value as EPREL gives it, in months; absent: rule off): an EPREL warranty below it is
     # left out; the other sources stay (GOU-5666). On in smartphones only.
+  # ignoredWhenBelow (attribute: reference attribute, absent: rule off): a value strictly below the one of its
+  # reference attribute is left out; without a reference value, it stays (GOU-5744). On in tv only.
 
 # If true, product titles and meta are regenerated on each batch. The URL slug is frozen once
 # generated and only changes with the product vertical (GOU-1708).
