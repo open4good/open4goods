@@ -126,4 +126,12 @@ public record BrandSite(String brand, Site definition, Set<String> origins, Patt
     public Optional<String> target(String label) {
         return Optional.ofNullable(labels.get(BrandSiteText.labelKey(label)));
     }
+
+    /**
+     * @param label a label of a page
+     * @return its place in the YAML list, which decides between two labels of one target; -1 when it is not listed
+     */
+    public int rank(String label) {
+        return List.copyOf(labels.keySet()).indexOf(BrandSiteText.labelKey(label));
+    }
 }

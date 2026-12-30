@@ -124,7 +124,10 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 				page.vertical(), values, null, page.url(), null, RecordState.ACTIVE, page.readAt());
 	}
 
-	/** The values of the listed labels, by catalogue key or display name; the first readable row of a key wins. */
+	/**
+	 * The values of the listed labels, by catalogue key or display name. Between two labels of one key, the first
+	 * readable one in the YAML order wins; between two rows of one label, the first readable one of the page.
+	 */
 	private Map<String, String> values(BrandPageRecord page, ReferenceImportReport report) {
 		VerticalConfig vertical = page.vertical() == null ? null : verticals.apply(page.vertical());
 		BrandSite site = sites.stream().filter(s -> s.reference(page.url()).isPresent()).findFirst().orElse(null);
@@ -132,7 +135,8 @@ public class BrandSiteReferenceProvider implements ReferenceDatasetProvider {
 		if (vertical == null || site == null || page.rows() == null) {
 			return values;
 		}
-		for (PageRow row : page.rows()) {
+		List<PageRow> rows = page.rows().stream().sorted(Comparator.comparingInt(row -> site.rank(row.label()))).toList();
+		for (PageRow row : rows) {
 			Optional<String> target = site.target(row.label());
 			if (target.isEmpty() || StringUtils.isBlank(row.value()) || values.containsKey(target.get())) {
 				continue;

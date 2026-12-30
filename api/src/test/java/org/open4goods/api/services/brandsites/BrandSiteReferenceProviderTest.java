@@ -122,6 +122,11 @@ class BrandSiteReferenceProviderTest {
 			"smeg, FAB32LRD6, refrigerator, WIDTH, 60.1",
 			"smeg, FAB32LRD6, refrigerator, ENERGY_EFFICIENCY_INDEX, 64",
 			"smeg, FAB32LRD6, refrigerator, TOTAL_VOLUME, 331",
+			"smeg, FAB32LRD6, refrigerator, HEIGHT, 196.8",
+			"smeg, FAB32LRD6, refrigerator, DEPTH, 72.8",
+			"smeg, CVI138LG, wine-cooler, HEIGHT, 82",
+			"smeg, CVI138LG, wine-cooler, WIDTH, 59.5",
+			"smeg, CVI138LG, wine-cooler, DEPTH, 56.6",
 			"smeg, STL233CLH, dishwasher, WATER_CONSUMPTION, 8.5",
 			"smeg, STL233CLH, dishwasher, HEIGHT, 85.8",
 			"smeg, SF6100VB3, oven, OVEN_CAPACITY, 70",
@@ -155,6 +160,33 @@ class BrandSiteReferenceProviderTest {
 				.isEqualTo(Map.of("CLASSE_ENERGY", "E"));
 		assertThat(report.getRejected()).containsEntry(BrandSiteReferenceProvider.REJECTED_OUT_OF_RANGE, 1L)
 				.containsEntry(BrandSiteReferenceProvider.REJECTED_UNREADABLE, 1L);
+	}
+
+	/** Two labels of one key: the order of the brand file decides, not the one of the page; a range is not a height. */
+	@Test
+	void theFirstLabelOfTheBrandFileWinsAndARangeIsLeftOut() {
+		store().save("smeg", page("smeg", "BOTH1", "dishwasher", PageOutcome.PRODUCT, "8017709307424",
+				new PageRow("Hauteur du produit avec pieds", "870 mm"), new PageRow("Hauteur du produit", "850 mm"),
+				new PageRow("Profondeur du produit sans poignée", "560 mm"), new PageRow("Profondeur du produit", "600 mm")));
+		store().save("smeg", page("smeg", "RANGE1", "wine-cooler", PageOutcome.PRODUCT, "8017709325244",
+				new PageRow("Hauteur du produit avec pieds", "820 - 870 mm"), new PageRow("Largeur du produit", "595 mm")));
+
+		ReferenceImportReport report = new ReferenceImportReport("brand-smeg");
+		assertThat(provider("smeg").read(null, report)).extracting(ReferenceRecord::attributes)
+				.containsExactly(Map.of("HEIGHT", "850 mm", "DEPTH", "600 mm"), Map.of("WIDTH", "595 mm"));
+		assertThat(report.getRejected()).containsOnly(Map.entry(BrandSiteReferenceProvider.REJECTED_UNREADABLE, 1L));
+	}
+
+	/** "Volume net" alone is the cavity of an oven: in the range of an oven, it still gives nothing elsewhere. */
+	@ParameterizedTest
+	@CsvSource({ "oven, true", "refrigerator, false", "freezer, false", "wine-cooler, false", "dishwasher, false",
+			"washing-machine, false" })
+	void theNetVolumeOfAnOvenEntersNoOtherVertical(String vertical, boolean projected) {
+		store().save("smeg", page("smeg", "VOLUME1", vertical, PageOutcome.PRODUCT, "8017709327965",
+				new PageRow("Volume net", "100 l"), new PageRow("Largeur du produit", "597 mm")));
+
+		assertThat(read("smeg")).singleElement().extracting(ReferenceRecord::attributes).isEqualTo(
+				projected ? Map.of("OVEN_CAPACITY", "100 l", "WIDTH", "597 mm") : Map.of("WIDTH", "597 mm"));
 	}
 
 	/** Each numeric key of a brand file has a plausible range, in the vertical or in the file. */
