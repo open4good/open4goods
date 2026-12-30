@@ -178,6 +178,7 @@ vertical air-conditioner /climatiseurs
 vertical dishwasher /lave-vaisselles
 vertical freezer /congelateurs
 vertical laptop /ordinateurs-portables
+vertical monitor /ecrans-pc
 vertical oven /fours
 vertical refrigerator /frigos
 vertical smartphones /smartphones

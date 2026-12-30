@@ -586,6 +586,25 @@ mvn --offline -pl verticals -am test -Dtest=TitleExclusionReplayTest -Dsurefire.
   -Dtitles.replay.input=/abs/path/export.json -Dtitles.replay.output=/abs/path/report.md
 ```
 
+## Vertical for unclassified products only (GOU-5623)
+
+`unclassifiedProductsOnly: true` in a vertical YAML (`monitor` only, `false` by default) makes its `matchingCategories`
+count only for a product that no other vertical takes. A monitor and a television share one EPREL group
+(`electronicdisplays`), and some merchant categories mix both: without this rule, a television with one row in a monitor
+category could leave `tv`, on EPREL or on a tie of votes.
+
+- **Two passes** (`VerticalsConfigService`, vote and historical rule). The first one ignores the vertical, as if its YAML
+  did not exist: its rows abstain. The second one reads it, only when the first gives no vertical.
+- **Current vertical** (`TaxonomyRealTimeAggregationService`): a product that EPREL keeps in its current vertical
+  without any matching category stays there, also against the categories of such a vertical.
+- **Invariant**: a product classified without the vertical keeps the same vertical with it. Proof:
+  `CategoryVoteTest#monitorTakesNoProductFromAnotherVertical`, on every fixture of `category-vote`, in both rules and
+  every order of the categories.
+- **Consequence**: a real monitor with a `tv` row stays in `tv`, where the EPREL category rule leaves it unrated, as
+  before. A product of `monitor` that later gets a winning `tv` row moves to `tv`.
+- A merchant category still belongs to one vertical only
+  (`VerticalYamlValidationTest#noMerchantCategoryOfMonitorIsClaimedByAnotherVertical`).
+
 ## Refine your choice (GOU-5126)
 
 Three keys of a vertical describe the "Refine your choice" column of its category page and the end of its banner

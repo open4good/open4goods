@@ -403,3 +403,25 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
 - **Retour arrière** : retirer la ligne `smartphones` de `WEIGHT.yml` ou la clé de `smartphones.yml`, chacune seule,
   puis le calcul suivant.
+
+## Moniteurs : note (30/12/2026)
+
+- **Décision** : Goulven, 29/12/2026 (GOU-5572). Mesures : GOU-5576. Mise en œuvre : GOU-5623. Verticale `monitor`
+  masquée (`enabled: false`) ; l'ouverture est une décision à part. Aucune autre verticale ne change de note.
+- **Critères et poids** : classe énergie SDR 0,20 ; consommation SDR 0,15 ; consommation par surface d'écran 0,10 ;
+  durée de support garantie 0,15 ; garantie 0,15 ; TCO Certified 0,25. L'énergie pèse 0,45 : seule, elle ne note jamais
+  un écran.
+- **Seuils** : fiche EPREL obligatoire, au moins 0,5 du poids et 3 critères réels, libellé de position à partir de
+  100 écrans notés.
+- **TCO Certified** : génération 10 donne 2, génération 9 donne 1, "non certifié" 0. Un certificat expiré s'affiche
+  ("certifié jusqu'au ...") sans entrer dans la note. Règle d'attribution : "Moniteurs : TCO Certified ..." plus haut.
+- **Garantie** : la valeur EPREL passe avant celle des marchands, comme pour les smartphones.
+- **Catégories EPREL exclues** : `TELEVISION`, `SIGNAGE`, `OTHER`. `PROFESSIONAL_DISPLAY` reste admise : des écrans de
+  jeu y sont déclarés.
+- **Affichés, non notés** : pièces détachées, mises à jour, classe HDR, arrêt, veille, diagonale, dalle, fréquence.
+- **Matrice V1** : les poids V2 multipliés par 0,90 et `DATA_QUALITY` à 0,10, demandée par
+  `VerticalYamlValidationTest` ; la verticale démarre en V2 et ne lit pas cette matrice.
+- **Périmètre** : `monitor` ne prend que des produits sans verticale (`unclassifiedProductsOnly`,
+  `verticals/README.md`). Aucun produit de `tv` ne change.
+- **Retour arrière** : revert de la PR ; les fiches de `monitor` perdent leur verticale au calcul suivant. L'index
+  `products-v-monitor` reste à supprimer à la main.

@@ -596,7 +596,8 @@ offers it for ovens (rule of 2.5).
   `tv`: `[MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]`, cause
   `eprel_category_<CATEGORY>`. `OTHER` (GOU-3536): 13 TV products on 04/12,
   professional and interactive displays, mobile screens and monitors, no
-  consumer television. A blank category or `TELEVISION` stays. No reclassification: there is no monitor vertical. Applied in V1
+  consumer television. A blank category or `TELEVISION` stays. No reclassification. The hidden
+  `monitor` vertical (GOU-5623) has its own list, `[TELEVISION, SIGNAGE, OTHER]`, and takes no `tv` product. Applied in V1
   too (GOU-3490): a scope rule, not a rating rule.
 - Both rules apply only when V2 is active (accessors of 1.2); V1 is unchanged.
 - The rule moves into a pure function (`ExclusionRules.evaluate(product,

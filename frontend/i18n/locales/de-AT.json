@@ -1165,6 +1165,12 @@
           "first": "Platz 1",
           "tiedFirst": "Geteilter Platz 1"
         },
+        "monitor": {
+          "name": "Monitore",
+          "rated": "bewerteten",
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
         "oven": {
           "name": "Backöfen",
           "rated": "bewerteten",
@@ -2150,6 +2156,7 @@
         "dishwasher": "Geschirrspüler",
         "freezer": "Gefriergeräte",
         "laptop": "Laptops",
+        "monitor": "Monitore",
         "oven": "Backöfen",
         "refrigerator": "Kühlschränke",
         "smartphones": "Smartphones",
