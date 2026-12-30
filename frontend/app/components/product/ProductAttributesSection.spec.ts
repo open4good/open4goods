@@ -769,7 +769,7 @@ describe('ProductAttributesSection', () => {
                 sources: [{ datasourceName: 'eprel', value: '60' }],
               },
               unverified: true,
-              twinGtin: '0400000000002',
+              twinGtin: '42420096072',
             },
           },
         },
@@ -792,7 +792,7 @@ describe('ProductAttributesSection', () => {
     expect(rows[0]?.text()).toContain('60\u00a0cm')
     expect(rows[0]?.find('.product-attributes__unverified').exists()).toBe(true)
     expect(rows[0]?.find('.product-attributes__twin').text()).toBe(
-      'read under barcode 0400000000002'
+      'read under barcode 0042420096072'
     )
     expect(
       rows[0]

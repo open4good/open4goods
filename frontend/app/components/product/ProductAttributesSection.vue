@@ -1269,7 +1269,11 @@ const mainAttributes = computed<MainAttributeRow[]>(() => {
       value: displayValue,
       sourcing: attribute?.sourcing ?? null,
       unverified: attribute?.unverified === true,
-      twinGtin: attribute?.twinGtin ?? null,
+      // Leading zeros restored, as for the barcode of the page (GOU-4131)
+      twinGtin:
+        normalizeGtin(attribute?.twinGtin)?.digits ??
+        attribute?.twinGtin ??
+        null,
     })
     return accumulator
   }, [])
