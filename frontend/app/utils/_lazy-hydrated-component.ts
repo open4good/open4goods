@@ -48,11 +48,18 @@ const trackLazyHydration =
  * The section is rendered as the root of the wrapper, not inside a `VThemeProvider` fragment: its root
  * element keeps the scope attribute of the parent, and so the parent's scoped styles (GOU-4087).
  */
-const withRenderedTheme = (component: Component) =>
+const withRenderedTheme = (component: Component, module?: string) =>
   defineComponent({
     name: 'LazyHydratedTheme',
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
+      if (import.meta.server && module) {
+        // Read by Nuxt's renderer: no `modulepreload` for this chunk, nor for its own dependencies.
+        const ssrContext = useNuxtApp().ssrContext
+        if (ssrContext) {
+          ;(ssrContext['~lazyHydratedModules'] ??= new Set()).add(module)
+        }
+      }
       const renderedTheme = useState<VuetifyThemeName | undefined>(
         RENDERED_THEME_STATE_KEY
       )
@@ -84,6 +91,22 @@ const isModule = (value: unknown): value is { default: Component } =>
   ('__esModule' in value ||
     (value as Record<symbol, unknown>)[Symbol.toStringTag] === 'Module')
 
+const resolveComponent = (loaded: unknown): Component =>
+  isModule(loaded) ? loaded.default : (loaded as Component)
+
+/** Options of {@link defineLazyHydratedComponent}. */
+export interface LazyHydrationOptions {
+  /**
+   * Source of the component, relative to `app/`, as the build manifest names it
+   * (`components/product/ProductAttributesSection.vue`). With it, its chunk leaves the scripts the page loads
+   * before hydration (GOU-5637): the server HTML does not preload it, the page hydrates without waiting for it,
+   * and the browser fetches it once the page is hydrated and idle, or when the strategy fires first. Without it,
+   * the chunk is preloaded and the app hydration waits for it, even though the section hydrates later. Call
+   * `defineLazyHydratedComponent` during setup when you give it.
+   */
+  module?: string
+}
+
 /**
  * Below-the-fold component kept in the server HTML but hydrated late (`hydrateOnVisible` by default,
  * GOU-2724). Use it instead of `defineAsyncComponent({ hydrate })`: the section follows a theme change
@@ -91,17 +114,33 @@ const isModule = (value: unknown): value is { default: Component } =>
  */
 export const defineLazyHydratedComponent = <T extends Component>(
   loader: AsyncComponentLoader<T>,
-  hydrate: HydrationStrategy = hydrateOnVisible({ rootMargin: '200px' })
-): T =>
-  defineAsyncComponent({
-    loader: async () => {
-      const loaded: unknown = await loader()
-      return withRenderedTheme(
-        isModule(loaded) ? loaded.default : (loaded as T)
-      )
-    },
+  hydrate: HydrationStrategy = hydrateOnVisible({ rootMargin: '200px' }),
+  { module }: LazyHydrationOptions = {}
+): T => {
+  if (!module) {
+    return defineAsyncComponent({
+      loader: async () => withRenderedTheme(resolveComponent(await loader())),
+      hydrate: trackLazyHydration(hydrate),
+    }) as unknown as T
+  }
+
+  if (import.meta.client) {
+    onNuxtReady(() => {
+      loader().catch(() => undefined)
+    })
+  }
+  // Inside the app Suspense, an async component that has not loaded holds the hydration of the whole page until
+  // its chunk arrives. The outer one resolves at once; the section loads only when the strategy hydrates it, and
+  // Vue then hydrates its server HTML as soon as the chunk is there (as Nuxt's `hydrate-on-*` components do).
+  const section = withRenderedTheme(
+    defineAsyncComponent(async () => resolveComponent(await loader())),
+    module
+  )
+  return defineAsyncComponent({
+    loader: () => Promise.resolve(section),
     hydrate: trackLazyHydration(hydrate),
   }) as unknown as T
+}
 
 /** Hydrates as soon as `condition` holds. */
 export const hydrateWhen =
