@@ -2152,20 +2152,6 @@ public class FeedIndexingWorker implements Runnable {
 
 				// Splitters from conf
 				pd.addAttribute(key, value, config.getLanguage(), null);
-
-				// If the value is a comma-separated list of URLs (e.g. imageURL_large), add each as a resource.
-				if (value.startsWith("http://") || value.startsWith("https://")) {
-					for (String url : value.split(",")) {
-						String trimmed = url.trim();
-						if (!trimmed.isEmpty()) {
-							try {
-								pd.addResource(trimmed);
-							} catch (Exception ignored) {
-								dedicatedLogger.debug("Skipping invalid resource URL from attrs: {}", trimmed);
-							}
-						}
-					}
-				}
 			}
 		}
 
