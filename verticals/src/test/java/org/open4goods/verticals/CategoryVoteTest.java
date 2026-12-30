@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -331,7 +332,8 @@ class CategoryVoteTest {
      * Excluding tokens of GOU-2317 on real products of the measure ({@value #EXCLUDING_TOKENS}). Three PC monitors
      * or signage displays that Cdiscount and Rakuten file as TVs (Philips 8712581774455, iiyama 4948570121823, Samsung
      * 8806094916119) and a power bank filed under Darty {@code TELEPHONE MOBILE} (8720249803386) gained a vertical by
-     * the vote: they now get none, as with the historical rule. Three real TVs with a monitor-like row keep tv under
+     * the vote: they now get none, as with the historical rule. The Samsung one, a monitor for four merchants, goes to
+     * the monitor vertical with the vote since GOU-5623. Three real TVs with a monitor-like row keep tv under
      * both rules: RueDuCommerce {@code ECRAN PC} (Fox Spirit 3601600010610), Cdiscount {@code ECRAN ORDINATEUR} (LG
      * hotel TV 8806087971811) and alternate {@code TV & MONITEUR > TV} (8806094859423).
      */
@@ -341,13 +343,80 @@ class CategoryVoteTest {
         for (String gtin : List.of("8712581774455", "4948570121823", "8806094916119", "8720249803386")) {
             Map<String, String> categories = products.get(gtin).categoriesByDatasources();
             assertThat(classify(historical, categories, null)).as("historical %s", gtin).isNull();
-            assertThat(classify(vote, categories, null)).as("vote %s", gtin).isNull();
+            assertThat(classify(vote, categories, null)).as("vote %s", gtin)
+                    .isEqualTo("8806094916119".equals(gtin) ? "monitor" : null);
         }
         for (String gtin : List.of("3601600010610", "8806087971811", "8806094859423")) {
             Map<String, String> categories = products.get(gtin).categoriesByDatasources();
             assertThat(classify(historical, categories, null)).as("historical %s", gtin).isEqualTo("tv");
             assertThat(classify(vote, categories, null)).as("vote %s", gtin).isEqualTo("tv");
         }
+    }
+
+    /**
+     * GOU-5623: a vertical for unclassified products only changes no other result. Every real product of the fixtures,
+     * with and without the EPREL group of the displays, keeps the vertical it has when monitor claims no category; a
+     * product without vertical may only become a monitor.
+     */
+    @Test
+    void monitorTakesNoProductFromAnotherVertical() throws Exception {
+        VerticalsConfigService withoutMonitor = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver()) {
+            @Override
+            VerticalConfig matchingVertical(String datasource, String category) {
+                VerticalConfig matched = super.matchingVertical(datasource, category);
+                return matched != null && "monitor".equals(matched.getId()) ? null : matched;
+            }
+        };
+        List<Map<String, String>> bags = new ArrayList<>();
+        realCategories.values().forEach(product -> bags.add(product.categoriesByDatasources()));
+        readExport(EXCLUDING_TOKENS).values().forEach(product -> bags.add(product.categoriesByDatasources()));
+        // Built cases: one tv row, or two tied verticals, among monitor rows
+        bags.add(categories("Cdiscount FR", CDISCOUNT_TV_LED, "RueDuCommerce FR", "ECRAN PC"));
+        bags.add(categories("Cdiscount FR", CDISCOUNT_TV_LED, "RueDuCommerce FR", "ECRAN PC", "icecat.biz.yml",
+                "ECRANS PLATS DE PC", "rakuten.com-csv.yml", "INFORMATIQUE | ECRAN"));
+        bags.add(categories("RueDuCommerce FR", "ECRAN PC", "cdiscount.com", CDISCOUNT_DISHWASHER,
+                "rakuten.com-csv.yml", RAKUTEN_WASHING_MACHINE));
+
+        int monitors = 0;
+        for (boolean categoryVote : List.of(true, false)) {
+            VerticalsConfigService service = categoryVote ? vote : historical;
+            withoutMonitor.getDefaultConfig().setCategoryVoteEnabled(categoryVote);
+            for (Map<String, String> bag : bags) {
+                for (Map<String, String> order : orders(bag)) {
+                    for (String eprelGroup : Arrays.asList(null, "electronicdisplays")) {
+                        String before = classify(withoutMonitor, order, eprelGroup);
+                        String after = classify(service, order, eprelGroup);
+                        if (before != null) {
+                            assertThat(after).as("vote %s, EPREL %s, %s", categoryVote, eprelGroup, order)
+                                    .isEqualTo(before);
+                        } else {
+                            assertThat(after).as("vote %s, EPREL %s, %s", categoryVote, eprelGroup, order)
+                                    .isIn(null, "monitor");
+                            monitors += after == null ? 0 : 1;
+                        }
+                    }
+                }
+            }
+        }
+        assertThat(monitors).as("the guard does not empty the monitor vertical").isPositive();
+    }
+
+    /** GOU-5623: a monitor sold as a monitor, and the merchant rows that carry an accessory marker. */
+    @Test
+    void monitorCategoriesClassifyAMonitor() {
+        assertThat(classify(vote, categories("Darty FR", "INFORMATIQUE / ECRAN / ECRAN PC | ECRAN | ECRAN PC"), null))
+                .isEqualTo("monitor");
+        assertThat(classify(vote, categories("Carrefour", "INFORMATIQUE ET BUREAU > ECRAN PC"), "electronicdisplays"))
+                .isEqualTo("monitor");
+        Map<String, String> marked = categories("Fnac FR", "INFORMATIQUE - ECRAN | APPAREILS ELECTRONIQUES > VIDEO > "
+                + "ACCESSOIRES VIDEO > ACCESSOIRES POUR TELEVISEURS");
+        assertThat(classify(vote, marked, null)).as("marker against, no EPREL record").isNull();
+        assertThat(classify(vote, marked, "electronicdisplays")).as("confirmed by EPREL").isEqualTo("monitor");
+        VerticalConfig monitor = vote.getConfigById("monitor");
+        assertThat(monitor.getMatchingCategories().get("all")).as("no offer dropped as an accessory")
+                .allSatisfy(category -> assertThat(monitor.offerCategoryNature(category)).as(category).isNull());
+        assertThat(monitor.offerCategoryNature("INFORMATIQUE > ACCESSOIRES > SUPPORT ECRAN")).isNotNull();
     }
 
     /** No generic {@code COMPOSANT} token: the PC component markers name the PC, or the Rakuten computing branch. */

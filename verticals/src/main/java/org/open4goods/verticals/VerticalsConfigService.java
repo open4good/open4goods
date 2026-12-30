@@ -1300,8 +1300,41 @@ public class VerticalsConfigService {
 			return getVerticalByCategoryVote(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
 					eprelCompartmentTypes, icecatCategoryId);
 		}
-		return getVerticalByHistoricalRule(productCategoriessByDatasource, eprelProductGroup, eprelApplianceType,
-				eprelCompartmentTypes, icecatCategoryId);
+		return unclassifiedProductsLast(productCategoriessByDatasource, icecatCategoryId,
+				unclassifiedProductsOnly -> getVerticalByHistoricalRule(productCategoriessByDatasource,
+						eprelProductGroup, eprelApplianceType, eprelCompartmentTypes, icecatCategoryId,
+						unclassifiedProductsOnly));
+	}
+
+	/**
+	 * Applies a rule a first time without the {@code unclassifiedProductsOnly} verticals, as if they did not exist,
+	 * then with them when it gives nothing (GOU-5623). A product classified without them therefore keeps its vertical,
+	 * and their categories never weigh on it.
+	 *
+	 * @param categoriesByDatasource product categories keyed by datasource
+	 * @param icecatCategoryId       Icecat category id of the product, or null
+	 * @param rule                   the rule, given true to read the {@code unclassifiedProductsOnly} verticals too
+	 * @return the matching vertical, or null
+	 */
+	private VerticalConfig unclassifiedProductsLast(Map<String, String> categoriesByDatasource,
+			Integer icecatCategoryId, Function<Boolean, VerticalConfig> rule) {
+		VerticalConfig vertical = rule.apply(false);
+		if (vertical != null || categoriesByDatasource.entrySet().stream()
+				.map(entry -> matchingVertical(entry.getKey(), entry.getValue(), icecatCategoryId))
+				.noneMatch(matched -> matched != null && matched.isUnclassifiedProductsOnly())) {
+			return vertical;
+		}
+		return rule.apply(true);
+	}
+
+	/**
+	 * {@link #matchingVertical(String, String, Integer)}, ignoring the {@code unclassifiedProductsOnly} verticals
+	 * unless asked for (GOU-5623).
+	 */
+	private VerticalConfig matchingVertical(String datasource, String category, Integer icecatCategoryId,
+			boolean unclassifiedProductsOnly) {
+		VerticalConfig matched = matchingVertical(datasource, category, icecatCategoryId);
+		return matched != null && matched.isUnclassifiedProductsOnly() && !unclassifiedProductsOnly ? null : matched;
 	}
 
 	/**
@@ -1314,16 +1347,17 @@ public class VerticalsConfigService {
 	 * @param eprelApplianceType             EPREL appliance type of the product, or null
 	 * @param eprelCompartmentTypes          EPREL compartment types of the product, or null
 	 * @param icecatCategoryId               Icecat category id of the product, or null
+	 * @param unclassifiedProductsOnly       whether to read the {@code unclassifiedProductsOnly} verticals too
 	 * @return the matching vertical, or null
 	 */
 	private VerticalConfig getVerticalByHistoricalRule(Map<String, String> productCategoriessByDatasource,
 			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes,
-			Integer icecatCategoryId) {
+			Integer icecatCategoryId, boolean unclassifiedProductsOnly) {
 
 		VerticalConfig vc = null;
 
 		for (Entry<String, String> category : productCategoriessByDatasource.entrySet()) {
-			vc = matchingVertical(category.getKey(), category.getValue(), icecatCategoryId);
+			vc = matchingVertical(category.getKey(), category.getValue(), icecatCategoryId, unclassifiedProductsOnly);
 			if (null != vc) {
 				break;
 			}
@@ -1596,6 +1630,9 @@ public class VerticalsConfigService {
 	 * Only the tie of the last step depends on the order of the map, through the
 	 * historical rule.
 	 *
+	 * <p>The {@code unclassifiedProductsOnly} verticals only enter the vote when it
+	 * gives nothing without them (GOU-5623).
+	 *
 	 * <p>Outside four populations this rule gives the historical result: products
 	 * with a vertical and a category carrying a nature marker that is not an
 	 * excluding token (they may lose it), products without vertical with a matched
@@ -1667,6 +1704,19 @@ public class VerticalsConfigService {
 		if (categoriesByDatasource == null || categoriesByDatasource.isEmpty()) {
 			return null;
 		}
+		return unclassifiedProductsLast(categoriesByDatasource, icecatCategoryId,
+				unclassifiedProductsOnly -> getVerticalByCategoryVote(categoriesByDatasource, eprelProductGroup,
+						eprelApplianceType, eprelCompartmentTypes, icecatCategoryId, unclassifiedProductsOnly));
+	}
+
+	/**
+	 * The vote itself, see {@link #getVerticalByCategoryVote(Map, String, String, Collection, Integer)}.
+	 *
+	 * @param unclassifiedProductsOnly whether to read the {@code unclassifiedProductsOnly} verticals too
+	 */
+	private VerticalConfig getVerticalByCategoryVote(Map<String, String> categoriesByDatasource,
+			String eprelProductGroup, String eprelApplianceType, Collection<String> eprelCompartmentTypes,
+			Integer icecatCategoryId, boolean unclassifiedProductsOnly) {
 
 		// The vertical matched by each non-blank category (null when none), and the candidates sorted by id
 		List<String> categories = new ArrayList<>();
@@ -1676,7 +1726,8 @@ public class VerticalsConfigService {
 			if (StringUtils.isBlank(entry.getValue())) {
 				continue;
 			}
-			VerticalConfig matched = matchingVertical(entry.getKey(), entry.getValue(), icecatCategoryId);
+			VerticalConfig matched = matchingVertical(entry.getKey(), entry.getValue(), icecatCategoryId,
+					unclassifiedProductsOnly);
 			categories.add(entry.getValue());
 			matchedVerticals.add(matched);
 			if (matched != null) {
@@ -1735,7 +1786,7 @@ public class VerticalsConfigService {
 
 		// A tie opposed only by other verticals: the historical rule decides (GOU-2317)
 		VerticalConfig historical = getVerticalByHistoricalRule(categoriesByDatasource, eprelProductGroup,
-				eprelApplianceType, eprelCompartmentTypes, icecatCategoryId);
+				eprelApplianceType, eprelCompartmentTypes, icecatCategoryId, unclassifiedProductsOnly);
 		if (historical != null && tiedWithoutMarker.contains(historical.getId())) {
 			logger.debug("Vertical {} kept on a tie by the historical rule", historical.getId());
 			return historical;

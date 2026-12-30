@@ -1,0 +1,191 @@
+# Computer monitors (écrans d'ordinateur). Hidden vertical (GOU-5623, qualification GOU-5576), governed attribute matrix
+# (ADR 0024). Inherits _default.yml. ImpactScore: impactscores/monitor.yml. Owner decisions of 29/12/2026 (GOU-5572):
+# docs/impactscore/decisions.md.
+id: monitor
+
+# Hidden (enabled: false): out of the menu, the sitemap, the suggestions, the brand pages, the open data, Google CSS and
+# the MCP server; category page and products in noindex. The batch loads the products without vertical whose merchant
+# category is listed below (GOU-3413). The opening is a separate decision.
+enabled: false
+
+# Same EPREL group as tv, and some merchants file real TVs in a monitor category: the categories below are only read for
+# a product that no other vertical takes, and a product that EPREL keeps in tv stays there. Rule: verticals/README.md,
+# "Vertical for unclassified products only".
+unclassifiedProductsOnly: true
+
+# Google product taxonomy 305 (Electronics > Video > Computer Monitors), to set as googleTaxonomyId with the opening.
+referentials:
+  googleTaxonomy:
+    - id: 305
+      name: "Electronics > Video > Computer Monitors"
+  eprel:
+    - group: "electronicdisplays"
+
+# EPREL files monitors and televisions in one group; impactscores/monitor.yml excludes TELEVISION, SIGNAGE and OTHER.
+eprelGroupNames:
+  - electronicdisplays
+
+parsers:
+  # EPREL declares the warranty of 94 % of the monitors measured (GOU-5576): a readable EPREL warranty is the only
+  # source, else the longest one of the merchants.
+  warranty:
+    eprelOnlyWhenPresent: true
+  # Plausible ranges, in the stored unit, equal to the ranges of matrices/monitor.yml.
+  bounds:
+    POWER_CONSUMPTION_OFF:
+      min: 0.0
+      max: 3.0
+
+# Criteria of impactscores/monitor.yml (DATA_QUALITY comes from _default.yml). POWER_DENSITY_SDR, computed at scoring time
+# and never indexed, is not listed, as in tv: the open data reads its two sources instead.
+availableImpactScoreCriterias:
+  - CLASSE_ENERGY_SDR
+  - POWER_CONSUMPTION_SDR
+  - MINGUARANTEEDSUPPORTYEARS
+  - WARRANTY
+  - TCO_CERTIFIED
+
+# Free order (the displayed verticals use 1 to 10, laptop 11).
+order: 12
+
+# No image yet (frontend/app/public/images/verticals/): the icon stands in for it.
+mdiIcon: mdi-monitor
+
+i18n:
+  fr:
+    productType: "écran d'ordinateur"
+    url:
+      prefix: "|| ecran pc | moniteur ||"
+      attrs:
+        - BRAND
+        - MODEL
+    designation:
+      - "de l'écran"
+      - "de cet écran"
+      - "de ce moniteur"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "ecrans-pc"
+    verticalHomeTitle: "Écrans PC"
+    verticalMetaTitle: "Comparatif écrans PC : prix, consommation et Impact Score | Nudger"
+    verticalMetaDescription: "Comparez les écrans d'ordinateur par prix, diagonale, consommation en watts, garantie et Impact Score noté sur 20."
+    verticalHomeDescription: "Comparez les écrans d'ordinateur selon leurs données vérifiées : classe énergétique, consommation en watts, durée de support et de garantie, certification TCO Certified, diagonale, technologie de dalle, fréquence et prix."
+  de:
+    productType: "Monitor"
+    url:
+      prefix: "|| monitor | pc-monitor ||"
+      attrs:
+        - BRAND
+        - MODEL
+    designation:
+      - "des Monitors"
+      - "dieses Monitors"
+      - "dieses Geräts"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "monitore"
+    verticalHomeTitle: "Monitore"
+    verticalMetaTitle: "Monitore im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: "Vergleichen Sie Monitore nach Preis, Bildschirmdiagonale, Verbrauch in Watt, Garantie und ImpactScore (Note von 20)."
+    verticalHomeDescription: >-
+      Vergleichen Sie Monitore nach ihren geprüften Daten: Energieeffizienzklasse, Verbrauch in Watt, Support- und
+      Garantiedauer, Zertifizierung TCO Certified, Bildschirmdiagonale, Paneltechnologie, Bildwiederholfrequenz und
+      Preis.
+  en:
+    url:
+      prefix: "|| monitor | pc monitor ||"
+      attrs:
+        - BRAND
+        - MODEL
+    designation:
+      - "of the monitor"
+      - "of this monitor"
+      - "of the device"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "monitors"
+    verticalHomeTitle: "Monitors"
+    verticalMetaTitle: "Monitor comparison: price, energy use and Impact Score | Nudger"
+    verticalMetaDescription: "Compare computer monitors by price, screen size, power use in watts, warranty and Impact Score out of 20."
+    verticalHomeDescription: "Compare computer monitors on their verified data: energy class, power use in watts, support and warranty duration, TCO Certified certification, screen size, panel technology, refresh rate and price, with a score out of 20."
+
+popularAttributes:
+  - DIAGONALE_POUCES
+  - DISPLAY_TECHNOLOGY
+  - FREQUENCY_RATE
+
+commonAttributes:
+  - DIAGONALE_POUCES
+  - DISPLAY_TECHNOLOGY
+  - FREQUENCY_RATE
+  - CLASSE_ENERGY_SDR
+  - POWER_CONSUMPTION_SDR
+  - WARRANTY
+
+ecoFilters:
+  - "CLASSE_ENERGY_SDR"
+  - "TCO_CERTIFIED"
+  - "WARRANTY"
+
+technicalFilters:
+  - "DIAGONALE_POUCES"
+  - "DISPLAY_TECHNOLOGY"
+  - "FREQUENCY_RATE"
+
+# Fragments of the monitor categories below that name accessories: without them, the price aggregation would drop the
+# offers of these categories (offerCategoryNature, GOU-4682). Merged with _default.yml.
+offerNeutralCategoryFragments:
+  - "ACCESSOIRES VIDEO > ACCESSOIRES POUR TELEVISEURS"
+  - "MONITEURS ET ACCESSOIRES"
+  - "ACCESSOIRES ORDINATEURS & PERIPHERIQUES"
+
+# Merchant categories: the exact terms of the product query of GOU-5576 (29/12/2026), then, for its prefixes, the
+# categories already read on real products: those of the former computer-monitors vertical (until 2f3a1445e2) and of
+# src/test/resources/category-vote. The matching and the nightly load compare whole strings, not prefixes: a new
+# category of these merchants is added here. The Inmac "TV GRAND PUBLIC" and "TV HOTEL" categories belong to tv.
+# The categories that contain ACCESSOIRE vote against the vertical, as anywhere else: they only file a product that EPREL
+# confirms as a display.
+matchingCategories:
+  all:
+    - "INFORMATIQUE ET BUREAU > ECRAN PC"
+    - "ECRAN PC"
+    - "INFORMATIQUE > ECRAN PC"
+    - "INFORMATIQUE > PERIPHERIQUE > ECRAN PC"
+    - "ECRAN D'ORDINATEUR"
+    - "ECRANS PLATS DE PC"
+    - "ELECTRONICS > COMPUTERS & ACCESSORIES > COMPUTER PERIPHERALS > MONITORS"
+    - "INFORMATIQUE ET BUREAUTIQUE > MONITEURS ET ACCESSOIRES > MONITEURS"
+    # INFORMATIQUE | ECRAN
+    - "INFORMATIQUE | ECRAN"
+    # INFORMATIQUE / ECRAN / ECRAN PC
+    - "INFORMATIQUE / ECRAN / ECRAN PC"
+    - "INFORMATIQUE / ECRAN / ECRAN PC | INFORMATIQUE>ECRAN>ECRAN PC | ECRAN | ECRAN PC"
+    - "INFORMATIQUE | INFORMATIQUE>ECRAN>ECRAN PC | ECRAN | INFORMATIQUE"
+    # 65 | INPUT DEVICES | INFORMATIQUE | INFORMATIQUE > ECRAN - ENCEINTE > ECRAN...
+    - "65 | INPUT DEVICES | INFORMATIQUE | INFORMATIQUE > ECRAN - ENCEINTE > ECRAN ORDINATEUR | ECRAN - ENCEINTE | ECRAN ORDINATEUR"
+    # 85 | MONITORS...
+    - "85 | MONITORS"
+    - "85 | MONITORS | TV & MONITEUR > MONITEUR"
+    # INFORMATIQUE - ECRAN... and INFORMATIQUE - MONITEUR...
+    - "INFORMATIQUE - ECRAN"
+    - "INFORMATIQUE - ECRAN | APPAREILS ELECTRONIQUES > VIDEO > ACCESSOIRES VIDEO > ACCESSOIRES POUR TELEVISEURS"
+    - "INFORMATIQUE - MONITEUR"
+    - "INFORMATIQUE - MONITEUR | APPAREILS ELECTRONIQUES > VIDEO > ACCESSOIRES VIDEO > ACCESSOIRES POUR TELEVISEURS"
+    # ECRAN PC > {brand}
+    - "ECRAN PC > ASUS"
+    - "ECRAN PC > DELL"
+    - "ECRAN PC > FUJITSU"
+    - "ECRAN PC > IIYAMA"
+    - "ECRAN PC > PHILIPS"
+    - "ECRAN PC > SAMSUNG"
+    # IT | MONITEURS | MONITEUR...
+    - "IT | MONITEURS"
+    - "IT | MONITEURS | MONITEUR - DE 22''"
+    - "IT | MONITEURS | MONITEUR 22'' - 23''"
+    - "IT | MONITEURS | MONITEUR 24'' - 26''"
+    - "IT | MONITEURS | MONITEUR 27'' - 30''"
+    - "IT | MONITEURS | MONITEUR BUREAUTIQUE + DE 32''"
+    - "IT | MONITEURS | MONITEUR AFFICHAGE COLLABORATIF"
+    - "IT | MONITEURS | MONITEUR AFFICHAGE DYNAMIQUE"
+    # MONITEURS | ...
+    - "MONITEURS | ACCESSOIRES ORDINATEURS & PERIPHERIQUES"
+  # Chain compared after VerticalsConfigService#matchingKey: every format of the feed matches it.
+  Darty FR:
+    - "INFORMATIQUE / ECRAN / ECRAN PC"

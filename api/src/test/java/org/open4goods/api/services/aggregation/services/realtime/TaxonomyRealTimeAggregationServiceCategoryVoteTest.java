@@ -156,4 +156,37 @@ class TaxonomyRealTimeAggregationServiceCategoryVoteTest {
 		assertThat(contradicted.getVertical()).isEqualTo("washing-machine");
 		assertThat(contradicted.getNature()).isNull();
 	}
+
+	/**
+	 * GOU-5623: a TV that EPREL keeps in tv without any tv category stays there, although monitor claims its rows. The
+	 * same product without vertical becomes a monitor, and a monitor is refreshed as any product of its vertical.
+	 */
+	@Test
+	void monitorDoesNotTakeATvKeptByEprel() throws Exception {
+		final Product tv = display("tv");
+		aggregate(tv);
+		assertThat(tv.getVertical()).isEqualTo("tv");
+
+		final Product unclassified = display(null);
+		aggregate(unclassified);
+		assertThat(unclassified.getVertical()).isEqualTo("monitor");
+
+		aggregate(unclassified);
+		assertThat(unclassified.getVertical()).isEqualTo("monitor");
+
+		// One tv row is enough to leave the tv vertical in charge, whatever the monitor rows
+		final Product withTvRow = display(null);
+		withTvRow.getCategoriesByDatasources().put("Carrefour", "IMAGE ET SON > TELEVISEURS");
+		aggregate(withTvRow);
+		assertThat(withTvRow.getVertical()).isEqualTo("tv");
+	}
+
+	/** A product of the EPREL group of the displays, with two monitor rows and no tv row. */
+	private static Product display(final String vertical) {
+		final Product p = product(vertical, "RueDuCommerce FR", "ECRAN PC", "icecat.biz.yml", "ECRANS PLATS DE PC");
+		final EprelProduct eprel = new EprelProduct();
+		eprel.setProductGroup("electronicdisplays");
+		p.setEprelDatas(eprel);
+		return p;
+	}
 }

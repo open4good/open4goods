@@ -38,6 +38,7 @@ import org.slf4j.Logger;
  *   <li>When a vertical matches, set it and propagate its Google taxonomy ID.</li>
  *   <li>Otherwise keep the current vertical when the product EPREL registration
  *       confirms it (group, appliance type, compartments: GOU-3538, GOU-3569),
+ *       also against an {@code unclassifiedProductsOnly} vertical (GOU-5623),
  *       and clear both in every other case. Generated names are left
  *       untouched — the URL slug is (re)generated downstream by
  *       {@code NamesAggregationService}.</li>
@@ -124,20 +125,26 @@ public class TaxonomyRealTimeAggregationService extends AbstractAggregationServi
 		VerticalConfig vertical = verticalService.getVerticalForProduct(data.getCategoriesByDatasources(),
 				data.getOfferNames(), eprelGroup, eprelApplianceType, eprelCompartmentTypes, icecatCategoryId);
 
-		if (vertical != null) {
+		VerticalConfig current = verticalService.getConfigById(data.getVertical());
+		boolean currentConfirmedByEprel = verticalService.isConfirmedByEprel(current, eprelGroup, eprelApplianceType,
+				eprelCompartmentTypes) && !verticalService.isExcludedByIcecatCategory(current, icecatCategoryId);
+
+		// A vertical for unclassified products does not take a product that EPREL keeps in another one (GOU-5623)
+		boolean keepsCurrent = vertical != null && vertical.isUnclassifiedProductsOnly() && currentConfirmedByEprel
+				&& !vertical.getId().equals(data.getVertical());
+		if (vertical != null && !keepsCurrent) {
 			if (data.getVertical() != null && !vertical.getId().equals(data.getVertical())) {
 				dedicatedLogger.warn("Will erase existing vertical {} with {} for product {}",
 						data.getVertical(), vertical.getId(), data.bestName());
 			}
 			data.setVertical(vertical.getId());
 			data.setGoogleTaxonomyId(vertical.getGoogleTaxonomyId());
-		} else if (verticalService.isConfirmedByEprel(verticalService.getConfigById(data.getVertical()), eprelGroup,
-				eprelApplianceType, eprelCompartmentTypes)
-				&& !verticalService.isExcludedByIcecatCategory(verticalService.getConfigById(data.getVertical()),
-						icecatCategoryId)) {
+		} else if (currentConfirmedByEprel) {
 			// EPREL confirms the current vertical: category noise must not remove it
-			dedicatedLogger.warn("Keeping vertical {} for product {}: no category matches it, but EPREL group {} does",
-					data.getVertical(), data.getId(), eprelGroup);
+			if (vertical == null) {
+				dedicatedLogger.warn("Keeping vertical {} for product {}: no category matches it, but EPREL group {} does",
+						data.getVertical(), data.getId(), eprelGroup);
+			}
 		} else {
 			// No category matched a vertical: clear the association. Generated names
 			// are left intact; NamesAggregationService regenerates the URL slug.
