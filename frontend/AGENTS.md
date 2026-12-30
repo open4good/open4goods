@@ -524,6 +524,10 @@ never on a build that is deployed.
   Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors.
   `tests/ci/charts-on-demand.spec.ts` checks that pages without a chart do not download ECharts and that the charts of
   the product page, the guides and /metriks are drawn.
+- Room of a chart (GOU-5661): ECharts loads after the hydration of its section, and `ClientOnly` drops its placeholder
+  before that. The height is held by a frame around `ClientOnly`, present in the server HTML (`impact-radar__frame`,
+  `product-price__chart-frame`), not by the chart nor its placeholder: otherwise the section shrinks while the code
+  loads, and a click on the section bar lands beside its target. `tests/ci/product-lazy-sections.spec.ts` checks it.
 - Weight of a product page (GOU-5638): `scripts/check-product-page-weight.mjs` holds four budgets, applied by
   `tests/ci/product-ssr-payload.spec.ts` to the server HTML of the TV product page of `product-tv.json`: HTML (545 KB)
   and `__NUXT_DATA__` (199 KB) uncompressed, linked scripts (`<script src>` and `modulepreload`, 55 files, 434 KB gzip).
