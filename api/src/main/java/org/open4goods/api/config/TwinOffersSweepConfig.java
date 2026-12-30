@@ -19,7 +19,8 @@ import org.springframework.context.annotation.Configuration;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
- * Wiring of the twin offers sweep (GOU-5504) on the verticals whose joined view is on, read at each pass.
+ * Wiring of the twin offers sweep (GOU-5504) on the verticals whose joined view or variants (GOU-5760) are on, read at
+ * each pass.
  */
 @Configuration
 @EnableConfigurationProperties(TwinOffersSweepProperties.class)
@@ -31,8 +32,16 @@ public class TwinOffersSweepConfig {
 			@Value(Product.INDEX_NAME) String productIndex, VerticalsConfigService verticalsConfigService,
 			SameProductSettings sameProductSettings) {
 		return new TwinOffersSweepService(productRepository, elasticsearchClient, productIndex,
-				() -> enabledVerticals(verticalsConfigService, sameProductSettings), properties.getPageSize(),
-				properties.getMaxWritesPerPass());
+				() -> enabledVerticals(verticalsConfigService, sameProductSettings),
+				vertical -> variantVertical(verticalsConfigService, sameProductSettings, vertical),
+				properties.getPageSize(), properties.getMaxWritesPerPass());
+	}
+
+	/** The configuration of a vertical whose variants are on (ADR 0031, GOU-5760), {@code null} for another. */
+	static VerticalConfig variantVertical(VerticalsConfigService verticals, SameProductSettings settings,
+			String vertical) {
+		VerticalConfig config = verticals.getConfigById(vertical);
+		return config != null && VariantLines.isEnabled(config, settings.variantVerticals()) ? config : null;
 	}
 
 	private static List<String> enabledVerticals(VerticalsConfigService verticals, SameProductSettings settings) {

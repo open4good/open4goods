@@ -15,6 +15,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -280,6 +282,7 @@ public final class VariantLines {
 				: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted().toList();
 		Map<String, Integer> counts = new TreeMap<>();
 		Map<String, String> written = new HashMap<>();
+		Map<String, String> cased = new HashMap<>();
 		Map<String, String> citing = new HashMap<>();
 		boolean byCode = false;
 		for (int i = 0; i < titles.size(); i++) {
@@ -300,6 +303,10 @@ public final class VariantLines {
 					name = name + " " + title.network();
 				}
 				written.merge(key, name, (a, b) -> a.length() >= b.length() ? a : b);
+				String asWritten = asWritten(rawTitles.get(i), name);
+				if (asWritten != null) {
+					cased.merge(key, asWritten, VariantLines::betterWritten);
+				}
 			}
 			citing.putIfAbsent(key, rawTitles.get(i));
 			byCode |= fromCode;
@@ -357,10 +364,56 @@ public final class VariantLines {
 		}
 		Confidence confidence = contradicted ? Confidence.CONTRADICTED
 				: unproven ? Confidence.UNPROVEN : Confidence.CERTAIN;
-		String name = written.getOrDefault(key, key);
+		String name = cased.getOrDefault(key, written.getOrDefault(key, key));
 		return new Page(product, vertical.getId() + ProductDuplicateGroups.KEY_SEPARATOR + brand
 				+ ProductDuplicateGroups.KEY_SEPARATOR + key, name, confidence, evidence, storage, memory,
 				axes.colour() == null ? null : shade(shades, vocabulary));
+	}
+
+	/**
+	 * The name as a title writes it, so that a page shows « Galaxy S25 » and not the normalized « GALAXY S25 »: the
+	 * words of the name in that order, whatever their case and accents, spaces or hyphens between them.
+	 *
+	 * @param title raw title of an offer
+	 * @param name  name read in the normalized title
+	 * @return the part of the title, {@code null} when it is not found
+	 */
+	static String asWritten(String title, String name) {
+		String plain = StringUtils.stripAccents(title);
+		if (plain.length() != title.length()) {
+			return null;
+		}
+		String letters = StringUtils.stripAccents(name).strip();
+		if (letters.isEmpty()) {
+			return null;
+		}
+		StringBuilder regex = new StringBuilder("(?<![\\p{Alnum}])");
+		boolean first = true;
+		for (int i = 0; i < letters.length(); i++) {
+			char c = letters.charAt(i);
+			if (Character.isWhitespace(c) || c == '-') {
+				continue;
+			}
+			if (!first) {
+				regex.append("[\\s\\-]*");
+			}
+			first = false;
+			regex.append(Pattern.quote(String.valueOf(c)));
+		}
+		regex.append("(?![\\p{Alnum}+])");
+		Matcher matcher = Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+				.matcher(plain);
+		return matcher.find() ? title.substring(matcher.start(), matcher.end()) : null;
+	}
+
+	/** Of two writings of a name, the one with lower case letters, then the longest, then the first. */
+	private static String betterWritten(String a, String b) {
+		boolean lowerA = !a.equals(a.toUpperCase());
+		boolean lowerB = !b.equals(b.toUpperCase());
+		if (lowerA != lowerB) {
+			return lowerA ? a : b;
+		}
+		return a.length() >= b.length() ? a : b;
 	}
 
 	/** Whether a capacity read in the titles differs from the stored one, with the evidence of the first that does. */
@@ -391,7 +444,7 @@ public final class VariantLines {
 	}
 
 	/** The stored value of a capacity axis, in the unit of the axis; {@code null} when absent. */
-	private static Double stored(Product product, String key) {
+	static Double stored(Product product, String key) {
 		if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
 			return null;
 		}

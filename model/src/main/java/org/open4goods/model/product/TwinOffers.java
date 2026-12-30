@@ -166,7 +166,7 @@ public final class TwinOffers {
 	}
 
 	/** Offers of the market with a price, valid ({@link OfferValidity}) for a seen date or an end of validity. */
-	private static List<AggregatedPrice> activeOffers(AggregatedPrices prices, Market market, long seenSince,
+	static List<AggregatedPrice> activeOffers(AggregatedPrices prices, Market market, long seenSince,
 			long validAt) {
 		return prices.getOffers() == null ? List.of() : prices.getOffers().stream()
 				.filter(offer -> offer.getMarket() == market && offer.getPrice() != null)
