@@ -37,6 +37,8 @@ import tools.jackson.databind.ObjectMapper;
  * admitted but not ranked, and an order left empty is the default one;</li>
  * <li>{@code referentials.icecat}: the Icecat features of the {@code ICECAT} sources, in matrix order;</li>
  * <li>{@code numericMapping}: the catalogue scale of the vertical when {@code numericMappingByVertical} has one;</li>
+ * <li>{@code excludedSources}: those of the catalogue, then those of the vertical in
+ * {@code excludedSourcesByVertical};</li>
  * <li>{@code governance}: the admitted source classes and values, read by the aggregation, and the {@code scope}, read
  * for the twins of a page (ADR 0027).</li>
  * <li>{@code scoreSources} of a {@link ScoreDerivationMethod#FIRST_AVAILABLE} derived attribute: the catalogue
@@ -109,6 +111,17 @@ final class AttributeMatrixCompiler {
 			compiled.setNumericMapping(new HashMap<>(verticalScale));
 		}
 		compiled.setNumericMappingByVertical(new HashMap<>());
+
+		List<String> verticalExclusions = compiled.getExcludedSourcesByVertical().get(matrix.getVertical());
+		if (verticalExclusions != null) {
+			LinkedHashSet<String> excludedSources = new LinkedHashSet<>();
+			if (compiled.getExcludedSources() != null) {
+				excludedSources.addAll(compiled.getExcludedSources());
+			}
+			excludedSources.addAll(verticalExclusions);
+			compiled.setExcludedSources(new ArrayList<>(excludedSources));
+		}
+		compiled.setExcludedSourcesByVertical(new HashMap<>());
 
 		List<SourceClass> classes = new ArrayList<>();
 		List<String> ranked = new ArrayList<>();

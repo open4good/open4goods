@@ -68,6 +68,13 @@ Stream<Product> keys = repo.exportAll(new String[] {"gtinInfos"});
 - `stopIndexation(timeout)` closes both queues, lets the workers write what they hold, then drops what is left and
   returns the losses by queue. The api calls it before its Elasticsearch client closes (`IndexationShutdown`).
 - A repository built without `IndexationConfig` (front-api, ui) has no queue: both return at once.
+- `pendingWrites(ids)` returns the ids whose full or partial write still waits in a queue, and `awaitWritten(ids,
+  timeout)` waits until each such write has ended, whether written, refused or failed (GOU-5665). `PendingWrites`
+  starts following an id when the queue accepts its product and stops at the `done` of its batch or at the `drain`.
+  The realtime aggregation calls both, so that it never reads a product in a version older than the one it queued.
+- An `IndexationQueue` can be split into partitions by a key (the api splits the data fragments by product id, one
+  partition per worker). The capacity is shared between the partitions and the positions stay global, so
+  `settledThrough` keeps its meaning.
 
 ## Partial updates
 

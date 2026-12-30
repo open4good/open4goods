@@ -49,11 +49,11 @@
 - `n` of `useI18n` reuses its `Intl.NumberFormat` from one server render to the next (`app/plugins/number-formats.server.ts`, GOU-5162): vue-i18n creates one at each call with inline options. Prefer `n(value, { ... })` to a new `Intl.NumberFormat` in a component.
 - `h3` is declared in `package.json` at the version Nitro 2 uses (1.x). Without it, the unit tests resolve the 2.x of `@nuxt/test-utils`, whose API differs (GOU-5481): raise it only with Nitro.
 - To write a date, use `Intl.DateTimeFormat` or `formatLocalizedDay`; for the years and months between two dates, `elapsedDuration` (`shared/utils/elapsed-duration.ts`, GOU-5481). No date library: `date-fns` blocked the first product page of each worker for 6 s (GOU-4969).
-- A component hydrated late is defined with `defineLazyHydratedComponent(() => import(...))` (`app/utils/_lazy-hydrated-component.ts`, `hydrateOnVisible` with a 200 px margin by default), not `defineAsyncComponent({ hydrate })`: Vue does not patch classes at hydration, so a section hydrated after a theme change (dark system without cookie, toggle) kept the theme class of the server HTML (`v-theme--nudger-v1` in dark, GOU-4086). The helper hydrates it in the theme the server rendered (`RENDERED_THEME_STATE_KEY`, written by `app/plugins/vuetify-theme.ts`), then lets it follow the page theme once mounted. It renders the section as its root, not in a `VThemeProvider` fragment, so the section root keeps the scoped styles of the parent (GOU-4087).
+- A component hydrated late is defined with `defineLazyHydratedComponent(() => import(...))` (`app/utils/_lazy-hydrated-component.ts`, `hydrateOnVisible` with a 200 px margin by default), not `defineAsyncComponent({ hydrate })`: Vue does not patch classes at hydration, so a section hydrated after a theme change (dark system without cookie, toggle) kept the theme class of the server HTML (`v-theme--nudger-v1` in dark, GOU-4086). The helper hydrates it in the theme the server rendered (`RENDERED_THEME_STATE_KEY`, written by `app/plugins/vuetify-theme.ts`), then lets it follow the page theme once mounted. It renders the section as its root, not in a `VThemeProvider` fragment, so the section root keeps the scoped styles of the parent (GOU-4087). Inside the app Suspense, Vue waits for the chunk of such a section before ending the app hydration. A section rendered on the server passes its source path as third argument (`{ module: 'components/product/X.vue' }`, GOU-5637): the helper then resolves at once, takes the section out of the `modulepreload` of the page, downloads it after `onNuxtReady` and hydrates it when visible, as the three late sections of the product page do. `tests/ci/product-lazy-sections.spec.ts` holds their chunks and fails when the app hydration waits for them, when one is preloaded, when their server HTML is incomplete without JavaScript, or when a table-of-contents link or a first click lands wrong.
 - A Pinia state read from the browser storage (`useLocalStorage`) is returned through `skipHydrate`: otherwise Pinia writes the empty state of the server over the storage at every page load. A control rendered on the server that shows it keeps the server state until `onMounted`, as `useProductCompareSelection` does (GOU-5569, checked by `tests/ci/compare-selection.spec.ts`).
 - A component hydrated late runs its setup after the app hydration has ended, when Nuxt no longer reads the server payload by default. Its `useAsyncData` passes `getCachedData: getLazyHydrationCachedData` (`app/utils/_lazy-hydration-cached-data.ts`); otherwise it refetches and renders its loading state over the server HTML: "Hydration completed but contains mismatches" (GOU-3778).
 - Every call to `/api` that may run during SSR, reads included, goes through the client of the request (`app/plugins/csrf-fetch.ts`): it signs the unsafe calls, and marks the render as degraded on a 5xx or a network error, so that the incomplete page is sent `no-store` (GOU-4961). Capture it at setup (`const { $fetch: csrfFetch } = useNuxtApp()`); it keeps working after an `await`, when the ambient Nuxt context is gone (GOU-1226). A bare `$fetch` reaches the same client: `server/plugins/render-fetch.ts` finds the one of the current render, even when several renders run at once. Never use `useRequestFetch`, nor `useFetch` which calls it on the server: their failures mark nothing, and ESLint refuses them. During SSR, the client sends the host of the page as `x-forwarded-host` with every call to a relative `/api` URL, from which the server route reads the edition (GOU-5344): a new call has nothing to pass. It sends no other header of the visitor. `tests/ci/edition-ssr-calls.spec.ts` fails when a call of a nudger.be render reaches front-api without `edition=fr-BE`. `tests/ci/degraded-ssr-cache.spec.ts` checks it on the build, with two renders at once. The server never sets the `csrf_token` cookie: SSR calls use a per-render token kept in `event.context`, and the browser client creates the cookie right before its first unsafe call (GOU-2700). Never set a cookie on a page response. A bare `$fetch` is read from `globalThis` at each call because the `imports:sources` hook of `nuxt.config.ts` removes Nuxt's auto-import of it (GOU-4843): never import `$fetch` from `#imports` or `#build/fetch`, that client sends no token.
-- A page never needs a new API call to hydrate: what its setup awaits comes from `useAsyncData` or from a state filled during SSR. A bare `await` of a client method runs again in the browser, and its failure throws the page away. `useCategories().selectCategoryBySlug` reads the category of the payload while hydrating (GOU-5437, checked by `tests/ci/hydration-api-failure.spec.ts`).
+- A page never needs a new API call to hydrate: what its setup awaits comes from `useAsyncData` or from a state filled during SSR. A bare `await` of a client method runs again in the browser, and its failure throws the page away. `useCategories().selectCategoryBySlug` reads the category of the payload while hydrating (GOU-5437, checked by `tests/ci/hydration-api-failure.spec.ts`). The product page keeps in its payload only the category fields it reads (`useAsyncData('product-category-<slug>')`, `app/utils/_product-page-category.ts`, GOU-5637): a new field read by the page is added there, or it is empty after hydration. The admin section loads the full config in the browser.
 - During SSR, awaits in a row add up in the first byte. Start a `useAsyncData` that does not depend on the previous one before it, and await it where its data is read (events of `ProductPage.vue`, GOU-5161; order checked by `tests/ci/degraded-ssr-cache.spec.ts`). Vue waits for a started one even when the setup then throws: a 404 is as slow as the slowest call already sent.
 - In a server route, recognise an error of `$fetch` with `isOfetchError` (`server/utils/ofetch-error.ts`), never with `instanceof FetchError`: the production build holds two copies of ofetch, and an error of the client of a render comes from the other one (GOU-4888). ESLint refuses the import in `server/**`; `tests/ci/front-api-error-status.spec.ts` checks the five auth routes on the build.
 - Keep composables thin; delegate heavy logic to server routes or shared utilities.
@@ -399,7 +399,7 @@ never on a build that is deployed.
   theme sheet, GOU-4330): unlike `check:css`, it sees the sheets of the components the page renders.
 - `tests/ci/product-ssr-payload.spec.ts` (GOU-3610) opens a TV product page (fixture
   `product-tv.json`) and fails when its `__NUXT_DATA__` carries the vertical config
-  (`categories-current`, `attributesConfig`) or more than the name of the latest release, or when
+  (`categories-current`, or `parser`, `referentials`, `nudgeToolConfig`, `matchingCategories`) or more than the name of the latest release, or when
   the H1, canonical or Product JSON-LD is missing, or when the Product JSON-LD description is not
   the meta description alone (GOU-4776), or when the time an offer was read
   differs between the server HTML and a browser in another zone (GOU-5032). It also fails when the server HTML
@@ -407,7 +407,9 @@ never on a build that is deployed.
   (GOU-5105), or when a crumb of the category or sub-category is not a link or differs from the `BreadcrumbList`
   JSON-LD (GOU-5106). The sub-category comes from the loaded attributes, without a search; when several hold the
   product, `ATTRIBUTE_PRIORITY` of `app/utils/_product-sub-category.ts` decides: add there the attribute of a new
-  kind of sub-category.
+  kind of sub-category. It also fails when the reference products of the payload carry more than their name, brand,
+  model, link and score values, or when `allAttributes` carries more than its conflicting and `MIN_*` entries
+  (GOU-5635).
 - `tests/ci/impact-score-v2.spec.ts` (GOU-5335) opens `/impact-score` and fails when the server HTML lacks an anchor or
   the method page of an open category, when `__NUXT_DATA__` exceeds 40 000 bytes or carries a category configuration,
   when a target is under 24 px or the page wider than the screen, when an anchor hides its title under the site header,
@@ -420,7 +422,8 @@ never on a build that is deployed.
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
   filters column and the view toggle. At 1024, 1400 and 1920 px it fails when the sort select is
-  narrower than 200 px (130 px at 390 px) or leaves the toolbar (GOU-4706: shrunk to 47 px).
+  narrower than 200 px (130 px at 390 px, 112 px at 360 px) or leaves the toolbar (GOU-4706: shrunk to 47 px).
+  With filters at 360 px, `category-refine-column.spec.ts` fails when the sort value is cut (GOU-5646).
 - `tests/ci/category-history.spec.ts` (GOU-5082) opens a category at 390 px. It fails when opening it or coming back to
   it grows `history.length`, when a filter, a sort or "clear the filters" adds more than one entry, when a pagination
   link loses the filters, when "back" does not find the list, its page and its position, or when a `#state-` link is
@@ -474,7 +477,7 @@ never on a build that is deployed.
   when the `__NUXT_DATA__` payload exceeds 80 000 bytes or carries `attributesConfig` or `offersByCondition`,
   when a widget hydrates with the page instead of on scroll, refetches its data on the client, or stops
   responding once hydrated, and when the mobile menu of the closed drawer does not hydrate at the first
-  opening (GOU-4321).
+  opening (GOU-4321), and when a click on a data file link of an article (`/data/**`, `.csv` or `.zip`) does not download it (GOU-5654).
 - Blog widgets and the mobile drawer menu (GOU-4321): `BlogArticleBody` renders `GuideProductGrid` and
   `TvSizeCalculator` through `defineLazyHydratedComponent` (hydrated on scroll), and the default layout
   hydrates the mobile menu when the drawer first opens or when the page leaves the theme of the server
@@ -501,20 +504,49 @@ never on a build that is deployed.
   the table `app/utils/mdi-icons.ts` and writes the path of each icon it renders into the payload
   (`useState('nudger:svg-icon-paths')`); the client hydrates from those paths and loads the table from its own
   chunk once idle, or as soon as an icon the server did not render needs it (it renders empty until then).
-  Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into one
-  module per icon (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single chunk, so a whole `@mdi/js`
-  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (below) and
-  `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
-  when an icon of the server HTML changes its path, or on a hydration message.
+  Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into a constant
+  holding the path, in the module that imports it (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single
+  chunk, so a whole `@mdi/js` landed in the entry with the icons of every page (GOU-4343), and a module per icon gave
+  one file of a few hundred bytes per icon shared by two chunks, 83 JavaScript files on a product page (GOU-5643).
+  A shared path now costs a few dozen gzip bytes per module, and adding an icon renames only the chunks that use it
+  and their importers. Do not group the icons with a `codeSplitting` group: the `mdi-icons` group of GOU-5637 saved
+  one file more on a product page, but every chunk imports it by its hashed name, so a new shared icon renamed 48
+  files of 268 (category pages and guides included) instead of 14. Do not group the other small chunks either: a
+  group takes its modules away from the chunks Rolldown merges by itself, and every attempt cost from 2 % to 20 % more
+  JavaScript for fewer files.
+  `scripts/check-entry-chunk-size.mjs` (below) and `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back
+  in the entry, when a visible icon is empty, when an icon of the server HTML changes its path, or on a hydration
+  message; `tests/ci/first-visit-loading.spec.ts` fails when a phone loads more than 60 JavaScript files on a product
+  page, or a file that holds icons only.
 - JavaScript of every page (GOU-5266): `scripts/check-entry-chunk-size.mjs` weighs the entry with its static imports,
   recursively (265 KB gzip), and fails when one of them holds ECharts or the PDF reader. A `codeSplitting` group of
   `nuxt.config.ts` also takes the dependencies of its modules: a vendor group with a higher priority than `entry` takes
   Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors.
   `tests/ci/charts-on-demand.spec.ts` checks that pages without a chart do not download ECharts and that the charts of
   the product page, the guides and /metriks are drawn.
+- Weight of a product page (GOU-5638): `scripts/check-product-page-weight.mjs` holds four budgets, applied by
+  `tests/ci/product-ssr-payload.spec.ts` to the server HTML of the TV product page of `product-tv.json`: HTML (545 KB)
+  and `__NUXT_DATA__` (199 KB) uncompressed, linked scripts (`<script src>` and `modulepreload`, 55 files, 434 KB gzip).
+  They are the values measured after GOU-5637 (518.4 KB, 189.1 KB, 52 files, 413.1 KB) plus about 5 %. Over budget:
+  first look for what the change adds (a field the page does not read, a section no longer hydrated late, a library
+  imported statically). If the weight is wanted, or if a change makes the page lighter or records the fixture again,
+  read the measured values with `pnpm build && pnpm test:ci:browser product-ssr-payload -g GOU-5638`, set `max` to the
+  value plus 5 %, update this paragraph and give the reason in the PR.
+- Chunk names (GOU-5641): a chunk changes name only when its own code changes, so that a release leaves the other
+  files in the browser cache (`immutable`, one year). The chunks import the entry as `#entry`, which an import map
+  the server writes before any module script resolves (Nuxt `experimental.entryImportMap`, on by default). Nuxt drops
+  it without a message when `vite.build.target` predates import maps: keep the JavaScript target at Safari 16.4 and
+  Firefox 108 at least, the CSS one apart in `cssTarget` (GOU-4843). Without the map, every chunk that imports the
+  entry embeds its hash and changes name with it, 184 of 293. `config/preload-css-hash.ts` puts the names of the style
+  sheets a chunk preloads in its hash: Vite writes them into `__vite__mapDeps` after hashing, so a chunk kept its name
+  with other bytes when a sheet changed. `scripts/check-stable-entry-import.mjs` (CI, after the build) fails when the
+  server renders no import map or a chunk imports the entry by its file name; `tests/ci/entry-import-map.spec.ts`
+  checks that the map comes before the modules, under no CSP, and that navigation loads `#entry` chunks. The entry
+  still exports minified names, given in order: a new export of the entry renames the chunks that import it
+  (`minifyInternalExports: false` would keep them, at +2.3 % of the JavaScript of a product page).
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`, 4 workers, one app server for
   all of them). The browser resolves no host but `127.0.0.1` and `static.nudger.fr` (GOU-4809): a page that needs a
-  third-party resource (barcode, merchant image) shows its fallback.
+  third-party resource (merchant image) shows its fallback.
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`, keyed by method and path (`method` of the fixture, GET by default; the product
   rows of `/televiseurs` come from the POST `/products/cards`, GOU-4073); any other route answers 404
@@ -611,6 +643,12 @@ never on a build that is deployed.
 - Keep the `MACHINE_TOKEN` runtime value synchronised with the backend's `front.security.shared-token` property; drift breaks machine-to-machine authentication. On beta and prod both come from the `O4G_MACHINE_TOKEN` GitHub Environment secret once it is set (`NUXT_MACHINE_TOKEN` and `MACHINE_TOKEN` lines of `/etc/open4goods/frontend.env`, rendered by `scripts/deploy/render-service-secrets.sh`, GOU-1041, GOU-1694); see `docs/operations/prod-service-secrets.md`.
 - Every server route that returns backend data is domain-sensitive. Apply caching headers through `setEditionCacheHeaders(event, cacheControl)` from `server/utils/cache-headers` so both `Cache-Control` and the host-aware `Vary` header are set together. Do **not** set either header manually.
 - A `cachedEventHandler` that calls it also passes `varies: EDITION_VARY_HEADERS` (same file): without it Nitro stores nothing, and says nothing (GOU-5160). Its `getKey` holds the edition. Nitro drops every character outside `\w` from the key: encode a free text such as a path. Add the route to `tests/ci/cached-routes.spec.ts`, which counts its front-api calls on the build.
+- `/api/products/{gtin}` returns the product projected to what the product and compare pages read
+  (`server/utils/product-page-projection.ts`, GOU-5635): reference products (`lowestScore`, `highestScore`,
+  `globalBest`, `globalBetter`) keep their name, brand, model, link and score values, `allAttributes` its `MIN_*`
+  and conflicting entries. The audit table of signed-in visitors loads every raw attribute after mount from
+  `/api/products/{gtin}/attributes`. A new reader of another field of these objects adds it to the projection and
+  to its test (`[gtin].dom.spec.ts`).
 - The generated client decodes `uniqueItems` arrays into `Set`s (`externalIds.mpn`, `excludedCauses`, `sourcing.sources`...), which `JSON.stringify` writes as `{}`. `server/plugins/json-sets.ts` turns them into arrays in every JSON response (`setsToArrays`, `server/utils/sets-to-arrays.ts`), SSR calls included. A `cachedEventHandler` stores its body before that hook: return `setsToArrays(...)` from it (GOU-3824). Pages receive arrays: type such fields `Set<T> | T[]`.
 
 ## Listing cards

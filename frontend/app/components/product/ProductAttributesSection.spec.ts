@@ -1,4 +1,4 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createI18n } from 'vue-i18n'
@@ -921,6 +921,50 @@ describe('ProductAttributesSection', () => {
     expect(auditText).toContain('OnlyInAll')
   })
 
+  it('loads every raw attribute of the audit table after mount (GOU-5635)', async () => {
+    // `/api/products/{gtin}` keeps only the raw attributes the page reads.
+    const product = buildProduct()
+    product.gtin = 3838782960482
+    product.attributes!.allAttributes = {
+      MIN_GUARANTEED_SPARE_PARTS: {
+        name: 'MIN_GUARANTEED_SPARE_PARTS',
+        value: '10',
+        sourcing: { sources: new Set() },
+      },
+    }
+    registerEndpoint('/api/products/3838782960482/attributes', () => ({
+      allAttributes: {
+        MIN_GUARANTEED_SPARE_PARTS: {
+          name: 'MIN_GUARANTEED_SPARE_PARTS',
+          value: '10',
+          sourcing: { sources: [] },
+        },
+        SPIN_NOISE: {
+          name: 'Spin noise',
+          value: '72 dB',
+          sourcing: { sources: [] },
+        },
+      },
+    }))
+
+    const wrapper = await mountComponent(product, {
+      isLoggedIn: true,
+      attributeConfigs: [],
+    })
+    await vi.waitFor(() => {
+      const auditText = wrapper
+        .findAll('.product-attributes__audit-row')
+        .map(r => r.text())
+        .join(' ')
+      expect(auditText).toContain('Spin noise')
+    })
+    const auditText = wrapper
+      .findAll('.product-attributes__audit-row')
+      .map(r => r.text())
+      .join(' ')
+    expect(auditText).toContain('MIN_GUARANTEED_SPARE_PARTS')
+  })
+
   it('absorbs a raw attribute matched to an indexed config by Icecat id', async () => {
     const product = buildProduct()
     product.attributes!.allAttributes = {
@@ -973,8 +1017,10 @@ describe('ProductAttributesSection', () => {
     const wrapper = await mountComponent(product)
 
     const image = wrapper.find('.product-attributes__gtin-image')
-    expect(image.attributes('src')).toBe(
-      'https://bwipjs-api.metafloor.com/?bcid=ean13&text=0042420096072&scale=3&height=10&includetext'
+    expect(image.attributes('aria-label')).toBe('0042420096072')
+    expect(image.attributes('role')).toBe('img')
+    expect(image.find('path').attributes('d')).toBe(
+      buildGtinBarcode('0042420096072')!.path
     )
     expect(wrapper.find('.product-attributes__gtin-value').text()).toBe(
       '0042420096072'

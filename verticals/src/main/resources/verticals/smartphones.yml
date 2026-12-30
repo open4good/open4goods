@@ -60,6 +60,9 @@ parsers:
   # gets the same warranty and a merchant no longer raises the ImpactScore (decision of 29/11/2026, GOU-3097).
   warranty:
     eprelOnlyWhenPresent: true
+    # The EPREL field is in months. A raw value below 12 (3, 5 or 6 on 17 rated phones) may be months or years: it is
+    # left out, and another source gives the warranty, else there is none (GOU-5666). Remove the key to switch it off.
+    eprelIgnoredBelowRawValue: 12.0
   # Plausible ranges (GOU-2707), in the unit of the indexed value: cm, kg. A source outside its range does not
   # vote; an elected value outside it is neither shown nor used by the ImpactScore, and is logged.
   bounds:

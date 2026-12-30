@@ -215,6 +215,47 @@ class WeightParserTest {
         assertThat(parser.parse("100 g", null, phone)).isEqualTo("0.1");
     }
 
+    @Test
+    void poundsAndOuncesAreNeverDeduced() throws ParseException {
+        // GOU-5655: values sent without a unit, with the plausible range of their category.
+        VerticalConfig washingMachine = rangeConfig(20.0, 130.0);
+        VerticalConfig refrigerator = rangeConfig(10.0, 250.0);
+        VerticalConfig freezer = rangeConfig(10.0, 160.0);
+        VerticalConfig smartphone = rangeConfig(0.08, 0.6);
+
+        assertThat(parser.parse("152.8", null, washingMachine)).isNull(); // was 69.3 kg (pounds)
+        assertThat(parser.parse("154", null, washingMachine)).isNull(); // was 69.9 kg (pounds)
+        assertThat(parser.parse("1116", null, refrigerator)).isNull(); // was 31.6 kg (ounces)
+        assertThat(parser.parse("3100", null, freezer)).isNull(); // was 87.9 kg (ounces)
+        assertThat(parser.parse("1.32", null, smartphone)).isNull(); // was 0.599 kg (pounds)
+
+        // A written pound or ounce is still read, and metric units are still deduced.
+        assertThat(parser.parse("152.8 lbs", null, washingMachine)).isEqualTo("69.308914");
+        assertThat(parser.parse("16 oz", null, smartphone)).isEqualTo("0.453592");
+        assertThat(parser.parse("68.5", null, washingMachine)).isEqualTo("68.5");
+        assertThat(parser.parse("68500", null, washingMachine)).isEqualTo("68.5");
+        assertThat(parser.parse("180", null, smartphone)).isEqualTo("0.18");
+        assertThat(parser.parse("180000", null, smartphone)).isEqualTo("0.18");
+    }
+
+    @Test
+    void anotherSourceReplacesAValueThatFitsOnlyAsOunces() throws ParseException {
+        // Freezer 4016803094494 (GOU-5655): Icecat's 3100 was read as ounces (87.9 kg) and won over Boulanger's 31.
+        VerticalConfig freezer = rangeConfig(10.0, 160.0);
+
+        assertThat(parser.parse(attribute("WEIGHT", "icecat:3100", "boulanger:31.0"), null, freezer)).isEqualTo("31");
+        assertThat(parser.parse(attribute("WEIGHT", "boulanger:31.0", "icecat:3100"), null, freezer)).isEqualTo("31");
+        assertThat(parser.parse(attribute("WEIGHT", "icecat:3100"), null, freezer)).isNull();
+    }
+
+    private VerticalConfig rangeConfig(double minKg, double maxKg) {
+        VerticalConfig vc = new VerticalConfig();
+        vc.setParsers(new ParsersConfig());
+        vc.getParsers().getWeight().setMinKg(minKg);
+        vc.getParsers().getWeight().setMaxKg(maxKg);
+        return vc;
+    }
+
     private VerticalConfig defaultRangeConfig() {
         VerticalConfig vc = new VerticalConfig();
         vc.setParsers(new ParsersConfig());

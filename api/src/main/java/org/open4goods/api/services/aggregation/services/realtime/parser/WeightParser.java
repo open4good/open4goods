@@ -41,7 +41,10 @@ import org.slf4j.LoggerFactory;
  *       outside it, then the first one in the string wins.</li>
  *   <li><b>Implicit unit rules</b>: if the raw string is numeric (or contains numeric tokens),
  *       the parser will infer the most plausible unit by trying several interpretations
- *       (kg/g/mg/…) and selecting the one fitting best inside plausible bounds.</li>
+ *       (kg/g/mg/…) and selecting the one fitting best inside plausible bounds. Pounds and ounces
+ *       are never deduced: when one of them fits best, the value gives no weight, not even its number
+ *       read as kilograms ("152.8" on a washing machine capped at 130 kg was indexed as 69.3 kg,
+ *       GOU-5655). They are read only when written.</li>
  *   <li><b>Category (vertical) bounds</b>: plausible ranges (min/max in kg) can be configured per
  *       vertical (e.g. TVs will rarely exceed 200kg), [0.001 ; 2000] kg otherwise. If a raw numeric
  *       value does not fit in range as kg but fits as grams, grams will be selected.</li>
@@ -482,6 +485,13 @@ public class WeightParser extends AttributeParser {
                 }
 
                 if (best == null || best.score < 0.25) {
+                        return null;
+                }
+
+                // Pounds and ounces compete only to reveal a number that fits no metric unit: they are never deduced.
+                if (best.unit == WeightUnit.POUND || best.unit == WeightUnit.OUNCE) {
+                        LOGGER.debug("Rejected weight '{}' (datasource={}): fits only as {}, which is not written", rawValue,
+                                        datasource, best.unit);
                         return null;
                 }
 

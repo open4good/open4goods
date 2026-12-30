@@ -162,6 +162,7 @@ for (const [width, height, userAgent, minWidth] of [
   [1400, 1000, DESKTOP_UA, 200],
   [1920, 1100, DESKTOP_UA, 200],
   [390, 844, MOBILE_UA, 130],
+  [360, 800, MOBILE_UA, 112],
 ] as const) {
   test.describe(`${width} px screen, sort select`, () => {
     test.use({ viewport: { width, height }, userAgent })

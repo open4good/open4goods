@@ -59,6 +59,8 @@ class SmartphoneEprelMappingTest {
             assertThat(warranty.getEprelIgnoredFromYearsWhenEqualToSupport())
                     .as("eprelIgnoredFromYearsWhenEqualToSupport of %s", vertical.getId())
                     .isEqualTo("tv".equals(vertical.getId()) ? 5.0 : null);
+            assertThat(warranty.getEprelIgnoredBelowRawValue()).as("eprelIgnoredBelowRawValue of %s", vertical.getId())
+                    .isEqualTo("smartphones".equals(vertical.getId()) ? 12.0 : null);
             // the bounds of _default.yml stay
             assertThat(warranty.getMinYears()).as("minYears of %s", vertical.getId()).isEqualTo(0.5);
             assertThat(warranty.getMaxYears()).as("maxYears of %s", vertical.getId()).isEqualTo(10.0);

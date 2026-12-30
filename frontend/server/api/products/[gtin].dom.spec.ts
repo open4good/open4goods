@@ -345,6 +345,216 @@ describe('server/api/products/[gtin]', () => {
     expect(tableRows[1]?.text()).toContain('eprel')
   })
 
+  describe('projection to what the product page reads (GOU-5635)', () => {
+    const fullReference = (id: number, ecoscore: number) => ({
+      id,
+      fullSlug: `/televiseurs/${id}-reference`,
+      bestName: `Reference ${id}`,
+      brand: 'BRAND',
+      model: `M${id}`,
+      scores: {
+        scores: {
+          ECOSCORE: {
+            id: 'ECOSCORE',
+            name: 'Impact Score',
+            description: 'Long description of the score',
+            virtual: true,
+            value: ecoscore,
+            absolute: { min: 0, max: 20, avg: 10, count: 2010, value: 12 },
+            relativ: { min: 0, max: 20, avg: 10, count: 2010, value: 14 },
+            metadatas: { unit: 'points' },
+            percent: 70,
+            on20: ecoscore,
+          },
+          REPARABILITY: {
+            id: 'REPARABILITY',
+            name: 'Repairability',
+            value: 7,
+            absolute: { min: 1, max: 10, avg: 6, value: 7.5 },
+          },
+        },
+        ranking: { globalPosition: 1, globalCount: 2010 },
+      },
+    })
+
+    const productEvent = () =>
+      ({
+        node: { req: { headers: { host: 'nudger.example' } } },
+        context: { params: { gtin: '8806096732168' } },
+      }) as unknown as Parameters<ProductRouteHandler>[0]
+
+    const buildRichProduct = (): ProductDto =>
+      ({
+        gtin: 8806096732168,
+        scores: {
+          scores: {
+            ECOSCORE: {
+              id: 'ECOSCORE',
+              name: 'Impact Score',
+              value: 13,
+              ranking: 482,
+              lowestScore: fullReference(111, 4),
+              highestScore: fullReference(222, 18),
+            },
+            WARRANTY: { id: 'WARRANTY', value: 2 },
+          },
+          ecoscore: {
+            id: 'ECOSCORE',
+            value: 13,
+            lowestScore: fullReference(111, 4),
+            highestScore: fullReference(222, 18),
+          },
+          ranking: {
+            globalPosition: 482,
+            globalCount: 2010,
+            globalBest: fullReference(222, 18),
+            globalBetter: fullReference(333, 14),
+            specializedPosition: 3,
+          },
+        },
+        attributes: {
+          indexedAttributes: { WEIGHT: { name: 'Weight', value: '14 kg' } },
+          allAttributes: {
+            MIN_GUARANTEED_SPARE_PARTS: {
+              name: 'MIN_GUARANTEED_SPARE_PARTS',
+              value: '7',
+            },
+            ECOTAXE: {
+              name: 'ECOTAXE',
+              value: '12',
+              sourcing: { conflicts: true },
+            },
+            'Panel type': {
+              name: 'Panel type',
+              value: 'OLED',
+              sourcing: { conflicts: false },
+            },
+            COLOR: { name: 'COLOR', value: 'Black' },
+          },
+        },
+      }) as unknown as ProductDto
+
+    it('keeps the name, link and score values of the reference products', async () => {
+      getProductByGtinMock.mockResolvedValue(buildRichProduct())
+
+      const response = await handler(productEvent())
+      const ecoscore = response.scores?.scores?.ECOSCORE
+
+      expect(ecoscore).toMatchObject({
+        id: 'ECOSCORE',
+        value: 13,
+        ranking: 482,
+      })
+      expect(ecoscore?.highestScore).toEqual({
+        id: 222,
+        fullSlug: '/televiseurs/222-reference',
+        bestName: 'Reference 222',
+        brand: 'BRAND',
+        model: 'M222',
+        scores: {
+          scores: {
+            ECOSCORE: {
+              id: 'ECOSCORE',
+              value: 18,
+              absolute: { value: 12 },
+              relativ: { value: 14 },
+              percent: 70,
+              on20: 18,
+            },
+            REPARABILITY: {
+              id: 'REPARABILITY',
+              value: 7,
+              absolute: { value: 7.5 },
+            },
+          },
+        },
+      })
+      expect(ecoscore?.lowestScore?.bestName).toBe('Reference 111')
+      expect(response.scores?.scores?.WARRANTY).toEqual({
+        id: 'WARRANTY',
+        value: 2,
+      })
+      // `scores.ecoscore` stays: the alternatives and the compare page read it.
+      expect(response.scores?.ecoscore).toEqual({
+        id: 'ECOSCORE',
+        value: 13,
+        lowestScore: ecoscore?.lowestScore,
+        highestScore: ecoscore?.highestScore,
+      })
+    })
+
+    it('drops the scores of the ranking references and keeps their link', async () => {
+      getProductByGtinMock.mockResolvedValue(buildRichProduct())
+
+      const response = await handler(productEvent())
+
+      expect(response.scores?.ranking).toEqual({
+        globalPosition: 482,
+        globalCount: 2010,
+        specializedPosition: 3,
+        globalBest: {
+          id: 222,
+          fullSlug: '/televiseurs/222-reference',
+          bestName: 'Reference 222',
+          brand: 'BRAND',
+          model: 'M222',
+        },
+        globalBetter: {
+          id: 333,
+          fullSlug: '/televiseurs/333-reference',
+          bestName: 'Reference 333',
+          brand: 'BRAND',
+          model: 'M333',
+        },
+      })
+    })
+
+    it('keeps only the MIN_ and conflicting raw attributes', async () => {
+      const product = buildRichProduct()
+      getProductByGtinMock.mockResolvedValue(product)
+
+      const response = await handler(productEvent())
+
+      expect(Object.keys(response.attributes?.allAttributes ?? {})).toEqual([
+        'MIN_GUARANTEED_SPARE_PARTS',
+        'ECOTAXE',
+      ])
+      expect(response.attributes?.indexedAttributes).toEqual({
+        WEIGHT: { name: 'Weight', value: '14 kg' },
+      })
+      // The backend product is copied, not trimmed in place.
+      expect(Object.keys(product.attributes?.allAttributes ?? {})).toHaveLength(
+        4
+      )
+      expect(
+        product.scores?.scores?.ECOSCORE?.highestScore?.scores?.scores?.ECOSCORE
+          ?.description
+      ).toBe('Long description of the score')
+    })
+
+    it('serves every raw attribute on /api/products/{gtin}/attributes', async () => {
+      getProductByGtinMock.mockResolvedValue(buildRichProduct())
+      const attributesHandler = (await import('./[gtin]/attributes.get'))
+        .default as unknown as ProductRouteHandler
+
+      const response = (await attributesHandler(productEvent())) as unknown as {
+        allAttributes: Record<string, unknown>
+      }
+
+      expect(Object.keys(response.allAttributes)).toEqual([
+        'MIN_GUARANTEED_SPARE_PARTS',
+        'ECOTAXE',
+        'Panel type',
+        'COLOR',
+      ])
+      expect(setEditionCacheHeadersMock).toHaveBeenCalledWith(
+        expect.anything(),
+        'public, max-age=300, s-maxage=300'
+      )
+      expect(useProductServiceMock).toHaveBeenCalledWith('fr-FR')
+    })
+  })
+
   it('throws a 400 error when the GTIN parameter is missing', async () => {
     getRouterParamMock.mockReturnValueOnce(undefined)
 

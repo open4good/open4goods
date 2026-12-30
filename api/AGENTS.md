@@ -1275,6 +1275,29 @@ lecture a échoué est ignoré (log `error`), il ne recrée jamais le produit. L
 GTIN assaini : `AttributeRealtimeAggregationService` ne l'écrase plus avec la forme brute d'un fragment (ISBN-10), qui
 reste seulement dans `gtinInfos`.
 
+Deux offres d'un même produit ne se perdent pas l'une l'autre (GOU-5665). La garantie a deux parties.
+- **Même fil.** La file des fragments a une partition par worker (`dataFragmentworkers`). Le partitionnement se fait
+  par `toProductId(gtin)`, jamais par la chaîne brute : `07333394145372` et `7333394145372` vont au même worker, qui
+  agrège un produit après l'autre. La capacité (`datafragmentQueueMaxSize`) est partagée entre les partitions. Les
+  positions restent globales : `aggregatedThrough` et `lostSince` gardent leur sens, et l'arrêt (GOU-5092) vide toutes
+  les partitions. Avec un seul worker, qui est la configuration de la prod, il y a une seule partition et aucun calcul
+  d'id à la mise en file.
+- **Relire ses écritures.** `ProductRepository.pendingWrites` suit les id dont une écriture, complète ou partielle,
+  attend encore dans une file produits. Le suivi commence à la mise en file et s'arrête au `done` du lot, que
+  l'écriture ait été faite, refusée ou en échec, ou au `drain`. Un produit refusé à l'entrée de la file n'est pas suivi.
+  Les fragments d'un tel id sont agrégés après le reste du lot, une fois l'écriture finie
+  (`ProductRepository.awaitWritten`). Ils relisent alors la fiche écrite, jamais l'objet encore en file. Les autres
+  GTIN du lot n'attendent pas. Au-delà de `WRITE_WAIT` (5 min), ces fragments sont perdus et comptés comme tels
+  (`FragmentProgress.lostSince`).
+- **Un seul partiel par produit et par lot.** Un lot n'envoie qu'une mise à jour partielle par produit, avec son état
+  final. Il n'en envoie aucune pour un produit qu'il écrit aussi en complet : passée par l'autre file, cette mise à
+  jour partielle pourrait être écrite après l'écriture complète et remettre un prix plus ancien.
+- **Limites.** Les écritures du batch et de `ReferenceProjectionService` passent par la même file complète. Elles sont
+  donc suivies : une offre attend qu'elles soient écrites. En revanche, elles écrivent une version lue bien avant, et ce
+  risque reste hors de cette garantie. `forceIndex` écrit en direct et n'est pas suivi.
+- **Test.** `DataFragmentStoreServiceIT` force la course sur un vrai Elasticsearch : la première lecture ou la première
+  écriture est retenue jusqu'à la seconde lecture.
+
 `TaxonomyRealTimeAggregationService` garde la verticale courante quand le groupe EPREL du produit
 (`eprelDatas.productGroup`) figure dans ses `eprelGroupNames` : ni un jeton `excludingTokensFromCategoriesMatching`
 porté par une autre datasource, ni une catégorie qui ne correspond plus ne la retirent. EPREL n'attribue jamais seul

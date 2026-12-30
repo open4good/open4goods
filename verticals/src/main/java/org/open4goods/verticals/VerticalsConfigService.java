@@ -237,7 +237,7 @@ public class VerticalsConfigService {
 
 		attributeCatalog = loadAttributeCatalog();
 		matrices = loadMatrices();
-		rejectUnknownVerticalScales();
+		rejectUnknownCatalogVerticals();
 		byUrl.clear();
 		toLang.clear();
 		byTaxonomy.clear();
@@ -1033,19 +1033,25 @@ public class VerticalsConfigService {
 	}
 
 	/**
-	 * Refuses a {@code numericMappingByVertical} of {@code attributes/*.yml} that names a vertical without a matrix:
-	 * a misspelt id would silently leave that vertical on the catalogue scale.
+	 * Refuses a {@code numericMappingByVertical} or an {@code excludedSourcesByVertical} of {@code attributes/*.yml}
+	 * that names a vertical without a matrix: a misspelt id would silently leave that vertical on the catalogue scale,
+	 * or keep the source.
 	 *
 	 * @throws AttributeMatrixException naming the attribute and the unknown vertical
 	 */
-	private void rejectUnknownVerticalScales() {
-		attributeCatalog.values().forEach(attribute -> attribute.getNumericMappingByVertical().keySet().stream()
-				.filter(vertical -> !matrices.containsKey(vertical)).findFirst()
+	private void rejectUnknownCatalogVerticals() {
+		attributeCatalog.values().forEach(attribute -> {
+			rejectUnknownVerticals(attribute, "numericMappingByVertical", attribute.getNumericMappingByVertical());
+			rejectUnknownVerticals(attribute, "excludedSourcesByVertical", attribute.getExcludedSourcesByVertical());
+		});
+	}
+
+	private void rejectUnknownVerticals(AttributeConfig attribute, String field, Map<String, ?> byVertical) {
+		byVertical.keySet().stream().filter(vertical -> !matrices.containsKey(vertical)).findFirst()
 				.ifPresent(vertical -> {
-					throw new AttributeMatrixException("Attribute " + attribute.getKey()
-							+ " declares numericMappingByVertical for unknown vertical " + vertical
-							+ ": no matrices/" + vertical + ".yml (ADR 0024)");
-				}));
+					throw new AttributeMatrixException("Attribute " + attribute.getKey() + " declares " + field
+							+ " for unknown vertical " + vertical + ": no matrices/" + vertical + ".yml (ADR 0024)");
+				});
 	}
 
 	/**

@@ -211,6 +211,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   warranty that reaches this duration and equals the support, software update or spare part duration EPREL gives for
   the product: the supplier typed the support duration in the warranty field. The other sources stay; without one,
   the product has no WARRANTY. It is not a cap: 8 years with 7/7/7 is kept. No key, no rule.
+- `parsers.warranty.eprelIgnoredBelowRawValue` (value as EPREL gives it, 12 in `smartphones` only, GOU-5666) leaves out
+  an EPREL warranty whose raw value is lower: the field is in months, and 3, 5 or 6 may be months or years. Compared
+  with the raw value, not with the duration read from it. The other sources stay. No key, no rule.
 - A category or subset threshold on such an attribute is written in the stored unit
   (`dishwasher_45.yml`: WIDTH from 43 to 47, in cm).
 - `titleExtraction` in `attributes/{KEY}.yml` reads a numeric attribute from the offer titles when no
@@ -266,7 +269,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   not listed win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of
   `attributes/{KEY}.yml` (GOU-3830): its contributions neither vote nor give a value, and the attribute stays absent
   when it is the only contributor. `REPAIRABILITY_INDEX` excludes `icecat.biz` (wrong on 14 laptops out of 26
-  against the FR registry). A governed matrix refuses a source by not listing its class.
+  against the FR registry). To refuse it in one vertical only, list it in `excludedSourcesByVertical.{vertical-id}` of
+  the same file (GOU-5666): it is added to `excludedSources`, and a vertical id without its matrix stops the startup.
+  `WEIGHT` excludes `Boulanger` in `smartphones`, a packaged weight there. A governed matrix refuses a source by not listing its class.
 
 ## Text values: mappings and tokenMatch
 

@@ -40,6 +40,7 @@ import org.open4goods.services.productrepository.workers.FullProductIndexationWo
 import org.open4goods.services.productrepository.workers.IndexationQueue;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.services.productrepository.workers.PartialProductIndexationWorker;
+import org.open4goods.services.productrepository.workers.PendingWrites;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -280,6 +281,9 @@ public class ProductRepository implements DisposableBean {
 	// The file queue implementation for Full products (no partial updates)
 	private IndexationQueue<ProductPartialUpdateHolder> partialProductQueue;
 
+	/** Products queued in one of the two queues and not yet written (GOU-5665) */
+	private final PendingWrites pendingWrites = new PendingWrites();
+
 
 
 	/**
@@ -353,8 +357,10 @@ public class ProductRepository implements DisposableBean {
 				nextGlobal);
 		this.updateRetryOnConflict = indexationConfig.getUpdateRetryOnConflict();
 
-		this.fullProductQueue = new IndexationQueue<>("full products", indexationConfig.getProductsQueueMaxSize());
-		this.partialProductQueue = new IndexationQueue<>("partial products", indexationConfig.getPartialProductsQueueMaxSize());
+		this.fullProductQueue = new IndexationQueue<>("full products", indexationConfig.getProductsQueueMaxSize(),
+				pendingWrites.<Product>tracker(Product::getId));
+		this.partialProductQueue = new IndexationQueue<>("partial products", indexationConfig.getPartialProductsQueueMaxSize(),
+				pendingWrites.<ProductPartialUpdateHolder>tracker(ProductPartialUpdateHolder::getProductId));
 
 		for (int i = 0; i < indexationConfig.getProductWorkers(); i++) {
 			new Thread((new FullProductIndexationWorker(this, indexationConfig.getProductsbulkPageSize(), indexationConfig.getPauseDuration(),"full-products-worker-"+i))).start();
@@ -1448,6 +1454,29 @@ public class ProductRepository implements DisposableBean {
 		if (refused > 0) {
 			logger.error("{} of {} products not queued for indexation: the api stops, or has no queue", refused, data.size());
 		}
+	}
+
+	/**
+	 * Products whose write waits in the full or the partial queue (GOU-5665): read from the index now, they would be read
+	 * in their former version. A write leaves once written, refused, failed or dropped by {@link #stopIndexation}.
+	 *
+	 * @param ids product ids
+	 * @return those whose write waits, none without queue
+	 */
+	public Set<Long> pendingWrites(Collection<Long> ids) {
+		return pendingWrites.among(ids);
+	}
+
+	/**
+	 * Waits until no write of these products waits in the full or the partial queue (GOU-5665), whoever queued it.
+	 *
+	 * @param ids     product ids
+	 * @param timeout longest wait
+	 * @return true once none waits, false when the time is over
+	 * @throws InterruptedException if interrupted while waiting
+	 */
+	public boolean awaitWritten(Collection<Long> ids, Duration timeout) throws InterruptedException {
+		return pendingWrites.awaitEnded(ids, timeout);
 	}
 
 	/**

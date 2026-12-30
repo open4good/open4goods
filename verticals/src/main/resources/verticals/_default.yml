@@ -19,6 +19,8 @@ parsers:
     # eprelIgnoredFromYearsWhenEqualToSupport (years, absent: rule off): from this duration, an EPREL warranty equal to
     # the support, software update or spare part duration EPREL gives for the product is left out; the other sources
     # stay (GOU-5122). On in tv only.
+    # eprelIgnoredBelowRawValue (value as EPREL gives it, in months; absent: rule off): an EPREL warranty below it is
+    # left out; the other sources stay (GOU-5666). On in smartphones only.
 
 # If true, product titles and meta are regenerated on each batch. The URL slug is frozen once
 # generated and only changes with the product vertical (GOU-1708).

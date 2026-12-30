@@ -363,6 +363,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			AttributeConfig attrConfig = candidate.config();
 			ProductAttribute attr = withoutRejectedSources(
 					withoutExcludedSources(candidate.attr(), attrConfig), attrConfig, vConf, data.getId());
+			if (attr != null) {
+				attr = withoutLowEprelWarranty(attr, attrConfig, vConf);
+			}
 			if (attr != null && checksEprelWarranty(attrConfig, vConf)) {
 				attr = withoutEprelWarrantyEqualToSupport(attr, attrConfig, vConf,
 						eprelSupportYears(data, attributesConfig, vConf));
@@ -640,7 +643,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 * @return {@code attr} itself when no source is excluded, the copy without the excluded sources, or {@code null}
 	 *         when every source is excluded
 	 */
-	private static ProductAttribute withoutExcludedSources(ProductAttribute attr, AttributeConfig attrConf) {
+	public static ProductAttribute withoutExcludedSources(ProductAttribute attr, AttributeConfig attrConf) {
 		if (attrConf == null || attrConf.getExcludedSources() == null || attrConf.getExcludedSources().isEmpty()) {
 			return attr;
 		}
@@ -782,6 +785,32 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		return keepingSources(attr, attrConf, source -> {
 			Double years = isEprel(source) ? yearsOf(source, attr.getName(), attrConf, vConf) : null;
 			return years == null || years < threshold || !supportYears.contains(years);
+		});
+	}
+
+	/**
+	 * Leaves out an EPREL warranty whose raw value is below {@code parsers.warranty.eprelIgnoredBelowRawValue}
+	 * (GOU-5666): the field is in months, and nothing says whether a supplier who typed 6 meant months or years. The
+	 * other sources stay, as does a value that is not a bare number. Like
+	 * {@link #withoutExcludedSources(ProductAttribute, AttributeConfig)}, the raw attribute is not modified.
+	 *
+	 * @param attr     raw attribute
+	 * @param attrConf configuration it resolves to, possibly {@code null}
+	 * @param vConf    vertical configuration, which holds the threshold
+	 * @return {@code attr} itself when nothing is left out, the copy without the EPREL warranty, or {@code null}
+	 *         when no source remains
+	 */
+	public static ProductAttribute withoutLowEprelWarranty(ProductAttribute attr, AttributeConfig attrConf,
+			VerticalConfig vConf) {
+		if (attrConf == null || !WARRANTY_KEY.equals(attrConf.getKey()) || vConf == null || vConf.getParsers() == null
+				|| vConf.getParsers().getWarranty() == null
+				|| vConf.getParsers().getWarranty().getEprelIgnoredBelowRawValue() == null) {
+			return attr;
+		}
+		double threshold = vConf.getParsers().getWarranty().getEprelIgnoredBelowRawValue();
+		return keepingSources(attr, attrConf, source -> {
+			String raw = StringUtils.trimToEmpty(source.getValue());
+			return !isEprel(source) || !IdHelper.isPureDouble(raw) || Double.parseDouble(raw) >= threshold;
 		});
 	}
 

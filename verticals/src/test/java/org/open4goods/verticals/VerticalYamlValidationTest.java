@@ -392,8 +392,9 @@ class VerticalYamlValidationTest {
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
         Map.entry("verticals/impactscores/washing-machine.yml", "66640c90e5bac8b9c0b1dc9c411e30e85adc00657436ae538693dda4c2a5c05f"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
-        // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT
-        Map.entry("attributes/WEIGHT.yml", "57467d96120b92d4c66726d74228d38a49b4b5f4881d99a3b50cce2ddde2aceb"),
+        // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT;
+        // GOU-5666: Boulanger excluded in smartphones only
+        Map.entry("attributes/WEIGHT.yml", "2eb8bcc1eb688a546a991a6fe6fc61ff300e32bfe949de66479baa99dd030f33"),
         Map.entry("attributes/REPAIRABILITY_INDEX.yml", "53a351069183bf0d96fd46d26a4c5122df241248bcc4004b58e6f50850fb933a"));
 
     @Test
