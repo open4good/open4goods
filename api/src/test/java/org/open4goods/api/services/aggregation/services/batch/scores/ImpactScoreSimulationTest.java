@@ -512,12 +512,26 @@ class ImpactScoreSimulationTest {
 	/**
 	 * The indexed attribute the aggregation elects from the raw attributes of the export and from the sources already
 	 * indexed for this attribute: an export may hold only some of the raw attributes, and an old source has no name.
+	 * The attribute it is compared with ({@code parsers.ignoredWhenBelow}, GOU-5744) comes with it: without its value,
+	 * the rule would silently not apply.
 	 */
 	private static IndexedAttribute aggregated(Product product, AttributeConfig attributeConfig, VerticalConfig conf)
 			throws Exception {
 		Product scratch = new Product(product.getId());
 		Map<String, ProductAttribute> all = scratch.getAttributes().getAll();
 		all.putAll(product.getAttributes().getAll());
+		addIndexedSources(product, attributeConfig, all);
+		String referenceKey = conf.getParsers().getIgnoredWhenBelow().get(attributeConfig.getKey());
+		if (referenceKey != null) {
+			addIndexedSources(product, conf.getAttributesConfig().getAttributeConfigByKey(referenceKey), all);
+		}
+		AGGREGATION.onProduct(scratch, conf);
+		return scratch.getAttributes().getIndexed().get(attributeConfig.getKey());
+	}
+
+	/** Adds to the raw attributes the sources indexed for an attribute, unless their datasource is already there. */
+	private static void addIndexedSources(Product product, AttributeConfig attributeConfig,
+			Map<String, ProductAttribute> all) {
 		IndexedAttribute indexed = product.getAttributes().getIndexed().get(attributeConfig.getKey());
 		for (SourcedAttribute source : indexed == null ? Set.<SourcedAttribute>of() : indexed.getSource()) {
 			String name = source.getName() == null ? attributeConfig.getSynonyms().get("all").iterator().next()
@@ -529,8 +543,6 @@ class ImpactScoreSimulationTest {
 				raw.addSourceAttribute(source);
 			}
 		}
-		AGGREGATION.onProduct(scratch, conf);
-		return scratch.getAttributes().getIndexed().get(attributeConfig.getKey());
 	}
 
 	/** The durations the aggregation compares an EPREL warranty with (GOU-5122), read from the indexed attributes. */

@@ -2104,6 +2104,11 @@ class AttributeRealtimeAggregationServiceTest {
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3|3",
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3.1|",
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|0|0",
+			// GOU-5744: 15 years stretched the scale of all the televisions, the next declared value is 11
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|15|", // Continental Edison 3701542105884
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|13|",
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|12|12",
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|11|11",
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|72|", // Gorenje 3838782628047
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3|3",
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3.1|",
@@ -2140,6 +2145,44 @@ class AttributeRealtimeAggregationServiceTest {
 
 		IndexedAttribute indexed = product.getAttributes().getIndexed().get(key);
 		assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-5744: in the TV vertical, a networked standby strictly below the standby is not provided, whatever the order
+	 * of the raw attributes. The standby and the raw attribute stay.
+	 */
+	@ParameterizedTest(name = "{0}: networked {1} W, standby {2} W -> {3}")
+	@CsvSource({
+			"tv, 0, 0.5,", // Continental Edison 3701542105884
+			"tv, 0.5, 2,", // Hisense 85E7S
+			"tv, 0.5, 0.5, 0.5",
+			"tv, 2, 0.5, 2",
+			"tv, 0, 0, 0",
+			"tv, 0, , 0" }) // no standby to compare with
+	void onProductLeavesOutANetworkedStandbyBelowTheStandby(String vertical, String networked, String standby,
+			Double expected) throws Exception {
+		for (boolean networkedFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (networkedFirst) {
+				addSourcedAttribute(product, "POWERSTANDBYNETWORKED", networked, "eprel");
+			}
+			if (standby != null) {
+				addSourcedAttribute(product, "POWERSTANDBY", standby, "eprel");
+			}
+			if (!networkedFirst) {
+				addSourcedAttribute(product, "POWERSTANDBYNETWORKED", networked, "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+			IndexedAttribute kept = indexed.get("POWER_CONSUMPTION_STANDBY_NETWORKD");
+			assertThat(kept == null ? null : kept.getNumericValue()).as("networked first: %s", networkedFirst)
+					.isEqualTo(expected);
+			assertThat(indexed.containsKey("POWER_CONSUMPTION_STANDBY")).isEqualTo(standby != null);
+			assertThat(product.getAttributes().getAll()).containsKey("POWERSTANDBYNETWORKED");
+		}
 	}
 
 	/**

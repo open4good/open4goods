@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreCoverage;
@@ -20,7 +21,8 @@ import org.open4goods.model.vertical.VerticalConfig;
  * EPREL data stays only if its coverage C, read from its attributes by {@link ImpactScoreCoverage}, reaches the
  * threshold of the vertical: entry only when the product can be rated (GOU-2165). A product whose EPREL category is
  * one of {@link ImpactScoreConfig#excludedEprelCategories()} is excluded, in V1 as in V2: a scope rule of the
- * vertical (GOU-3490). A vertical without EPREL label declares {@code eprelRequired: false} in its YAML
+ * vertical (GOU-3490). So is a product whose model is one of {@link ImpactScoreConfig#excludedModels()}: the hotel
+ * televisions, which EPREL files as ordinary ones (GOU-5744). A vertical without EPREL label declares {@code eprelRequired: false} in its YAML
  * ({@link VerticalConfig#getEprelRequired()}), read even without ImpactScore configuration; without ImpactScore
  * criterion no coverage is checked either (GOU-4202, laptops). A vertical declaring {@code lowCoverageExclusion: false}
  * ({@link VerticalConfig#getLowCoverageExclusion()}) lifts the coverage rule: its products without EPREL data stay,
@@ -44,8 +46,12 @@ public final class ExclusionRules {
 	public static final String MISSING_EPREL_LOW_COVERAGE = "missing_eprel_low_coverage";
 	/** Prefix of the cause for an EPREL category excluded from the vertical, followed by the category (GOU-2165). */
 	public static final String EPREL_CATEGORY_PREFIX = "eprel_category_";
+	/** Cause: model excluded from the vertical, a hotel television (GOU-5744). */
+	public static final String EXCLUDED_MODEL = "excluded_model";
 	/** Prefix of the cause for a missing required attribute. */
 	public static final String MISSING_ATTR_PREFIX = "missing_attr_";
+
+	private static final Pattern NOT_ALPHANUMERIC = Pattern.compile("[^A-Z0-9]");
 
 	private ExclusionRules() {
 	}
@@ -91,6 +97,10 @@ public final class ExclusionRules {
 			}
 		}
 
+		if (impactScoreConfig != null && isExcludedModel(product, impactScoreConfig)) {
+			causes.add(EXCLUDED_MODEL);
+		}
+
 		if (vConf != null && vConf.getRequiredAttributes() != null) {
 			Set<String> missing = new HashSet<>(vConf.getRequiredAttributes());
 			missing.removeAll(product.getAttributes().getattributesAsStringKeys());
@@ -123,6 +133,29 @@ public final class ExclusionRules {
 	private static boolean hasCriteria(ImpactScoreConfig impactScoreConfig) {
 		return impactScoreConfig != null && impactScoreConfig.activeCriteriasPonderation().values().stream()
 				.anyMatch(weight -> weight != null && weight > 0.0);
+	}
+
+	/**
+	 * Whether the vertical excludes the model of the product, read from the product or from its EPREL record: a
+	 * merchant may shorten it, or add the regional suffix EPREL leaves out.
+	 */
+	private static boolean isExcludedModel(Product product, ImpactScoreConfig impactScoreConfig) {
+		String brand = product.brand();
+		if (StringUtils.isBlank(brand)) {
+			return false;
+		}
+		String model = reference(product.model());
+		String eprelModel = product.getEprelDatas() == null ? ""
+				: reference(product.getEprelDatas().getModelIdentifier());
+		return impactScoreConfig.excludedModels().entrySet().stream()
+				.filter(entry -> brand.equalsIgnoreCase(entry.getKey()))
+				.flatMap(entry -> entry.getValue().stream()).map(ExclusionRules::reference)
+				.anyMatch(excluded -> excluded.equals(model) || excluded.equals(eprelModel));
+	}
+
+	/** Letters and digits of a reference, upper case: {@code 43HFL3014/12} gives {@code 43HFL301412}. */
+	private static String reference(String model) {
+		return model == null ? "" : NOT_ALPHANUMERIC.matcher(model.toUpperCase(Locale.ROOT)).replaceAll("");
 	}
 
 	/**

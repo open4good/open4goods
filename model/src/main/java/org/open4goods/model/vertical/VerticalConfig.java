@@ -1693,6 +1693,15 @@ public class VerticalConfig {
 		@JsonMerge
 		private Map<String, NumericBoundsConfig> bounds = new HashMap<>();
 
+		/**
+		 * Attributes whose value is left out when it is strictly below the value of another attribute, by attribute
+		 * key: {@code POWER_CONSUMPTION_STANDBY_NETWORKD: POWER_CONSUMPTION_STANDBY}, since a networked standby cannot
+		 * draw less than the standby (GOU-5744). Compared on the elected values; an equal value, or one without the
+		 * other, is kept. The value left out is neither indexed (product page, ImpactScore) nor replaced.
+		 */
+		@JsonMerge
+		private Map<String, String> ignoredWhenBelow = new HashMap<>();
+
 		public WeightParserConfig getWeight() {
 			return weight;
 		}
@@ -1715,6 +1724,14 @@ public class VerticalConfig {
 
 		public void setBounds(Map<String, NumericBoundsConfig> bounds) {
 			this.bounds = bounds == null ? new HashMap<>() : bounds;
+		}
+
+		public Map<String, String> getIgnoredWhenBelow() {
+			return ignoredWhenBelow;
+		}
+
+		public void setIgnoredWhenBelow(Map<String, String> ignoredWhenBelow) {
+			this.ignoredWhenBelow = ignoredWhenBelow == null ? new HashMap<>() : ignoredWhenBelow;
 		}
 
 		/**
