@@ -3,6 +3,7 @@ package org.open4goods.api.services.aggregation.services.realtime.parser;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -136,6 +137,31 @@ class WarrantyParserTest {
         VerticalConfig vc = createConfig(0.5, 10);
 
         assertThat(parser.parse(attribute("fnac.com", "2 ans", "eprel", "12"), null, vc)).isEqualTo("2");
+    }
+
+    @Test
+    void aFallbackSourceOnlyFillsAMissingWarranty() throws ParseException {
+        VerticalConfig vc = createConfig(0.5, 10);
+        vc.getParsers().getWarranty().setFallbackDatasources(List.of("icecat.biz"));
+
+        assertThat(parser.parse(attribute("icecat.biz", "2"), null, vc)).isEqualTo("2");
+        // EPREL and the merchants keep their warranty, shorter or longer
+        assertThat(parser.parse(attribute("eprel", "12", "icecat.biz", "2"), null, vc)).isEqualTo("1");
+        assertThat(parser.parse(attribute("icecat.biz", "2", "fnac.com", "3 ans"), null, vc)).isEqualTo("3");
+        // An unreadable value is no warranty: Icecat fills it
+        assertThat(parser.parse(attribute("fnac.com", "n/a", "icecat.biz", "2"), null, vc)).isEqualTo("2");
+    }
+
+    @Test
+    void aFallbackWarrantyAboveItsLimitIsLeftOut() throws ParseException {
+        VerticalConfig vc = createConfig(0.5, 10);
+        vc.getParsers().getWarranty().setFallbackDatasources(List.of("icecat.biz"));
+        vc.getParsers().getWarranty().setFallbackMaxYears(5.0);
+
+        assertThat(parser.parse(attribute("icecat.biz", "10"), null, vc)).isNull();
+        assertThat(parser.parse(attribute("icecat.biz", "5"), null, vc)).isEqualTo("5");
+        // the limit is the one of the fallback source only
+        assertThat(parser.parse(attribute("fnac.com", "10 ans"), null, vc)).isEqualTo("10");
     }
 
     /** One WARRANTY attribute with a source per (datasource, value) pair. */

@@ -1816,6 +1816,18 @@ public class VerticalConfig {
 		 */
 		private Double eprelIgnoredBelowRawValue;
 
+		/**
+		 * Datasources whose warranty counts only when no other source gives a readable one (Icecat): they fill a
+		 * missing warranty and never change the one of the other sources. {@code null} or empty: none (GOU-5747).
+		 */
+		private List<String> fallbackDatasources;
+
+		/**
+		 * A warranty of a {@link #fallbackDatasources} source above this number of years is left out: it is the
+		 * warranty of one part, such as 10 years on a motor. {@code null}: no limit but the range (GOU-5747).
+		 */
+		private Double fallbackMaxYears;
+
 		public Double getMinYears() {
 			return minYears;
 		}
@@ -1854,6 +1866,22 @@ public class VerticalConfig {
 
 		public void setEprelIgnoredBelowRawValue(Double eprelIgnoredBelowRawValue) {
 			this.eprelIgnoredBelowRawValue = eprelIgnoredBelowRawValue;
+		}
+
+		public List<String> getFallbackDatasources() {
+			return fallbackDatasources;
+		}
+
+		public void setFallbackDatasources(List<String> fallbackDatasources) {
+			this.fallbackDatasources = fallbackDatasources;
+		}
+
+		public Double getFallbackMaxYears() {
+			return fallbackMaxYears;
+		}
+
+		public void setFallbackMaxYears(Double fallbackMaxYears) {
+			this.fallbackMaxYears = fallbackMaxYears;
 		}
 	}
 }
