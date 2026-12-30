@@ -52,6 +52,8 @@ import org.open4goods.mcpserver.dto.ToolResults.ProductSheet;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
 import org.open4goods.mcpserver.dto.ToolResults.UsedAlternativesResult;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.open4goods.mcpserver.exception.NotFoundException;
 import org.open4goods.mcpserver.service.ModelVariants.Line;
@@ -133,7 +135,6 @@ public class EcoProductService {
      */
     static final String PRICE_FIELD = "price.minPrice.price";
     private static final String CONDITION_FIELD = "price.conditions";
-    private static final String OFFERS_COUNT_FIELD = "offersCount";
 
     /** Most pages of products read for one category search, as {@code find_better_alternatives}. */
     static final int MAX_PAGES = 3;
@@ -169,6 +170,7 @@ public class EcoProductService {
     private final CategoryFilterService filterService;
     private final ProductViewMapper mapper;
     private final LinkService linkService;
+    private final Editions editions;
     private final McpServerProperties properties;
 
     /**
@@ -177,25 +179,28 @@ public class EcoProductService {
      * @param filterService  technical filters of the categories
      * @param mapper         product view mapper
      * @param linkService    public link builder
+     * @param editions       open editions
      * @param properties     server settings (result limits)
      */
     public EcoProductService(FrontApiClient frontApiClient, CategoryCatalogService catalog,
             CategoryFilterService filterService, ProductViewMapper mapper, LinkService linkService,
-            McpServerProperties properties) {
+            Editions editions, McpServerProperties properties) {
         this.frontApiClient = frontApiClient;
         this.catalog = catalog;
         this.filterService = filterService;
         this.mapper = mapper;
         this.linkService = linkService;
+        this.editions = editions;
         this.properties = properties;
     }
 
     /**
-     * @return the covered categories
+     * @param edition edition of the call
+     * @return the covered categories, with the open editions
      */
-    public CategoriesResult listCategories() {
+    public CategoriesResult listCategories(Edition edition) {
         LOGGER.info("MCP tool list_categories");
-        return new CategoriesResult(catalog.coveredCategories(),
+        return new CategoriesResult(catalog.coveredCategories(edition), editions.openTags(),
                 "Seules ces catégories ont un ImpactScore : Nudger ne note pas les autres types de produits.");
     }
 
@@ -207,11 +212,12 @@ public class EcoProductService {
      * front-api as a first cut on the index, then checked on the offer shown ({@link OfferCriteria}), whatever
      * {@code activeOffersOnly}: turning it off cannot list products without offer.</p>
      *
+     * @param edition edition of the call
      * @param search  criteria; {@code query} is mandatory without category
      * @param channel MCP client channel
      * @return the products
      */
-    public SearchResult search(SearchQuery search, String channel) {
+    public SearchResult search(Edition edition, SearchQuery search, String channel) {
         // Sizes first: nothing the agent wrote reaches front-api before these checks.
         InputLimits.checkQuery(search.query());
         InputLimits.checkId("categoryId", search.categoryId());
@@ -231,8 +237,8 @@ public class EcoProductService {
         if (StringUtils.hasText(search.categoryId())) {
             OfferCriteria criteria = new OfferCriteria(search.maxPrice(), normalizedCondition,
                     SORT_PRICE.equals(normalizedSort));
-            return withLimitNote(searchInCategory(search, filters, criteria, normalizedSort, size, includeLinks,
-                    activeOffersOnly, channel), search.limit(), size);
+            return withLimitNote(searchInCategory(edition, search, filters, criteria, normalizedSort, size,
+                    includeLinks, activeOffersOnly, channel), search.limit(), size);
         }
         if (StringUtils.hasText(search.subcategoryId()) || (search.filters() != null && !search.filters().isEmpty())
                 || minImpactScore != null) {
@@ -243,7 +249,7 @@ public class EcoProductService {
             throw new InvalidInputException("Donne une requête (query) ou une catégorie (categoryId, voir list_categories).");
         }
         LOGGER.info("MCP tool search_products site-wide");
-        return withLimitNote(globalSearch(query.trim(), filterRequest(filters),
+        return withLimitNote(globalSearch(edition, query.trim(), filterRequest(filters),
                 new OfferCriteria(search.maxPrice(), normalizedCondition, false), size, includeLinks, activeOffersOnly,
                 channel), search.limit(), size);
     }
@@ -257,30 +263,33 @@ public class EcoProductService {
         if (limit == null) {
             return result;
         }
-        return new SearchResult(result.categoryId(), result.subcategoryId(), result.rankedBy(), result.products(),
-                result.notCovered(), result.note() == null ? limit : result.note() + " " + limit, result.disclosure());
+        return new SearchResult(result.market(), result.categoryId(), result.subcategoryId(), result.rankedBy(),
+                result.products(), result.notCovered(),
+                result.note() == null ? limit : result.note() + " " + limit, result.disclosure());
     }
 
     /**
+     * @param edition edition of the call
      * @param gtin    product GTIN
      * @param channel MCP client channel
      * @return the product sheet
      */
-    public ProductSheet productSheet(String gtin, String channel) {
+    public ProductSheet productSheet(Edition edition, String gtin, String channel) {
         long code = parseGtin(gtin);
         LOGGER.info("MCP tool get_product gtin {}", code);
-        Product product = requireProduct(code);
-        boolean covered = catalog.isCovered(vertical(product));
-        ProductSummary summary = mapper.summary(product, covered, null, channel);
+        Product product = requireProduct(edition, code);
+        boolean covered = catalog.isCovered(edition, vertical(product));
+        ProductSummary summary = mapper.summary(edition, product, covered, null, channel);
         Offers offers = product.offers();
-        Optional<CategoryDetails> details = covered ? frontApiClient.category(vertical(product)) : Optional.empty();
+        Optional<CategoryDetails> details = covered ? frontApiClient.category(edition, vertical(product))
+                : Optional.empty();
         List<AttributeView> attributes = mapper.attributes(product, details);
-        return new ProductSheet(summary,
+        return new ProductSheet(edition.market(), summary,
                 ProductViewMapper.energyClass(product),
                 covered ? mapper.criteria(product, details) : List.of(),
                 attributes.isEmpty() ? null : attributes,
-                others(product, ProductViewMapper.NEW, SHEET_OFFERS, channel, summary.bestOffer()),
-                others(product, ProductViewMapper.OCCASION, SHEET_OFFERS, channel, summary.bestOffer()),
+                others(edition, product, ProductViewMapper.NEW, SHEET_OFFERS, channel, summary.bestOffer()),
+                others(edition, product, ProductViewMapper.OCCASION, SHEET_OFFERS, channel, summary.bestOffer()),
                 offers == null ? null : mapper.prices(offers, ProductViewMapper.NEW),
                 notRatedNote(summary),
                 DISCLOSURE);
@@ -291,8 +300,9 @@ public class EcoProductService {
      * @return the cheapest offers of a condition after the best one, which the agent already has: at most
      *         {@code limit}
      */
-    private List<OfferView> others(Product product, String condition, int limit, String channel, OfferView best) {
-        return mapper.offers(product, condition, limit + 1, channel).stream()
+    private List<OfferView> others(Edition edition, Product product, String condition, int limit, String channel,
+            OfferView best) {
+        return mapper.offers(edition, product, condition, limit + 1, channel).stream()
                 .filter(offer -> !offer.equals(best))
                 .limit(limit)
                 .toList();
@@ -319,11 +329,12 @@ public class EcoProductService {
     }
 
     /**
+     * @param edition edition of the call
      * @param gtins   two or three product GTINs
      * @param channel MCP client channel
      * @return the side by side comparison
      */
-    public ComparisonResult compare(List<String> gtins, String channel) {
+    public ComparisonResult compare(Edition edition, List<String> gtins, String channel) {
         if (gtins == null || gtins.size() > InputLimits.MAX_GTIN_LIST_SIZE) {
             throw new InvalidInputException("Donne entre 2 et " + properties.getMaxComparedProducts() + " GTIN.");
         }
@@ -335,16 +346,16 @@ public class EcoProductService {
         List<ComparedProduct> compared = new ArrayList<>();
         List<String> notFound = new ArrayList<>();
         for (Long code : codes) {
-            Optional<Product> product = frontApiClient.product(code);
+            Optional<Product> product = frontApiClient.product(edition, code);
             if (product.isEmpty()) {
                 notFound.add(ProductViewMapper.gtin(code));
                 continue;
             }
             Product found = product.get();
-            boolean covered = catalog.isCovered(vertical(found));
-            List<CriterionView> criteria = covered ? mapper.criteria(found, frontApiClient.category(vertical(found)))
-                    : List.of();
-            compared.add(new ComparedProduct(mapper.summary(found, covered, null, channel),
+            boolean covered = catalog.isCovered(edition, vertical(found));
+            List<CriterionView> criteria = covered
+                    ? mapper.criteria(found, frontApiClient.category(edition, vertical(found))) : List.of();
+            compared.add(new ComparedProduct(mapper.summary(edition, found, covered, null, channel),
                     ProductViewMapper.energyClass(found), criteria.isEmpty() ? null : criteria));
         }
         String best = compared.stream()
@@ -357,23 +368,24 @@ public class EcoProductService {
         String note = categories > 1
                 ? "Produits de catégories différentes : leurs ImpactScore ne sont pas comparables entre eux."
                 : "Seuls les produits notés (impactScore.rated) peuvent être départagés sur l'écologie.";
-        return new ComparisonResult(compared, notFound.isEmpty() ? null : notFound, categories > 1 ? null : best, note,
-                DISCLOSURE);
+        return new ComparisonResult(edition.market(), compared, notFound.isEmpty() ? null : notFound,
+                categories > 1 ? null : best, note, DISCLOSURE);
     }
 
     /**
+     * @param edition edition of the call
      * @param gtin    product GTIN
      * @param channel MCP client channel
      * @return the used and refurbished offers of the product
      */
-    public UsedAlternativesResult usedAlternatives(String gtin, String channel) {
+    public UsedAlternativesResult usedAlternatives(Edition edition, String gtin, String channel) {
         long code = parseGtin(gtin);
         LOGGER.info("MCP tool find_used_alternatives gtin {}", code);
-        Product product = requireProduct(code);
-        boolean covered = catalog.isCovered(vertical(product));
-        ProductSummary summary = mapper.summary(product, covered, ProductViewMapper.OCCASION, channel);
+        Product product = requireProduct(edition, code);
+        boolean covered = catalog.isCovered(edition, vertical(product));
+        ProductSummary summary = mapper.summary(edition, product, covered, ProductViewMapper.OCCASION, channel);
         OfferView bestUsed = summary.bestOffer();
-        List<OfferView> used = others(product, ProductViewMapper.OCCASION, USED_OFFERS, channel, bestUsed);
+        List<OfferView> used = others(edition, product, ProductViewMapper.OCCASION, USED_OFFERS, channel, bestUsed);
         Offers offers = product.offers();
         Double bestNew = offers == null || offers.bestNewOffer() == null ? null
                 : ProductViewMapper.round2(offers.bestNewOffer().price());
@@ -386,42 +398,46 @@ public class EcoProductService {
                         + "de l'occasion dans sa catégorie, appelle search_products avec condition=occasion."
                 : "Acheter d'occasion ou reconditionné évite l'impact de fabrication d'un produit neuf. "
                         + "Vérifie la garantie proposée par le vendeur.";
-        return new UsedAlternativesResult(summary, bestNew, used, saving, offers == null ? null : mapper.prices(offers, ProductViewMapper.OCCASION),
-                note, DISCLOSURE);
+        return new UsedAlternativesResult(edition.market(), summary, bestNew, used, saving,
+                offers == null ? null : mapper.prices(offers, ProductViewMapper.OCCASION), note, DISCLOSURE);
     }
 
     /**
+     * @param edition edition of the call
      * @param gtin    product GTIN
      * @param channel MCP client channel
      * @return the price facts
      */
-    public PriceAdviceResult priceAdvice(String gtin, String channel) {
+    public PriceAdviceResult priceAdvice(Edition edition, String gtin, String channel) {
         long code = parseGtin(gtin);
         LOGGER.info("MCP tool price_advice gtin {}", code);
-        Product product = requireProduct(code);
-        boolean covered = catalog.isCovered(vertical(product));
+        Product product = requireProduct(edition, code);
+        boolean covered = catalog.isCovered(edition, vertical(product));
         Offers offers = product.offers();
         PriceTrendView newPrices = offers == null ? null : mapper.prices(offers, ProductViewMapper.NEW);
         PriceTrendView usedPrices = offers == null ? null : mapper.prices(offers, ProductViewMapper.OCCASION);
         Double current = newPrices != null && newPrices.currentPrice() != null ? newPrices.currentPrice()
                 : offers == null || offers.bestNewOffer() == null ? null : offers.bestNewOffer().price();
-        return new PriceAdviceResult(mapper.summary(product, covered, ProductViewMapper.NEW, channel), newPrices,
-                usedPrices, signal(current, newPrices), SIGNAL_RULE,
+        return new PriceAdviceResult(edition.market(),
+                mapper.summary(edition, product, covered, ProductViewMapper.NEW, channel), newPrices, usedPrices,
+                signal(current, newPrices), SIGNAL_RULE,
                 "Le signal décrit le prix actuel par rapport à l'historique suivi par Nudger, ce n'est pas une prévision.",
                 DISCLOSURE);
     }
 
     /**
+     * @param edition    edition of the call
      * @param categoryId covered category identifier
      * @return the public ImpactScore methodology of the category
      */
-    public MethodologyResult methodology(String categoryId) {
+    public MethodologyResult methodology(Edition edition, String categoryId) {
         if (!StringUtils.hasText(categoryId)) {
-            return new MethodologyResult(null, null, null, null, null, null, PRINCIPLES, null, linkService.methodologyUrl());
+            return new MethodologyResult(null, null, null, null, null, null, PRINCIPLES, null,
+                    linkService.methodologyUrl(edition));
         }
-        Category category = catalog.requireCovered(categoryId);
+        Category category = catalog.requireCovered(edition, categoryId);
         LOGGER.info("MCP tool explain_impact_score category {}", category.id());
-        Optional<CategoryDetails> details = frontApiClient.category(category.id());
+        Optional<CategoryDetails> details = frontApiClient.category(edition, category.id());
         ImpactScoreConfig config = details.map(CategoryDetails::impactScoreConfig).orElse(null);
         List<CriterionWeightView> criteria = mapper.criteriaWeights(details);
         return new MethodologyResult(category.id(), category.verticalHomeTitle(),
@@ -434,8 +450,8 @@ public class EcoProductService {
                                 label.minBetterThan() == null ? null : ProductViewMapper.round(label.minBetterThan() * 100)))
                         .toList(),
                 PRINCIPLES,
-                linkService.categoryUrl(category.verticalHomeUrl()),
-                linkService.methodologyUrl());
+                linkService.categoryUrl(edition, category.verticalHomeUrl()),
+                linkService.methodologyUrl(edition));
     }
 
     /**
@@ -455,15 +471,17 @@ public class EcoProductService {
      * them, and the limit counts models. When the pages run out full before the limit is met, the note says the list is
      * partial.</p>
      */
-    private SearchResult searchInCategory(SearchQuery search, List<Filter> baseFilters, OfferCriteria criteria,
-            String sort, int size, boolean includeLinks, boolean activeOffersOnly, String channel) {
+    private SearchResult searchInCategory(Edition edition, SearchQuery search, List<Filter> baseFilters,
+            OfferCriteria criteria, String sort, int size, boolean includeLinks, boolean activeOffersOnly,
+            String channel) {
         String categoryId = search.categoryId().trim();
-        if (!catalog.isCovered(categoryId)) {
+        if (!catalog.isCovered(edition, categoryId)) {
             // The raw value comes from the agent: only a validated category id is logged or returned as a field.
             LOGGER.info("MCP tool search_products in an uncovered category");
-            return new SearchResult(null, null, null, List.of(), null, catalog.notCoveredMessage(categoryId), null);
+            return new SearchResult(edition.market(), null, null, null, List.of(), null,
+                    catalog.notCoveredMessage(edition, categoryId), null);
         }
-        Category category = catalog.requireCovered(categoryId);
+        Category category = catalog.requireCovered(edition, categoryId);
         SubCategory subcategory = StringUtils.hasText(search.subcategoryId())
                 ? catalog.requireSubcategory(category, search.subcategoryId())
                 : null;
@@ -473,7 +491,8 @@ public class EcoProductService {
         }
         if (search.filters() != null && !search.filters().isEmpty()) {
             // The keys list_category_filters gives (cached one hour), and no other.
-            filters.addAll(filterService.toFilters(filterService.describe(categoryId), search.filters()));
+            filters.addAll(filterService.toFilters(edition, filterService.describe(edition, categoryId),
+                    search.filters()));
         }
         if (search.minImpactScore() != null) {
             filters.add(new Filter(IMPACT_SORT_FIELD, "range", null, search.minImpactScore(), null));
@@ -486,7 +505,7 @@ public class EcoProductService {
                 filterRequest(filters));
         // Twice the page: unrated products and offers that miss the criteria are removed afterwards.
         int pageSize = Math.min(size * 2, properties.getMaxResults() * 2);
-        Window window = readPages(categoryId, search.query(), request, pageSize, size, !byPrice, criteria,
+        Window window = readPages(edition, categoryId, search.query(), request, pageSize, size, !byPrice, criteria,
                 includeLinks, channel);
 
         List<ProductSummary> products;
@@ -498,7 +517,8 @@ public class EcoProductService {
                     .toList());
             if (!window.exhausted() && !sorted.isEmpty()) {
                 double ceiling = shownPrice(sorted.get(Math.min(size, sorted.size()) - 1));
-                double bound = certifiedPriceBound(categoryId, search.query(), filters, ceiling, window.read());
+                double bound = certifiedPriceBound(edition, categoryId, search.query(), filters, ceiling,
+                        window.read());
                 priceBound = bound;
                 sorted = sorted.stream().filter(summary -> shownPrice(summary) <= bound).toList();
             }
@@ -528,8 +548,8 @@ public class EcoProductService {
             notes.add(empty);
         }
         String note = notes.isEmpty() ? null : String.join(" ", notes);
-        return new SearchResult(categoryId, subcategory == null ? null : subcategory.id(),
-                byPrice ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
+        return new SearchResult(edition.market(), categoryId, subcategory == null ? null : subcategory.id(),
+                byPrice ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl(edition) + ")",
                 products, null, withOffersNote(note, activeOffersOnly),
                 products.isEmpty() || !includeLinks ? null : DISCLOSURE);
     }
@@ -539,8 +559,8 @@ public class EcoProductService {
      * criteria (and rated ones only when {@code ratedOnly}), until {@code size} distinct models are kept
      * ({@link ModelVariants}) or a page comes back short.
      */
-    private Window readPages(String categoryId, String query, ProductSearchRequest request, int pageSize, int size,
-            boolean ratedOnly, OfferCriteria criteria, boolean includeLinks, String channel) {
+    private Window readPages(Edition edition, String categoryId, String query, ProductSearchRequest request,
+            int pageSize, int size, boolean ratedOnly, OfferCriteria criteria, boolean includeLinks, String channel) {
         List<Line> kept = new ArrayList<>();
         ModelVariants.Counter models = new ModelVariants.Counter();
         Set<String> seen = new HashSet<>();
@@ -549,10 +569,12 @@ public class EcoProductService {
         int mismatches = 0;
         boolean exhausted = false;
         for (int page = 0; page < MAX_PAGES && models.models() < size; page++) {
-            List<Product> products = frontApiClient.searchInCategory(categoryId, query, request, page, pageSize);
+            List<Product> products = frontApiClient.searchInCategory(edition, categoryId, query, request, page,
+                    pageSize);
             read += products.size();
             for (Product product : products) {
-                ProductSummary summary = mapper.summary(product, true, criteria.condition(), channel, includeLinks);
+                ProductSummary summary = mapper.summary(edition, product, true, criteria.condition(), channel,
+                        includeLinks);
                 if (summary.gtin() == null || !seen.add(summary.gtin())) {
                     continue;
                 }
@@ -592,13 +614,13 @@ public class EcoProductService {
      * @param read    products read, from the first of front-api's order
      * @return the bound, {@code ceiling} at most
      */
-    private double certifiedPriceBound(String categoryId, String query, List<Filter> filters, double ceiling,
-            int read) {
+    private double certifiedPriceBound(Edition edition, String categoryId, String query, List<Filter> filters,
+            double ceiling, int read) {
         List<Filter> cheaper = new ArrayList<>(filters);
         cheaper.add(new Filter(PRICE_FIELD, "range", null, null, ceiling, null, Boolean.TRUE));
         Agg histogram = new Agg(PRICE_BOUND_AGG, PRICE_FIELD, "range", null, null, null,
                 ceiling / PRICE_BOUND_BUCKETS);
-        ProductSearchResponse response = frontApiClient.searchProducts(categoryId, query,
+        ProductSearchResponse response = frontApiClient.searchProducts(edition, categoryId, query,
                 new ProductSearchRequest(null, new AggregationRequest(List.of(histogram)), filterRequest(cheaper)),
                 FrontApiClient.COUNT_INCLUDE, 0, 1);
         AggregationResult prices = response.aggregation(PRICE_BOUND_AGG);
@@ -669,17 +691,18 @@ public class EcoProductService {
      * Site-wide search, by front-api's relevance: the products whose shown offer meets the criteria, variants of a model
      * as one line ({@link ModelVariants}), up to {@code size} models.
      */
-    private SearchResult globalSearch(String query, FilterRequest filters, OfferCriteria criteria, int size,
-            boolean includeLinks, boolean activeOffersOnly, String channel) {
-        GlobalSearchResponse response = frontApiClient.globalSearch(new GlobalSearchRequest(query, filters, null, 0, size));
+    private SearchResult globalSearch(Edition edition, String query, FilterRequest filters, OfferCriteria criteria,
+            int size, boolean includeLinks, boolean activeOffersOnly, String channel) {
+        GlobalSearchResponse response = frontApiClient.globalSearch(edition,
+                new GlobalSearchRequest(query, filters, null, 0, size));
         // front-api pages the long tail only: the category groups come whole, so they are all checked here.
         List<Line> found = response == null || response.verticalGroups() == null ? List.of()
                 : response.verticalGroups().stream()
                         .filter(Objects::nonNull)
                         .filter(group -> group.results() != null)
-                        .flatMap(group -> group.results().stream().map(result -> covered(group, result)))
+                        .flatMap(group -> group.results().stream().map(result -> covered(edition, group, result)))
                         .filter(Objects::nonNull)
-                        .map(entry -> ModelVariants.line(entry.product(), mapper.summary(entry.product(),
+                        .map(entry -> ModelVariants.line(entry.product(), mapper.summary(edition, entry.product(),
                                 entry.covered(), criteria.condition(), channel, includeLinks)))
                         .toList();
         List<ProductSummary> products = ModelVariants.group(found.stream()
@@ -693,7 +716,7 @@ public class EcoProductService {
                         .toList();
         // The offers come with the hits of the same call: the line of get_product, without link whatever includeLinks.
         List<NotCoveredProduct> notCovered = uncovered.stream()
-                .map(product -> mapper.summary(product, false, criteria.condition(), channel, false))
+                .map(product -> mapper.summary(edition, product, false, criteria.condition(), channel, false))
                 .filter(criteria::accepts)
                 .map(summary -> new NotCoveredProduct(summary.gtin(), summary.name(), summary.offersCount(),
                         shownPrice(summary) == null ? null : summary.bestOffer()))
@@ -718,7 +741,8 @@ public class EcoProductService {
                     + "est le meilleur prix parmi les marchands suivis, pour l'état demandé si condition est donné ; "
                     + "get_product donne les liens de leurs offres.";
         }
-        return new SearchResult(null, null, "pertinence", products, notCovered.isEmpty() ? null : notCovered,
+        return new SearchResult(edition.market(), null, null, "pertinence", products,
+                notCovered.isEmpty() ? null : notCovered,
                 withOffersNote(note, activeOffersOnly), products.isEmpty() || !includeLinks ? null : DISCLOSURE);
     }
 
@@ -730,12 +754,12 @@ public class EcoProductService {
         return note == null ? offers : note + " " + offers;
     }
 
-    private CoveredProduct covered(VerticalGroup group, GlobalSearchResult result) {
+    private CoveredProduct covered(Edition edition, VerticalGroup group, GlobalSearchResult result) {
         if (result == null || result.product() == null) {
             return null;
         }
         String vertical = group.verticalId() != null ? group.verticalId() : vertical(result.product());
-        return new CoveredProduct(result.product(), catalog.isCovered(vertical));
+        return new CoveredProduct(result.product(), catalog.isCovered(edition, vertical));
     }
 
     /**
@@ -771,8 +795,8 @@ public class EcoProductService {
                     ? List.of(ProductViewMapper.OCCASION, ProductViewMapper.REFURBISHED) : List.of(condition), null, null));
         }
         if (activeOffersOnly) {
-            // front-api already lists products with an active offer only; the filter states it explicitly.
-            filters.add(new Filter(OFFERS_COUNT_FIELD, "range", null, 1.0, null));
+            // front-api already lists products with an active offer only, in France: the filter states it explicitly.
+            filters.add(FrontApiClient.ACTIVE_OFFER);
         }
         return filters;
     }
@@ -811,18 +835,19 @@ public class EcoProductService {
         return "limit ramené à " + applied + " produit(s) (" + (requested > applied ? "maximum" : "minimum") + ").";
     }
 
-    private Product requireProduct(long gtin) {
-        return requireProduct(frontApiClient, gtin);
+    private Product requireProduct(Edition edition, long gtin) {
+        return requireProduct(frontApiClient, edition, gtin);
     }
 
     /**
      * @param frontApiClient front-api client
+     * @param edition        edition of the call
      * @param gtin           product GTIN
      * @return the product
      * @throws NotFoundException when front-api does not know it
      */
-    static Product requireProduct(FrontApiClient frontApiClient, long gtin) {
-        return frontApiClient.product(gtin).orElseThrow(() -> new NotFoundException(
+    static Product requireProduct(FrontApiClient frontApiClient, Edition edition, long gtin) {
+        return frontApiClient.product(edition, gtin).orElseThrow(() -> new NotFoundException(
                 "Produit introuvable chez Nudger pour le GTIN " + gtin + "."));
     }
 

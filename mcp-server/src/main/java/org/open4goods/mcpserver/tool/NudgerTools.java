@@ -1,7 +1,7 @@
 package org.open4goods.mcpserver.tool;
 
 import java.util.List;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import org.open4goods.mcpserver.dto.ToolInputs.ProductFilter;
 import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
@@ -15,12 +15,14 @@ import org.open4goods.mcpserver.dto.ToolResults.PriceAdviceResult;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSheet;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
 import org.open4goods.mcpserver.dto.ToolResults.UsedAlternativesResult;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
+import org.open4goods.mcpserver.exception.AgentFacingException;
+import org.open4goods.mcpserver.exception.UnavailableException;
 import org.open4goods.mcpserver.service.BetterAlternativesService;
 import org.open4goods.mcpserver.service.CategoryFilterService;
 import org.open4goods.mcpserver.service.CategoryStatsService;
 import org.open4goods.mcpserver.service.ClientChannelResolver;
-import org.open4goods.mcpserver.exception.AgentFacingException;
-import org.open4goods.mcpserver.exception.UnavailableException;
 import org.open4goods.mcpserver.service.EcoProductService;
 import org.open4goods.mcpserver.service.ToolOutcome;
 import org.slf4j.Logger;
@@ -42,47 +44,66 @@ import io.modelcontextprotocol.spec.McpError;
  *
  * <p>A tool fails with an {@link AgentFacingException}, whose French message says what to do next (fix the input,
  * use another identifier, retry later); any other failure becomes a generic internal error.</p>
+ *
+ * <p>Every tool takes the optional {@code edition}, read before anything else ({@link Editions}): it is a free string of
+ * the schema, not an {@code enum}, so that opening an edition changes no tool (ADR 0022, amendment of 2026-12-30).</p>
  */
 @Component
 public class NudgerTools {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NudgerTools.class);
 
+    /** Description of the {@code edition} argument, the same on every tool: it never lists the open editions. */
+    static final String EDITION = "Pays dont tu veux les prix, les marchands et les liens, sous la forme langue-pays "
+            + "(fr-BE pour la Belgique). Par défaut fr-FR : prix et marchands de France. list_categories donne les "
+            + "éditions ouvertes (openEditions), une autre est refusée.\n"
+            + "Country whose prices, merchants and links you want, as language-country (fr-BE for Belgium). Default "
+            + "fr-FR: prices and merchants of France. list_categories gives the open editions (openEditions), any "
+            + "other is refused.";
+
     private final EcoProductService service;
     private final CategoryStatsService statsService;
     private final CategoryFilterService filterService;
     private final BetterAlternativesService alternativesService;
+    private final Editions editions;
 
     /**
      * @param service             tool logic
      * @param statsService        category figures (cached)
      * @param filterService       category filters (cached)
      * @param alternativesService better rated alternatives of a product
+     * @param editions            open editions
      */
     public NudgerTools(EcoProductService service, CategoryStatsService statsService,
-            CategoryFilterService filterService, BetterAlternativesService alternativesService) {
+            CategoryFilterService filterService, BetterAlternativesService alternativesService,
+            Editions editions) {
         this.service = service;
         this.statsService = statsService;
         this.filterService = filterService;
         this.alternativesService = alternativesService;
+        this.editions = editions;
     }
 
     /**
+     * @param edition edition tag, France by default
      * @return the covered categories
      */
     @McpTool(generateOutputSchema = true, name = "list_categories", title = "Catégories notées par Nudger",
             description = "Liste les catégories de produits que Nudger note avec l'ImpactScore (id, nom, page) "
                     + "et leurs sous-catégories (pages par usage ou format, id à passer en subcategoryId). "
                     + "Hors de ces catégories, les produits n'ont pas d'ImpactScore ; get_product donne "
-                    + "leurs offres neuves, d'occasion et reconditionnées.\n"
+                    + "leurs offres neuves, d'occasion et reconditionnées. openEditions : pays couverts, pour "
+                    + "l'argument edition des outils.\n"
                     + "Lists the product categories Nudger rates with the ImpactScore (id, name, page) and "
                     + "their sub-categories (pages by use or format, id for subcategoryId). Outside these "
                     + "categories, products have no ImpactScore; get_product gives their new, used and "
-                    + "refurbished offers.",
+                    + "refurbished offers. openEditions: countries covered, for the edition argument of the "
+                    + "tools.",
             annotations = @McpTool.McpAnnotations(title = "Catégories notées par Nudger", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
-    public CategoriesResult listCategories() {
-        return guard("list_categories", service::listCategories);
+    public CategoriesResult listCategories(
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("list_categories", edition, service::listCategories);
     }
 
     /**
@@ -98,6 +119,7 @@ public class NudgerTools {
      * @param minImpactScore   minimum ImpactScore
      * @param activeOffersOnly only products with an active offer
      * @param includeLinks     whether offers carry their link
+     * @param edition edition tag, France by default
      * @return the products
      */
     @McpTool(generateOutputSchema = true, name = "search_products", title = "Chercher des produits",
@@ -161,15 +183,17 @@ public class NudgerTools {
             @McpToolParam(description = "true par défaut. false : aucun lien marchand, les offres gardent "
                     + "marchand et prix ; gtin et productUrl identifient les produits.\n"
                     + "true by default. false: no merchant link, offers keep merchant and price; gtin and "
-                    + "productUrl identify the products.", required = false) Boolean includeLinks) {
-        return guard("search_products", () -> service.search(new SearchQuery(query, categoryId, subcategoryId,
-                maxPrice, condition, sortBy, limit, minImpactScore, filters, activeOffersOnly, includeLinks),
+                    + "productUrl identify the products.", required = false) Boolean includeLinks,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("search_products", edition, open -> service.search(open, new SearchQuery(query, categoryId,
+                subcategoryId, maxPrice, condition, sortBy, limit, minImpactScore, filters, activeOffersOnly, includeLinks),
                 channel(context)));
     }
 
     /**
      * @param categoryId    category identifier
      * @param subcategoryId sub-category identifier
+     * @param edition edition tag, France by default
      * @return the figures of the category
      */
     @McpTool(generateOutputSchema = true, name = "get_category_stats", title = "Chiffres d'une catégorie",
@@ -195,12 +219,14 @@ public class NudgerTools {
             String categoryId,
             @McpToolParam(description = "Sous-catégorie de la catégorie (voir list_categories).\n"
                     + "Sub-category of the category (see list_categories).", required = false)
-            String subcategoryId) {
-        return guard("get_category_stats", () -> statsService.stats(categoryId, subcategoryId));
+            String subcategoryId,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("get_category_stats", edition, open -> statsService.stats(open, categoryId, subcategoryId));
     }
 
     /**
      * @param categoryId category identifier
+     * @param edition edition tag, France by default
      * @return the filters of the category
      */
     @McpTool(generateOutputSchema = true, name = "list_category_filters", title = "Filtres d'une catégorie",
@@ -216,13 +242,15 @@ public class NudgerTools {
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public CategoryFiltersResult listCategoryFilters(
             @McpToolParam(description = "Identifiant de catégorie renvoyé par list_categories.\n"
-                    + "Category id from list_categories.") String categoryId) {
-        return guard("list_category_filters", () -> filterService.describe(categoryId));
+                    + "Category id from list_categories.") String categoryId,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("list_category_filters", edition, open -> filterService.describe(open, categoryId));
     }
 
     /**
      * @param context transport context holding the client channel
      * @param gtin    product GTIN
+     * @param edition edition tag, France by default
      * @return the product sheet
      */
     @McpTool(generateOutputSchema = true, name = "get_product", title = "Fiche produit",
@@ -240,13 +268,15 @@ public class NudgerTools {
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public ProductSheet getProduct(McpTransportContext context,
             @McpToolParam(description = "GTIN (code-barres EAN) du produit, 8 à 14 chiffres.\n"
-                    + "GTIN (EAN barcode) of the product, 8 to 14 digits.") String gtin) {
-        return guard("get_product", () -> service.productSheet(gtin, channel(context)));
+                    + "GTIN (EAN barcode) of the product, 8 to 14 digits.") String gtin,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("get_product", edition, open -> service.productSheet(open, gtin, channel(context)));
     }
 
     /**
      * @param context transport context holding the client channel
      * @param gtins   GTINs to compare
+     * @param edition edition tag, France by default
      * @return the comparison
      */
     @McpTool(generateOutputSchema = true, name = "compare_products", title = "Comparer des produits",
@@ -262,13 +292,15 @@ public class NudgerTools {
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public ComparisonResult compareProducts(McpTransportContext context,
             @McpToolParam(description = "Liste de 2 ou 3 GTIN.\n"
-                    + "List of 2 or 3 GTINs.") List<String> gtins) {
-        return guard("compare_products", () -> service.compare(gtins, channel(context)));
+                    + "List of 2 or 3 GTINs.") List<String> gtins,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("compare_products", edition, open -> service.compare(open, gtins, channel(context)));
     }
 
     /**
      * @param context transport context holding the client channel
      * @param gtin    product GTIN
+     * @param edition edition tag, France by default
      * @return the used offers
      */
     @McpTool(generateOutputSchema = true, name = "find_used_alternatives", title = "Occasion et reconditionné",
@@ -280,8 +312,9 @@ public class NudgerTools {
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public UsedAlternativesResult findUsedAlternatives(McpTransportContext context,
             @McpToolParam(description = "GTIN (code-barres EAN) du produit, 8 à 14 chiffres.\n"
-                    + "GTIN (EAN barcode) of the product, 8 to 14 digits.") String gtin) {
-        return guard("find_used_alternatives", () -> service.usedAlternatives(gtin, channel(context)));
+                    + "GTIN (EAN barcode) of the product, 8 to 14 digits.") String gtin,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("find_used_alternatives", edition, open -> service.usedAlternatives(open, gtin, channel(context)));
     }
 
     /**
@@ -290,6 +323,7 @@ public class NudgerTools {
      * @param maxPrice     price ceiling of the best new offer
      * @param limit        number of alternatives
      * @param includeLinks whether offers carry their link
+     * @param edition edition tag, France by default
      * @return the better rated alternatives
      */
     @McpTool(generateOutputSchema = true, name = "find_better_alternatives", title = "Alternatives mieux notées",
@@ -321,14 +355,16 @@ public class NudgerTools {
             @McpToolParam(description = "true par défaut. false : aucun lien marchand, les offres gardent "
                     + "marchand et prix.\n"
                     + "true by default. false: no merchant link, offers keep merchant and price.",
-                    required = false) Boolean includeLinks) {
-        return guard("find_better_alternatives", () -> alternativesService.find(gtin, maxPrice, limit, includeLinks,
-                channel(context)));
+                    required = false) Boolean includeLinks,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("find_better_alternatives", edition, open -> alternativesService.find(open, gtin, maxPrice,
+                limit, includeLinks, channel(context)));
     }
 
     /**
      * @param context transport context holding the client channel
      * @param gtin    product GTIN
+     * @param edition edition tag, France by default
      * @return the price advice
      */
     @McpTool(generateOutputSchema = true, name = "price_advice", title = "Bon moment pour acheter ?",
@@ -342,12 +378,14 @@ public class NudgerTools {
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public PriceAdviceResult priceAdvice(McpTransportContext context,
             @McpToolParam(description = "GTIN (code-barres EAN) du produit, 8 à 14 chiffres.\n"
-                    + "GTIN (EAN barcode) of the product, 8 to 14 digits.") String gtin) {
-        return guard("price_advice", () -> service.priceAdvice(gtin, channel(context)));
+                    + "GTIN (EAN barcode) of the product, 8 to 14 digits.") String gtin,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("price_advice", edition, open -> service.priceAdvice(open, gtin, channel(context)));
     }
 
     /**
      * @param categoryId category identifier
+     * @param edition edition tag, France by default
      * @return the methodology
      */
     @McpTool(generateOutputSchema = true, name = "explain_impact_score", title = "Méthode de l'ImpactScore",
@@ -365,19 +403,21 @@ public class NudgerTools {
             @McpToolParam(description = "Identifiant de catégorie (voir list_categories). Sans catégorie : "
                     + "principes généraux.\n"
                     + "Category id (see list_categories). Without category: general principles.",
-                    required = false) String categoryId) {
-        return guard("explain_impact_score", () -> service.methodology(categoryId));
+                    required = false) String categoryId,
+            @McpToolParam(description = EDITION, required = false) String edition) {
+        return guard("explain_impact_score", edition, open -> service.methodology(open, categoryId));
     }
 
     /**
-     * Runs a tool and keeps its failures agent-facing: an {@link AgentFacingException} (French, said once) and an
-     * MCP protocol error pass as they are; any other failure is logged at ERROR, by class and stack only, and
-     * reaches the agent as a generic internal error, so no Java message or class name leaks to it. The failure class,
-     * or the return of the tool, is recorded for the usage metrics ({@link ToolOutcome}).
+     * Runs a tool for an open edition, any other being refused first, and keeps its failures agent-facing: an
+     * {@link AgentFacingException} (French, said once) and an MCP protocol error pass as they are; any other failure is
+     * logged at ERROR, by class and stack only, and reaches the agent as a generic internal error, so no Java message or
+     * class name leaks to it. The failure class, or the return of the tool, is recorded for the usage metrics
+     * ({@link ToolOutcome}).
      */
-    private static <T> T guard(String tool, Supplier<T> call) {
+    private <T> T guard(String tool, String edition, Function<Edition, T> call) {
         try {
-            T result = call.get();
+            T result = call.apply(editions.require(edition));
             // A failed call after this point is the SDK rejecting the result against the outputSchema.
             ToolOutcome.recordReturn();
             return result;

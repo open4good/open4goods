@@ -29,6 +29,7 @@ import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreDistribution;
 import org.open4goods.mcpserver.dto.ToolResults.NewPriceStats;
 import org.open4goods.mcpserver.dto.ToolResults.ScoreBucket;
+import org.open4goods.mcpserver.edition.Edition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.Cacheable;
@@ -43,11 +44,12 @@ import org.springframework.util.StringUtils;
  * <li>{@code productsCount}: {@code GET /stats/categories}, products of the vertical minus the excluded ones
  * (category only: products without offer cannot be filtered by a sub-category);</li>
  * <li>{@code withActiveOffersCount}: total of {@code POST /products}, which only lists products with a recent
- * offer that are not excluded, and {@code newPrice.newOfferProductsCount} its {@code price.conditions}
- * aggregation;</li>
+ * offer on the market of the edition that are not excluded, and {@code newPrice.newOfferProductsCount} its
+ * {@code price.conditions} aggregation;</li>
  * <li>{@code ratedCount} and the ImpactScore histogram: {@code GET /category/{id}/impact-score-stats} for a
  * category (front-api's median); for a sub-category, {@code POST /products} restricted to the rated products of
- * the current methodology, a histogram aggregation and the median read at its rank;</li>
+ * the current methodology, a histogram aggregation and the median read at its rank. These figures are not per market:
+ * outside France they also count the products offered in France only, and the note says so;</li>
  * <li>{@code newPrice}: products whose cheapest offer is new ({@code price.minPrice.productState}), so that the
  * indexed minimum price is their best new offer. min and max are the exact bounds of a range aggregation, the
  * quartiles and the median the best active new offer of the product at their nearest rank in a price-sorted
@@ -93,54 +95,56 @@ public class CategoryStatsService {
     }
 
     /**
-     * Cached one hour under the trimmed identifiers (a blank sub-category is none): a cache miss costs 6 or 7
-     * front-api calls. A failure is not cached. No {@code sync}: waiters of a failing loader would each run it in
+     * Cached one hour under the edition and the trimmed identifiers (a blank sub-category is none): a cache miss costs
+     * 6 or 7 front-api calls. A failure is not cached. No {@code sync}: waiters of a failing loader would each run it in
      * turn, outside the bulkhead; the normalized key, the bulkhead and the TTL bound the load.
      *
+     * @param edition       edition of the call
      * @param categoryId    covered category identifier
      * @param subcategoryId sub-category of the category, optional
      * @return the figures
      */
     @Cacheable(value = "categoryStats",
-            key = "{T(org.open4goods.mcpserver.service.CategoryCatalogService).normalizedId(#categoryId), "
+            key = "{#edition, T(org.open4goods.mcpserver.service.CategoryCatalogService).normalizedId(#categoryId), "
                     + "T(org.open4goods.mcpserver.service.CategoryCatalogService).normalizedId(#subcategoryId)}")
-    public CategoryStatsResult stats(String categoryId, String subcategoryId) {
-        Category category = catalog.requireCovered(categoryId);
+    public CategoryStatsResult stats(Edition edition, String categoryId, String subcategoryId) {
+        Category category = catalog.requireCovered(edition, categoryId);
         SubCategory subcategory = StringUtils.hasText(subcategoryId) ? catalog.requireSubcategory(category, subcategoryId)
                 : null;
         LOGGER.info("MCP tool get_category_stats category {} subcategory {}", category.id(),
                 subcategory == null ? "-" : subcategory.id());
         List<Filter> base = subcategory == null ? List.of() : CategoryCatalogService.activatedFilters(subcategory);
 
-        ProductSearchResponse offers = search(category.id(), null,
+        ProductSearchResponse offers = search(edition, category.id(), null,
                 new Agg(CONDITIONS_AGG, CONDITIONS_FIELD, "terms", null, null, 5, null), base, FrontApiClient.COUNT_INCLUDE, 0);
         long withActiveOffers = offers.totalElements();
         Long newOfferProducts = conditionCount(offers.aggregation(CONDITIONS_AGG), ProductViewMapper.NEW);
-        Long productsCount = subcategory == null ? productsCount(category.id()) : null;
+        Long productsCount = subcategory == null ? productsCount(edition, category.id()) : null;
         Long ratedCount;
         ImpactScoreDistribution impactScore;
         if (subcategory == null) {
-            ImpactScoreStats stats = frontApiClient.impactScoreStats(category.id()).orElse(null);
+            ImpactScoreStats stats = frontApiClient.impactScoreStats(edition, category.id()).orElse(null);
             ratedCount = stats == null ? null : stats.ratedCount();
             impactScore = stats == null ? null : distribution(stats);
         }
         else {
             List<Filter> rated = new ArrayList<>(base);
             rated.add(new Filter(STATUS_FIELD, "term", List.of("RATED"), null, null));
-            Integer methodology = methodologyVersion(category.id());
+            Integer methodology = methodologyVersion(edition, category.id());
             if (methodology != null && methodology >= 2) {
                 // Version 1 also counts the products without recorded version: no filter then.
                 rated.add(new Filter(METHODOLOGY_FIELD, "term", List.of(String.valueOf(methodology)), null, null));
             }
-            ProductSearchResponse response = search(category.id(), null,
-                    new Agg(IMPACT_AGG, IMPACT_FIELD, "range", 0.0, 20.0, null, (double) SCORE_BAND_WIDTH), rated,
-                    FrontApiClient.COUNT_INCLUDE, 0);
+            ProductSearchResponse response = frontApiClient.searchCohort(edition, category.id(), request(null,
+                    new Agg(IMPACT_AGG, IMPACT_FIELD, "range", 0.0, 20.0, null, (double) SCORE_BAND_WIDTH), rated),
+                    FrontApiClient.COUNT_INCLUDE, 0, 1);
             ratedCount = response.totalElements();
             Double median = ratedCount == 0 ? null
-                    : ProductViewMapper.round(impactScoreAt(category.id(), rated, nearestRank(0.5, ratedCount), ratedCount));
+                    : ProductViewMapper.round(impactScoreAt(edition, category.id(), rated, nearestRank(0.5, ratedCount),
+                            ratedCount));
             impactScore = new ImpactScoreDistribution(median, bands(response.aggregation(IMPACT_AGG)));
         }
-        NewPriceStats newPrice = newPrice(category.id(), base, newOfferProducts);
+        NewPriceStats newPrice = newPrice(edition, category.id(), base, newOfferProducts);
 
         String note = "newPrice : meilleure offre neuve active, une valeur par produit, sur les produits dont l'offre "
                 + "la moins chère est neuve (newPrice.productsCount sur newPrice.newOfferProductsCount ayant une offre "
@@ -148,14 +152,18 @@ public class CategoryStatsService {
         if (subcategory != null) {
             note += " Sous-catégorie : filtres de sa page appliqués, productsCount non disponible.";
         }
-        return new CategoryStatsResult(category.id(), subcategory == null ? null : subcategory.id(),
+        if (edition != Edition.FR_FR) {
+            note += " ratedCount et impactScore : tous les produits notés, y compris sans offre sur ce marché.";
+        }
+        return new CategoryStatsResult(edition.market(), category.id(), subcategory == null ? null : subcategory.id(),
                 LocalDate.now(clock), productsCount, withActiveOffers, ratedCount, newPrice, impactScore,
-                catalog.categoryUrl(category), subcategory == null ? null : catalog.subcategoryUrl(category, subcategory),
+                catalog.categoryUrl(edition, category),
+                subcategory == null ? null : catalog.subcategoryUrl(edition, category, subcategory),
                 note);
     }
 
-    private Long productsCount(String categoryId) {
-        CategoriesStats stats = frontApiClient.categoriesStats();
+    private Long productsCount(Edition edition, String categoryId) {
+        CategoriesStats stats = frontApiClient.categoriesStats(edition);
         VerticalStats vertical = stats.detailedStats() == null ? null : stats.detailedStats().get(categoryId);
         if (vertical == null || vertical.totalProducts() == null) {
             return null;
@@ -164,8 +172,8 @@ public class CategoryStatsService {
         return Math.max(0, vertical.totalProducts() - excluded);
     }
 
-    private Integer methodologyVersion(String categoryId) {
-        return frontApiClient.category(categoryId)
+    private Integer methodologyVersion(Edition edition, String categoryId) {
+        return frontApiClient.category(edition, categoryId)
                 .map(CategoryDetails::impactScoreConfig)
                 .map(config -> config.methodologyVersion())
                 .orElse(null);
@@ -179,10 +187,10 @@ public class CategoryStatsService {
                 .orElse(aggregation == null ? null : 0L);
     }
 
-    private NewPriceStats newPrice(String categoryId, List<Filter> base, Long newOfferProducts) {
+    private NewPriceStats newPrice(Edition edition, String categoryId, List<Filter> base, Long newOfferProducts) {
         List<Filter> filters = new ArrayList<>(base);
         filters.add(new Filter(PRICE_CONDITION_FIELD, "term", List.of(ProductViewMapper.NEW), null, null));
-        ProductSearchResponse first = search(categoryId, new SortOption(PRICE_FIELD, "asc"),
+        ProductSearchResponse first = search(edition, categoryId, new SortOption(PRICE_FIELD, "asc"),
                 new Agg(PRICE_AGG, PRICE_FIELD, "range", null, null, null, BOUNDS_ONLY_STEP), filters,
                 FrontApiClient.OFFERS_INCLUDE, 0);
         long count = first.totalElements();
@@ -194,16 +202,16 @@ public class CategoryStatsService {
         Double max = bounds == null || !finite(bounds.max()) ? null : bounds.max();
         if (count <= 2L * RESULT_WINDOW) {
             return new NewPriceStats(ProductViewMapper.round2(min),
-                    ProductViewMapper.round2(newPriceAt(categoryId, filters, nearestRank(0.25, count), count)),
-                    ProductViewMapper.round2(newPriceAt(categoryId, filters, nearestRank(0.5, count), count)),
-                    ProductViewMapper.round2(newPriceAt(categoryId, filters, nearestRank(0.75, count), count)),
+                    ProductViewMapper.round2(newPriceAt(edition, categoryId, filters, nearestRank(0.25, count), count)),
+                    ProductViewMapper.round2(newPriceAt(edition, categoryId, filters, nearestRank(0.5, count), count)),
+                    ProductViewMapper.round2(newPriceAt(edition, categoryId, filters, nearestRank(0.75, count), count)),
                     ProductViewMapper.round2(max), false, count, newOfferProducts);
         }
         if (min == null || max == null || max <= min) {
             return new NewPriceStats(ProductViewMapper.round2(min), null, null, null, ProductViewMapper.round2(max),
                     true, count, newOfferProducts);
         }
-        ProductSearchResponse histogram = search(categoryId, null,
+        ProductSearchResponse histogram = search(edition, categoryId, null,
                 new Agg(PRICE_AGG, PRICE_FIELD, "range", min, max, PRICE_HISTOGRAM_BUCKETS,
                         (max - min) / PRICE_HISTOGRAM_BUCKETS),
                 filters, FrontApiClient.COUNT_INCLUDE, 0);
@@ -215,34 +223,42 @@ public class CategoryStatsService {
                 ProductViewMapper.round2(max), true, count, newOfferProducts);
     }
 
-    private Double newPriceAt(String categoryId, List<Filter> filters, long rank, long count) {
-        return newOfferPrice(atRank(categoryId, PRICE_FIELD, filters, rank, count, FrontApiClient.OFFERS_INCLUDE));
+    private Double newPriceAt(Edition edition, String categoryId, List<Filter> filters, long rank, long count) {
+        return newOfferPrice(search(edition, categoryId, sortToRank(PRICE_FIELD, rank), null, filters,
+                FrontApiClient.OFFERS_INCLUDE, page(rank, count)));
     }
 
-    private Double impactScoreAt(String categoryId, List<Filter> filters, long rank, long count) {
-        ProductSearchResponse response = atRank(categoryId, IMPACT_FIELD, filters, rank, count,
-                FrontApiClient.SCORES_INCLUDE);
+    private Double impactScoreAt(Edition edition, String categoryId, List<Filter> filters, long rank, long count) {
+        ProductSearchResponse response = frontApiClient.searchCohort(edition, categoryId,
+                request(sortToRank(IMPACT_FIELD, rank), null, filters), FrontApiClient.SCORES_INCLUDE,
+                page(rank, count), 1);
         return response.data().isEmpty() ? null : ProductViewMapper.impactScoreValue(response.data().getFirst());
     }
 
     /**
-     * Reads the product at a rank of the ascending order of a field, from the end when the rank is beyond the
-     * result window. front-api breaks ties on the GTIN, so the order is stable between calls.
+     * The order that reaches the product at a rank of the ascending order of a field: from the end when the rank is
+     * beyond the result window. front-api breaks ties on the GTIN, so the order is stable between calls.
      */
-    private ProductSearchResponse atRank(String categoryId, String field, List<Filter> filters, long rank, long count,
-            String include) {
-        boolean ascending = rank < RESULT_WINDOW;
-        long page = ascending ? rank : count - 1 - rank;
-        return search(categoryId, new SortOption(field, ascending ? "asc" : "desc"), null, filters, include,
-                (int) page);
+    private static SortOption sortToRank(String field, long rank) {
+        return new SortOption(field, rank < RESULT_WINDOW ? "asc" : "desc");
     }
 
-    private ProductSearchResponse search(String categoryId, SortOption sort, Agg agg, List<Filter> filters,
-            String include, int pageNumber) {
-        ProductSearchRequest request = new ProductSearchRequest(sort == null ? null : new SortRequest(List.of(sort)),
+    /** The page of one product that holds the rank, in the order of {@link #sortToRank}. */
+    private static int page(long rank, long count) {
+        return (int) (rank < RESULT_WINDOW ? rank : count - 1 - rank);
+    }
+
+    /** Products with an active offer on the market of the edition. */
+    private ProductSearchResponse search(Edition edition, String categoryId, SortOption sort, Agg agg,
+            List<Filter> filters, String include, int pageNumber) {
+        return frontApiClient.searchProducts(edition, categoryId, null, request(sort, agg, filters), include,
+                pageNumber, 1);
+    }
+
+    private static ProductSearchRequest request(SortOption sort, Agg agg, List<Filter> filters) {
+        return new ProductSearchRequest(sort == null ? null : new SortRequest(List.of(sort)),
                 agg == null ? null : new AggregationRequest(List.of(agg)),
                 filters.isEmpty() ? null : new FilterRequest(filters));
-        return frontApiClient.searchProducts(categoryId, null, request, include, pageNumber, 1);
     }
 
     /**

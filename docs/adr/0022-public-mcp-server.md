@@ -292,8 +292,8 @@ Constraints known on 2026-11-28:
     alone: Nudger does not follow every merchant.
   - The search expects French words, and the descriptions say so with an example. The assistant words the query: the
     index gets no English synonym, and the same English query sent as is may still find nothing.
-- 2026-12-30: edition of the user (GOU-5514, [ADR 0025](0025-market-and-edition.md)). Not in the code yet: until then
-  every tool answers for `fr-FR`. Normative:
+- 2026-12-30: edition of the user (GOU-5514, [ADR 0025](0025-market-and-edition.md)), in the code since GOU-5699 with
+  `fr-FR` alone open. Normative:
   - Every tool takes one optional argument, `edition`, a tag of ADR 0025 (`fr-FR`, `fr-BE`, `de-AT`). Without it,
     `fr-FR`: nothing changes for the current clients, and one directory listing serves every country. The server never
     guesses the country, neither from the address nor from the language: a hosted connector calls from its vendor's

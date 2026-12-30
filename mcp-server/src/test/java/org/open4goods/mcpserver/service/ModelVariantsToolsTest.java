@@ -21,6 +21,8 @@ import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
 import org.open4goods.mcpserver.dto.ToolResults.BetterAlternativesResult;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -51,11 +53,11 @@ class ModelVariantsToolsTest {
         McpServerProperties properties = new McpServerProperties();
         properties.setSiteBaseUrl("https://nudger.fr/");
         FrontApiClient client = new FrontApiClient(builder.build(), properties);
-        LinkService links = new LinkService(properties);
+        LinkService links = new LinkService(new Editions(properties));
         CategoryCatalogService catalog = new CategoryCatalogService(client, links);
         ProductViewMapper mapper = new ProductViewMapper(links, properties);
         service = new EcoProductService(client, catalog, new CategoryFilterService(client, catalog), mapper, links,
-                properties);
+                new Editions(properties), properties);
         alternatives = new BetterAlternativesService(client, catalog, mapper, links, properties);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andRespond(withSuccess(new ClassPathResource("fixtures/categories-beta.json")
@@ -73,7 +75,7 @@ class ModelVariantsToolsTest {
                 phone(3700764734926L, "STELLAR-M6E", 64.0, 16.7, 280.0)));
         server.expect(never(), requestTo(Matchers.containsString("pageNumber=2")));
 
-        SearchResult result = service.search(search(null, 2), "claude");
+        SearchResult result = service.search(Edition.FR_FR, search(null, 2), "claude");
 
         // The 128 GB stays a line of its own; the STELLAR is past the limit.
         assertThat(result.products()).extracting(ProductSummary::gtin, ProductSummary::variantGtins).containsExactly(
@@ -92,7 +94,7 @@ class ModelVariantsToolsTest {
                 phone(3700764734926L, "STELLAR-M6E", 64.0, 16.7, 280.0),
                 phone(3700764733707L, "CORE X5", 64.0, 17.8, 250.0)));
 
-        SearchResult result = service.search(search("prix", 3), "claude");
+        SearchResult result = service.search(Edition.FR_FR, search("prix", 3), "claude");
 
         assertThat(result.products()).extracting(ProductSummary::gtin, ProductSummary::variantGtins).containsExactly(
                 tuple("3700764733707", List.of("3700764737187")), tuple("3700764734926", null),
@@ -113,7 +115,7 @@ class ModelVariantsToolsTest {
                 phone(3700764731116L, "CORE-X5", 128.0, 17.8, 400.0),
                 phone(3700764734926L, "STELLAR-M6E", 64.0, 16.7, 280.0)));
 
-        BetterAlternativesResult result = alternatives.find(String.valueOf(iphone), null, 2, null, "claude");
+        BetterAlternativesResult result = alternatives.find(Edition.FR_FR, String.valueOf(iphone), null, 2, null, "claude");
 
         assertThat(result.alternatives()).extracting(item -> item.product().gtin(),
                 item -> item.product().variantGtins(), item -> item.impactScoreGain()).containsExactly(
@@ -135,7 +137,7 @@ class ModelVariantsToolsTest {
                 phone(3700764733707L, "CORE-X5", null, 20.0, 650.0),
                 phone(3700764733752L, "CORE-Z5", 128.0, 19.0, 700.0)));
 
-        BetterAlternativesResult result = alternatives.find(String.valueOf(iphone), null, 5, null, "claude");
+        BetterAlternativesResult result = alternatives.find(Edition.FR_FR, String.valueOf(iphone), null, 5, null, "claude");
 
         assertThat(result.alternatives()).extracting(item -> item.product().gtin(),
                 item -> item.product().capacity(), item -> item.product().variantGtins()).containsExactly(
@@ -156,7 +158,7 @@ class ModelVariantsToolsTest {
                 phone(3700764737187L, "CORE-X5", 64.0, 20.0, 500.0),
                 phone(3700764733752L, "CORE-Z5", 128.0, 19.0, 700.0)));
 
-        BetterAlternativesResult result = alternatives.find(String.valueOf(iphone), null, 2, null, "claude");
+        BetterAlternativesResult result = alternatives.find(Edition.FR_FR, String.valueOf(iphone), null, 2, null, "claude");
 
         // Which storage the unsized CORE-X5 has is unknown: it stands alone, and the limit cuts the list at 2.
         assertThat(result.alternatives()).extracting(item -> item.product().gtin(),

@@ -102,6 +102,13 @@ public class ToolInputConstraints implements BeanPostProcessor {
                 "limit", Map.of("minimum", 1)));
         constraints.put("compare_products", Map.of("gtins", Map.of("minItems", 2,
                 "maxItems", settings.getMaxComparedProducts(), "items", gtin)));
+        constraints.put("list_categories", Map.of());
+        // No enum on edition: opening one would change the schema of ten tools (ADR 0022, amendment of 2026-12-30).
+        constraints.replaceAll((tool, arguments) -> {
+            Map<String, Map<String, Object>> withEdition = new LinkedHashMap<>(arguments);
+            withEdition.put("edition", Map.of("maxLength", InputLimits.MAX_EDITION_LENGTH));
+            return withEdition;
+        });
         return constraints;
     }
 

@@ -379,4 +379,5 @@ The owner delegated these choices with defaults; this ADR keeps every default:
   read, except for the only site of an account.
 - 2026-12-30 (GOU-5514): the MCP server takes the edition as an optional argument, `fr-FR` by default, and opens an
   edition once its indexing is open (section 8), with its own switch. Rules: [ADR 0022](0022-public-mcp-server.md),
-  amendment of 2026-12-30. Not in the code yet.
+  amendment of 2026-12-30. In the code since GOU-5699, with `fr-FR` alone open. It was the last client of
+  `domainLanguage`: front-api no longer knows the parameter.

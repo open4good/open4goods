@@ -23,7 +23,8 @@ import com.fasterxml.jackson.annotation.JsonPropertyDescription;
  *
  * <p>Prices are in euros, with their cents. GTINs are strings of digits, padded to 13 like the product page URL
  * ({@code 0684910432559}). Links always point at the public site: {@code productUrl} is the Nudger product page,
- * {@code link} of an offer is a tracked {@code /contrib/} affiliate link.</p>
+ * {@code link} of an offer is a tracked {@code /contrib/} affiliate link, both on the site of the edition. Every result
+ * with a price names the country of its prices ({@code market}, ADR 0022, amendment of 2026-12-30).</p>
  */
 public final class ToolResults {
 
@@ -35,12 +36,22 @@ public final class ToolResults {
             + "good, fair, poor), déduit de betterThanPercent selon les seuils de explain_impact_score.positionLevels. "
             + "Ce n'est pas une appréciation de l'ImpactScore sur 20.";
 
+    /** Schema description of {@code market}. */
+    static final String MARKET_DESCRIPTION = "Pays des prix et des marchands de cette réponse (code ISO, FR pour la "
+            + "France).";
+
     private ToolResults() {
     }
 
-    /** Result of {@code list_categories}. */
+    /**
+     * Result of {@code list_categories}.
+     *
+     * @param openEditions tags the {@code edition} argument of every tool accepts
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CategoriesResult(List<CategoryView> categories, String note) {
+    public record CategoriesResult(List<CategoryView> categories,
+            @JsonPropertyDescription("Éditions ouvertes : valeurs acceptées par l'argument edition de chaque outil.")
+            List<String> openEditions, String note) {
     }
 
     /** One covered category, with its sub-categories when it has some. */
@@ -80,9 +91,15 @@ public final class ToolResults {
             @Nullable String notRatedReason, @Nullable String noPositionReason, @Nullable Integer methodologyVersion) {
     }
 
-    /** One merchant offer with its tracked affiliate link; no {@code link} when the agent asked for none. */
+    /**
+     * One merchant offer with its tracked affiliate link; no {@code link} when the agent asked for none.
+     *
+     * @param homeMarket country of a merchant that is not in the country of the prices ({@code market})
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record OfferView(@Nullable String merchant, String condition, @Nullable Double price, @Nullable String link) {
+    public record OfferView(@Nullable String merchant, String condition, @Nullable Double price, @Nullable String link,
+            @JsonPropertyDescription("Pays du marchand (code ISO) quand ce n'est pas celui de market. Absent sinon.")
+            @Nullable String homeMarket) {
     }
 
     /**
@@ -132,7 +149,8 @@ public final class ToolResults {
 
     /** Result of {@code search_products}: {@code categoryId} is the searched category, none for a site-wide search. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record SearchResult(@Nullable String categoryId, @Nullable String subcategoryId, @Nullable String rankedBy,
+    public record SearchResult(@JsonPropertyDescription(MARKET_DESCRIPTION) String market,
+            @Nullable String categoryId, @Nullable String subcategoryId, @Nullable String rankedBy,
             List<ProductSummary> products, @Nullable List<NotCoveredProduct> notCovered, @Nullable String note,
             @Nullable String disclosure) {
     }
@@ -226,7 +244,8 @@ public final class ToolResults {
      * {@code product.bestOffer}, which they do not repeat.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ProductSheet(ProductSummary product, @Nullable String energyClass, List<CriterionView> criteria,
+    public record ProductSheet(@JsonPropertyDescription(MARKET_DESCRIPTION) String market,
+            ProductSummary product, @Nullable String energyClass, List<CriterionView> criteria,
             @Nullable List<AttributeView> attributes, List<OfferView> newOffers, List<OfferView> usedOffers,
             @Nullable PriceTrendView newPrices, @Nullable String note, String disclosure) {
     }
@@ -238,7 +257,8 @@ public final class ToolResults {
 
     /** Result of {@code compare_products}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ComparisonResult(List<ComparedProduct> products, @Nullable List<String> notFound,
+    public record ComparisonResult(@JsonPropertyDescription(MARKET_DESCRIPTION) String market,
+            List<ComparedProduct> products, @Nullable List<String> notFound,
             @Nullable String bestImpactGtin, String note, String disclosure) {
     }
 
@@ -253,14 +273,16 @@ public final class ToolResults {
      * {@code product.bestOffer}, which they do not repeat.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record UsedAlternativesResult(ProductSummary product, @Nullable Double bestNewPrice,
+    public record UsedAlternativesResult(@JsonPropertyDescription(MARKET_DESCRIPTION) String market,
+            ProductSummary product, @Nullable Double bestNewPrice,
             List<OfferView> usedOffers, @Nullable Double savingPercent, @Nullable PriceTrendView usedPrices, String note,
             String disclosure) {
     }
 
     /** Result of {@code price_advice}. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record PriceAdviceResult(ProductSummary product, @Nullable PriceTrendView newPrices,
+    public record PriceAdviceResult(@JsonPropertyDescription(MARKET_DESCRIPTION) String market,
+            ProductSummary product, @Nullable PriceTrendView newPrices,
             @Nullable PriceTrendView usedPrices, String signal, String signalRule, String note, String disclosure) {
     }
 
@@ -301,16 +323,18 @@ public final class ToolResults {
     /**
      * Result of {@code get_category_stats}.
      *
+     * @param market                country of the offers and prices counted
      * @param asOf                  date the figures were computed
      * @param productsCount         products of the category known to Nudger, excluded ones aside (category only)
      * @param withActiveOffersCount products with at least one active offer
-     * @param ratedCount            products rated now among them; not the {@code rankedAmong} of a product, counted at
-     *                              the last scoring run
+     * @param ratedCount            products rated now, not per market; not the {@code rankedAmong} of a product, counted
+     *                              at the last scoring run
      * @param newPrice              price of the best active new offer, one value per product
      * @param impactScore           distribution of the ImpactScore of the rated products
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record CategoryStatsResult(String categoryId, @Nullable String subcategoryId, LocalDate asOf,
+    public record CategoryStatsResult(@JsonPropertyDescription(MARKET_DESCRIPTION) String market,
+            String categoryId, @Nullable String subcategoryId, LocalDate asOf,
             @Nullable Long productsCount, @Nullable Long withActiveOffersCount, @Nullable Long ratedCount,
             @Nullable NewPriceStats newPrice, @Nullable ImpactScoreDistribution impactScore,
             @Nullable String categoryUrl, @Nullable String subcategoryUrl, @Nullable String note) {
@@ -343,6 +367,7 @@ public final class ToolResults {
      * Result of {@code find_better_alternatives}: products of the reference's category whose ImpactScore is strictly
      * higher, comparable in use, in ImpactScore order (highest first).
      *
+     * @param market         country of the prices
      * @param reference      the product the alternatives replace, with its best new offer (the price basis)
      * @param categoryId     category of the reference, where the alternatives come from; absent for a product without
      *                       category
@@ -353,7 +378,8 @@ public final class ToolResults {
      * @param disclosure     affiliation disclosure, present when the result holds a merchant link
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record BetterAlternativesResult(ProductSummary reference, @Nullable String categoryId,
+    public record BetterAlternativesResult(@JsonPropertyDescription(MARKET_DESCRIPTION) String market,
+            ProductSummary reference, @Nullable String categoryId,
             @Nullable AppliedFilters appliedFilters, List<BetterAlternative> alternatives, @Nullable String rankedBy,
             String note, @Nullable String disclosure) {
     }

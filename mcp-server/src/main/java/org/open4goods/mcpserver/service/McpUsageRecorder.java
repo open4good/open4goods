@@ -5,10 +5,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Category;
+import org.open4goods.mcpserver.edition.Edition;
 import org.open4goods.mcpserver.service.PlausibleEventSender.UsageEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +18,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
-import org.springframework.cache.interceptor.SimpleKey;
 import org.springframework.stereotype.Service;
 
 import io.micrometer.core.instrument.Counter;
@@ -39,16 +40,17 @@ import tools.jackson.databind.json.JsonMapper;
  * <li>{@code initialize}: the client family ({@link McpClientNames}), its version when it is plain numbers, and the
  * install channel;</li>
  * <li>{@code tools/call}: the tool (a registered tool name, else {@value #UNKNOWN_TOOL}), the channel, the client
- * family read from the User-Agent, the {@link ToolOutcome}, the latency (metrics only) and, from the result the agent
- * received, the number of results, whether merchant links were handed out and the covered category.</li>
+ * family read from the User-Agent, the {@link ToolOutcome}, the latency (metrics only), the edition applied (events
+ * only) and, from the result the agent received, the number of results, whether merchant links were handed out and the
+ * covered category.</li>
  * </ul>
  *
  * <p>Calls through the internal listener (internal agents, ADR 0023) are not product usage: their metrics carry
  * {@code channel=internal} and they send no event.</p>
  *
- * <p>Never recorded: the arguments of a tool (the user's text, GTINs, filters), the raw {@code categoryId} given by
- * the agent, the client's address, its raw User-Agent or {@code clientInfo}, the content of a result. Metric tags and
- * event properties only take values from closed lists.</p>
+ * <p>Never recorded: the arguments of a tool (the user's text, GTINs, filters), the raw {@code categoryId} or
+ * {@code edition} given by the agent, the client's address, its raw User-Agent or {@code clientInfo}, the content of a
+ * result. Metric tags and event properties only take values from closed lists.</p>
  *
  * <p>The event is built on the request thread, so the queue of {@link PlausibleEventSender} holds a few short
  * strings per event, never a tool result.</p>
@@ -80,7 +82,10 @@ public class McpUsageRecorder {
     /** Category of a result whose category is not covered by Nudger. */
     static final String UNCOVERED_CATEGORY = "uncovered";
 
-    /** Cache of {@code FrontApiClient.categories()}, read without loading it nor counting a cache get. */
+    /** Edition of a call for an unknown or closed edition. */
+    static final String UNCOVERED_EDITION = "uncovered";
+
+    /** Cache of {@code FrontApiClient.categories(edition)}, read without loading it nor counting a cache get. */
     static final String CATEGORIES_CACHE = "categories";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(McpUsageRecorder.class);
@@ -104,7 +109,7 @@ public class McpUsageRecorder {
     private final McpClientNames clientNames;
     private final JsonMapper jsonMapper;
     private final Supplier<Set<String>> toolNames;
-    private final Supplier<Set<String>> coveredCategories;
+    private final Function<Edition, Set<String>> coveredCategories;
     private volatile Set<String> knownTools = Set.of();
 
     /**
@@ -119,7 +124,7 @@ public class McpUsageRecorder {
     public McpUsageRecorder(MeterRegistry registry, PlausibleEventSender sender, McpClientNames clientNames,
             JsonMapper jsonMapper, CacheManager cacheManager, ObjectProvider<McpStatelessSyncServer> server) {
         this(registry, sender, clientNames, jsonMapper, () -> registeredTools(server),
-                () -> cachedCoveredCategories(cacheManager));
+                edition -> cachedCoveredCategories(cacheManager, edition));
     }
 
     /**
@@ -128,10 +133,11 @@ public class McpUsageRecorder {
      * @param clientNames       client families
      * @param jsonMapper        JSON mapper, reads tool results
      * @param toolNames         names of the registered tools
-     * @param coveredCategories covered category ids known without calling front-api, possibly empty
+     * @param coveredCategories covered category ids of an edition known without calling front-api, possibly empty
      */
     McpUsageRecorder(MeterRegistry registry, PlausibleEventSender sender, McpClientNames clientNames,
-            JsonMapper jsonMapper, Supplier<Set<String>> toolNames, Supplier<Set<String>> coveredCategories) {
+            JsonMapper jsonMapper, Supplier<Set<String>> toolNames,
+            Function<Edition, Set<String>> coveredCategories) {
         this.registry = registry;
         this.sender = sender;
         this.clientNames = clientNames;
@@ -213,7 +219,8 @@ public class McpUsageRecorder {
         props.put("client", call.channel());
         props.put("clientName", clientNames.family(call.userAgent()));
         props.put("outcome", call.outcome().tag());
-        String category = category(result);
+        props.put("edition", call.edition() == null ? UNCOVERED_EDITION : call.edition().tag());
+        String category = category(result, call.edition());
         if (category != null) {
             props.put("category", category);
         }
@@ -259,7 +266,7 @@ public class McpUsageRecorder {
      * The covered category of the result: its {@code categoryId}, else its product's. A value that is not a covered
      * category is {@value #UNCOVERED_CATEGORY}: a search in an unknown category echoes the agent's raw value.
      */
-    private String category(JsonNode result) {
+    private String category(JsonNode result, Edition edition) {
         if (result == null || !result.isObject()) {
             return null;
         }
@@ -271,7 +278,7 @@ public class McpUsageRecorder {
         if (categoryId == null || !categoryId.isString()) {
             return null;
         }
-        Set<String> covered = coveredCategories.get();
+        Set<String> covered = coveredCategories.apply(edition);
         if (covered.isEmpty()) {
             return null;
         }
@@ -341,11 +348,12 @@ public class McpUsageRecorder {
 
     /**
      * Peeks at the {@code categories} cache of {@code FrontApiClient} through its native map: never a front-api call
-     * from here, and no {@code cache.gets} hit or miss, so the hit ratio stays the tools' own.
+     * from here, and no {@code cache.gets} hit or miss, so the hit ratio stays the tools' own. The edition is the only
+     * argument of {@code categories(edition)}, so Spring caches it under the edition itself.
      */
-    static Set<String> cachedCoveredCategories(CacheManager cacheManager) {
+    static Set<String> cachedCoveredCategories(CacheManager cacheManager, Edition edition) {
         Cache cache = cacheManager.getCache(CATEGORIES_CACHE);
-        Object value = cache == null ? null : peek(cache.getNativeCache());
+        Object value = cache == null || edition == null ? null : peek(cache.getNativeCache(), edition);
         if (!(value instanceof List<?> categories)) {
             return Set.of();
         }
@@ -358,17 +366,18 @@ public class McpUsageRecorder {
     }
 
     /** {@code Map.get} on Caffeine's map view records no statistics, unlike {@code Cache.getIfPresent}. */
-    private static Object peek(Object nativeCache) {
+    private static Object peek(Object nativeCache, Edition edition) {
         if (nativeCache instanceof com.github.benmanes.caffeine.cache.Cache<?, ?> caffeine) {
-            return caffeine.asMap().get(SimpleKey.EMPTY);
+            return caffeine.asMap().get(edition);
         }
-        return nativeCache instanceof Map<?, ?> map ? map.get(SimpleKey.EMPTY) : null;
+        return nativeCache instanceof Map<?, ?> map ? map.get(edition) : null;
     }
 
     /**
      * One finished {@code tools/call}, as the transport saw it.
      *
      * @param toolName     tool name requested by the agent, possibly unknown or {@code null}
+     * @param edition      edition applied, {@code null} when the call asked for an unknown or closed one
      * @param channel      install channel, already a closed value
      * @param internal     whether it came through the internal listener
      * @param userAgent    raw User-Agent of the HTTP request, reduced to a family before any use
@@ -377,7 +386,7 @@ public class McpUsageRecorder {
      * @param result       JSON-RPC result ({@link CallToolResult}), possibly {@code null}; read on the request thread,
      *                     never kept
      */
-    public record ToolCall(String toolName, String channel, boolean internal, String userAgent, ToolOutcome outcome,
-            long latencyNanos, Object result) {
+    public record ToolCall(String toolName, Edition edition, String channel, boolean internal, String userAgent,
+            ToolOutcome outcome, long latencyNanos, Object result) {
     }
 }

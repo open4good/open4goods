@@ -20,6 +20,9 @@ public final class InputLimits {
     /** Longest {@code categoryId} or {@code subcategoryId}. */
     public static final int MAX_ID_LENGTH = 64;
 
+    /** Longest {@code edition}: longer than any language tag in use. */
+    public static final int MAX_EDITION_LENGTH = 35;
+
     /** Longest filter key. */
     public static final int MAX_FILTER_KEY_LENGTH = 64;
 
@@ -84,7 +87,7 @@ public final class InputLimits {
      * @param value agent value, possibly {@code null}
      * @return the quoted, bounded value
      */
-    static String echo(String value) {
+    public static String echo(String value) {
         String clean = value == null ? "" : value.replaceAll("[\\p{Cc}\\p{Cf}]", " ").strip();
         if (clean.length() > ECHO_LENGTH) {
             clean = clean.substring(0, ECHO_LENGTH) + "…";

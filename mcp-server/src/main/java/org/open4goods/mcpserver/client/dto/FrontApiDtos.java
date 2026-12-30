@@ -104,11 +104,12 @@ public final class FrontApiDtos {
 
     /**
      * One merchant offer. {@code url} is only used when it is a {@code /contrib/} path; no
-     * compensation (see the class Javadoc).
+     * compensation (see the class Javadoc). {@code homeMarket} is the country of the merchant, present only when it is
+     * not the one of the edition (ADR 0025, section 4).
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Price(String datasourceName, String condition, String affiliationToken, String url, Double price,
-            String currency) {
+            String currency, String homeMarket) {
     }
 
     /**
@@ -190,7 +191,8 @@ public final class FrontApiDtos {
 
     /**
      * One bucket: {@code key} is the value or the lower bound; {@code missing} counts products without value;
-     * {@code label} is the label of a value code in French, absent when the catalogue has none (ADR 0025, section 10).
+     * {@code label} is the label of a value code in the language of the edition, absent when the catalogue has none
+     * (ADR 0025, section 10).
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record AggregationBucket(String key, Double to, Long count, Boolean missing, String label) {

@@ -23,6 +23,25 @@ Every merchant link is a `/contrib/` link of the public site with
 `search_products` and `find_better_alternatives` with `includeLinks=false` return no link at all (offers keep
 merchant and price).
 
+### Editions
+
+Every tool takes an optional `edition` (`fr-FR`, `fr-BE`: a country and its language, ADR 0025). Without it, `fr-FR`:
+prices, merchants and links of France. The server never guesses the country (ADR 0022, amendment of 2026-12-30).
+
+| Rule | Detail |
+|---|---|
+| Open edition | It has a public address (`mcp.site-base-url` for France, `mcp.edition-base-urls.<tag>` for the others) and the server has its texts in its language. `fr-FR` alone is open today; `de-AT` stays closed whatever its address, for want of German texts |
+| Any other tag | Tool error in French with the open editions, before any front-api call. `list_categories.openEditions` gives them too; no description nor schema lists them |
+| `market` | Country of the prices (`FR`, `BE`), in every answer that holds a price: `list_categories`, `list_category_filters` and `explain_impact_score` have none |
+| Links | Product, category, method and `/contrib/` links are on the site of the edition; `from=/mcp/<client>` does not change. The links of a budget refusal stay on nudger.fr |
+| `homeMarket` | Country of the merchant of an offer, when it is not the country of the prices. Absent otherwise |
+| Lists, filters and counts | Products with an offer on the market of the edition. front-api also lists the products offered in France only: outside `fr-FR` the server adds `offersCount` at least 1 to every search (`FrontApiClient.onMarket`), whatever `activeOffersOnly` |
+| Rated products | `ratedCount` and `impactScore` of `get_category_stats` do not follow the market: a category has one cohort. Outside `fr-FR` the note says so. A sub-category counts the rated products front-api lists for the edition |
+| Product without offer on the market | `get_product` says it has none; the offers of France never replace them |
+
+To open an edition: [Open or close an edition](../frontend/docs/internationalisation.md#open-or-close-an-edition). It
+changes no tool, hence no directory review.
+
 ### One line per model
 
 front-api has one product per GTIN, so a phone sold in three colours is three products with the same score.
@@ -48,7 +67,7 @@ call per product to compare prices.
 
 | Rule | Detail |
 |---|---|
-| Source | The same `POST /products/search` call: front-api returns each hit with its offers, mapped as on the product sheet (offers of the last two days, French market) |
+| Source | The same `POST /products/search` call: front-api returns each hit with its offers, mapped as on the product sheet (offers of the last two days, market of the edition) |
 | Same as `get_product` | `offersCount` and `bestOffer` are those of `product` in `get_product`, without `link`. With `condition`, `bestOffer` is the best offer of that condition, while `offersCount` still counts every condition. The two tools may differ for a while: front-api caches a search one hour |
 | No price | `bestOffer` is absent when no offer has both a price and a tracked link; `offersCount` still counts the offers |
 | Never given | No ImpactScore, no `link` whatever `includeLinks`, no `productUrl`: `get_product` has the links, with the affiliation disclosure |
@@ -210,6 +229,7 @@ What an agent gets when a call goes wrong (ADR 0022, amendment of 2026-11-28):
 |---|---|
 | Invalid input, or front-api HTTP 413, 414 (too large) | Tool error, French message saying what to change; not retryable |
 | front-api HTTP 400, 422: a request mcp-server built wrong (logged at ERROR) | Tool error "erreur interne" |
+| Unknown or closed `edition` | Tool error with the open editions; front-api is not called |
 | Unknown category id | Tool error (a note for `search_products`) listing the valid ids and the closest one |
 | Unknown product, front-api 404 | Tool error "introuvable" |
 | front-api down, slow, HTTP 429 or 5xx, or HTTP 401/403 (logged at ERROR) | Tool error "momentanément indisponible" |
@@ -233,7 +253,7 @@ A tool error text is the message followed by one line separator: the SDK appends
 message, empty for these errors.
 
 Bounds checked before any front-api call: `query` 200 characters, `categoryId` and
-`subcategoryId` 64, filter key 64, filter value 100, 10 filters, 25 values per filter, 10 GTIN in
+`subcategoryId` 64, `edition` 35, filter key 64, filter value 100, 10 filters, 25 values per filter, 10 GTIN in
 a comparison list.
 
 The `inputSchema` publishes these bounds too, so the SDK refuses a value outside them before the tool
@@ -253,7 +273,8 @@ messages, for any other caller.
 |---|---|---|---|
 | `mcp.front-api-url` | `MCP_FRONT_API_URL` | `http://localhost:8082` | front-api base URL |
 | `mcp.shared-token` | `MCP_SHARED_TOKEN` | empty | Sent as `X-Shared-Token`; never committed |
-| `mcp.site-base-url` | `MCP_SITE_BASE_URL` | `https://nudger.fr` | Base of every link handed to agents |
+| `mcp.site-base-url` | `MCP_SITE_BASE_URL` | `https://nudger.fr` | Public address of `fr-FR`, base of its links |
+| `mcp.edition-base-urls.fr-BE` | `MCP_EDITION_FR_BE_BASE_URL` | empty | Public address of the Belgian edition: it opens the edition, empty keeps it closed. An unknown tag or a value that is not an http(s) URL stops the start |
 | `mcp.known-clients` | | `claude, chatgpt, ...`, then directories | Accepted `client` slugs, others become `autre` |
 | `mcp.allowed-origins` | | `https://nudger.fr`, `https://beta.nudger.fr`, `https://claude.ai`, `https://claude.com`, `https://chatgpt.com`, `https://chat.openai.com`, `https://chat.mistral.ai` | Browser origins accepted in `Origin`; a request without `Origin` always passes |
 | `mcp.rate-limit.requests-per-minute` | | `300` | Requests per minute and per client on the public port, any path but `/actuator` and `/robots.txt`; IPv6 per /64 |

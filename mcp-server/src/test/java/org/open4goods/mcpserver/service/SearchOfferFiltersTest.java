@@ -28,6 +28,8 @@ import org.open4goods.mcpserver.dto.ToolResults.NotCoveredProduct;
 import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -56,10 +58,11 @@ class SearchOfferFiltersTest {
         McpServerProperties properties = new McpServerProperties();
         properties.setSiteBaseUrl("https://nudger.fr");
         FrontApiClient client = new FrontApiClient(builder.build(), properties);
-        LinkService links = new LinkService(properties);
+        LinkService links = new LinkService(new Editions(properties));
         CategoryCatalogService catalog = new CategoryCatalogService(client, links);
         service = new EcoProductService(client, catalog, new CategoryFilterService(client, catalog),
-                new ProductViewMapper(links, properties), links, properties);
+                new ProductViewMapper(links, properties), links,
+                new Editions(properties), properties);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andRespond(withSuccess(fixture("categories-beta.json"), MediaType.APPLICATION_JSON));
     }
@@ -77,7 +80,7 @@ class SearchOfferFiltersTest {
                         """, true))
                 .andRespond(withSuccess(fixture("cards-tv-55-stale-price.json"), MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(new SearchQuery(null, "tv", "tv_55_inches", 1200.0, null, null, null,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery(null, "tv", "tv_55_inches", 1200.0, null, null, null,
                 null, null, null, null), "claude");
 
         // Front-api's ImpactScore order, the LG removed and nothing reordered.
@@ -101,7 +104,7 @@ class SearchOfferFiltersTest {
                         """, true))
                 .andRespond(withSuccess(fixture("cards-smartphones-used-under-300.json"), MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(new SearchQuery(null, "smartphones", null, 300.0, "occasion", null, null,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery(null, "smartphones", null, 300.0, "occasion", null, null,
                 null, null, null, null), "claude");
 
         // The Crosscall's offer under 300 is new and its used one above; the Realme has no used offer at all.
@@ -130,7 +133,7 @@ class SearchOfferFiltersTest {
                 .andRespond(withSuccess(page("product-dishwasher-linarie.json", "product-dishwasher-beko.json"),
                         MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(new SearchQuery(null, "dishwasher", null, null, null, null, 1, null,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery(null, "dishwasher", null, null, null, null, 1, null,
                 null, null, null), "claude");
 
         assertThat(result.products()).extracting(ProductSummary::gtin).containsExactly("0684910432559");
@@ -149,7 +152,7 @@ class SearchOfferFiltersTest {
                         """, true))
                 .andRespond(withSuccess(fixture("cards-oven-pyrolysis-no-fresh-offer.json"), MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(new SearchQuery(null, "oven", "oven_pyrolysis", null, null, null, 1,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery(null, "oven", "oven_pyrolysis", null, null, null, 1,
                 null, null, false, null), "claude");
 
         assertThat(result.products()).isEmpty();
@@ -183,7 +186,7 @@ class SearchOfferFiltersTest {
                         """.formatted(136.85 / EcoProductService.PRICE_BOUND_BUCKETS), true))
                 .andRespond(withSuccess(countPage(3, ""), MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(new SearchQuery(null, "tv", null, 400.0, null, "prix", 2, null, null,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery(null, "tv", null, 400.0, null, "prix", 2, null, null,
                 null, null), "claude");
 
         // Ascending shown price, equal prices by GTIN; the 3 products indexed below 136.85 were all read.
@@ -207,7 +210,7 @@ class SearchOfferFiltersTest {
                           {"key":"215.6","to":217.8,"count":3,"missing":false}],"min":198.5,"max":219.9}
                         """), MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(new SearchQuery(null, "tv", null, null, null, "price", 2, null, null,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery(null, "tv", null, null, null, "price", 2, null, null,
                 null, null), "claude");
 
         assertThat(result.products()).extracting(product -> product.bestOffer().price()).containsExactly(210.0);
@@ -223,7 +226,7 @@ class SearchOfferFiltersTest {
                 .andRespond(withSuccess(fixture("cards-tv-price-window.json"), MediaType.APPLICATION_JSON));
         server.expect(never(), requestTo(Matchers.startsWith(COUNT)));
 
-        SearchResult result = service.search(new SearchQuery(null, "tv", null, null, null, "prix", null, null, null,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery(null, "tv", null, null, null, "prix", null, null, null,
                 null, null), "claude");
 
         assertThat(result.products()).extracting(product -> product.bestOffer().price())
@@ -267,7 +270,7 @@ class SearchOfferFiltersTest {
                         fixture("product-dishwasher-medion-no-fresh-offer.json"), fixture("product-not-covered.json"),
                         fixture("product-uncovered-category.json")), MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(new SearchQuery("lave", null, null, 350.0, null, null, null, null, null,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery("lave", null, null, 350.0, null, null, null, null, null,
                 null, null), "claude");
 
         // Relevance order kept: the Bosch shows 389 at best, the Medion no offer, the wine cooler 499.
@@ -295,19 +298,19 @@ class SearchOfferFiltersTest {
                 .andRespond(withSuccess("{\"verticalGroups\":[],\"missingVerticalResults\":[{\"product\":" + mixed
                         + "},{\"product\":" + untracked + "}],\"accessoryResults\":[]}", MediaType.APPLICATION_JSON));
 
-        SearchResult any = service.search(new SearchQuery("casque", null, null, null, null, null, null, null, null,
+        SearchResult any = service.search(Edition.FR_FR, new SearchQuery("casque", null, null, null, null, null, null, null, null,
                 null, null), "claude");
-        SearchResult asNew = service.search(new SearchQuery("casque", null, null, null, "neuf", null, null, null, null,
+        SearchResult asNew = service.search(Edition.FR_FR, new SearchQuery("casque", null, null, null, "neuf", null, null, null, null,
                 null, null), "claude");
 
         // Any condition: the cheapest offer, as get_product; an offer without tracked link is counted, never shown.
         assertThat(any.notCovered()).containsExactly(
                 new NotCoveredProduct("4548736132580", "Casque X", 2,
-                        new OfferView("backmarket.fr", "occasion", 159.5, null)),
+                        new OfferView("backmarket.fr", "occasion", 159.5, null, null)),
                 new NotCoveredProduct("4548736132597", "Casque Y", 1, null));
         assertThat(any.disclosure()).isNull();
         assertThat(asNew.notCovered()).containsExactly(new NotCoveredProduct("4548736132580", "Casque X", 2,
-                new OfferView("darty.com", "neuf", 249.99, null)));
+                new OfferView("darty.com", "neuf", 249.99, null, null)));
     }
 
     @Test
@@ -323,7 +326,7 @@ class SearchOfferFiltersTest {
                                           "affiliationToken":"o"}]}}}}]}
                         """, MediaType.APPLICATION_JSON));
 
-        SearchResult result = service.search(new SearchQuery("casque", null, null, null, "neuf", null, null, null,
+        SearchResult result = service.search(Edition.FR_FR, new SearchQuery("casque", null, null, null, "neuf", null, null, null,
                 null, null, null), "claude");
 
         assertThat(result.notCovered()).containsExactly(new NotCoveredProduct("4548736132580", "Casque X", 2, null));

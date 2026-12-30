@@ -3,6 +3,8 @@ package org.open4goods.mcpserver.config;
 import java.util.List;
 import java.util.Map;
 
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 import org.open4goods.mcpserver.service.ClientChannelResolver;
 import org.open4goods.mcpserver.service.LinkService;
 import org.open4goods.mcpserver.service.McpUsageRecorder;
@@ -52,19 +54,22 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
     private final McpUsageRecorder recorder;
     private final ToolCallBudget budget;
     private final LinkService links;
+    private final Editions editions;
 
     /**
      * @param delegate the WebMVC stateless transport
      * @param recorder usage metrics and events
      * @param budget   tool call budget per client address
      * @param links    pages named in a refusal
+     * @param editions open editions, to name the one of a call
      */
     public ObservedServerTransport(McpStatelessServerTransport delegate, McpUsageRecorder recorder,
-            ToolCallBudget budget, LinkService links) {
+            ToolCallBudget budget, LinkService links, Editions editions) {
         this.delegate = delegate;
         this.recorder = recorder;
         this.budget = budget;
         this.links = links;
+        this.editions = editions;
     }
 
     @Override
@@ -117,6 +122,7 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
 
         private Mono<JSONRPCResponse> observeToolCall(McpTransportContext context, JSONRPCRequest request) {
             String tool = string(request.params(), "name");
+            Edition edition = edition(request.params());
             RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
             long start = System.nanoTime();
             ToolCallBudget.Refusal refusal = refusal(attributes);
@@ -124,7 +130,7 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
                 JSONRPCResponse answer = new JSONRPCResponse(McpSchema.JSONRPC_VERSION, request.id(),
                         new CallToolResult(List.of(new TextContent(message(refusal))), true, null, null), null);
                 recorder.recordRefusal(refusal.period());
-                record(context, tool, attributes, start, answer, ToolOutcome.RATE_LIMITED);
+                record(context, tool, edition, attributes, start, answer, ToolOutcome.RATE_LIMITED);
                 return Mono.just(answer);
             }
             Mono<JSONRPCResponse> response;
@@ -132,25 +138,25 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
                 response = handler.handleRequest(context, request);
             }
             catch (RuntimeException e) {
-                record(context, tool, attributes, start, null);
+                record(context, tool, edition, attributes, start, null);
                 throw e;
             }
             return response
-                    .doOnSuccess(answer -> record(context, tool, attributes, start, answer))
-                    .doOnError(error -> record(context, tool, attributes, start, null));
+                    .doOnSuccess(answer -> record(context, tool, edition, attributes, start, answer))
+                    .doOnError(error -> record(context, tool, edition, attributes, start, null));
         }
 
-        private void record(McpTransportContext context, String tool, RequestAttributes attributes, long start,
-                JSONRPCResponse response) {
-            record(context, tool, attributes, start, response,
+        private void record(McpTransportContext context, String tool, Edition edition, RequestAttributes attributes,
+                long start, JSONRPCResponse response) {
+            record(context, tool, edition, attributes, start, response,
                     outcome(response, ToolOutcome.recordedFailure(attributes), ToolOutcome.returned(attributes)));
         }
 
-        private void record(McpTransportContext context, String tool, RequestAttributes attributes, long start,
-                JSONRPCResponse response, ToolOutcome outcome) {
+        private void record(McpTransportContext context, String tool, Edition edition, RequestAttributes attributes,
+                long start, JSONRPCResponse response, ToolOutcome outcome) {
             try {
-                recorder.recordToolCall(new ToolCall(tool, channel(context), internal(context), userAgent(attributes),
-                        outcome, System.nanoTime() - start,
+                recorder.recordToolCall(new ToolCall(tool, edition, channel(context), internal(context),
+                        userAgent(attributes), outcome, System.nanoTime() - start,
                         response == null ? null : response.result()));
             }
             catch (RuntimeException e) {
@@ -211,6 +217,16 @@ public class ObservedServerTransport implements McpStatelessServerTransport {
             return recordedFailure;
         }
         return response == null || returned ? ToolOutcome.INTERNAL_ERROR : ToolOutcome.INPUT_ERROR;
+    }
+
+    /**
+     * @param params parameters of the call
+     * @return the open edition the call asks for, {@code null} for any other value: the event never holds it
+     */
+    private Edition edition(Object params) {
+        Object arguments = params instanceof Map<?, ?> map ? map.get("arguments") : null;
+        Object tag = arguments instanceof Map<?, ?> map ? map.get("edition") : null;
+        return tag == null || tag instanceof String ? editions.find((String) tag).orElse(null) : null;
     }
 
     private static boolean isError(Object result) {

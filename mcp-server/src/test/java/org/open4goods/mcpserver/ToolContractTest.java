@@ -28,6 +28,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.open4goods.mcpserver.service.EcoProductService;
+import org.open4goods.mcpserver.service.InputLimits;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -103,6 +104,10 @@ class ToolContractTest {
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
+    /** Tools whose answer holds a price, hence names its {@code market} (GOU-5699). */
+    static final List<String> PRICED_TOOLS = List.of("search_products", "get_category_stats", "get_product",
+            "compare_products", "find_used_alternatives", "price_advice", "find_better_alternatives");
+
     /** {@code asOf} is the day of the golden file. */
     @TestConfiguration
     static class FixedClock {
@@ -133,8 +138,8 @@ class ToolContractTest {
                 .as("outputSchema of %s", name).isEqualTo("object"));
         // A nullable component is optional; required ones are those always set.
         JsonNode sheet = tools.get("get_product").path("outputSchema");
-        assertThat(names(sheet.path("required"))).containsExactlyInAnyOrder("product", "criteria", "newOffers",
-                "usedOffers", "disclosure");
+        assertThat(names(sheet.path("required"))).containsExactlyInAnyOrder("market", "product", "criteria",
+                "newOffers", "usedOffers", "disclosure");
         JsonNode product = property(sheet, sheet, "product");
         JsonNode impactScore = property(sheet, product, "impactScore");
         assertThat(names(impactScore.path("required"))).containsExactly("rated");
@@ -261,7 +266,8 @@ class ToolContractTest {
         assertThat(annotations.path("openWorldHint").asBoolean()).isFalse();
         // Only what is always set is required: a reference without rating has no filters, no order, no disclosure.
         JsonNode output = alternatives.path("outputSchema");
-        assertThat(names(output.path("required"))).containsExactlyInAnyOrder("reference", "alternatives", "note");
+        assertThat(names(output.path("required"))).containsExactlyInAnyOrder("market", "reference", "alternatives",
+                "note");
         JsonNode applied = property(output, output, "appliedFilters");
         assertThat(names(applied.path("required"))).containsExactlyInAnyOrder("impactScoreAbove", "priceRule");
         JsonNode alternative = property(output, property(output, output, "alternatives"), "items");
@@ -327,6 +333,8 @@ class ToolContractTest {
         assertThat(call("search_products", Map.of("categoryId", marker + "-".repeat(80))).path("isError").asBoolean())
                 .isTrue();
         assertThat(call("get_product", Map.of("gtin", marker)).path("isError").asBoolean()).isTrue();
+        assertThat(call("get_product", Map.of("gtin", RATED, "edition", marker + "z".repeat(20))).path("isError")
+                .asBoolean()).isTrue();
         assertThat(call("search_products", Map.of("categoryId", "washing-machine", "filters",
                 List.of(Map.of("key", "BRAND", "values", List.of(marker + "y".repeat(120)))))).path("isError")
                 .asBoolean()).isTrue();
@@ -383,7 +391,8 @@ class ToolContractTest {
                 FRONT_API.takeRequests();
                 ObjectNode entry = observed.addObject().put("tool", call.getKey());
                 entry.set("arguments", jsonMapper.valueToTree(call.getValue()));
-                entry.set("result", assertStructured(call(call.getKey(), call.getValue())));
+                entry.set("result", withoutEditionFields(call.getKey(),
+                        assertStructured(call(call.getKey(), call.getValue()))));
                 ArrayNode requests = entry.putArray("requests");
                 FRONT_API.takeRequests().forEach(request -> requests.add(request.method() + " " + request.path() + "?"
                         + withoutEdition(request.query()) + (request.body().isEmpty() ? "" : " " + request.body())));
@@ -405,11 +414,78 @@ class ToolContractTest {
         }
     }
 
-    /** @return the query string without the parameter that names the audience, which every request must carry */
+    /** @return the answer without the fields that came with the argument, once checked: all at its root */
+    private static JsonNode withoutEditionFields(String tool, JsonNode answer) {
+        ObjectNode before = (ObjectNode) answer.deepCopy();
+        JsonNode market = before.remove("market");
+        JsonNode openEditions = before.remove("openEditions");
+        if (PRICED_TOOLS.contains(tool)) {
+            assertThat(market.asString()).as("market of %s", tool).isEqualTo("FR");
+        }
+        else {
+            assertThat(market).as("market of %s", tool).isNull();
+        }
+        if ("list_categories".equals(tool)) {
+            assertThat(names(openEditions)).containsExactly("fr-FR");
+        }
+        else {
+            assertThat(openEditions).as("openEditions of %s", tool).isNull();
+        }
+        return before;
+    }
+
+    /** @return the query string without {@code edition=fr-FR}, which every request must carry */
     private static String withoutEdition(String query) {
         List<String> parameters = new ArrayList<>(List.of(query.split("&")));
-        assertThat(parameters.remove("domainLanguage=fr")).as("audience of %s", query).isTrue();
+        assertThat(parameters.remove("edition=fr-FR")).as("edition of %s", query).isTrue();
         return String.join("&", parameters);
+    }
+
+    @Test
+    void everyToolTakesAnOptionalBoundedEditionAndPublishesNoListOfThem() throws Exception {
+        tools().forEach((name, tool) -> {
+            JsonNode edition = tool.path("inputSchema").path("properties").path("edition");
+            assertThat(edition.path("type").asString()).as(name).isEqualTo("string");
+            assertThat(edition.path("maxLength").asInt()).as(name).isEqualTo(InputLimits.MAX_EDITION_LENGTH);
+            assertThat(edition.has("enum")).as(name).isFalse();
+            assertThat(names(tool.path("inputSchema").path("required"))).as(name).doesNotContain("edition");
+            assertThat(edition.path("description").asString()).as(name)
+                    .contains("Par défaut fr-FR : prix et marchands de France",
+                            "Default fr-FR: prices and merchants of France");
+            JsonNode output = tool.path("outputSchema");
+            assertThat(names(output.path("required")).contains("market")).as("market of %s", name)
+                    .isEqualTo(PRICED_TOOLS.contains(name));
+        });
+        assertThat(names(tools().get("list_categories").path("outputSchema").path("required")))
+                .contains("openEditions");
+    }
+
+    @Test
+    void anEditionThatIsNotOpenIsRefusedInFrenchBeforeAnyFrontApiCall() throws Exception {
+        Map<String, Map<String, Object>> required = Map.of("get_category_stats", Map.of("categoryId", "washing-machine"),
+                "list_category_filters", Map.of("categoryId", "washing-machine"), "get_product", Map.of("gtin", RATED),
+                "compare_products", Map.of("gtins", List.of(RATED, HISENSE)), "find_used_alternatives",
+                Map.of("gtin", RATED), "price_advice", Map.of("gtin", RATED), "find_better_alternatives",
+                Map.of("gtin", RATED));
+        FRONT_API.takeRequests();
+        for (String tool : TOOLS) {
+            for (String edition : List.of("fr-BE", "de-AT", "en-US", "Belgique")) {
+                Map<String, Object> arguments = new HashMap<>(required.getOrDefault(tool, Map.of()));
+                arguments.put("edition", edition);
+                JsonNode result = call(tool, arguments);
+
+                assertThat(result.path("isError").asBoolean()).as("%s in %s", tool, edition).isTrue();
+                assertThat(result.path("content").path(0).path("text").asString().strip()).as("%s in %s", tool, edition)
+                        .isEqualTo("Nudger ne couvre pas encore ce pays : l'édition « " + edition + " » n'est pas "
+                                + "ouverte. Éditions ouvertes : fr-FR. fr-FR donne les prix et les marchands de France.");
+            }
+        }
+        assertThat(FRONT_API.takeRequests()).isEmpty();
+
+        for (String french : List.of("fr-FR", " fr-fr ", "")) {
+            assertThat(assertStructured(call("get_product", Map.of("gtin", RATED, "edition", french))).path("market")
+                    .asString()).as("edition « %s »", french).isEqualTo("FR");
+        }
     }
 
     @Test

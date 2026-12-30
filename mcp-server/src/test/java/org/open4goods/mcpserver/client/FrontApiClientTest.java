@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Timeout;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.GlobalSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchRequest;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.edition.Edition;
 import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.open4goods.mcpserver.exception.NotFoundException;
 import org.open4goods.mcpserver.exception.UnavailableException;
@@ -44,7 +45,7 @@ class FrontApiClientTest {
             fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
                     .andRespond(withStatus(status));
 
-            assertThatThrownBy(() -> fixture.client.globalSearch(new GlobalSearchRequest("x", null, null, 0, 5)))
+            assertThatThrownBy(() -> fixture.client.globalSearch(Edition.FR_FR, new GlobalSearchRequest("x", null, null, 0, 5)))
                     .as("HTTP %s", status.value())
                     .isInstanceOf(InvalidInputException.class)
                     .hasMessage(InvalidInputException.REJECTED_BY_FRONT_API)
@@ -61,7 +62,7 @@ class FrontApiClientTest {
             fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
                     .andRespond(withStatus(status));
 
-            assertThatThrownBy(() -> fixture.client.globalSearch(new GlobalSearchRequest("x", null, null, 0, 5)))
+            assertThatThrownBy(() -> fixture.client.globalSearch(Edition.FR_FR, new GlobalSearchRequest("x", null, null, 0, 5)))
                     .as("HTTP %s", status.value())
                     .isInstanceOf(UnavailableException.class)
                     .hasMessage(UnavailableException.INTERNAL);
@@ -88,15 +89,15 @@ class FrontApiClientTest {
         fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
                 .andRespond(withException(new SocketTimeoutException("Read timed out")));
 
-        assertThatThrownBy(() -> fixture.client.searchProducts("nowhere", null, new ProductSearchRequest(null, null),
+        assertThatThrownBy(() -> fixture.client.searchProducts(Edition.FR_FR, "nowhere", null, new ProductSearchRequest(null, null),
                 FrontApiClient.COUNT_INCLUDE, 0, 1)).isInstanceOf(NotFoundException.class);
         // The lookups keep "unknown" as an empty result; a size refusal stays an input error.
-        assertThat(fixture.client.product(12345678L)).isEmpty();
-        assertThatThrownBy(() -> fixture.client.product(87654321L)).isInstanceOf(InvalidInputException.class);
-        assertThatThrownBy(fixture.client::categoriesStats).isInstanceOf(UnavailableException.class)
+        assertThat(fixture.client.product(Edition.FR_FR, 12345678L)).isEmpty();
+        assertThatThrownBy(() -> fixture.client.product(Edition.FR_FR, 87654321L)).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> fixture.client.categoriesStats(Edition.FR_FR)).isInstanceOf(UnavailableException.class)
                 .hasMessage(UnavailableException.UNAVAILABLE);
         for (int call = 0; call < 3; call++) {
-            assertThatThrownBy(() -> fixture.client.globalSearch(new GlobalSearchRequest("x", null, null, 0, 5)))
+            assertThatThrownBy(() -> fixture.client.globalSearch(Edition.FR_FR, new GlobalSearchRequest("x", null, null, 0, 5)))
                     .isInstanceOf(UnavailableException.class)
                     .hasMessage(UnavailableException.UNAVAILABLE);
         }
@@ -109,7 +110,7 @@ class FrontApiClientTest {
         fixture.server.expect(requestTo(Matchers.containsString("&query=%7Bx%7D%20a%2Bb")))
                 .andRespond(withSuccess("{\"products\":{\"data\":[]}}", MediaType.APPLICATION_JSON));
 
-        assertThat(fixture.client.searchInCategory("tv", "{x} a+b", new ProductSearchRequest(null, null), 5)).isEmpty();
+        assertThat(fixture.client.searchInCategory(Edition.FR_FR, "tv", "{x} a+b", new ProductSearchRequest(null, null), 5)).isEmpty();
         fixture.server.verify();
     }
 
@@ -136,11 +137,11 @@ class FrontApiClientTest {
                 });
         try {
             CompletableFuture<?> first = CompletableFuture.runAsync(
-                    () -> fixture.client.globalSearch(new GlobalSearchRequest("x", null, null, 0, 5)));
+                    () -> fixture.client.globalSearch(Edition.FR_FR, new GlobalSearchRequest("x", null, null, 0, 5)));
             assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
 
             long start = System.nanoTime();
-            assertThatThrownBy(() -> fixture.client.globalSearch(new GlobalSearchRequest("y", null, null, 0, 5)))
+            assertThatThrownBy(() -> fixture.client.globalSearch(Edition.FR_FR, new GlobalSearchRequest("y", null, null, 0, 5)))
                     .isInstanceOf(UnavailableException.class)
                     .hasMessage("Nudger est très sollicité, réessaie dans une minute.");
             assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
@@ -156,7 +157,7 @@ class FrontApiClientTest {
         fixture.server.reset();
         fixture.server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
                 .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
-        fixture.client.globalSearch(new GlobalSearchRequest("z", null, null, 0, 5));
+        fixture.client.globalSearch(Edition.FR_FR, new GlobalSearchRequest("z", null, null, 0, 5));
         fixture.server.verify();
     }
 

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.edition.Editions;
 import org.open4goods.mcpserver.service.LinkService;
 import org.open4goods.mcpserver.service.McpUsageRecorder;
 import org.open4goods.mcpserver.service.ToolCallBudget;
@@ -83,7 +84,8 @@ class ToolCallBudgetTest {
             }
         };
         new ObservedServerTransport(delegate, Mockito.mock(McpUsageRecorder.class),
-                new ToolCallBudget(properties, clock, this::nanos), new LinkService(properties))
+                new ToolCallBudget(properties, clock, this::nanos), new LinkService(new Editions(properties)),
+                new Editions(properties))
                 .setMcpHandler(new CountingServer());
         handler = decorated.get();
     }

@@ -26,6 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.mcpserver.client.FrontApiClient;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.dto.ToolResults.BetterAlternativesResult;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 import org.open4goods.mcpserver.exception.InvalidInputException;
 import org.open4goods.mcpserver.exception.NotFoundException;
 import org.springframework.core.io.ClassPathResource;
@@ -64,7 +66,7 @@ class BetterAlternativesServiceTest {
         McpServerProperties properties = new McpServerProperties();
         properties.setSiteBaseUrl("https://nudger.fr/");
         FrontApiClient client = new FrontApiClient(builder.build(), properties);
-        LinkService links = new LinkService(properties);
+        LinkService links = new LinkService(new Editions(properties));
         service = new BetterAlternativesService(client, new CategoryCatalogService(client, links),
                 new ProductViewMapper(links, properties), links, properties);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
@@ -93,7 +95,7 @@ class BetterAlternativesServiceTest {
                         """, true))
                 .andRespond(withSuccess(fixture("cards-dishwasher-alternatives.json"), MediaType.APPLICATION_JSON));
 
-        BetterAlternativesResult result = service.find(String.valueOf(BEKO), null, null, null, "claude");
+        BetterAlternativesResult result = service.find(Edition.FR_FR, String.valueOf(BEKO), null, null, null, "claude");
 
         assertThat(result.reference().gtin()).isEqualTo("8690842680175");
         assertThat(result.reference().bestOffer().price()).isEqualTo(249.0);
@@ -123,7 +125,7 @@ class BetterAlternativesServiceTest {
         expectProduct(BEKO, fixture("product-dishwasher-beko.json"));
         expectCards("dishwasher", fixture("cards-dishwasher-alternatives.json"));
 
-        BetterAlternativesResult result = service.find(String.valueOf(BEKO), null, null, null, "claude");
+        BetterAlternativesResult result = service.find(Edition.FR_FR, String.valueOf(BEKO), null, null, null, "claude");
 
         // THOMSON's cheapest offer is used (271.99) but its best new offer is 329.99, above 298.8; the unrated
         // product and the 6.04 one, shown 6.0 like the reference, are not better.
@@ -150,7 +152,7 @@ class BetterAlternativesServiceTest {
                         "{\"field\":\"price.minPrice.price\",\"operator\":\"range\",\"max\":600.0}")))
                 .andRespond(withSuccess(fixture("cards-dishwasher-alternatives.json"), MediaType.APPLICATION_JSON));
 
-        BetterAlternativesResult result = service.find(String.valueOf(BEKO), 600.0, 50, false, "claude");
+        BetterAlternativesResult result = service.find(Edition.FR_FR, String.valueOf(BEKO), 600.0, 50, false, "claude");
 
         assertThat(result.appliedFilters().maxPrice()).isEqualTo(600.0);
         assertThat(result.appliedFilters().priceRule()).isEqualTo("maxPrice donné : meilleure offre neuve au plus 600 €.");
@@ -175,7 +177,7 @@ class BetterAlternativesServiceTest {
         }
         server.expect(never(), requestTo(Matchers.containsString("pageNumber=3")));
 
-        BetterAlternativesResult partial = service.find(String.valueOf(BEKO), null, 2, null, "claude");
+        BetterAlternativesResult partial = service.find(Edition.FR_FR, String.valueOf(BEKO), null, 2, null, "claude");
 
         assertThat(partial.alternatives()).isEmpty();
         assertThat(partial.note()).startsWith("Aucune alternative parmi les 18 premiers produits mieux notés lus (non "
@@ -195,7 +197,7 @@ class BetterAlternativesServiceTest {
         expectPage("dishwasher", 1, "6", page(List.of(card(3000000000007L, 6.4, 350.0))));
         server.expect(never(), requestTo(Matchers.containsString("pageNumber=2")));
 
-        BetterAlternativesResult result = service.find(String.valueOf(BEKO), null, 2, null, "claude");
+        BetterAlternativesResult result = service.find(Edition.FR_FR, String.valueOf(BEKO), null, 2, null, "claude");
 
         assertThat(result.alternatives()).extracting(item -> item.product().gtin()).containsExactly("3000000000001");
         assertThat(result.note()).startsWith("1 alternative(s)").doesNotContain("partielle");
@@ -212,10 +214,10 @@ class BetterAlternativesServiceTest {
                 + "{\"scores\":{\"ECOSCORE\":{\"value\":11.0}},\"impactScore\":{\"status\":\"NOT_RATED\","
                 + "\"notRatedReason\":\"OUTDATED_METHOD\",\"currentMethodologyVersion\":2}}}");
 
-        BetterAlternativesResult notRated = service.find("4242005999999", null, null, null, "claude");
-        BetterAlternativesResult uncovered = service.find("4242005777777", null, null, null, "claude");
-        BetterAlternativesResult unclassified = service.find("3016661234567", null, null, null, "claude");
-        BetterAlternativesResult outdated = service.find("4242005999450", null, null, null, "claude");
+        BetterAlternativesResult notRated = service.find(Edition.FR_FR, "4242005999999", null, null, null, "claude");
+        BetterAlternativesResult uncovered = service.find(Edition.FR_FR, "4242005777777", null, null, null, "claude");
+        BetterAlternativesResult unclassified = service.find(Edition.FR_FR, "3016661234567", null, null, null, "claude");
+        BetterAlternativesResult outdated = service.find(Edition.FR_FR, "4242005999450", null, null, null, "claude");
 
         assertThat(List.of(notRated, uncovered, unclassified, outdated)).allSatisfy(result -> {
             assertThat(result.alternatives()).isEmpty();
@@ -253,7 +255,7 @@ class BetterAlternativesServiceTest {
                         """, true))
                 .andRespond(withSuccess(fixture("cards-dishwasher-alternatives.json"), MediaType.APPLICATION_JSON));
 
-        BetterAlternativesResult result = service.find(String.valueOf(NARROW), null, null, null, "claude");
+        BetterAlternativesResult result = service.find(Edition.FR_FR, String.valueOf(NARROW), null, null, null, "claude");
 
         assertThat(result.appliedFilters().capacity()).isNull();
         assertThat(result.appliedFilters().maxPrice()).isNull();
@@ -276,7 +278,7 @@ class BetterAlternativesServiceTest {
         expectCards("dishwasher", page(List.of(fixture("product-dishwasher-medion-no-fresh-offer.json"),
                 card(4242005000011L, 12.0, 300.0))));
 
-        BetterAlternativesResult result = service.find(String.valueOf(NARROW), null, null, null, "claude");
+        BetterAlternativesResult result = service.find(Edition.FR_FR, String.valueOf(NARROW), null, null, null, "claude");
 
         assertThat(result.appliedFilters().maxPrice()).isNull();
         assertThat(result.alternatives()).extracting(item -> item.product().gtin()).containsExactly("4242005000011");
@@ -293,8 +295,8 @@ class BetterAlternativesServiceTest {
                 .andExpect(content().string(Matchers.not(Matchers.containsString("PLACE_SETTINGS"))))
                 .andRespond(withSuccess(EMPTY_PAGE, MediaType.APPLICATION_JSON));
 
-        BetterAlternativesResult zero = service.find("4242005999452", null, null, null, "claude");
-        BetterAlternativesResult implausible = service.find("4242005999453", null, null, null, "claude");
+        BetterAlternativesResult zero = service.find(Edition.FR_FR, "4242005999452", null, null, null, "claude");
+        BetterAlternativesResult implausible = service.find(Edition.FR_FR, "4242005999453", null, null, null, "claude");
 
         assertThat(List.of(zero, implausible)).allSatisfy(result -> {
             assertThat(result.appliedFilters().capacity()).isNull();
@@ -314,7 +316,7 @@ class BetterAlternativesServiceTest {
                 .andExpect(content().string(Matchers.containsString("\"max\":598.8")))
                 .andRespond(withSuccess(EMPTY_PAGE, MediaType.APPLICATION_JSON));
 
-        BetterAlternativesResult fridge = service.find("4242005999460", null, null, null, "claude");
+        BetterAlternativesResult fridge = service.find(Edition.FR_FR, "4242005999460", null, null, null, "claude");
 
         assertThat(fridge.appliedFilters().capacity()).satisfies(band -> {
             assertThat(band.unit()).isEqualTo("L");
@@ -332,7 +334,7 @@ class BetterAlternativesServiceTest {
                         + "numericValue\",\"operator\":\"range\",\"min\":128.0,\"max\":128.0}")))
                 .andRespond(withSuccess(EMPTY_PAGE, MediaType.APPLICATION_JSON));
 
-        BetterAlternativesResult phone = service.find("4242005999480", null, null, null, "claude");
+        BetterAlternativesResult phone = service.find(Edition.FR_FR, "4242005999480", null, null, null, "claude");
 
         assertThat(phone.appliedFilters().capacity().unit()).isEqualTo("Go");
         assertThat(phone.note()).contains("Capacité comparée : même capacité exactement que la référence (128 Go)");
@@ -350,7 +352,7 @@ class BetterAlternativesServiceTest {
                         sized(4242005999471L, "tv", "DIAGONALE_POUCES", "50", 50.0, 1, 450.0)
                                 .replace("\"value\":10.0", "\"value\":12.0"))), MediaType.APPLICATION_JSON));
 
-        BetterAlternativesResult tv = service.find("4242005999470", null, null, null, "claude");
+        BetterAlternativesResult tv = service.find(Edition.FR_FR, "4242005999470", null, null, null, "claude");
 
         assertThat(tv.reference().impactScore().noPositionReason()).isEqualTo("METHODOLOGY_V1");
         assertThat(tv.appliedFilters().maxPrice()).isEqualTo(480.0);
@@ -368,8 +370,8 @@ class BetterAlternativesServiceTest {
                 .andRespond(withSuccess(EMPTY_PAGE, MediaType.APPLICATION_JSON));
 
         // The compact of the dishwasher analysis: 3 place settings, compared with 2 to 4, up to 238.8 EUR.
-        BetterAlternativesResult compact = service.find("0684910432559", null, null, null, "claude");
-        BetterAlternativesResult best = service.find(String.valueOf(HISENSE), null, null, null, "claude");
+        BetterAlternativesResult compact = service.find(Edition.FR_FR, "0684910432559", null, null, null, "claude");
+        BetterAlternativesResult best = service.find(Edition.FR_FR, String.valueOf(HISENSE), null, null, null, "claude");
 
         assertThat(compact.alternatives()).isEmpty();
         assertThat(List.of(compact.appliedFilters().capacity().min(), compact.appliedFilters().capacity().max()))
@@ -386,7 +388,7 @@ class BetterAlternativesServiceTest {
         expectProduct(BEKO, fixture("product-dishwasher-beko.json"));
         expectCards("dishwasher", EMPTY_PAGE);
 
-        BetterAlternativesResult result = service.find(String.valueOf(BEKO), null, 3, null, "claude");
+        BetterAlternativesResult result = service.find(Edition.FR_FR, String.valueOf(BEKO), null, 3, null, "claude");
 
         assertThat(result.alternatives()).isEmpty();
         assertThat(result.appliedFilters()).isNotNull();
@@ -400,11 +402,11 @@ class BetterAlternativesServiceTest {
     void invalidInputsFailBeforeAnyFrontApiCall() {
         server.expect(never(), requestTo(Matchers.startsWith(FRONT + "/products")));
 
-        assertThatThrownBy(() -> service.find("12AB", null, null, null, "claude"))
+        assertThatThrownBy(() -> service.find(Edition.FR_FR, "12AB", null, null, null, "claude"))
                 .isInstanceOf(InvalidInputException.class);
-        assertThatThrownBy(() -> service.find(String.valueOf(BEKO), 0.0, null, null, "claude"))
+        assertThatThrownBy(() -> service.find(Edition.FR_FR, String.valueOf(BEKO), 0.0, null, null, "claude"))
                 .isInstanceOf(InvalidInputException.class).hasMessage("maxPrice doit être positif.");
-        assertThatThrownBy(() -> service.find(String.valueOf(BEKO), Double.NaN, null, null, "claude"))
+        assertThatThrownBy(() -> service.find(Edition.FR_FR, String.valueOf(BEKO), Double.NaN, null, null, "claude"))
                 .isInstanceOf(InvalidInputException.class);
     }
 
@@ -413,7 +415,7 @@ class BetterAlternativesServiceTest {
         server.expect(once(), requestTo(Matchers.startsWith(FRONT + "/products/4242005000002?")))
                 .andRespond(withResourceNotFound());
 
-        assertThatThrownBy(() -> service.find("4242005000002", null, null, null, "claude"))
+        assertThatThrownBy(() -> service.find(Edition.FR_FR, "4242005000002", null, null, null, "claude"))
                 .isInstanceOf(NotFoundException.class);
     }
 

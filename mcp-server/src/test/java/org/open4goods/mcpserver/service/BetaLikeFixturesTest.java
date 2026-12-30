@@ -19,6 +19,8 @@ import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
+import org.open4goods.mcpserver.edition.Edition;
+import org.open4goods.mcpserver.edition.Editions;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -46,10 +48,11 @@ class BetaLikeFixturesTest {
         McpServerProperties properties = new McpServerProperties();
         properties.setSiteBaseUrl("https://nudger.fr");
         FrontApiClient client = new FrontApiClient(builder.build(), properties);
-        LinkService links = new LinkService(properties);
+        LinkService links = new LinkService(new Editions(properties));
         CategoryCatalogService catalog = new CategoryCatalogService(client, links);
         service = new EcoProductService(client, catalog, new CategoryFilterService(client, catalog),
-                new ProductViewMapper(links, properties), links, properties);
+                new ProductViewMapper(links, properties), links,
+                new Editions(properties), properties);
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?")))
                 .andRespond(withSuccess(fixture("categories-beta.json"), MediaType.APPLICATION_JSON));
     }
@@ -82,7 +85,7 @@ class BetaLikeFixturesTest {
     private SearchResult searchTopDishwashers() {
         server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/products")))
                 .andRespond(withSuccess(fixture("search-dishwasher-20.json"), MediaType.APPLICATION_JSON));
-        return service.search(new SearchQuery(null, "dishwasher", null, null, null, null, 20, null, null, null, null),
+        return service.search(Edition.FR_FR, new SearchQuery(null, "dishwasher", null, null, null, null, 20, null, null, null, null),
                 "claude");
     }
 
