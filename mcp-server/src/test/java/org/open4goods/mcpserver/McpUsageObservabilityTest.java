@@ -115,8 +115,10 @@ class McpUsageObservabilityTest {
         post(port, call(9, "compare_products", "{\"gtins\":[\"4242005321452\",\"4242005999999\"]}"),
                 "X-Real-Ip", "198.51.100.9");
         assertThat(timerCount("compare_products", "claude", "unavailable")).isEqualTo(1);
-        // A closed edition, refused by the tool, and a value over the bound of the schema, refused by the SDK.
+        // A closed edition and a value that is not a tag, refused by the tool, and a value over the bound of the schema, refused by the SDK.
         post(port, call(10, "price_advice", "{\"gtin\":\"4242005321452\",\"edition\":\"de-AT\"}"),
+                "X-Real-Ip", "198.51.100.9");
+        post(port, call(12, "list_category_filters", "{\"categoryId\":\"tv\",\"edition\":\"fr_FR\"}"),
                 "X-Real-Ip", "198.51.100.9");
         post(port, call(11, "find_used_alternatives", "{\"gtin\":\"4242005321452\",\"edition\":\"" + BAD_EDITION
                 + "x".repeat(40) + "\"}"), "X-Real-Ip", "198.51.100.9");
@@ -137,13 +139,13 @@ class McpUsageObservabilityTest {
         assertThat(registry.get(McpUsageRecorder.INITIALIZE_METRIC).tag("client_name", "claude")
                 .tag("channel", "claude").counter().count()).isEqualTo(1);
 
-        await().atMost(Duration.ofSeconds(10)).until(() -> PLAUSIBLE.received().size() == 9);
+        await().atMost(Duration.ofSeconds(10)).until(() -> PLAUSIBLE.received().size() == 10);
         List<StubHttpServer.Received> requests = PLAUSIBLE.received();
         assertThat(requests).allSatisfy(request -> {
             assertThat(request.headers()).containsEntry("user-agent", "Nudger-MCP-Server/0.1.0")
                     .containsEntry("x-forwarded-for", "127.0.0.1");
-            assertThat(request.body()).doesNotContain(USER_TEXT, BAD_GTIN, BAD_TOOL, BAD_EDITION, "de-AT", "Claude-User", "127.0.0.1",
-                    "198.51.100", "internal");
+            assertThat(request.body()).doesNotContain(USER_TEXT, BAD_GTIN, BAD_TOOL, BAD_EDITION, "de-AT", "fr_FR",
+                    "Claude-User", "127.0.0.1", "198.51.100", "internal");
         });
         Map<String, JsonNode> events = requests.stream()
                 .map(request -> jsonMapper.readTree(request.body()))
@@ -152,10 +154,12 @@ class McpUsageObservabilityTest {
                 "https://mcp.nudger.fr/explain_impact_score", "https://mcp.nudger.fr/search_products",
                 "https://mcp.nudger.fr/get_product", "https://mcp.nudger.fr/unknown",
                 "https://mcp.nudger.fr/list_categories", "https://mcp.nudger.fr/compare_products",
-                "https://mcp.nudger.fr/price_advice", "https://mcp.nudger.fr/find_used_alternatives");
+                "https://mcp.nudger.fr/price_advice", "https://mcp.nudger.fr/find_used_alternatives",
+                "https://mcp.nudger.fr/list_category_filters");
         assertThat(events.get("https://mcp.nudger.fr/compare_products").path("props").path("edition").asString())
                 .isEqualTo("fr-FR");
-        for (String refusedEdition : List.of("price_advice", "find_used_alternatives", "list_categories")) {
+        for (String refusedEdition : List.of("price_advice", "find_used_alternatives", "list_categories",
+                "list_category_filters")) {
             assertThat(events.get("https://mcp.nudger.fr/" + refusedEdition).path("props").path("edition").asString())
                     .as(refusedEdition).isEqualTo("uncovered");
         }

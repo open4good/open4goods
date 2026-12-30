@@ -309,7 +309,8 @@ Constraints known on 2026-11-28:
     configuration of `mcp-server`: without address, the edition is closed. It is set with the switches of the site.
   - Any other tag, unknown or not open yet, gets a tool error, in French, before any front-api call: Nudger does not
     cover this country yet, the open editions, and that `fr-FR` gives the prices of France. Never a French price in
-    place of the answer. In an open edition, a product without offer on its market has none: the offers of France do
+    place of the answer. A value that is not language-COUNTRY (`fr`, `fr_FR`) gets the expected form instead, and a
+    covered country in another language that this language is not open. In an open edition, a product without offer on its market has none: the offers of France do
     not replace them.
   - Languages. The notes, errors, disclosure and names of a result are in the language of the edition (ADR 0025,
     section 5). `fr-BE` reads the texts of today. `de-AT` stays closed here until they exist in German, even once

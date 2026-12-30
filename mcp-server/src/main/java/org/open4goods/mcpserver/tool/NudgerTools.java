@@ -54,12 +54,12 @@ public class NudgerTools {
     private static final Logger LOGGER = LoggerFactory.getLogger(NudgerTools.class);
 
     /** Description of the {@code edition} argument, the same on every tool: it never lists the open editions. */
-    static final String EDITION = "Pays dont tu veux les prix, les marchands et les liens, sous la forme langue-pays "
-            + "(fr-BE pour la Belgique). Par défaut fr-FR : prix et marchands de France. list_categories donne les "
-            + "éditions ouvertes (openEditions), une autre est refusée.\n"
-            + "Country whose prices, merchants and links you want, as language-country (fr-BE for Belgium). Default "
-            + "fr-FR: prices and merchants of France. list_categories gives the open editions (openEditions), any "
-            + "other is refused.";
+    static final String EDITION = "Pays dont tu veux les prix, les marchands et les liens, sous la forme langue-PAYS, "
+            + "comme fr-FR. Par défaut fr-FR : prix et marchands de France. list_categories donne les éditions "
+            + "ouvertes (openEditions), une autre est refusée.\n"
+            + "Country whose prices, merchants and links you want, as language-COUNTRY, like fr-FR. Default fr-FR: "
+            + "prices and merchants of France. list_categories gives the open editions (openEditions), any other is "
+            + "refused.";
 
     private final EcoProductService service;
     private final CategoryStatsService statsService;

@@ -469,7 +469,7 @@ class ToolContractTest {
                 Map.of("gtin", RATED));
         FRONT_API.takeRequests();
         for (String tool : TOOLS) {
-            for (String edition : List.of("fr-BE", "de-AT", "en-US", "Belgique")) {
+            for (String edition : List.of("fr-BE", "de-AT", "en-US")) {
                 Map<String, Object> arguments = new HashMap<>(required.getOrDefault(tool, Map.of()));
                 arguments.put("edition", edition);
                 JsonNode result = call(tool, arguments);
@@ -480,12 +480,25 @@ class ToolContractTest {
                                 + "ouverte. Éditions ouvertes : fr-FR. fr-FR donne les prix et les marchands de France.");
             }
         }
+        // France is covered: a value that is not a tag gets the expected form, another language of France its own words.
+        for (String edition : List.of("fr", "FR", "fr_FR", "Belgique")) {
+            assertThat(refusal(edition)).isEqualTo("edition s'écrit langue-PAYS, comme fr-FR : « " + edition
+                    + " » n'a pas cette forme. Éditions ouvertes : fr-FR. fr-FR donne les prix et les marchands de France.");
+        }
+        assertThat(refusal("en-FR")).startsWith(
+                "Nudger ne couvre pas ce pays dans cette langue : l'édition « en-FR » n'est pas ouverte. ");
         assertThat(FRONT_API.takeRequests()).isEmpty();
 
         for (String french : List.of("fr-FR", " fr-fr ", "")) {
             assertThat(assertStructured(call("get_product", Map.of("gtin", RATED, "edition", french))).path("market")
                     .asString()).as("edition « %s »", french).isEqualTo("FR");
         }
+    }
+
+    private String refusal(String edition) throws Exception {
+        JsonNode result = call("get_product", Map.of("gtin", RATED, "edition", edition));
+        assertThat(result.path("isError").asBoolean()).as("edition « %s »", edition).isTrue();
+        return result.path("content").path(0).path("text").asString().strip();
     }
 
     @Test

@@ -37,8 +37,7 @@ public final class ToolResults {
             + "Ce n'est pas une appréciation de l'ImpactScore sur 20.";
 
     /** Schema description of {@code market}. */
-    static final String MARKET_DESCRIPTION = "Pays des prix et des marchands de cette réponse (code ISO, FR pour la "
-            + "France).";
+    static final String MARKET_DESCRIPTION = "Pays des prix de cette réponse (code ISO, FR pour la France).";
 
     private ToolResults() {
     }

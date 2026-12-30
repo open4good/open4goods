@@ -6,6 +6,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.exception.InvalidInputException;
@@ -25,6 +26,9 @@ import org.springframework.util.StringUtils;
 public class Editions {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Editions.class);
+
+    /** A language and a country, in any case, as {@link #find} reads them. */
+    private static final Pattern TAG_FORM = Pattern.compile("[A-Za-z]{2,3}-[A-Za-z]{2}");
 
     private final Map<Edition, String> baseUrls = new EnumMap<>(Edition.class);
 
@@ -73,9 +77,21 @@ public class Editions {
      * @throws InvalidInputException when it is unknown or closed: never the prices of France in its place
      */
     public Edition require(String tag) {
-        return find(tag).orElseThrow(() -> new InvalidInputException("Nudger ne couvre pas encore ce pays : l'édition "
-                + InputLimits.echo(tag) + " n'est pas ouverte. Éditions ouvertes : " + String.join(", ", openTags())
-                + ". fr-FR donne les prix et les marchands de France."));
+        return find(tag).orElseThrow(() -> new InvalidInputException(refusal(tag.trim()) + " Éditions ouvertes : "
+                + String.join(", ", openTags()) + ". fr-FR donne les prix et les marchands de France."));
+    }
+
+    /** Names the country as not covered only when the tag gives one that no open edition has: not for {@code fr}. */
+    private String refusal(String tag) {
+        String quoted = InputLimits.echo(tag);
+        if (!TAG_FORM.matcher(tag).matches()) {
+            return "edition s'écrit langue-PAYS, comme fr-FR : " + quoted + " n'a pas cette forme.";
+        }
+        String country = tag.substring(tag.indexOf('-') + 1);
+        if (baseUrls.keySet().stream().anyMatch(open -> open.market().equalsIgnoreCase(country))) {
+            return "Nudger ne couvre pas ce pays dans cette langue : l'édition " + quoted + " n'est pas ouverte.";
+        }
+        return "Nudger ne couvre pas encore ce pays : l'édition " + quoted + " n'est pas ouverte.";
     }
 
     /**

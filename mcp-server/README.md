@@ -31,11 +31,12 @@ prices, merchants and links of France. The server never guesses the country (ADR
 | Rule | Detail |
 |---|---|
 | Open edition | It has a public address (`mcp.site-base-url` for France, `mcp.edition-base-urls.<tag>` for the others) and the server has its texts in its language. `fr-FR` alone is open today; `de-AT` stays closed whatever its address, for want of German texts |
-| Any other tag | Tool error in French with the open editions, before any front-api call. `list_categories.openEditions` gives them too; no description nor schema lists them |
+| Any other tag | Tool error in French with the open editions, before any front-api call. `list_categories.openEditions` gives them too; no description nor schema lists them. A value that is not language-COUNTRY (`fr`, `fr_FR`) gets the expected form instead of "country not covered"; a covered country in another language (`en-FR`), that this language is not open |
 | `market` | Country of the prices (`FR`, `BE`), in every answer that holds a price: `list_categories`, `list_category_filters` and `explain_impact_score` have none |
 | Links | Product, category, method and `/contrib/` links are on the site of the edition; `from=/mcp/<client>` does not change. The links of a budget refusal stay on nudger.fr |
 | `homeMarket` | Country of the merchant of an offer, when it is not the country of the prices. Absent otherwise |
 | Lists, filters and counts | Products with an offer on the market of the edition. front-api also lists the products offered in France only: outside `fr-FR` the server adds `offersCount` at least 1 to every search (`FrontApiClient.onMarket`), whatever `activeOffersOnly` |
+| Stale offer | Outside `fr-FR`, a product with a fresh French offer and a single stale offer on the market still counts in `withActiveOffersCount` and `list_category_filters`, and a price quartile that falls on it is empty: front-api keeps it for its French offer (`SearchService.listedQuery`). To handle or measure before an edition opens |
 | Category totals | `productsCount`, `ratedCount` and `impactScore` of `get_category_stats` do not follow the market: a category has one cohort. Outside `fr-FR` the note says so. A sub-category counts the rated products front-api lists for the edition |
 | Product without offer on the market | `get_product` says it has none; the offers of France never replace them |
 
