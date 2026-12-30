@@ -36,6 +36,7 @@ const CARD_OFFER_KEYS = [
   'currency',
   'shortPrice',
   'quantityInStock',
+  'twinGtin',
 ] as const satisfies readonly (keyof ProductAggregatedPriceDto)[]
 
 const slimOffer = (offer: ProductAggregatedPriceDto | undefined) =>

@@ -104,6 +104,8 @@ const i18nMessages = {
         shipping: frFR.product.price.shipping,
         foreignMerchant: frFR.product.price.foreignMerchant,
         checkedAt: frFR.product.price.checkedAt,
+        bestPriceUnderOtherBarcode:
+          frFR.product.price.bestPriceUnderOtherBarcode,
         availability: frFR.product.price.availability,
         report: frFR.product.price.report,
       },
@@ -1111,6 +1113,42 @@ describe('ProductPriceSection', () => {
       'Prix relevé le 24 déc. à 00:05',
     ])
     await wrapper.unmount()
+  })
+
+  it('says once that the best price is under another barcode, without its trend (GOU-5504)', async () => {
+    const offer = (price: number, twinGtin?: string) => ({
+      datasourceName: 'fnac.com',
+      price,
+      currency: 'EUR' as const,
+      condition: 'NEW' as const,
+      url: `https://fnac.example/${price}`,
+      quantityInStock: 2,
+      twinGtin,
+    })
+    const mount = (twinGtin?: string) =>
+      mountComponent({
+        bestNewOffer: offer(90, twinGtin),
+        offersByCondition: { NEW: [offer(90, twinGtin), offer(100)] },
+        newTrend: {
+          trend: 'PRICE_DECREASE',
+          variation: -10,
+          lastPriceDatasourceName: 'fnac.com',
+        },
+      })
+    const mention = frFR.product.price.bestPriceUnderOtherBarcode
+
+    const joined = await mount('4000000000002')
+    expect(joined.text().split(mention)).toHaveLength(2)
+    expect(joined.get('.product-price__history-cta-mentions').text()).toContain(
+      mention
+    )
+    expect(joined.find('.product-price__trend').exists()).toBe(false)
+    await joined.unmount()
+
+    const own = await mount()
+    expect(own.text()).not.toContain(mention)
+    expect(own.find('.product-price__trend').exists()).toBe(true)
+    await own.unmount()
   })
 
   it('names a merchant of another country in place of its delivery (GOU-5237)', async () => {

@@ -23,6 +23,10 @@ import type {
 import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
+/**
+ * `joinedOffers` (ADR 0027): show the offers of the pages of the same product under other barcodes, where front-api
+ * has this view on. Each route of the site asks for it; open data and the GTIN resolution stay per barcode.
+ */
 export const useProductService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
@@ -44,7 +48,8 @@ export const useProductService = (edition: Edition) => {
   }
 
   const getProductByGtin = async (
-    gtin: string | number
+    gtin: string | number,
+    joinedOffers = false
   ): Promise<ProductDto> => {
     const parsedGtin =
       typeof gtin === 'number' ? gtin : Number.parseInt(gtin, 10)
@@ -57,6 +62,7 @@ export const useProductService = (edition: Edition) => {
       return await resolveApi().product({
         gtin: parsedGtin,
         edition,
+        ...(joinedOffers && { joinedOffers }),
       })
     } catch (error) {
       console.error('Error fetching product:', error)
@@ -201,16 +207,19 @@ export const useProductService = (edition: Edition) => {
   /** Number of products of several filter sets in one call (`POST /products/counts`), by key. */
   const countProducts = async (
     verticalId: string,
-    counts: ProductCountDto[]
+    counts: ProductCountDto[],
+    joinedOffers = false
   ): Promise<Record<string, number>> =>
     await resolveApi().productCounts({
       edition,
       verticalId,
       productCountsRequestDto: { counts },
+      ...(joinedOffers && { joinedOffers }),
     })
 
   const searchGlobalProducts = async (
-    payload: GlobalSearchRequestDto
+    payload: GlobalSearchRequestDto,
+    joinedOffers = false
   ): Promise<GlobalSearchResponseDto> => {
     const normalizedQuery = payload?.query?.trim()
 
@@ -230,6 +239,7 @@ export const useProductService = (edition: Edition) => {
         },
         query: {
           edition,
+          ...(joinedOffers && { joinedOffers }),
         },
         body: {
           query: normalizedQuery,
@@ -248,7 +258,8 @@ export const useProductService = (edition: Edition) => {
   }
 
   const fetchSearchSuggestions = async (
-    query: string
+    query: string,
+    joinedOffers = false
   ): Promise<SearchSuggestResponseDto> => {
     const normalizedQuery = query?.trim()
 
@@ -268,6 +279,7 @@ export const useProductService = (edition: Edition) => {
         query: {
           query: normalizedQuery,
           edition,
+          ...(joinedOffers && { joinedOffers }),
         },
       })
     } catch (error) {

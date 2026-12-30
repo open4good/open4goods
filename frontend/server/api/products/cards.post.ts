@@ -45,6 +45,7 @@ export default defineEventHandler(
         sort: payload.sort,
         aggs: payload.aggs,
         filters: widenSecondHandFilters(payload.filters),
+        joinedOffers: true,
       })
       logFacetQualityIssues(response.aggregations)
       response.aggregations = sanitizeFacetAggregations(response.aggregations)

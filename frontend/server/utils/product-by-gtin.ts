@@ -47,7 +47,7 @@ export const fetchProductByGtinParam = async (
   const productService = useProductService(edition)
 
   try {
-    return await productService.getProductByGtin(parsedGtin)
+    return await productService.getProductByGtin(parsedGtin, true)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
     logBackendError({ namespace, details: backendError })

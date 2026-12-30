@@ -37,7 +37,7 @@ export default defineEventHandler(
     const productService = useProductService(edition)
 
     try {
-      return await productService.fetchSearchSuggestions(normalizedQuery)
+      return await productService.fetchSearchSuggestions(normalizedQuery, true)
     } catch (error) {
       const backendError = await extractBackendErrorDetails(error)
       console.error(

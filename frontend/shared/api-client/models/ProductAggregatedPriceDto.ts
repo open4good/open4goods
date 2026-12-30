@@ -83,6 +83,10 @@ export interface ProductAggregatedPriceDto {
    * Home market of the merchant when it is not the market of the edition: the merchant is in another country, and its delivery cost and time are not known. Absent otherwise
    */
   homeMarket?: ProductAggregatedPriceDtoHomeMarketEnum | null
+  /**
+   * GTIN of the other page of the same product the offer comes from, with joinedOffers. Absent for an offer of the page itself
+   */
+  twinGtin?: string | null
 }
 
 /**
@@ -190,6 +194,12 @@ export function ProductAggregatedPriceDtoFromJSONTyped(
         : json['homeMarket'] === null
           ? null
           : json['homeMarket'],
+    twinGtin:
+      json['twinGtin'] === undefined
+        ? undefined
+        : json['twinGtin'] === null
+          ? null
+          : json['twinGtin'],
   }
 }
 
@@ -224,5 +234,6 @@ export function ProductAggregatedPriceDtoToJSONTyped(
     shippingTimeDays: value['shippingTimeDays'],
     importedAt: value['importedAt'],
     homeMarket: value['homeMarket'],
+    twinGtin: value['twinGtin'],
   }
 }
