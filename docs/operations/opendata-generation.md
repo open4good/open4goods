@@ -69,7 +69,7 @@ début à la fin du passage, publication R2 comprise, échec ou interruption com
 ni le Beta Build ni la release prod ne redémarrent l'api (`DEFERRED: api restart deferred`) : une release taguée
 pendant le passage du week-end ne le coupe plus (29/11, GOU-2898). Le marqueur est partagé avec le batch : le
 fichier ne disparaît qu'à la fin du dernier des deux, et chaque entrée ou sortie non finale le réécrit : son mtime
-reste récent, la limite de 20 h du déploiement ne court pas depuis le début du passage (GOU-3328). Voir `ci-workflows-status.md`.
+reste récent, la limite de 36 h du déploiement ne court pas depuis le début du passage (GOU-3328). Voir `ci-workflows-status.md`.
 
 ## Jeu impact refusé (GOU-2308)
 

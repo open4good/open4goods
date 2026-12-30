@@ -21,7 +21,7 @@ import org.slf4j.LoggerFactory;
  * deleted at its end, failure included. A holder started while another one runs keeps the file until the last one ends.
  * Each entry of a holder, and each exit that leaves another holder running, rewrites the file: {@code started=} and the
  * file mtime give the last entry or exit of a holder, not the start of the first one. The deployment declares a marker
- * stale after 20 h by its mtime, so a batch joining an open data pass started the day before stays protected (GOU-3328).
+ * stale after 36 h by its mtime, so a batch joining an open data pass started the day before stays protected (GOU-3328).
  * A single instance, shared by {@code BatchService} (batches and {@code clean-resources}), the open data pass, the
  * feed indexing queue and {@code BackupService}, owns the file.
  * Each feed holds it from its entry in the queue to the end of its import ({@link #feedIndexingActivity()}).
