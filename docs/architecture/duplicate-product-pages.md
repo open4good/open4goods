@@ -228,7 +228,8 @@ gives it in `base.nearModel` (`ProductNearModelService`), on the product page on
   difference in `difference`. The evidence of the page alone is stored before it and is skipped: the title that cites
   the model, and the doubts, whose measures carry the page's own GTIN.
   - `MEASURE`: name and unit from `texts/edition_<language>.properties` (`near-model.<KEY>`). `LABEL`: name, unit and
-    value labels from the attribute matrix. The numbers are in the format of the edition.
+    value labels from the attribute matrix, the name without its brackets when a unit follows the value. The numbers
+    are in the format of the edition.
   - `TITLE` / `BUNDLE`: the stored title of each page, in the French editions only. The batch does not store which page
     sells the lot, sometimes both do, so nothing tells it.
   - `CORRECTION` / `SEPARATE`: the fact only, never its proof.

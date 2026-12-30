@@ -28,6 +28,12 @@ import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.MultiGetItem;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.query.Criteria;
 import org.springframework.data.elasticsearch.core.query.CriteriaQuery;
@@ -86,6 +92,33 @@ class ProductRepositoryTest
 
         assertThat(lookup.found()).containsOnlyKeys(7333394145372L);
         assertThat(lookup.failedIds()).containsExactly(8690842629433L);
+    }
+
+    /** GOU-5754: a lookup that fails is left out of the result, but not without a trace. */
+    @Test
+    void multiGetFieldsLogsTheFailedLookupsAndKeepsTheOthers()
+    {
+        MultiGetItem.Failure failure = MultiGetItem.Failure.of(Product.DEFAULT_REPO, null, "8690842629433",
+                new IllegalStateException("shard down"), null);
+        when(elasticsearchOperations.multiGet(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
+                .thenReturn(List.of(MultiGetItem.of(new Product(7333394145372L), null), MultiGetItem.of(null, failure), MultiGetItem.of(null, null)));
+        Logger logger = (Logger) LoggerFactory.getLogger(ProductRepository.class);
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            assertThat(repository.multiGetFields(List.of(7333394145372L, 8690842629433L, 1L), "id"))
+                    .containsOnlyKeys(7333394145372L);
+        } finally {
+            logger.detachAppender(logs);
+        }
+
+        assertThat(logs.list).filteredOn(event -> event.getLevel() == Level.ERROR)
+                .singleElement().satisfies(event -> {
+                    assertThat(event.getFormattedMessage()).contains("8690842629433");
+                    // Logged with its stack trace
+                    assertThat(event.getThrowableProxy().getMessage()).isEqualTo("shard down");
+                });
     }
 
     @Test

@@ -1924,9 +1924,7 @@ public class ProductRepository implements DisposableBean {
 		for (MultiGetItem<Product> item : items) {
 			if (item.isFailed()) {
 				MultiGetItem.Failure failure = item.getFailure();
-				logger.error("Product lookup failed for id {} : {}", failure.getId(),
-						failure.getElasticsearchErrorCause() != null ? failure.getElasticsearchErrorCause().getReason()
-								: failure.getException());
+				logFailure(failure);
 				if (failure.getId() != null && !failure.getId().isEmpty()
 						&& failure.getId().chars().allMatch(Character::isDigit)) {
 					failedIds.add(Long.valueOf(failure.getId()));
@@ -1937,12 +1935,19 @@ public class ProductRepository implements DisposableBean {
 		}
 	}
 
+	private static void logFailure(MultiGetItem.Failure failure) {
+		logger.error("Product lookup failed for id {} : {}", failure.getId(),
+				failure.getElasticsearchErrorCause() != null ? failure.getElasticsearchErrorCause().getReason()
+						: failure.getException());
+	}
+
 	/**
 	 * Reads some fields of several products in one request, without cache. The products are partial: never write one back.
 	 *
 	 * @param ids    product ids (numeric GTIN)
 	 * @param fields source fields to read, {@code id} among them
-	 * @return the products that exist, by {@link Product#getId()}: {@link Product#gtin()} may be padded with zeros
+	 * @return the products read, by {@link Product#getId()}: {@link Product#gtin()} may be padded with zeros. One whose
+	 *         lookup failed is logged and left out, like one that does not exist
 	 */
 	public Map<Long, Product> multiGetFields(final Collection<Long> ids, final String... fields) {
 		Map<Long, Product> found = new HashMap<>();
@@ -1953,10 +1958,13 @@ public class ProductRepository implements DisposableBean {
 				.withIds(ids.stream().distinct().map(String::valueOf).toList())
 				.withSourceFilter(projectionSourceFilter(fields))
 				.build();
-		elasticsearchOperations.multiGet(query, Product.class, currentIndex()).stream()
-				.map(MultiGetItem::getItem)
-				.filter(Objects::nonNull)
-				.forEach(product -> found.put(product.getId(), product));
+		for (MultiGetItem<Product> item : elasticsearchOperations.multiGet(query, Product.class, currentIndex())) {
+			if (item.isFailed()) {
+				logFailure(item.getFailure());
+			} else if (item.hasItem()) {
+				found.put(item.getItem().getId(), item.getItem());
+			}
+		}
 		return found;
 	}
 

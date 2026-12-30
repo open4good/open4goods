@@ -195,9 +195,12 @@ public class ProductNearModelService {
         if (!StringUtils.hasText(name) || value == null || otherValue == null || value.equals(otherValue)) {
             return null;
         }
-        boolean measured = number(evidence.value()) != null && number(evidence.otherValue()) != null;
-        return new ProductNearModelDifferenceDto(evidence.kind().name(), evidence.name(), name, value, otherValue,
-                measured && StringUtils.hasText(unit) ? unit : null);
+        boolean measured = StringUtils.hasText(unit) && number(evidence.value()) != null
+                && number(evidence.otherValue()) != null;
+        // The brackets hold the unit only when there is one: "Classe énergétique (SDR)" keeps them
+        return new ProductNearModelDifferenceDto(evidence.kind().name(), evidence.name(),
+                measured ? ProductSeoMetaService.withoutBrackets(name) : name, value, otherValue,
+                measured ? unit : null);
     }
 
     /**

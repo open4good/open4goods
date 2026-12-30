@@ -421,9 +421,13 @@ public class ProductSeoMetaService {
         if (name == null || name.equalsIgnoreCase(type)) {
             return null;
         }
-        // "Diagonale (en pouces)": the unit follows the value
-        name = name.replaceAll("\\s*\\([^)]*\\)", "").trim();
+        name = withoutBrackets(name);
         return name.isEmpty() ? null : name;
+    }
+
+    /** Name of an attribute whose unit follows the value: "Diagonale" for "Diagonale (en pouces)". */
+    static String withoutBrackets(String name) {
+        return name.replaceAll("\\s*\\([^)]*\\)", "").trim();
     }
 
     /**
