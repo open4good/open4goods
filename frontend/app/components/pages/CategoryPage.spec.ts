@@ -53,7 +53,7 @@ const products = {
       fullSlug: `/televiseurs/${gtin}`,
       scores: { impactScore: { currentMethodologyVersion: 2 } },
     })),
-    // Two pages: the note goes under the pagination (GOU-4817).
+    // Two pages: the note stays above the list, the pagination under it (GOU-5766).
     page: { totalElements: 40, totalPages: 2 },
   },
   aggregations: [],
@@ -150,7 +150,7 @@ describe('CategoryPage (GOU-4714)', () => {
     window.location.hash = ''
   })
 
-  it('rend la barre et la colonne, et met la note de classement et l’avis « non notés » sous la liste', async () => {
+  it('rend la barre et la colonne, et met la note de classement et l’avis « non notés » au-dessus de la liste', async () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('.category-results-toolbar').exists()).toBe(true)
@@ -161,17 +161,21 @@ describe('CategoryPage (GOU-4714)', () => {
     expect(wrapper.get(NOTE).attributes('href')).toBe(
       '/classement-et-referencement'
     )
-    // As on the search page: list, pagination, then the note (GOU-4817).
+    // Bar, note, list, then pagination (GOU-5766): the note explains the order before it.
     const order = wrapper
-      .findAll(`.list-product-grid, .category-pagination, ${NOTE}`)
+      .findAll(
+        `.category-results-toolbar, .list-product-grid, .category-pagination, ${NOTE}`
+      )
       .map(element =>
         element.classes('list-product-grid')
           ? 'grid'
           : element.classes('category-pagination')
             ? 'pagination'
-            : 'note'
+            : element.classes('category-results-toolbar')
+              ? 'toolbar'
+              : 'note'
       )
-    expect(order).toEqual(['grid', 'pagination', 'note'])
+    expect(order).toEqual(['toolbar', 'note', 'grid', 'pagination'])
 
     await sortByImpactScore(wrapper)
     expect(wrapper.get('.category-results-note__notice').text()).toBe(
@@ -192,11 +196,22 @@ describe('CategoryPage (GOU-4714)', () => {
     })
     const reserved = '[data-testid="results-note-reserved-places"]'
 
-    await sortByImpactScore(wrapper)
-    ;(wrapper.vm as unknown as { sortOrder: string }).sortOrder = 'desc'
+    const vm = wrapper.vm as unknown as {
+      sortField: string | null
+      sortOrder: string
+    }
+    // The default sort of the page, once mounted: the ImpactScore, best first.
+    expect(vm.sortField).toBe('scores.ECOSCORE.value')
+    expect(wrapper.findAll(reserved)).toHaveLength(1)
+    expect(wrapper.get(reserved).text()).toMatch(
+      /10 premières places de la catégorie.*80 %/
+    )
+    vm.sortOrder = 'asc'
     await flushPromises()
-    expect(wrapper.get(reserved).text()).toMatch(/10 premières places de la catégorie.*80 %/)
-    ;(wrapper.vm as unknown as { sortOrder: string }).sortOrder = 'asc'
+    expect(wrapper.find(reserved).exists()).toBe(false)
+    vm.sortOrder = 'desc'
+    vm.sortField = 'price.minPrice.price'
+    await new Promise(resolve => setTimeout(resolve, 300))
     await flushPromises()
     expect(wrapper.find(reserved).exists()).toBe(false)
   })

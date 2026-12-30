@@ -4,6 +4,10 @@
 # application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
+  # GOU-5766: first places reserved (GOU-5744), in beta only. Must equal impactscore.reserved-places-verticals of the api
+  # application-beta.yml (BrandCriteriaVerticalsParityTest). The lists keep the order of the scores until the next
+  # batch of the api has stored the places. Prod stays the blank application.yml value (GOU-5768).
+  reserved-places-verticals: dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler
 
 # GOU-5504: joined view of the pages of one product (ADR 0027), in beta only. Must equal same-product.enabled-verticals
 # of the api application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.

@@ -29,7 +29,8 @@ import {
 } from '~~/shared/utils/localized-routes'
 
 /**
- * Note under the product list of a page with `CategoryResultsToolbar`
+ * Note of the product list of a page with `CategoryResultsToolbar`, above the
+ * list on the category page (GOU-5766), under it on the search page
  * (GOU-4708): the first places reserved to well documented products (GOU-5744)
  * and the "not rated" notice, when the page asks for them, then the ranking
  * criteria link (art. D111-6 C. conso) the bar does not show.

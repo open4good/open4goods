@@ -128,6 +128,13 @@ const COVERAGE: Array<{
     states: ['no cookie, light system'],
   },
   {
+    // GOU-5766: on in the stubbed televisions only.
+    checks: ['reservedPlaces'],
+    paths: ['/televiseurs', '/lave-vaisselles'],
+    viewports: [wide(360), wide(1280)],
+    states: ['light cookie'],
+  },
+  {
     checks: ['compareColumns'],
     paths: [COMPARE_PATH],
     viewports: [PHONE],

@@ -3,11 +3,23 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 
 import CategoryResultsNote from './CategoryResultsNote.vue'
+import deAT from '~~/i18n/locales/de-AT.json'
+import enUS from '~~/i18n/locales/en-US.json'
+import frFR from '~~/i18n/locales/fr-FR.json'
 
-vi.mock('vue-i18n', () => ({
+// Keys by default; the texts of a locale when a test sets `translate`.
+const i18nState = vi.hoisted(() => ({
+  translate: null as
+    null | ((key: string, params?: Record<string, unknown>) => string),
+  locale: 'fr-FR',
+}))
+
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
-    t: (key: string) => key,
-    locale: ref('fr-FR'),
+    t: (key: string, params?: Record<string, unknown>) =>
+      i18nState.translate?.(key, params) ?? key,
+    locale: ref(i18nState.locale),
   }),
 }))
 
@@ -28,7 +40,7 @@ const mountNote = (showNotRatedNotice?: boolean) =>
   })
 
 describe('CategoryResultsNote', () => {
-  it('links the ranking and listing page under the list (GOU-4708)', () => {
+  it('links the ranking and listing page (GOU-4708)', () => {
     const wrapper = mountNote()
     const link = wrapper.find('[data-testid="results-note-ranking-link"]')
 
@@ -51,6 +63,43 @@ describe('CategoryResultsNote', () => {
       'components.impactScore.v2.reservedPlaces'
     )
     expect(mountNote(true).find(selector).exists()).toBe(false)
+  })
+
+  // GOU-5766: English and German had never been read. The app is typed for fr-FR only: each locale is compiled under
+  // that key, which goes through the same message parser.
+  it.each([
+    ['fr-FR', frFR, /^Les 10 premières places .* au moins 80 % du poids total/],
+    ['en-US', enUS, /^The first 10 places .* at least 80% of the total weight/],
+    [
+      'de-AT',
+      deAT,
+      /^Die ersten 10 Plätze .* mindestens 80 % des Gesamtgewichts/,
+    ],
+  ])('reads the reserved places in %s', async (locale, messages, expected) => {
+    const { createI18n } = await import('vue-i18n')
+    const i18n = createI18n<object, string>({
+      legacy: false,
+      locale: 'fr-FR',
+      messages: { 'fr-FR': messages },
+    })
+    i18nState.translate = (key, params) =>
+      String(i18n.global.t(key, params ?? {}))
+    i18nState.locale = locale
+    try {
+      const wrapper = mount(CategoryResultsNote, {
+        props: { reservedPlaces: { places: 10, percent: 80 } },
+        global: { stubs: { NuxtLink: NuxtLinkStub } },
+      })
+      const sentence = wrapper
+        .get('[data-testid="results-note-reserved-places"]')
+        .text()
+
+      expect(sentence).toMatch(expected)
+      expect(sentence).not.toMatch(/[{}]/)
+    } finally {
+      i18nState.translate = null
+      i18nState.locale = 'fr-FR'
+    }
   })
 
   it('puts the not rated notice before the link when asked', () => {

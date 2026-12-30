@@ -893,7 +893,11 @@ interpolated, never `v-html`.
   An article without title or http(s) URL shows nothing; the block is absent when `news` is empty or missing.
 - Reserved first places (GOU-5744): the sentence shows only when front-api sends `reservedPlaces` (list sorted by
   descending ImpactScore, methodology page) or `placement` (product page). A coverage is displayed with
-  `resolveCoveragePercent`, rounded down: 79.5 % never reads "80 %".
+  `resolveCoveragePercent`, rounded down: 79.5 % never reads "80 %". On the category page, `CategoryResultsNote` sits
+  between the list bar and the first product (GOU-5766) and reads the sort of the list on screen (`displayedSort`):
+  until the browser picks its sort, `sortField` is null and the list is the server one, sorted with
+  `CATEGORY_INITIAL_SORT`, so the sentence is in the server HTML without a hydration mismatch. The `reservedPlaces`
+  check of `tests/ci/page-matrix.spec.ts` holds it, on the stubbed televisions (rule on) and dishwashers (rule off).
 - Brand part of the ImpactScore (GOU-4409, study GOU-3874 § 7), rendered only from the fields front-api sends while a
   brand criterion is active for the vertical (`brandCriteria`, absent otherwise, so nothing shows). Methodology page
   `/{vertical}/ecoscore`: section "Part marque" (`CategoryImpactBrandPart`, anchor `category-impact-brand-part`, with

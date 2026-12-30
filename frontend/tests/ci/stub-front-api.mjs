@@ -71,6 +71,12 @@ const EDITION_DATA = {
     ...body,
     ...(!isFrance && editionGuides(search)),
     alternates: alternates('televiseurs'),
+    // As impactscore.reserved-places-verticals of beta (GOU-5766), empty when the fixtures were recorded. The other
+    // categories keep the rule off.
+    impactScoreConfig: {
+      ...body.impactScoreConfig,
+      reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
+    },
   }),
   // Every recorded partner is of the French market (GOU-5367).
   '/partners/affiliation': (body, isFrance) => (isFrance ? body : []),
