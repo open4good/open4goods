@@ -607,8 +607,8 @@ offers it for ovens (rule of 2.5).
   sets as `TELEVISION`, so the category cannot tell them apart. A reference is
   compared on its letters and digits, ignoring case, with the model of the
   product and with the EPREL model identifier; never as a prefix or a pattern.
-  Applied in V1 too, as a scope rule. List and sources: `decisions.md`,
-  30/12/2026.
+  Applied in V1 too, as a scope rule. List: `verticals/impactscores/tv.yml`;
+  manufacturer page of each reference: PR #4975.
 - Both rules apply only when V2 is active (accessors of 1.2); V1 is unchanged.
 - The rule moves into a pure function (`ExclusionRules.evaluate(product,
   vConf)`) called by `updateExcludeStatus` and by the simulation.

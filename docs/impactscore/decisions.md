@@ -416,8 +416,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   plus hautes valeurs mesurées, 11 et 15 ans.
 - **Règle, hôtel** : les téléviseurs d'hôtel sortent du classement, comme les écrans professionnels. EPREL les classe
   `TELEVISION` : la liste donne donc 142 références complètes (LG 60, Samsung 56, Philips 26). Chaque référence, ou sa
-  série, a une page du fabricant sous "Hotel TV", "Hospitality TV" ou "Professional TV", relevée le 30/12/2026. Ni
-  préfixe ni finale : un H dans une référence LG ne prouve rien (43UH610V est un modèle grand public).
+  série, a une page du fabricant sous "Hotel TV", "Hospitality TV" ou "Professional TV", relevée le 30/12/2026 (liste
+  des pages dans la PR #4975). Ni préfixe ni finale : un H dans une référence LG ne prouve rien (43UH610V est un modèle
+  grand public).
 - **Clés** : `parsers.ignoredWhenBelow` et `parsers.bounds.MINGUARANTEEDSUPPORTYEARS` dans `verticals/tv.yml` ;
   `v2.excludedModels` dans `verticals/impactscores/tv.yml`, cause `excluded_model`.
 - **Affichage** : une valeur écartée n'est plus un critère de la note ni une ligne de la fiche technique. La valeur
@@ -428,7 +429,7 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
   bougent alors de 0,02 point au plus. Simulation finale à refaire avant la prod, avec la règle des premières places et
   GOU-5747.
-- **Limites** : quand c'est la veille simple qui est fausse (Hisense 85E7S), la veille réseau est écartée quand même. Un
-  nouveau téléviseur d'hôtel entre au classement tant que sa référence n'est pas dans la liste.
+- **Limites** : la règle ne dit pas laquelle des deux veilles est fausse. Pour le Hisense 85E7S (0,5 W en réseau, 2 W en
+  veille simple), c'est peut-être la veille simple ; la veille réseau est écartée quand même. Un nouveau téléviseur d'hôtel entre au classement tant que sa référence n'est pas dans la liste.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Retour arrière** : retirer les clés des deux YAML, chacune seule, puis le calcul suivant.
