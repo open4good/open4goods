@@ -807,6 +807,15 @@ Every downstream call should be wrapped in a thin service that:
 `ProductAttributesSection` shows them, with a mention. Never merge them into `indexedAttributes`: the structured data, the
 hero and the comparison read it.
 
+## Similar model (GOU-5754)
+
+`base.nearModel` (front-api, GOU-5753) is the page of the same brand and base model that the batch left separate. It is
+one more card of `ProductVigilanceSection`, counted by `ProductVigilanceTeaser`; `resolveNearModelNotice`
+(`app/utils/_near-model.ts`) is the only reader, for them and for the condition of the section in `ProductPage.vue`.
+`UNPROVEN` never shows a compared value. A `kind` it does not know, or an incomplete difference, gives the general
+sentence. The values come formatted for the edition: add the unit, never parse them. Names and merchant titles are
+interpolated, never `v-html`.
+
 ## Relay page (GOU-4791)
 
 - Page `/relayer-nudger` (`app/pages/relay-nudger/index.vue`, route `relay-nudger` of `LOCALIZED_ROUTE_PATHS`, so in the

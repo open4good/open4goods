@@ -2580,6 +2580,19 @@
         "description": "Differences were found between the data sources.",
         "showMore": "Show all differences",
         "showLess": "Show less"
+      },
+      "nearModel": {
+        "title": "Similar model",
+        "unproven": "No merchant confirms the exact model of this page.",
+        "different": "Similar model, but not the same.",
+        "bundle": "Similar model, but sold differently: at least one of the two pages is a bundle with another appliance.",
+        "separate": "Checked by our team: these are two different models.",
+        "measure": "{name}: {value} here, {otherValue} on the other page (merchant titles).",
+        "label": "{name}: {value} here, {otherValue} on the other page (energy label).",
+        "titleHere": "Merchant title here: {title}",
+        "titleOther": "On the other page: {title}",
+        "linkLabel": "Page of the similar model:",
+        "linkFallback": "View the page of the similar model"
       }
     },
     "admin": {

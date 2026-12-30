@@ -83,7 +83,39 @@ const EDITION_DATA = {
   }),
   '/products/8718863046678': (body, isFrance) => ({
     ...body,
-    base: { ...body.base, indexable: isFrance },
+    base: {
+      ...body.base,
+      indexable: isFrance,
+      // As `base.nearModel` of front-api (GOU-5753), off when the fixtures were recorded.
+      nearModel: {
+        confidence: 'UNPROVEN',
+        gtin: 8718863041000,
+        bestName: 'PHILIPS 40PFS6009/12',
+        fullSlug:
+          '/televiseurs/8718863041000-television-philips-40pfs600912-2024',
+      },
+    },
+  }),
+  '/products/7333394156125': body => ({
+    ...body,
+    base: {
+      ...body.base,
+      nearModel: {
+        confidence: 'CONTRADICTED',
+        gtin: 7333394145372,
+        bestName: 'ELECTROLUX E62LB200S 911572124',
+        fullSlug:
+          '/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s',
+        difference: {
+          kind: 'MEASURE',
+          key: 'PLACE_SETTINGS',
+          name: 'Capacité',
+          value: '14',
+          otherValue: '13',
+          unit: 'couverts',
+        },
+      },
+    },
   }),
 }
 /** No source is open for Belgium: no product has an offer there, whatever the route (GOU-5344). */

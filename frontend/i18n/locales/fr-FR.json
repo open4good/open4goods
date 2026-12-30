@@ -2580,6 +2580,19 @@
         "description": "Des différences ont été détectées entre les sources de données.",
         "showMore": "Voir toutes les différences",
         "showLess": "Voir moins"
+      },
+      "nearModel": {
+        "title": "Modèle proche",
+        "unproven": "Aucun marchand ne confirme le modèle exact de cette fiche.",
+        "different": "Modèle proche, mais différent.",
+        "bundle": "Modèle proche, mais vendu autrement : au moins une des deux fiches est un lot avec un autre appareil.",
+        "separate": "Vérifié par notre équipe : ce sont deux modèles différents.",
+        "measure": "{name} : {value} ici, {otherValue} sur l'autre fiche (titres des marchands).",
+        "label": "{name} : {value} ici, {otherValue} sur l'autre fiche (étiquette énergie).",
+        "titleHere": "Titre d'un marchand ici : {title}",
+        "titleOther": "Sur l'autre fiche : {title}",
+        "linkLabel": "Fiche du modèle proche :",
+        "linkFallback": "Voir la fiche du modèle proche"
       }
     },
     "admin": {
