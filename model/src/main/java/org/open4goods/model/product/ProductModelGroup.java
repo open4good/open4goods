@@ -149,6 +149,21 @@ public class ProductModelGroup {
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	private Map<String, TwinAttribute> twinAttributes;
 
+	/**
+	 * Summary of the line on its head (ADR 0031 section 4, GOU-5760, {@link VariantSummaries}): lowest fresh price by
+	 * market and condition bucket over every page of the line, and its colours. Searchable. {@code null} on the other
+	 * pages, and on a line head without offer nor colour. Variants only.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private LineSummary line;
+
+	/**
+	 * The products of the same brand and name (ADR 0031 section 5, GOU-5760, {@link VariantSummaries}), for the swatches
+	 * and the grid of the page. Not searchable. Variants only.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private VariantList variants;
+
 	public String getCandidateKey() {
 		return candidateKey;
 	}
@@ -283,5 +298,21 @@ public class ProductModelGroup {
 
 	public void setShade(String shade) {
 		this.shade = shade;
+	}
+
+	public LineSummary getLine() {
+		return line;
+	}
+
+	public void setLine(LineSummary line) {
+		this.line = line;
+	}
+
+	public VariantList getVariants() {
+		return variants;
+	}
+
+	public void setVariants(VariantList variants) {
+		this.variants = variants;
 	}
 }

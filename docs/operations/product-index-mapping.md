@@ -141,7 +141,7 @@ it logs an ERROR and stops starting. Check on beta, read only, that a new key
 adds no field: the number of fields of `GET products/_mapping` before and
 after a batch that writes it.
 
-### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`; GOU-4802, `price.offerFeedKeys` and `price.minPrice.feedKey`; GOU-4803, `price.feedOffers`; GOU-4896, `price.minPrice.stockStatus`; GOU-4370, `price.minPrice.market`; GOU-4375, `price.markets`; GOU-5705, `price.minPrice.expiresAt`; GOU-5759, `modelGroup.lineKey`, `modelGroup.lineHead` and the stored-only line fields)
+### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`; GOU-4802, `price.offerFeedKeys` and `price.minPrice.feedKey`; GOU-4803, `price.feedOffers`; GOU-4896, `price.minPrice.stockStatus`; GOU-4370, `price.minPrice.market`; GOU-4375, `price.markets`; GOU-5705, `price.minPrice.expiresAt`; GOU-5759, `modelGroup.lineKey`, `modelGroup.lineHead` and the stored-only line fields; GOU-5760, `modelGroup.line` and `modelGroup.variants`)
 
 The root of the mapping is `strict`: a document carrying a field the index
 mapping does not know yet is **rejected**. When a release adds a field that
@@ -178,6 +178,10 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    - `GET products/_mapping?filter_path=*.mappings.properties.price.properties.feedOffers`
      for `price.feedOffers`, the offers of the other feeds of a merchant
      (expected: `"type": "object", "enabled": false`);
+   - `GET products/_mapping?filter_path=*.mappings.properties.modelGroup.properties.variants`
+     for the variants of a smartphone model (expected: `"type": "object", "enabled": false`), and
+     `.../_mapping/field/modelGroup.line.colors,modelGroup.line.prices.*` for its line summary: a keyword,
+     then 4 fields per market (FR, BE, AT) and per condition (`newPrice`, `usedPrice`);
    - `GET products/_mapping?filter_path=*.mappings.properties.sourceAttributions`
      for `sourceAttributions` (expected: `"type": "object", "dynamic": "false"`).
 
