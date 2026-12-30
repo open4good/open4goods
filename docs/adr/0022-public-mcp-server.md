@@ -292,3 +292,46 @@ Constraints known on 2026-11-28:
     alone: Nudger does not follow every merchant.
   - The search expects French words, and the descriptions say so with an example. The assistant words the query: the
     index gets no English synonym, and the same English query sent as is may still find nothing.
+- 2026-12-30: edition of the user (GOU-5514, [ADR 0025](0025-market-and-edition.md)). Not in the code yet: until then
+  every tool answers for `fr-FR`. Normative:
+  - Every tool takes one optional argument, `edition`, a tag of ADR 0025 (`fr-FR`, `fr-BE`, `de-AT`). Without it,
+    `fr-FR`: nothing changes for the current clients, and one directory listing serves every country. The server never
+    guesses the country, neither from the address nor from the language: a hosted connector calls from its vendor's
+    servers.
+  - The description of the argument says that without it, prices and merchants are those of France. An answer with a
+    price names the market it is for (`market`: `FR`, `BE`), so that the assistant cannot repeat a French price as a
+    local one. The field is not called `edition`, which already names the edition of a brand source in the criteria.
+  - The `inputSchema` bounds the length of the argument and publishes no `enum`. The SDK refuses a value outside an
+    `enum` with its own message, before the tool runs, and each opening would change the schema, hence a new directory
+    review. The descriptions do not list the open editions either: `list_categories` and the error below give them.
+  - An edition is available when its indexing is open (GOU-5243 for `fr-BE`, GOU-4386 for `de-AT`) **and** the server
+    has its own texts in the language of the edition. The switch is the public address of the edition in the
+    configuration of `mcp-server`: without address, the edition is closed. It is set with the switches of the site.
+  - Any other tag, unknown or not open yet, gets a tool error, in French, before any front-api call: Nudger does not
+    cover this country yet, the open editions, and that `fr-FR` gives the prices of France. Never a French price in
+    place of the answer. In an open edition, a product without offer on its market has none: the offers of France do
+    not replace them.
+  - Languages. The notes, errors, disclosure and names of a result are in the language of the edition (ADR 0025,
+    section 5). `fr-BE` reads the texts of today. `de-AT` stays closed here until they exist in German, even once
+    nudger.at is indexed. Titles, descriptions, server instructions, `outputSchema` descriptions and prompts are
+    published once for every client: they belong to the server, not to an edition, and keep the rule of 2026-12-29. The
+    error for a closed edition stays in French too.
+  - Every tool, `explain_impact_score` included: its score, weights and thresholds are the same everywhere (ADR 0025,
+    section 9), but it gives names and a category link. One rule for ten tools is also simpler for an assistant.
+  - Product, category, method and `/contrib/` links are built on the domain of the edition. The `contentPath` stays
+    `/mcp/<client>`: a click does not record its edition. The links of a refusal of the call budget, written before the
+    tool runs, stay on nudger.fr.
+  - An offer whose merchant is in another country says so (`homeMarket` of front-api, ADR 0025, section 4).
+  - Every cache of front-api data or of a computed result has the edition in its key.
+  - Lists, filters and counts of products for sale hold the products with an offer on the market of the edition.
+    front-api also lists there the products offered in France only: the server filters them out, in
+    `get_category_stats` and `list_category_filters` too. `ratedCount` of a category stays that of the single cohort.
+  - "French market" in the amendment of 2026-12-29 reads "market of the edition". The search still expects French words
+    in `fr-FR` and `fr-BE`. For `de-AT` it is to be checked first: inside a category, front-api searches with its
+    French rules whatever the edition.
+  - Usage events carry the edition applied, from the closed list of the open editions, or `uncovered` for a refused
+    tag. Never the tag sent by the client. The rule that no argument is collected stands for all the others.
+  - The internal listener (ADR 0023) keeps the default: the question pages exist in `fr-FR` only.
+  - Not decided: German texts of the server, and whether the argument ships before the first opening. A new argument is
+    a change of the tool contract: before the ChatGPT listing (GOU-2904) it costs nothing, after it a new review. The
+    state of that listing was not checked here.

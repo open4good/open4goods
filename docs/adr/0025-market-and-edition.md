@@ -377,3 +377,6 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 - 2026-12-29 (GOU-5615): section 4, the home market of a TradeTracker source comes from the affiliate site of the
   account, declared by host in the configuration (`nudger.fr` alone by default). The feeds of an undeclared site are not
   read, except for the only site of an account.
+- 2026-12-30 (GOU-5514): the MCP server takes the edition as an optional argument, `fr-FR` by default, and opens an
+  edition once its indexing is open (section 8), with its own switch. Rules: [ADR 0022](0022-public-mcp-server.md),
+  amendment of 2026-12-30. Not in the code yet.
