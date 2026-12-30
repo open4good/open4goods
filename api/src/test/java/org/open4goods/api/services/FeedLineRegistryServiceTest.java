@@ -39,6 +39,7 @@ import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties.LineRegistry;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
+import org.open4goods.services.feedservice.service.FeedLineColumns;
 import org.open4goods.services.feedservice.service.FeedLineFingerprint;
 import org.open4goods.services.feedservice.service.FeedLineRegistry.FeedLineRead;
 import org.open4goods.commons.services.BarcodeValidationService;
@@ -427,6 +428,90 @@ class FeedLineRegistryServiceTest {
 		assertThat(lastReport().identicalInCategory()).isNull();
 	}
 
+	/**
+	 * GOU-5714: among the changed lines of single-line GTINs, those where only the price, the stock, the URL or the date
+	 * changed, and those where only the feedId of an Awin image changed; the changed lines of multi-line GTINs, over all
+	 * the lines. In a category and out of it.
+	 */
+	@Test
+	void theLinesWhereOnlyThePriceTheStockTheUrlOrTheDateChangeAreCounted() {
+		long inCategory1 = barcodes.toProductId(ean(1));
+		long inCategory2 = barcodes.toProductId(ean(2));
+		categories = () -> inCategory1 < inCategory2 ? new long[] { inCategory1, inCategory2 }
+				: new long[] { inCategory2, inCategory1 };
+		registry = newRegistry();
+		pass(Map.of(url(0), List.of(
+				typed(1, "price", "10", "title", "TV"),
+				typed(2, "price", "10", "title", "TV"),
+				typed(3, "price", "10", "aw_image_url", awinImage("a", 1)),
+				typed(4, "price", "10", "aw_image_url", awinImage("a", 1)),
+				typed(5, "price", "10", "aw_image_url", awinImage("a", 1)),
+				typed(6, "price", "10"), typed(6, "price", "11"),
+				typed(7, "aw_deep_link", "https://shop.example/7?t=1", "stock_quantity", "3", "last_updated", "2026-12-29",
+						"title", "TV"),
+				typed(8, "price", "10", "title", "TV")), url(1), List.of()));
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(
+				// Only the price
+				typed(1, "price", "11", "title", "TV"),
+				// The price and the title
+				typed(2, "price", "11", "title", "TV 4K"),
+				// Only the feedId of the Awin image
+				typed(3, "price", "10", "aw_image_url", awinImage("a", 2)),
+				// Another image
+				typed(4, "price", "10", "aw_image_url", awinImage("b", 1)),
+				// The price, and the feedId of the Awin image
+				typed(5, "price", "12", "aw_image_url", awinImage("a", 2)),
+				// One of the two lines changes
+				typed(6, "price", "10"), typed(6, "price", "12"),
+				// The link, the stock and the date
+				typed(7, "aw_deep_link", "https://shop.example/7?t=2", "stock_quantity", "2", "last_updated", "2026-12-30",
+						"title", "TV"),
+				typed(8, "price", "10", "title", "TV")), url(1), List.of()));
+
+		LineRegistryPassReport report = lastReport();
+		assertThat(report.changed()).isEqualTo(7);
+		assertThat(report.sampledChanged()).isEqualTo(6);
+		assertThat(report.sampledChangedInCategory()).isEqualTo(2);
+		assertThat(report.volatileOnly()).isEqualTo(3);
+		assertThat(report.volatileOnlyInCategory()).isEqualTo(1);
+		assertThat(report.awinImageFeedIdOnly()).isEqualTo(1);
+		assertThat(report.awinImageFeedIdOnlyInCategory()).isZero();
+		assertThat(report.singleLineChanged()).isEqualTo(6);
+		assertThat(report.singleLineChangedInCategory()).isEqualTo(2);
+		assertThat(report.multiLineChangedLines()).isEqualTo(1);
+		assertThat(report.multiLineChangedInCategory()).isZero();
+		// In a category: (0 + 1 / 2 × 2) / (0 + 2); out of it: (1 + 2 / 4 × 4) / (1 + 4)
+		assertThat(report.volatileShareInCategory()).isEqualTo(0.5);
+		assertThat(report.volatileShareOutOfCategory()).isEqualTo(0.6);
+		// The top of the columns still counts every column whose value differs, the feedId of an image included
+		assertThat(report.changedColumns()).contains(new LineRegistryPassReport.ColumnChange("price", 3),
+				new LineRegistryPassReport.ColumnChange("aw_image_url", 3));
+
+		// A new GTIN with two lines is new, not changed
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(typed(9, "price", "10"), typed(9, "price", "11")), url(1), List.of()));
+		assertThat(lastReport().multiLineChangedLines()).isZero();
+		assertThat(lastReport().volatileShareOutOfCategory()).isNull();
+
+		categories = () -> null;
+		registry = newRegistry();
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(typed(9, "price", "12")), url(1), List.of()));
+		assertThat(lastReport().volatileOnlyInCategory()).isNull();
+		assertThat(lastReport().multiLineChangedInCategory()).isNull();
+		assertThat(lastReport().volatileShareInCategory()).isNull();
+		assertThat(lastReport().volatileShareOutOfCategory()).isNull();
+	}
+
+	@Test
+	void theVolatileShareIsUnknownWithoutAChangedLineOrASample() {
+		assertThat(FeedLineRegistryService.volatileShare(0, 0, 0, 0)).isNull();
+		assertThat(FeedLineRegistryService.volatileShare(0, 0, 0, 5)).isNull();
+		assertThat(FeedLineRegistryService.volatileShare(3, 0, 0, 0)).isEqualTo(1.0);
+		assertThat(FeedLineRegistryService.volatileShare(0, 1, 3, 3)).isEqualTo(0.3333);
+	}
+
 	/** A file that the network did not import again since its previous OK read. */
 	@Test
 	void aFileNotImportedAgainIsCounted() {
@@ -540,6 +625,21 @@ class FeedLineRegistryServiceTest {
 			values.put(columns[i], columns[i + 1]);
 		}
 		return new Line(gtin < 1 ? null : ean(gtin), FeedLineFingerprint.of(SEED, values));
+	}
+
+	/** A line whose columns take the kinds the default columns of the parsing give them (GOU-5714). */
+	private static Line typed(long gtin, String... columns) {
+		Map<String, String> values = new LinkedHashMap<>();
+		values.put("ean", ean(gtin));
+		for (int i = 0; i < columns.length; i += 2) {
+			values.put(columns[i], columns[i + 1]);
+		}
+		return new Line(ean(gtin), FeedLineFingerprint.of(SEED, values, FeedLineColumns.of(null)));
+	}
+
+	private static String awinImage(String image, int feedId) {
+		return "https://images2.productserve.com/?w=200&h=200&url=ssl%3Awww.shop.example%2F" + image + ".jpg&feedId="
+				+ feedId + "&k=0f1e2d";
 	}
 
 	/** A valid EAN-13 of a French prefix, its check digit computed. */

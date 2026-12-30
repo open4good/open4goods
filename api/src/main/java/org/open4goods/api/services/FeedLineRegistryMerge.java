@@ -52,6 +52,12 @@ final class FeedLineRegistryMerge {
 		long otherGroupGtins;
 		long otherGroupLines;
 		long otherGroupChanged;
+		/** Changed lines of the GTINs with one line in the run and in the state (GOU-5714). */
+		long singleLineChanged;
+		long singleLineChangedInCategory;
+		/** Changed or new lines of the GTINs of the state with several lines, in the run or in the state. */
+		long multiLineChangedLines;
+		long multiLineChangedInCategory;
 	}
 
 	private static final Comparator<RecordReader> ORDER = (a, b) -> compare(a.gtin, a.fingerprint, b.gtin, b.fingerprint);
@@ -227,11 +233,14 @@ final class FeedLineRegistryMerge {
 		int onlyStated = stated - both;
 		boolean changes = onlyObserved > 0 || onlyStated > 0 && kind != Kind.OFF_PASS;
 		if (observed > 0) {
+			boolean inCategory = categories != null && Arrays.binarySearch(categories, gtin) >= 0;
+			int changed = Math.min(onlyObserved, onlyStated);
+			int added = Math.max(0, onlyObserved - onlyStated);
 			counts.gtins++;
 			counts.observedLines += observed;
 			counts.identical += both;
-			counts.changed += Math.min(onlyObserved, onlyStated);
-			counts.added += Math.max(0, onlyObserved - onlyStated);
+			counts.changed += changed;
+			counts.added += added;
 			if (kind != Kind.OFF_PASS) {
 				counts.absent += Math.max(0, onlyStated - onlyObserved);
 			}
@@ -241,8 +250,20 @@ final class FeedLineRegistryMerge {
 				if (both > 0 && changes) {
 					counts.multiLinePartlyChanged++;
 				}
+				// A GTIN the state does not know is new, not changed
+				if (stated > 0) {
+					counts.multiLineChangedLines += changed + added;
+					if (inCategory) {
+						counts.multiLineChangedInCategory += changed + added;
+					}
+				}
+			} else if (changed > 0) {
+				counts.singleLineChanged += changed;
+				if (inCategory) {
+					counts.singleLineChangedInCategory += changed;
+				}
 			}
-			if (categories != null && Arrays.binarySearch(categories, gtin) >= 0) {
+			if (inCategory) {
 				counts.linesInCategory += observed;
 				counts.identicalInCategory += both;
 			}

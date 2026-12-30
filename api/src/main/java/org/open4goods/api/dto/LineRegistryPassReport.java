@@ -40,6 +40,34 @@ import java.util.List;
  * @param sampledGtins         GTINs of the sample of lines kept to compare columns
  * @param sampledChanged       sampled GTINs with one line, changed since the previous sample
  * @param changedColumns       columns that differ most in those lines, most frequent first
+ * @param sampledChangedInCategory among {@code sampledChanged}, lines of a product in one of our categories,
+ *                             {@code null} when unknown (the same ids as {@code linesInCategory})
+ * @param volatileOnly         among {@code sampledChanged}, lines where only columns of price, stock, URL (product or
+ *                             affiliated link) or date (update, import) differ; an image that differs by the
+ *                             {@code feedId} of its Awin address alone does not count as a difference (GOU-5714). The
+ *                             kinds of the columns are those the CSV configuration of the feed, or the default columns
+ *                             of the parsing, give them; any other column, shipping included, is a real change
+ * @param volatileOnlyInCategory among them, lines of a product in one of our categories, {@code null} when unknown
+ * @param awinImageFeedIdOnly  among {@code sampledChanged}, lines where only image columns differ, by the
+ *                             {@code feedId} of their {@code images2.productserve.com} addresses alone (GOU-5710)
+ * @param awinImageFeedIdOnlyInCategory among them, lines of a product in one of our categories, {@code null} when
+ *                             unknown
+ * @param singleLineChanged    changed lines of all the GTINs with one line in the run and in the state, the GTINs the
+ *                             sample compares
+ * @param singleLineChangedInCategory among them, lines of a product in one of our categories, {@code null} when unknown
+ * @param multiLineChangedLines changed or new lines, over all the lines, of the GTINs of the state with several lines
+ *                             in the run or in the state; never sampled, so never counted twice with
+ *                             {@code volatileOnly}
+ * @param multiLineChangedInCategory among them, lines of a product in one of our categories, {@code null} when
+ *                             unknown
+ * @param volatileShareInCategory estimated share of the changed lines of products in one of our categories where only
+ *                             price, stock, URL or date changed: {@code (multiLineChangedInCategory +
+ *                             volatileOnlyInCategory / sampledChangedInCategory × singleLineChangedInCategory) /
+ *                             (multiLineChangedInCategory + singleLineChangedInCategory)}, to 4 decimals. The lines of
+ *                             GTINs with several lines count as volatile, an upper bound for them. {@code null} when
+ *                             unknown, when no line changed, or when single-line GTINs changed and none was sampled
+ * @param volatileShareOutOfCategory the same share for the other products, from the totals minus the counts in a
+ *                             category
  * @param fingerprintMs        time spent computing fingerprints, by the workers
  * @param observationMs        time spent recording the lines, by the workers
  * @param commitMs             time spent sorting and merging at the commit
@@ -51,7 +79,10 @@ public record LineRegistryPassReport(String datasourceConfigName, String datasou
 		long keptAbsent, long entries, Long linesInCategory, Long identicalInCategory, long multiLineGtins,
 		long multiLineLines, long multiLinePartlyChanged, long otherGroupGtins, long otherGroupLines,
 		long otherGroupChanged, long sampledGtins, long sampledChanged, List<ColumnChange> changedColumns,
-		long fingerprintMs, long observationMs, long commitMs, long stateBytes) {
+		Long sampledChangedInCategory, long volatileOnly, Long volatileOnlyInCategory, long awinImageFeedIdOnly,
+		Long awinImageFeedIdOnlyInCategory, long singleLineChanged, Long singleLineChangedInCategory,
+		long multiLineChangedLines, Long multiLineChangedInCategory, Double volatileShareInCategory,
+		Double volatileShareOutOfCategory, long fingerprintMs, long observationMs, long commitMs, long stateBytes) {
 
 	/**
 	 * A column that differs between two reads of the same sampled line.

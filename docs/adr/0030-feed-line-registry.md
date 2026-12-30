@@ -51,6 +51,19 @@ and confirming the Elasticsearch write are lots 3a and 3b (GOU-5707).
    in the group and GTINs shared with another group of the datasource, files not imported again by the network, time
    spent and state size. They are logged and served by `GET /feeds/line-registry` (last 5 runs per group, kept across
    restarts).
+   - **Volatile changes (GOU-5714).** To tell whether a line changed for its price alone, `feedservice` gives each
+     column a kind when it fingerprints the line (`FeedLineColumns`): price, stock, URL (product or affiliated link),
+     date (update, import), image or other, from the columns the CSV configuration of the feed, or the default columns
+     of the parsing, read for these fields. An image column holding an `images2.productserve.com` address keeps a
+     second hash without its `feedId` (GOU-5710: Awin changes it, the image stays the same). The fingerprint does not
+     change. In the same sample, for each changed line of a GTIN with one line: `volatileOnly` when only price, stock,
+     URL or date columns differ (the `feedId` of an image aside), `awinImageFeedIdOnly` when only that `feedId`
+     differs. Over all lines, the merge counts `singleLineChanged` and `multiLineChangedLines` (changed or new lines
+     of a known GTIN with several lines; never sampled, so never counted twice). Each count is also given for the
+     products in one of our categories. The report gives the estimated share
+     `(multiLineChangedLines + volatileOnly / sampledChanged × singleLineChanged) / (multiLineChangedLines +
+     singleLineChanged)`, in a category and out of it; it counts the multi-line lines as volatile, an upper bound for
+     them. It decides whether lot 3 stops computing a product again for a price alone (threshold 30 %, backlog 1.1.1).
 
 ## Consequences
 

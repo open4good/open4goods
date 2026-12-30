@@ -276,6 +276,12 @@ refused, and `ended(outcome, fingerprintNanos)` once the read ends. The fingerpr
 from the raw columns, before `parseCsvLine`, with a seed of the feed configuration, the reader version
 (`READ_VERSION`, to raise when the reading of a line changes) and `stockProvesNothing`.
 
+Each column of the line also gets a kind (`FeedLineColumns`, GOU-5714): price, stock, URL, date, image or other,
+from the columns the CSV configuration of the feed gives to these fields, then the default columns the parsing reads
+(`DEFAULT_*_COLUMNS` of the worker), then a fixed list of date columns (`last_updated`...). An image column holding an
+`images2.productserve.com` address keeps a second hash of its value without the values of `feedId`. Neither changes
+the fingerprint; the api uses them in its sample of lines only.
+
 Without a registry (`FeedLineRegistry.NONE`, setting `off`) no fingerprint is computed. An exception of the registry
 never stops a read: it is logged once and the read goes on without it. The fragments are the same with and without a
 registry.
