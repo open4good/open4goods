@@ -637,6 +637,11 @@ public class FeedIndexingWorker implements Runnable {
 			PresumedStock presumedStock = csvService.presumedStock();
 			FeedStockValues previousStock = csvService.lastOkStockValues(read.feedKey());
 			boolean stockProvesNothing = previousStock != null && previousStock.constant();
+			// Line registry (GOU-5704): no fingerprint computed when it records nothing
+			FeedLineRegistry.FeedLineRead lineRead = csvService.feedLineReadStarted(read.feedKey(), dsConfName,
+					dsProperties.getName(), read.startedAt(), passStartedAt, dsProperties.getImportedAt());
+			long lineSeed = lineRead == null ? 0 : FeedLineFingerprint.seed(dsProperties, stockProvesNothing);
+			long fingerprintNanos = 0;
 			StockValueCounter stockValues = new StockValueCounter();
 			long presumedOffers = 0;
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
@@ -730,6 +735,12 @@ public class FeedIndexingWorker implements Runnable {
 							    ));
 						// Before the parsing, which removes the columns it reads from the line
 						stockValues.add(rawStockValue(line, config));
+						FeedLineFingerprint.Line fingerprint = null;
+						if (lineRead != null) {
+							long fingerprintStart = System.nanoTime();
+							fingerprint = FeedLineFingerprint.of(lineSeed, line);
+							fingerprintNanos += System.nanoTime() - fingerprintStart;
+						}
 						DataFragment df = parseCsvLine(dsProperties, line, dsConfName, dedicatedLogger, feedLabel);
 						// Read outside a pass (GOU-5438): its offers correct those of the feed, without opening a run
 						df.setOffPassReadStartedAt(passStartedAt == null ? read.startedAt() : null);
@@ -744,6 +755,9 @@ public class FeedIndexingWorker implements Runnable {
 						dataFragmentIndexer.index(df, dsConfName);
 						offersIndexed++;
 						okItems++;
+						if (lineRead != null) {
+							lineRead.accepted(df.gtin(), fingerprint);
+						}
 						if (presumed) {
 							presumedOffers++;
 						}
@@ -753,19 +767,23 @@ public class FeedIndexingWorker implements Runnable {
 						throw e;
 					} catch (UnknownConditionException e) {
 						// Counted and summarized once per feed, never logged per line
+						refused(lineRead);
 						unknownConditionItems++;
 						if (unknownConditionSamples.size() < MAX_SAMPLES) {
 							unknownConditionSamples.add(e.conditionLabel());
 						}
 					} catch (ForeignCurrencyException e) {
+						refused(lineRead);
 						foreignCurrencyItems++;
 						if (foreignCurrencySamples.size() < MAX_SAMPLES) {
 							foreignCurrencySamples.add(e.currency());
 						}
 					} catch (ValidationException e) {
+						refused(lineRead);
 						validationFailedItems++;
 						dedicatedLogger.info("Validation exception ({}) while parsing {} (url={})", e.getMessage(), dataFragment(line), feedLabel);
 					} catch (Exception e) {
+						refused(lineRead);
 						errorItems++;
 						dedicatedLogger.warn("Error in {}, while parsing {} ({} cols)", dsConfName, feedLabel, line == null ? 0 : line.size(), e);
 					}
@@ -792,6 +810,9 @@ public class FeedIndexingWorker implements Runnable {
 				// Not reported when the api shutdown already reported this read as INTERRUPTED
 				if (currentRead.compareAndSet(read, null)) {
 					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, linesRead, offersIndexed, stockValues.summary());
+				}
+				if (lineRead != null) {
+					lineRead.ended(outcome, fingerprintNanos);
 				}
 				if (presumedStock == PresumedStock.DRY_RUN || presumedStock == PresumedStock.ON) {
 					logPresumedStock(read.feedKey(), presumedStock, outcome, stockValues.summary(), previousStock, presumedOffers);
@@ -2277,6 +2298,13 @@ public class FeedIndexingWorker implements Runnable {
 			return loggableFeedUrl(urls.iterator().next());
 		}
 		return dsProperties.getDatasourceConfigName();
+	}
+
+	/** Tells the line registry (GOU-5704) that a line was refused, when it records the read. */
+	private static void refused(FeedLineRegistry.FeedLineRead lineRead) {
+		if (lineRead != null) {
+			lineRead.refused();
+		}
 	}
 
 	/**

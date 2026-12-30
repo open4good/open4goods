@@ -356,6 +356,9 @@ feed:
       enabled: false
       max-age: 16h
       max-resumes: 3
+    # GOU-5704, ADR 0030: registry of the feed lines read. off (nothing written, no fingerprint), measure (registry and
+    # reports, no line skipped) or on (refused at startup until GOU-5707).
+    line-registry: off
   # Exact feed names, every network. GOU-5308: these two feeds give a new barcode to each item at every export.
   exclude-feed-key-contains:
     - maxxess.fr

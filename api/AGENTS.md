@@ -1069,6 +1069,36 @@ pas vide. Aucune migration : l'existant est la France par définition.
 Testé sur ES réel par `ProductIndexOfferFeedKeysIT`, `PriceExpirySweepServiceIT`, `FeedReadSweepServiceIT` et
 `DatasourcePurgeServiceIT`.
 
+## Registre des lignes de flux (GOU-5704, ADR 0030)
+
+Lot 1 de GOU-5542, en mesure seulement : aucune offre ne change. `FeedLineRegistryService` garde, par
+`datasourceConfigName` (le groupe), le GTIN normalisé, l'empreinte 64 bits de chacune de ses lignes et la date de vue.
+Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLineFingerprint`, prise avant
+`parseCsvLine`). Une ligne refusée ou sans GTIN valide n'a pas d'entrée.
+
+- **Réglage** `feed.indexation.line-registry` : `off` (défaut, ni fichier ni empreinte), `measure` (bêta seule, posée
+  dans `application-beta.yml`), `on` (lots 3a et 3b) refusé au démarrage d'ici là. Retour arrière : `off` puis
+  redémarrage ; les fichiers restent jusqu'à une remise à zéro.
+- **Fichiers** sous `feed-line-registry/` du dossier de travail (`ApiProperties.getFeedLineRegistryFolder()`) :
+  `<groupe>.reg` (état trié, enregistrements de 24 octets, en-tête avec version et CRC32C), `<groupe>.<run>.obs`
+  (lignes du run en cours), `<groupe>.samples.json` (échantillon de 1 000 GTIN pour les colonnes), `reports.json`.
+  Écriture dans un fichier temporaire puis déplacement. Un état absent, illisible, tronqué ou d'une autre version
+  repart de zéro (`startedFrom` du rapport dit pourquoi).
+- **Run et retrait** : un run est la passe d'un groupe, ou une lecture hors passe. Il est fusionné quand
+  `FeedReadJournalService.passEnded` dit la passe finie. Passe complète : les entrées non vues sont retirées. Passe
+  incomplète (lecture `FAILED`, passe reprise après un arrêt) : gardées 48 h après leur dernière vue. Hors passe : rien
+  n'est retiré. Un run coupé par un arrêt est fusionné comme incomplet par la passe suivante.
+- **Routes admin** : `GET /feeds/line-registry` (5 derniers runs par groupe, le plus récent d'abord,
+  `LineRegistryPassReport`) et `DELETE /feeds/line-registry/{datasourceConfigName}` (remise à zéro d'un groupe).
+  `DatasourcePurgeService` remet à zéro les groupes de la source purgée. Chaque fusion est aussi journalisée
+  (`Feed line registry of <groupe>: ...`).
+- **Mémoire** : le tas ne grandit pas avec le nombre de lignes (tri par morceaux de 262 144 enregistrements puis
+  fusion). Mesure : `mvn -q --offline -pl api test -Dtest='FeedLineRegistryServiceTest#theHeapDoesNotGrowWithTheEntries'
+  -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx48m`. Le 30/12/2026, pour 5 M de lignes : tas de 30 Mo après GC
+  (comme pour 10 000), état de 114 Mo, fusion de 6,6 s ; jusqu'à 4 fois l'état sur disque pendant la fusion.
+- **Une erreur du registre n'arrête jamais une lecture** : `FeedIndexingService` journalise la première et ignore les
+  appels suivants de cette lecture.
+
 ## Clé de flux des offres (GOU-4802)
 
 Une offre (`AggregatedPrice`) porte `feedKey`, la clé du flux qui l'a lue : nom de la configuration de datasource et

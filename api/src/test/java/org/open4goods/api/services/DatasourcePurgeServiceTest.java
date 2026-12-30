@@ -167,6 +167,25 @@ class DatasourcePurgeServiceTest {
 		verify(repository, times(1)).store(anyCollection());
 	}
 
+	/** GOU-5704: a purge that writes resets the feed line registry of the datasource, a dry run leaves it. */
+	@Test
+	void aPurgeResetsTheFeedLineRegistryOfItsDatasource() {
+		index.addAll(List.of(mixedProduct(1L)));
+		FeedLineRegistryService registry = mock(FeedLineRegistryService.class);
+		when(registry.resetDatasource(RAKUTEN)).thenReturn(List.of("rakuten.com.yml"));
+		service.setLineRegistry(registry);
+
+		service.purge(RAKUTEN, DatasourcePurgeScope.ALL, true);
+		verify(registry, never()).resetDatasource(anyString());
+
+		service.purge(RAKUTEN, DatasourcePurgeScope.ALL, false);
+		verify(registry).resetDatasource(RAKUTEN);
+
+		// A registry that fails never fails the purge
+		doThrow(new IllegalStateException("disk full")).when(registry).resetDatasource(RAKUTEN);
+		assertThat(service.purge(RAKUTEN, DatasourcePurgeScope.ALL, false).dryRun()).isFalse();
+	}
+
 	@Test
 	void dryRunReportsWithoutWriting() {
 		index.addAll(List.of(mixedProduct(1L), product(2L, offer(OTHER, 5.0, ProductCondition.NEW))));

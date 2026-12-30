@@ -141,6 +141,22 @@ class FeedProvidersConfigBindingTest {
         assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.ON);
     }
 
+    /** GOU-5704: the line registry is off by default and in prod, measured in beta; YAML reads off as a boolean. */
+    @ParameterizedTest
+    @ValueSource(strings = {"application-beta.yml", "application-prod.yml"})
+    void theLineRegistryIsMeasuredInBetaOnly(String profileFile) throws IOException {
+        assertThat(new FeedIndexingProperties().getLineRegistry()).isEqualTo(FeedIndexingProperties.LineRegistry.OFF);
+        StandardEnvironment environment = loadApplicationYml();
+        assertThat(boundIndexing(environment).getLineRegistry()).isEqualTo(FeedIndexingProperties.LineRegistry.OFF);
+
+        new YamlPropertySourceLoader().load(profileFile, new ClassPathResource(profileFile))
+                .forEach(environment.getPropertySources()::addFirst);
+
+        assertThat(boundIndexing(environment).getLineRegistry()).isEqualTo(profileFile.contains("beta")
+                ? FeedIndexingProperties.LineRegistry.MEASURE
+                : FeedIndexingProperties.LineRegistry.OFF);
+    }
+
     /**
      * GOU-5247, GOU-5440: off in application.yml, on in beta and in prod, read by the {@code FeedIndexingProperties}
      * bean of ApiConfig. A single worker, so that the next feed of the queue is covered too.
