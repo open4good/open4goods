@@ -88,5 +88,9 @@ describe('server/api/products/resolve.get', () => {
 
     expect(response.product).toBeNull()
     expect(response.reason).toBe('ambiguous')
+    // Per barcode: the offers of another page would answer for this one (GOU-5504)
+    expect(searchProductsMock.mock.calls[0]![0]).not.toHaveProperty(
+      'joinedOffers'
+    )
   })
 })

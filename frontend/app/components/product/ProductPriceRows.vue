@@ -426,13 +426,10 @@ const offerBadges = computed<Badge[]>(() => {
   const entries: Badge[] = []
   const newOffer = props.product.offers?.bestNewOffer
   const occasionOffer = props.product.offers?.bestOccasionOffer
-  const newTrend = resolveShownTrend(
-    props.product.offers?.newTrend,
-    newOffer?.datasourceName
-  )
+  const newTrend = resolveShownTrend(props.product.offers?.newTrend, newOffer)
   const occasionTrend = resolveShownTrend(
     props.product.offers?.occasionTrend,
-    occasionOffer?.datasourceName
+    occasionOffer
   )
 
   if (newOffer) {

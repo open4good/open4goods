@@ -60,14 +60,15 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(ImpactScoreMethodology.parseBrandCriteriaVerticals(api));
     }
 
-    /** The joined view is off in every environment (GOU-5502): a vertical of the list changes both files. */
+    /** The joined view is on in beta only (GOU-5504): a vertical of the list changes both files. */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
     void bothModulesListTheSameVerticalsOfTheJoinedView(String profiles) {
         String placeholder = "${" + SameProductGroups.ENABLED_VERTICALS_PROPERTY + "}";
         String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
 
-        assertThat(api).as("api %s", profiles).isEmpty();
+        assertThat(api).as("api %s", profiles)
+                .isEqualTo(profiles.endsWith("beta") ? "washing-machine,dishwasher,tv,refrigerator" : "");
         assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
                 .isEqualTo(api);
     }

@@ -5,6 +5,11 @@
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
 
+# GOU-5504: joined view of the pages of one product (ADR 0027), in beta only. Must equal same-product.enabled-verticals
+# of the api application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.
+same-product:
+  enabled-verticals: washing-machine,dishwasher,tv,refrigerator
+
 # GOU-4879: read-only service login of QA (docs/operations/beta-service-login.md). Without the rendered
 # front.security.service-login.token-sha256, POST /auth/service answers 404.
 front:

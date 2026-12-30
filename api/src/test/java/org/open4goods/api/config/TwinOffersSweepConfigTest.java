@@ -33,7 +33,7 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
  * GOU-5504: the pass is always scheduled, but reads and writes nothing while no vertical has the joined view, which is
- * the case in every environment.
+ * the case in production.
  */
 class TwinOffersSweepConfigTest {
 
@@ -74,14 +74,15 @@ class TwinOffersSweepConfigTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
-	void noEnvironmentTurnsOnAVertical(String profiles) {
+	void onlyBetaTurnsOnVerticals(String profiles) {
 		SpringApplication application = new SpringApplication(EmptyConfiguration.class);
 		application.setWebApplicationType(WebApplicationType.NONE);
 		application.setBannerMode(Banner.Mode.OFF);
 		try (ConfigurableApplicationContext context = application.run(
 				"--spring.config.location=classpath:/application.yml", "--spring.profiles.active=" + profiles,
 				"--spring.docker.compose.enabled=false", "--logging.register-shutdown-hook=false")) {
-			assertThat(context.getEnvironment().getProperty(SameProductGroups.ENABLED_VERTICALS_PROPERTY)).isEmpty();
+			assertThat(context.getEnvironment().getProperty(SameProductGroups.ENABLED_VERTICALS_PROPERTY))
+					.isEqualTo(profiles.endsWith("beta") ? "washing-machine,dishwasher,tv,refrigerator" : "");
 			assertThat(context.getEnvironment().getProperty("api.twin-offers-sweep.interval")).isEqualTo("PT10M");
 		}
 	}
