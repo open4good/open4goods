@@ -368,6 +368,12 @@
       "defaultValue": []
     },
     {
+      "name": "variants.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "ADR 0031. Comma-separated vertical ids whose variant lines and exact duplicates are used in this environment whatever their YAML flag variants.enabled. Same value in front-api. An unknown vertical fails the startup. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "same-product.corrections-location",
       "type": "java.lang.String",
       "description": "ADR 0027. Spring resource location of the corrections table of the same product rule (pairs of GTINs, SAME or SEPARATE). Blank: no correction.",

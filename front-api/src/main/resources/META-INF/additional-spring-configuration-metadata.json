@@ -350,6 +350,18 @@
       "defaultValue": []
     },
     {
+      "name": "variants.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "ADR 0031. Comma-separated vertical ids whose variant lines and exact duplicates are used in this environment whatever their YAML flag variants.enabled, for the beta check. Same value in the api. Empty by default.",
+      "defaultValue": []
+    },
+    {
+      "name": "variants.google-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "ADR 0031. Comma-separated vertical ids whose variants are sent to Google in this environment whatever their YAML flag variants.google, for the beta check. Read by front-api only. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "front.offers.max-age",
       "type": "java.time.Duration",
       "description": "Maximum age of a served offer, from its indexation timestamp. Older offers are hidden from the offer list, best prices, offer count, SEO price range, search suggestions and /contrib/ links. Defaults to the api rule (ProductRepository.VALID_UNTIL_DURATION).",

@@ -304,6 +304,37 @@
                 "head": {
                     "type": "boolean"
                 },
+                "challengerId": {
+                    "type": "long",
+                    "index": false,
+                    "doc_values": false
+                },
+                "name": {
+                    "type": "keyword",
+                    "index": false,
+                    "doc_values": false
+                },
+                "lineKey": {
+                    "type": "keyword"
+                },
+                "lineHeadId": {
+                    "type": "long",
+                    "index": false,
+                    "doc_values": false
+                },
+                "lineChallengerId": {
+                    "type": "long",
+                    "index": false,
+                    "doc_values": false
+                },
+                "lineHead": {
+                    "type": "boolean"
+                },
+                "shade": {
+                    "type": "keyword",
+                    "index": false,
+                    "doc_values": false
+                },
                 "twinAttributes": {
                     "type": "object",
                     "enabled": false

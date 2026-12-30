@@ -713,4 +713,71 @@ Empty in `_default.yml`, `VANWIN` and `MICREAR` in `laptop.yml` only. Read the m
 real references are removed too. Rollback: empty the list. The models read in titles come back at the next batch, those
 of the merchants when their feed is next read.
 
+## Variants of one model (ADR 0031, GOU-5759)
+
+A phone model comes in several storage capacities, memories and colours, and its manufacturer code does not tell them
+apart. For a vertical whose matrix declares a variant axis, the batch reads the **commercial name** in the offer titles,
+checks each page against it and stores names, proof and lines in `modelGroup` (`VariantLines`, model). Rule:
+[ADR 0031](../docs/adr/0031-smartphone-variants.md). Only `smartphones` has axes today.
+
+**Axes, in the matrix.** `variantAxis` goes on an attribute of `scope: VARIANT` only (`AttributeMatrixRules` refuses it
+elsewhere):
+
+```yaml
+STORAGE_CAPACITY:
+  variantAxis: { role: PRIMARY, order: 1 }
+RAM_CAPACITY:
+  variantAxis: { role: PRIMARY, order: 2, onlyWhenSeveral: true }
+COLOR:
+  variantAxis: { role: SECONDARY, shade: true }
+```
+
+A vertical without a `PRIMARY` axis has no name and no line.
+
+**Vocabulary, in the vertical YAML** (`variants` block of `smartphones.yml`): generic words skipped before a name,
+optional and kept words by brand, the pattern of a clean manufacturer code, name suffixes, network words, measure and
+capacity units, plausible storage steps, largest memory, memory card and virtual memory words, colour phrases (shades)
+and their `COLOR`. A word missing here gives no name: the page stays a line of its own.
+
+**What the batch stores, page by page:**
+
+- `name`: brand and commercial name the titles agree on; `candidateKey`: vertical, brand and name.
+- `confidence`: `CONTRADICTED` when a title gives another storage or memory than the stored one, or when the stored
+  storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when storage is
+  missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
+- `lineKey` and `lineHead`: a line is one name and one storage, and one memory when the name comes with several
+  (`onlyWhenSeveral`). A page that is not `CERTAIN` is a line of its own. The line head follows
+  `ProductDuplicateGroups.MASTER_ORDER` with its stability rule (`lineHeadId`, `lineChallengerId`).
+- `relation`: `SAME_PRODUCT` for the pages of a line with the same memory and one known, equal shade (`shade`, a colour
+  phrase: "bleu nuit" and "bleu clair" are two products), `VARIANT` for the other pages of a line of several,
+  `UNCERTAIN` alone. `headId` and `head` are the head of the same product.
+- The [same product corrections](../docs/operations/same-product-corrections.md) (`SAME`, `SEPARATE`) apply inside a
+  line.
+
+**Flags.** Names, proof and lines are computed whatever the flags; nothing reads them while they are off:
+
+- `variants.enabled` (vertical YAML, `false` in `_default.yml` and `smartphones.yml`): turns the variants on.
+  Today it only lets the batch carry the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code).
+- `variants.google` (`false`): kept for Google (`ProductGroup`, `item_group_id`), read by a later lot.
+- `variants.enabled-verticals` (api and front-api, same value, empty everywhere) turns a vertical on in one
+  environment; `variants.google-verticals` (front-api) likewise for Google. `BrandCriteriaVerticalsParityTest` checks
+  both modules. An unknown vertical in the api list stops the startup.
+- The lot 1 readers (lists, near model, Google CSS feed, page) stay off for `smartphones`, which
+  `SameProductGroups` never concerns; the brand top keeps the pages of a line apart.
+
+**Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
+unproven, N contradicted, N pages in N lines, N pages joined as the same product`.
+
+**Mapping.** `modelGroup.lineKey` (keyword) and `modelGroup.lineHead` (boolean) are searchable; `name`, `shade`,
+`challengerId`, `lineHeadId` and `lineChallengerId` are stored only. Additive, put at the api startup, no reindex
+([deploy order](../docs/operations/product-index-mapping.md)).
+
+**Tests.** `SmartphoneVariantsTest` (verticals: ADR fixtures on the real vocabulary), `BatchServiceDuplicateGroupsTest`
+(api: lines always, twins only when turned on), `ProductIndexModelGroupIT` (api, real Elasticsearch: fields put on an
+existing index), `ProductMappingServiceTest`, `SameProductViewServiceTest` and `BrandTopProductsServiceTest`
+(front-api: no visible change while off).
+
+**Upkeep.** A model without a name in the log: read its titles, add the missing generic, optional or kept word. A
+wrong `CONTRADICTED`: check the units and the memory card words. Two products on one line: add the colour phrase.
+
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).

@@ -36,6 +36,7 @@ import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.product.TwinAttributes;
 import org.open4goods.model.product.TwinOffers;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -1179,20 +1180,15 @@ public class BatchService {
 			}
 			long now = System.currentTimeMillis();
 			Duration maxOfferAge = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
+			if (VariantLines.isConcerned(vertical)) {
+				assignVariantLines(cohort, vertical, settings, now, maxOfferAge);
+				return;
+			}
 			boolean enabled = SameProductGroups.isEnabled(vertical, settings.enabledVerticals());
 			SameProductGroups.Report report = SameProductGroups.assign(cohort, vertical, settings.corrections(), now,
 					maxOfferAge);
 			if (enabled) {
-				TwinOffers.groups(cohort).values().forEach(group -> {
-					group.forEach(page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge)));
-					try {
-						group.forEach(page -> page.getModelGroup().setTwinAttributes(
-								TwinAttributes.of(page, group, vertical.getAttributesConfig())));
-					} catch (RuntimeException e) {
-						logger.error("Attributes of the twins could not be computed for the group {} of vertical {}",
-								group.getFirst().getModelGroup().getGtins(), vertical.getId(), e);
-					}
-				});
+				joinTwins(cohort, vertical, now, maxOfferAge);
 			}
 			timings.info("Same product proof of vertical {} (joined view {}) : {} certain pages, {} unproven, {} "
 					+ "contradicted, {} corrected by the table, {} pages joined in {} groups", vertical.getId(),
@@ -1202,6 +1198,38 @@ public class BatchService {
 		} catch (RuntimeException e) {
 			logger.error("Same product proof could not be computed for vertical {}", vertical.getId(), e);
 		}
+	}
+
+	/**
+	 * Names, proof and lines of a vertical whose matrix declares variant axes (ADR 0031, GOU-5759), instead of the
+	 * same product rule of the duplicate groups. Computed whatever {@code variants.enabled}; the exact duplicates of a
+	 * line only get the offers and attributes of their twins once the flag or the environment list turns it on.
+	 */
+	private static void assignVariantLines(List<Product> cohort, VerticalConfig vertical, SameProductSettings settings,
+			long now, Duration maxOfferAge) {
+		boolean enabled = VariantLines.isEnabled(vertical, settings.variantVerticals());
+		VariantLines.Report report = VariantLines.assign(cohort, vertical, settings.corrections(), now, maxOfferAge);
+		if (enabled) {
+			joinTwins(cohort, vertical, now, maxOfferAge);
+		}
+		timings.info("Variant lines of vertical {} (variants {}) : {} named pages, {} certain, {} unproven, {} "
+				+ "contradicted, {} pages in {} lines, {} pages joined as the same product", vertical.getId(),
+				enabled ? "enabled" : "disabled", report.named(), report.certain(), report.unproven(),
+				report.contradicted(), report.linedPages(), report.lines(), report.samePages());
+	}
+
+	/** The offers and missing attributes of their twins on the pages joined as one product (GOU-5504, GOU-5506). */
+	private static void joinTwins(List<Product> cohort, VerticalConfig vertical, long now, Duration maxOfferAge) {
+		TwinOffers.groups(cohort).values().forEach(group -> {
+			group.forEach(page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge)));
+			try {
+				group.forEach(page -> page.getModelGroup().setTwinAttributes(
+						TwinAttributes.of(page, group, vertical.getAttributesConfig())));
+			} catch (RuntimeException e) {
+				logger.error("Attributes of the twins could not be computed for the group {} of vertical {}",
+						group.getFirst().getModelGroup().getGtins(), vertical.getId(), e);
+			}
+		});
 	}
 
 	/**

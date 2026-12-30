@@ -312,7 +312,8 @@ public class BrandTopProductsService {
     /**
      * Keys of the model of a product: its brand and model once normalized, as the Top 5 of the category hubs
      * ({@code frontend/app/utils/_distinct-models.ts}, GOU-4605), its duplicate group and the head of its joined pages
-     * ({@code modelGroup}) when it has them, otherwise its own GTIN. Two products sharing one key are the same model.
+     * ({@code modelGroup}, not yet for a variant line of ADR 0031) when it has them, otherwise its own GTIN. Two
+     * products sharing one key are the same model.
      *
      * @param product product
      * @return its model keys, at least one
@@ -329,7 +330,9 @@ public class BrandTopProductsService {
             keys.add(StringUtils.isNotBlank(group.getKey()) ? "group:" + group.getKey() : "master:" + group.getMasterId());
         }
         ProductModelGroup joined = product.getModelGroup();
-        if (joined != null && joined.getHeadId() != null && Objects.equals(joined.getVertical(), product.getVertical())) {
+        // A variant line (ADR 0031) merges nothing until a later lot lets the lists read it
+        if (joined != null && joined.getHeadId() != null && joined.getLineKey() == null
+                && Objects.equals(joined.getVertical(), product.getVertical())) {
             keys.add("head:" + joined.getHeadId());
         }
         if (keys.isEmpty()) {

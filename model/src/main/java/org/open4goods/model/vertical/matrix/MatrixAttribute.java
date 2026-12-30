@@ -34,6 +34,9 @@ public class MatrixAttribute {
 	/** Common to the model unless the matrix declares {@code VARIANT}. */
 	private AttributeScope scope = AttributeScope.MODEL;
 
+	/** Role among the variants of a model (ADR 0031), {@code VARIANT} scope only; {@code null} for none. */
+	private VariantAxis variantAxis;
+
 	/** Lowest source confidence a score may use; required when {@link #uses} contains SCORE. */
 	private SourceConfidence scoreMinConfidence;
 
@@ -102,6 +105,14 @@ public class MatrixAttribute {
 
 	public void setScope(AttributeScope scope) {
 		this.scope = scope == null ? AttributeScope.MODEL : scope;
+	}
+
+	public VariantAxis getVariantAxis() {
+		return variantAxis;
+	}
+
+	public void setVariantAxis(VariantAxis variantAxis) {
+		this.variantAxis = variantAxis;
 	}
 
 	public SourceConfidence getScoreMinConfidence() {

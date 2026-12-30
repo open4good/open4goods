@@ -37,6 +37,14 @@ same-product:
   # sameProduct.nearModel of their YAML. front-api only.
   near-model-verticals: ""
 
+# Variants of one model (ADR 0031, GOU-5759). enabled-verticals: verticals whose lines and exact duplicates are used in
+# this environment whatever variants.enabled of their YAML; must equal the value of the api, profile by profile
+# (BrandCriteriaVerticalsParityTest). google-verticals: verticals whose variants are sent to Google whatever
+# variants.google of their YAML, front-api only. Empty: the lines stored by the batch change no answer.
+variants:
+  enabled-verticals: ""
+  google-verticals: ""
+
 # Verticals whose searches read their own products index products-v-<id> (ADR 0026, GOU-4937). Must equal the value of
 # the api, which creates the indexes, and hold every configured vertical (BrandCriteriaVerticalsParityTest). An index
 # not created yet gives way to the global index.

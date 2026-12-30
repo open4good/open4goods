@@ -38,6 +38,7 @@ attributes:
       - source: "ANY"
   - key: "COLOR"
     scope: "VARIANT"
+    variantAxis: { role: SECONDARY, shade: true }
     sources:
       - source: "EPREL"
       - source: "MANUFACTURER"
@@ -122,6 +123,7 @@ attributes:
       - source: "ANY"
   - key: "STORAGE_CAPACITY"
     scope: "VARIANT"
+    variantAxis: { role: PRIMARY, order: 1 }
     sources:
       - source: "EPREL"
       - source: "MANUFACTURER"
@@ -148,6 +150,7 @@ attributes:
       - source: "ANY"
   - key: "RAM_CAPACITY"
     scope: "VARIANT"
+    variantAxis: { role: PRIMARY, order: 2, onlyWhenSeveral: true }
     sources:
       - source: "EPREL"
       - source: "MANUFACTURER"
