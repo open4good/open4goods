@@ -1627,10 +1627,14 @@ public class EprelCompletionService extends AbstractCompletionService {
             return Optional.empty();
         }
         EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        // The titles name the commercial model, not the EPREL suffix of the brand (GOU-5622).
+        Map<String, List<String>> modelsByTitleForm = new LinkedHashMap<>();
+        brandModels.forEach(model -> modelsByTitleForm.computeIfAbsent(titleForm(brand, model),
+                form -> new ArrayList<>()).add(model));
         TitleReferenceMatcher.Outcome outcome = new TitleReferenceMatcher(matching.getTitleReferenceShortModelLength(),
                 vertical.getEprelGroupNames() != null
                         && vertical.getEprelGroupNames().contains(matching.getSmartphoneReferenceGroup()))
-                .match(brand, product.getOfferNames(), catalogueModel, brandModels);
+                .match(brand, product.getOfferNames(), catalogueModel, modelsByTitleForm.keySet());
         if (!outcome.matched())
         {
             logger.info("No EPREL model of brand {} kept from the titles of {}: {}", brand, product, outcome.reason());
@@ -1640,17 +1644,20 @@ public class EprelCompletionService extends AbstractCompletionService {
         ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
         Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
         boolean unitSoldAlone = isUnitSoldAlone(product.getOfferNames());
-        Optional<EprelProduct> selected = brandModels.stream()
-                .filter(model -> compactModel.equals(ProductModelCandidateHelper.compactModel(model)))
+        Set<String> suppliers = brandSupplierForms(brand, compactBrand);
+        Optional<EprelProduct> selected = modelsByTitleForm.entrySet().stream()
+                .filter(entry -> compactModel.equals(ProductModelCandidateHelper.compactModel(entry.getKey())))
+                .flatMap(entry -> entry.getValue().stream())
+                .distinct()
                 .flatMap(model -> eprelSearchService.searchByExactModel(model, vertical.getEprelGroupNames()).stream())
                 .filter(Objects::nonNull)
-                .filter(candidate -> compactModel.equals(
-                        ProductModelCandidateHelper.compactModel(candidate.getModelIdentifier())))
-                .filter(candidate -> compactBrand.equals(
+                .filter(candidate -> compactModel.equals(ProductModelCandidateHelper.compactModel(
+                        titleForm(brand, candidate.getModelIdentifier()))))
+                .filter(candidate -> suppliers.contains(
                         ProductModelCandidateHelper.compactModel(candidate.getSupplierOrTrademark())))
                 .filter(candidate -> !ReferenceMatcher.hasConflictingGtin(productGtin, candidate, view))
                 .filter(candidate -> !(unitSoldAlone && isInSplitSystemGroup(candidate)))
-                .max(candidatePreference(vertical));
+                .max(suffixPreference(vertical));
         if (selected.isEmpty())
         {
             logger.info("No EPREL record left for model {} of brand {} named by the titles of {}", outcome.model(),
@@ -1660,6 +1667,51 @@ public class EprelCompletionService extends AbstractCompletionService {
         logger.info("EPREL {} ({}) matched {} by its titles: {}", selected.get().getEprelRegistrationNumber(),
                 selected.get().getModelIdentifier(), product, outcome.reason());
         return selected;
+    }
+
+    /**
+     * The EPREL model as the offer titles name it: without the EPREL suffix of the brand in the closed list
+     * ({@code E24 G4 HSD-0054-W} gives {@code E24 G4}, GOU-5622) when {@code eprel-matching.reference-suffixes} is
+     * on, as it is otherwise. A product code (PNC, 12NC) is left: it belongs to its own rule.
+     */
+    private String titleForm(String brand, String model)
+    {
+        if (model == null || !apiProperties.getEprelMatching().isReferenceSuffixes())
+        {
+            return model;
+        }
+        return suffixTable().eprelModel(brand, model)
+                .filter(stripped -> !stripped.productCode())
+                .map(ReferenceSuffixTable.Stripped::reference)
+                .orElse(model);
+    }
+
+    /**
+     * The EPREL suppliers that are the catalogue brand, in compact form: the brand itself and its names of
+     * {@code eprel-matching.brand-suppliers} ({@code HP, Inc.} for {@code HP}, GOU-5622).
+     */
+    private Set<String> brandSupplierForms(String brand, String compactBrand)
+    {
+        Set<String> forms = new LinkedHashSet<>();
+        forms.add(compactBrand);
+        brandSupplierNames(compactBrand).stream().map(ProductModelCandidateHelper::compactModel)
+                .filter(Objects::nonNull).forEach(forms::add);
+        return forms;
+    }
+
+    /** The names of {@code eprel-matching.brand-suppliers} of a brand given in compact form. */
+    private List<String> brandSupplierNames(String compactBrand)
+    {
+        Map<String, List<String>> table = apiProperties.getEprelMatching().getBrandSuppliers();
+        if (compactBrand == null || table == null)
+        {
+            return List.of();
+        }
+        return table.entrySet().stream()
+                .filter(entry -> compactBrand.equals(ProductModelCandidateHelper.compactModel(entry.getKey())))
+                .flatMap(entry -> entry.getValue() == null ? Stream.<String>empty() : entry.getValue().stream())
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     /**
@@ -1991,8 +2043,9 @@ public class EprelCompletionService extends AbstractCompletionService {
         {
             brandModelCache.values().removeIf(entry -> now - entry.loadedAt() > maxAge);
         }
-        List<String> spellings = Stream.of(brand.trim(), ProductModelCandidateHelper.normalizePhrase(brand),
-                compactBrand).filter(Objects::nonNull).distinct().toList();
+        List<String> spellings = Stream.concat(Stream.of(brand.trim(), ProductModelCandidateHelper.normalizePhrase(brand),
+                compactBrand), brandSupplierNames(compactBrand).stream()).filter(Objects::nonNull).distinct().toList();
+        Set<String> suppliers = brandSupplierForms(brand, compactBrand);
         Optional<List<EprelProduct>> records;
         try
         {
@@ -2008,7 +2061,7 @@ public class EprelCompletionService extends AbstractCompletionService {
         List<String> models = records
                 .map(list -> list.stream()
                         .filter(Objects::nonNull)
-                        .filter(record -> compactBrand.equals(
+                        .filter(record -> suppliers.contains(
                                 ProductModelCandidateHelper.compactModel(record.getSupplierOrTrademark())))
                         .map(EprelProduct::getModelIdentifier)
                         .filter(Objects::nonNull)

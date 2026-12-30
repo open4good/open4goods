@@ -1,530 +1,485 @@
 <template>
   <div class="the-hero-menu-desktop">
-    <nav
-      id="container-main-menu"
-      class="d-none d-md-block"
-      :aria-label="t('siteIdentity.menu.ariaLabel')"
-    >
-      <!-- Desktop menu -->
-      <div class="d-flex justify-space-between align-center w-100">
-        <div class="flex-grow-1" />
+    <SsrHtmlCache :cache-key="menuHtmlCacheKey">
+      <nav
+        id="container-main-menu"
+        class="d-none d-md-block"
+        :aria-label="t('siteIdentity.menu.ariaLabel')"
+      >
+        <!-- Desktop menu -->
+        <div class="d-flex justify-space-between align-center w-100">
+          <div class="flex-grow-1" />
 
-        <div class="main-menu-bar d-flex align-center ga-4">
-          <v-list class="d-flex justify-end font-weight-bold" role="menubar">
-            <template v-for="item in menuItems" :key="item.id">
-              <v-list-item
-                v-if="item.type === 'link'"
-                class="main-menu-items"
-                :class="{ active: isMenuItemActive(item) }"
-                role="menuitem"
-                @click="navigateToPage(item.path)"
-              >
-                <v-list-item-title>{{ item.label }}</v-list-item-title>
-              </v-list-item>
-
-              <div
-                v-else-if="item.type === 'products'"
-                class="main-menu-item main-menu-item--products"
-              >
-                <v-menu
-                  eager
-                  open-on-hover
-                  location="bottom"
-                  transition="fade-transition"
-                  :offset="[0, 12]"
+          <div class="main-menu-bar d-flex align-center ga-4">
+            <v-list class="d-flex justify-end font-weight-bold" role="menubar">
+              <template v-for="item in menuItems" :key="item.id">
+                <v-list-item
+                  v-if="item.type === 'link'"
+                  class="main-menu-items"
+                  :class="{ active: isMenuItemActive(item) }"
+                  role="menuitem"
+                  @click="navigateToPage(item.path)"
                 >
-                  <template #activator="{ props, isActive }">
-                    <v-list-item
-                      v-bind="props"
-                      class="main-menu-items main-menu-items--products"
-                      :class="{ active: isMenuItemActive(item) || isActive }"
-                      role="menuitem"
-                    >
-                      <v-list-item-title>
-                        <span class="main-menu-items__label">
-                          <span>{{ item.label }}</span>
-                          <v-icon
-                            class="main-menu-items__toggle-icon"
-                            :icon="isActive ? mdiMenuUp : mdiMenuDown"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </v-list-item-title>
-                    </v-list-item>
-                  </template>
+                  <v-list-item-title>{{ item.label }}</v-list-item-title>
+                </v-list-item>
 
-                  <v-card
-                    class="products-menu"
-                    color="surface-default"
-                    elevation="8"
+                <div
+                  v-else-if="item.type === 'products'"
+                  class="main-menu-item main-menu-item--products"
+                >
+                  <v-menu
+                    eager
+                    open-on-hover
+                    location="bottom"
+                    transition="fade-transition"
+                    :offset="[0, 12]"
                   >
-                    <div class="products-menu__header">
-                      <v-avatar
-                        class="products-menu__avatar"
-                        size="44"
-                        color="surface-primary-080"
+                    <template #activator="{ props, isActive }">
+                      <v-list-item
+                        v-bind="props"
+                        class="main-menu-items main-menu-items--products"
+                        :class="{ active: isMenuItemActive(item) || isActive }"
+                        role="menuitem"
                       >
-                        <v-icon :icon="mdiStorefrontOutline" color="primary" />
-                      </v-avatar>
-                      <div>
-                        <p class="products-menu__title">
-                          {{ item.copy.headerTitle }}
-                        </p>
-                        <p class="products-menu__subtitle">
-                          {{ item.copy.headerSubtitle }}
-                        </p>
-                      </div>
-                    </div>
-
-                    <v-divider class="products-menu__divider" />
-
-                    <v-row class="products-menu__sections" align="stretch">
-                      <v-col cols="12" sm="5" class="products-menu__section">
-                        <p class="products-menu__section-title">
-                          {{ item.copy.sections.popularTitle }}
-                        </p>
-                        <p class="products-menu__section-description">
-                          {{ item.copy.sections.popularDescription }}
-                        </p>
-
-                        <div
-                          v-if="item.loading"
-                          class="products-menu__skeleton-group"
-                        >
-                          <v-skeleton-loader
-                            v-for="skeletonIndex in 2"
-                            :key="`products-menu-popular-skeleton-${skeletonIndex}`"
-                            type="list-item-two-line"
-                            class="products-menu__skeleton"
-                          />
-                        </div>
-
-                        <div
-                          v-else-if="item.popularCategories.length"
-                          class="products-menu__popular-list"
-                        >
-                          <NuxtLink
-                            v-for="category in item.popularCategories"
-                            :key="category.id"
-                            :to="category.href"
-                            class="products-menu__popular-card"
-                            role="menuitem"
-                          >
-                            <v-avatar
-                              class="products-menu__popular-avatar"
-                              size="36"
-                            >
-                              <v-img
-                                v-if="category.image"
-                                :src="category.image"
-                                :alt="category.title"
-                                cover
-                              />
-                              <v-icon
-                                v-else
-                                :icon="mdiImageOutline"
-                                size="28"
-                              />
-                            </v-avatar>
-                            <p class="products-menu__popular-title">
-                              {{ category.title }}
-                            </p>
+                        <v-list-item-title>
+                          <span class="main-menu-items__label">
+                            <span>{{ item.label }}</span>
                             <v-icon
-                              :icon="mdiArrowTopRight"
-                              size="18"
-                              class="products-menu__popular-icon"
+                              class="main-menu-items__toggle-icon"
+                              :icon="isActive ? mdiMenuUp : mdiMenuDown"
+                              aria-hidden="true"
                             />
-                          </NuxtLink>
-                        </div>
+                          </span>
+                        </v-list-item-title>
+                      </v-list-item>
+                    </template>
 
-                        <p v-else class="products-menu__empty">
-                          {{ item.copy.sections.popularEmpty }}
-                        </p>
-
-                        <div class="products-menu__nudge">
-                          <div class="products-menu__nudge-copy">
-                            <p class="products-menu__nudge-title">
-                              {{ item.copy.nudgeCtaTitle }}
-                            </p>
-                            <p class="products-menu__nudge-description">
-                              {{ item.copy.nudgeCtaDescription }}
-                            </p>
-                          </div>
-                          <v-btn
-                            color="primary"
-                            variant="flat"
-                            :prepend-icon="mdiRobotLove"
-                            size="small"
-                            class="products-menu__nudge-button"
-                            @click.stop="isNudgeWizardOpen = true"
-                          >
-                            {{ item.copy.nudgeCtaButton }}
-                          </v-btn>
-                        </div>
-                      </v-col>
-
-                      <v-col cols="12" sm="5" class="products-menu__section">
-                        <p class="products-menu__section-title">
-                          {{ item.copy.sections.taxonomyTitle }}
-                        </p>
-                        <p class="products-menu__section-description">
-                          {{ item.copy.sections.taxonomyDescription }}
-                        </p>
-
-                        <div
-                          v-if="item.taxonomyGroups.length"
-                          class="products-menu__taxonomy"
-                        >
-                          <div
-                            v-for="group in item.taxonomyGroups"
-                            :key="group.id"
-                            class="products-menu__taxonomy-group"
-                          >
-                            <p class="products-menu__taxonomy-label">
-                              {{ group.title }}
-                            </p>
-                            <v-list
-                              class="products-menu__taxonomy-list"
-                              bg-color="transparent"
-                              density="compact"
-                              nav
-                            >
-                              <v-list-item
-                                v-for="entry in group.entries"
-                                :key="entry.id"
-                                :to="entry.href"
-                                class="products-menu__taxonomy-link"
-                                role="menuitem"
-                              >
-                                <v-list-item-title>{{
-                                  entry.title
-                                }}</v-list-item-title>
-                                <template #append>
-                                  <v-icon :icon="mdiArrowRight" size="16" />
-                                </template>
-                              </v-list-item>
-                            </v-list>
-                            <NuxtLink
-                              v-if="group.showMoreHref"
-                              :to="group.showMoreHref"
-                              class="products-menu__show-more"
-                            >
-                              {{ item.copy.sections.taxonomyShowMore }}
-                            </NuxtLink>
-                          </div>
-                        </div>
-
-                        <p v-else class="products-menu__empty">
-                          {{ item.copy.sections.taxonomyEmpty }}
-                        </p>
-                      </v-col>
-                    </v-row>
-
-                    <v-divider
-                      class="products-menu__divider products-menu__divider--cta"
-                    />
-
-                    <div class="products-menu__cta-wrapper">
-                      <NuxtLink
-                        :to="item.ctaHref"
-                        class="products-menu__cta-action"
-                      >
-                        {{ item.copy.ctaLabel }}
-                        <v-icon :icon="mdiArrowRight" size="18" />
-                      </NuxtLink>
-                    </div>
-                  </v-card>
-                </v-menu>
-              </div>
-
-              <div v-else class="main-menu-item main-menu-item--community">
-                <v-menu
-                  eager
-                  open-on-hover
-                  location="bottom"
-                  transition="fade-transition"
-                  :offset="[0, 12]"
-                >
-                  <template #activator="{ props, isActive }">
-                    <v-list-item
-                      v-bind="props"
-                      class="main-menu-items main-menu-items--community"
-                      :class="{ active: isMenuItemActive(item) || isActive }"
-                      role="menuitem"
+                    <v-card
+                      class="products-menu"
+                      color="surface-default"
+                      elevation="8"
                     >
-                      <v-list-item-title>
-                        <span class="main-menu-items__label">
-                          <span>{{ item.label }}</span>
+                      <div class="products-menu__header">
+                        <v-avatar
+                          class="products-menu__avatar"
+                          size="44"
+                          color="surface-primary-080"
+                        >
                           <v-icon
-                            class="main-menu-items__toggle-icon"
-                            :icon="isActive ? mdiMenuUp : mdiMenuDown"
-                            aria-hidden="true"
+                            :icon="mdiStorefrontOutline"
+                            color="primary"
                           />
-                        </span>
-                      </v-list-item-title>
-                    </v-list-item>
-                  </template>
-
-                  <v-card
-                    class="community-menu"
-                    color="surface-default"
-                    elevation="8"
-                  >
-                    <div class="community-menu__header">
-                      <v-avatar
-                        class="community-menu__avatar"
-                        size="44"
-                        color="surface-primary-080"
-                      >
-                        <v-icon :icon="mdiAccountGroup" color="primary" />
-                      </v-avatar>
-                      <div>
-                        <p class="community-menu__title">{{ item.label }}</p>
-                        <p class="community-menu__subtitle">
-                          {{ t('siteIdentity.menu.community.tagline') }}
-                        </p>
+                        </v-avatar>
+                        <div>
+                          <p class="products-menu__title">
+                            {{ item.copy.headerTitle }}
+                          </p>
+                          <p class="products-menu__subtitle">
+                            {{ item.copy.headerSubtitle }}
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    <v-divider class="community-menu__divider" />
+                      <v-divider class="products-menu__divider" />
 
-                    <v-row
-                      class="community-menu__sections"
-                      justify="space-between"
-                      align="stretch"
-                    >
-                      <v-col
-                        v-for="section in item.sections"
-                        :key="section.id"
-                        cols="12"
-                        sm="5"
-                        class="community-menu__section"
-                      >
-                        <p class="community-menu__section-title">
-                          {{ section.title }}
-                        </p>
-                        <p class="community-menu__section-description">
-                          {{ section.description }}
-                        </p>
+                      <v-row class="products-menu__sections" align="stretch">
+                        <v-col cols="12" sm="5" class="products-menu__section">
+                          <p class="products-menu__section-title">
+                            {{ item.copy.sections.popularTitle }}
+                          </p>
+                          <p class="products-menu__section-description">
+                            {{ item.copy.sections.popularDescription }}
+                          </p>
 
-                        <v-list
-                          class="community-menu__section-list"
-                          bg-color="transparent"
-                          density="comfortable"
-                          nav
-                          lines="one"
-                        >
-                          <v-list-item
-                            v-for="link in section.links"
-                            :key="link.id"
-                            class="community-menu__link"
-                            :class="{
-                              'community-menu__link--external': link.external,
-                            }"
-                            :to="link.to"
-                            :href="link.href"
-                            :target="link.external ? '_blank' : undefined"
-                            :rel="
-                              link.external ? 'noopener noreferrer' : undefined
-                            "
-                            role="menuitem"
+                          <div
+                            v-if="item.loading"
+                            class="products-menu__skeleton-group"
                           >
-                            <template #prepend>
+                            <v-skeleton-loader
+                              v-for="skeletonIndex in 2"
+                              :key="`products-menu-popular-skeleton-${skeletonIndex}`"
+                              type="list-item-two-line"
+                              class="products-menu__skeleton"
+                            />
+                          </div>
+
+                          <div
+                            v-else-if="item.popularCategories.length"
+                            class="products-menu__popular-list"
+                          >
+                            <NuxtLink
+                              v-for="category in item.popularCategories"
+                              :key="category.id"
+                              :to="category.href"
+                              class="products-menu__popular-card"
+                              role="menuitem"
+                            >
                               <v-avatar
-                                size="34"
-                                class="community-menu__link-icon"
+                                class="products-menu__popular-avatar"
+                                size="36"
                               >
+                                <v-img
+                                  v-if="category.image"
+                                  :src="category.image"
+                                  :alt="category.title"
+                                  cover
+                                />
                                 <v-icon
-                                  :icon="link.icon"
-                                  size="20"
-                                  color="accent-primary-highlight"
+                                  v-else
+                                  :icon="mdiImageOutline"
+                                  size="28"
                                 />
                               </v-avatar>
-                            </template>
-
-                            <v-list-item-title
-                              class="community-menu__link-label"
-                            >
-                              {{ link.label }}
-                            </v-list-item-title>
-                            <v-list-item-subtitle
-                              v-if="link.description"
-                              class="community-menu__link-description"
-                            >
-                              {{ link.description }}
-                            </v-list-item-subtitle>
-
-                            <template v-if="link.external" #append>
+                              <p class="products-menu__popular-title">
+                                {{ category.title }}
+                              </p>
                               <v-icon
-                                :icon="mdiOpenInNew"
+                                :icon="mdiArrowTopRight"
                                 size="18"
-                                class="community-menu__external-icon"
+                                class="products-menu__popular-icon"
                               />
-                            </template>
-                          </v-list-item>
-                        </v-list>
-                      </v-col>
-                    </v-row>
-                  </v-card>
-                </v-menu>
-              </div>
-            </template>
-          </v-list>
-          <div
-            v-if="showMenuSearch"
-            ref="menuSearchRef"
-            class="main-menu-search"
-            :class="{ 'main-menu-search--open': isSearchOpen }"
-          >
-            <!-- Search Activator -->
-            <v-fade-transition leave-absolute>
-              <v-btn
-                v-if="!isSearchOpen"
-                class="main-menu-search__activator"
-                :icon="mdiMagnify"
-                variant="text"
-                :aria-label="t('siteIdentity.menu.search.openLabel')"
-                @click="openSearch"
-              />
-            </v-fade-transition>
+                            </NuxtLink>
+                          </div>
 
-            <!-- Search Field -->
-            <v-expand-x-transition>
-              <div
-                v-show="isSearchOpen"
-                class="main-menu-search__field-wrapper"
-              >
-                <SearchSuggestField
-                  v-model="searchQuery"
-                  class="main-menu-search__field"
-                  :label="t('siteIdentity.menu.search.label')"
-                  :placeholder="t('siteIdentity.menu.search.placeholder')"
-                  :aria-label="t('siteIdentity.menu.search.ariaLabel')"
-                  :min-chars="MIN_SEARCH_QUERY_LENGTH"
-                  @submit="handleSearchSubmit"
-                  @select-category="handleCategorySuggestion"
-                  @select-product="handleProductSuggestion"
-                  @update:model-value="updateSearchQuery"
-                  @clear="handleSearchClear"
-                >
-                  <template #append-inner>
-                    <div class="main-menu-search__actions">
-                      <v-btn
-                        :icon="mdiArrowRight"
-                        variant="plain"
-                        rounded="0"
-                        size="small"
-                        :aria-label="t('siteIdentity.menu.search.submitLabel')"
-                        @click.prevent="handleSearchSubmit"
-                      />
-                      <v-btn
-                        :icon="mdiClose"
-                        variant="text"
-                        color="text-text-neutral-secondary"
-                        size="small"
-                        :aria-label="t('siteIdentity.menu.search.closeLabel')"
-                        @click.prevent="closeSearch"
-                      />
-                    </div>
-                  </template>
-                </SearchSuggestField>
-              </div>
-            </v-expand-x-transition>
-          </div>
-          <div class="d-flex align-center ga-2">
-            <v-btn
-              class="theme-toggle"
-              icon
-              variant="text"
-              :aria-label="themeToggleLabel"
-              data-testid="hero-theme-toggle"
-              @click="toggleTheme"
-            >
-              <v-icon :icon="themeToggleIcon" />
-              <v-tooltip
-                activator="parent"
-                location="bottom"
-                :text="themeToggleLabel"
-              />
-            </v-btn>
-            <!-- TODO: enable later
-            <v-menu
-              location="bottom"
-              transition="fade-transition"
-              :offset="[0, 12]"
-              :close-on-content-click="true"
-              open-on-hover
-            >
-              <template #activator="{ props, isActive }">
-                <v-btn
-                  v-bind="props"
-                  variant="text"
-                  class="accessibility-menu__activator"
-                  :aria-label="accessibilityLabel"
-                >
-                  <v-icon :icon="mdiSunglasses" start />
-                  <span class="accessibility-menu__label">{{
-                    accessibilityLabel
-                  }}</span>
-                  <v-icon
-                    :icon="isActive ? mdiMenuUp : mdiMenuDown"
-                    size="18"
-                    end
-                  />
-                </v-btn>
-              </template>
+                          <p v-else class="products-menu__empty">
+                            {{ item.copy.sections.popularEmpty }}
+                          </p>
 
-              <v-card
-                class="accessibility-menu"
-                color="surface-default"
-                elevation="8"
-              >
-                <div
-                  class="accessibility-menu__zoom-row d-flex align-center px-4 py-2"
-                >
-                  <v-switch
-                    :model-value="isZoomed"
-                    inset
-                    color="primary"
-                    density="compact"
-                    hide-details
-                    class="mr-3"
-                    :aria-label="t('siteIdentity.menu.zoom.label')"
-                    @click.stop
-                    @update:model-value="setZoomed"
-                  />
-                  <span class="text-body-medium font-weight-semibold"
-                    >Mode Accessible</span
-                  >
+                          <div class="products-menu__nudge">
+                            <div class="products-menu__nudge-copy">
+                              <p class="products-menu__nudge-title">
+                                {{ item.copy.nudgeCtaTitle }}
+                              </p>
+                              <p class="products-menu__nudge-description">
+                                {{ item.copy.nudgeCtaDescription }}
+                              </p>
+                            </div>
+                            <v-btn
+                              color="primary"
+                              variant="flat"
+                              :prepend-icon="mdiRobotLove"
+                              size="small"
+                              class="products-menu__nudge-button"
+                              @click.stop="isNudgeWizardOpen = true"
+                            >
+                              {{ item.copy.nudgeCtaButton }}
+                            </v-btn>
+                          </div>
+                        </v-col>
+
+                        <v-col cols="12" sm="5" class="products-menu__section">
+                          <p class="products-menu__section-title">
+                            {{ item.copy.sections.taxonomyTitle }}
+                          </p>
+                          <p class="products-menu__section-description">
+                            {{ item.copy.sections.taxonomyDescription }}
+                          </p>
+
+                          <div
+                            v-if="item.taxonomyGroups.length"
+                            class="products-menu__taxonomy"
+                          >
+                            <div
+                              v-for="group in item.taxonomyGroups"
+                              :key="group.id"
+                              class="products-menu__taxonomy-group"
+                            >
+                              <p class="products-menu__taxonomy-label">
+                                {{ group.title }}
+                              </p>
+                              <v-list
+                                class="products-menu__taxonomy-list"
+                                bg-color="transparent"
+                                density="compact"
+                                nav
+                              >
+                                <v-list-item
+                                  v-for="entry in group.entries"
+                                  :key="entry.id"
+                                  :to="entry.href"
+                                  class="products-menu__taxonomy-link"
+                                  role="menuitem"
+                                >
+                                  <v-list-item-title>{{
+                                    entry.title
+                                  }}</v-list-item-title>
+                                  <template #append>
+                                    <v-icon :icon="mdiArrowRight" size="16" />
+                                  </template>
+                                </v-list-item>
+                              </v-list>
+                              <NuxtLink
+                                v-if="group.showMoreHref"
+                                :to="group.showMoreHref"
+                                class="products-menu__show-more"
+                              >
+                                {{ item.copy.sections.taxonomyShowMore }}
+                              </NuxtLink>
+                            </div>
+                          </div>
+
+                          <p v-else class="products-menu__empty">
+                            {{ item.copy.sections.taxonomyEmpty }}
+                          </p>
+                        </v-col>
+                      </v-row>
+
+                      <v-divider
+                        class="products-menu__divider products-menu__divider--cta"
+                      />
+
+                      <div class="products-menu__cta-wrapper">
+                        <NuxtLink
+                          :to="item.ctaHref"
+                          class="products-menu__cta-action"
+                        >
+                          {{ item.copy.ctaLabel }}
+                          <v-icon :icon="mdiArrowRight" size="18" />
+                        </NuxtLink>
+                      </div>
+                    </v-card>
+                  </v-menu>
                 </div>
-              </v-card>
-            </v-menu>
-            -->
-            <v-menu
-              location="bottom"
-              transition="fade-transition"
-              :min-width="isLoggedIn ? 260 : 360"
-              offset="8"
-              open-on-hover
+
+                <div v-else class="main-menu-item main-menu-item--community">
+                  <v-menu
+                    eager
+                    open-on-hover
+                    location="bottom"
+                    transition="fade-transition"
+                    :offset="[0, 12]"
+                  >
+                    <template #activator="{ props, isActive }">
+                      <v-list-item
+                        v-bind="props"
+                        class="main-menu-items main-menu-items--community"
+                        :class="{ active: isMenuItemActive(item) || isActive }"
+                        role="menuitem"
+                      >
+                        <v-list-item-title>
+                          <span class="main-menu-items__label">
+                            <span>{{ item.label }}</span>
+                            <v-icon
+                              class="main-menu-items__toggle-icon"
+                              :icon="isActive ? mdiMenuUp : mdiMenuDown"
+                              aria-hidden="true"
+                            />
+                          </span>
+                        </v-list-item-title>
+                      </v-list-item>
+                    </template>
+
+                    <v-card
+                      class="community-menu"
+                      color="surface-default"
+                      elevation="8"
+                    >
+                      <div class="community-menu__header">
+                        <v-avatar
+                          class="community-menu__avatar"
+                          size="44"
+                          color="surface-primary-080"
+                        >
+                          <v-icon :icon="mdiAccountGroup" color="primary" />
+                        </v-avatar>
+                        <div>
+                          <p class="community-menu__title">{{ item.label }}</p>
+                          <p class="community-menu__subtitle">
+                            {{ t('siteIdentity.menu.community.tagline') }}
+                          </p>
+                        </div>
+                      </div>
+
+                      <v-divider class="community-menu__divider" />
+
+                      <v-row
+                        class="community-menu__sections"
+                        justify="space-between"
+                        align="stretch"
+                      >
+                        <v-col
+                          v-for="section in item.sections"
+                          :key="section.id"
+                          cols="12"
+                          sm="5"
+                          class="community-menu__section"
+                        >
+                          <p class="community-menu__section-title">
+                            {{ section.title }}
+                          </p>
+                          <p class="community-menu__section-description">
+                            {{ section.description }}
+                          </p>
+
+                          <v-list
+                            class="community-menu__section-list"
+                            bg-color="transparent"
+                            density="comfortable"
+                            nav
+                            lines="one"
+                          >
+                            <v-list-item
+                              v-for="link in section.links"
+                              :key="link.id"
+                              class="community-menu__link"
+                              :class="{
+                                'community-menu__link--external': link.external,
+                              }"
+                              :to="link.to"
+                              :href="link.href"
+                              :target="link.external ? '_blank' : undefined"
+                              :rel="
+                                link.external
+                                  ? 'noopener noreferrer'
+                                  : undefined
+                              "
+                              role="menuitem"
+                            >
+                              <template #prepend>
+                                <v-avatar
+                                  size="34"
+                                  class="community-menu__link-icon"
+                                >
+                                  <v-icon
+                                    :icon="link.icon"
+                                    size="20"
+                                    color="accent-primary-highlight"
+                                  />
+                                </v-avatar>
+                              </template>
+
+                              <v-list-item-title
+                                class="community-menu__link-label"
+                              >
+                                {{ link.label }}
+                              </v-list-item-title>
+                              <v-list-item-subtitle
+                                v-if="link.description"
+                                class="community-menu__link-description"
+                              >
+                                {{ link.description }}
+                              </v-list-item-subtitle>
+
+                              <template v-if="link.external" #append>
+                                <v-icon
+                                  :icon="mdiOpenInNew"
+                                  size="18"
+                                  class="community-menu__external-icon"
+                                />
+                              </template>
+                            </v-list-item>
+                          </v-list>
+                        </v-col>
+                      </v-row>
+                    </v-card>
+                  </v-menu>
+                </div>
+              </template>
+            </v-list>
+            <div
+              v-if="showMenuSearch"
+              ref="menuSearchRef"
+              class="main-menu-search"
+              :class="{ 'main-menu-search--open': isSearchOpen }"
             >
-              <template #activator="{ props, isActive }">
+              <!-- Search Activator -->
+              <v-fade-transition leave-absolute>
                 <v-btn
-                  v-if="isLoggedIn"
-                  v-bind="props"
-                  color="surface-primary-080"
-                  style="margin-right: 0px"
-                  class="font-weight-bold account-menu-activator"
-                  rounded="pill"
-                  variant="flat"
-                  data-testid="hero-account-menu-activator"
+                  v-if="!isSearchOpen"
+                  class="main-menu-search__activator"
+                  :icon="mdiMagnify"
+                  variant="text"
+                  :aria-label="t('siteIdentity.menu.search.openLabel')"
+                  @click="openSearch"
+                />
+              </v-fade-transition>
+
+              <!-- Search Field -->
+              <v-expand-x-transition>
+                <div
+                  v-show="isSearchOpen"
+                  class="main-menu-search__field-wrapper"
                 >
-                  <v-icon :icon="accountIcon" start />
-                  <span class="account-username text-truncate">{{
-                    accountLabel
-                  }}</span>
-                  <v-icon :icon="isActive ? mdiMenuUp : mdiMenuDown" end />
-                </v-btn>
-                <!-- TODO: enable later
+                  <SearchSuggestField
+                    v-model="searchQuery"
+                    class="main-menu-search__field"
+                    :label="t('siteIdentity.menu.search.label')"
+                    :placeholder="t('siteIdentity.menu.search.placeholder')"
+                    :aria-label="t('siteIdentity.menu.search.ariaLabel')"
+                    :min-chars="MIN_SEARCH_QUERY_LENGTH"
+                    @submit="handleSearchSubmit"
+                    @select-category="handleCategorySuggestion"
+                    @select-product="handleProductSuggestion"
+                    @update:model-value="updateSearchQuery"
+                    @clear="handleSearchClear"
+                  >
+                    <template #append-inner>
+                      <div class="main-menu-search__actions">
+                        <v-btn
+                          :icon="mdiArrowRight"
+                          variant="plain"
+                          rounded="0"
+                          size="small"
+                          :aria-label="
+                            t('siteIdentity.menu.search.submitLabel')
+                          "
+                          @click.prevent="handleSearchSubmit"
+                        />
+                        <v-btn
+                          :icon="mdiClose"
+                          variant="text"
+                          color="text-text-neutral-secondary"
+                          size="small"
+                          :aria-label="t('siteIdentity.menu.search.closeLabel')"
+                          @click.prevent="closeSearch"
+                        />
+                      </div>
+                    </template>
+                  </SearchSuggestField>
+                </div>
+              </v-expand-x-transition>
+            </div>
+            <div class="d-flex align-center ga-2">
+              <v-btn
+                class="theme-toggle"
+                icon
+                variant="text"
+                :aria-label="themeToggleLabel"
+                data-testid="hero-theme-toggle"
+                @click="toggleTheme"
+              >
+                <v-icon :icon="themeToggleIcon" />
+                <v-tooltip
+                  activator="parent"
+                  location="bottom"
+                  :text="themeToggleLabel"
+                />
+              </v-btn>
+              <v-menu
+                location="bottom"
+                transition="fade-transition"
+                :min-width="isLoggedIn ? 260 : 360"
+                offset="8"
+                open-on-hover
+              >
+                <template #activator="{ props, isActive }">
+                  <v-btn
+                    v-if="isLoggedIn"
+                    v-bind="props"
+                    color="surface-primary-080"
+                    style="margin-right: 0px"
+                    class="font-weight-bold account-menu-activator"
+                    rounded="pill"
+                    variant="flat"
+                    data-testid="hero-account-menu-activator"
+                  >
+                    <v-icon :icon="accountIcon" start />
+                    <span class="account-username text-truncate">{{
+                      accountLabel
+                    }}</span>
+                    <v-icon :icon="isActive ? mdiMenuUp : mdiMenuDown" end />
+                  </v-btn>
+                  <!-- TODO: enable later
                 <v-btn
                   v-else
                   v-bind="props"
@@ -540,82 +495,86 @@
                   </span>
                 </v-btn>
                 -->
-              </template>
-              <!-- TODO: enable later
+                </template>
+                <!-- TODO: enable later
               <AccountPrivacyCard v-if="!isLoggedIn" />
               -->
 
-              <v-card
-                v-if="isLoggedIn"
-                class="account-menu"
-                color="surface-default"
-                elevation="4"
-              >
-                <v-list density="comfortable">
-                  <v-list-item>
-                    <v-list-item-title
-                      class="font-weight-semibold text-truncate"
+                <v-card
+                  v-if="isLoggedIn"
+                  class="account-menu"
+                  color="surface-default"
+                  elevation="4"
+                >
+                  <v-list density="comfortable">
+                    <v-list-item>
+                      <v-list-item-title
+                        class="font-weight-semibold text-truncate"
+                      >
+                        {{ displayName }}
+                      </v-list-item-title>
+                      <v-list-item-subtitle v-if="hasRoles" class="mt-2">
+                        <div class="d-flex flex-wrap ga-2">
+                          <v-chip
+                            v-for="role in accountRoles"
+                            :key="role"
+                            color="surface-primary-100"
+                            size="small"
+                            variant="flat"
+                            class="role-chip"
+                          >
+                            {{ role }}
+                          </v-chip>
+                        </div>
+                      </v-list-item-subtitle>
+                      <v-list-item-subtitle
+                        v-else
+                        class="text-text-neutral-soft"
+                      >
+                        {{ t('siteIdentity.menu.account.noRoles') }}
+                      </v-list-item-subtitle>
+                    </v-list-item>
+
+                    <v-divider class="my-2" />
+
+                    <v-list-item
+                      density="comfortable"
+                      data-testid="hero-clear-cache"
+                      :disabled="isClearingCache"
+                      @click="handleClearCache"
                     >
-                      {{ displayName }}
-                    </v-list-item-title>
-                    <v-list-item-subtitle v-if="hasRoles" class="mt-2">
-                      <div class="d-flex flex-wrap ga-2">
-                        <v-chip
-                          v-for="role in accountRoles"
-                          :key="role"
-                          color="surface-primary-100"
-                          size="small"
-                          variant="flat"
-                          class="role-chip"
-                        >
-                          {{ role }}
-                        </v-chip>
-                      </div>
-                    </v-list-item-subtitle>
-                    <v-list-item-subtitle v-else class="text-text-neutral-soft">
-                      {{ t('siteIdentity.menu.account.noRoles') }}
-                    </v-list-item-subtitle>
-                  </v-list-item>
+                      <template #prepend>
+                        <v-icon :icon="mdiRefresh" />
+                      </template>
+                      <v-list-item-title>
+                        {{
+                          isClearingCache
+                            ? t('siteIdentity.menu.account.clearingCache')
+                            : t('siteIdentity.menu.account.clearCache')
+                        }}
+                      </v-list-item-title>
+                    </v-list-item>
 
-                  <v-divider class="my-2" />
-
-                  <v-list-item
-                    density="comfortable"
-                    data-testid="hero-clear-cache"
-                    :disabled="isClearingCache"
-                    @click="handleClearCache"
-                  >
-                    <template #prepend>
-                      <v-icon :icon="mdiRefresh" />
-                    </template>
-                    <v-list-item-title>
-                      {{
-                        isClearingCache
-                          ? t('siteIdentity.menu.account.clearingCache')
-                          : t('siteIdentity.menu.account.clearCache')
-                      }}
-                    </v-list-item-title>
-                  </v-list-item>
-
-                  <v-list-item
-                    density="comfortable"
-                    data-testid="hero-account-logout"
-                    @click="handleLogout"
-                  >
-                    <template #prepend>
-                      <v-icon :icon="mdiLogout" />
-                    </template>
-                    <v-list-item-title>
-                      {{ t('siteIdentity.menu.account.logout') }}
-                    </v-list-item-title>
-                  </v-list-item>
-                </v-list>
-              </v-card>
-            </v-menu>
+                    <v-list-item
+                      density="comfortable"
+                      data-testid="hero-account-logout"
+                      @click="handleLogout"
+                    >
+                      <template #prepend>
+                        <v-icon :icon="mdiLogout" />
+                      </template>
+                      <v-list-item-title>
+                        {{ t('siteIdentity.menu.account.logout') }}
+                      </v-list-item-title>
+                    </v-list-item>
+                  </v-list>
+                </v-card>
+              </v-menu>
+            </div>
           </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+    </SsrHtmlCache>
 
     <v-dialog
       v-model="isNudgeWizardOpen"
@@ -650,10 +609,6 @@ import { defineAsyncComponent } from 'vue'
 import type { DeepReadonly } from 'vue'
 
 // TODO: enable later
-/*
-import { storeToRefs } from 'pinia'
-*/
-// TODO: enable later
 // import AccountPrivacyCard from './AccountPrivacyCard.vue'
 import { useI18n } from 'vue-i18n'
 import { useCommunityMenu } from './useCommunityMenu'
@@ -672,12 +627,10 @@ import {
   MIN_SEARCH_QUERY_LENGTH,
   useMenuSearchControls,
 } from '~/composables/menus/useMenuSearchControls'
-// TODO: enable later
-/*
-import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
-*/
 
 import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
+import SsrHtmlCache from '~/components/shared/SsrHtmlCache'
+import { desktopMenuHtmlCacheKey } from '~/utils/_menu-html-cache-key'
 
 // useCategoryNavigation() exposes the shared navigation state as readonly.
 type NavigationCategory = DeepReadonly<GoogleCategoryDto>
@@ -694,20 +647,13 @@ const { isLoggedIn, logout, username, roles } = useAuth()
 const { t, locale } = useI18n()
 const currentLocale = computed(() => normalizeLocale(locale.value))
 
-// TODO: enable later
-/*
-const accessibilityStore = useAccessibilityStore()
-const { isZoomed } = storeToRefs(accessibilityStore)
-const { setZoomed } = accessibilityStore
-const accessibilityLabel = computed(() => t('siteIdentity.menu.zoom.label'))
-*/
-
 const { themeToggleIcon, themeToggleLabel, toggleTheme } = useThemeToggle()
 
 const {
   navigation: categoryNavigation,
   fetchNavigation,
   loading: navigationLoading,
+  error: navigationError,
 } = useCategoryNavigation()
 
 if (import.meta.server) {
@@ -1281,6 +1227,23 @@ const isMenuItemActive = (item: MenuItem): boolean => {
 
   return item.activePaths.some(path => isActiveRoute(path))
 }
+
+// Key of the menu HTML kept in server memory (GOU-5559, `utils/_menu-html-cache-key.ts`).
+const menuHtmlCacheKey = computed(() => {
+  const navigation = categoryNavigation.value
+  return desktopMenuHtmlCacheKey({
+    hasNavigation: Boolean(
+      navigation?.childCategories?.length ||
+      navigation?.descendantVerticals?.length ||
+      navigation?.popularCategories?.length
+    ),
+    navigationFailed: Boolean(navigationError.value),
+    searchQuery: searchQuery.value,
+    entries: menuItems.value.map(item => [item.id, isMenuItemActive(item)]),
+    showMenuSearch: showMenuSearch.value,
+    isSearchOpen: isSearchOpen.value,
+  })
+})
 </script>
 
 <style scoped lang="sass">
@@ -1690,40 +1653,6 @@ const isMenuItemActive = (item: MenuItem): boolean => {
   background-color: rgb(var(--v-theme-surface-primary-120))
   border: 1px solid rgb(var(--v-theme-border-primary-strong))
   color: rgb(var(--v-theme-text-neutral-strong))
-
-.accessibility-menu__activator
-  text-transform: none
-  color: rgb(var(--v-theme-text-neutral-strong))
-  gap: 0.35rem
-
-  &:hover
-    color: rgb(var(--v-theme-accent-supporting))
-
-.accessibility-menu__label
-  font-weight: 700
-
-.accessibility-menu
-  min-width: 240px
-  padding: 1rem
-  border-radius: 1rem
-  box-shadow: 0 18px 40px rgba(var(--v-theme-shadow-primary-600), 0.16)
-
-.accessibility-menu__zoom-row,
-.accessibility-menu__reading-row
-  border-radius: 0.5rem
-  gap: 0.5rem
-  transition: background-color 0.2s ease
-  &:hover
-    background-color: rgba(var(--v-theme-surface-primary-080), 0.5)
-
-.accessibility-menu__reading-chip
-  font-weight: 700
-  letter-spacing: 0.05em
-
-.accessibility-menu__reading-copy
-  display: inline-flex
-  align-items: center
-  gap: 0.5rem
 
 @media (max-width: 1263px)
   .community-menu

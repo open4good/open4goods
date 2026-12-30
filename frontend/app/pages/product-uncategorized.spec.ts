@@ -72,7 +72,15 @@ mockNuxtImport('useRuntimeConfig', original => () => {
 mockNuxtImport('useSeoMeta', () => vi.fn())
 mockNuxtImport('useHead', () => vi.fn())
 mockNuxtImport('navigateTo', () => vi.fn())
-mockNuxtImport('useAsyncData', () => useAsyncDataMock)
+// The category runs its own handler, so that the rejected `selectCategoryBySlug` below is read (GOU-5637).
+mockNuxtImport(
+  'useAsyncData',
+  () =>
+    async (key: unknown, handler: () => Promise<unknown>, ...rest: unknown[]) =>
+      typeof key === 'string' && key.startsWith('product-category-')
+        ? { data: ref(await handler()), pending: ref(false), error: ref(null) }
+        : useAsyncDataMock(key, handler, ...rest)
+)
 
 // Mock resolving category to NULL
 const selectCategoryBySlugMock = vi.hoisted(() => vi.fn())

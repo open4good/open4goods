@@ -298,12 +298,14 @@ et envoie à IndexNow les URL de billets, guides, catégories et sous-catégorie
 - **updated** : `updatedAt` (ou `date`) a changé et tombe le jour de la release
   précédente ou après. Une correction typographique n'envoie rien.
 
-IndexNow transmet à Bing et aux autres moteurs du protocole, pas à Google. Les
-fiches produits ne sont pas envoyées : leur `lastmod` change presque tous les
-jours, il faut d'abord un signal de changement significatif.
+IndexNow transmet à Bing et aux autres moteurs du protocole, pas à Google. Cette
+étape n'envoie pas les fiches produits : le service `ui` s'en charge après chaque
+génération du sitemap, quand il est activé
+([IndexNow pour les fiches](indexnow-product-pages.md)).
 
 La clé est publique : `frontend/app/public/<clé>.txt` prouve que le site est à
-nous. Pour la changer, remplacer le fichier et `INDEXNOW_KEY` dans la même PR.
+nous. Pour la changer, remplacer le fichier, `INDEXNOW_KEY` et `IndexNowService.KEY`
+(module `ui`) dans la même PR.
 Aucun secret n'est nécessaire.
 
 Le résumé du run donne la liste et le code HTTP : 200, ou 202 tant que la clé

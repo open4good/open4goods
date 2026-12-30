@@ -1,8 +1,8 @@
 # Dictionnaire des colonnes : datasets impact (GOU-2250)
 
-Un CSV zippé par verticale, `impact-{vertical}.zip`, produit par le passage hebdomadaire de `api` et décrit dans `manifest.json` (lignes, sha256, taux de remplissage par colonne). Licence ODbL-1.0. Les critères publiés sont ceux de l'ImpactScore de la verticale (`impactscores/{verticale}.yml`), pas ceux du YAML de verticale : un critère publié est un critère qui entre dans le score. Ce sont d'abord les critères de `availableImpactScoreCriterias` ; quand la méthode V2 est active (`methodologyVersion: 2`), s'y ajoutent, à la fin et par ordre alphabétique, les critères de `v2.criteriasPonderation` que cette liste ne couvre pas, un critère dérivé (`scoreSources`) étant publié par ses sources, sans les scores de marque `BRAND_*` ni les scores composites (GOU-3109). Une colonne publiée n'est jamais retirée ni renommée : une colonne V1 sortie de la matrice V2 reste publiée (`energy_consumption_100_cycles_*` pour dishwasher, `warranty_*` pour oven). Seule exception : `durability_index_*` de dishwasher, toujours vide (indice de durabilité légal pour tv et washing-machine seulement), retiré avec `DURABILITY_INDEX` de la matrice d'attributs (GOU-4668). `MINAVAILABILITYSPAREPARTSYEARS` (dishwasher) et `OVEN_ENERGY_EFFICIENCY_INDEX` (oven) n'entrent pas dans leur ImpactScore : ils restent exclus. Les critères sont **bruts** : ni score agrégé (/20), ni sous-score normalisé, ni percentile, ni rang (décision du 15/11, publiés après le lot 1 de l'audit Impact Score). `DATA_QUALITY` n'est jamais publié. Une cellule vide signifie " valeur absente " : jamais de valeur par défaut ni d'imputation.
+Un CSV zippé par verticale, `impact-{vertical}.zip`, produit par le passage hebdomadaire de `api` et décrit dans `manifest.json` (lignes, sha256, taux de remplissage par colonne). Licence ODbL-1.0. Les critères publiés sont ceux de l'ImpactScore de la verticale (`impactscores/{verticale}.yml`), pas ceux du YAML de verticale. Ce sont d'abord les critères de `availableImpactScoreCriterias` ; quand la méthode V2 est active (`methodologyVersion: 2`), s'y ajoutent, à la fin et par ordre alphabétique, les critères de `v2.criteriasPonderation` que cette liste ne couvre pas, un critère dérivé (`scoreSources`) étant publié par ses sources, sans les scores de marque `BRAND_*` ni les scores composites (GOU-3109). Deux jeux ont en plus, en fin de fichier, une colonne d'information qui **n'entre pas dans le score** : la consommation de l'étiquette énergie, `energy_consumption_annual_*` pour refrigerator et `energy_consumption_100_cycles_*` pour washing-machine, sans conversion ni calcul (GOU-5583). Leur définition le dit. Une colonne publiée n'est jamais retirée ni renommée : une colonne V1 sortie de la matrice V2 reste publiée (`energy_consumption_100_cycles_*` pour dishwasher, `warranty_*` pour oven). Seule exception : `durability_index_*` de dishwasher, toujours vide (indice de durabilité légal pour tv et washing-machine seulement), retiré avec `DURABILITY_INDEX` de la matrice d'attributs (GOU-4668). `MINAVAILABILITYSPAREPARTSYEARS` (dishwasher) et `OVEN_ENERGY_EFFICIENCY_INDEX` (oven) n'entrent pas dans leur ImpactScore : ils restent exclus. Les critères sont **bruts** : ni score agrégé (/20), ni sous-score normalisé, ni percentile, ni rang (décision du 15/11, publiés après le lot 1 de l'audit Impact Score). `DATA_QUALITY` n'est jamais publié. Une cellule vide signifie " valeur absente " : jamais de valeur par défaut ni d'imputation.
 
-Ce dictionnaire est dérivé des YAML `verticals/` et `attributes/` (ordre des colonnes = ordre du CSV) et un test (`ImpactDictionaryRealVerticalsTest`) le compare aux en-têtes réels des sept verticales ; le manifest reprend l'unité et le libellé de chaque colonne (`unit`, `description`).
+Ce dictionnaire est dérivé des YAML `verticals/` et `attributes/` (ordre des colonnes = ordre du CSV) et un test (`ImpactDictionaryRealVerticalsTest`) le compare aux en-têtes réels des dix verticales ; le manifest reprend l'unité et le libellé de chaque colonne (`unit`, `description`).
 
 ## Colonnes communes
 
@@ -20,7 +20,9 @@ Chaque fichier contient tous les produits connus de la catégorie, y compris ceu
 | `offers_count` | Nombre d'offres marchandes à la génération (instantané du samedi) ; 0 pour un produit connu sans offre en cours ; peut baisser avant la publication suivante |
 | `last_updated` | Date de dernière modification du produit, ISO 8601 UTC (égale au `lastChange` de la fiche) ; pas de date par source |
 
-Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité quand elle existe, ex. `warranty_year`) et une colonne `{critere}_source` (sources qui confirment la valeur publiée, par ordre alphabétique, séparées par ` | ` ; vide quand aucune source ne porte cette valeur ; la fiche produit liste aussi les sources contraires). Comparaison : texte normalisé ; pour `WARRANTY` (années) et `WEIGHT` (kg), la valeur brute de la source est d'abord convertie dans l'unité publiée ("24 mois" = 2, "52000 g" = 52, "5,20 kg" = 5.2), comparée à 2 décimales. Les parsers d'agrégation sont dans le module `api`, inaccessible d'ici : cette conversion en reprend les unités courantes (GOU-2313). Date de la source : non disponible dans l'index, voir `last_updated`.
+Pour chaque critère, et pour chaque colonne d'information : une colonne de valeur `{critere}` (suffixée de l'unité quand elle existe, ex. `warranty_year`) et une colonne `{critere}_source` (sources qui confirment la valeur publiée, par ordre alphabétique, séparées par ` | ` ; vide quand aucune source ne porte cette valeur ; la fiche produit liste aussi les sources contraires). Comparaison : texte normalisé ; pour `WARRANTY` (années) et `WEIGHT` (kg), la valeur brute de la source est d'abord convertie dans l'unité publiée ("24 mois" = 2, "52000 g" = 52, "5,20 kg" = 5.2), comparée à 2 décimales. Les parsers d'agrégation sont dans le module `api`, inaccessible d'ici : cette conversion en reprend les unités courantes (GOU-2313). Date de la source : non disponible dans l'index, voir `last_updated`.
+
+La valeur d'une colonne d'information peut venir d'Icecat ou d'un marchand, sans étiquette EPREL : la colonne `_source` le dit.
 
 ## air-conditioner (`impact-air-conditioner.zip`)
 
@@ -100,6 +102,8 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 
 ## refrigerator (`impact-refrigerator.zip`)
 
+`energy_consumption_annual_kwh_year` réunit l'ancienne étiquette énergie et la nouvelle, toutes deux en kWh par an ; une `classe_energy` de A+ à A+++ signale l'ancienne.
+
 | Colonne | Unité | Définition | Source |
 |---|---|---|---|
 | `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL, Icecat, marchands) |
@@ -110,6 +114,8 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `warranty_source` | - | Sources qui confirment la valeur publiée de Durée de garantie, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WARRANTY` |
 | `weight_kg` | kg | Poids | Attribut `WEIGHT` (EPREL, Icecat, marchands) |
 | `weight_source` | - | Sources qui confirment la valeur publiée de Poids, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WEIGHT` |
+| `energy_consumption_annual_kwh_year` | kWh/year | Consommation d'énergie annuelle ; colonne d'information, n'entre pas dans l'ImpactScore | Attribut `ENERGY_CONSUMPTION_ANNUAL` (EPREL, Icecat, marchands) |
+| `energy_consumption_annual_source` | - | Sources qui confirment la valeur publiée de Consommation d'énergie annuelle, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires ; colonne d'information, n'entre pas dans l'ImpactScore | Sources de l'attribut `ENERGY_CONSUMPTION_ANNUAL` |
 
 ## wine-cooler (`impact-wine-cooler.zip`)
 
@@ -174,6 +180,8 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 
 ## washing-machine (`impact-washing-machine.zip`)
 
+`energy_consumption_100_cycles_kwh_100_cycles` est en kWh pour 100 cycles ; quelques valeurs d'Icecat portent sur un cycle de séchage ou de lavage et séchage. Les lavantes-séchantes restent le plus souvent vides, leur consommation de lavage n'étant pas lue.
+
 | Colonne | Unité | Définition | Source |
 |---|---|---|---|
 | `water_consumption_l_cycle` | L/cycle | Consommation d'eau par cycle | Attribut `WATER_CONSUMPTION` (EPREL, Icecat, marchands) |
@@ -196,6 +204,11 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `energy_efficiency_index_source` | - | Sources qui confirment la valeur publiée de Indice d'efficacité énergétique, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `ENERGY_EFFICIENCY_INDEX` |
 | `durability_index` | - | Indice de durabilité | Attribut `DURABILITY_INDEX` (EPREL, Icecat, marchands) |
 | `durability_index_source` | - | Sources qui confirment la valeur publiée de Indice de durabilité, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `DURABILITY_INDEX` |
+| `energy_consumption_100_cycles_kwh_100_cycles` | kWh/100 cycles | Consommation d'énergie pour 100 cycles ; colonne d'information, n'entre pas dans l'ImpactScore | Attribut `ENERGY_CONSUMPTION_100_CYCLES` (EPREL, Icecat, marchands) |
+| `energy_consumption_100_cycles_source` | - | Sources qui confirment la valeur publiée de Consommation d'énergie pour 100 cycles, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires ; colonne d'information, n'entre pas dans l'ImpactScore | Sources de l'attribut `ENERGY_CONSUMPTION_100_CYCLES` |
+
+Une valeur hors de 15 à 102 kWh pour 100 cycles n'est pas publiée (`parsers.bounds`, GOU-5611) : sèche-linge mal classé,
+cycle lavage et séchage, ou kWh d'un seul cycle.
 
 ## laptop (`impact-laptop.zip`)
 

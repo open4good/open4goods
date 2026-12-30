@@ -144,6 +144,7 @@ import {
   useProductCompareStore,
   type CompareListBlockReason,
 } from '~/stores/useProductCompareStore'
+import { useProductCompareSelection } from '~/composables/useProductCompareSelection'
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import {
   formatAttributeValue,
@@ -334,6 +335,8 @@ const popularAttributes = computed<HeroAttribute[]>(() =>
 )
 
 const compareStore = useProductCompareStore()
+const { isSelected: isCompareSelected, eligibility: compareEligibility } =
+  useProductCompareSelection(() => props.product)
 
 const reasonMessage = (reason: CompareListBlockReason | undefined) => {
   switch (reason) {
@@ -349,11 +352,6 @@ const reasonMessage = (reason: CompareListBlockReason | undefined) => {
       return t('product.hero.compare.add')
   }
 }
-
-const compareEligibility = computed(() =>
-  compareStore.canAddProduct(props.product)
-)
-const isCompareSelected = computed(() => compareStore.hasProduct(props.product))
 
 const compareButtonText = computed(() =>
   isCompareSelected.value

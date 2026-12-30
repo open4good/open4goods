@@ -51,6 +51,7 @@
       <v-chip
         v-if="activeFiltersCount"
         class="category-results-toolbar__active-count"
+        :class="showFiltersButton ? breakpointClasses.desktopInlineFlex : null"
         color="action-secondary"
         variant="outlined"
         size="small"
@@ -200,8 +201,8 @@ const props = withDefaults(
   defineProps<{
     /**
      * Vuetify breakpoint from which the desktop controls show. The media query
-     * decides, not a `useDisplay()` flag: the server only guesses the device
-     * from the User-Agent, and a guess that differs from the viewport made the
+     * decides, not a `useDisplay()` flag: the server renders the same HTML for
+     * every device (GOU-5597), and a flag that changes in the browser made the
      * toolbar jump at hydration (GOU-3204).
      */
     desktopBreakpoint?: 'md' | 'lg'
@@ -380,7 +381,7 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
   .category-results-toolbar__section
     flex-wrap: nowrap
 
-// Mobile: Filters, count and sort fit 360 px; the order toggle and the clear
+// Mobile: Filters, count and sort fit 360 px without a filter; the order toggle and the clear
 // icon of the select stay on the desktop bar, as on the approved mock-up (GOU-4593).
 @media (max-width: 959px)
   .category-results-toolbar
@@ -388,10 +389,15 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     margin-inline: calc(-1 * var(--space-12))
     width: calc(100% + 2 * var(--space-12))
 
+  .category-results-toolbar__section--left
+    flex-wrap: wrap
+
   // A fixed basis: the sort options load after hydration, so a width taken from the
-  // selected label would grow at hydration (GOU-3204).
+  // selected label would grow at hydration (GOU-3204). It is also the floor: with less room,
+  // beside the badge of the filters at 360 px, the sort takes its own line (GOU-5646).
   .category-results-toolbar__sort
-    flex: 0 1 168px
+    flex: 1 1 112px
+    max-width: 360px
     margin-inline-start: auto
 
   .category-results-toolbar__sort-select

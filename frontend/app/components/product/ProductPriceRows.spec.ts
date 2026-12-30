@@ -526,7 +526,9 @@ describe('ProductPriceRows', () => {
         offers: {
           offersCount: 2,
           bestOccasionOffer: offer(80),
-          offersByCondition: { OCCASION: [offer(80), offer(95)] },
+          offersByCondition: {
+            OCCASION: [offer(80), offer(95), offer(99)],
+          },
         },
       } as unknown as ProductCardDto,
       { attachTo: document.body }
@@ -538,13 +540,19 @@ describe('ProductPriceRows', () => {
     expect(more.attributes('aria-expanded')).toBe('false')
     expect(wrapper.findComponent({ name: 'VMenu' }).exists()).toBe(false)
 
+    const focusedOffer = () => document.activeElement?.getAttribute('href')
+    const closeByEscape = async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await vi.waitFor(() =>
+        expect(more.attributes('aria-expanded')).toBe('false')
+      )
+      await vi.waitFor(() => expect(document.activeElement).toBe(more.element))
+    }
+
+    // One key press opens the menu and focuses the first offer (GOU-5570).
     ;(more.element as HTMLElement).focus()
     await more.trigger('keydown', { key: 'ArrowDown' })
-    await vi.waitFor(() =>
-      expect(
-        document.querySelector('.product-price-rows__menu-item')
-      ).not.toBeNull()
-    )
+    await vi.waitFor(() => expect(focusedOffer()).toBe('/contrib/tok-95'))
     expect(more.attributes('aria-expanded')).toBe('true')
     expect(wrapper.findComponent({ name: 'VMenu' }).props('activator')).toBe(
       more.element
@@ -556,12 +564,15 @@ describe('ProductPriceRows', () => {
     expect(item.getAttribute('href')).toBe('/contrib/tok-95')
     expect(item.getAttribute('target')).toBe('_blank')
     expect(item.getAttribute('rel')).toBe(AFFILIATE_LINK_REL)
-    item.focus()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    await vi.waitFor(() =>
-      expect(more.attributes('aria-expanded')).toBe('false')
-    )
-    await vi.waitFor(() => expect(document.activeElement).toBe(more.element))
+    await closeByEscape()
+
+    // The next openings do the same, and the up arrow starts from the last offer.
+    await more.trigger('keydown', { key: 'ArrowDown' })
+    await vi.waitFor(() => expect(focusedOffer()).toBe('/contrib/tok-95'))
+    await closeByEscape()
+    await more.trigger('keydown', { key: 'ArrowUp' })
+    await vi.waitFor(() => expect(focusedOffer()).toBe('/contrib/tok-99'))
+    await closeByEscape()
 
     await wrapper.unmount()
     vi.unstubAllGlobals()

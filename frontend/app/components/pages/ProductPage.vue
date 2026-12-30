@@ -206,6 +206,7 @@
           >
             <ProductAttributesSection
               :product="product"
+              :report-sheet="reportSheet"
               :attribute-configs="
                 categoryDetail?.attributesConfig?.configs ?? []
               "
@@ -241,7 +242,7 @@
               :panel-id="sectionIds.adminPanel"
               :json-section-id="sectionIds.adminJson"
               :datasources-section-id="sectionIds.adminDatasources"
-              :vertical-config="categoryDetail"
+              :vertical-config="adminVerticalConfig"
             />
           </section>
         </main>
@@ -263,6 +264,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  shallowRef,
   watch,
 } from 'vue'
 import { createError } from 'h3'
@@ -289,6 +291,7 @@ import type {
   ProductReferenceDto,
   ProductScoreDto,
   ProductSearchResponseDto,
+  VerticalConfigFullDto,
 } from '~~/shared/api-client'
 import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import { normalizeTimestamp } from '~/utils/date-parsing'
@@ -343,6 +346,7 @@ import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveProductTitle } from '~/utils/_product-title-resolver'
 import ProductBuyingGuides from '~/components/product/ProductBuyingGuides.vue'
 import { findProductSubCategory } from '~/utils/_product-sub-category'
+import { toProductPageCategory } from '~/utils/_product-page-category'
 import {
   buildImpactAggregateAnchorId,
   buildImpactScoreGroups,
@@ -353,8 +357,10 @@ import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
 const ProductPriceSection = defineLazyHydratedComponent(
   () => import('~/components/product/ProductPriceSection.vue')
 )
-const ProductAttributesSection = defineAsyncComponent(
-  () => import('~/components/product/ProductAttributesSection.vue')
+const ProductAttributesSection = defineLazyHydratedComponent(
+  () => import('~/components/product/ProductAttributesSection.vue'),
+  undefined,
+  { module: 'components/product/ProductAttributesSection.vue' }
 )
 const ProductImpactSection = defineLazyHydratedComponent(
   () => import('~/components/product/ProductImpactSection.vue')
@@ -371,11 +377,15 @@ const ProductSourcesSection = defineLazyHydratedComponent(
 const ProductAdminSection = defineAsyncComponent(
   () => import('~/components/product/ProductAdminSection.vue')
 )
-const ProductLifeTimeline = defineAsyncComponent(
-  () => import('~/components/product/ProductLifeTimeline.vue')
+const ProductLifeTimeline = defineLazyHydratedComponent(
+  () => import('~/components/product/ProductLifeTimeline.vue'),
+  undefined,
+  { module: 'components/product/ProductLifeTimeline.vue' }
 )
-const ProductVigilanceSection = defineAsyncComponent(
-  () => import('~/components/product/ProductVigilanceSection.vue')
+const ProductVigilanceSection = defineLazyHydratedComponent(
+  () => import('~/components/product/ProductVigilanceSection.vue'),
+  undefined,
+  { module: 'components/product/ProductVigilanceSection.vue' }
 )
 
 const route = useRoute()
@@ -573,11 +583,51 @@ if (product.value?.fullSlug) {
   }
 }
 
-const { selectCategoryBySlug } = useCategories()
+const { selectCategoryBySlug, fetchCategoryById } = useCategories()
 
-const categoryDetail = ref<Awaited<
-  ReturnType<typeof selectCategoryBySlug>
-> | null>(null)
+// Failure of the category call during SSR, turned into a 503 below.
+let categoryFailure: unknown = null
+// Only the fields the page reads, in the payload: the whole config stays out of it (GOU-3610) and
+// the browser no longer fetches it again before hydrating (GOU-5637).
+const { data: categoryDetail } = await useAsyncData(
+  `product-category-${categorySlug ?? gtin}`,
+  async () => {
+    if (!categorySlug) {
+      return null
+    }
+
+    try {
+      return toProductPageCategory(
+        await selectCategoryBySlug(categorySlug, { setCurrent: false })
+      )
+    } catch (categoryError) {
+      if (
+        !(categoryError instanceof Error) ||
+        categoryError.name !== 'CategoryNotFoundError'
+      ) {
+        categoryFailure = categoryError
+      }
+      return null
+    }
+  }
+)
+
+if (categoryFailure) {
+  console.error(
+    'Failed to resolve category detail for product page.',
+    categoryFailure
+  )
+
+  // Without the vertical detail the page would be rendered (and indexed) as an
+  // uncategorized product: fail the SSR instead.
+  const categoryRequestEvent = useRequestEvent()
+  if (categoryRequestEvent) {
+    throw createBackendUnavailableError(categoryFailure, categoryRequestEvent)
+  }
+}
+
+// The admin section shows the whole vertical config: fetched in the browser, for editors only.
+const adminVerticalConfig = shallowRef<VerticalConfigFullDto | null>(null)
 
 const requestedScoreIds = computed(() => {
   const ids: string[] = []
@@ -658,33 +708,6 @@ const availableImpactCriteriaMap = computed(() => {
     return map
   }, new Map<string, { title: string; description: string | null; utility: string | null }>())
 })
-
-if (categorySlug) {
-  try {
-    // Kept in the local ref only: the shared `categories-current` state would
-    // serialize the whole vertical config (about 80 kB) in the page payload.
-    categoryDetail.value = await selectCategoryBySlug(categorySlug, {
-      setCurrent: false,
-    })
-  } catch (categoryError) {
-    if (
-      !(categoryError instanceof Error) ||
-      categoryError.name !== 'CategoryNotFoundError'
-    ) {
-      console.error(
-        'Failed to resolve category detail for product page.',
-        categoryError
-      )
-
-      // Without the vertical detail the page would be rendered (and indexed) as an
-      // uncategorized product: fail the SSR instead.
-      const categoryRequestEvent = useRequestEvent()
-      if (categoryRequestEvent) {
-        throw createBackendUnavailableError(categoryError, categoryRequestEvent)
-      }
-    }
-  }
-}
 
 const { data: aggregationsData } = await useAsyncData<
   Record<string, AggregationResponseDto>
@@ -912,6 +935,11 @@ const canonicalPath = computed(() => {
 const canonicalUrl = computed(() =>
   new URL(canonicalPath.value, requestURL.origin).toString()
 )
+// The page itself, even for a duplicate: the wrong data is on this one (GOU-5600).
+const reportSheet = computed(() => ({
+  name: productTitle.value,
+  url: canonicalUrl.value,
+}))
 // A duplicate page points its rel=canonical to the master page of its group
 // and stays served; the master lists the other GTINs (GOU-2733). front-api
 // only sends base.duplicateGroup in a vertical that enables masterCanonical.
@@ -1592,6 +1620,27 @@ const { data: commercialEventsData } = await commercialEventsRequest
 const commercialEvents = computed(() => commercialEventsData.value ?? [])
 
 const showAdminSection = computed(() => isLoggedIn.value)
+
+onMounted(() => {
+  watch(
+    () => (showAdminSection.value ? categoryDetail.value?.id : undefined),
+    async id => {
+      if (!id || adminVerticalConfig.value?.id === id) {
+        return
+      }
+
+      try {
+        adminVerticalConfig.value = await fetchCategoryById(id)
+      } catch (error) {
+        console.warn(
+          'Unable to load the vertical config of the admin section',
+          error
+        )
+      }
+    },
+    { immediate: true }
+  )
+})
 const showAttributesSection = computed(() => {
   const currentProduct = product.value
   if (!currentProduct) {

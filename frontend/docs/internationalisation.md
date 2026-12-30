@@ -18,7 +18,8 @@ closed list of the editions, the same as `Edition` in front-api. The hosts are n
 | Day in the language of a locale        | `formatLocalizedDay(date, locale)` |
 
 The services of `shared/api-client/services` take the edition and send it to front-api as is. The routing strategy is
-`no_prefix`: the path never carries the edition. The browser cannot choose it either: only the host does.
+`no_prefix`: the path does not carry the edition today, and the browser cannot choose it: only the host does. The second
+language of a domain will be a path prefix (`nudger.be/nl/`), [decided but not coded](#second-language-of-a-domain).
 
 ## Localised route slugs
 
@@ -51,8 +52,8 @@ per edition; TypeScript refuses a missing one.
 
 SEO decision D4 (GOU-2696), which retired the English locale, is **abolished** (decision of 2026-12-17): English is
 a public target again, on its own national domain. The target model is [ADR 0025](../../docs/adr/0025-market-and-edition.md):
-an **edition** is a market plus a language (`fr-FR`, `de-AT`, `fr-BE`, later `en-IE`), one national domain per edition, one
-language per domain. Only `fr-FR` is open today.
+an **edition** is a market plus a language (`fr-FR`, `de-AT`, `fr-BE`, later `en-IE`), one national domain per country.
+Only `fr-FR` is open today.
 
 - D4 removed the `en-US` locale, the English domains in `site.config.ts`, the `default/*.xml` local sitemaps and
   every `hreflang` alternate. That hreflang was wrong (alternates built on the request origin, pointing at French
@@ -211,6 +212,17 @@ Example: `de-AT` on nudger.at. The order matters: the public host comes last. Fo
 - **Content** (step 6): a page about the French market stays out of the edition (`PAGE_EDITIONS`) until it has its own
   version.
 
+### Second language of a domain
+
+Target of ADR 0025, section 2 (decision of 2026-12-29), **not in the code**: today the host alone gives the edition.
+
+- The edition comes from the host and the start of the path: `nudger.be/nl/` for `nl-BE`, `nudger.fr/br/` for `br-FR` (about
+  ten pages, no product nor category page). The main language keeps its addresses, without prefix.
+- `no_prefix` stays: the prefixed paths go in `LOCALIZED_ROUTE_PATHS`, and the prefixes are declared in the
+  configuration, none by default.
+- If the first pull request changes nudger.fr on beta, the work stops and `nl-BE` takes the sub-domain nl.nudger.be. Do not
+  create that sub-domain before.
+
 ## Catalogues
 
 `fr-FR.json` is the reference. Two checks block the merge:
@@ -248,7 +260,8 @@ When adding or updating a locale:
 The wrapper of a catalogue loaded after another one (`fr-BE.ts`) only re-exports its JSON: the Vuetify pack comes with
 the first file.
 
-Each host automatically loads the bundle of its edition; there is no
-need for query parameters or path prefixes. Manual language switching widgets
+Each host automatically loads the bundle of its edition, without query
+parameter. No path prefix exists today; the second language of a domain will
+have one ([target](#second-language-of-a-domain)). Manual language switching widgets
 should respect the hostname contract-if a different behaviour is needed, adjust
 the shared helper first so SSR, CSR, and server-to-server calls remain aligned.

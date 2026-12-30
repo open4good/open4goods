@@ -243,7 +243,7 @@ class BrandScoreServiceTest {
 
     private BrandPageService brandPageService(BrandScoreService service) {
         return new BrandPageService(service, brandService, verticals, mock(BrandRecallService.class), properties,
-                mock(ImpactScoreBrandSourceService.class), Clock.systemUTC());
+                mock(ImpactScoreBrandSourceService.class), mock(BrandTopProductsService.class), Clock.systemUTC());
     }
 
     private BrandScoreService service(ProductRepository repository, AtomicLong nanos) {

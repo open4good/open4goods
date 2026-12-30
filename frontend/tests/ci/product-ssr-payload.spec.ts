@@ -1,10 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
+import {
+  checkProductPageWeight,
+  measureProductPage,
+} from '../../scripts/check-product-page-weight.mjs'
+
 /**
  * The product page keeps out of its `__NUXT_DATA__` what it never reads back (GOU-3610): the
- * vertical config (`categories-current`, about 80 kB) and the latest release note beyond its name
- * (about 11 kB). Its SEO content stays server-rendered: H1, canonical, Product JSON-LD.
+ * vertical config beyond the fields it reads (`categories-current`, about 80 kB) and the latest
+ * release note beyond its name (about 11 kB). Its SEO content stays server-rendered: H1, canonical, Product JSON-LD.
  * The product is served by the stub from tests/ci/fixtures/product-tv.json.
  */
 const PRODUCT_PATH =
@@ -78,8 +83,111 @@ test('the product page payload keeps the vertical config and the release body ou
   expect(payload.data['latest-release']).toEqual({
     name: expect.stringMatching(/^v\d/),
   })
-  // The vertical config fields never reach the payload (`attributesConfig` is its largest part).
-  expect(rawPayload).not.toContain('"attributesConfig"')
+  // Only the fields of the vertical config the page reads reach the payload (GOU-5637): the browser
+  // does not fetch it again to hydrate, and the whole config (about 80 kB) stays out.
+  expect(payload.data['product-category-televiseurs']).toMatchObject({
+    id: 'tv',
+    verticalHomeUrl: expect.any(String),
+    attributesConfig: {
+      configs: expect.arrayContaining([
+        expect.objectContaining({ key: expect.any(String) }),
+      ]),
+    },
+  })
+  for (const field of [
+    '"parser"',
+    '"nudgeToolConfig"',
+    '"matchingCategories"',
+    '"referentials"',
+  ]) {
+    expect(rawPayload).not.toContain(field)
+  }
+})
+
+test('the product payload keeps only the reference and raw attribute fields the page reads (GOU-5635)', async ({
+  page,
+}) => {
+  const hydrationMessages: string[] = []
+  page.on('console', message => {
+    if (/hydrat/i.test(message.text())) hydrationMessages.push(message.text())
+  })
+  const response = await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+  expect(response?.status()).toBe(200)
+
+  const html = await response!.text()
+  const rawPayload = html.match(
+    /<script type="application\/json"[^>]*id="__NUXT_DATA__"[^>]*>(.*?)<\/script>/s
+  )?.[1]
+  const product = decodePayload(JSON.parse(rawPayload!)).data[
+    'product-8718863041000'
+  ] as {
+    scores: {
+      scores: Record<
+        string,
+        {
+          lowestScore?: Record<string, unknown>
+          highestScore?: Record<string, unknown>
+        }
+      >
+      ecoscore: Record<string, unknown>
+      ranking: Record<string, Record<string, unknown>>
+    }
+    attributes: {
+      allAttributes: Record<string, unknown>
+      indexedAttributes: Record<string, unknown>
+    }
+  }
+
+  // Reference products of the radar: name, brand, model, link and score values only.
+  const best = product.scores.scores.ECOSCORE!.highestScore!
+  expect(best).toMatchObject({
+    bestName: 'NEVIR NVR-8430-32WBT',
+    brand: 'NEVIR',
+    model: 'NVR-8430-32WBT',
+    fullSlug: expect.stringMatching(/^\/televiseurs\//),
+  })
+  const bestScores = (best.scores as { scores: Record<string, object> }).scores
+  expect(Object.keys(bestScores).length).toBeGreaterThan(5)
+  for (const score of Object.values(bestScores)) {
+    expect(
+      Object.keys(score).every(key =>
+        ['id', 'value', 'absolute', 'relativ', 'percent', 'on20'].includes(key)
+      )
+    ).toBe(true)
+  }
+  expect(product.scores.scores.ECOSCORE!.lowestScore).toMatchObject({
+    bestName: 'LG OLED88Z29LA',
+  })
+  // `scores.ecoscore` stays (alternatives, compare page); ranking references lose their scores.
+  expect(product.scores.ecoscore).toMatchObject({ id: 'ECOSCORE' })
+  expect(product.scores.ranking.globalBest).toEqual({
+    id: expect.any(Number),
+    fullSlug: expect.stringMatching(/^\/televiseurs\//),
+    bestName: 'NEVIR NVR-8430-32WBT',
+    brand: 'NEVIR',
+    model: 'NVR-8430-32WBT',
+  })
+  // Raw attributes: the conflicting one (vigilance) stays, the 143 others are loaded on demand.
+  expect(Object.keys(product.attributes.allAttributes)).toEqual(['SMART TV'])
+  expect(
+    Object.keys(product.attributes.indexedAttributes).length
+  ).toBeGreaterThan(0)
+  expect(hydrationMessages).toEqual([])
+})
+
+test('the HTML, the data and the linked scripts stay within their weight budgets (GOU-5638)', async ({
+  request,
+}) => {
+  const response = await request.get(PRODUCT_PATH)
+  expect(response.status()).toBe(200)
+
+  const { report, errors } = checkProductPageWeight(
+    measureProductPage(await response.text(), path =>
+      readFileSync(new URL(`../../.output/public${path}`, import.meta.url))
+    )
+  )
+  console.log(report.join('\n'))
+  expect(errors, errors.join('\n')).toEqual([])
 })
 
 test('the Product JSON-LD description is the meta description alone (GOU-4776)', async ({
@@ -132,6 +240,40 @@ test('the time an offer was read is the same on the server and in a browser of a
   )
   expect(hydrationMessages).toEqual([])
   await context.close()
+})
+
+test('the link that reports wrong data is the same on the server and in the browser, and fills the form (GOU-5600)', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const response = await page.goto(`${PRODUCT_PATH}?utm_source=test#prix`, {
+    waitUntil: 'networkidle',
+  })
+  const link = page.locator('[data-test="sheet-report"]')
+  await expect(link).toHaveCount(1)
+  await expect(link).toHaveAttribute('rel', 'nofollow')
+  // A production build does not report a mismatch on an attribute: both values are compared.
+  const serverHref = (await response!.text())
+    .match(/<a[^>]*data-test="sheet-report"[^>]*>/)?.[0]
+    .match(/href="([^"]*)"/)?.[1]
+    ?.replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&')
+  expect(await link.getAttribute('href')).toBe(serverHref)
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+
+  const name = (await page.locator('h1').innerText()).trim()
+  await link.focus()
+  await page.keyboard.press('Enter')
+  await page.waitForURL(/\/contact\?/)
+  // The form is never sent.
+  await expect(page.getByLabel('Objet de votre demande')).toHaveValue(
+    'Erreur sur une fiche : 8718863041000'
+  )
+  await expect(page.getByLabel('Votre message')).toHaveValue(
+    `Produit : ${name}\nGTIN : 8718863041000\nFiche : ${baseURL}${PRODUCT_PATH}\n\n` +
+      'Donnée fausse et valeur correcte, si vous la connaissez :'
+  )
 })
 
 test.describe('the "Description" block of the server HTML (GOU-5105)', () => {

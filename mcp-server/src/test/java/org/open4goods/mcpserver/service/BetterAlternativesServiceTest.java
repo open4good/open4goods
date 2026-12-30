@@ -108,7 +108,7 @@ class BetterAlternativesServiceTest {
         assertThat(result.appliedFilters().maxPrice()).isEqualTo(298.8);
         assertThat(result.appliedFilters().referenceNewPrice()).isEqualTo(249.0);
         assertThat(result.appliedFilters().priceRule()).isEqualTo("Meilleure offre neuve au plus 298.8 €, soit 120 % "
-                + "du meilleur prix neuf de la référence (249 €).");
+                + "de la meilleure offre neuve de la référence (249 €).");
         assertThat(result.rankedBy()).isEqualTo("ImpactScore décroissant (https://nudger.fr/impact-score)");
         assertThat(result.disclosure()).isEqualTo(EcoProductService.DISCLOSURE);
         // Six candidates on a page of 15: front-api has no more, the list is complete.

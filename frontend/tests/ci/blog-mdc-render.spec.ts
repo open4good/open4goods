@@ -150,6 +150,24 @@ test('serves the calculator link to the TVs of the default size', async ({
   expect(attribute(link, 'href')).toBe('/televiseurs/televiseur-55-pouces')
 })
 
+// GOU-5654: a router link to a file of `public/` would open the 404 page of the app.
+test('downloads the data files of an article', async ({ page, request }) => {
+  await page.goto('/blog/etiquette-energie-televiseurs-consommation-declaree')
+  await waitForHydration(page)
+  const files = page.locator('[data-test="article-body"] a[href^="/data/"]')
+  await expect(files).toHaveCount(2)
+  for (const file of await files.all()) {
+    const href = (await file.getAttribute('href')) ?? ''
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      file.click(),
+    ])
+    expect(download.suggestedFilename()).toBe(href.split('/').pop())
+    expect(await download.failure()).toBeNull()
+    expect((await request.get(href)).status(), href).toBe(200)
+  }
+})
+
 // GOU-4321: the widgets sit under the first screen and hydrate on scroll, with the server data.
 test('hydrates the widgets on scroll without fetching their data again', async ({
   page,

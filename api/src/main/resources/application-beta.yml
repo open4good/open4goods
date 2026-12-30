@@ -6,6 +6,14 @@ api:
   price-expiry-sweep:
     enabled: true
 
+# GOU-5534: the brand sites reader (ADR 0028) in beta first. It writes the brand-sites store only, no product. Cron
+# stays the application.yml value.
+brand-sites:
+  bosch:
+    enabled: true
+  smeg:
+    enabled: true
+
 # GOU-3309: the two data.gouv reference sources (plans 01 and 02), projected in beta first, then in prod (GOU-3710,
 # application-prod.yml). Cron, projection, match and project stay the application.yml values.
 reference-datasets:
@@ -13,7 +21,8 @@ reference-datasets:
     enabled: true
   fr-indice-reparabilite:
     enabled: true
-  # GOU-4170: TCO Certified (plan 17, match FAMILY) in beta only, for its QA check of 30 links; prod stays off.
+  # GOU-4170: TCO Certified (plan 17, match FAMILY), in beta first for its QA check of 30 links, then in prod (GOU-5598,
+  # application-prod.yml).
   tco-certified:
     enabled: true
   # GOU-4171: ENERGY STAR computers (plan 14 section 11, match FAMILY) in beta only, for its QA check of 30 links;

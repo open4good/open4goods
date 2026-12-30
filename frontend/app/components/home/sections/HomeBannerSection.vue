@@ -146,11 +146,4 @@ const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
 @media (max-width: 359px)
   .home-banner__categories :deep(.category-illustrated-grid__list)
     grid-template-columns: repeat(2, minmax(0, 1fr))
-
-// Wide layout of the accessibility settings: the edge PageBanner takes in `main.sass`.
-:root.accessibility-layout--wide .home-banner
-  padding-inline: calc(2 * var(--accessibility-wide-gap))
-
-  .home-banner__inner
-    max-width: none
 </style>

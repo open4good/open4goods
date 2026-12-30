@@ -72,8 +72,10 @@ import co.elastic.clients.transport.TransportException;
  * <p>
  * A vertical index has {@code dynamic: false}: a key of {@code scores} or {@code attributes.indexed} missing from its
  * mapping stays in {@code _source} but is not searchable. The writer counts those keys per vertical
- * ({@link #undeclaredKeys()}) and logs them at WARN once per bulk (ADR 0026, section 3). The declared keys are read on
- * the live mapping of the alias and reloaded after {@link #DECLARED_KEYS_TTL}; an unreadable mapping counts nothing.
+ * ({@link #undeclaredKeys()}) and logs each of them at WARN when it first appears in a vertical, then at most once per
+ * {@link #UNDECLARED_KEY_LOG_PERIOD} with the products written since its last log (ADR 0026, section 3). The declared
+ * keys are read on the live mapping of the alias and reloaded after {@link #DECLARED_KEYS_TTL}; an unreadable mapping
+ * counts nothing.
  * <p>
  * <b>Clean reindex of the global index (ADR 0026, section 6).</b> With {@value #REINDEX_TARGET_PROPERTY} set, every
  * write also goes to the alias {@value #NEXT_GLOBAL_ALIAS} of the new global index, in the same bulk, with
@@ -113,6 +115,9 @@ public class ProductIndexWriter {
 	/** Minimum time between two logs of the items refused because the index of a vertical is missing */
 	static final Duration MISSING_ALIAS_LOG_PERIOD = Duration.ofMinutes(10);
 
+	/** Minimum time between two logs of the same key missing from the mapping of the same vertical index */
+	static final Duration UNDECLARED_KEY_LOG_PERIOD = Duration.ofDays(1);
+
 	/** Reload delay of the keys declared in a vertical index mapping: an api startup may add keys */
 	static final Duration DECLARED_KEYS_TTL = Duration.ofMinutes(10);
 
@@ -139,7 +144,7 @@ public class ProductIndexWriter {
 
 	private final IndexationRejections rejections;
 
-	/** Current time in milliseconds, for the period of the missing-alias logs */
+	/** Current time in milliseconds, for the periods of the logs and the reload of the declared keys */
 	private final LongSupplier clock;
 
 	/** Missing vertical indexes, by vertical: refused items not logged yet and time of the last log, guarded by itself */
@@ -150,6 +155,9 @@ public class ProductIndexWriter {
 
 	/** Products written with a key missing from their vertical index mapping, by {@code <verticalId> <field>.<KEY>} */
 	private final Map<String, LongAdder> undeclaredKeys = new ConcurrentHashMap<>();
+
+	/** Same keys as {@link #undeclaredKeys}: products not logged yet and time of the last log, guarded by itself */
+	private final Map<String, long[]> undeclaredKeyLogs = new HashMap<>();
 
 	/**
 	 * @param operations Elasticsearch access, an {@link ElasticsearchTemplate} when {@code verticals} is not empty
@@ -516,7 +524,7 @@ public class ProductIndexWriter {
 	private Map<String, FailureDetails> indexPage(List<Product> page, IndexCoordinates global) {
 		// The vertical held by the global index, updated as the page writes it: an id twice in a page moves once
 		Map<Long, String> stored = verticals.isEmpty() ? new HashMap<>() : storedVerticals(page, global);
-		Map<String, Set<String>> undeclared = new TreeMap<>();
+		Map<String, Map<String, Long>> undeclared = new TreeMap<>();
 		List<ProductOperations> parts = new ArrayList<>();
 		for (Product product : page) {
 			String id = String.valueOf(product.getId());
@@ -540,9 +548,7 @@ public class ProductIndexWriter {
 						.document(document).requireAlias(true))));
 			}
 		}
-		undeclared.forEach((vertical, keys) -> logger.warn("Vertical {}: keys {} are not in the mapping of {}, kept in "
-				+ "_source but not searchable: declare them in the vertical configuration", vertical, keys,
-				verticalIndex(vertical)));
+		undeclared.forEach(this::logUndeclared);
 		return sendInHalves(parts, sent -> {
 			Bulk bulk = new Bulk();
 			sent.forEach(part -> bulk.addAll(part.bulk()));
@@ -550,8 +556,11 @@ public class ProductIndexWriter {
 		}, part -> new Weight(part.id(), bytes(part.document())));
 	}
 
-	/** Counts the score and attribute keys of a product missing from the mapping of its vertical index. */
-	private void countUndeclared(String vertical, Product product, Map<String, Set<String>> undeclared) {
+	/**
+	 * Counts the score and attribute keys of a product missing from the mapping of its vertical index, since the start
+	 * and in {@code undeclared}, the products of the page by vertical and key.
+	 */
+	private void countUndeclared(String vertical, Product product, Map<String, Map<String, Long>> undeclared) {
 		DeclaredKeys declared = declaredKeys(vertical);
 		if (declared.scores() == null) {
 			return;
@@ -566,8 +575,32 @@ public class ProductIndexWriter {
 					.forEach(k -> keys.add("attributes.indexed." + k));
 		}
 		keys.forEach(k -> undeclaredKeys.computeIfAbsent(vertical + " " + k, x -> new LongAdder()).increment());
-		if (!keys.isEmpty()) {
-			undeclared.computeIfAbsent(vertical, v -> new TreeSet<>()).addAll(keys);
+		keys.forEach(k -> undeclared.computeIfAbsent(vertical, v -> new TreeMap<>()).merge(k, 1L, Long::sum));
+	}
+
+	/**
+	 * Adds the products of a page to the undeclared keys of a vertical, and logs the keys never logged or last logged
+	 * at least {@link #UNDECLARED_KEY_LOG_PERIOD} ago, with their products since that log.
+	 */
+	private void logUndeclared(String vertical, Map<String, Long> products) {
+		long now = clock.getAsLong();
+		Map<String, Long> due = new TreeMap<>();
+		synchronized (undeclaredKeyLogs) {
+			products.forEach((key, count) -> {
+				// products not logged yet, time of the last log (none yet: Long.MIN_VALUE)
+				long[] state = undeclaredKeyLogs.computeIfAbsent(vertical + " " + key, k -> new long[] { 0, Long.MIN_VALUE });
+				state[0] += count;
+				if (state[1] == Long.MIN_VALUE || now - state[1] >= UNDECLARED_KEY_LOG_PERIOD.toMillis()) {
+					due.put(key, state[0]);
+					state[0] = 0;
+					state[1] = now;
+				}
+			});
+		}
+		if (!due.isEmpty()) {
+			logger.warn("Vertical {}: keys {} are not in the mapping of {}, kept in _source but not searchable: declare "
+					+ "them in the vertical configuration (products written since the last log of each key, next one in {} "
+					+ "at the earliest)", vertical, due, verticalIndex(vertical), UNDECLARED_KEY_LOG_PERIOD);
 		}
 	}
 

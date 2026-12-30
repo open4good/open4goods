@@ -33,7 +33,9 @@ public class ReferenceProjectionReport {
 		 * Attached by family key, but every product of its family goes to a record of the source it yields to, or stays
 		 * without value for a tie: kept pending.
 		 */
-		OUTRANKED
+		OUTRANKED,
+		/** Named exactly by the EPREL model of a product of its vertical (GOU-5621), and projected. */
+		MATCHED_EPREL_MODEL
 	}
 
 	/** Key of {@link #getByVertical()} for the records without vertical. */
@@ -50,6 +52,8 @@ public class ReferenceProjectionReport {
 	private long retractedProducts;
 	private long modifiedProducts;
 	private long familyConflicts;
+	private long notCertified;
+	private long nearModels;
 	private String error;
 
 	/**
@@ -97,6 +101,14 @@ public class ReferenceProjectionReport {
 
 	void familyConflict() {
 		familyConflicts++;
+	}
+
+	void notCertified() {
+		notCertified++;
+	}
+
+	void nearModel() {
+		nearModels++;
 	}
 
 	void fail(String message) {
@@ -159,6 +171,16 @@ public class ReferenceProjectionReport {
 		return familyConflicts;
 	}
 
+	/** @return products of an EPREL model rule that no record names: they take the absence record (GOU-5621) */
+	public long getNotCertified() {
+		return notCertified;
+	}
+
+	/** @return products of an EPREL model rule that a record names near, not equal: left without value */
+	public long getNearModels() {
+		return nearModels;
+	}
+
 	public Instant getStartedAt() {
 		return importReport.getStartedAt();
 	}
@@ -184,7 +206,8 @@ public class ReferenceProjectionReport {
 				+ importReport.getLinesRead() + " lines read, " + unchanged + " unchanged, " + outcomes + ", "
 				+ inconsistentVertical + " inconsistent verticals, " + ended + " ended, " + importReport.getRemoved()
 				+ " removed, " + retractedProducts + " products retracted, " + modifiedProducts + " products modified, "
-				+ familyConflicts + " family conflicts"
+				+ familyConflicts + " family conflicts, " + notCertified + " not certified, " + nearModels
+				+ " near models"
 				+ (importReport.isAborted() ? ", aborted: " + importReport.getAbortReason() : "")
 				+ (error == null ? "" : ", failed: " + error) + ", in " + getDurationMs() + " ms";
 	}

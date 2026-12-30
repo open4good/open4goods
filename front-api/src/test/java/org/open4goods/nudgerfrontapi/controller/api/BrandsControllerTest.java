@@ -41,8 +41,10 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.EditionConversion;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandTopProductDto;
 import org.open4goods.nudgerfrontapi.service.BrandPageService;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService;
+import org.open4goods.nudgerfrontapi.service.BrandTopProductsService;
 import org.open4goods.nudgerfrontapi.service.ImpactScoreBrandSourceService;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.VerticalBrandScores;
@@ -206,6 +208,7 @@ class BrandsControllerTest {
     private BrandRecallService brandRecallService;
     private VerticalsConfigService verticals;
     private BrandPageService brandPageService;
+    private BrandTopProductsService brandTopProductsService;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -251,6 +254,7 @@ class BrandsControllerTest {
                         "Four HBA", "Appareils électriques", "Risque de brûlure",
                         "https://rappel.conso.gouv.fr/fiche-rappel/10007/Interne", RETRIEVED)));
         properties.setMaxRecalls(2);
+        brandTopProductsService = mock(BrandTopProductsService.class);
 
         mockMvc = mockMvc(brandService);
     }
@@ -258,7 +262,8 @@ class BrandsControllerTest {
     private MockMvc mockMvc(BrandService brandService) {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         brandPageService = new BrandPageService(brandScoreService, brandService, verticals,
-                brandRecallService, properties, new ImpactScoreBrandSourceService(brandService, clock), clock);
+                brandRecallService, properties, new ImpactScoreBrandSourceService(brandService, clock),
+                brandTopProductsService, clock);
         return MockMvcBuilders.standaloneSetup(new BrandsController(brandPageService))
                 .setConversionService(EditionConversion.service())
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
@@ -486,6 +491,7 @@ class BrandsControllerTest {
         actual.remove("serviceBarometer");
         actual.remove("barometerPublisherBrand");
         removeManufacturing(actual);
+        removeEmptyTopProducts(actual);
 
         JSONAssert.assertEquals("""
                 {"slug":"philips","name":"PHILIPS","verticals":[
@@ -500,6 +506,32 @@ class BrandsControllerTest {
                    "group":null,"productCount":2,"brandValues":["PHILIPS"],"score":null,
                    "verticalAverage":10.4,"minRatedProducts":5}]}
                 """, actual, true);
+    }
+
+    /**
+     * GOU-5589: each vertical gives the brand's best rated product pages, in the order of the service, and an empty
+     * list when none qualifies.
+     */
+    @Test
+    void brand_givesTopProductPagesPerVertical_emptyWhenNone() throws Exception {
+        when(brandTopProductsService.topProducts(org.mockito.ArgumentMatchers.argThat(v -> v != null
+                && "tv".equals(v.getId())), anyString(), org.mockito.ArgumentMatchers.anyCollection(),
+                org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(new BrandTopProductDto("Philips OLED 55", "/televiseurs/8710103-philips-oled-55", 16.4),
+                        new BrandTopProductDto("Philips LED 43", "/televiseurs/8710104-philips-led-43", 14.1)));
+
+        mockMvc.perform(get("/brands/philips").param("edition", "fr-FR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verticals[0].verticalId").value("tv"))
+                .andExpect(jsonPath("$.verticals[0].topProducts.length()").value(2))
+                .andExpect(jsonPath("$.verticals[0].topProducts[0].name").value("Philips OLED 55"))
+                .andExpect(jsonPath("$.verticals[0].topProducts[0].fullSlug")
+                        .value("/televiseurs/8710103-philips-oled-55"))
+                .andExpect(jsonPath("$.verticals[0].topProducts[0].impactScore").value(16.4))
+                .andExpect(jsonPath("$.verticals[0].topProducts[1].fullSlug")
+                        .value("/televiseurs/8710104-philips-led-43"))
+                .andExpect(jsonPath("$.verticals[1].verticalId").value("oven"))
+                .andExpect(jsonPath("$.verticals[1].topProducts.length()").value(0));
     }
 
     @Test
@@ -678,6 +710,19 @@ class BrandsControllerTest {
         for (int i = 0; i < verticals.length(); i++) {
             assertThat(verticals.getJSONObject(i).get("manufacturing")).isInstanceOf(JSONArray.class);
             verticals.getJSONObject(i).remove("manufacturing");
+        }
+    }
+
+    /**
+     * Removes the {@code topProducts} of every vertical of a brand response, checking it is an empty list.
+     *
+     * @param brand brand response
+     */
+    private static void removeEmptyTopProducts(JSONObject brand) throws Exception {
+        JSONArray verticals = brand.getJSONArray("verticals");
+        for (int i = 0; i < verticals.length(); i++) {
+            assertThat(verticals.getJSONObject(i).getJSONArray("topProducts").length()).isZero();
+            verticals.getJSONObject(i).remove("topProducts");
         }
     }
 

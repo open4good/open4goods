@@ -67,6 +67,36 @@ public page describes it in its "Classement des marques" section
 The section states the threshold of 5 products: change it with
 `BrandScoreService.MIN_RATED_PRODUCTS`.
 
+## Best rated products of a brand page
+
+Each category of a brand page (`/marques/<brand>`, `BrandVerticalCard.vue`,
+GOU-5589) links at most 5 product pages of the brand, as plain `<a href>` that a
+search engine follows (the filtered category link keeps its `#` state). front-api
+gives them in `BrandVerticalDto.topProducts` (`BrandTopProductsService`):
+the brand's rated products of the category by the rules of the brand score
+(`BrandScoreService.ratedProductsQuery`, every raw `BRAND` value merged into the
+brand), by decreasing ImpactScore then GTIN. A product is kept only with an
+active offer on the edition's market (`ProductIndexability.isActiveOffer`) and
+a page the product sitemap lists (`ProductIndexability.isIndexable` through
+`EditionIndexingService`, not `ProductDuplicateGroups.isCanonicalisedDuplicate`).
+One page per model: same brand and model once normalized (the rule of the hub
+Top 5), same duplicate group or same joined model (`modelGroup.headId`); the
+best ranked page stands for it. The duplicate group (same brand and base model)
+counts whatever the proof on its pages (`modelGroup.confidence`), because the
+sitemap rule does the same: where `masterCanonical` is on, a page of the group
+that is not the master is left out, proven or not. The public text therefore says
+"pages that we attach to the same model", never "the same product". No commission, programme or merchant takes
+part. A category without such a product shows no block.
+
+The products are read by pages of 40 in this order until 10 distinct models are
+kept (5 shown, 5 spare) or the products are all read, at most 10 pages: past 400
+products, the block may show fewer models than the brand has, and front-api logs a
+warning. The result is cached per brand, category and edition and reloaded off the
+request thread (`front.brands.score-cache-ttl`,
+`front.brands.score-refresh-interval`); a product whose offers expire in the
+meantime leaves the list at once. The public page describes it in
+`rankingPolicy.sections.brands.p3`.
+
 ## The text describes the code
 
 The page is a public statement: it must stay true to the code. Update its
@@ -79,6 +109,7 @@ to one of these behaviours:
 | Unrated products last, GTIN tie-break | `ProductController.sanitizeSort`, `SearchService.withStableTieBreak` (front-api) |
 | Top 5 of the category hubs: rated products of the default order, one line per model (brand and model normalized, capacity does not split), best ranked variant shown, order unchanged | `frontend/app/components/category/CategoryHubEditorial.vue`, `frontend/app/utils/_distinct-models.ts` |
 | Brands rated in a category: mean ImpactScore of the brand's rated products listed on the category page (with an offer), at least `minRatedProducts` of them, descending, then name, equal scores share the rank, no commission input | `BrandScoreService`, `BrandPageService.ranking` (front-api), `frontend/app/components/category/CategoryBrandRanking.vue` |
+| Best rated products of a brand page: rated products of the brand score, ImpactScore descending then GTIN, active offer and page in the sitemap, one per model (brand and model normalized, duplicate group, joined model), at most 5, no commission input | `BrandTopProductsService` (front-api), `frontend/app/components/domains/brands/BrandVerticalCard.vue` |
 | Other sorts | `ProductDto.ProductDtoSortableFields`, `SearchService.resolveVerticalFields` |
 | Price used for sorting (lowest, new and used) | `PriceAggregationService.computeMinPrice` (api) |
 | Search relevance and suggestions | `SearchService.globalSearch`, `OFFER_NAMES_DENSITY_SCRIPT` |

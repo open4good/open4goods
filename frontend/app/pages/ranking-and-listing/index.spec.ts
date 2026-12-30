@@ -100,7 +100,7 @@ describe('ranking and listing page (GOU-1995)', () => {
 
     expect(
       wrapper.find('[data-testid="ranking-policy-updated"]').text()
-    ).toContain('23 décembre 2026')
+    ).toContain('29 décembre 2026')
 
     const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
     expect(hrefs).toContain('/impact-score')
@@ -147,6 +147,19 @@ describe('ranking and listing page (GOU-1995)', () => {
       }
       // Same products as the category page: `SearchService.verticalProductsQuery`.
       expect(text).toContain('proposés par au moins un marchand référencé')
+    })
+
+    it('describes the best rated products of a brand page (GOU-5589)', async () => {
+      const wrapper = await mountPage()
+
+      const text = wrapper.get(selector).text()
+      expect(text).toContain(frMessages['rankingPolicy.sections.brands.p3'])
+      expect(text).toContain('au plus 5 produits')
+      expect(text).toContain('une seule fiche par modèle')
+      // A duplicate group holds pages without proof: never "the same product".
+      expect(text).toContain('que nous rattachons au même modèle')
+      expect(text).not.toContain('reconnues comme le même produit')
+      expect(text).toContain('Aucune commission')
     })
   })
 

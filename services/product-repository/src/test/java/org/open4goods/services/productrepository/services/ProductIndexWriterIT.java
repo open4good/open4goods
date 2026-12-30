@@ -328,7 +328,7 @@ class ProductIndexWriterIT {
 	}
 
 	@Test
-	void undeclaredKeysAreCountedForTheirVerticalAndLoggedOncePerBulk() {
+	void undeclaredKeysAreCountedForTheirVerticalAndLoggedOncePerKeyAndPeriod() {
 		createVerticalIndex("tablet", false);
 		AtomicLong now = new AtomicLong(1_000_000);
 		ProductIndexWriter tablets = new ProductIndexWriter(operations, List.of("tablet"), rejections, false, now::get);
@@ -346,20 +346,45 @@ class ProductIndexWriterIT {
 			assertThat(holds("products-v-tablet", first)).isTrue();
 			assertThat(tablets.undeclaredKeys()).containsExactlyInAnyOrderEntriesOf(Map.of(
 					"tablet scores.BRAND_X_SCORING", 2L, "tablet attributes.indexed.COLOR", 1L));
-			assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
-					"Vertical tablet: keys [attributes.indexed.COLOR, scores.BRAND_X_SCORING] are not in the mapping of "
+			assertThat(appender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN);
+			assertThat(appender.list.getFirst().getFormattedMessage()).startsWith(
+					"Vertical tablet: keys {attributes.indexed.COLOR=1, scores.BRAND_X_SCORING=2} are not in the mapping of "
 							+ "products-v-tablet, kept in _source but not searchable: declare them in the vertical configuration");
+
+			// The same key in the next bulks is counted, not logged
+			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING"), rated("tablet", "BRAND_X_SCORING")), GLOBAL);
+			now.addAndGet(60_000);
+			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING")), GLOBAL);
+			assertThat(tablets.undeclaredKeys()).containsEntry("tablet scores.BRAND_X_SCORING", 5L);
+			assertThat(appender.list).hasSize(1);
+
+			// Another key is logged at once, alone
+			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING", "BRAND_Y_SCORING")), GLOBAL);
+			assertThat(appender.list).hasSize(2);
+			assertThat(appender.list.getLast().getFormattedMessage())
+					.startsWith("Vertical tablet: keys {scores.BRAND_Y_SCORING=1} are not in the mapping");
+
+			// One day after its own log, a key comes back with the 6 products written since, not the 8 of the start
+			now.addAndGet(ProductIndexWriter.UNDECLARED_KEY_LOG_PERIOD.toMillis() - 60_001);
+			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING")), GLOBAL);
+			assertThat(appender.list).as("one millisecond before the period").hasSize(2);
+			now.addAndGet(1);
+			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING", "BRAND_Y_SCORING")), GLOBAL);
+			assertThat(appender.list).hasSize(3).extracting(ILoggingEvent::getLevel).containsOnly(Level.WARN);
+			assertThat(appender.list.getLast().getFormattedMessage())
+					.startsWith("Vertical tablet: keys {scores.BRAND_X_SCORING=6} are not in the mapping");
+			assertThat(tablets.undeclaredKeys()).containsEntry("tablet scores.BRAND_X_SCORING", 8L);
 
 			// A key declared meanwhile is read again after the cache delay only
 			operations.execute(client -> client.indices().putMapping(m -> m.index("products-v-tablet")
 					.withJson(new StringReader("{\"properties\": {\"scores\": {\"properties\": "
 							+ "{\"BRAND_X_SCORING\": {\"properties\": {\"value\": {\"type\": \"double\"}}}}}}}"))));
 			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING")), GLOBAL);
-			assertThat(tablets.undeclaredKeys()).containsEntry("tablet scores.BRAND_X_SCORING", 3L);
+			assertThat(tablets.undeclaredKeys()).containsEntry("tablet scores.BRAND_X_SCORING", 9L);
 
 			now.addAndGet(ProductIndexWriter.DECLARED_KEYS_TTL.toMillis());
 			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING")), GLOBAL);
-			assertThat(tablets.undeclaredKeys()).containsEntry("tablet scores.BRAND_X_SCORING", 3L);
+			assertThat(tablets.undeclaredKeys()).containsEntry("tablet scores.BRAND_X_SCORING", 9L);
 			assertThat(rejections.snapshot().total()).isZero();
 		} finally {
 			logger.detachAppender(appender);

@@ -134,3 +134,7 @@ The goal is qualified traffic to affiliate links. Facts on 2026-11-28:
 - 2026-11-28: `api` orchestrates in `org.open4goods.api.services.question` (GOU-2817). Status `failed` is added:
   a run that fails twice (invalid output or runner failure) ends there, visible to the editor, who may regenerate.
   `queuedReason` tells why a request waits (`daily_cap`, `budget`).
+- 2026-12-29: visitor email, amends point 9 (GOU-5617). The visitor is notified only of an editor's decision
+  (publication or refusal). When `api` ends a question itself, `expired` or `rejected` as out of scope, the email is
+  deleted in the same write as the status and nothing is sent: `api` has no SMTP and the tracking page already shows
+  the outcome. A `failed` question keeps its email, because the editor may still regenerate or refuse it.

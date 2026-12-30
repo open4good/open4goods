@@ -34,6 +34,7 @@ import {
 } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
 import { mdiIconModulesPlugin } from './config/mdi-icon-modules'
+import { preloadCssHashPlugin } from './config/preload-css-hash'
 import { addImageDimensions } from './config/content-image-dimensions'
 import { applyBlogHeadingAnchors } from './shared/utils/blog-heading-anchors'
 import type { BlogDocumentBody } from './shared/utils/blog-document'
@@ -515,6 +516,8 @@ export default defineNuxtConfig({
       // One module per @mdi/js icon: the paths leave the entry chunk (GOU-4343).
       mdiIconModulesPlugin,
       styleChunks.plugin,
+      // A chunk changes name when a style sheet it preloads changes (GOU-5641).
+      preloadCssHashPlugin(),
       ...(process.env.NODE_ENV !== 'production'
         ? [
             VueMcp(),
@@ -525,9 +528,13 @@ export default defineNuxtConfig({
         : []),
     ],
     build: {
-      // Default target of Vite 7, kept: the one of Vite 8 (Safari 16.4, Chrome 111) writes `@media (width>=960px)`,
-      // which Safari 16.0 to 16.3 drops with every rule inside (GOU-4843).
-      target: ['chrome107', 'edge107', 'firefox104', 'safari16.0'],
+      // JavaScript for browsers with import maps (Safari 16.4, Firefox 108): below them, Nuxt silently drops the
+      // `#entry` import map and every chunk then embeds the hash of the entry (GOU-5641,
+      // scripts/check-stable-entry-import.mjs).
+      target: ['chrome107', 'edge107', 'firefox108', 'safari16.4'],
+      // Default target of Vite 7, kept for the CSS: the one of Vite 8 (Safari 16.4, Chrome 111) writes
+      // `@media (width>=960px)`, which Safari 16.0 to 16.3 drops with every rule inside (GOU-4843).
+      cssTarget: ['chrome107', 'edge107', 'firefox104', 'safari16.0'],
       cssMinify: 'lightningcss',
       // Per-chunk CSS, grouped into four sheets by `createStyleChunkResolver` (GOU-2849, GOU-2934).
       cssCodeSplit: true,

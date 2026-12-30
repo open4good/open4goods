@@ -3,6 +3,7 @@ package org.open4goods.services.referencedatasets.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.services.referencedatasets.config.yml.EprelModelRule;
 import org.open4goods.services.referencedatasets.config.yml.MatchMode;
 import org.open4goods.services.referencedatasets.config.yml.ProjectionMode;
 import org.open4goods.services.referencedatasets.config.yml.ProjectionPart;
@@ -40,6 +41,35 @@ class ReferenceDatasetsPropertiesTest {
                     assertThat(source.getMaxCreatedPerRun()).isEqualTo(100);
                     assertThat(properties.enabledSources()).containsExactly("fr-indice-durabilite");
                 });
+    }
+
+    /** GOU-5621: the monitors of a FAMILY source are matched on their EPREL model. */
+    @Test
+    void bindsTheEprelModelRuleOfAVertical() {
+        runner.withPropertyValues(
+                "reference-datasets.tco-certified.projection=enrich-existing",
+                "reference-datasets.tco-certified.match=family",
+                "reference-datasets.tco-certified.eprel-model.monitor.absent-from-year=2022")
+                .run(context -> {
+                    ReferenceSourceProperties source = context.getBean(ReferenceDatasetsProperties.class)
+                            .source("tco-certified");
+                    assertThat(source.getEprelModel()).containsOnlyKeys("monitor");
+                    assertThat(source.getEprelModel().get("monitor").getAbsentFromYear()).isEqualTo(2022);
+                    assertThat(new EprelModelRule().getAbsentFromYear()).isNull();
+                });
+    }
+
+    @Test
+    void anEprelModelRuleNeedsAFamilySourceAndAYear() {
+        runner.withPropertyValues(
+                "reference-datasets.tco-certified.projection=enrich-existing",
+                "reference-datasets.tco-certified.match=gtin-only",
+                "reference-datasets.tco-certified.eprel-model.monitor.absent-from-year=22")
+                .run(context -> assertThat(context).getFailure()
+                        .rootCause()
+                        .hasMessageContaining("reference-datasets.tco-certified.eprel-model: only a FAMILY source")
+                        .hasMessageContaining("reference-datasets.tco-certified.eprel-model.monitor.absent-from-year:"
+                                + " must be a year, got 22"));
     }
 
     @Test

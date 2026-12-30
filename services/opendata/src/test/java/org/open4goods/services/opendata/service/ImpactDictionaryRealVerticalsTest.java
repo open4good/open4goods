@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.IndexedAttribute;
@@ -25,6 +27,9 @@ import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The impact CSV headers built from the real vertical YAML must match the published dictionary
@@ -140,11 +145,87 @@ class ImpactDictionaryRealVerticalsTest {
                 .doesNotContain(ImpactDataset.EXCLUDED_CRITERION);
     }
 
+    /**
+     * The consumption of the energy label (GOU-5583) closes the files of the two verticals that declare it without scoring
+     * it, and its description says that it does not enter the score. No other vertical gets an information column.
+     */
+    @Test
+    void labelConsumptionOutOfTheScoreShouldCloseTheFile() {
+        Map<String, String> expected = Map.of(
+                "refrigerator", "energy_consumption_annual_kwh_year",
+                "washing-machine", "energy_consumption_100_cycles_kwh_100_cycles");
+        Map<String, String> keys = Map.of(
+                "refrigerator", "ENERGY_CONSUMPTION_ANNUAL",
+                "washing-machine", "ENERGY_CONSUMPTION_100_CYCLES");
+        for (VerticalConfig config : realVerticals()) {
+            String id = config.getId();
+            ImpactDataset impact = new ImpactDataset(config, "https://nudger.fr");
+            List<ColumnManifest> docs = impact.columnDocs();
+            List<ColumnManifest> information = docs.stream()
+                    .filter(column -> column.description() != null
+                            && column.description().endsWith("n'entre pas dans l'ImpactScore")).toList();
+            if (!expected.containsKey(id)) {
+                assertThat(ImpactDataset.informationAttributesOf(config)).as("information attributes of %s", id).isEmpty();
+                assertThat(information).as("information columns of %s", id).isEmpty();
+                continue;
+            }
+            String key = keys.get(id);
+            assertThat(ImpactDataset.criteriaOf(config)).as("criteria of %s", id).doesNotContain(key);
+            assertThat(impact.header()).as("header of %s", id)
+                    .endsWith(expected.get(id), key.toLowerCase(Locale.ROOT) + "_source")
+                    .hasSize(ImpactDataset.COMMON_HEADER.length + 2 * ImpactDataset.criteriaOf(config).size() + 2);
+            assertThat(information).as("information columns of %s", id).isEqualTo(docs.subList(docs.size() - 2, docs.size()));
+            // Projected by the vertical itself: the union of the impact pass also holds the fields of the other verticals
+            assertThat(impact.sourceFields()).as("projection of %s", id).contains(
+                    "attributes.indexed." + key + ".value",
+                    "attributes.indexed." + key + ".source.dataSourcename",
+                    "attributes.indexed." + key + ".source.value",
+                    "attributes.indexed." + key + ".source.cleanedValue");
+        }
+    }
+
+    /**
+     * The columns of every published dataset, by {@code datasetVersion} ({@code published-dataset-columns.json}). A
+     * column added by a vertical YAML, a matrix or the code without a new version fails here (GOU-5611). A vertical that
+     * opens needs its entry, version 1. {@code impact-all} has no columns of its own.
+     */
+    @Test
+    void publishedColumnsShouldNotChangeWithoutANewDatasetVersion() throws IOException {
+        Map<String, List<String>> current = new LinkedHashMap<>();
+        current.put("gtin", List.of(OpenDataService.GTIN_HEADER));
+        current.put("isbn", List.of(OpenDataService.ISBN_HEADER));
+        realVerticals().stream().filter(VerticalConfig::isEnabled).forEach(config -> current.put("impact-" + config.getId(),
+                List.of(new ImpactDataset(config, "https://nudger.fr").header())));
+        Map<String, TreeMap<Integer, List<String>>> frozen;
+        try (InputStream input = getClass().getResourceAsStream("/published-dataset-columns.json")) {
+            frozen = JsonMapper.builder().build().readValue(input, new TypeReference<>() { });
+        }
+
+        assertThat(frozen.keySet()).as("published datasets").containsExactlyInAnyOrderElementsOf(current.keySet())
+                .containsAll(OpenDataService.DATASET_VERSIONS.keySet());
+        current.forEach((id, columns) -> {
+            TreeMap<Integer, List<String>> versions = frozen.get(id);
+            int version = OpenDataService.DATASET_VERSIONS.getOrDefault(id, OpenDataService.DEFAULT_DATASET_VERSION);
+            assertThat(versions.lastKey()).as("last version of %s listed in published-dataset-columns.json", id)
+                    .isEqualTo(version);
+            assertThat(columns).as("columns of %s, datasetVersion %s: add 1 to its version in"
+                    + " OpenDataService.DATASET_VERSIONS and a new entry in published-dataset-columns.json, never edit a"
+                    + " published one", id, version).isEqualTo(versions.get(version));
+            // A column is only appended: never removed, renamed nor moved
+            for (int previous : versions.headMap(version).keySet()) {
+                assertThat(columns).as("%s keeps the columns of version %s first", id, previous)
+                        .startsWith(versions.get(previous).toArray(String[]::new));
+            }
+        });
+    }
+
     @Test
     void criterionWhoseParserRemovesTheUnitShouldPublishItsUnit() {
         List<String> missing = new ArrayList<>();
         for (VerticalConfig config : realVerticals()) {
-            for (String key : ImpactDataset.criteriaOf(config)) {
+            List<String> published = new ArrayList<>(ImpactDataset.criteriaOf(config));
+            published.addAll(ImpactDataset.informationAttributesOf(config));
+            for (String key : published) {
                 AttributeConfig attribute = config.getAttributesConfig() == null ? null
                         : config.getAttributesConfig().getAttributeConfigByKey(key);
                 if (attribute == null) {

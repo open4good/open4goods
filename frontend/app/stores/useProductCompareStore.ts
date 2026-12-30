@@ -1,6 +1,6 @@
 import { useLocalStorage } from '@vueuse/core'
 import { computed } from 'vue'
-import { defineStore } from 'pinia'
+import { defineStore, skipHydrate } from 'pinia'
 import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import { resolveProductShortName } from '~/utils/_product-title-resolver'
 
@@ -184,8 +184,9 @@ export const useProductCompareStore = defineStore('product-compare', () => {
   }
 
   return {
-    items,
-    isCollapsed,
+    // The server knows no list: without `skipHydrate`, Pinia writes its empty state over the browser storage (GOU-5569).
+    items: skipHydrate(items),
+    isCollapsed: skipHydrate(isCollapsed),
     hasReachedLimit,
     referenceVerticalId,
     hasProduct,

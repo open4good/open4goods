@@ -1666,7 +1666,7 @@
         },
         "impact": {
           "title": "Impact by category",
-          "description": "One CSV file per product category with the raw criteria Nudger uses to assess impact, their coverage and their source.",
+          "description": "One CSV file per product category with the raw values of the impact criteria and, for some categories, information columns outside the score, with their coverage and source.",
           "features": {
             "refresh": "Updated every week",
             "coverage": "Fill rate published for every column",
@@ -2110,13 +2110,13 @@
     },
     "impact": {
       "verticalLabel": "Category: {vertical}",
-      "noScore": "The aggregated score, sub-scores, percentiles and ranks are not published: the calculation method is under audit. The files contain only the raw criteria, with their coverage and source, so that anyone can check them.",
+      "noScore": "The aggregated score, sub-scores, percentiles and ranks are not published: the calculation method is under audit. The files contain only raw values, with their coverage and source, so that anyone can check them.",
       "allProducts": "Each file contains all the known products of the category, including those without a current offer: for them, offers_count is 0. A file therefore has more rows than the product list shown on the site.",
       "hub": {
         "eyebrow": "Open data",
         "title": "Impact datasets by category",
-        "subtitle": "One CSV file per product category, with the raw criteria Nudger uses to assess impact, their coverage and their source.",
-        "description": "Download the raw criteria of each product category for free under the ODbL licence: warranty, repairability, consumption, weight. Fill rate and source of every column.",
+        "subtitle": "One CSV file per product category: the raw values of the criteria Nudger uses to assess impact and, for some categories, information columns outside the score, with their coverage and source.",
+        "description": "Download the raw values of each product category for free under the ODbL licence: warranty, repairability, consumption, weight. Fill rate and source of every column.",
         "seoTitle": "Impact open data by product category (CSV, ODbL) - Nudger",
         "listTitle": "Datasets by category",
         "empty": "The datasets are not available right now.",
@@ -2128,11 +2128,11 @@
       "category": {
         "eyebrow": "Impact open data",
         "title": "Impact criteria: {vertical}",
-        "subtitle": "CSV file of the raw criteria of the {vertical} category, with their coverage and source.",
-        "description": "Raw criteria of the {vertical} category as open data (CSV, ODbL): {rows} products, fill rate and source of each criterion.",
+        "subtitle": "CSV file of the raw values of the {vertical} category, with their coverage and source.",
+        "description": "Raw values of the {vertical} category as open data (CSV, ODbL): {rows} products, fill rate of each column and source of each value.",
         "seoTitle": "{vertical} open data: impact criteria (CSV, ODbL) - Nudger",
-        "dictionaryTitle": "Published criteria",
-        "dictionarySubtitle": "Each criterion is published with its raw value and the source that carries it. An empty cell means the value is missing.",
+        "dictionaryTitle": "Published columns",
+        "dictionarySubtitle": "Each value is published raw, with the source that carries it. An empty cell means the value is missing.",
         "categoryLink": "See the {vertical} category page",
         "downloadLink": "Download the file (ZIP)",
         "hubLink": "All impact datasets",
@@ -2149,6 +2149,7 @@
         "air-conditioner": "Air conditioners",
         "dishwasher": "Dishwashers",
         "freezer": "Freezers",
+        "laptop": "Laptops",
         "oven": "Ovens",
         "refrigerator": "Refrigerators",
         "smartphones": "Smartphones",
@@ -2638,6 +2639,11 @@
       "title": "Technical specifications",
       "subtitle": "Browse every specification and filter with keywords.",
       "searchPlaceholder": "Search a specification",
+      "report": {
+        "label": "Report incorrect data",
+        "subject": "Error on a product page: {gtin}",
+        "message": "Product: {name}\nGTIN: {gtin}\nPage: {url}\n\nIncorrect data, and the correct value if you know it:"
+      },
       "main": {
         "title": "Key specifications",
         "identity": {
@@ -3638,11 +3644,6 @@
           }
         }
       },
-      "zoom": {
-        "label": "Toggle zoom",
-        "activate": "Zoom in (120%)",
-        "reset": "Reset zoom"
-      },
       "readingMode": {
         "label": "Dyslexia-friendly font",
         "shortLabel": "ABC",
@@ -4467,7 +4468,8 @@
       "brands": {
         "title": "Brand ranking",
         "p1": "On the Impact Score page of a category, the \"Brands rated in this category\" list ranks the brands by their score, from highest to lowest. A brand's score is the mean Impact Score of its products rated in the category and sold by at least one listed merchant, rounded to two decimals. A brand is listed from 5 of these products.",
-        "p2": "Two brands with the same score share the same rank and are listed in alphabetical order. No commission, affiliate programme or merchant takes part in this ranking."
+        "p2": "Two brands with the same score share the same rank and are listed in alphabetical order. No commission, affiliate programme or merchant takes part in this ranking.",
+        "p3": "On a brand page, each category shows at most 5 of the brand's best rated products: its rated products in the category, ranked by Impact Score from highest to lowest, then by barcode (GTIN) when scores are equal. Only products offered by at least one listed merchant appear, with a single page per model: same brand and same model, or pages that we attach to the same model. No commission, affiliate programme or merchant takes part in this choice."
       },
       "otherSorts": {
         "title": "Other sorts",
@@ -4756,7 +4758,7 @@
       },
       "email": {
         "label": "Email (optional)",
-        "hint": "Only to tell you about publication or a refusal, then deleted."
+        "hint": "Only to tell you what our team decides, then deleted. If your question is off topic or expires, it is deleted without any email: the tracking page tells you."
       },
       "suggestions": {
         "title": "Close questions already have an answer:"
@@ -4913,6 +4915,10 @@
       "verticalAverage": "Category average",
       "products": "Rated products",
       "productsLink": "See the {count} {brand} products | See the {brand} product | See the {count} {brand} products",
+      "topProducts": {
+        "title": "Best rated",
+        "scoreLabel": "Impact Score {score} out of 20"
+      },
       "method": "The brand score is the mean ImpactScore of its rated products in the category, counting only those offered by at least one listed merchant. No brand-specific criterion enters this calculation.",
       "methodLink": "Understand the ImpactScore",
       "empty": "No rated category for this brand.",

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { ChromiumFreezeError } from './chromium-freeze'
 import { scrollThrough } from './scroll-through'
 import { readContrastFailures } from './text-contrast'
 
@@ -1084,35 +1085,6 @@ const categoryHeroColumn = async ({ page }: Visit) => {
 }
 
 /**
- * Wide layout of the accessibility mode (`applyAccessibilityLayout`): the containers take the window minus twice
- * the gap, the banner follows them, the category banner (GOU-4020) as the plain one (GOU-4021). Fails when the
- * title of the banner and the content edge of the page are more than 1 px apart, or when the page scrolls sideways.
- * It changes the page: it runs last on its load.
- */
-const wideLayout = async ({ page }: Visit) => {
-  const layout = await page.evaluate(() => {
-    const root = document.documentElement
-    root.style.fontSize = '120%'
-    root.classList.add('accessibility-layout', 'accessibility-layout--wide')
-    const container = document.querySelector<HTMLElement>(
-      '.search-page__results, .category-page__container, .page-column'
-    )!
-    return {
-      overflow: root.scrollWidth - root.clientWidth,
-      title: document
-        .querySelector('.page-banner .page-banner__title')!
-        .getBoundingClientRect().left,
-      content:
-        container.getBoundingClientRect().left +
-        parseFloat(getComputedStyle(container).paddingLeft),
-    }
-  })
-
-  expect(layout.overflow).toBeLessThanOrEqual(0)
-  expect(Math.abs(layout.title - layout.content)).toBeLessThanOrEqual(1)
-}
-
-/**
  * List view of the category page in the page column (GOU-4073), rendered by the list card B since GOU-4362
  * (`ListProductCard`). Fails when no card renders (stubbed `/products/cards`), when a card is wider than its
  * box or its grid cell, or when a price or the compare button leaves the card or its price box: they would be cut.
@@ -1410,7 +1382,7 @@ const detachedBanner = async ({ page }: Visit) => {
 
 /**
  * In the order they run on a shared load: the server HTML and the theme, the readings at scroll 0, the checks that
- * scroll, those that change the page (hover, focus, forced state, wide layout), then the second navigation.
+ * scroll, those that change the page (hover, focus, forced state), then the second navigation.
  */
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1561,10 +1533,6 @@ export const CHECKS = {
     title: 'client error toast on its state surface',
     run: errorToast,
   },
-  wideLayout: {
-    title: 'banner on the content edge in the wide layout',
-    run: wideLayout,
-  },
   nextPageDark: {
     title: 'the next page is rendered dark by the server',
     run: nextPageDark,
@@ -1581,3 +1549,28 @@ export const CHECKS = {
 } satisfies Record<string, Check>
 
 export type CheckName = keyof typeof CHECKS
+
+/**
+ * Runs the checks of a load, each in its own step: a failed check does not hide the next ones. The known freeze of
+ * Chromium stops the visit and goes up to `replayOnFreeze`, unless a check already failed: a replay would erase it.
+ */
+export const runChecks = async (checks: Check[], visit: Visit) => {
+  const failures: Array<{ title: string; error: Error }> = []
+  for (const check of checks) {
+    try {
+      await test.step(check.title, () => check.run(visit))
+    } catch (error) {
+      const isFreeze = error instanceof ChromiumFreezeError
+      if (isFreeze && !failures.length) throw error
+      failures.push({ title: check.title, error: error as Error })
+      if (isFreeze) break
+    }
+  }
+  if (failures.length) {
+    throw new Error(
+      failures
+        .map(({ title, error }) => `[${title}]\n${error.stack}`)
+        .join('\n\n')
+    )
+  }
+}

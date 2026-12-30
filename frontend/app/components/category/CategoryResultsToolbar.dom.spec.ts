@@ -253,6 +253,22 @@ describe('CategoryResultsToolbar', () => {
     ])
   })
 
+  it('leaves the count to the badge of the filters button while it shows (GOU-5646)', async () => {
+    const wrapper = mountComponent()
+    const chip = () =>
+      wrapper.get('[data-testid="results-toolbar-active-count"]').classes()
+
+    expect(chip()).toEqual(
+      expect.arrayContaining(['d-none', 'd-lg-inline-flex'])
+    )
+    await wrapper.setProps({ desktopBreakpoint: 'md' })
+    expect(chip()).toEqual(
+      expect.arrayContaining(['d-none', 'd-md-inline-flex'])
+    )
+    await wrapper.setProps({ showFiltersButton: false })
+    expect(chip()).not.toContain('d-none')
+  })
+
   it('keeps the right section on mobile when it holds the active filters', () => {
     const wrapper = mountComponent({
       activeFilters: () => h('span', { class: 'active-filters-stub' }),

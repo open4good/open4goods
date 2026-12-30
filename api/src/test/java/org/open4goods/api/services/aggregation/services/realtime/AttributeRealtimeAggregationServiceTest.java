@@ -2119,6 +2119,13 @@ class AttributeRealtimeAggregationServiceTest {
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|18.2|18.2", // Samsung WF90H09C4S
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|150|150",
 			"washing-machine|ENERGY_EFFICIENCY_INDEX|ENERGYEFFICIENCYINDEX|151|",
+			// GOU-5611: information, not a criterion
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|0.49|", // kWh of a single cycle
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|17|17", // Samsung WF90H09C4S
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|101|101", // LG F71P12IX, 17 kg
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|103|", // tumble dryer
+			"washing-machine|ENERGY_CONSUMPTION_100_CYCLES|CONSOMMATION D'ENERGIE POUR 100 CYCLES|377|", // wash and dry
+			"dishwasher|ENERGY_CONSUMPTION_100_CYCLES|ENERGYCONSPER100CYCLE|103|103", // bound of washing machines only
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|1.9|", // Cecotec EU01_112754
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|2.5|2.5",
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|2.9|2.9", // DAAN TECH Bob
@@ -2165,6 +2172,33 @@ class AttributeRealtimeAggregationServiceTest {
 
 			assertThat(product.getAttributes().getIndexed().get("WATER_CONSUMPTION").getNumericValue())
 					.as("EPREL read first: %s", eprelFirst).isEqualTo(Double.valueOf(wash));
+		}
+	}
+
+	/**
+	 * GOU-5611: the kWh per 100 cycles of a washer-dryer is the EPREL one of the washing cycle, not the one of another
+	 * source, plausible or not, nor the EPREL one of the wash and dry cycle, whatever the order they are read in.
+	 */
+	@ParameterizedTest(name = "{0} {1} -> 49")
+	@CsvSource({ "icecat.biz, 377", "darty.com, 60" }) // Samsung WD90T984ASE, then a plausible value
+	void onProductReadsTheWashOnlyEnergyOfEprelBeforeTheOtherSources(String otherSource, String other)
+			throws Exception {
+		for (boolean eprelFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (eprelFirst) {
+				addSourcedAttribute(product, "ENERGYCONSUMPTION100WASH", "49", "eprel");
+			}
+			addSourcedAttribute(product, "CONSOMMATION D'ENERGIE POUR 100 CYCLES", other, otherSource);
+			addSourcedAttribute(product, "ENERGYCONSUMPTION100WASHANDDRY", "95", "eprel");
+			if (!eprelFirst) {
+				addSourcedAttribute(product, "ENERGYCONSUMPTION100WASH", "49", "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+			assertThat(product.getAttributes().getIndexed().get("ENERGY_CONSUMPTION_100_CYCLES").getNumericValue())
+					.as("EPREL read first: %s", eprelFirst).isEqualTo(49.0);
 		}
 	}
 
@@ -2233,11 +2267,11 @@ class AttributeRealtimeAggregationServiceTest {
 		}
 	}
 
-	/** GOU-5122: the rule is off without the key: a 5-year smartphone warranty equal to the support is kept. */
+	/** GOU-5122: the rule is off without the key: a 5-year smartphone warranty (60 months) equal to the support is kept. */
 	@Test
 	void onProductKeepsASmartphoneEprelWarrantyEqualToTheSupport() throws Exception {
 		Product product = productWithAttributesInOrder(
-				eprelDurations("5", "5", "5", "5", null).toArray(String[][]::new));
+				eprelDurations("60", "5", "5", "5", null).toArray(String[][]::new));
 
 		service.onProduct(product, realVerticals.getConfigById("smartphones"));
 
@@ -2257,6 +2291,63 @@ class AttributeRealtimeAggregationServiceTest {
 		service.onProduct(product, tv);
 
 		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WARRANTY");
+	}
+
+	/**
+	 * GOU-5666: in smartphones, an EPREL warranty whose raw value is below 12 is left out, whatever the order of the
+	 * raw attributes: the field is in months, and 6 may be months or years. The other verticals still read it.
+	 */
+	@ParameterizedTest(name = "{0}: EPREL {1}, merchant {2} -> {3}")
+	@CsvSource(nullValues = "-", value = {
+			"smartphones,     3,       -,     -",
+			"smartphones,     5,       -,     -",
+			"smartphones,     6,       -,     -",
+			"smartphones,     11.5,    -,     -",
+			"smartphones,     12,      -,     1",
+			"smartphones,     24,      -,     2",
+			"smartphones,     6,       2 ans, 2",
+			"smartphones,     24,      5 ans, 2",
+			"smartphones,     2 years, -,     2",
+			"smartphones,     -,       2 ans, 2",
+			"washing-machine, 6,       -,     6",
+			"tv,              6,       -,     6" })
+	void onProductLeavesOutALowSmartphoneEprelWarranty(String vertical, String warranty, String merchant,
+			String expected) throws Exception {
+		List<String[]> attributes = eprelDurations(warranty, null, null, null, merchant);
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			IndexedAttribute indexed = product.getAttributes().getIndexed().get("WARRANTY");
+			assertThat(indexed == null ? null : indexed.getValue()).isEqualTo(expected);
+			// the raw declarations stay
+			assertThat(product.getAttributes().getAll()).hasSize(attributes.size());
+		}
+	}
+
+	/**
+	 * GOU-5666: Boulanger gives the packaged weight of a smartphone. It is left out there, whatever the order of the raw
+	 * attributes, and still read in the other verticals.
+	 */
+	@ParameterizedTest(name = "{0}: Boulanger {1}, Icecat {2} -> {3}")
+	@CsvSource(nullValues = "-", value = {
+			"smartphones, 0.38 kg, -,     -",
+			"smartphones, 0.38 kg, 190 g, 0.19",
+			"oven,        38 kg,   -,     38" })
+	void onProductLeavesOutTheBoulangerWeightOfASmartphone(String vertical, String boulanger, String icecat,
+			Double expected) throws Exception {
+		List<String[]> attributes = Stream.of(new String[] { "POIDS", boulanger, "Boulanger" },
+				new String[] { "WEIGHT", icecat, "icecat.biz" }).filter(attribute -> attribute[1] != null).toList();
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			IndexedAttribute indexed = product.getAttributes().getIndexed().get("WEIGHT");
+			assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+			assertThat(product.getAttributes().getAll()).containsKey("POIDS");
+		}
 	}
 
 	/** Raw attributes as EPREL and Fnac give them in production; a {@code null} value gives no attribute. */

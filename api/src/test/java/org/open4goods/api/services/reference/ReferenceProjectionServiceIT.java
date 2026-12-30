@@ -3,10 +3,15 @@ package org.open4goods.api.services.reference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import org.open4goods.services.referencedatasets.config.yml.EprelModelRule;
+import org.open4goods.model.eprel.EprelProduct;
+import java.time.ZoneOffset;
+import java.time.LocalDate;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -333,6 +338,135 @@ class ReferenceProjectionServiceIT {
 		assertThat(attribution.scope()).isEqualTo(SourceAttribution.Scope.FAMILY);
 		assertThat(projected.getAttributes().getAll().get(TcoCertifiedProvider.GENERATION).getValue()).isEqualTo("10");
 		assertThat(projected.getSources()).contains(provider.id());
+	}
+
+	/**
+	 * GOU-5644: the generation that an archived notebook certificate gave before the rule (beta of 2026-12-29) is
+	 * removed by the next family pass: the record now carries its expiry date only, its content hash changes and the
+	 * whole contribution of the source is written again. The laptop keeps the certificate, without generation.
+	 */
+	@Test
+	void archivedNotebookCertificateRemovesTheGenerationAnEarlierPassWrote() throws Exception {
+		String gtin = "3760123456876";
+		Product laptop = new Product(Long.valueOf(gtin));
+		laptop.setVertical("laptop");
+		laptop.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "HP");
+		laptop.setOfferNames(Set.of("HP EliteBook 640 G11 14\" Core Ultra 5 125U 16 Go 512 Go SSD"));
+		operations.save(laptop, IndexCoordinates.of(Product.INDEX_ALIAS));
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+		Path certificates = Files.writeString(folder.resolve("archived-certificates.json"), """
+				[{"status": "Archived", "number": "N924040470", "model_name": "HSN-Q38C-4", "sales_name": ["HP EliteBook 640 14 inch G11 Notebook PC"], "certified_on": "2024-04-14", "expiry_date": "2026-04-14"}]
+				""");
+		boolean[] legacy = {true};
+		TcoCertifiedProvider provider = new TcoCertifiedProvider() {
+			@Override
+			public List<URI> resolveDownloadUrls() {
+				return List.of();
+			}
+
+			/** First pass: the record as the provider wrote it before GOU-5644, with the generation. */
+			@Override
+			public Stream<ReferenceRecord> read(Path source, ReferenceImportReport report) throws IOException {
+				Stream<ReferenceRecord> records = super.read(certificates, report);
+				return !legacy[0] ? records : records.map(r -> {
+					Map<String, String> attributes = new HashMap<>(r.attributes());
+					attributes.put(TcoCertifiedProvider.GENERATION, "9");
+					return new ReferenceRecord(r.sourceRecordId(), r.gtins(), r.brand(), r.models(), r.category(),
+							attributes, r.payload(), r.recordUrl(), r.sourceUpdatedAt(), r.state());
+				});
+			}
+		};
+		ReferenceSourceProperties source = new ReferenceSourceProperties();
+		source.setEnabled(true);
+		source.setProjection(ProjectionMode.ENRICH_EXISTING);
+		source.setMatch(MatchMode.FAMILY);
+		source.setProject(List.of(ProjectionPart.ATTRIBUTES));
+		ReferenceProjectionService service = new ReferenceProjectionService(List.of(provider),
+				new ReferenceDatasetsProperties(Map.of(provider.id(), source)),
+				new ReferenceSnapshotService(folder.resolve("archived-snapshots")), repository, aggregator,
+				new BarcodeValidationService(), vertical -> UnaryOperator.identity(), null, folder.resolve("work"));
+
+		service.project(provider.id(), false);
+		Product before = indexed(gtin, p -> p.getSourceAttributions().containsKey(provider.id()));
+		assertThat(before.getAttributes().getAll().get(TcoCertifiedProvider.GENERATION).getValue()).isEqualTo("9");
+
+		legacy[0] = false;
+		ReferenceProjectionReport report = service.project(provider.id(), false);
+
+		assertThat(report.getOutcomes()).containsOnly(Map.entry(Outcome.MATCHED_FAMILY, 1L));
+		Product after = indexed(gtin, p -> !p.getAttributes().getAll().containsKey(TcoCertifiedProvider.GENERATION));
+		assertThat(after.getSourceAttributions().get(provider.id()).sourceRecordId()).isEqualTo("N924040470");
+		assertThat(after.getAttributes().getAll().get(TcoCertifiedProvider.VALID_UNTIL).getValue())
+				.isEqualTo("2026-04-14");
+		assertThat(after.getAttributes().getIndexed()).doesNotContainKey("TCO_CERTIFIED");
+		assertThat(after.getSources()).contains(provider.id());
+	}
+
+	/**
+	 * GOU-5621: the EPREL model rule of the monitors, read through the adaptive export: the iiyama monitor named by an
+	 * active certificate takes it, a monitor placed on the market in 2023 that no certificate names is not certified, a
+	 * monitor placed in 2021 gets nothing.
+	 */
+	@Test
+	void eprelModelProjectionReadsTheEprelModelAndDateOfTheIndex() throws Exception {
+		String certified = "3760123456845";
+		String absent = "3760123456852";
+		String old = "3760123456869";
+		operations.save(List.of(monitor(certified, "IIYAMA CORPORATION", "T2754MSC-B2AG", 2025),
+				monitor(absent, "AOC", "Q27B3MA", 2023), monitor(old, "AOC", "Q27P2Q", 2021)),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+		Path certificates = Files.writeString(folder.resolve("display-certificates.json"), """
+				[{"status": "Active", "number": "D1025070176", "model_name": "PLT2754M", "sales_name": ["ProLite T2754MSC-B2AG"], "certified_on": "2025-07-15", "expiry_date": "2027-07-15"}]
+				""");
+		TcoCertifiedProvider provider = new TcoCertifiedProvider() {
+			@Override
+			public List<URI> resolveDownloadUrls() {
+				return List.of();
+			}
+
+			@Override
+			public Stream<ReferenceRecord> read(Path source, ReferenceImportReport report) throws IOException {
+				return super.read(certificates, report);
+			}
+		};
+		ReferenceSourceProperties source = new ReferenceSourceProperties();
+		source.setEnabled(true);
+		source.setProjection(ProjectionMode.ENRICH_EXISTING);
+		source.setMatch(MatchMode.FAMILY);
+		source.setProject(List.of(ProjectionPart.ATTRIBUTES));
+		EprelModelRule rule = new EprelModelRule();
+		rule.setAbsentFromYear(2022);
+		source.setEprelModel(Map.of("monitor", rule));
+		ReferenceProjectionService service = new ReferenceProjectionService(List.of(provider),
+				new ReferenceDatasetsProperties(Map.of(provider.id(), source)),
+				new ReferenceSnapshotService(folder.resolve("display-snapshots")), repository, aggregator,
+				new BarcodeValidationService(), vertical -> UnaryOperator.identity(), null, folder.resolve("work"));
+
+		ReferenceProjectionReport report = service.project(provider.id(), false);
+
+		assertThat(report.getOutcomes()).containsOnly(Map.entry(Outcome.MATCHED_EPREL_MODEL, 1L));
+		assertThat(report.getNotCertified()).isEqualTo(1);
+		Product iiyama = indexed(certified, p -> p.getSourceAttributions().containsKey(provider.id()));
+		assertThat(iiyama.getSourceAttributions().get(provider.id()).sourceRecordId()).isEqualTo("D1025070176");
+		Product notCertified = indexed(absent, p -> p.getSourceAttributions().containsKey(provider.id()));
+		assertThat(notCertified.getSourceAttributions().get(provider.id()).sourceRecordId())
+				.isEqualTo(TcoCertifiedProvider.ABSENCE_RECORD_ID);
+		Product before2022 = operations.get(old, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
+		assertThat(before2022.getSourceAttributions()).doesNotContainKey(provider.id());
+	}
+
+	private static Product monitor(String gtin, String supplier, String model, int year) {
+		Product product = new Product(Long.valueOf(gtin));
+		product.setVertical("monitor");
+		EprelProduct eprel = new EprelProduct();
+		eprel.setSupplierOrTrademark(supplier);
+		eprel.setModelIdentifier(model);
+		Long seconds = LocalDate.of(year, 3, 1).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
+		eprel.setOnMarketStartDate(seconds);
+		eprel.setOnMarketFirstStartDate(seconds);
+		product.setEprelDatas(eprel);
+		return product;
 	}
 
 	/**

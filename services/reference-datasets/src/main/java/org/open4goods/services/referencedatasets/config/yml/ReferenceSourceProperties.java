@@ -1,7 +1,9 @@
 package org.open4goods.services.referencedatasets.config.yml;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Settings of one reference source, bound from {@code reference-datasets.<id>.*}.
@@ -34,6 +36,12 @@ public class ReferenceSourceProperties {
 
     /** Maximum number of products created per run in {@code CREATE} mode. */
     private int maxCreatedPerRun = DEFAULT_MAX_CREATED_PER_RUN;
+
+    /**
+     * Verticals whose records are matched on the exact EPREL model of the product instead of {@link #match}
+     * (GOU-5621), with their rule; {@link #match} must be {@link MatchMode#FAMILY}.
+     */
+    private Map<String, EprelModelRule> eprelModel = new LinkedHashMap<>();
 
     /**
      * @param part a product part
@@ -97,5 +105,13 @@ public class ReferenceSourceProperties {
 
     public void setMaxCreatedPerRun(int maxCreatedPerRun) {
         this.maxCreatedPerRun = maxCreatedPerRun;
+    }
+
+    public Map<String, EprelModelRule> getEprelModel() {
+        return eprelModel;
+    }
+
+    public void setEprelModel(Map<String, EprelModelRule> eprelModel) {
+        this.eprelModel = eprelModel == null ? new LinkedHashMap<>() : new LinkedHashMap<>(eprelModel);
     }
 }

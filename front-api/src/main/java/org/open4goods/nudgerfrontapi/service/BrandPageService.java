@@ -52,6 +52,7 @@ import org.open4goods.nudgerfrontapi.dto.brand.BrandRecallDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandServiceBarometerDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandSlugDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandSourceDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandTopProductDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalScoreDto;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
@@ -129,6 +130,7 @@ public class BrandPageService {
     private final BrandRecallService brandRecallService;
     private final BrandsProperties properties;
     private final ImpactScoreBrandSourceService impactScoreBrandSourceService;
+    private final BrandTopProductsService brandTopProductsService;
     private final Clock clock;
 
     /** Last {@link #servedBrands()}, reused while the cached brand scores it was built from are the same instances. */
@@ -137,9 +139,10 @@ public class BrandPageService {
     @Autowired
     public BrandPageService(BrandScoreService brandScoreService, BrandService brandService,
             VerticalsConfigService verticalsConfigService, BrandRecallService brandRecallService,
-            BrandsProperties properties, ImpactScoreBrandSourceService impactScoreBrandSourceService) {
+            BrandsProperties properties, ImpactScoreBrandSourceService impactScoreBrandSourceService,
+            BrandTopProductsService brandTopProductsService) {
         this(brandScoreService, brandService, verticalsConfigService, brandRecallService, properties,
-                impactScoreBrandSourceService, Clock.systemUTC());
+                impactScoreBrandSourceService, brandTopProductsService, Clock.systemUTC());
     }
 
     /**
@@ -149,11 +152,13 @@ public class BrandPageService {
      * @param brandRecallService            product recalls
      * @param properties                    brand pages settings
      * @param impactScoreBrandSourceService brand part of the ImpactScore per vertical
+     * @param brandTopProductsService       best rated products of a brand per vertical
      * @param clock                         clock of the 12-month window of the press articles
      */
     public BrandPageService(BrandScoreService brandScoreService, BrandService brandService,
             VerticalsConfigService verticalsConfigService, BrandRecallService brandRecallService,
-            BrandsProperties properties, ImpactScoreBrandSourceService impactScoreBrandSourceService, Clock clock) {
+            BrandsProperties properties, ImpactScoreBrandSourceService impactScoreBrandSourceService,
+            BrandTopProductsService brandTopProductsService, Clock clock) {
         this.clock = clock;
         this.brandScoreService = brandScoreService;
         this.brandService = brandService;
@@ -161,6 +166,7 @@ public class BrandPageService {
         this.brandRecallService = brandRecallService;
         this.properties = properties;
         this.impactScoreBrandSourceService = impactScoreBrandSourceService;
+        this.brandTopProductsService = brandTopProductsService;
     }
 
     /**
@@ -268,7 +274,8 @@ public class BrandPageService {
                 addCompany(companies, r.group());
             });
             brandVerticals.add(verticalDto(vertical, scores, score.get(), resolution,
-                    manufacturing(name, vertical.getId()), edition));
+                    manufacturing(name, vertical.getId()),
+                    brandTopProductsService.topProducts(vertical, name, score.get().brandValues(), edition), edition));
         }
         List<ProductRecall> recalls = recalls(name);
         int maxRecalls = Math.max(0, properties.getMaxRecalls());
@@ -475,12 +482,13 @@ public class BrandPageService {
      * @param score          the brand's entry in these scores
      * @param resolution     manufacturer and group of the brand for this vertical
      * @param manufacturing  manufacturing sites to display for this vertical
+     * @param topProducts    best rated products of the brand to link in this vertical
      * @param edition language of the vertical name and path
      * @return the vertical entry
      */
     private BrandVerticalDto verticalDto(VerticalConfig vertical, VerticalBrandScores scores, BrandScore score,
             Optional<ManufacturerResolution> resolution, List<BrandManufacturingSiteDto> manufacturing,
-            Edition edition) {
+            List<BrandTopProductDto> topProducts, Edition edition) {
         BrandVerticalScoreDto scoreDto = score.rank() == null || score.average() == null ? null
                 : new BrandVerticalScoreDto(score.average(), score.productCount(), score.rank(),
                         scores.rankedBrandCount());
@@ -496,7 +504,8 @@ public class BrandPageService {
                 scores.verticalAverage(),
                 BrandScoreService.MIN_RATED_PRODUCTS,
                 manufacturing,
-                impactScoreBrandSourceService.sources(vertical));
+                impactScoreBrandSourceService.sources(vertical),
+                topProducts == null ? List.of() : topProducts);
     }
 
     /**

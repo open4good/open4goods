@@ -1,268 +1,273 @@
 <template>
   <nav class="mobile-menu" :aria-label="t('siteIdentity.menu.mobileAriaLabel')">
-    <v-list class="pa-0">
-      <v-list-item
-        class="px-6 py-4 border-bottom d-flex justify-space-between align-center"
-      >
-        <v-list-item-title class="text-title-large font-weight-bold">
-          {{ t('siteIdentity.menu.title') }}
-        </v-list-item-title>
-        <template #append>
-          <v-btn
-            icon
-            variant="text"
-            size="small"
-            :aria-label="t('siteIdentity.menu.closeLabel')"
-            @click="$emit('close')"
-          >
-            <v-icon icon="mdi-close" />
-          </v-btn>
-        </template>
-      </v-list-item>
-
-      <div v-if="showMenuSearch" class="px-6 pt-3 pb-2 mobile-menu__search">
-        <SearchSuggestField
-          v-model="searchQuery"
-          class="mobile-menu__search-field"
-          :label="t('siteIdentity.menu.search.label')"
-          :placeholder="t('siteIdentity.menu.search.placeholder')"
-          :aria-label="t('siteIdentity.menu.search.ariaLabel')"
-          :min-chars="MIN_SEARCH_QUERY_LENGTH"
-          @submit="handleSearchSubmit"
-          @select-category="handleCategorySuggestion"
-          @select-product="handleProductSuggestion"
-          @update:model-value="updateSearchQuery"
-          @clear="handleSearchClear"
+    <SsrHtmlCache :cache-key="menuHtmlCacheKey">
+      <v-list class="pa-0">
+        <v-list-item
+          class="px-6 py-4 border-bottom d-flex justify-space-between align-center"
         >
-          <template #append-inner>
-            <div class="mobile-menu__search-actions">
-              <v-btn
-                icon="mdi-arrow-right"
-                variant="flat"
-                color="primary"
-                size="small"
-                :aria-label="t('siteIdentity.menu.search.submitLabel')"
-                @click.prevent="handleSearchSubmit"
-              />
-              <v-btn
-                icon="mdi-close"
-                variant="text"
-                color="text-text-neutral-secondary"
-                size="small"
-                :aria-label="t('siteIdentity.menu.search.closeLabel')"
-                @click.prevent="handleSearchClear"
-              />
-            </div>
-          </template>
-        </SearchSuggestField>
-      </div>
-
-      <v-divider v-if="showMenuSearch" class="mx-6" />
-
-      <v-list-item
-        v-for="(item, index) in menuItems"
-        :key="index"
-        :to="item.to"
-        class="px-6 py-4"
-        :class="{ 'mobile-menu__item--active': isActiveRoute(item.to) }"
-        @click="emit('close')"
-      >
-        <template #prepend>
-          <v-icon :icon="item.icon" class="me-4" />
-        </template>
-        <v-list-item-title class="text-body-large">
-          {{ item.title }}
-        </v-list-item-title>
-      </v-list-item>
-
-      <v-divider v-if="showInstallMenuItem" class="mx-6" />
-
-      <v-list-item
-        v-if="showInstallMenuItem"
-        class="px-6 py-4 mobile-menu__install"
-      >
-        <template #prepend>
-          <v-icon icon="mdi-cellphone-arrow-down" class="me-4" />
-        </template>
-
-        <v-list-item-title class="mobile-menu__install-title">
-          {{ t('pwa.install.cta') }}
-        </v-list-item-title>
-        <v-list-item-subtitle class="mobile-menu__install-subtitle">
-          {{ t('pwa.install.description') }}
-        </v-list-item-subtitle>
-
-        <template #append>
-          <v-btn
-            color="primary"
-            variant="flat"
-            size="small"
-            :loading="installInProgress"
-            data-testid="mobile-install-cta"
-            @click.stop.prevent="handleInstallFromMenu"
-          >
-            {{ t('pwa.install.title') }}
-          </v-btn>
-        </template>
-      </v-list-item>
-
-      <v-list-group
-        v-model="isCommunityExpanded"
-        class="mobile-menu__community"
-      >
-        <template #activator="{ props, isOpen }">
-          <v-list-item
-            v-bind="props"
-            class="px-6 py-4 mobile-menu__community-activator"
-            :class="{
-              'mobile-menu__community-activator--active': isCommunityActive,
-            }"
-            :append-icon="isOpen ? 'mdi-menu-up' : 'mdi-menu-down'"
-          >
-            <template #prepend>
-              <v-icon icon="mdi-account-group" class="me-4" />
-            </template>
-            <v-list-item-title class="text-body-large">
-              {{ communityLabel }}
-            </v-list-item-title>
-          </v-list-item>
-        </template>
-
-        <div class="mobile-menu__community-content px-6 pb-4">
-          <div
-            v-for="section in communitySections"
-            :key="section.id"
-            class="mobile-menu__community-section"
-          >
-            <p class="mobile-menu__community-section-title">
-              {{ section.title }}
-            </p>
-            <p class="mobile-menu__community-section-description">
-              {{ section.description }}
-            </p>
-
-            <v-list
-              class="mobile-menu__community-links"
-              bg-color="transparent"
-              density="comfortable"
-              nav
-              lines="one"
-            >
-              <v-list-item
-                v-for="link in section.links"
-                :key="link.id"
-                class="mobile-menu__community-link"
-                :href="link.href"
-                :target="link.external ? '_blank' : undefined"
-                :rel="link.external ? 'noopener noreferrer' : undefined"
-                :value="link.id"
-                @click="handleCommunityNavigation(link)"
-              >
-                <template #prepend>
-                  <v-avatar size="32" class="mobile-menu__community-link-icon">
-                    <v-icon
-                      :icon="link.icon"
-                      size="18"
-                      color="accent-primary-highlight"
-                    />
-                  </v-avatar>
-                </template>
-
-                <v-list-item-title class="mobile-menu__community-link-label">
-                  {{ link.label }}
-                </v-list-item-title>
-                <v-list-item-subtitle
-                  v-if="link.description"
-                  class="mobile-menu__community-link-description"
-                >
-                  {{ link.description }}
-                </v-list-item-subtitle>
-
-                <template v-if="link.external" #append>
-                  <v-icon icon="mdi-open-in-new" size="16" />
-                </template>
-              </v-list-item>
-            </v-list>
-          </div>
-        </div>
-      </v-list-group>
-
-      <v-divider v-if="isLoggedIn" class="mx-6" />
-
-      <v-list-item v-if="isLoggedIn" class="px-6 py-4 account-summary">
-        <template #prepend>
-          <v-icon :icon="accountIcon" class="me-4" />
-        </template>
-        <v-list-item-title class="text-body-large font-weight-semibold">
-          {{ displayName }}
-        </v-list-item-title>
-        <v-list-item-subtitle v-if="hasRoles" class="mt-2">
-          <div class="d-flex flex-wrap ga-2">
-            <v-chip
-              v-for="role in accountRoles"
-              :key="role"
+          <v-list-item-title class="text-title-large font-weight-bold">
+            {{ t('siteIdentity.menu.title') }}
+          </v-list-item-title>
+          <template #append>
+            <v-btn
+              icon
+              variant="text"
               size="small"
-              variant="flat"
-              color="surface-primary-100"
-              class="role-chip"
+              :aria-label="t('siteIdentity.menu.closeLabel')"
+              @click="$emit('close')"
             >
-              {{ role }}
-            </v-chip>
+              <v-icon icon="mdi-close" />
+            </v-btn>
+          </template>
+        </v-list-item>
+
+        <div v-if="showMenuSearch" class="px-6 pt-3 pb-2 mobile-menu__search">
+          <SearchSuggestField
+            v-model="searchQuery"
+            class="mobile-menu__search-field"
+            :label="t('siteIdentity.menu.search.label')"
+            :placeholder="t('siteIdentity.menu.search.placeholder')"
+            :aria-label="t('siteIdentity.menu.search.ariaLabel')"
+            :min-chars="MIN_SEARCH_QUERY_LENGTH"
+            @submit="handleSearchSubmit"
+            @select-category="handleCategorySuggestion"
+            @select-product="handleProductSuggestion"
+            @update:model-value="updateSearchQuery"
+            @clear="handleSearchClear"
+          >
+            <template #append-inner>
+              <div class="mobile-menu__search-actions">
+                <v-btn
+                  icon="mdi-arrow-right"
+                  variant="flat"
+                  color="primary"
+                  size="small"
+                  :aria-label="t('siteIdentity.menu.search.submitLabel')"
+                  @click.prevent="handleSearchSubmit"
+                />
+                <v-btn
+                  icon="mdi-close"
+                  variant="text"
+                  color="text-text-neutral-secondary"
+                  size="small"
+                  :aria-label="t('siteIdentity.menu.search.closeLabel')"
+                  @click.prevent="handleSearchClear"
+                />
+              </div>
+            </template>
+          </SearchSuggestField>
+        </div>
+
+        <v-divider v-if="showMenuSearch" class="mx-6" />
+
+        <v-list-item
+          v-for="(item, index) in menuItems"
+          :key="index"
+          :to="item.to"
+          class="px-6 py-4"
+          :class="{ 'mobile-menu__item--active': isActiveRoute(item.to) }"
+          @click="emit('close')"
+        >
+          <template #prepend>
+            <v-icon :icon="item.icon" class="me-4" />
+          </template>
+          <v-list-item-title class="text-body-large">
+            {{ item.title }}
+          </v-list-item-title>
+        </v-list-item>
+
+        <v-divider v-if="showInstallMenuItem" class="mx-6" />
+
+        <v-list-item
+          v-if="showInstallMenuItem"
+          class="px-6 py-4 mobile-menu__install"
+        >
+          <template #prepend>
+            <v-icon icon="mdi-cellphone-arrow-down" class="me-4" />
+          </template>
+
+          <v-list-item-title class="mobile-menu__install-title">
+            {{ t('pwa.install.cta') }}
+          </v-list-item-title>
+          <v-list-item-subtitle class="mobile-menu__install-subtitle">
+            {{ t('pwa.install.description') }}
+          </v-list-item-subtitle>
+
+          <template #append>
+            <v-btn
+              color="primary"
+              variant="flat"
+              size="small"
+              :loading="installInProgress"
+              data-testid="mobile-install-cta"
+              @click.stop.prevent="handleInstallFromMenu"
+            >
+              {{ t('pwa.install.title') }}
+            </v-btn>
+          </template>
+        </v-list-item>
+
+        <v-list-group
+          v-model="isCommunityExpanded"
+          class="mobile-menu__community"
+        >
+          <template #activator="{ props, isOpen }">
+            <v-list-item
+              v-bind="props"
+              class="px-6 py-4 mobile-menu__community-activator"
+              :class="{
+                'mobile-menu__community-activator--active': isCommunityActive,
+              }"
+              :append-icon="isOpen ? 'mdi-menu-up' : 'mdi-menu-down'"
+            >
+              <template #prepend>
+                <v-icon icon="mdi-account-group" class="me-4" />
+              </template>
+              <v-list-item-title class="text-body-large">
+                {{ communityLabel }}
+              </v-list-item-title>
+            </v-list-item>
+          </template>
+
+          <div class="mobile-menu__community-content px-6 pb-4">
+            <div
+              v-for="section in communitySections"
+              :key="section.id"
+              class="mobile-menu__community-section"
+            >
+              <p class="mobile-menu__community-section-title">
+                {{ section.title }}
+              </p>
+              <p class="mobile-menu__community-section-description">
+                {{ section.description }}
+              </p>
+
+              <v-list
+                class="mobile-menu__community-links"
+                bg-color="transparent"
+                density="comfortable"
+                nav
+                lines="one"
+              >
+                <v-list-item
+                  v-for="link in section.links"
+                  :key="link.id"
+                  class="mobile-menu__community-link"
+                  :href="link.href"
+                  :target="link.external ? '_blank' : undefined"
+                  :rel="link.external ? 'noopener noreferrer' : undefined"
+                  :value="link.id"
+                  @click="handleCommunityNavigation(link)"
+                >
+                  <template #prepend>
+                    <v-avatar
+                      size="32"
+                      class="mobile-menu__community-link-icon"
+                    >
+                      <v-icon
+                        :icon="link.icon"
+                        size="18"
+                        color="accent-primary-highlight"
+                      />
+                    </v-avatar>
+                  </template>
+
+                  <v-list-item-title class="mobile-menu__community-link-label">
+                    {{ link.label }}
+                  </v-list-item-title>
+                  <v-list-item-subtitle
+                    v-if="link.description"
+                    class="mobile-menu__community-link-description"
+                  >
+                    {{ link.description }}
+                  </v-list-item-subtitle>
+
+                  <template v-if="link.external" #append>
+                    <v-icon icon="mdi-open-in-new" size="16" />
+                  </template>
+                </v-list-item>
+              </v-list>
+            </div>
           </div>
-        </v-list-item-subtitle>
-        <v-list-item-subtitle v-else class="text-text-neutral-soft">
-          {{ t('siteIdentity.menu.account.noRoles') }}
-        </v-list-item-subtitle>
-      </v-list-item>
+        </v-list-group>
 
-      <v-list-item
-        v-if="isLoggedIn"
-        class="px-6 py-4"
-        data-testid="mobile-clear-cache"
-        :disabled="isClearingCache"
-        @click="handleClearCache"
-      >
-        <template #prepend>
-          <v-icon icon="mdi-refresh" class="me-4" />
-        </template>
-        <v-list-item-title class="text-body-large">
-          {{
-            isClearingCache
-              ? t('siteIdentity.menu.account.clearingCache')
-              : t('siteIdentity.menu.account.clearCache')
-          }}
-        </v-list-item-title>
-      </v-list-item>
+        <v-divider v-if="isLoggedIn" class="mx-6" />
 
-      <v-list-item
-        v-if="isLoggedIn"
-        class="px-6 py-4"
-        data-testid="mobile-logout"
-        @click="handleLogout"
-      >
-        <template #prepend>
-          <v-icon icon="mdi-logout" class="me-4" />
-        </template>
-        <v-list-item-title class="text-body-large">
-          {{ t('siteIdentity.menu.account.logout') }}
-        </v-list-item-title>
-      </v-list-item>
+        <v-list-item v-if="isLoggedIn" class="px-6 py-4 account-summary">
+          <template #prepend>
+            <v-icon :icon="accountIcon" class="me-4" />
+          </template>
+          <v-list-item-title class="text-body-large font-weight-semibold">
+            {{ displayName }}
+          </v-list-item-title>
+          <v-list-item-subtitle v-if="hasRoles" class="mt-2">
+            <div class="d-flex flex-wrap ga-2">
+              <v-chip
+                v-for="role in accountRoles"
+                :key="role"
+                size="small"
+                variant="flat"
+                color="surface-primary-100"
+                class="role-chip"
+              >
+                {{ role }}
+              </v-chip>
+            </div>
+          </v-list-item-subtitle>
+          <v-list-item-subtitle v-else class="text-text-neutral-soft">
+            {{ t('siteIdentity.menu.account.noRoles') }}
+          </v-list-item-subtitle>
+        </v-list-item>
 
-      <v-divider class="mx-6" />
+        <v-list-item
+          v-if="isLoggedIn"
+          class="px-6 py-4"
+          data-testid="mobile-clear-cache"
+          :disabled="isClearingCache"
+          @click="handleClearCache"
+        >
+          <template #prepend>
+            <v-icon icon="mdi-refresh" class="me-4" />
+          </template>
+          <v-list-item-title class="text-body-large">
+            {{
+              isClearingCache
+                ? t('siteIdentity.menu.account.clearingCache')
+                : t('siteIdentity.menu.account.clearCache')
+            }}
+          </v-list-item-title>
+        </v-list-item>
 
-      <v-list-item
-        class="px-6 py-4 mobile-menu__theme-toggle"
-        data-testid="mobile-theme-toggle"
-        @click="toggleTheme"
-      >
-        <template #prepend>
-          <v-icon :icon="themeToggleIcon" class="me-4" />
-        </template>
-        <v-list-item-title class="text-body-large">
-          {{ themeToggleLabel }}
-        </v-list-item-title>
-      </v-list-item>
-    </v-list>
+        <v-list-item
+          v-if="isLoggedIn"
+          class="px-6 py-4"
+          data-testid="mobile-logout"
+          @click="handleLogout"
+        >
+          <template #prepend>
+            <v-icon icon="mdi-logout" class="me-4" />
+          </template>
+          <v-list-item-title class="text-body-large">
+            {{ t('siteIdentity.menu.account.logout') }}
+          </v-list-item-title>
+        </v-list-item>
+
+        <v-divider class="mx-6" />
+
+        <v-list-item
+          class="px-6 py-4 mobile-menu__theme-toggle"
+          data-testid="mobile-theme-toggle"
+          @click="toggleTheme"
+        >
+          <template #prepend>
+            <v-icon :icon="themeToggleIcon" class="me-4" />
+          </template>
+          <v-list-item-title class="text-body-large">
+            {{ themeToggleLabel }}
+          </v-list-item-title>
+        </v-list-item>
+      </v-list>
+    </SsrHtmlCache>
   </nav>
 </template>
 
@@ -282,6 +287,8 @@ import {
 } from '~/composables/menus/useMenuSearchControls'
 
 import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
+import SsrHtmlCache from '~/components/shared/SsrHtmlCache'
+import { mobileMenuHtmlCacheKey } from '~/utils/_menu-html-cache-key'
 
 const { t, locale } = useI18n()
 const {
@@ -514,6 +521,22 @@ const menuItems = computed<MenuLink[]>(() =>
       title: t(item.titleKey),
       to: resolveLocalizedRoutePath(item.routeName, currentLocale.value),
     }))
+)
+
+// Key of the menu HTML kept in server memory (GOU-5559, `utils/_menu-html-cache-key.ts`).
+const menuHtmlCacheKey = computed(() =>
+  mobileMenuHtmlCacheKey({
+    searchQuery: searchQuery.value,
+    entries: menuItems.value.map(item => [
+      item.to,
+      isActiveRoute(item.to),
+      item.to === route.path,
+    ]),
+    isCommunityActive: isCommunityActive.value,
+    isCommunityExpanded: isCommunityExpanded.value,
+    showMenuSearch: showMenuSearch.value,
+    showInstallMenuItem: showInstallMenuItem.value,
+  })
 )
 </script>
 

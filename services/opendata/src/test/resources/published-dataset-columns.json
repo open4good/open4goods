@@ -1,0 +1,112 @@
+{
+  "gtin": {
+    "2": [
+      "gtin", "brand", "model", "name", "last_updated", "gs1_country", "gtinType", "offers_count", "min_price",
+      "currency", "sources", "vertical"
+    ]
+  },
+  "isbn": {
+    "1": [
+      "isbn", "title", "last_updated", "offers_count", "min_price", "currency", "editeur", "format", "nb_page",
+      "souscategorie", "souscategorie2", "sources"
+    ]
+  },
+  "impact-air-conditioner": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "classe_energy", "classe_energy_source", "power_consumption_typical_w",
+      "power_consumption_typical_source", "power_consumption_off_w", "power_consumption_off_source", "refrigerant_gwp",
+      "refrigerant_gwp_source", "repairability_index", "repairability_index_source", "warranty_year",
+      "warranty_source", "weight_kg", "weight_source"
+    ]
+  },
+  "impact-dishwasher": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "water_consumption_l_cycle", "water_consumption_source",
+      "energy_consumption_100_cycles_kwh_100_cycles", "energy_consumption_100_cycles_source",
+      "power_consumption_standby_w", "power_consumption_standby_source", "warranty_year", "warranty_source",
+      "noise_level_db", "noise_level_source", "repairability_index", "repairability_index_source", "weight_kg",
+      "weight_source", "power_consumption_off_w", "power_consumption_off_source", "classe_energy",
+      "classe_energy_source", "energy_efficiency_index", "energy_efficiency_index_source"
+    ]
+  },
+  "impact-freezer": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "classe_energy", "classe_energy_source", "energy_consumption_annual_kwh_year",
+      "energy_consumption_annual_source", "noise_level_db", "noise_level_source", "warranty_year", "warranty_source",
+      "weight_kg", "weight_source"
+    ]
+  },
+  "impact-oven": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "oven_energy_consumption_cycle_kwh_cycle", "oven_energy_consumption_cycle_source",
+      "warranty_year", "warranty_source", "weight_kg", "weight_source", "classe_energy", "classe_energy_source",
+      "oven_capacity_l", "oven_capacity_source", "oven_energy_type", "oven_energy_type_source"
+    ]
+  },
+  "impact-refrigerator": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "classe_energy", "classe_energy_source", "noise_level_db", "noise_level_source", "warranty_year",
+      "warranty_source", "weight_kg", "weight_source"
+    ],
+    "2": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "classe_energy", "classe_energy_source", "noise_level_db", "noise_level_source", "warranty_year",
+      "warranty_source", "weight_kg", "weight_source", "energy_consumption_annual_kwh_year",
+      "energy_consumption_annual_source"
+    ]
+  },
+  "impact-smartphones": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "repairability_index", "repairability_index_source", "warranty_year", "warranty_source",
+      "weight_kg", "weight_source", "classe_energy", "classe_energy_source", "eu_repairability_index_5",
+      "eu_repairability_index_source"
+    ]
+  },
+  "impact-tv": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "minavailabilitysparepartsyears_year", "minavailabilitysparepartsyears_source",
+      "power_consumption_hdr_w", "power_consumption_hdr_source", "minavailabilitysoftwareupdatesyears_year",
+      "minavailabilitysoftwareupdatesyears_source", "minguaranteedsupportyears_year",
+      "minguaranteedsupportyears_source", "power_consumption_off_w", "power_consumption_off_source",
+      "classe_energy_sdr", "classe_energy_sdr_source", "warranty_year", "warranty_source",
+      "power_consumption_standby_networkd_w", "power_consumption_standby_networkd_source", "repairability_index",
+      "repairability_index_source", "classe_energy_hdr", "classe_energy_hdr_source", "diagonale_pouces",
+      "diagonale_pouces_source", "power_consumption_sdr_w", "power_consumption_sdr_source", "durability_index",
+      "durability_index_source"
+    ]
+  },
+  "impact-washing-machine": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "water_consumption_l_cycle", "water_consumption_source", "warranty_year", "warranty_source",
+      "power_consumption_typical_w", "power_consumption_typical_source", "noise_level_db", "noise_level_source",
+      "power_consumption_off_w", "power_consumption_off_source", "weight_kg", "weight_source", "repairability_index",
+      "repairability_index_source", "classe_energy", "classe_energy_source", "energy_efficiency_index",
+      "energy_efficiency_index_source", "durability_index", "durability_index_source"
+    ],
+    "2": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "water_consumption_l_cycle", "water_consumption_source", "warranty_year", "warranty_source",
+      "power_consumption_typical_w", "power_consumption_typical_source", "noise_level_db", "noise_level_source",
+      "power_consumption_off_w", "power_consumption_off_source", "weight_kg", "weight_source", "repairability_index",
+      "repairability_index_source", "classe_energy", "classe_energy_source", "energy_efficiency_index",
+      "energy_efficiency_index_source", "durability_index", "durability_index_source",
+      "energy_consumption_100_cycles_kwh_100_cycles", "energy_consumption_100_cycles_source"
+    ]
+  },
+  "impact-wine-cooler": {
+    "1": [
+      "gtin", "brand", "model", "name", "vertical", "nudger_url", "eprel_registration_number", "offers_count",
+      "last_updated", "classe_energy", "classe_energy_source", "energy_consumption_annual_kwh_year",
+      "energy_consumption_annual_source", "noise_level_db", "noise_level_source", "warranty_year", "warranty_source",
+      "weight_kg", "weight_source"
+    ]
+  }
+}

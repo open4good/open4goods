@@ -105,9 +105,10 @@ class EprelReplacedRecordAggregationTest {
 		assertThat(product.brand()).isEqualTo("VALBERG");
 		assertThat(product.getDatasourceCodes()).containsKey(EprelCompletionService.EPREL_DS_NAME);
 
-		// The matrix does not read the keys of the washer-driers for these two.
-		assertThat(product.getAttributes().getIndexed()).doesNotContainKeys("WASHING_CAPACITY",
-				"ENERGY_CONSUMPTION_100_CYCLES");
+		// The matrix does not read the key of the washer-driers for this one.
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WASHING_CAPACITY");
+		// The energy of the washing cycle (GOU-5611), not the 44 kWh of the former washer nor the 453 of wash and dry.
+		assertThat(product.getAttributes().getIndexed().get("ENERGY_CONSUMPTION_100_CYCLES").getValue()).isEqualTo("54");
 		// The water of the washing cycle (GOU-5390), not the 45 L of the former washer.
 		assertThat(product.getAttributes().getIndexed().get("WATER_CONSUMPTION").getValue()).isEqualTo("57");
 		assertThat(product.getAttributes().getIndexed().get("CLASSE_ENERGY").getValue()).isEqualTo("E");

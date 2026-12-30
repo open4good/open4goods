@@ -3,17 +3,59 @@
  *
  * The API serialises the GTIN as a number, so a GTIN starting with 0 (UPC-A
  * read as EAN-13, e.g. 0042420096072) arrives without its leading zeros.
- * `normalizeGtin` restores the full code and picks the bwip-js symbology.
+ * `normalizeGtin` restores the full code and picks the symbology;
+ * `buildGtinBarcode` draws it without any library nor third party (GOU-5636).
  */
 
 export type GtinBarcodeType = 'ean13' | 'ean8'
 
 export interface NormalizedGtin {
   digits: string
-  bcid: GtinBarcodeType
+  type: GtinBarcodeType
 }
 
-const BARCODE_API_URL = 'https://bwipjs-api.metafloor.com/'
+/** Drawing in modules, the width of the thinnest bar; `path` holds the dark bars. */
+export interface GtinBarcode {
+  width: number
+  height: number
+  path: string
+}
+
+const BARCODE_HEIGHT = 40
+
+/** Light margins (left, right) that a reader needs around the bars, in modules. */
+const QUIET_ZONES: Record<GtinBarcodeType, [number, number]> = {
+  ean13: [11, 7],
+  ean8: [7, 7],
+}
+
+/** Set A (odd parity) of each digit, 1 for a dark module. Sets B and C derive from it. */
+const SET_A = [
+  '0001101',
+  '0011001',
+  '0010011',
+  '0111101',
+  '0100011',
+  '0110001',
+  '0101111',
+  '0111011',
+  '0110111',
+  '0001011',
+]
+
+/** Sets of the six left digits of an EAN-13: they carry its first digit, which has no bars. */
+const EAN13_LEFT_SETS = [
+  'AAAAAA',
+  'AABABB',
+  'AABBAB',
+  'AABBBA',
+  'ABAABB',
+  'ABBAAB',
+  'ABBBAA',
+  'ABABAB',
+  'ABABBA',
+  'ABBABA',
+]
 
 const toDigits = (value: unknown): string | null => {
   if (typeof value === 'number') {
@@ -57,19 +99,57 @@ export const normalizeGtin = (value: unknown): NormalizedGtin | null => {
 
   let normalized: NormalizedGtin | null = null
   if (digits.length === 8) {
-    normalized = { digits, bcid: 'ean8' }
+    normalized = { digits, type: 'ean8' }
   } else if (digits.length > 8 && digits.length <= 13) {
-    normalized = { digits: digits.padStart(13, '0'), bcid: 'ean13' }
+    normalized = { digits: digits.padStart(13, '0'), type: 'ean13' }
   }
 
   return normalized && hasValidCheckDigit(normalized.digits) ? normalized : null
 }
 
-export const buildGtinBarcodeUrl = (value: unknown): string | null => {
+const encodeDigit = (digit: string, set: string): string => {
+  const setA = SET_A[Number(digit)]!
+  if (set === 'A') {
+    return setA
+  }
+
+  const setC = [...setA].map(module => (module === '1' ? '0' : '1'))
+  return (set === 'B' ? setC.reverse() : setC).join('')
+}
+
+/** Modules of the symbol from the left guard to the right one, 1 for a dark module. */
+export const encodeGtinModules = ({ digits, type }: NormalizedGtin): string => {
+  const leftSets =
+    type === 'ean13' ? EAN13_LEFT_SETS[Number(digits[0])]! : 'AAAA'
+  const encoded = type === 'ean13' ? digits.slice(1) : digits
+  const half = encoded.length / 2
+  const left = [...encoded.slice(0, half)].map((digit, index) =>
+    encodeDigit(digit, leftSets[index]!)
+  )
+  const right = [...encoded.slice(half)].map(digit => encodeDigit(digit, 'C'))
+
+  return ['101', ...left, '01010', ...right, '101'].join('')
+}
+
+/** Returns the barcode of a GTIN, quiet zones included, or null when it has none. */
+export const buildGtinBarcode = (value: unknown): GtinBarcode | null => {
   const normalized = normalizeGtin(value)
   if (!normalized) {
     return null
   }
 
-  return `${BARCODE_API_URL}?bcid=${normalized.bcid}&text=${normalized.digits}&scale=3&height=10&includetext`
+  const modules = encodeGtinModules(normalized)
+  const [before, after] = QUIET_ZONES[normalized.type]
+  const path = [...modules.matchAll(/1+/g)]
+    .map(
+      ({ index, 0: { length } }) =>
+        `M${before + index} 0h${length}v${BARCODE_HEIGHT}h-${length}z`
+    )
+    .join('')
+
+  return {
+    width: before + modules.length + after,
+    height: BARCODE_HEIGHT,
+    path,
+  }
 }
