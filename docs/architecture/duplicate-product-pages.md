@@ -114,7 +114,8 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   `ProductPage.vue`): the `<link rel="canonical">` and `og:url` of a non
   master page point to `masterFullSlug`, without `noindex`, in the server HTML.
   The master page shows "Aussi référencé sous les EAN : ..."
-  (`ProductAlternativeGtins`) under the hero. Without `base.duplicateGroup`
+  (`ProductAlternativeGtins`) under the hero, reduced to the proven ones when
+  the near models are on (see "Near model"). Without `base.duplicateGroup`
   the page is unchanged.
 
 ## Same product proof
@@ -228,16 +229,19 @@ gives it in `base.nearModel` (`ProductNearModelService`), on the product page on
   difference in `difference`. The evidence of the page alone is stored before it and is skipped: the title that cites
   the model, and the doubts, whose measures carry the page's own GTIN.
   - `MEASURE`: name and unit from `texts/edition_<language>.properties` (`near-model.<KEY>`). `LABEL`: name, unit and
-    value labels from the attribute matrix, the name without its brackets when a unit follows the value. The numbers
-    are in the format of the edition.
+    value labels from the attribute matrix, the name without its brackets when they repeat the unit
+    (`DIAGONALE_POUCES` only). The numbers are in the format of the edition.
   - `TITLE` / `BUNDLE`: the stored title of each page, in the French editions only. The batch does not store which page
     sells the lot, sometimes both do, so nothing tells it.
   - `CORRECTION` / `SEPARATE`: the fact only, never its proof.
   - Unknown or incomplete evidence: the link without `difference`.
 - **`UNPROVEN`**: never a `difference`. Links, among the other `duplicateGroup.gtins`, the head of the joined pages,
   else the master page, else the first one by GTIN.
-- **Other GTINs**: with a `nearModel`, `base.duplicateGroup.alternativeGtins` is empty, so that the master page does not
-  show as its own the GTIN of the page it calls different. The master page and the canonical path do not change.
+- **Other GTINs**: for the same calls (flag on, `joinedOffers=true`), `base.duplicateGroup.alternativeGtins` only keeps
+  the GTINs of `modelGroup.gtins`, proven to be the same product, on every page of the group, with or without a
+  `nearModel`. No page then shows as its own the GTIN of a page that one of the two calls different; a page left separate
+  lists none. The list stays whole while the batch has stored no verdict, or one of another vertical, which
+  gives no `nearModel` either. The master page and the canonical path do not change.
 - **No link** to a page that is gone, that is now in another vertical or that has no path in the edition. Without a
   valid page, or when the read fails, `nearModel` is absent.
 - **Cost**: one request for the other pages, limited to the useful fields, and none when the flag is off, when the caller

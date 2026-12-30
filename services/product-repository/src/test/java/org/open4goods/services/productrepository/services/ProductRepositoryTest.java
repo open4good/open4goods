@@ -27,6 +27,7 @@ import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.ElasticsearchErrorCause;
 import org.springframework.data.elasticsearch.core.MultiGetItem;
 import org.slf4j.LoggerFactory;
 
@@ -100,25 +101,28 @@ class ProductRepositoryTest
     {
         MultiGetItem.Failure failure = MultiGetItem.Failure.of(Product.DEFAULT_REPO, null, "8690842629433",
                 new IllegalStateException("shard down"), null);
+        // What Spring Data gives for an error of Elasticsearch: no exception
+        MultiGetItem.Failure rejected = MultiGetItem.Failure.of(Product.DEFAULT_REPO, null, "3666749000000", null,
+                new ElasticsearchErrorCause("es_rejected_execution_exception", "queue full", null, null, List.of(), List.of()));
         when(elasticsearchOperations.multiGet(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
-                .thenReturn(List.of(MultiGetItem.of(new Product(7333394145372L), null), MultiGetItem.of(null, failure), MultiGetItem.of(null, null)));
+                .thenReturn(List.of(MultiGetItem.of(new Product(7333394145372L), null), MultiGetItem.of(null, failure), MultiGetItem.of(null, rejected), MultiGetItem.of(null, null)));
         Logger logger = (Logger) LoggerFactory.getLogger(ProductRepository.class);
         ListAppender<ILoggingEvent> logs = new ListAppender<>();
         logs.start();
         logger.addAppender(logs);
         try {
-            assertThat(repository.multiGetFields(List.of(7333394145372L, 8690842629433L, 1L), "id"))
+            assertThat(repository.multiGetFields(List.of(7333394145372L, 8690842629433L, 3666749000000L, 1L), "id"))
                     .containsOnlyKeys(7333394145372L);
         } finally {
             logger.detachAppender(logs);
         }
 
         assertThat(logs.list).filteredOn(event -> event.getLevel() == Level.ERROR)
-                .singleElement().satisfies(event -> {
+                .satisfiesExactly(event -> {
                     assertThat(event.getFormattedMessage()).contains("8690842629433");
                     // Logged with its stack trace
                     assertThat(event.getThrowableProxy().getMessage()).isEqualTo("shard down");
-                });
+                }, event -> assertThat(event.getFormattedMessage()).contains("3666749000000", "queue full"));
     }
 
     @Test

@@ -44,6 +44,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductNameResolver;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
@@ -81,7 +82,6 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
-import org.open4goods.nudgerfrontapi.dto.product.ProductNearModelDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPdfDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPriceHistoryDto;
@@ -264,7 +264,7 @@ public class ProductMappingService {
         ProductBaseDto base = components.contains(ProductDtoComponent.base)
                 // Its own flag, not the one of the joined view; the lists never read the other page
                 ? mapBase(product, vConfig, edition, joinedOffers && resolveProductReferences
-                        ? productNearModelService.map(product, vConfig, edition) : null)
+                        && sameProductViewService.isNearModelEnabled(product.getVertical()))
                 : null;
         ProductIdentityDto identity = components.contains(ProductDtoComponent.identity)
                 ? mapIdentity(product, edition)
@@ -510,10 +510,11 @@ public class ProductMappingService {
      * Map immutable product fields describing core metadata (creation timestamps,
      * vertical etc.).
      *
-     * @param nearModel near model of the page, {@code null} when it has none or when the caller does not ask for it
+     * @param nearModels whether the caller asks for the near model of the page, in a vertical where it is on
      */
     private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition,
-            ProductNearModelDto nearModel) {
+            boolean nearModels) {
+        ProductDuplicateGroupDto duplicateGroup = productDuplicateGroupService.map(product, vConfig, edition);
         VerticalConfig methodologyVertical = methodologyVertical(product, vConfig);
         Score ecoscore = currentEcoscore(product, methodologyVertical);
         String preferredName = resolvePreferredName(product, edition);
@@ -533,18 +534,25 @@ public class ProductMappingService {
                 ecoscore == null ? null : ecoscore.getValue(),
                 editionIndexingService.isIndexable(product, vConfig, edition),
                 editionIndexingService.productAlternates(product, vConfig, edition),
-                duplicateGroup(productDuplicateGroupService.map(product, vConfig, edition), nearModel),
-                nearModel);
+                nearModels ? withProvenGtins(duplicateGroup, product) : duplicateGroup,
+                nearModels ? productNearModelService.map(product, vConfig, edition) : null);
     }
 
     /**
-     * A page that links a near model does not list the other GTINs of its group as its own: one of them may be the
-     * different model it links. The master page and the canonical path stay.
+     * Keeps, among the other GTINs of the group, those that the batch joined with this page: another candidate may be
+     * the different model that one of the two pages links. The master page and the canonical path stay.
+     *
+     * <p>The group is kept as it is while the batch has stored no verdict on the page, or a stale one, of another
+     * vertical. {@link ProductNearModelService} ignores the same verdicts, so such a page links no near model.</p>
      */
-    private static ProductDuplicateGroupDto duplicateGroup(ProductDuplicateGroupDto group,
-            ProductNearModelDto nearModel) {
-        return group == null || nearModel == null ? group
-                : new ProductDuplicateGroupDto(group.master(), group.masterGtin(), group.masterFullSlug(), List.of());
+    private static ProductDuplicateGroupDto withProvenGtins(ProductDuplicateGroupDto group, Product product) {
+        ProductModelGroup proof = product.getModelGroup();
+        if (group == null || proof == null || proof.getGtins() == null
+                || !Objects.equals(proof.getVertical(), product.getVertical())) {
+            return group;
+        }
+        return new ProductDuplicateGroupDto(group.master(), group.masterGtin(), group.masterFullSlug(),
+                group.alternativeGtins().stream().filter(proof.getGtins()::contains).toList());
     }
 
     /**

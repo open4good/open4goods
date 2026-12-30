@@ -67,7 +67,9 @@ A57 128 Go : smartphone`, never `smartphone 128 Go`. Drop order when too long
 - **Canonical**: `fullSlug`, except for a duplicate page canonicalised to its
   master page: `<link rel="canonical">` and `og:url` then point to
   `base.duplicateGroup.masterFullSlug`, and the master page lists the other
-  GTINs under the hero (`ProductAlternativeGtins`). front-api only sends the
+  GTINs under the hero (`ProductAlternativeGtins`). In a vertical whose near
+  models are on, front-api only lists the GTINs proven to be the same product,
+  maybe none; the canonical does not change (GOU-5754). front-api only sends the
   group in a vertical that enables `masterCanonical` (GOU-2733, see
   `docs/architecture/duplicate-product-pages.md`).
 - **H1**: `names.pageTitle` (brand and model, without manufacturer reference),

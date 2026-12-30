@@ -425,7 +425,7 @@ public class ProductSeoMetaService {
         return name.isEmpty() ? null : name;
     }
 
-    /** Name of an attribute whose unit follows the value: "Diagonale" for "Diagonale (en pouces)". */
+    /** Name of an attribute without the text in brackets: "Diagonale" for "Diagonale (en pouces)". */
     static String withoutBrackets(String name) {
         return name.replaceAll("\\s*\\([^)]*\\)", "").trim();
     }

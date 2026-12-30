@@ -19,8 +19,8 @@ public record ProductDuplicateGroupDto(
         @Schema(description = "Canonical path of the master page, built like fullSlug: the rel=canonical of the "
                 + "other pages of the group", example = "/lave-linges/8806094000000-lave-linge-samsung-ww90t")
         String masterFullSlug,
-        @Schema(description = "GTINs of the other pages of the group, by increasing value. Empty when the page has a "
-                + "nearModel: another page of the group may then be a different model",
+        @Schema(description = "GTINs of the other pages of the group, by increasing value. In an answer that may hold "
+                + "a nearModel, only those proven to be the same product",
                 example = "[\"3666749000000\"]")
         List<String> alternativeGtins
 ) {
