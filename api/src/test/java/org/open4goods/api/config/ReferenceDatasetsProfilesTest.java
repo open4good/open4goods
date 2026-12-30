@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * GOU-3309, GOU-3710: the data.gouv durability and repairability sources are enabled in beta, then in prod, and stay
  * disabled by default. GOU-4168, GOU-4170, GOU-5598: so is TCO Certified. GOU-4171: ENERGY STAR computers are enabled
- * in beta only.
+ * in beta only, as the brand sites (GOU-5535).
  * Boots Spring with the config location and the profiles of the deployment
  * ({@code classpath:/application.yml}, {@code spring.profiles.active=nudger,<env>}) and binds the settings as the
  * application does.
@@ -31,10 +31,12 @@ class ReferenceDatasetsProfilesTest {
 	private static final String REPAIRABILITY = "fr-indice-reparabilite";
 	private static final String TCO = "tco-certified";
 	private static final String ENERGY_STAR = "energy-star-computers";
+	private static final String BOSCH = "brand-bosch";
+	private static final String SMEG = "brand-smeg";
 
 	@Test
 	void enabledInBeta() {
-		assertEnabledWithDefaults("nudger,beta", DURABILITY, REPAIRABILITY, TCO, ENERGY_STAR);
+		assertEnabledWithDefaults("nudger,beta", DURABILITY, REPAIRABILITY, TCO, ENERGY_STAR, BOSCH, SMEG);
 	}
 
 	@Test
@@ -69,6 +71,15 @@ class ReferenceDatasetsProfilesTest {
 			assertThat(energyStar.getCron()).isEqualTo("0 30 5 * * MON");
 			assertThat(energyStar.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);
 			assertThat(energyStar.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
+			// ADR 0028 (GOU-5535): the brand sites, on in beta only, by exact GTIN, before the batch of 13:00
+			for (String brand : new String[] { BOSCH, SMEG }) {
+				ReferenceSourceProperties source = properties.source(brand);
+				assertThat(source.getMatch().name()).isEqualTo("GTIN_ONLY");
+				assertThat(source.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);
+				assertThat(source.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
+			}
+			assertThat(properties.source(BOSCH).getCron()).isEqualTo("0 0 11 * * *");
+			assertThat(properties.source(SMEG).getCron()).isEqualTo("0 30 11 * * *");
 			// The other values stay the application.yml defaults: enrich existing products, attributes only (P0-10, P0-11)
 			ReferenceSourceProperties durability = properties.source(DURABILITY);
 			ReferenceSourceProperties repairability = properties.source(REPAIRABILITY);

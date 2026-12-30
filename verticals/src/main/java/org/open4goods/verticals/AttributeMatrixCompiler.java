@@ -31,8 +31,7 @@ import tools.jackson.databind.ObjectMapper;
  * <ul>
  * <li>{@code preferredSources}: the datasources of the sources, in matrix order. In a {@code governed} matrix, each
  * class keeps its own rank ({@link SourceClassResolver#rankKey}): {@code MERCHANT} ranks as
- * {@link SourcableAttribute#OTHER_SOURCES}, {@code TITLE_AI} and {@code MANUFACTURER}, without datasource yet, by
- * their notation, so {@code [MERCHANT, ICECAT, TITLE_AI]} compiles to {@code ["*", "icecat.biz", "TITLE_AI"]} and
+ * {@link SourcableAttribute#OTHER_SOURCES}, {@code TITLE_AI}, without datasource yet, by its notation, so {@code [MERCHANT, ICECAT, TITLE_AI]} compiles to {@code ["*", "icecat.biz", "TITLE_AI"]} and
  * the order never falls back to the default one. In a {@code legacy} matrix, the order stops at the first class
  * without a single datasource or {@code ANY}, as the former {@code preferredSources} did: the sources after it are
  * admitted but not ranked, and an order left empty is the default one;</li>

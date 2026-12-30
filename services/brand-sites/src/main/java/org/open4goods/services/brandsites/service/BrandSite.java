@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.CategoryRule;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.LabelRule;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.Site;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.ValueRange;
 
 /**
  * One validated site of a brand, with its compiled rules.
@@ -103,10 +104,34 @@ public record BrandSite(String brand, Site definition, Set<String> origins, Patt
     }
 
     /**
+     * @param target a projection target of {@link #target(String)}
+     * @return {@code true} for a catalog key, {@code false} for a display name
+     */
+    public boolean isKey(String target) {
+        return definition.labels().stream().anyMatch(rule -> target.equals(rule.key()));
+    }
+
+    /**
+     * @param key a catalog key
+     * @return the plausible range the brand file gives it
+     */
+    public Optional<ValueRange> range(String key) {
+        return definition.ranges() == null ? Optional.empty() : Optional.ofNullable(definition.ranges().get(key));
+    }
+
+    /**
      * @param label a label of a page
      * @return its projection target when the label is listed
      */
     public Optional<String> target(String label) {
         return Optional.ofNullable(labels.get(BrandSiteText.labelKey(label)));
+    }
+
+    /**
+     * @param label a label of a page
+     * @return its place in the YAML list, which decides between two labels of one target; -1 when it is not listed
+     */
+    public int rank(String label) {
+        return List.copyOf(labels.keySet()).indexOf(BrandSiteText.labelKey(label));
     }
 }

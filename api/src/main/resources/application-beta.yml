@@ -29,6 +29,11 @@ reference-datasets:
   # prod stays off.
   energy-star-computers:
     enabled: true
+  # GOU-5535: the pages of the brand sites (ADR 0028) in beta only, for the check of their values.
+  brand-bosch:
+    enabled: true
+  brand-smeg:
+    enabled: true
 
 # GOU-4063: the curated EPREL table of lever 9 (GOU-4048) applied by the batch in beta first; prod by its own PR after
 # the beta proof (on, off, on again). Location stays the application.yml value.
@@ -46,6 +51,12 @@ excluded-brand-cleanup:
 # approval). Rollback: remove the vertical, then the next batch.
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
+
+# GOU-5504: joined view of the pages of one product (ADR 0027) in beta only. front-api declares the same value in its
+# application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value: its activation
+# needs the site that sends joinedOffers, or the Google CSS feed sends a price that the page does not show.
+same-product:
+  enabled-verticals: washing-machine,dishwasher,tv,refrigerator
 
 # GOU-4718: image text detection (GOU-4567), beta only. Off in application.yml and in prod until the beta check, then the
 # image-text backfill.

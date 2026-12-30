@@ -55,6 +55,10 @@ export interface ProductCardOfferDto {
    * Available stock quantity reported by the merchant
    */
   quantityInStock?: number | null
+  /**
+   * GTIN of the other page of the same product the offer comes from, with joinedOffers
+   */
+  twinGtin?: string | null
 }
 
 /**
@@ -154,6 +158,12 @@ export function ProductCardOfferDtoFromJSONTyped(
         : json['quantityInStock'] === null
           ? null
           : json['quantityInStock'],
+    twinGtin:
+      json['twinGtin'] === undefined
+        ? undefined
+        : json['twinGtin'] === null
+          ? null
+          : json['twinGtin'],
   }
 }
 
@@ -179,5 +189,6 @@ export function ProductCardOfferDtoToJSONTyped(
     currency: value['currency'],
     shortPrice: value['shortPrice'],
     quantityInStock: value['quantityInStock'],
+    twinGtin: value['twinGtin'],
   }
 }

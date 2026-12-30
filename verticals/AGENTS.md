@@ -72,11 +72,14 @@ The `verticals` module stores YAML configuration describing product verticals.
   under `reference-datasets.{id}` in the api `application.yml`: `fr-indice-reparabilite`, `fr-indice-durabilite`),
   `EPREL` (`eprel`), `ICECAT` (`icecat.biz`, one entry per `icecatFeatureId`), `WIKIDATA` (`wikidata.org`),
   `TITLE_RULES` (`offerNames`), `COMPUTED` (`CATEGORY`, `valueDerivation`), `MERCHANT` (any other datasource, a
-  missing name included), `TITLE_AI` and `MANUFACTURER` (no datasource yet), and `ANY` (legacy only, last).
+  missing name included), `MANUFACTURER` (`manufacturer`, the site of the brand: one name for every brand, ADR 0028),
+  `TITLE_AI` (no datasource yet), and `ANY` (legacy only, last).
+  In the nine open verticals `MANUFACTURER` comes after `REGISTRY` and `EPREL`, before `ICECAT`, `MERCHANT` and `ANY`.
+  Never name it alone before `ANY`: it would move ahead of EPREL (`EPREL, MANUFACTURER, ICECAT, ANY`).
   `SourceClassResolver` maps a datasource name to its class; the api builds it from `reference-datasets` and does not
   start when a matrix lists an undeclared `REGISTRY:{dataset}`. In a governed matrix, each class has its own rank:
-  `MERCHANT` ranks every datasource the order does not name (`*` in the compiled `preferredSources`), `TITLE_AI` and
-  `MANUFACTURER` hold their rank by their notation, so `[MERCHANT, ICECAT, TITLE_AI]` compiles to
+  `MERCHANT` ranks every datasource the order does not name (`*` in the compiled `preferredSources`), `TITLE_AI`
+  holds its rank by its notation, so `[MERCHANT, ICECAT, TITLE_AI]` compiles to
   `["*", "icecat.biz", "TITLE_AI"]` and the merchants win over Icecat, Icecat over `TITLE_AI`. In a legacy matrix, as
   before, only the sources up to the first class without a single datasource are ranked; the next ones are admitted
   without rank.

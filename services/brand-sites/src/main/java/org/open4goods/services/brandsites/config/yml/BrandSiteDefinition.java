@@ -1,6 +1,7 @@
 package org.open4goods.services.brandsites.config.yml;
 
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -26,6 +27,8 @@ public record BrandSiteDefinition(String brand, List<Site> sites) {
      * @param extraction where the GTIN, the reference, the images and the table rows are on a page
      * @param controlPageMarkers texts of a control page (captcha, bot check), checked when a page has no GTIN
      * @param labels the labels admitted for the projection
+     * @param ranges plausible range of a numeric key, in the unit of the catalog, for the keys that the vertical
+     *        does not bound (ADR 0028, section 6); a value outside is not projected
      */
     public record Site(String id, List<String> hosts, List<String> sitemaps,
             @JsonProperty("product-url") String productUrl,
@@ -34,7 +37,25 @@ public record BrandSiteDefinition(String brand, List<Site> sites) {
             List<CategoryRule> categories,
             Extraction extraction,
             @JsonProperty("control-page-markers") List<String> controlPageMarkers,
-            List<LabelRule> labels) {
+            List<LabelRule> labels,
+            Map<String, ValueRange> ranges) {
+    }
+
+    /**
+     * A plausible range, bounds included.
+     *
+     * @param min lowest value admitted
+     * @param max highest value admitted
+     */
+    public record ValueRange(Double min, Double max) {
+
+        /**
+         * @param value a value in the unit of the catalog
+         * @return {@code true} when the value is inside the range
+         */
+        public boolean contains(double value) {
+            return value >= min && value <= max;
+        }
     }
 
     /**

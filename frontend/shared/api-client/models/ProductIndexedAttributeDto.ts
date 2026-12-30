@@ -62,6 +62,10 @@ export interface ProductIndexedAttributeDto {
    * Label of the value code in the language of the edition, from the values block of attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: no fallback to another language, the value stays the code.
    */
   label?: string | null
+  /**
+   * GTIN of the other page of the same product the value comes from, in twinAttributes only. Absent for a value of the page itself
+   */
+  twinGtin?: string | null
 }
 
 /**
@@ -110,6 +114,12 @@ export function ProductIndexedAttributeDtoFromJSONTyped(
         : json['label'] === null
           ? null
           : json['label'],
+    twinGtin:
+      json['twinGtin'] === undefined
+        ? undefined
+        : json['twinGtin'] === null
+          ? null
+          : json['twinGtin'],
   }
 }
 
@@ -135,5 +145,6 @@ export function ProductIndexedAttributeDtoToJSONTyped(
     provenance: ProductValueProvenanceDtoToJSON(value['provenance']),
     unverified: value['unverified'],
     label: value['label'],
+    twinGtin: value['twinGtin'],
   }
 }

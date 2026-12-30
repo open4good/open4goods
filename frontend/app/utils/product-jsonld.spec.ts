@@ -612,6 +612,16 @@ describe('product-jsonld', () => {
       expect(aggregate?.offers).toHaveLength(3)
     })
 
+    it('starts at the price of the page when it comes from another barcode (GOU-5504)', () => {
+      const twinOffer = { ...offer(479, 'NEW'), twinGtin: '4000000000002' }
+      const aggregate = aggregateOf({ NEW: [twinOffer, offer(499, 'NEW')] })
+
+      expect(aggregate?.lowPrice).toBe(479)
+      expect(aggregate?.offerCount).toBe(2)
+      // The structured data stay those of the barcode of the page
+      expect(JSON.stringify(aggregate)).not.toContain('4000000000002')
+    })
+
     // GOU-4562: new at 500 EUR, occasion at 300 EUR. The page puts the
     // occasion forward (offers.headlineOffer), so the range is the occasion
     // offers', like the Google CSS input.

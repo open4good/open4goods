@@ -170,6 +170,21 @@ public class BrandSiteCatalog {
         validateCategories(prefix, site, errors);
         validateExtraction(prefix, site.extraction(), errors);
         validateLabels(prefix, site.labels(), errors);
+        validateRanges(prefix, site, errors);
+    }
+
+    private static void validateRanges(String prefix, Site site, List<String> errors) {
+        if (site.ranges() == null) {
+            return;
+        }
+        site.ranges().forEach((key, range) -> {
+            if (site.labels() == null || site.labels().stream().noneMatch(rule -> key.equals(rule.key()))) {
+                errors.add(prefix + ".ranges." + key + ": no label gives this key");
+            }
+            if (range == null || range.min() == null || range.max() == null || range.min() > range.max()) {
+                errors.add(prefix + ".ranges." + key + ": min and max are required, min first");
+            }
+        });
     }
 
     private static void validateCategories(String prefix, Site site, List<String> errors) {

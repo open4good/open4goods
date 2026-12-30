@@ -134,15 +134,22 @@ export const calculateUsualPrice = (
 /**
  * @param merchantOnly `runtimeConfig.public.usualPriceMerchantOnly`: no verdict
  * without a usual price of the shown merchant (GOU-3205)
+ * @returns no verdict either when an offer that the page puts forward comes from another barcode, the headline one
+ * (second-hand first) or the best new one: the price history is the one of the page, and the page shows a better price
+ * (GOU-5504)
  */
 export const getPriceVerdict = (
   product: ProductDto,
   merchantOnly = true
 ): PriceVerdict => {
-  const shownOffer =
+  const bestOffer =
     product.offers?.bestNewOffer?.price != null
       ? product.offers.bestNewOffer
       : product.offers?.bestPrice
+  const shownOffer =
+    bestOffer?.twinGtin || product.offers?.headlineOffer?.twinGtin
+      ? undefined
+      : bestOffer
   const currentPrice = shownOffer?.price ?? null
   const historyEntries = product.offers?.newHistory?.entries
   const usualPrice = calculateUsualPrice(

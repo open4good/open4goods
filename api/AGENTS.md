@@ -458,6 +458,14 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   écrit `sourceAttributions.<id>` et la clé `<id>` de `datasourceCodes` (donc `sources`) ;
 - retire, pour un enregistrement disparu ou `ENDED`, les données de la source du produit qui le porte
   (`exportAllWithSource`, puis `removeDatasourceData` et `onProduct`) ;
+- écrit sous `datasourceName()` du provider, égal à son `id()` par défaut. Les marques (`brand-<marque>`, GOU-5535)
+  partagent `manufacturer`, avec l'identifiant `<marque>:<référence>` : instantané, rapport, drapeau et cron restent par
+  marque. Un produit qui porte déjà l'enregistrement d'une autre marque est ambigu et n'est pas écrit ; un retrait ne
+  touche que les enregistrements de la marque (`owns`) ;
+- pour une marque désactivée qui a un instantané, ne lit pas le magasin et retire ses valeurs au cron habituel
+  (`sourcesToRetract`, `retractsWhenDisabled`). Le magasin reste, les enregistrements repassent en attente
+  et la réactivation les restaure sans relire le site. L'instantané n'est supprimé qu'une fois les fiches relues sans la
+  marque ; d'ici là, chaque passage recommence. Un registre désactivé, lui, reste refusé et garde ses valeurs ;
 - met en file d'indexation complète par pages de 500, après avoir repris l'état d'offre temps réel plus récent que la
   lecture (règle de `BatchOfferMerger` sans offre de batch, GOU-1709). Même fenêtre restante que le batch : à lancer
   hors du batch de 13 h (crons 04:30 et 04:45).
@@ -601,7 +609,13 @@ registre absent ; population vide ; second run refusé), `ReferenceDatasetContro
 `services/brandsites/BrandSiteSessionService` lance les sessions de lecture de `services/brand-sites` (ADR 0028), dans
 l'api et hors du batch, une à la fois sur un seul fil : un cron par marque activée (`brand-sites.<marque>.cron`) et,
 deux minutes après le démarrage, la reprise d'une session coupée par un arrêt de l'api. Le magasin est
-`<root-folder>/brand-sites/<marque>/` ; aucune fiche ne change (la projection est GOU-5535).
+`<root-folder>/brand-sites/<marque>/` ; une session ne change aucune fiche.
+
+`BrandSiteReferenceProvider` (GOU-5535), un par fichier de marque, lit ce magasin pour `ReferenceProjectionService` :
+pages prouvées par leur GTIN (une page disparue garde ses valeurs), libellés listés seulement, attribut absent de la
+verticale écarté, valeur illisible ou hors des bornes de la verticale ou de la marque (`ranges`) comptée en rejet.
+Réglages `reference-datasets.brand-<marque>.*`, `enabled: false` par défaut et en production, `true` en bêta, crons
+11:00 et 11:30, après les sessions de 8 h et avant le batch de 13 h.
 
 - Drapeau `brand-sites.<marque>.enabled` : `false` par défaut et en production, `true` en bêta. Une marque désactivée
   n'est jamais lue, même à la main.

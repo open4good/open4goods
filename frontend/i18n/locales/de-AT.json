@@ -2672,7 +2672,8 @@
         "attributes": {
           "empty": "Die indexierten Attribute erscheinen hier, sobald sie verfügbar sind.",
           "outOfTen": "{value} /10",
-          "unverified": "nicht überprüft"
+          "unverified": "nicht überprüft",
+          "fromTwin": "unter dem Strichcode {gtin} erfasst"
         }
       },
       "timeline": {
@@ -2807,6 +2808,8 @@
       "updatedAt": "Aktualisiert am {date}",
       "record": "Datensatz ansehen",
       "recordAriaLabel": "Den Datensatz der Quelle {source} ansehen",
+      "brandSite": "Website von {brand}",
+      "anyBrandSite": "Website der Marke",
       "attributions": {
         "producersViaDataGouv": "Daten der Hersteller, zusammengeführt von data.gouv.fr"
       }
@@ -3251,6 +3254,7 @@
         "label": "Händler in einem anderen Land",
         "hint": "Dieser Händler hat seinen Sitz in einem anderen Land. Versandkosten und Lieferzeit werden nicht angezeigt; sie stehen vor der Bestellung auf der Seite des Händlers."
       },
+      "bestPriceUnderOtherBarcode": "Bester Preis unter einem anderen Strichcode",
       "checkedAt": "Preis erfasst am {date} um {time}",
       "availability": {
         "unknown": "Verfügbarkeit beim Händler zu prüfen"

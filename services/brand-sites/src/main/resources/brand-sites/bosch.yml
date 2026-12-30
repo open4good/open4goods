@@ -98,3 +98,16 @@ sites:
         name: Autonomie en cas de coupure de courant
       - label: Charnière de porte
         name: Charnière de porte
+    # Plausible ranges of the numeric keys that no vertical bounds (parsers.bounds): a value outside is not projected.
+    ranges:
+      NOISE_LEVEL: { min: 15, max: 90 }
+      ENERGY_CONSUMPTION_ANNUAL: { min: 30, max: 1000 }
+      ENERGY_CONSUMPTION_100_CYCLES: { min: 15, max: 300 }
+      ENERGY_CONSUMPTION_PER_CYCLE: { min: 0.2, max: 3 }
+      PLACE_SETTINGS: { min: 1, max: 20 }
+      FRIDGE_NET_CAPACITY: { min: 10, max: 900 }
+      FREEZER_NET_CAPACITY: { min: 3, max: 600 }
+      OVEN_CAPACITY: { min: 10, max: 200 }
+      WASHING_CAPACITY: { min: 1, max: 20 }
+      SPIN_SPEED: { min: 400, max: 2000 }
+      FREEZER_STARS: { min: 1, max: 4 }
