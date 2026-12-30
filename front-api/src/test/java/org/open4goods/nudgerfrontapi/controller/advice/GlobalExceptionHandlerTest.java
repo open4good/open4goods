@@ -63,9 +63,9 @@ class GlobalExceptionHandlerTest {
         assertThat(output.getOut()).contains("at org.open4goods.nudgerfrontapi.controller.advice.GlobalExceptionHandlerTest");
     }
 
-    /** GOU-4376: contract of the {@code edition} parameter, with the converter and the interceptor of the application. */
+    /** GOU-4376: contract of the {@code edition} parameter, with the converter of the application. */
     @Test
-    void unknownEditionIsABadRequestAndTheFormerFrenchParameterStillWorks() throws Exception {
+    void unknownEditionIsABadRequestAndTheDefaultIsFrance() throws Exception {
         try (AnnotationConfigWebApplicationContext context = new AnnotationConfigWebApplicationContext()) {
             context.setServletContext(new MockServletContext());
             context.register(WebMvc.class, EditionWebConfig.class, GlobalExceptionHandler.class, BrandsController.class);
@@ -76,8 +76,6 @@ class GlobalExceptionHandlerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.detail").value("Invalid value for parameter 'edition'"))
                     .andExpect(content().string(not(containsString("org.open4goods"))));
-            mockMvc.perform(get("/brands/slugs").param("domainLanguage", "en")).andExpect(status().isBadRequest());
-            mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr")).andExpect(status().isOk());
             mockMvc.perform(get("/brands/slugs").param("edition", "de-AT")).andExpect(status().isOk());
             mockMvc.perform(get("/brands/slugs").param("edition", "")).andExpect(status().isOk());
             mockMvc.perform(get("/brands/slugs")).andExpect(status().isOk());

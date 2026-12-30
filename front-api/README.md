@@ -1221,8 +1221,8 @@ endpoint takes an optional `edition` query parameter; without it, `fr-FR`. An un
 (`GlobalExceptionHandler`, as any parameter with an unreadable value). The language never comes
 from the `Accept-Language` header or from user preferences, and there is no `X-Locale` response header.
 
-- **Former parameter.** `domainLanguage=fr` is still accepted and means `fr-FR` (`LegacyDomainLanguageInterceptor`),
-  because `mcp-server` sends it. Any other value without `edition` gives a 400. Remove it when no client sends it.
+- **Clients.** The frontend and `mcp-server` send `edition`. The former `domainLanguage` parameter is gone:
+  it is ignored, as any unknown parameter.
 - **One rule for texts.** `Edition.localise(map)` gives the text of the edition's language, else the `default` entry
   for the editions in French (`fr-FR`, `fr-BE`: the language of the catalogue), else `null`. A missing translation is served as `null`, never as the French text. Names made of
   the brand and model, and catalogue keys, belong to no language and stay. The offer names are in French: only the
