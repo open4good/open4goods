@@ -59,7 +59,9 @@ eprelGroupNames:
 eprelConfirmingCompartmentTypes:
   - WINE_STORAGE
 
-# No image yet (frontend/app/public/images/verticals/): the icon stands in for it.
+# Image: frontend/app/public/images/verticals/wine-cooler.png (GOU-5683).
+verticalImage: https://nudger.fr/images/verticals/wine-cooler.png
+
 mdiIcon: mdi-glass-wine
 
 # Opened by GOU-3690 after the hidden launch (QA review GOU-3568: 30/30 wine coolers). From now on, a category added to
