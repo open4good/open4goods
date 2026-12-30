@@ -156,9 +156,9 @@ class FullProductIndexationWorkerTest {
 	}
 
 	private void queue(Long... ids) throws InterruptedException {
-		IndexationQueue<Product> queue = new IndexationQueue<>("full products", ids.length);
+		IndexationQueue<ProductWrite> queue = new IndexationQueue<>("full products", ids.length);
 		for (Long id : ids) {
-			queue.put(new Product(id));
+			queue.put(ProductWrite.of(new Product(id)));
 		}
 		ReflectionTestUtils.setField(repository, "fullProductQueue", queue);
 	}

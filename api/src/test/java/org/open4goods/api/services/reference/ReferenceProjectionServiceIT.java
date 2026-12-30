@@ -528,7 +528,7 @@ class ReferenceProjectionServiceIT {
 	private static Product indexed(String gtin, Predicate<Product> condition) throws InterruptedException {
 		var queued = repository.getFullProductQueue().take(Integer.MAX_VALUE, 0);
 		if (queued != null) {
-			repository.store(queued.items());
+			repository.write(queued.items());
 		}
 		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 		Product product = operations.get(gtin, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));

@@ -27,6 +27,7 @@ import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.workers.ProductWrite;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
@@ -192,7 +193,7 @@ class DataFragmentStoreServiceIT {
 			}
 
 			@Override
-			public void store(Collection<Product> data) {
+			public void write(Collection<ProductWrite> writes) {
 				if (fullWrites.incrementAndGet() == 1) {
 					if (holdFirstFullWrite) {
 						awaitSecondRead();
@@ -201,7 +202,7 @@ class DataFragmentStoreServiceIT {
 						throw new IllegalStateException("GOU-5665: the first write fails");
 					}
 				}
-				super.store(data);
+				super.write(writes);
 			}
 
 			@Override

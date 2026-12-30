@@ -39,6 +39,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.workers.IndexationQueue;
+import org.open4goods.services.productrepository.workers.ProductWrite;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -182,12 +183,12 @@ class BatchServiceSchedulingTest {
     void theMarkerIsKeptUntilTheProductsOfTheBatchAreWritten(boolean failed) throws Exception {
         ProductRepository repository = queueingBatch(Duration.ofSeconds(TIMEOUT_S), failed);
         Future<?> batch = threads.submit(() -> service.batch(tv));
-        IndexationQueue<Product> queue = repository.getFullProductQueue();
-        IndexationQueue.Batch<Product> beforeTheBatch = queue.take(1, TimeUnit.SECONDS.toMillis(TIMEOUT_S));
+        IndexationQueue<ProductWrite> queue = repository.getFullProductQueue();
+        IndexationQueue.Batch<ProductWrite> beforeTheBatch = queue.take(1, TimeUnit.SECONDS.toMillis(TIMEOUT_S));
         assertThat(verticalStarted.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
         endOfVertical.countDown();
         await().atMost(Duration.ofSeconds(TIMEOUT_S)).until(() -> queue.size() == 2);
-        IndexationQueue.Batch<Product> ofTheBatch = queue.take(2, 0);
+        IndexationQueue.Batch<ProductWrite> ofTheBatch = queue.take(2, 0);
         // The feeds go on
         repository.index(new Product(4L));
         queue.done(ofTheBatch, 0);

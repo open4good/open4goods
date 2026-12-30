@@ -70,11 +70,16 @@ A single component, `ProductIndexWriter` (product-repository), turns a write int
 
 - **Full write** of a product with vertical `v`: index in the global index and in `products-v-v`, in the **same
   bulk request**. Without a vertical: global only.
-- **Previous vertical (point 2).** `ProductIndexWriter` does not trust callers to carry it. Before each bulk of
-  full writes it reads `vertical` from the global index for the page's ids (`mget`, `_source: vertical`, at most
-  200 ids). When the stored vertical `u` differs from the new one, the bulk also deletes the id from
-  `products-v-u`. This covers the realtime path, the batch, `sanitizeVertical`, completions and the reference
-  projection without changing them. `delete(Product)` is fixed to delete by `getId()`, not `gtin()`.
+- **Previous vertical (point 2, amended by GOU-5711).** When the vertical `u` held by the global index differs from
+  the new one, the bulk also deletes the id from `products-v-u`. The realtime path read the product by
+  `ProductRepository.multiGetForAggregation` just before: the vertical noted at that read, before the aggregation can
+  change it, goes with the write (`ProductWrite`, `StoredVertical`: known, none, or unknown). For the writes that carry
+  it as unknown (batch, `sanitizeVertical`, completions, reference projection), `ProductIndexWriter` reads `vertical`
+  from the global index before the bulk (`mget`, `_source: vertical`, at most 200 ids, those ids only).
+  `delete(Product)` is fixed to delete by `getId()`, not `gtin()`.
+  - Limit: when the batch moves a product from `u` to `v` between the read of the feed and its write, the feed write
+    puts `u` back in the global index and leaves the copy of `products-v-v`. The next reconciliation of `v` deletes it,
+    at the end of the next batch of `v` that indexes its products. The writer used to read `v` itself.
 - **Partial updates (point 3).** `ProductPartialUpdateHolder` carries the product's vertical; its callers already
   hold the full product (`DataFragmentStoreService`). The price expiry sweep and the datasource purge (OFFERS)
   add `vertical` to the fields they read. The same painless script runs on both targets, in the same bulk. The
@@ -202,8 +207,8 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
 
 - The global mapping becomes fixed: ~1,550 fields after lot 5, a few hundred after lot 6, whatever the number of
   verticals. A vertical costs only its own index (a few hundred fields, 1 shard).
-- Every write of a product with a vertical costs a second bulk item and one `mget` of 200 verticals per page of
-  full writes. The batch rewrites at most 234 k products per night; the cost is small next to the 134 M documents
+- Every write of a product with a vertical costs a second bulk item. A page of full writes costs one `mget` of its
+  verticals at most, none when all its products come from the feeds (GOU-5711). The batch rewrites at most 234 k products per night; the cost is small next to the 134 M documents
   of the global index.
 - A vertical index can lag the global index by one failed item until the next nightly batch. Product pages read
   the global index and are never stale because of it.
