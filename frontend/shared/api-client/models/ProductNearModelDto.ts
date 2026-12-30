@@ -20,6 +20,7 @@ import {
   ProductNearModelDifferenceDtoToJSON,
   ProductNearModelDifferenceDtoToJSONTyped,
 } from './ProductNearModelDifferenceDto'
+
 /**
  * Another page of the same brand and base model, that the last batch did not prove to be the same product: a link to it, and the difference found when there is one.
  * @export

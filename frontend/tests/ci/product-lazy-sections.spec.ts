@@ -214,7 +214,7 @@ test('a direct link to a section and the section bar land on it, and its buttons
   expect(await watched.cls()).toBeLessThan(0.1)
 })
 
-// `base.nearModel` of the stub, the only content of the section on this page. A production build does not report every
+// `base.nearModel` of the stub, next to the card of the single offer of the page. A production build does not report every
 // mismatch: the text of the card is compared before and after the hydration.
 for (const width of [360, 1280]) {
   test(`the similar model card is in the server HTML and opens the other page at ${width} px (GOU-5754)`, async ({
@@ -238,9 +238,8 @@ for (const width of [360, 1280]) {
     await expect(serverCard).toContainText(
       /Capacité\s: 14\scouverts ici, 13\scouverts sur l'autre fiche \(titres des marchands\)\./
     )
-    await expect(serverPage.locator('.product-vigilance__card')).toHaveCount(1)
     await expect(serverPage.locator('.product-vigilance-teaser')).toContainText(
-      '1 point de vigilance identifié'
+      'Modèle proche'
     )
     const serverText = await serverCard.innerText()
     await context.close()

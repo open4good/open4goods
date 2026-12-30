@@ -184,10 +184,10 @@
         </v-card>
       </v-col>
 
-      <!-- Similar Model Card: its own row, so that the width of the other cards does not change. -->
-      <v-col v-if="nearModel" cols="12">
+      <!-- Similar Model Card: half a row, out of `activeCardCount`, so that the other cards keep their width. -->
+      <v-col v-if="nearModel" cols="12" md="6">
         <v-card
-          class="product-vigilance__card product-vigilance__card--near-model"
+          class="product-vigilance__card product-vigilance__card--near-model h-100"
           color="info"
           variant="tonal"
         >

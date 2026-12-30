@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductNearModelDto } from './ProductNearModelDto'
+import {
+  ProductNearModelDtoFromJSON,
+  ProductNearModelDtoFromJSONTyped,
+  ProductNearModelDtoToJSON,
+  ProductNearModelDtoToJSONTyped,
+} from './ProductNearModelDto'
 import type { ProductExternalIdsDto } from './ProductExternalIdsDto'
 import {
   ProductExternalIdsDtoFromJSON,
@@ -27,13 +34,6 @@ import {
   ProductDuplicateGroupDtoToJSON,
   ProductDuplicateGroupDtoToJSONTyped,
 } from './ProductDuplicateGroupDto'
-import type { ProductNearModelDto } from './ProductNearModelDto'
-import {
-  ProductNearModelDtoFromJSON,
-  ProductNearModelDtoFromJSONTyped,
-  ProductNearModelDtoToJSON,
-  ProductNearModelDtoToJSONTyped,
-} from './ProductNearModelDto'
 import type { ProductGtinInfoDto } from './ProductGtinInfoDto'
 import {
   ProductGtinInfoDtoFromJSON,
