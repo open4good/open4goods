@@ -108,6 +108,8 @@ public class ProductController {
             + "its twinGtin, and on the page of a product the values they have for the attributes it lacks "
             + "(twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect "
             + "in a category where this view is off.";
+    private static final String PAGE_JOINED_OFFERS = JOINED_OFFERS + " In a category that enables it, whatever this view, "
+            + "a page left separate from another one of the same model also gets base.nearModel.";
     private static final String VALUE_TYPE_NUMERIC = "numeric";
     /** Score and indexed attribute fields: mapped only by the vertical indexes (ADR 0026, section 5). */
     private static final String SCORE_FIELD_PREFIX = "scores.";
@@ -1193,7 +1195,7 @@ public class ProductController {
                                                    @RequestParam(required = false)
                                                    Set<String> include,
                                                    @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
-                                                   @Parameter(description = JOINED_OFFERS)
+                                                   @Parameter(description = PAGE_JOINED_OFFERS)
                                                    @RequestParam(name = "joinedOffers", defaultValue = "false") boolean joinedOffers) throws ResourceNotFoundException {
         LOGGER.info("Entering product(gtin={}, include={}, edition={}, joinedOffers={})", gtin, include, edition,
                 joinedOffers);

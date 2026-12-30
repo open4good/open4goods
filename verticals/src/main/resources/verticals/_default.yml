@@ -64,8 +64,11 @@ masterCanonical:
 # Off everywhere, a vertical turns it on by its own PR. smartphones and laptop are never concerned. A vertical with an
 # energy label declares in labelAttributes the values that separate two pages registered under different EPREL numbers.
 # See model SameProductGroups.
+# sameProduct.nearModel, a separate flag, links a page that the batch left separate to the other one (front-api
+# base.nearModel, GOU-5753). Off everywhere, a vertical turns it on by its own PR.
 sameProduct:
   enabled: false
+  nearModel: false
 
 # These datasources will be excluded from categories matching (for generation assistance)
 generationExcludedFromCategoriesMatching:

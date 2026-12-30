@@ -18,6 +18,12 @@ public class SameProductConfig {
 	private boolean enabled = false;
 
 	/**
+	 * Whether a page that the batch left separate links its near model (GOU-5753). Independent from {@link #enabled}: it
+	 * changes neither offers nor lists.
+	 */
+	private boolean nearModel = false;
+
+	/**
 	 * Attribute keys of the energy label whose values separate two pages registered under different EPREL numbers.
 	 */
 	private List<String> labelAttributes = new ArrayList<>();
@@ -42,6 +48,20 @@ public class SameProductConfig {
 	 */
 	public void setEnabled(boolean enabled) {
 		this.enabled = enabled;
+	}
+
+	/**
+	 * @return {@code true} when the separate pages of the vertical link their near model
+	 */
+	public boolean isNearModel() {
+		return nearModel;
+	}
+
+	/**
+	 * @param nearModel whether the separate pages of the vertical link their near model
+	 */
+	public void setNearModel(boolean nearModel) {
+		this.nearModel = nearModel;
 	}
 
 	/**
