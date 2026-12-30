@@ -34,6 +34,7 @@ class SourceClassResolverTest {
 			"wikidata.org, WIKIDATA",
 			"offerNames, TITLE_RULES",
 			"CATEGORY, COMPUTED",
+			"manufacturer, MANUFACTURER",
 			"fr-indice-reparabilite, REGISTRY:fr-indice-reparabilite",
 			"fr-indice-durabilite, REGISTRY:fr-indice-durabilite",
 			"amazon.fr, MERCHANT",
@@ -71,7 +72,7 @@ class SourceClassResolverTest {
 		assertThat(SourceClassResolver.rankKey(SourceClass.of(SourceKind.MERCHANT))).isEqualTo("*");
 		assertThat(SourceClassResolver.rankKey(SourceClass.of(SourceKind.ICECAT))).isEqualTo("icecat.biz");
 		assertThat(SourceClassResolver.rankKey(SourceClass.of(SourceKind.TITLE_AI))).isEqualTo("TITLE_AI");
-		assertThat(SourceClassResolver.rankKey(SourceClass.of(SourceKind.MANUFACTURER))).isEqualTo("MANUFACTURER");
+		assertThat(SourceClassResolver.rankKey(SourceClass.of(SourceKind.MANUFACTURER))).isEqualTo("manufacturer");
 	}
 
 	@Test
@@ -82,7 +83,7 @@ class SourceClassResolverTest {
 
 	@Test
 	void aClassOfOneDatasourceGivesItsNameBack() {
-		for (String datasource : new String[] { "eprel", "icecat.biz", "wikidata.org", "offerNames", "CATEGORY",
+		for (String datasource : new String[] { "eprel", "icecat.biz", "wikidata.org", "offerNames", "CATEGORY", "manufacturer",
 				"fr-indice-reparabilite", "fr-indice-durabilite" }) {
 			assertThat(SourceClassResolver.datasourceName(RESOLVER.resolve(datasource)))
 					.isEqualTo(datasource);
@@ -91,8 +92,7 @@ class SourceClassResolverTest {
 
 	@Test
 	void aClassOfSeveralDatasourcesHasNoName() {
-		for (SourceKind kind : new SourceKind[] { SourceKind.MERCHANT, SourceKind.TITLE_AI, SourceKind.MANUFACTURER,
-				SourceKind.ANY }) {
+		for (SourceKind kind : new SourceKind[] { SourceKind.MERCHANT, SourceKind.TITLE_AI, SourceKind.ANY }) {
 			assertThat(SourceClassResolver.datasourceName(SourceClass.of(kind))).as(kind.name()).isNull();
 		}
 	}

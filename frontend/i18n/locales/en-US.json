@@ -2808,6 +2808,8 @@
       "updatedAt": "Updated on {date}",
       "record": "View the record",
       "recordAriaLabel": "View the record of the source {source}",
+      "brandSite": "{brand} website",
+      "anyBrandSite": "Brand website",
       "attributions": {
         "producersViaDataGouv": "Data from the producers, consolidated by data.gouv.fr"
       }

@@ -7,7 +7,6 @@ import org.open4goods.api.services.reference.ReferenceProjectionService;
 import org.open4goods.api.services.reference.ReferenceProjectionService.SourceStatus;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
-import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,13 +32,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ReferenceDatasetController {
 
 	private final ReferenceProjectionService projectionService;
-	private final ReferenceDatasetsProperties properties;
 	private final LaptopCoverageService laptopCoverageService;
 
 	public ReferenceDatasetController(ReferenceProjectionService projectionService,
-			ReferenceDatasetsProperties properties, LaptopCoverageService laptopCoverageService) {
+			LaptopCoverageService laptopCoverageService) {
 		this.projectionService = projectionService;
-		this.properties = properties;
 		this.laptopCoverageService = laptopCoverageService;
 	}
 
@@ -48,11 +45,12 @@ public class ReferenceDatasetController {
 			description = "Downloads and reads the source, diffs it against its state snapshot and projects the new, "
 					+ "changed and pending records onto existing products (ENRICH_EXISTING, attributes only). "
 					+ "Defaults to dryRun=true, which matches and counts without writing products nor the snapshot. "
-					+ "A pass without dry run needs the source enabled. Passes run one at a time: this call answers "
+					+ "A pass without dry run needs the source enabled; for a disabled brand site "
+					+ "(brand-<brand>), it only removes the values of the brand from the products. Passes run one at a time: this call answers "
 					+ "202 once queued; read the report with GET /reference-datasets.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "202", description = "Pass queued"),
-			@ApiResponse(responseCode = "400", description = "Pass without dry run on a disabled source"),
+			@ApiResponse(responseCode = "400", description = "Pass without dry run on a disabled source that removes nothing (all but the brand sites)"),
 			@ApiResponse(responseCode = "404", description = "No provider for this source"),
 			@ApiResponse(responseCode = "409", description = "A pass of this source is already queued or running") })
 	public ResponseEntity<Void> project(
@@ -62,7 +60,7 @@ public class ReferenceDatasetController {
 		if (!projectionService.hasProvider(id)) {
 			throw new ResourceNotFoundException("No reference source " + id);
 		}
-		if (!dryRun && !properties.source(id).isEnabled()) {
+		if (!dryRun && !projectionService.canWrite(id)) {
 			return ResponseEntity.badRequest().build();
 		}
 		return ResponseEntity.status(projectionService.submit(id, dryRun) ? HttpStatus.ACCEPTED : HttpStatus.CONFLICT)

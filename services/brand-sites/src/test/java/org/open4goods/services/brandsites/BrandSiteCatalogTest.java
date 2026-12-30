@@ -6,11 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.LabelRule;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.Site;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.ValueRange;
 import org.open4goods.services.brandsites.service.BrandSite;
 import org.open4goods.services.brandsites.service.BrandSiteCatalog;
 
@@ -57,10 +59,22 @@ class BrandSiteCatalogTest {
         Site bosch = BrandSiteCatalog.load().sites("bosch").getFirst().definition();
         Site broken = new Site(bosch.id(), bosch.hosts(), bosch.sitemaps(), bosch.productUrl(), bosch.delayMs(),
                 bosch.category(), bosch.categories(), bosch.extraction(), bosch.controlPageMarkers(),
-                List.of(new LabelRule("Poids brut", "WEIGHT", null)));
+                List.of(new LabelRule("Poids brut", "WEIGHT", null)), null);
 
         assertThatThrownBy(() -> new BrandSiteCatalog(List.of(new BrandSiteDefinition("bosch", List.of(broken)))))
                 .hasMessageContaining("WEIGHT is mapped only from a label that says 'net'");
+    }
+
+    @Test
+    void refusesARangeInTheWrongOrderOrWithoutLabel() {
+        Site bosch = BrandSiteCatalog.load().sites("bosch").getFirst().definition();
+        Site broken = new Site(bosch.id(), bosch.hosts(), bosch.sitemaps(), bosch.productUrl(), bosch.delayMs(),
+                bosch.category(), bosch.categories(), bosch.extraction(), bosch.controlPageMarkers(), bosch.labels(),
+                Map.of("NOISE_LEVEL", new ValueRange(90d, 15d), "HEIGHT", new ValueRange(1d, 2d)));
+
+        assertThatThrownBy(() -> new BrandSiteCatalog(List.of(new BrandSiteDefinition("bosch", List.of(broken)))))
+                .hasMessageContaining("ranges.NOISE_LEVEL: min and max are required, min first")
+                .hasMessageContaining("ranges.HEIGHT: no label gives this key");
     }
 
     @Test
@@ -68,7 +82,7 @@ class BrandSiteCatalogTest {
         Site bosch = BrandSiteCatalog.load().sites("bosch").getFirst().definition();
         Site broken = new Site(bosch.id(), bosch.hosts(), List.of("https://elsewhere.example/sitemap.xml"),
                 bosch.productUrl(), 500L, bosch.category(), bosch.categories(), bosch.extraction(),
-                bosch.controlPageMarkers(), bosch.labels());
+                bosch.controlPageMarkers(), bosch.labels(), null);
 
         assertThatThrownBy(() -> new BrandSiteCatalog(List.of(new BrandSiteDefinition("bosch", List.of(broken)))))
                 .hasMessageContaining("delay-ms: at least 1000 ms").hasMessageContaining("must be on a declared host");

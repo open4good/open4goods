@@ -429,7 +429,7 @@ class BrandSiteReaderTest {
         Site local = new Site(real.id(), List.of(origin), List.of(origin + "/sitemap.xml"),
                 "http://127\\.0\\.0\\.1:\\d+/[pq]/(?<ref>[A-Z0-9][A-Z0-9-]*)", 1000L,
                 new FieldSpec(null, null, null, null, true), List.of(new CategoryRule("/p/", "dishwasher")),
-                real.extraction(), real.controlPageMarkers(), real.labels());
+                real.extraction(), real.controlPageMarkers(), real.labels(), real.ranges());
         return new BrandSiteCatalog(List.of(new BrandSiteDefinition(BRAND, List.of(local))));
     }
 
@@ -438,7 +438,7 @@ class BrandSiteReaderTest {
         Site real = BrandSiteCatalog.load().sites("smeg").getFirst().definition();
         Site local = new Site(real.id(), List.of(origin), List.of(origin + "/sitemap.xml"),
                 "http://127\\.0\\.0\\.1:\\d+/p/(?<ref>[A-Z0-9][A-Za-z0-9-]*)", 1000L, real.category(),
-                real.categories(), real.extraction(), real.controlPageMarkers(), real.labels());
+                real.categories(), real.extraction(), real.controlPageMarkers(), real.labels(), real.ranges());
         return new BrandSiteCatalog(List.of(new BrandSiteDefinition("smeg", List.of(local))));
     }
 

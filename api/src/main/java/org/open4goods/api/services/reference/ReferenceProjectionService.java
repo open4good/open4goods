@@ -6,6 +6,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -22,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -30,6 +32,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.api.services.brandsites.BrandSiteReferenceProviders;
 import org.open4goods.api.services.reference.ReferenceMatcher.FamilyMatch;
 import org.open4goods.api.services.reference.ReferenceMatcher.FamilyPopulation;
 import org.open4goods.api.services.reference.ReferenceProjectionReport.Outcome;
@@ -82,6 +85,10 @@ import org.springframework.stereotype.Service;
  * queued for indexation with their {@link SourceAttribution}. A record that disappeared or ended removes the data of
  * the source from its product.
  * <p>
+ * The brand sites (ADR 0028) are one source each, {@code brand-<brand>}, under one datasource name: the settings, the
+ * snapshot and the reports follow the source, everything written on a product follows
+ * {@link ReferenceDatasetProvider#datasourceName()}. A pass of a disabled brand only removes its values.
+ * <p>
  * Only {@link ProjectionMode#ENRICH_EXISTING} runs: an unknown product leaves the record pending, tried again at the
  * next pass. Only {@link ProjectionPart#ATTRIBUTES} can be written: the fragment never carries a price, a category or
  * a name, whatever the source. A pass that writes needs the source enabled. Passes run one at a time, on a single thread: two sources may enrich the same product.
@@ -111,6 +118,9 @@ public class ReferenceProjectionService {
 
 	/** Fields read to find the products of a disappeared record. */
 	static final String[] ATTRIBUTION_FIELDS = { "id", "sourceAttributions" };
+
+	/** Longest wait for the write of the products of a removed brand, as long as the batch waits for its own. */
+	private static final Duration WRITE_TIMEOUT = Duration.ofMinutes(10);
 
 	/** State of the passes of a source. */
 	public enum RunState {
@@ -152,12 +162,13 @@ public class ReferenceProjectionService {
 	private final Map<String, Deque<ReferenceProjectionReport>> reports = new ConcurrentHashMap<>();
 
 	@Autowired
-	public ReferenceProjectionService(List<ReferenceDatasetProvider> providers, ReferenceDatasetsProperties properties,
+	public ReferenceProjectionService(List<ReferenceDatasetProvider> providers, BrandSiteReferenceProviders brands,
+			ReferenceDatasetsProperties properties,
 			ProductRepository repository, AggregationFacadeService aggregationFacadeService,
 			BarcodeValidationService barcodeValidationService, BrandService brandService,
 			VerticalsConfigService verticalsConfigService, RemoteFileCachingService remoteFileCachingService,
 			ApiProperties apiProperties) {
-		this(providers, properties, new ReferenceSnapshotService(Path.of(apiProperties.getRootFolder(), "reference-datasets")),
+		this(Stream.concat(providers.stream(), brands.all().stream()).toList(), properties, new ReferenceSnapshotService(Path.of(apiProperties.getRootFolder(), "reference-datasets")),
 				repository, aggregationFacadeService.getStandardAggregator(), barcodeValidationService,
 				vertical -> ReferenceMatcher.brandResolver(brandService, brandAliases(verticalsConfigService, vertical)),
 				remoteFileCachingService, Path.of(apiProperties.getRootFolder(), ".work", "reference-datasets"));
@@ -189,6 +200,26 @@ public class ReferenceProjectionService {
 	 */
 	public boolean hasProvider(String sourceId) {
 		return providers.containsKey(sourceId);
+	}
+
+	/**
+	 * @param sourceId source identifier
+	 * @return whether a pass that writes may run: the source is enabled, or its pass only removes its values
+	 */
+	public boolean canWrite(String sourceId) {
+		return properties.source(sourceId).isEnabled() || retractsWhenDisabled(sourceId);
+	}
+
+	private boolean retractsWhenDisabled(String sourceId) {
+		return hasProvider(sourceId) && providers.get(sourceId).retractsWhenDisabled();
+	}
+
+	/**
+	 * @return the disabled sources whose pass may have values to remove: those with a snapshot
+	 */
+	public List<String> sourcesToRetract() {
+		return providers.keySet().stream().filter(id -> !properties.source(id).isEnabled() && retractsWhenDisabled(id))
+				.filter(id -> Files.exists(snapshots.snapshotFile(id))).toList();
 	}
 
 	/**
@@ -246,7 +277,9 @@ public class ReferenceProjectionService {
 		try {
 			ReferenceSourceProperties source = properties.source(sourceId);
 			String refusal = refusal(source, dryRun);
-			if (refusal != null) {
+			if (!dryRun && !source.isEnabled() && retractsWhenDisabled(sourceId)) {
+				retractDisabled(providers.get(sourceId), report);
+			} else if (refusal != null) {
 				importReport.abort(refusal);
 			} else {
 				run(providers.get(sourceId), source, dryRun, report);
@@ -285,6 +318,52 @@ public class ReferenceProjectionService {
 		return null;
 	}
 
+	/**
+	 * Removes from the products every value of a disabled source, without reading it: enabling it again projects them
+	 * from its store. A source without snapshot projected nothing and costs no product read. The snapshot is deleted once
+	 * the products read again from Elasticsearch no longer carry the source; until then the next pass tries again. Its
+	 * records are pending from the start, so that enabling the source restores the values already removed.
+	 */
+	private void retractDisabled(ReferenceDatasetProvider provider, ReferenceProjectionReport report) throws IOException {
+		ReferenceSnapshot previous = snapshots.load(provider.id()).orElse(null);
+		if (previous == null) {
+			return;
+		}
+		snapshots.save(snapshots.retracted(previous));
+		Pass pass = new Pass(provider, null, false, report, new HashMap<>());
+		if (retract(pass, provider::owns) && isRetracted(pass)) {
+			snapshots.delete(provider.id());
+		} else {
+			report.fail("the removal of some values is not confirmed: the next pass tries again");
+		}
+	}
+
+	/** Waits for the write of the products of the pass, then reads them: a refused or lost write is seen here. */
+	private boolean isRetracted(Pass pass) {
+		try {
+			if (repository.awaitQueuedProductsWritten(WRITE_TIMEOUT) > 0) {
+				return false;
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return false;
+		}
+		for (List<Long> lot : partition(pass.projected)) {
+			AggregationLookup lookup = repository.multiGetForAggregation(lot);
+			if (!lookup.failedIds().isEmpty() || lookup.found().values().stream()
+					.anyMatch(product -> carries(product, pass.datasource, pass.provider::owns))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean carries(Product product, String datasource, Predicate<String> recordIds) {
+		SourceAttribution attribution = product.getSourceAttributions() == null ? null
+				: product.getSourceAttributions().get(datasource);
+		return attribution != null && recordIds.test(attribution.sourceRecordId());
+	}
+
 	private void run(ReferenceDatasetProvider provider, ReferenceSourceProperties source, boolean dryRun,
 			ReferenceProjectionReport report) throws IOException, ReferenceRowCountException {
 		String sourceId = provider.id();
@@ -307,7 +386,7 @@ public class ReferenceProjectionService {
 		}
 		Map<String, EntryState> outcomes = new HashMap<>();
 		if (family) {
-			projectFamilies(new Pass(sourceId, diff, dryRun, report, outcomes), toRead.values(), provider,
+			projectFamilies(new Pass(provider, diff, dryRun, report, outcomes), toRead.values(), provider,
 					source.getEprelModel());
 			if (!dryRun) {
 				snapshots.save(snapshots.next(previous, diff, outcomes));
@@ -315,11 +394,18 @@ public class ReferenceProjectionService {
 			return;
 		}
 		report.unchanged(diff.unchanged().size());
+		if (previous == null && !dryRun && provider.retractsWhenDisabled()) {
+			// Cut before its end, this first pass leaves the trace that a disabled source needs to remove its values
+			snapshots.save(snapshots.next(null, diff, Map.of()));
+		}
 
 		Set<String> retracted = new HashSet<>(diff.removed());
 		List<ReferenceRecord> active = new ArrayList<>();
 		for (String id : diff.toProject()) {
 			ReferenceRecord record = toRead.get(id);
+			if (record == null) {
+				continue; // still pending, and unreadable this time (ReferenceImportReport.unreadable)
+			}
 			if (record.state() == RecordState.ENDED) {
 				retracted.add(id);
 				outcomes.put(id, EntryState.ENDED);
@@ -328,8 +414,10 @@ public class ReferenceProjectionService {
 				active.add(record);
 			}
 		}
-		Pass pass = new Pass(sourceId, diff, dryRun, report, outcomes);
-		retract(pass, retracted);
+		Pass pass = new Pass(provider, diff, dryRun, report, outcomes);
+		if (!retracted.isEmpty()) {
+			retract(pass, retracted::contains);
+		}
 		project(pass, active, source.getMatch());
 		if (!dryRun) {
 			snapshots.save(snapshots.next(previous, diff, outcomes));
@@ -357,7 +445,9 @@ public class ReferenceProjectionService {
 
 	/** Products touched by a pass, with the {@code lastChange} they were read with. */
 	private static final class Pass {
-		final String sourceId;
+		final ReferenceDatasetProvider provider;
+		/** Name of the values on the products, which several sources may share. */
+		final String datasource;
 		final ReferenceSnapshotDiff diff;
 		final boolean dryRun;
 		final ReferenceProjectionReport report;
@@ -366,9 +456,10 @@ public class ReferenceProjectionService {
 		final Map<Long, Product> page = new LinkedHashMap<>();
 		final Map<Long, Long> readVersions = new HashMap<>();
 
-		Pass(String sourceId, ReferenceSnapshotDiff diff, boolean dryRun, ReferenceProjectionReport report,
+		Pass(ReferenceDatasetProvider provider, ReferenceSnapshotDiff diff, boolean dryRun, ReferenceProjectionReport report,
 				Map<String, EntryState> outcomes) {
-			this.sourceId = sourceId;
+			this.provider = provider;
+			this.datasource = provider.datasourceName();
 			this.diff = diff;
 			this.dryRun = dryRun;
 			this.report = report;
@@ -376,32 +467,37 @@ public class ReferenceProjectionService {
 		}
 	}
 
-	/** Removes the data of the source from the products of disappeared or ended records. */
-	private void retract(Pass pass, Set<String> recordIds) {
-		if (recordIds.isEmpty()) {
-			return;
-		}
+	/**
+	 * Removes the data of the source from the products of these records (disappeared, ended).
+	 *
+	 * @return {@code false} when a product could not be read
+	 */
+	private boolean retract(Pass pass, Predicate<String> recordIds) {
 		Set<Long> ids;
-		try (Stream<Product> products = repository.exportAllWithSource(pass.sourceId, ATTRIBUTION_FIELDS, BATCH_SIZE)) {
-			ids = products.filter(product -> {
-				SourceAttribution attribution = product.getSourceAttributions() == null ? null
-						: product.getSourceAttributions().get(pass.sourceId);
-				return attribution != null && recordIds.contains(attribution.sourceRecordId());
-			}).map(Product::getId).collect(Collectors.toSet());
+		try (Stream<Product> products = repository.exportAllWithSource(pass.datasource, ATTRIBUTION_FIELDS, BATCH_SIZE)) {
+			ids = products.filter(product -> carries(product, pass.datasource, recordIds)).map(Product::getId)
+					.collect(Collectors.toSet());
 		}
-		retractProducts(pass, ids);
+		return retractProducts(pass, ids);
 	}
 
-	/** Removes the data of the source from these products. */
-	private void retractProducts(Pass pass, Set<Long> ids) {
+	/**
+	 * Removes the data of the source from these products.
+	 *
+	 * @return {@code false} when a product could not be read
+	 */
+	private boolean retractProducts(Pass pass, Set<Long> ids) {
+		boolean complete = true;
 		for (List<Long> lot : partition(ids)) {
-			for (Product product : repository.multiGetForAggregation(lot).found().values()) {
+			AggregationLookup lookup = repository.multiGetForAggregation(lot);
+			complete &= lookup.failedIds().isEmpty();
+			for (Product product : lookup.found().values()) {
 				pass.readVersions.put(product.getId(), product.getLastChange());
-				product.removeDatasourceData(pass.sourceId);
+				product.removeDatasourceData(pass.datasource);
 				try {
 					aggregator.onProduct(product);
 				} catch (AggregationSkipException e) {
-					LOGGER.warn("Aggregation skipped while retracting {} from {}: {}", pass.sourceId, product.getId(),
+					LOGGER.warn("Aggregation skipped while retracting {} from {}: {}", pass.datasource, product.getId(),
 							e.getMessage());
 				}
 				pass.report.retracted();
@@ -410,6 +506,7 @@ public class ReferenceProjectionService {
 			}
 		}
 		flush(pass);
+		return complete;
 	}
 
 	private void project(Pass pass, List<ReferenceRecord> records, MatchMode matchMode) {
@@ -534,23 +631,25 @@ public class ReferenceProjectionService {
 		String id = record.sourceRecordId();
 		pass.readVersions.putIfAbsent(product.getId(), product.getLastChange());
 		// The record replaces the whole previous contribution of the source: an attribute it no longer emits must
-		// not keep its stale value against another source (GOU-4166). The datasource code and the attribution are
+		// not keep its stale value against another source (GOU-4166). The attribution and the datasource code are
 		// written back below. A skip only depends on the product barcode, so a product purged then skipped was
 		// never queued in this pass and is not indexed.
-		product.removeDatasourceData(pass.sourceId);
-		DataFragment fragment = fragment(pass.sourceId, product, record);
+		product.removeDatasourceData(pass.datasource);
+		String contentHash = contentHash(pass, record);
+		// Before the aggregation, which dates the elected values from it (AttributeProvenance)
+		product.getSourceAttributions().put(pass.datasource, new SourceAttribution(id, record.recordUrl(),
+				record.sourceUpdatedAt() == null ? null : record.sourceUpdatedAt().toEpochMilli(),
+				record.retrievedAt() == null ? System.currentTimeMillis() : record.retrievedAt().toEpochMilli(), contentHash,
+				scope));
+		DataFragment fragment = fragment(pass.datasource, product, record);
 		try {
 			aggregator.onDatafragment(fragment, product);
 		} catch (AggregationSkipException e) {
 			LOGGER.warn("Aggregation skipped while projecting {} onto {}: {}", id, product.getId(), e.getMessage());
 			return false;
 		}
-		String contentHash = contentHash(pass, record);
 		// The key makes the product list the source (Product.sources), which the retraction searches.
-		product.getDatasourceCodes().put(pass.sourceId, (long) contentHash.hashCode());
-		product.getSourceAttributions().put(pass.sourceId, new SourceAttribution(id, record.recordUrl(),
-				record.sourceUpdatedAt() == null ? null : record.sourceUpdatedAt().toEpochMilli(),
-				System.currentTimeMillis(), contentHash, scope));
+		product.getDatasourceCodes().put(pass.datasource, (long) contentHash.hashCode());
 		pass.projected.add(product.getId());
 		queue(pass, product);
 		return true;
@@ -623,7 +722,7 @@ public class ReferenceProjectionService {
 					: EntryState.PENDING);
 		});
 		Set<Long> stale;
-		try (Stream<Product> products = repository.exportAllWithSource(pass.sourceId, ATTRIBUTION_FIELDS, BATCH_SIZE)) {
+		try (Stream<Product> products = repository.exportAllWithSource(pass.datasource, ATTRIBUTION_FIELDS, BATCH_SIZE)) {
 			stale = products.map(Product::getId).filter(id -> !taken.containsKey(id)).collect(Collectors.toSet());
 		}
 		retractProducts(pass, stale);
@@ -631,7 +730,7 @@ public class ReferenceProjectionService {
 			for (Product product : repository.multiGetForAggregation(lot).found().values()) {
 				ReferenceRecord record = taken.get(product.getId());
 				SourceAttribution current = product.getSourceAttributions() == null ? null
-						: product.getSourceAttributions().get(pass.sourceId);
+						: product.getSourceAttributions().get(pass.datasource);
 				if (current == null || !record.sourceRecordId().equals(current.sourceRecordId())
 						|| !contentHash(pass, record).equals(current.contentHash())) {
 					write(pass, record, product, statuses.containsKey(record) ? Scope.FAMILY : Scope.SKU);
@@ -735,16 +834,20 @@ public class ReferenceProjectionService {
 
 	/**
 	 * A product already projected in this pass, or carrying another record of the source that is still active, is
-	 * not overwritten: two records claim it.
+	 * not overwritten: two records claim it. So is a product carrying a record of another source of the same datasource
+	 * name (another brand), which this pass does not read.
 	 */
 	private static boolean isTaken(Pass pass, Product product, String recordId) {
 		if (pass.projected.contains(product.getId()) && !pass.page.containsKey(product.getId())) {
 			return true;
 		}
 		SourceAttribution current = product.getSourceAttributions() == null ? null
-				: product.getSourceAttributions().get(pass.sourceId);
+				: product.getSourceAttributions().get(pass.datasource);
 		if (current == null || recordId.equals(current.sourceRecordId())) {
 			return false;
+		}
+		if (!pass.provider.owns(current.sourceRecordId())) {
+			return true;
 		}
 		ReferenceSnapshotDiff.CurrentRecord other = pass.diff.current().get(current.sourceRecordId());
 		return other != null && other.state() == RecordState.ACTIVE;
@@ -754,10 +857,10 @@ public class ReferenceProjectionService {
 	 * The synthetic fragment of a record: GTIN of the product, the attributes of the record, and nothing else. The
 	 * whitelist allows attributes only (P0-10): no price, category, name, brand or resource ever reaches the product.
 	 */
-	static DataFragment fragment(String sourceId, Product product, ReferenceRecord record) {
+	static DataFragment fragment(String datasource, Product product, ReferenceRecord record) {
 		DataFragment fragment = new DataFragment();
-		fragment.setDatasourceName(sourceId);
-		fragment.setDatasourceConfigName(sourceId);
+		fragment.setDatasourceName(datasource);
+		fragment.setDatasourceConfigName(datasource);
 		fragment.setReferentielData(true);
 		fragment.setLastIndexationDate(System.currentTimeMillis());
 		fragment.addReferentielAttribute(ReferentielKey.GTIN, String.valueOf(product.getId()));

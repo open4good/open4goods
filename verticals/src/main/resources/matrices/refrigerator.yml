@@ -4,13 +4,14 @@
 # then icecat.biz), then ANY (but the dimensions, see below). The featuredValues and
 # exclusions of matrices/_default.yml apply before the ones of this file. Increment matrixVersion on every change of this file.
 vertical: "refrigerator"
-matrixVersion: 8
+matrixVersion: 9
 status: legacy
 icecatCategoryId: -1
 attributes:
   - key: "CLASSE_ENERGY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2705
         icecatFeatureName: "Energy efficiency class"
@@ -19,16 +20,19 @@ attributes:
     sources:
       - source: "REGISTRY:fr-indice-reparabilite"
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ANY"
   - key: "YEAR"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "HDMI_PORTS_QUANTITY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 3566
       - source: "ANY"
@@ -36,11 +40,13 @@ attributes:
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WEIGHT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 94
       - source: "ICECAT"
@@ -49,11 +55,13 @@ attributes:
   - key: "USAGE_COST_YEAR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "POWER_CONSUMPTION_TYPICAL"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 445
       - source: "ICECAT"
@@ -62,6 +70,7 @@ attributes:
   - key: "POWER_CONSUMPTION_OFF"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2034
       - source: "ICECAT"
@@ -70,93 +79,111 @@ attributes:
   - key: "FEATURES"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "BRAND_CDP_SCORING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "BRAND_BCORP_SCORING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "DATA_QUALITY"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WARRANTY"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "ESG"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "TOTAL_VOLUME"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "FRIDGE_NET_CAPACITY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "FREEZER_NET_CAPACITY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "NOISE_LEVEL"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "NOISE_CLASS"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "REFRIGERATOR_TYPE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "LOW_NOISE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "PRODUCT_TYPE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "ENERGY_CONSUMPTION_ANNUAL"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "COOLING_SYSTEM"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "DOOR_COUNT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "CLIMATE_CLASS"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2471
         icecatFeatureName: "Climate class"
@@ -164,16 +191,19 @@ attributes:
   - key: "OPENING_TYPE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "ENERGY_EFFICIENCY_INDEX"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "AMBIENT_TEMPERATURE_MIN"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 19610
         icecatFeatureName: "Ambient temperature (min)"
@@ -181,6 +211,7 @@ attributes:
   - key: "AMBIENT_TEMPERATURE_MAX"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 18074
         icecatFeatureName: "Ambient temperature (max)"
@@ -188,6 +219,7 @@ attributes:
   - key: "INSTALLATION_TYPE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   # Dimensions (GOU-5523): no ANY, raw merchant values are sometimes wrong ("8.45", "550.00 cm") or swapped.
@@ -195,6 +227,7 @@ attributes:
   - key: "HEIGHT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 1464
       - source: "ICECAT"
@@ -202,6 +235,7 @@ attributes:
   - key: "WIDTH"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 1649
       - source: "ICECAT"
@@ -209,6 +243,7 @@ attributes:
   - key: "DEPTH"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 1650
       - source: "ICECAT"

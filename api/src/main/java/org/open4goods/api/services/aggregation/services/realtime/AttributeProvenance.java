@@ -91,14 +91,15 @@ final class AttributeProvenance {
 	}
 
 	/**
-	 * The date a source class gives: when Nudger read the record of a registry ({@code sourceAttributions}); the last
-	 * successful call of an EPREL, Icecat or Wikidata completion (a timestamp in {@code datasourceCodes}, where a feed
-	 * keeps a hash instead); the latest offer of a merchant; this aggregation for a produced value.
+	 * The date a source class gives: when Nudger read the record of a registry or the page of a brand
+	 * ({@code sourceAttributions}); the last successful call of an EPREL, Icecat or Wikidata completion (a timestamp in
+	 * {@code datasourceCodes}, where a feed keeps a hash instead); the latest offer of a merchant; this aggregation for a produced value.
 	 */
 	private static Long dateOf(SourceClass sourceClass, String datasource, Product product, long electedAt) {
 		return switch (sourceClass.kind()) {
-		case REGISTRY -> {
-			SourceAttribution attribution = product.getSourceAttributions().get(sourceClass.name());
+		case REGISTRY, MANUFACTURER -> {
+			SourceAttribution attribution = product.getSourceAttributions()
+					.get(SourceClassResolver.datasourceName(sourceClass));
 			yield attribution == null ? null : attribution.retrievedAt();
 		}
 		case EPREL, ICECAT, WIKIDATA -> datasource == null ? null : product.getDatasourceCodes().get(datasource);

@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -14,6 +15,8 @@ import org.open4goods.services.brandsites.model.BrandPageRecord;
 import org.open4goods.services.brandsites.model.BrandReadReport;
 import org.open4goods.services.brandsites.model.BrandSiteState;
 import org.open4goods.services.brandsites.model.BrandSitemap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -26,6 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
  * file is written atomically: a stop of the api never leaves a half-written file.
  */
 public class BrandSiteStore {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BrandSiteStore.class);
 
     private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9-]+");
 
@@ -63,9 +68,10 @@ public class BrandSiteStore {
 
     /**
      * @param brand a brand
+     * @param unreadable receives the reference of each page whose file cannot be read: such a page is not a page gone
      * @return the stored pages of the brand, in no order
      */
-    public Stream<BrandPageRecord> pages(String brand) {
+    public Stream<BrandPageRecord> pages(String brand, Consumer<String> unreadable) {
         Path dir = folder.resolve(safe(brand));
         if (!Files.isDirectory(dir)) {
             return Stream.empty();
@@ -73,7 +79,13 @@ public class BrandSiteStore {
         try (Stream<Path> files = Files.list(dir)) {
             return files.filter(f -> f.getFileName().toString().endsWith(".json"))
                     .filter(f -> !f.getFileName().toString().startsWith("_")).toList().stream()
-                    .map(f -> read(f, BrandPageRecord.class)).flatMap(Optional::stream);
+                    .flatMap(f -> {
+                        Optional<BrandPageRecord> page = read(f, BrandPageRecord.class);
+                        if (page.isEmpty()) {
+                            unreadable.accept(f.getFileName().toString().replaceFirst("\\.json$", ""));
+                        }
+                        return page.stream();
+                    });
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -146,6 +158,7 @@ public class BrandSiteStore {
         try {
             return Optional.of(mapper.readValue(file.toFile(), type));
         } catch (JacksonException e) {
+            LOGGER.warn("Unreadable file {} in the store of the brand sites, ignored: {}", file, e.getOriginalMessage());
             return Optional.empty();
         }
     }

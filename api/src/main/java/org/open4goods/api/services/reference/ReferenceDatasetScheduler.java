@@ -42,5 +42,15 @@ public class ReferenceDatasetScheduler implements SmartInitializingSingleton {
 				LOGGER.warn("Reference source {} scheduled with cron {}", sourceId, cron);
 			}
 		}
+		// A brand site turned off (ADR 0028, section 5): its pass, at its usual time, removes the values it had projected
+		for (String sourceId : projectionService.sourcesToRetract()) {
+			String cron = properties.source(sourceId).getCron();
+			if (StringUtils.isBlank(cron)) {
+				LOGGER.warn("Reference source {} is disabled with values to remove but no cron: manual run only", sourceId);
+			} else {
+				taskScheduler.schedule(() -> projectionService.submit(sourceId, false), new CronTrigger(cron));
+				LOGGER.warn("Reference source {} is disabled: its values are removed with cron {}", sourceId, cron);
+			}
+		}
 	}
 }

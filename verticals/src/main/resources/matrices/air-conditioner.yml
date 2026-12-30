@@ -4,13 +4,14 @@
 # then icecat.biz), then ANY. The featuredValues and exclusions of matrices/_default.yml apply before the
 # ones of this file. Increment matrixVersion on every change of this file.
 vertical: "air-conditioner"
-matrixVersion: 2
+matrixVersion: 3
 status: legacy
 icecatCategoryId: -1
 attributes:
   - key: "CLASSE_ENERGY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2705
         icecatFeatureName: "Energy efficiency class"
@@ -19,16 +20,19 @@ attributes:
     sources:
       - source: "REGISTRY:fr-indice-reparabilite"
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ANY"
   - key: "YEAR"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "HDMI_PORTS_QUANTITY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 3566
       - source: "ANY"
@@ -36,11 +40,13 @@ attributes:
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WEIGHT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 94
       - source: "ICECAT"
@@ -49,11 +55,13 @@ attributes:
   - key: "USAGE_COST_YEAR"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "POWER_CONSUMPTION_TYPICAL"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 445
       - source: "ICECAT"
@@ -62,6 +70,7 @@ attributes:
   - key: "POWER_CONSUMPTION_OFF"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2034
       - source: "ICECAT"
@@ -70,43 +79,51 @@ attributes:
   - key: "FEATURES"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "BRAND_CDP_SCORING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "BRAND_BCORP_SCORING"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "DATA_QUALITY"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "WARRANTY"
     scope: "VARIANT"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "ESG"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "PRODUCT_TYPE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "AIR_CONDITIONER_FUNCTION_TYPE"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 9149
         icecatFeatureName: "Air conditioner functions"
@@ -114,6 +131,7 @@ attributes:
   - key: "COOLING_CAPACITY"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
         icecatFeatureId: 2599
         icecatFeatureName: "Cooling capacity"
@@ -121,15 +139,18 @@ attributes:
   - key: "NOISE_LEVEL"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "REFRIGERANT_NAME"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"
   - key: "REFRIGERANT_GWP"
     sources:
       - source: "EPREL"
+      - source: "MANUFACTURER"
       - source: "ICECAT"
       - source: "ANY"

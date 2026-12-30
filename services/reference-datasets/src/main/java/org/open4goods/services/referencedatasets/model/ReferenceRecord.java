@@ -23,6 +23,9 @@ import java.util.Set;
  * @param recordUrl       public page of the record, may be {@code null}
  * @param sourceUpdatedAt update date declared by the source, may be {@code null}
  * @param state           state of the record in its source, {@link RecordState#ACTIVE} when {@code null}
+ * @param retrievedAt     when the record was read at its publisher, for a source read ahead of the pass;
+ *                        {@code null}, the default, is the date of the pass. Not part of the content hash: reading
+ *                        the same content again changes nothing
  */
 public record ReferenceRecord(
         String sourceRecordId,
@@ -34,7 +37,16 @@ public record ReferenceRecord(
         Map<String, Object> payload,
         String recordUrl,
         Instant sourceUpdatedAt,
-        RecordState state) {
+        RecordState state,
+        Instant retrievedAt) {
+
+    /** A record read by the pass itself. */
+    public ReferenceRecord(String sourceRecordId, Set<String> gtins, String brand, Set<String> models, String category,
+            Map<String, String> attributes, Map<String, Object> payload, String recordUrl, Instant sourceUpdatedAt,
+            RecordState state) {
+        this(sourceRecordId, gtins, brand, models, category, attributes, payload, recordUrl, sourceUpdatedAt, state,
+                null);
+    }
 
     public ReferenceRecord {
         Objects.requireNonNull(sourceRecordId, "sourceRecordId");

@@ -65,10 +65,15 @@ public class BrandSiteSessionService implements SmartInitializingSingleton {
 		this.catalog = catalog;
 		this.properties = properties;
 		this.taskScheduler = taskScheduler;
-		this.store = new BrandSiteStore(Path.of(apiProperties.getRootFolder(), "brand-sites"));
-		// The priority references (products with an offer) come with the projection, GOU-5535.
+		this.store = new BrandSiteStore(storeFolder(apiProperties));
+		// No priority reference (products with an offer) yet: the pages are read in the order of the sitemap.
 		this.reader = new BrandSiteReader(catalog, store, barcodeValidationService, Clock.systemUTC(),
 				BrandHttpClient.defaultHttpClient(), brand -> Set.of());
+	}
+
+	/** @return the root of the store, also read by the projection ({@link BrandSiteReferenceProviders}) */
+	static Path storeFolder(ApiProperties apiProperties) {
+		return Path.of(apiProperties.getRootFolder(), "brand-sites");
 	}
 
 	@Override

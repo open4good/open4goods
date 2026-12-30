@@ -19,8 +19,7 @@ import org.open4goods.model.vertical.matrix.SourceKind;
  * names of their values): the api builds its resolver from that configuration, so a dataset declared there resolves
  * to {@code REGISTRY:<id>} without changing this class. A name that is neither a reference dataset nor a known
  * datasource is a merchant feed or page (the datasource configurations name them after the merchant:
- * {@code amazon.fr}, {@code rakuten.com}). {@code TITLE_AI} and {@code MANUFACTURER} have no datasource yet: no name
- * resolves to them.
+ * {@code amazon.fr}, {@code rakuten.com}). {@code TITLE_AI} has no datasource yet: no name resolves to it.
  */
 public final class SourceClassResolver {
 
@@ -39,9 +38,13 @@ public final class SourceClassResolver {
 	/** {@code AttributeValueDerivation.CATEGORY_SOURCE_NAME}: values derived from the merchant categories. */
 	public static final String COMPUTED_DATASOURCE = "CATEGORY";
 
+	/** The values read on the brand sites, whatever the brand (ADR 0028, section 5). */
+	public static final String MANUFACTURER_DATASOURCE = "manufacturer";
+
 	private static final Map<SourceKind, String> DATASOURCE_BY_KIND = Map.of(SourceKind.EPREL, EPREL_DATASOURCE,
 			SourceKind.ICECAT, ICECAT_DATASOURCE, SourceKind.WIKIDATA, WIKIDATA_DATASOURCE, SourceKind.TITLE_RULES,
-			TITLE_RULES_DATASOURCE, SourceKind.COMPUTED, COMPUTED_DATASOURCE);
+			TITLE_RULES_DATASOURCE, SourceKind.COMPUTED, COMPUTED_DATASOURCE, SourceKind.MANUFACTURER,
+			MANUFACTURER_DATASOURCE);
 
 	private final Set<String> registryDatasets;
 
@@ -108,7 +111,7 @@ public final class SourceClassResolver {
 	/**
 	 * @param sourceClass a source class of a matrix
 	 * @return the single datasource name the class stands for, or {@code null} when it groups several datasources
-	 *         ({@code MERCHANT}, {@code ANY}) or has none yet ({@code TITLE_AI}, {@code MANUFACTURER})
+	 *         ({@code MERCHANT}, {@code ANY}) or has none yet ({@code TITLE_AI})
 	 */
 	public static String datasourceName(SourceClass sourceClass) {
 		if (sourceClass.kind() == SourceKind.REGISTRY) {
@@ -120,8 +123,7 @@ public final class SourceClassResolver {
 	/**
 	 * Entry of a source class in a compiled {@code preferredSources}, one rank per class: its datasource name;
 	 * {@link SourcableAttribute#OTHER_SOURCES} for {@code MERCHANT}, which every name not in the order resolves to;
-	 * the class notation ({@code TITLE_AI}, {@code MANUFACTURER}) for a class without datasource yet, which holds its
-	 * rank until it has one.
+	 * the class notation ({@code TITLE_AI}) for a class without datasource yet, which holds its rank until it has one.
 	 *
 	 * @param sourceClass a source class of a governed matrix, not {@code ANY}
 	 * @return its entry in the compiled order

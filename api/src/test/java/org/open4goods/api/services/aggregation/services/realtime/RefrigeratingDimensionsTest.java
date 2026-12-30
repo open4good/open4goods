@@ -120,6 +120,21 @@ class RefrigeratingDimensionsTest {
 				.getNumericValue()).isEqualTo(65.0);
 	}
 
+	/** GOU-5535: the site of the brand after EPREL and before Icecat, whatever the order of arrival. */
+	@ParameterizedTest
+	@ValueSource(strings = { "refrigerator", "wine-cooler" })
+	void aBrandDimensionComesAfterEprelAndBeforeIcecat(String vertical) throws Exception {
+		DataFragment brand = new DataFragment();
+		brand.setDatasourceName("manufacturer");
+		brand.addAttribute("DEPTH", "640 mm", "xx", null);
+
+		assertThat(aggregate(vertical, brand).get("DEPTH").getNumericValue()).isEqualTo(64.0);
+		assertThat(aggregate(vertical, icecat("1800", "600", "650"), brand).get("DEPTH").getNumericValue()).isEqualTo(64.0);
+		assertThat(aggregate(vertical, brand, icecat("1800", "600", "650")).get("DEPTH").getNumericValue()).isEqualTo(64.0);
+		assertThat(aggregate(vertical, brand, eprel("1786", "595", "630")).get("DEPTH").getNumericValue()).isEqualTo(63.0);
+		assertThat(aggregate(vertical, brand, eprel("1786", "595", "910")).get("DEPTH").getNumericValue()).isEqualTo(64.0);
+	}
+
 	/** No ANY in the matrix: a merchant value is never shown, alone or next to EPREL. */
 	@ParameterizedTest
 	@ValueSource(strings = { "refrigerator", "wine-cooler" })

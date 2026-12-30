@@ -76,16 +76,16 @@
                   <tr v-for="row in sourceRows" :key="sourceKey(row.source)">
                     <td>
                       <a
-                        v-if="row.details?.portalUrl"
-                        :href="row.details.portalUrl"
+                        v-if="row.href"
+                        :href="row.href"
                         target="_blank"
                         rel="nofollow noopener noreferrer"
                         class="product-attribute-sourcing__source-link"
                       >
-                        {{ formatSourceName(row.source.datasourceName) }}
+                        {{ row.label }}
                       </a>
                       <template v-else>
-                        {{ formatSourceName(row.source.datasourceName) }}
+                        {{ row.label }}
                       </template>
                       <span
                         v-if="row.details?.license"
@@ -112,7 +112,7 @@
                         </template>
                       </span>
                       <span
-                        v-if="row.updatedAt || row.details?.recordUrl"
+                        v-if="row.updatedAt || row.recordUrl"
                         class="product-attribute-sourcing__source-record"
                       >
                         <template v-if="row.updatedAt">
@@ -123,15 +123,13 @@
                           }}
                         </template>
                         <a
-                          v-if="row.details?.recordUrl"
-                          :href="row.details.recordUrl"
+                          v-if="row.recordUrl"
+                          :href="row.recordUrl"
                           target="_blank"
                           rel="nofollow noopener noreferrer"
                           :aria-label="
                             t('product.attributes.sourcing.recordAriaLabel', {
-                              source: formatSourceName(
-                                row.source.datasourceName
-                              ),
+                              source: row.label,
                             })
                           "
                         >
@@ -174,6 +172,7 @@ import { mdiInformation } from '@mdi/js'
 import { usePluralizedTranslation } from '~/composables/usePluralizedTranslation'
 import {
   declaresAttribution,
+  displayedProductSource,
   formatSourceDate,
   useProductSources,
 } from '~/composables/useProductSources'
@@ -338,6 +337,10 @@ const hasSources = computed(() => normalizedSources.value.length > 0)
 type SourceRow = {
   source: ProductSourcedAttributeDto
   details: ProductSourceDto | undefined
+  label: string
+  href: string | null | undefined
+  /** Record of the source, unless the label already links to it (brand site). */
+  recordUrl: string | null | undefined
   /** Last update of the source record (GOU-3302), formatted. */
   updatedAt: string | null
 }
@@ -345,9 +348,17 @@ type SourceRow = {
 const sourceRows = computed<SourceRow[]>(() =>
   normalizedSources.value.map(source => {
     const details = attributedSource(source.datasourceName)
+    const { label, href, isBrandSite } = displayedProductSource(
+      formatSourceName(source.datasourceName),
+      details,
+      t
+    )
     return {
       source,
       details,
+      label,
+      href,
+      recordUrl: isBrandSite ? null : details?.recordUrl,
       updatedAt: formatSourceDate(details?.sourceUpdatedAt, locale.value),
     }
   })
@@ -357,8 +368,8 @@ const sourceRows = computed<SourceRow[]>(() =>
 const hasSourceLinks = computed(() =>
   sourceRows.value.some(
     row =>
-      Boolean(row.details?.portalUrl) ||
-      Boolean(row.details?.recordUrl) ||
+      Boolean(row.href) ||
+      Boolean(row.recordUrl) ||
       Boolean(row.details?.license && row.details.licenseUrl)
   )
 )

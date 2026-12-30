@@ -2808,6 +2808,8 @@
       "updatedAt": "Aktualisiert am {date}",
       "record": "Datensatz ansehen",
       "recordAriaLabel": "Den Datensatz der Quelle {source} ansehen",
+      "brandSite": "Website von {brand}",
+      "anyBrandSite": "Website der Marke",
       "attributions": {
         "producersViaDataGouv": "Daten der Hersteller, zusammengeführt von data.gouv.fr"
       }

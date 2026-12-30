@@ -3,8 +3,10 @@ package org.open4goods.services.referencedatasets.model;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -27,6 +29,7 @@ public class ReferenceImportReport {
     private final LongAdder duplicatesArbitrated = new LongAdder();
     private final LongAdder removed = new LongAdder();
     private final Map<String, LongAdder> rejected = new ConcurrentHashMap<>();
+    private final Set<String> unreadable = new ConcurrentSkipListSet<>();
     private volatile Instant finishedAt;
     private volatile String abortReason;
 
@@ -77,6 +80,15 @@ public class ReferenceImportReport {
     }
 
     /**
+     * Keeps a record that its source still holds and that this run could not read: its values stay as they are.
+     *
+     * @param recordId identifier of the record
+     */
+    public void unreadable(String recordId) {
+        unreadable.add(recordId);
+    }
+
+    /**
      * Marks the run as stopped before any write.
      *
      * @param reason why the run stopped
@@ -120,6 +132,11 @@ public class ReferenceImportReport {
 
     public long getRejectedTotal() {
         return rejected.values().stream().mapToLong(LongAdder::sum).sum();
+    }
+
+    /** @return the records that could not be read, whose previous state is kept */
+    public Set<String> getUnreadable() {
+        return Set.copyOf(unreadable);
     }
 
     public long getValidGtins() {
