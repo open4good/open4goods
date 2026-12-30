@@ -2957,6 +2957,7 @@
       "subtitleWithoutModel": "Die Auswirkungen dieses Produkts verstehen, um besser zu wählen.",
       "endOfLifeTitle": "Dieses Produkt wird nicht mehr vertrieben",
       "endOfLifeDescription": "Das Produkt wird von {brand} seit dem {onMarketEndDate} offiziell nicht mehr vertrieben. Die gesetzliche Supportdauer beträgt {legalSupportDuration} und begann am {onMarketEndDate}.",
+      "endOfLifeDescriptionWithoutSupport": "Das Produkt wird von {brand} seit dem {onMarketEndDate} offiziell nicht mehr vertrieben. Die gesetzliche Supportdauer ist nicht angegeben.",
       "endOfLifeDescriptionFallback": "Das Produkt wird von {brand} offiziell nicht mehr vertrieben.",
       "endOfLifeSupportEnd": "Ende des gesetzlichen Supports",
       "endOfLifeSupportDuration": "Gesetzliche Supportdauer",
@@ -3193,8 +3194,7 @@
         "ESG": "ESG-Leistung"
       },
       "hideDetails": "Detaillierte Kennzahlen ausblenden",
-      "title": "ImpactScore",
-      "legalSupportDurationUnknown": "Nicht angegeben"
+      "title": "ImpactScore"
     },
     "navigation": {
       "admin": "Administration",

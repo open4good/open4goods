@@ -1,7 +1,7 @@
 import {
   BinaryBitmap,
   HybridBinarizer,
-  MultiFormatReader,
+  MultiFormatOneDReader,
   RGBLuminanceSource,
 } from '@zxing/library'
 import { expect, test } from '@playwright/test'
@@ -19,19 +19,8 @@ const SCREENS = [
   { width: 1440, height: 900, deviceScaleFactor: 1 },
 ]
 
-/**
- * The screenshot is rounded out to whole CSS pixels and keeps a fringe of the page. It is cut off: the JavaScript port
- * of ZXing misses any EAN with something dark on its left, whatever the margin (ZXing C++ reads it).
- */
-const read = async (screenshot: Buffer, fringe: number) => {
-  const { width, height } = await sharp(screenshot).metadata()
+const read = async (screenshot: Buffer) => {
   const { data, info } = await sharp(screenshot)
-    .extract({
-      left: fringe,
-      top: fringe,
-      width: width - 2 * fringe,
-      height: height - 2 * fringe,
-    })
     .flatten()
     .greyscale()
     .raw()
@@ -40,7 +29,7 @@ const read = async (screenshot: Buffer, fringe: number) => {
     { length: info.width * info.height },
     (_, index) => data[index * info.channels]!
   )
-  return new MultiFormatReader()
+  return new MultiFormatOneDReader(new Map())
     .decode(
       new BinaryBitmap(
         new HybridBinarizer(
@@ -82,9 +71,7 @@ for (const { deviceScaleFactor, ...viewport } of SCREENS) {
           await barcode.scrollIntoViewIfNeeded()
           const box = (await barcode.boundingBox())!
           expect(box.width / box.height).toBeCloseTo(113 / 40, 1)
-          expect(
-            await read(await barcode.screenshot(), 2 * deviceScaleFactor)
-          ).toBe(GTIN)
+          expect(await read(await barcode.screenshot())).toBe(GTIN)
           await expect(
             page.locator('.product-attributes__gtin-value')
           ).toHaveText(GTIN)
