@@ -17,6 +17,7 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.dto.product.ProductTimelineDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductTimelineEventDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductTimelineEventSource;
@@ -41,16 +42,18 @@ public class ProductTimelineService {
      *
      * @param product source product
      * @param market  market of the edition: its offers and price history give the price events
+     * @param vConfig vertical of the product, {@code null} without one: a support duration it declares as an attribute
+     *                gives an event only when the product kept that attribute
      * @return populated timeline or {@code null} when no events are available
      */
-    public ProductTimelineDto mapTimeline(Product product, Market market) {
+    public ProductTimelineDto mapTimeline(Product product, Market market, VerticalConfig vConfig) {
         if (product == null) {
             return null;
         }
         List<ProductTimelineEventDto> events = new ArrayList<>();
         appendProductImportEvent(product, events);
         appendPriceHistoryEvents(product, market, events);
-        appendEprelEvents(product, events);
+        appendEprelEvents(product, vConfig, events);
         if (events.isEmpty()) {
             return null;
         }
@@ -152,7 +155,7 @@ public class ProductTimelineService {
         return candidate.orElse(null);
     }
 
-    private void appendEprelEvents(Product product, List<ProductTimelineEventDto> events) {
+    private void appendEprelEvents(Product product, VerticalConfig vConfig, List<ProductTimelineEventDto> events) {
         EprelProduct eprel = product.getEprelDatas();
         if (eprel == null) {
             return;
@@ -168,7 +171,7 @@ public class ProductTimelineService {
             addEprelEvent(events, ProductTimelineEventType.EPREL_ORGANISATION_CLOSED,
                     eprel.getOrganisation().getCloseDate(), null);
         }
-        appendEprelSupportEvents(eprel, events);
+        appendEprelSupportEvents(product, eprel, vConfig, events);
     }
 
     private void addEprelEvent(List<ProductTimelineEventDto> events, ProductTimelineEventType type, Long preferred,
@@ -212,12 +215,16 @@ public class ProductTimelineService {
     }
 
     /**
-     * Adds computed after-sales support events derived from EPREL duration attributes.
+     * Adds computed after-sales support events derived from EPREL duration attributes. A duration the ImpactScore
+     * leaves out gives no event (GOU-5757): see {@link #isLeftOut(Product, VerticalConfig, String)}.
      *
-     * @param eprel  EPREL payload to inspect
-     * @param events event collector to enrich
+     * @param product product the attributes are read from
+     * @param eprel   EPREL payload to inspect
+     * @param vConfig vertical of the product, may be {@code null}
+     * @param events  event collector to enrich
      */
-    private void appendEprelSupportEvents(EprelProduct eprel, List<ProductTimelineEventDto> events) {
+    private void appendEprelSupportEvents(Product product, EprelProduct eprel, VerticalConfig vConfig,
+            List<ProductTimelineEventDto> events) {
         Long baseTimestamp = normaliseTimestamp(
                 eprel.getOnMarketEndDateTs() != null ? eprel.getOnMarketEndDateTs() : eprel.getOnMarketEndDate());
         if (baseTimestamp == null) {
@@ -229,12 +236,34 @@ public class ProductTimelineService {
             return;
         }
         Map<String, Object> attributes = eprel.getCategorySpecificAttributes();
-        addEprelSupportEvent(attributes, "minAvailabilitySparePartsYears", baseDate,
-                ProductTimelineEventType.EPREL_SPARE_PARTS_END, events);
-        addEprelSupportEvent(attributes, "minAvailabilitySoftwareUpdatesYears", baseDate,
-                ProductTimelineEventType.EPREL_SOFTWARE_SUPPORT_END, events);
-        addEprelSupportEvent(attributes, "minGuaranteedSupportYears", baseDate,
-                ProductTimelineEventType.EPREL_SUPPORT_END, events);
+        if (!isLeftOut(product, vConfig, "MINAVAILABILITYSPAREPARTSYEARS")) {
+            addEprelSupportEvent(attributes, "minAvailabilitySparePartsYears", baseDate,
+                    ProductTimelineEventType.EPREL_SPARE_PARTS_END, events);
+        }
+        if (!isLeftOut(product, vConfig, "MINAVAILABILITYSOFTWAREUPDATESYEARS")) {
+            addEprelSupportEvent(attributes, "minAvailabilitySoftwareUpdatesYears", baseDate,
+                    ProductTimelineEventType.EPREL_SOFTWARE_SUPPORT_END, events);
+        }
+        if (!isLeftOut(product, vConfig, "MINGUARANTEEDSUPPORTYEARS")) {
+            addEprelSupportEvent(attributes, "minGuaranteedSupportYears", baseDate,
+                    ProductTimelineEventType.EPREL_SUPPORT_END, events);
+        }
+    }
+
+    /**
+     * Whether the vertical declares an attribute the product did not keep: the aggregation left its value out, as
+     * implausible for instance, so the timeline must not state it either.
+     *
+     * @param product      product to inspect
+     * @param vConfig      vertical of the product, may be {@code null}
+     * @param attributeKey key of the indexed attribute
+     * @return {@code false} when the vertical does not declare the attribute
+     */
+    private boolean isLeftOut(Product product, VerticalConfig vConfig, String attributeKey) {
+        return vConfig != null
+                && vConfig.getAttributesConfig() != null
+                && vConfig.getAttributesConfig().getAttributeConfigByKey(attributeKey) != null
+                && !product.getAttributes().getIndexed().containsKey(attributeKey);
     }
 
     /**

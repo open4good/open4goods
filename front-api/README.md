@@ -387,6 +387,13 @@ server read the usual price of the shown offer's merchant there (GOU-3215);
 The `PRICE_LAST_SEEN_*` timeline events use the same date once the offers are
 dropped.
 
+The `EPREL_SPARE_PARTS_END`, `EPREL_SOFTWARE_SUPPORT_END` and
+`EPREL_SUPPORT_END` timeline events add the duration declared to EPREL to the
+end of placing on the market. When the vertical declares the matching attribute
+(`MINGUARANTEEDSUPPORTYEARS`...) and the product did not keep it, the value was
+left out of the ImpactScore: the event is not created (GOU-5757). The `eprel`
+block still quotes the declaration as is.
+
 Elasticsearch filters, sorts and aggregations on `offersCount`,
 `price.minPrice` and `price.conditions` still read the indexed values. The api
 computes them when it aggregates a product, keeping the offers younger than 2
