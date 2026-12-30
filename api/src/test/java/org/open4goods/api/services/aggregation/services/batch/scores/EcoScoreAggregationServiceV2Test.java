@@ -15,6 +15,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.slf4j.LoggerFactory;
@@ -144,6 +145,97 @@ class EcoScoreAggregationServiceV2Test {
     }
 
     @Test
+    void reservedPlacesGoToTheBestFilledProductsThenTheScoreOrderResumes() {
+        // GOU-5744: 0.8 of the weight is A and B; A alone (0.5) and A with C (0.7) are left out
+        Product first = product(1L, Map.of("A", 4.0, "B", 4.0));
+        Product tiedLow = product(2L, Map.of("A", 3.0, "B", 3.0));
+        Product tiedHigh = product(3L, Map.of("A", 3.0, "B", 3.0, "C", 3.0));
+        Product third = product(4L, Map.of("A", 2.0, "B", 2.0));
+        Product heldBack = product(5L, Map.of("A", 5.0));
+        Product sameScore = product(6L, Map.of("A", 3.0, "C", 3.0));
+
+        List<Product> products = List.of(first, tiedLow, tiedHigh, third, heldBack, sameScore);
+        score(products, reserving(2, 0.8));
+
+        // Two places, three holders: the second place is shared
+        assertRanking(first, 5, 1, null);
+        assertRanking(tiedLow, 3, 2, first.getId());
+        assertRanking(tiedHigh, 3, 2, first.getId());
+        // Then the scores, the best one of the vertical included, and no tie with a holder of the same score
+        assertRanking(heldBack, 2, 4, tiedLow.getId());
+        assertRanking(sameScore, 1, 5, heldBack.getId());
+        assertRanking(third, 0, 6, sameScore.getId());
+        // No score changes
+        assertThat(heldBack.ecoscore().getValue()).isCloseTo(20.0, within(1e-9));
+        assertThat(first.ecoscore().getValue()).isCloseTo(16.0, within(1e-9));
+        assertThat(products).allSatisfy(product -> {
+            assertThat(product.getRanking().getReservedCount()).isEqualTo(3);
+            assertThat(product.getRanking().getGlobalBest()).isEqualTo(first.getId());
+        });
+        assertThat(products).filteredOn(product -> product.getRanking().holdsReservedPlace())
+                .containsExactly(first, tiedLow, tiedHigh);
+        // The place by the score alone stays readable
+        assertThat(heldBack.getRanking().getScorePosition()).isEqualTo(1);
+        assertThat(heldBack.getRanking().getScoreWorse()).isEqualTo(5);
+        assertThat(first.getRanking().getScorePosition()).isEqualTo(2);
+        assertThat(sameScore.getRanking().getScorePosition()).isEqualTo(3);
+        assertThat(sameScore.getRanking().getScoreWorse()).isEqualTo(1);
+    }
+
+    @Test
+    void fewerEligibleProductsThanPlacesLeaveNoHole() {
+        Product eligible = product(1L, Map.of("A", 1.0, "B", 1.0));
+        Product better = product(2L, Map.of("A", 5.0));
+        Product good = product(3L, Map.of("A", 4.0));
+
+        score(List.of(eligible, better, good), reserving(10, 0.8));
+
+        assertRanking(eligible, 2, 1, null);
+        assertRanking(better, 1, 2, eligible.getId());
+        assertRanking(good, 0, 3, better.getId());
+
+        // None at all: the order of the scores
+        score(List.of(better, good), reserving(10, 0.8));
+        assertRanking(better, 1, 1, null);
+        assertThat(better.getRanking().getReservedCount()).isZero();
+        assertThat(better.getRanking().holdsReservedPlace()).isFalse();
+    }
+
+    @Test
+    void theExactCoverageIsComparedNotItsRounding() {
+        VerticalConfig vertical = reserving(1, 0.8);
+        Map<String, Double> weights = new LinkedHashMap<>();
+        weights.put("A", 0.795);
+        weights.put("B", 0.005);
+        weights.put("C", 0.2);
+        vertical.getImpactScoreConfig().getV2().setCriteriasPonderation(weights);
+        Product almost = product(1L, Map.of("A", 5.0));
+        Product exactly = product(2L, Map.of("A", 2.0, "B", 2.0));
+
+        score(List.of(almost, exactly), vertical);
+
+        // 79.5 % would read "80 %"
+        assertRanking(exactly, 1, 1, null);
+        assertRanking(almost, 0, 2, exactly.getId());
+    }
+
+    @Test
+    void placesAreNotReservedInAnEnvironmentThatDoesNotListTheVertical() {
+        VerticalConfig vertical = reserving(10, 0.8);
+        vertical.getImpactScoreConfig().setReservedPlacesEnabled(false);
+        Product eligible = product(1L, Map.of("A", 1.0, "B", 1.0));
+        Product better = product(2L, Map.of("A", 5.0));
+
+        score(List.of(eligible, better), vertical);
+
+        assertRanking(better, 1, 1, null);
+        assertRanking(eligible, 0, 2, better.getId());
+        assertThat(better.getRanking().getReservedCount()).isNull();
+        assertThat(better.getRanking().getScorePosition()).isNull();
+        assertThat(better.getRanking().getScoreWorse()).isNull();
+    }
+
+    @Test
     void storedSubScoresAreNotRecomputedInV2() {
         Product product = product(1L, Map.of("A", 4.0));
 
@@ -222,6 +314,16 @@ class EcoScoreAggregationServiceV2Test {
 
     private static EcoScoreAggregationService service() {
         return new EcoScoreAggregationService(LoggerFactory.getLogger(EcoScoreAggregationServiceV2Test.class));
+    }
+
+    private static VerticalConfig reserving(int places, double minCoverage) {
+        ImpactScoreReservedPlaces reserved = new ImpactScoreReservedPlaces();
+        reserved.setPlaces(places);
+        reserved.setMinRealWeightCoverage(minCoverage);
+        VerticalConfig vertical = vertical();
+        vertical.getImpactScoreConfig().getV2().setReservedPlaces(reserved);
+        vertical.getImpactScoreConfig().setReservedPlacesEnabled(true);
+        return vertical;
     }
 
     private static VerticalConfig vertical() {

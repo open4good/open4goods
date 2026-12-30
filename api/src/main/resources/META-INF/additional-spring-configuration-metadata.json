@@ -380,6 +380,12 @@
       "defaultValue": ""
     },
     {
+      "name": "impactscore.reserved-places-verticals",
+      "type": "java.lang.String",
+      "description": "GOU-5744. Comma-separated vertical ids whose first places go to the products whose criteria are filled in enough (v2.reservedPlaces). Same value in front-api. Blank or none: no vertical. A vertical without that block fails the startup.",
+      "defaultValue": ""
+    },
+    {
       "name": "impactscore.brand-reliability-excluded-brands",
       "type": "java.lang.String",
       "description": "GOU-4405. Comma-separated own brands of Fnac Darty that never get a BRAND_RELIABILITY value, resolved through the brand referential synonyms, on top of the publisherBrands of the barometer editions.",

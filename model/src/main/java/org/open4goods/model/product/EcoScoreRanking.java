@@ -10,10 +10,17 @@ public class EcoScoreRanking {
 	private Long globalBest;
 	// The better item id in the whole vertical (item just after)
 	private Long globalBetter;
-		
-	
-	
-	
+
+	/**
+	 * Number of products holding a reserved place (GOU-5744), ties at the last place included; {@code null} when the
+	 * vertical reserves none. Written on every ranked product: the reserved places are the positions 1 to this number.
+	 */
+	private Long reservedCount;
+	/** Position by the score alone, ties sharing it; {@code null} when the vertical reserves no place. */
+	private Long scorePosition;
+	/** Number of rated products with a strictly lower score; {@code null} when the vertical reserves no place. */
+	private Long scoreWorse;
+
 	// The position in the specialisation (eg : big TV)
 	private long specializedPosition;
 	// Number of items in ther vertical when the position was computed
@@ -25,6 +32,15 @@ public class EcoScoreRanking {
 
 	
 	
+	/**
+	 * Whether the product holds one of the reserved places of its vertical (GOU-5744).
+	 *
+	 * @return {@code false} as well when the vertical reserves no place or the product is not ranked
+	 */
+	public boolean holdsReservedPlace() {
+		return reservedCount != null && globalPosition > 0 && globalPosition <= reservedCount;
+	}
+
 	public long getGlobalPosition() {
 		return globalPosition;
 	}
@@ -74,11 +90,23 @@ public class EcoScoreRanking {
 	public void setGlobalBetter(Long globalBetter) {
 		this.globalBetter = globalBetter;
 	}
-		
-	
-	
-		
-	
-	
 
+	public Long getReservedCount() {
+		return reservedCount;
+	}
+	public void setReservedCount(Long reservedCount) {
+		this.reservedCount = reservedCount;
+	}
+	public Long getScorePosition() {
+		return scorePosition;
+	}
+	public void setScorePosition(Long scorePosition) {
+		this.scorePosition = scorePosition;
+	}
+	public Long getScoreWorse() {
+		return scoreWorse;
+	}
+	public void setScoreWorse(Long scoreWorse) {
+		this.scoreWorse = scoreWorse;
+	}
 }

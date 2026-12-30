@@ -2,7 +2,9 @@ package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -28,12 +30,14 @@ import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -102,6 +106,50 @@ class BrandTopProductsServiceTest {
         assertThat(kept.get(0).fullSlug()).isEqualTo("/lave-vaisselle/20-produit-20");
         assertThat(kept.get(0).name()).isEqualTo("Produit 20");
         assertThat(kept.get(0).impactScore()).isEqualTo(14.5);
+    }
+
+    @Test
+    void startsWithTheReservedPlacesOfTheVertical() {
+        Product promoted = ranked(product(30L, 11.0), 1);
+        Product heldBack = ranked(product(20L, 14.5), 3);
+        Product unranked = product(40L, 12.0);
+        List<Product> products = List.of(heldBack, unranked, promoted);
+        assertThat(service.select(products, vertical, Edition.FR_FR)).as("off").extracting(TopProduct::gtin)
+                .containsExactly(20L, 40L, 30L);
+
+        reservePlaces();
+
+        assertThat(service.select(products, vertical, Edition.FR_FR)).extracting(TopProduct::gtin)
+                .containsExactly(30L, 20L, 40L);
+    }
+
+    @Test
+    void asksElasticsearchForTheReservedPlacesFirst() {
+        reservePlaces();
+        when(repository.firstReservedRanking(eq("dishwasher"), anyInt(), any(), any())).thenReturn(90L);
+        searchReturns(List.of(product(10L, 9.0)));
+
+        service.topProducts(vertical, "BOSCH", List.of("BOSCH"), Edition.FR_FR);
+
+        assertThat(queries(1).getFirst().getSortOptions()).singleElement()
+                .satisfies(sort -> assertThat(sort.isScript()).isTrue());
+    }
+
+    private void reservePlaces() {
+        ImpactScoreReservedPlaces reserved = new ImpactScoreReservedPlaces();
+        reserved.setPlaces(1);
+        reserved.setMinRealWeightCoverage(0.8);
+        vertical.getImpactScoreConfig().getV2().setReservedPlaces(reserved);
+        vertical.getImpactScoreConfig().setReservedPlacesEnabled(true);
+    }
+
+    private static Product ranked(Product product, long position) {
+        EcoScoreRanking ranking = new EcoScoreRanking();
+        ranking.setGlobalPosition(position);
+        ranking.setGlobalCount(100);
+        ranking.setReservedCount(1L);
+        product.setRanking(ranking);
+        return product;
     }
 
     @Test

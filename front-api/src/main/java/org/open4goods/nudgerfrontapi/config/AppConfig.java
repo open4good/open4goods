@@ -163,10 +163,12 @@ public class AppConfig {
             SerialisationService serialisationService,
             GoogleTaxonomyService googleTaxonomyService,
             @Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides,
-            @Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals) {
+            @Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals,
+            @Value("${" + VerticalsConfigService.RESERVED_PLACES_VERTICALS_PROPERTY + ":}") String reservedPlacesVerticals) {
         // Same flag as the api (GOU-4408): otherwise the exposed matrix and its revision differ from the stored score
         return new VerticalsConfigService(serialisationService, googleTaxonomyService, resourceResolver,
-                methodologyVersionOverrides, ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals));
+                methodologyVersionOverrides, ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals),
+                ImpactScoreMethodology.parseBrandCriteriaVerticals(reservedPlacesVerticals));
     }
 
 }

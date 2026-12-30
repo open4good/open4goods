@@ -116,6 +116,36 @@ class ImpactScoreMethodologyOverrideTest {
     }
 
     @Test
+    void placesAreReservedOnlyInTheListedVerticals() {
+        // GOU-5744: impactscore.reserved-places-verticals; empty, no vertical reserves its first places
+        VerticalsConfigService off = load(null);
+        assertThat(off.getConfigsWithoutDefault()).allSatisfy(vertical ->
+                assertThat(vertical.getImpactScoreConfig().reservedPlaces()).as(vertical.getId()).isNull());
+
+        VerticalsConfigService on = loadReserving("tv:2", Set.of("tv", "oven"));
+        var tv = on.getConfigById("tv").getImpactScoreConfig();
+        assertThat(tv.reservedPlaces().getPlaces()).isEqualTo(10);
+        assertThat(tv.reservedPlaces().getMinRealWeightCoverage()).isEqualTo(0.80);
+        assertThat(on.getConfigById("refrigerator").getImpactScoreConfig().reservedPlaces()).isNull();
+        // The order changes, no score does: the stored scores stay those of the current methodology
+        assertThat(tv.getMethodologyRevision())
+                .isEqualTo(off.getConfigById("tv").getImpactScoreConfig().getMethodologyRevision());
+        // V1 has no coverage to compare
+        assertThat(loadReserving("tv:1", Set.of("tv")).getConfigById("tv").getImpactScoreConfig().reservedPlaces()).isNull();
+
+        // An hourly consumption EPREL does not give keeps the split air conditioners below the threshold
+        for (String refused : List.of("air-conditioner", "not-a-vertical")) {
+            assertThatThrownBy(() -> loadReserving(null, Set.of(refused))).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("reserved-places-verticals").hasMessageContaining(refused);
+        }
+    }
+
+    private static VerticalsConfigService loadReserving(String overrides, Set<String> verticals) {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver(), overrides, Set.of(), verticals);
+    }
+
+    @Test
     void unknownVerticalFailsTheStartup() {
         assertThatThrownBy(() -> load("not-a-vertical:1"))
                 .isInstanceOf(IllegalStateException.class)

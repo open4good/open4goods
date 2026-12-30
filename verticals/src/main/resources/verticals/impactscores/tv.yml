@@ -45,6 +45,11 @@ v2:
     BRAND_RELIABILITY: 0.05
   minRealWeightCoverage: 0.5
   minRealCriteriaCount: 2
+  # Premières places réservées aux produits assez renseignés (GOU-5744) : l'ordre change, pas les notes. Actif seulement
+  # si impactscore.reserved-places-verticals liste la verticale.
+  reservedPlaces:
+    places: 10
+    minRealWeightCoverage: 0.80
   eprelRequired: true
   # Hors sujet, pas de verticale moniteur (GOU-2165). Règle de périmètre : joue aussi en V1 (GOU-3490).
   # OTHER (GOU-3536) : 13 fiches TV mesurées le 04/12, aucun téléviseur grand public (écrans pro Philips BDL,

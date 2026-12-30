@@ -26,6 +26,8 @@ v2:
     BRAND_RELIABILITY: 0.0
   minRealWeightCoverage: 0.5
   minRealCriteriaCount: 2
+  # Pas de reservedPlaces (GOU-5744) : EPREL ne donne pas la consommation horaire d'un split, qui ne peut donc pas
+  # atteindre 80 % du poids des critères.
   eprelRequired: true
   minRatedForPositionLabel: 100
   positionLabels:

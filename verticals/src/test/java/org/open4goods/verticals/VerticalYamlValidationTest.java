@@ -41,6 +41,7 @@ import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionCheck;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
@@ -374,24 +375,26 @@ class VerticalYamlValidationTest {
     private static final Map<String, String> FILES_OUT_OF_THE_LAPTOP_LAYER = Map.ofEntries(
         // Last change of every ImpactScore file below: GOU-4773, v2.criteriaChecks read by the post-batch guard only (no
         // score, no methodologyRevision change). Earlier changes are noted on their file.
+        // GOU-5744: v2.reservedPlaces in every file but air-conditioner, which says why not (approval b4eb9aad, 30/12); the
+        // order of the first places, no score, and off until impactscore.reserved-places-verticals lists the vertical.
         // GOU-5385: dishwasher, tv and washing-machine, ranges and official sources of v2.criteriaChecks only.
         // GOU-5238: dishwasher, oven, refrigerator, tv and washing-machine take auditTextsByEdition, the published audit
         // texts of fr-BE (ADR 0025, D5: same method, same scores), then those of de-AT (GOU-4380).
         // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
-        Map.entry("verticals/impactscores/air-conditioner.yml", "5823ca5c16b3969c5204ddebe831df04537b51c86c27f045653745b07cce5b50"),
+        Map.entry("verticals/impactscores/air-conditioner.yml", "1ba6747bd629b973c6ddbec8a47c6cdd2fa71975fe666112c26c20713725d89d"),
         // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/dishwasher.yml", "3c45bffc67216898ac0d37d9cb047ff6ea0003dbfa36e49223c8b42d83f97e7b"),
-        Map.entry("verticals/impactscores/freezer.yml", "72aa9c0bd4e55a8057651ff5c60386b2e569695d4de5860ea0eda16595037737"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "6abbb60674298d624e073ee971d4b0c47fbd164445f16ea338bed38502e26bfd"),
+        Map.entry("verticals/impactscores/freezer.yml", "812669e801c766a367364c521f47df7d8074d4688280bdaa7454c431f4ad0cc7"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773, then GOU-5422 WARRANTY out of the V2 matrix (decision of 28/12)
-        Map.entry("verticals/impactscores/oven.yml", "94baf668f969381513ace5d15bd92265aee3db15246254cf9e9691cfa47b7902"),
-        Map.entry("verticals/impactscores/refrigerator.yml", "5e601cf07b8950a5e6d2ff4df875bb2accb0fd3301e456f18daee64a9a5a9816"),
-        Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
-        Map.entry("verticals/impactscores/tv.yml", "5d980efaac5fb05a136debcc193564d2d08b7e5b82d4b0a66e880cadf5772be2"),
+        Map.entry("verticals/impactscores/oven.yml", "1223e81ced622d9f2a3d5f2eb79d96b9d3bd182da1d21091c230b502c5db4da7"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "5b8e9d00bad89de8d9aa097d097b5d766ffcd33187a632181e6d6d0ae319ad63"),
+        Map.entry("verticals/impactscores/smartphones.yml", "197e6d62203c690473e43ac25bbe89837fc201253c222d1b69fc5a421a043bee"),
+        Map.entry("verticals/impactscores/tv.yml", "26c15005e903bc1b88e5735ccca68ad14d6a2939ea53269a5a0af62adab55e5b"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
-        Map.entry("verticals/impactscores/washing-machine.yml", "66640c90e5bac8b9c0b1dc9c411e30e85adc00657436ae538693dda4c2a5c05f"),
-        Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "70cbf7844505667a59deeb1c4e5ea6a4ac63e81c92ff199927d7d652f6b7ce44"),
+        Map.entry("verticals/impactscores/wine-cooler.yml", "c16dfe827f3b1bffd8974ba0304b9478f9f94d66b26eb94f7bd6c333383b9e73"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT;
         // GOU-5666: Boulanger excluded in smartphones only
         Map.entry("attributes/WEIGHT.yml", "2eb8bcc1eb688a546a991a6fe6fc61ff300e32bfe949de66479baa99dd030f33"),
@@ -1352,6 +1355,24 @@ class VerticalYamlValidationTest {
             assertThat(vertical.getAttributesConfig().getAttributeConfigByKey("REPAIRABILITY_INDEX").getScoring()
                 .getNormalization().getMethod().name()).as("V1 REPAIRABILITY_INDEX scale").isEqualTo("MINMAX_OBSERVED");
         }
+    }
+
+    @Test
+    void reservedPlacesNeedAPlaceAndAShare() {
+        // GOU-5744: every vertical but the air conditioners carries the block, 10 places at 80 % of the weight
+        assertThat(scoredVerticals()).allSatisfy(config -> {
+            ImpactScoreReservedPlaces reserved = config.getImpactScoreConfig().getV2().getReservedPlaces();
+            if ("air-conditioner".equals(config.getId())) {
+                assertThat(reserved).isNull();
+            } else {
+                assertThat(reserved).as(config.getId()).isNotNull();
+                assertThat(reserved.getPlaces()).as(config.getId()).isEqualTo(10);
+                assertThat(reserved.getMinRealWeightCoverage()).as(config.getId()).isEqualTo(0.80);
+            }
+        });
+        assertV2Refused(v2 -> v2.getReservedPlaces().setPlaces(0), "reservedPlaces.places");
+        assertV2Refused(v2 -> v2.getReservedPlaces().setMinRealWeightCoverage(80.0), "reservedPlaces.minRealWeightCoverage");
+        assertV2Refused(v2 -> v2.setReservedPlaces(new ImpactScoreReservedPlaces()), "reservedPlaces");
     }
 
     @Test

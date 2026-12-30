@@ -14,6 +14,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationConfig;
@@ -80,7 +81,8 @@ public final class ImpactScoreMethodology {
 	}
 
 	/**
-	 * Parses {@link VerticalsConfigService#BRAND_CRITERIA_VERTICALS_PROPERTY}: comma-separated vertical ids. Blank or
+	 * Parses {@link VerticalsConfigService#BRAND_CRITERIA_VERTICALS_PROPERTY} or
+	 * {@link VerticalsConfigService#RESERVED_PLACES_VERTICALS_PROPERTY}: comma-separated vertical ids. Blank or
 	 * {@value #NO_OVERRIDE}: no vertical. The ids are checked at load time by {@link VerticalsConfigService}.
 	 *
 	 * @param raw the property value, may be {@code null}
@@ -222,6 +224,17 @@ public final class ImpactScoreMethodology {
 			if (minCount < 1 || minCount > criteria) {
 				errors.add("v2.minRealCriteriaCount must be in [1, " + criteria + "] (criteria weighted above 0), got "
 						+ minCount);
+			}
+		}
+
+		ImpactScoreReservedPlaces reserved = v2.getReservedPlaces();
+		if (reserved != null) {
+			if (reserved.getPlaces() == null || reserved.getPlaces() < 1) {
+				errors.add("v2.reservedPlaces.places must be at least 1, got " + reserved.getPlaces());
+			}
+			Double share = reserved.getMinRealWeightCoverage();
+			if (share == null || !(share > 0.0 && share <= 1.0)) {
+				errors.add("v2.reservedPlaces.minRealWeightCoverage must be in ]0, 1], got " + share);
 			}
 		}
 
