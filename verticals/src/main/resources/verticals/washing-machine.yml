@@ -395,6 +395,11 @@ excludingPatternsFromTitles:
   - '\bLAVE[- ]?LINGE (A )?SUPER ESSORAGE\b'
   - '\bLAVE[- ]?LINGE GAMME D2W\b'
   - '\bLAVE[- ]?VAISSELLES?\b.*\bL2G\b'
+  # Tumble dryers filed as washing machines (GOU-5690). A title stays when it names a washing function (washer-dryer,
+  # "pack lave-linge + seche-linge", "Waschtrockner"; "Waschetrockner" is a dryer) or a spin speed of 1200 to 1600 rpm: a
+  # washer-dryer sold as a dryer. The guard is in the expression: keepingPatternsFromTitles would also cancel the
+  # patterns above. Replay: verticals/README.md.
+  - '^(?!.*(\bLAV|WASH|WASCH(?!E)|\b1[2-6]00 ?(RPM|TR|T/))).*((?<!POUR )\bSECHE.?LINGE|\bSECHEUSE|\bSECHOIR (A (CONDENSATION|EVACUATION|POMPE)|D.EVACUATION)|\bTUMBLE DRYER|\bASCIUG(ATRICE|\.)|\bSECADORA|TROCKNER\b)'
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
