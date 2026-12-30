@@ -35,6 +35,7 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.EcoScoreRanking;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -804,6 +805,9 @@ class SearchServiceTest {
         ranking.setGlobalPosition(position);
         ranking.setReservedCount(1L);
         product.setRanking(ranking);
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyVersion(2);
+        product.setImpactScoreMeta(meta);
         return product;
     }
 

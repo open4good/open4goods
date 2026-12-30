@@ -403,3 +403,21 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
 - **Retour arrière** : retirer la ligne `smartphones` de `WEIGHT.yml` ou la clé de `smartphones.yml`, chacune seule,
   puis le calcul suivant.
+
+## Dix premières places réservées aux produits assez renseignés (30/12/2026)
+
+- **Décision** : Goulven, 30/12/2026 (approbation b4eb9aad, règle 4). Mesure et mise en œuvre : GOU-5744. Livrée éteinte :
+  l'allumage attend la simulation finale du CTO, avec les quatre règles et GOU-5747.
+- **Motif** : un produit dont peu de critères sont connus peut prendre la tête sur ce peu.
+- **Règle** : dans une catégorie, les 10 premières places vont aux mieux notés des produits dont les critères renseignés
+  pèsent au moins 80 % du total (valeur exacte, 79,5 % ne suffit pas). L'ordre des notes reprend ensuite, produits écartés
+  compris. Aucune note ne change. Moins de 10 produits éligibles : aucun trou.
+- **Portée** : toutes les verticales sauf les climatiseurs, dont EPREL ne donne pas la consommation horaire.
+- **Filtres** : les dix places sont celles de la catégorie entière. Une liste filtrée garde cet ordre et n'en réserve pas
+  d'autres : le rang de la fiche reste celui de la liste.
+- **Clés** : `v2.reservedPlaces` (`places`, `minRealWeightCoverage`) dans `impactscores/<verticale>.yml` ;
+  `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide partout.
+- **Limite** : les doublons que les listes masquent font partie du classement du batch et peuvent occuper une place.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : vider la propriété dans les deux modules. Les listes suivent au redémarrage, les rangs au calcul
+  suivant.

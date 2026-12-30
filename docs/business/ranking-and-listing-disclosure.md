@@ -29,6 +29,15 @@ server is the `ai-assistant` route (`/assistant-ia`,
 `frontend/app/pages/ai-assistant/index.vue`), whose transparency block repeats
 the same rules.
 
+## Reserved first places
+
+The default sort of a category can reserve its first places to the products
+whose criteria are filled in enough (GOU-5744, `docs/impactscore/v2-design.md`,
+2.4). The rule is off everywhere: the public page does not mention it. The PR
+that turns it on for a vertical adds it to `rankingPolicy.sections.defaultSort`
+and `rankingPolicy.summary.items.defaultSort`, and updates
+`RANKING_POLICY_UPDATED_AT`.
+
 ## Top 5 of the category hubs
 
 The editorial block of a category hub (`/smartphones`, `/televiseurs`...,

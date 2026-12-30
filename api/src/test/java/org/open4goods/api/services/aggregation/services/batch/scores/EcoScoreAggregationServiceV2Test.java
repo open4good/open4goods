@@ -149,22 +149,22 @@ class EcoScoreAggregationServiceV2Test {
         // GOU-5744: 0.8 of the weight is A and B; A alone (0.5) and A with C (0.7) are left out
         Product first = product(1L, Map.of("A", 4.0, "B", 4.0));
         Product tiedLow = product(2L, Map.of("A", 3.0, "B", 3.0));
-        Product tiedHigh = product(3L, Map.of("A", 3.0, "B", 3.0, "C", 3.0));
+        Product tiedHigh = product(3L, Map.of("A", 3.0, "B", 3.0));
         Product third = product(4L, Map.of("A", 2.0, "B", 2.0));
         Product heldBack = product(5L, Map.of("A", 5.0));
-        Product sameScore = product(6L, Map.of("A", 3.0, "C", 3.0));
+        Product partial = product(6L, Map.of("A", 2.5, "C", 2.5));
 
-        List<Product> products = List.of(first, tiedLow, tiedHigh, third, heldBack, sameScore);
+        List<Product> products = List.of(first, tiedLow, tiedHigh, third, heldBack, partial);
         score(products, reserving(2, 0.8));
 
         // Two places, three holders: the second place is shared
         assertRanking(first, 5, 1, null);
         assertRanking(tiedLow, 3, 2, first.getId());
         assertRanking(tiedHigh, 3, 2, first.getId());
-        // Then the scores, the best one of the vertical included, and no tie with a holder of the same score
+        // Then the scores, the best one of the vertical included
         assertRanking(heldBack, 2, 4, tiedLow.getId());
-        assertRanking(sameScore, 1, 5, heldBack.getId());
-        assertRanking(third, 0, 6, sameScore.getId());
+        assertRanking(partial, 1, 5, heldBack.getId());
+        assertRanking(third, 0, 6, partial.getId());
         // No score changes
         assertThat(heldBack.ecoscore().getValue()).isCloseTo(20.0, within(1e-9));
         assertThat(first.ecoscore().getValue()).isCloseTo(16.0, within(1e-9));
@@ -178,8 +178,21 @@ class EcoScoreAggregationServiceV2Test {
         assertThat(heldBack.getRanking().getScorePosition()).isEqualTo(1);
         assertThat(heldBack.getRanking().getScoreWorse()).isEqualTo(5);
         assertThat(first.getRanking().getScorePosition()).isEqualTo(2);
-        assertThat(sameScore.getRanking().getScorePosition()).isEqualTo(3);
-        assertThat(sameScore.getRanking().getScoreWorse()).isEqualTo(1);
+        assertThat(partial.getRanking().getScorePosition()).isEqualTo(5);
+        assertThat(partial.getRanking().getScoreWorse()).isEqualTo(1);
+    }
+
+    @Test
+    void aProductLeftOutIsNeverTiedWithAHolderOfTheSameScore() {
+        Product leftOut = product(1L, Map.of("A", 5.0));
+        Product holder = product(2L, Map.of("A", 5.0, "B", 5.0));
+
+        score(List.of(leftOut, holder), reserving(10, 0.8));
+
+        assertThat(leftOut.ecoscore().getValue()).isEqualTo(holder.ecoscore().getValue());
+        assertRanking(holder, 1, 1, null);
+        assertRanking(leftOut, 0, 2, holder.getId());
+        assertThat(leftOut.getRanking().getScorePosition()).isEqualTo(1);
     }
 
     @Test
