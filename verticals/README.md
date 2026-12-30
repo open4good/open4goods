@@ -753,7 +753,7 @@ and their `COLOR`. A word missing here gives no name: the page stays a line of i
   phrase: "bleu nuit" and "bleu clair" are two products), `VARIANT` for the other pages of a line of several,
   `UNCERTAIN` alone. `headId` and `head` are the head of the same product.
 - The [same product corrections](../docs/operations/same-product-corrections.md) (`SAME`, `SEPARATE`) apply inside a
-  line.
+  line; a `NAME` line sets the name of one GTIN, before the proof.
 
 **Flags.** Names, proof and lines are computed whatever the flags; nothing reads them while they are off:
 
@@ -784,7 +784,7 @@ script does nothing when the line of the page changed since the read. In front-a
 them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. No page calls it yet.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
-unproven, N contradicted, N pages in N lines, N pages joined as the same product`.
+unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product`.
 
 **Mapping.** `modelGroup.lineKey` (keyword) and `modelGroup.lineHead` (boolean) are searchable; `name`, `shade`,
 `challengerId`, `lineHeadId` and `lineChallengerId` are stored only. `line.colors` and `line.prices.<market>.<newPrice|usedPrice>` are
@@ -799,6 +799,7 @@ existing index, the pass writes only what changed), `ProductMappingServiceTest`,
 (front-api: no visible change while off).
 
 **Upkeep.** A model without a name in the log: read its titles, add the missing generic, optional or kept word. A
-wrong `CONTRADICTED`: check the units and the memory card words. Two products on one line: add the colour phrase.
+wrong name on one page only: add a `NAME` line to the corrections table. A wrong
+`CONTRADICTED`: check the units and the memory card words. Two products on one line: add the colour phrase.
 
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).

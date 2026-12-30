@@ -178,7 +178,7 @@ impactscore:
 # stores the verdict (modelGroup). enabled-verticals: comma-separated verticals whose joined pages are used in this
 # environment whatever sameProduct.enabled of their YAML; front-api declares the same value, profile by profile
 # (BrandCriteriaVerticalsParityTest of front-api), and an unknown vertical stops the start. The corrections table
-# overrides the rule for a pair of GTINs (docs/operations/same-product-corrections.md).
+# overrides the rule for a pair of GTINs, or sets the commercial name of one (docs/operations/same-product-corrections.md).
 same-product:
   enabled-verticals: ""
   corrections-location: classpath:same-product/same-product-corrections.csv

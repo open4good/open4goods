@@ -1268,9 +1268,9 @@ public class BatchService {
 			joinTwins(cohort, vertical, now, maxOfferAge);
 		}
 		timings.info("Variant lines of vertical {} (variants {}) : {} named pages, {} certain, {} unproven, {} "
-				+ "contradicted, {} pages in {} lines, {} pages joined as the same product", vertical.getId(),
+				+ "contradicted, {} corrected by the table, {} pages in {} lines, {} pages joined as the same product", vertical.getId(),
 				enabled ? "enabled" : "disabled", report.named(), report.certain(), report.unproven(),
-				report.contradicted(), report.linedPages(), report.lines(), report.samePages());
+				report.contradicted(), report.corrected(), report.linedPages(), report.lines(), report.samePages());
 	}
 
 	/** The offers and missing attributes of their twins on the pages joined as one product (GOU-5504, GOU-5506). */

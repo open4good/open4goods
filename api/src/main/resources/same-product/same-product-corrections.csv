@@ -1,2 +1,2 @@
-gtin,otherGtin,decision,proofUrl,date,proposer,verifier,comment
-3665582647783,8806092150843,SEPARATE,https://eprel.ec.europa.eu/screen/product/televisions/10975,2026-12-30,QA (GOU-5505),Dev (GOU-5746),"The Frame QE55LS03 2019 is QE55LS03RAU (EPREL 10975, 2019), not QE55LS03AAU (EPREL 488079, 2021)"
+gtin,otherGtin,decision,name,vertical,proofUrl,date,proposer,verifier,comment
+3665582647783,8806092150843,SEPARATE,,,https://eprel.ec.europa.eu/screen/product/televisions/10975,2026-12-30,QA (GOU-5505),Dev (GOU-5746),"The Frame QE55LS03 2019 is QE55LS03RAU (EPREL 10975, 2019), not QE55LS03AAU (EPREL 488079, 2021)"

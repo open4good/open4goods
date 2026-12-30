@@ -19,11 +19,13 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.ProductModelGroup.Evidence;
 import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
+import org.open4goods.model.product.SameProductCorrections.NameCorrection;
 import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
@@ -32,6 +34,8 @@ import org.open4goods.model.vertical.matrix.MatrixAttribute;
 import org.open4goods.model.vertical.matrix.VariantAxis;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Names, proof and lines of smartphones (ADR 0031, GOU-5759), read with the real {@code smartphones.yml} vocabulary and
@@ -214,6 +218,78 @@ class SmartphoneVariantsTest {
 		assertThat(links.get(6941812700012L).getRelation()).isEqualTo(Relation.UNCERTAIN);
 		assertThat(links.get(6941812700011L).getRelation()).isEqualTo(Relation.VARIANT);
 		assertThat(links.get(6941812700013L).getRelation()).isEqualTo(Relation.VARIANT);
+	}
+
+	/**
+	 * GOU-5769: the table sets the name of one page before the proof, whatever its titles say, and every word of it
+	 * counts; the name of every other page stays.
+	 */
+	@Test
+	void theTableSetsTheNameOfOnePageOnly() {
+		Product misread = phone(840023200001L, "MOTOROLA", 128, 4, "Motorola moto g35 128 Go Vert",
+				"Motorola One 5 128 Go Vert");
+		Product g35 = phone(840023200002L, "MOTOROLA", 128, 4, "moto g35 5G 128Go vert");
+		Product turbo = phone(840023200003L, "MOTOROLA", 128, 4, "Motorola 128 Go Turbo G35");
+		assign(misread, g35, turbo);
+		assertThat(misread.getModelGroup().getConfidence()).isEqualTo(Confidence.UNPROVEN);
+		String g35Before = JsonMapper.shared().writeValueAsString(g35.getModelGroup());
+		String turboBefore = JsonMapper.shared().writeValueAsString(turbo.getModelGroup());
+
+		VariantLines.Report report = VariantLines.assign(List.of(misread, g35, turbo), smartphones,
+				names(Map.of(840023200001L, "Moto G35 Turbo")), NOW, MAX_OFFER_AGE);
+
+		ProductModelGroup link = misread.getModelGroup();
+		assertThat(link.getCandidateKey()).isEqualTo("smartphones|MOTOROLA|G35TURBO");
+		assertThat(link.getName()).isEqualTo("Moto G35 Turbo");
+		assertThat(link.getConfidence()).isEqualTo(Confidence.CERTAIN);
+		assertThat(link.getLineKey()).isEqualTo("smartphones|MOTOROLA|G35TURBO|128");
+		assertThat(link.getEvidence()).containsExactly(
+				new Evidence(EvidenceKind.CORRECTION, "NAME", "https://example.org/proof", null, null));
+		assertThat(report.corrected()).isEqualTo(1);
+		assertThat(JsonMapper.shared().writeValueAsString(g35.getModelGroup())).isEqualTo(g35Before);
+		assertThat(JsonMapper.shared().writeValueAsString(turbo.getModelGroup())).isEqualTo(turboBefore);
+
+		// The name a title would give joins the line of that name; the capacities are still checked
+		VariantLines.assign(List.of(misread, g35, turbo), smartphones,
+				names(Map.of(840023200001L, "Motorola Moto G35")), NOW, MAX_OFFER_AGE);
+		assertThat(misread.getModelGroup().getLineKey()).isEqualTo(g35.getModelGroup().getLineKey());
+		misread.getAttributes().getIndexed().put("STORAGE_CAPACITY", new IndexedAttribute("STORAGE_CAPACITY", "256"));
+		VariantLines.assign(List.of(misread, g35, turbo), smartphones,
+				names(Map.of(840023200001L, "Motorola Moto G35")), NOW, MAX_OFFER_AGE);
+		assertThat(misread.getModelGroup().getConfidence()).isEqualTo(Confidence.CONTRADICTED);
+	}
+
+	/** A page without any name gets one, and the network of the name separates it from the other network. */
+	@Test
+	void theNetworkOfASetNameCounts() {
+		Product unnamed = phone(6941812700001L, "REDMI", 256, 8, "Smartphone 256 Go Noir");
+		Product note5g = phone(6941812700002L, "REDMI", 256, 8, "Redmi Note 14 5G 8/256 Go Noir");
+		assign(unnamed, note5g);
+		assertThat(unnamed.getModelGroup()).isNull();
+
+		VariantLines.assign(List.of(unnamed, note5g), smartphones,
+				names(Map.of(6941812700001L, "Xiaomi Redmi Note 14 4G")), NOW, MAX_OFFER_AGE);
+		assertThat(unnamed.getModelGroup().getCandidateKey()).isEqualTo("smartphones|REDMI|NOTE144G");
+		assertThat(note5g.getModelGroup().getCandidateKey()).isEqualTo("smartphones|REDMI|NOTE14");
+
+		VariantLines.assign(List.of(unnamed, note5g), smartphones,
+				names(Map.of(6941812700001L, "Redmi Note 14 5G")), NOW, MAX_OFFER_AGE);
+		assertThat(unnamed.getModelGroup().getLineKey()).isEqualTo(note5g.getModelGroup().getLineKey());
+	}
+
+	private static SameProductCorrections names(Map<Long, String> names) {
+		return new SameProductCorrections() {
+			@Override
+			public Optional<Correction> find(long id, long otherId) {
+				return Optional.empty();
+			}
+
+			@Override
+			public Optional<NameCorrection> findName(String verticalId, long id) {
+				return Optional.ofNullable(names.get(id)).filter(name -> "smartphones".equals(verticalId))
+						.map(name -> new NameCorrection(name, "https://example.org/proof"));
+			}
+		};
 	}
 
 	/** The line head stays until a new winner wins two batches in a row. */
