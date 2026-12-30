@@ -60,7 +60,7 @@ describe('ImpactScoreNote', () => {
     })
 
     const label =
-      'ImpactScore 16,3 sur 20. Top 10 % : mieux classé que 97 % des lave-linge notés.'
+      'ImpactScore 16,3 sur 20. Top 10 % : mieux que 97 % des lave-linge notés.'
     expect(wrapper.attributes('role')).toBe('img')
     expect(wrapper.attributes('aria-label')).toBe(label)
     expect(wrapper.attributes('title')).toBe(label)
@@ -231,7 +231,7 @@ describe('ImpactScoreNote', () => {
 
     expect(wrapper.find('.impact-score-note__frame').exists()).toBe(false)
     expect(wrapper.attributes('aria-label')).toBe(
-      'ImpactScore 17 sur 20. Top 10 % : mieux classé que 100 % des téléviseurs notés.'
+      'ImpactScore 17 sur 20. Top 10 % : mieux que 100 % des téléviseurs notés.'
     )
   })
 
