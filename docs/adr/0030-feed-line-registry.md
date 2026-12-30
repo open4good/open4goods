@@ -49,8 +49,11 @@ and confirming the Elasticsearch write are lots 3a and 3b (GOU-5707).
 8. **Measures.** At each commit, per group: identical, changed, new, absent, removed and kept lines, lines refused or
    without GTIN, share of lines in one of our categories, columns that change most (sample), GTINs with several lines
    in the group and GTINs shared with another group of the datasource, files not imported again by the network, time
-   spent and state size. They are logged and served by `GET /feeds/line-registry` (last 5 runs per group, kept across
-   restarts).
+   spent and state size. They are served by `GET /feeds/line-registry` (admin key; last 5 runs per group, newest
+   first, kept across restarts). `FeedLineRegistryService` also logs them at `INFO`, but beta and production set
+   `org.open4goods` to `warn` (GOU-1815): they are not in `nohup-api.log`. To read them without the admin key, run
+   the `📸 Reference datasets snapshot` workflow with `route=feeds/line-registry` (GOU-5715,
+   `docs/operations/reference-datasets-snapshot.md`).
    - **Volatile changes (GOU-5714).** To tell whether a line changed for its price alone, `feedservice` gives each
      column a kind when it fingerprints the line (`FeedLineColumns`): price, stock, URL (product or affiliated link),
      date (update, import), image or other, from the columns the CSV configuration of the feed, or the default columns

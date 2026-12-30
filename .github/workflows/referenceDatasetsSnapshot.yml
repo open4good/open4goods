@@ -1,8 +1,10 @@
 name: 📸 Reference datasets snapshot
-run-name: 📸 Reference datasets snapshot ${{ inputs.env }} by @${{ github.actor }}
+run-name: 📸 Reference datasets snapshot ${{ inputs.env }} ${{ inputs.route }} by @${{ github.actor }}
 
-# Read only: GET /reference-datasets of the api (settings, state and last 5 reports of each reference source, kept in
-# memory until the api restarts) with the environment's admin key, saved as a JSON artifact (GOU-3356). The api is
+# Read only: one admin GET of the api with the environment's admin key, saved as a JSON artifact. Route
+# `reference-datasets` (default, GOU-3356): settings, state and last 5 reports of each reference source, kept in memory
+# until the api restarts. Route `feeds/line-registry` (GOU-5715, ADR 0030): last 5 runs of each group of the feed line
+# registry, kept across restarts; the api does not log them on beta nor prod (org.open4goods at warn). The api is
 # called on its host through SSH, on the loopback: the public vhost is behind Caddy's basic auth, which takes the
 # Authorization header (GOU-3358). No POST, no restart, no deploy concurrency group.
 # Procedure: docs/operations/reference-datasets-snapshot.md.
@@ -16,6 +18,12 @@ on:
         default: beta
         type: choice
         options: [beta, prod]
+      route:
+        description: "Admin route read (closed list, no free path)"
+        required: true
+        default: reference-datasets
+        type: choice
+        options: [reference-datasets, feeds/line-registry]
 
 permissions:
   contents: read
@@ -27,9 +35,10 @@ jobs:
     timeout-minutes: 5
     env:
       TARGET_ENV: ${{ inputs.env }}
+      ROUTE: ${{ inputs.route || 'reference-datasets' }}
 
     steps:
-      - name: 📥 GET /reference-datasets
+      - name: 📥 GET the admin route
         id: read
         shell: bash
         env:
@@ -45,18 +54,25 @@ jobs:
             beta|prod) ;;
             *) echo "::error::Unsupported environment ${TARGET_ENV}"; exit 1 ;;
           esac
+          # Closed list: the dispatch API checks a choice input, this case checks it again and gives each route its
+          # file name; the URL is never built from the input itself.
+          case "${ROUTE}" in
+            reference-datasets) path=reference-datasets; slug=reference-datasets ;;
+            feeds/line-registry) path=feeds/line-registry; slug=feeds-line-registry ;;
+            *) echo "::error::Unsupported route ${ROUTE}"; exit 1 ;;
+          esac
           for name in O4G_INTERNAL_API_KEY DEPLOY_SSH_HOST DEPLOY_SSH_USER DEPLOY_SSH_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::Secret for ${name} is missing from environment ${TARGET_ENV}"
               exit 1
             fi
           done
-          url=http://127.0.0.1:8081/reference-datasets
+          url="http://127.0.0.1:8081/${path}"
           ssh_dir=$(mktemp -d)
           trap 'rm -rf "${ssh_dir}"' EXIT
           (umask 077 && printf '%s\n' "${DEPLOY_SSH_KEY}" > "${ssh_dir}/id")
           stamp=$(date -u +%Y%m%dT%H%M%SZ)
-          file="reference-datasets-${stamp}.json"
+          file="${slug}-${stamp}.json"
           # The header goes through ssh's stdin to the remote curl (printf is a builtin): the key is in no command line,
           # URL nor log, and the loopback call skips Caddy. The remote curl appends the HTTP status as a last line.
           printf 'Authorization: %s\n' "${O4G_INTERNAL_API_KEY}" \
@@ -71,26 +87,71 @@ jobs:
             echo "::error::GET ${url} answered HTTP ${status}, expected 200"
             exit 1
           fi
-          if ! jq -e 'type == "array"' "${file}" > /dev/null; then
-            echo "::error::GET ${url} did not answer a JSON array"
-            exit 1
-          fi
-          if ! jq -e 'length > 0' "${file}" > /dev/null; then
-            echo "::error::GET ${url} answered no source"
-            exit 1
-          fi
+          case "${ROUTE}" in
+            reference-datasets)
+              if ! jq -e 'type == "array"' "${file}" > /dev/null; then
+                echo "::error::GET ${url} did not answer a JSON array"
+                exit 1
+              fi
+              if ! jq -e 'length > 0' "${file}" > /dev/null; then
+                echo "::error::GET ${url} answered no source"
+                exit 1
+              fi
+              ;;
+            feeds/line-registry)
+              # FeedController answers Map<String, List<LineRegistryPassReport>>: by group, its last runs, newest first.
+              if ! jq -e 'type == "object" and all(.[]; type == "array")' "${file}" > /dev/null; then
+                echo "::error::GET ${url} did not answer a JSON object of report lists by group"
+                exit 1
+              fi
+              if ! jq -e '[.[] | length] | add // 0 | . > 0' "${file}" > /dev/null; then
+                echo "::error::GET ${url} answered no report: line registry off, or no group committed a run yet (ADR 0030)"
+                exit 1
+              fi
+              ;;
+          esac
           echo "file=${file}" >> "${GITHUB_OUTPUT}"
-          echo "name=reference-datasets-${TARGET_ENV}-${stamp}" >> "${GITHUB_OUTPUT}"
-          {
-            echo "### Reference datasets (${TARGET_ENV}, ${stamp})"
-            echo
-            echo "| Source | enabled | state | Reports | Last report: dryRun, finishedAt, error |"
-            echo "| --- | --- | --- | --- | --- |"
-            jq -r '.[] | "| \(.id) | \(.enabled) | \(.state) | \(.lastReports | length) | "
-              + (if (.lastReports | length) > 0
-                 then (.lastReports[0] | "\(.dryRun), \(.finishedAt // "running"), \(.error // "none" | gsub("[|\r\n]"; " "))")
-                 else "none" end) + " |"' "${file}"
-          } >> "${GITHUB_STEP_SUMMARY}"
+          echo "name=${slug}-${TARGET_ENV}-${stamp}" >> "${GITHUB_OUTPUT}"
+          case "${ROUTE}" in
+            reference-datasets)
+              {
+                echo "### Reference datasets (${TARGET_ENV}, ${stamp})"
+                echo
+                echo "| Source | enabled | state | Reports | Last report: dryRun, finishedAt, error |"
+                echo "| --- | --- | --- | --- | --- |"
+                jq -r '.[] | "| \(.id) | \(.enabled) | \(.state) | \(.lastReports | length) | "
+                  + (if (.lastReports | length) > 0
+                     then (.lastReports[0] | "\(.dryRun), \(.finishedAt // "running"), \(.error // "none" | gsub("[|\r\n]"; " "))")
+                     else "none" end) + " |"' "${file}"
+              } >> "${GITHUB_STEP_SUMMARY}"
+              ;;
+            feeds/line-registry)
+              # Last run of each group, then the total of these last runs. The JSON omits null counts (Jackson
+              # non-empty): a count in a category absent from a report is unknown, its total says how many are.
+              {
+                echo "### Feed line registry (${TARGET_ENV}, ${stamp}), last run of each group"
+                echo
+                printf '| %s ' Group kind 'committedAt (UTC)' lines identical changed linesInCategory identicalInCategory \
+                  multiLineLines
+                echo "|"
+                echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+                jq -r '
+                  def known($k): if has($k) and .[$k] != null then .[$k] | tostring else "unknown" end;
+                  def sum($k): map(.[$k] // 0) | add // 0;
+                  def sumKnown($k): (map(select(has($k) and .[$k] != null)) | length) as $n
+                    | (map(.[$k] // 0) | add // 0 | tostring)
+                      + (if $n < length then " (\(length - $n) unknown)" else "" end);
+                  (to_entries | map(select(.value | length > 0) | {group: .key} + .value[0])) as $last
+                  | ($last[] | "| \(.group | gsub("[|\r\n]"; " ")) | \(.kind // "unknown") | "
+                      + "\(if .committedAt then (.committedAt / 1000 | floor | todate) else "unknown" end) | "
+                      + "\(.lines // 0) | \(.identical // 0) | \(.changed // 0) | \(known("linesInCategory")) | "
+                      + "\(known("identicalInCategory")) | \(.multiLineLines // 0) |"),
+                    "| **Total (\($last | length) groups)** | | | \($last | sum("lines")) | \($last | sum("identical")) | "
+                      + "\($last | sum("changed")) | \($last | sumKnown("linesInCategory")) | "
+                      + "\($last | sumKnown("identicalInCategory")) | \($last | sum("multiLineLines")) |"' "${file}"
+              } >> "${GITHUB_STEP_SUMMARY}"
+              ;;
+          esac
 
       - name: 📦 Upload the JSON
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

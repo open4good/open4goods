@@ -547,8 +547,8 @@ fichier de registre (tableau JSON, lu en flux) en `FamilyRecord`, un par identif
 
 `POST /reference-datasets/laptop-coverage` (clé admin) lance le rapport : 202, ou 409 si un run tourne.
 `GET /reference-datasets/laptop-coverage` donne `running` et le dernier rapport, gardé en mémoire jusqu'au
-redémarrage. Le workflow `referenceDatasetsSnapshot.yml` ne lit que `GET /reference-datasets` : il ne publie pas ce
-rapport.
+redémarrage. Le workflow `referenceDatasetsSnapshot.yml` ne lit que `GET /reference-datasets` et
+`GET /feeds/line-registry` (entrée `route`) : il ne publie pas ce rapport.
 
 - **Population** : fiches de la verticale `laptop` (masquée, GOU-3834 ; son batch classe le stock des catégories
   marchandes, GOU-3413) avec `offersCount > 0`. Le repli par catégories prévu par la carte n'est pas codé : la
@@ -1090,8 +1090,10 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   n'est retiré. Un run coupé par un arrêt est fusionné comme incomplet par la passe suivante.
 - **Routes admin** : `GET /feeds/line-registry` (5 derniers runs par groupe, le plus récent d'abord,
   `LineRegistryPassReport`) et `DELETE /feeds/line-registry/{datasourceConfigName}` (remise à zéro d'un groupe).
-  `DatasourcePurgeService` remet à zéro les groupes de la source purgée. Chaque fusion est aussi journalisée
-  (`Feed line registry of <groupe>: ...`).
+  `DatasourcePurgeService` remet à zéro les groupes de la source purgée. Chaque fusion est aussi journalisée en
+  `INFO` (`Feed line registry of <groupe>: ...`), niveau que la bêta et la prod ne gardent pas (`org.open4goods` à
+  `warn`, GOU-1815) : lire les rapports par le workflow `referenceDatasetsSnapshot.yml`, `route=feeds/line-registry`
+  (GOU-5715, `docs/operations/reference-datasets-snapshot.md`).
 - **Changements volatils (GOU-5714)** : `feedservice` donne à chaque colonne un type (`FeedLineColumns` : prix,
   stock, URL, date, image, autre), d'après la configuration CSV du flux puis les colonnes par défaut du parsing ; une
   image `images2.productserve.com` garde un second hash sans `feedId`. L'empreinte ne change pas. Dans l'échantillon,
