@@ -57,6 +57,10 @@ export interface ProductAttributesDto {
    * All raw attributes keyed by their identifier
    */
   allAttributes?: { [key: string]: ProductAttributeDto }
+  /**
+   * Values of the same product under other barcodes, for the attributes missing from indexedAttributes, each with its twinGtin. For display only: no score, filter or list reads them. Present on the page of a product only, with joinedOffers, when there is one
+   */
+  twinAttributes?: { [key: string]: ProductIndexedAttributeDto } | null
 }
 
 /**
@@ -101,6 +105,15 @@ export function ProductAttributesDtoFromJSONTyped(
       json['allAttributes'] == null
         ? undefined
         : mapValues(json['allAttributes'], ProductAttributeDtoFromJSON),
+    twinAttributes:
+      json['twinAttributes'] === undefined
+        ? undefined
+        : json['twinAttributes'] === null
+          ? null
+          : mapValues(
+              json['twinAttributes'],
+              ProductIndexedAttributeDtoFromJSON
+            ),
   }
 }
 
@@ -135,5 +148,9 @@ export function ProductAttributesDtoToJSONTyped(
       value['allAttributes'] == null
         ? undefined
         : mapValues(value['allAttributes'], ProductAttributeDtoToJSON),
+    twinAttributes:
+      value['twinAttributes'] == null
+        ? undefined
+        : mapValues(value['twinAttributes'], ProductIndexedAttributeDtoToJSON),
   }
 }

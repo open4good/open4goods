@@ -147,6 +147,22 @@ describe('ProductPriceVerdict', () => {
     expect(wrapper.text()).toContain('deviation of 2%')
   })
 
+  it('renders nothing when the shown offer comes from another barcode (GOU-5504)', () => {
+    const product = makeProductWithHistory(90, [100, 110, 120])
+    const twin = { ...product.offers!.bestPrice!, twinGtin: '4000000000002' }
+    product.offers!.bestPrice = twin
+    product.offers!.bestNewOffer = twin
+    product.offers!.offersByCondition = {
+      NEW: [twin, { price: 130, datasourceName: 'darty.com' }],
+    }
+    const wrapper = mount(ProductPriceVerdict, {
+      props: { product },
+      global: globalOptions,
+    })
+
+    expect(wrapper.html()).toBe('<!--v-if-->')
+  })
+
   it('renders nothing without 3 records of the shown merchant (GOU-3205)', () => {
     // History recorded before the merchant was stored.
     const product = makeProductWithHistory(90, [100, 110, 120], null)

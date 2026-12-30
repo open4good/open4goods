@@ -3,6 +3,7 @@ import { useRuntimeConfig } from '#imports'
 import guardPlugin from '~/plugins/plausible-guard.client'
 import plugin from '~/plugins/plausible-return-visit.client'
 import { RETURN_VISIT_STORAGE_KEY } from '~/utils/return-visit'
+import { configureEditionHosts } from '~~/shared/utils/editions'
 
 type Setup = { setup: () => void }
 
@@ -46,6 +47,7 @@ describe('plausible-return-visit plugin', () => {
     window.localStorage.clear()
     vi.useRealTimers()
     vi.unstubAllGlobals()
+    configureEditionHosts(useRuntimeConfig().public.editionHosts)
   })
 
   it('sends oui for a visit 5 days ago and stores today', async () => {
@@ -64,6 +66,39 @@ describe('plausible-return-visit plugin', () => {
     await sendPageview()
     expect(sentProps(0)).toEqual({ retour_28j: 'non' })
     expect(sentProps(1)).toBeUndefined()
+    expect(window.localStorage.getItem(RETURN_VISIT_STORAGE_KEY)).toBe(
+      '2026-11-30'
+    )
+  })
+
+  it('neither reads nor writes the date on de-AT, and still sends the pageview (GOU-5304)', async () => {
+    configureEditionHosts(`${window.location.hostname}=de-AT`)
+    window.localStorage.setItem(RETURN_VISIT_STORAGE_KEY, '2026-11-25')
+    const getItem = vi.spyOn(Storage.prototype, 'getItem')
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    setupPlugins()
+    await sendPageview()
+    expect(getItem).not.toHaveBeenCalled()
+    expect(setItem).not.toHaveBeenCalled()
+
+    // The guard did not turn Plausible off: the pageview leaves as the tracker wrote it.
+    expect(useRuntimeConfig().public.plausible.enabled).toBe(true)
+    expect(nativeFetch).toHaveBeenCalledExactlyOnceWith(EVENT_URL, {
+      method: 'POST',
+      body: pageviewBody(),
+    })
+    getItem.mockRestore()
+    expect(window.localStorage.getItem(RETURN_VISIT_STORAGE_KEY)).toBe(
+      '2026-11-25'
+    )
+  })
+
+  it.each(['fr-FR', 'fr-BE'])('keeps the date on %s', async edition => {
+    configureEditionHosts(`${window.location.hostname}=${edition}`)
+    window.localStorage.setItem(RETURN_VISIT_STORAGE_KEY, '2026-11-25')
+    setupPlugins()
+    await sendPageview()
+    expect(sentProps()).toEqual({ retour_28j: 'oui' })
     expect(window.localStorage.getItem(RETURN_VISIT_STORAGE_KEY)).toBe(
       '2026-11-30'
     )

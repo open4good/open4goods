@@ -322,7 +322,10 @@ search reads `offerNames` only.
 
 front-api never serves an offer older than `front.offers.max-age` (default: the
 api rule `ProductRepository.VALID_UNTIL_DURATION`, 2 days), measured from the
-offer `timeStamp`; an offer without timestamp is treated as stale. The api drops
+offer `timeStamp`; an offer without timestamp is treated as stale. An offer whose
+`expiresAt` is in the future stays fresh (GOU-5705, `OfferValidity`): its feed
+row was skipped, not removed. The search queries read the same rule on
+`price.minPrice.expiresAt`. The api drops
 such offers only when it re-aggregates a product, and the daily batch only
 re-aggregates vertical products: products outside verticals (books, DVDs...)
 keep their old offers in Elasticsearch (GOU-1385).

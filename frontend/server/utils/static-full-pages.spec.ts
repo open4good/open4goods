@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import deAT from '../../i18n/locales/de-AT.json'
 import { getStaticFullPage } from './static-full-pages'
 
 describe('getStaticFullPage', () => {
@@ -121,13 +122,44 @@ describe('getStaticFullPage', () => {
     expect(html).toContain('deux minutes après la dernière requête')
   })
 
-  // A legal text belongs to a market: the Austrian edition does not read the one of France.
+  // Shown as the title and the introduction of the page, and in its head tags.
   it.each([
-    'webpages:default:legal-notice:WebHome',
-    'webpages:default:data-privacy:WebHome',
-  ])('returns null, not the page of fr-FR, for %s in de-AT', blocId => {
-    expect(getStaticFullPage(blocId, 'de-AT')).toBeNull()
-  })
+    [
+      'fr-BE',
+      'legal-notice',
+      'Les mentions légales et les CGU de Nudger',
+      'Mentions légales | Nudger',
+      'Les mentions légales de Nudger',
+    ],
+    [
+      'fr-BE',
+      'data-privacy',
+      'Politique de confidentialité',
+      'Politique de confidentialité | Nudger',
+      'La Politique de confidentialité de Nudger',
+    ],
+    [
+      'de-AT',
+      'legal-notice',
+      'Impressum und Nutzungsbedingungen',
+      'Impressum | Nudger',
+      'Das Impressum von Nudger',
+    ],
+    [
+      'de-AT',
+      'data-privacy',
+      'Datenschutzerklärung',
+      'Datenschutzerklärung | Nudger',
+      'Die Datenschutzerklärung von Nudger',
+    ],
+  ] as const)(
+    'gives %s its own titles for %s (GOU-5304)',
+    (edition, page, pageTitle, metaTitle, metaDescription) => {
+      expect(
+        getStaticFullPage(`webpages:default:${page}:WebHome`, edition)
+      ).toMatchObject({ pageTitle, metaTitle, metaDescription })
+    }
+  )
 
   describe('fr-BE (GOU-5278)', () => {
     const html = (page: string) =>
@@ -161,7 +193,45 @@ describe('getStaticFullPage', () => {
     })
   })
 
-  it.each(['fr-FR', 'fr-BE'] as const)(
+  // Anchors that a new version of the text keeps, not its sentences.
+  describe('de-AT (GOU-5304)', () => {
+    const html = (page: string) =>
+      getStaticFullPage(`webpages:default:${page}:WebHome`, 'de-AT')
+        ?.htmlContent ?? ''
+
+    it.each(['legal-notice', 'data-privacy'])(
+      'links %s to nudger.at, never to another edition',
+      page => {
+        expect(html(page)).toContain('https://nudger.at/kontakt')
+        expect(html(page)).not.toMatch(/https:\/\/nudger\.(?:fr|be)/)
+      }
+    )
+
+    it('states the merchants of another country and the Amazon disclosure', () => {
+      const { label } = deAT.product.price.foreignMerchant
+      expect(html('legal-notice')).toContain(label)
+      expect(html('legal-notice')).toContain(
+        'Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.'
+      )
+    })
+
+    it('names the Austrian data protection authority', () => {
+      expect(html('data-privacy')).toContain('https://www.dsb.gv.at/')
+    })
+
+    it('does not announce the visit date, which this edition never stores', () => {
+      expect(html('data-privacy')).not.toContain('nudger_derniere_visite')
+    })
+
+    it.each(['legal-notice', 'data-privacy'])(
+      'leaves no passage to fill in on %s',
+      page => {
+        expect(html(page)).not.toMatch(/\[[^\]]+\]/)
+      }
+    )
+  })
+
+  it.each(['fr-FR', 'fr-BE', 'de-AT'] as const)(
     'names the providers of the site in the data-privacy page of %s (GOU-5278)',
     edition => {
       const html =

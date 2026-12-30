@@ -195,7 +195,7 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   `feed.providers.awin.awin.max-import-age` (or `feed.awin.max-import-age` when `feed.providers.awin` is not defined),
   for example `30d`, leaves out the feeds imported before that age. The default `0` leaves out none. A feed left out is
   not read and not expected by the pass of its merchant. Its offers expire with the next complete pass of the merchant,
-  at the latest after 48 hours. A feed without a known date is always read. Beta sets `30d` (GOU-5376), prod keeps `0`.
+  at the latest after 48 hours. A feed without a known date is always read. Beta (GOU-5376) and prod (GOU-5695) set `30d`.
 - **Awin excluded feeds (GOU-5257).** `feed.providers.awin.awin.exclude-feed-ids` (or `feed.awin.exclude-feed-ids` when
   `feed.providers.awin` is not defined) lists the `Feed ID` of feeds that are never read; it is empty by default. The
   other feeds of the merchant are read, and the pass of the merchant does not expect the excluded one, as for a frozen
@@ -213,6 +213,8 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 - `feed.indexation.resume-pass` (GOU-5539): `enabled` (`false` by default, `true` in beta), `max-age` (16 h) and
   `max-resumes` (3). At startup the api queues again the feeds that its last full pass had not finished, with the
   original start of the pass. Rules, limits and rollback: `api/AGENTS.md`.
+- `feed.indexation.line-registry` (GOU-5704, ADR 0030): `off` by default, `measure` in beta; `on` is refused at startup
+  until lots 3a and 3b. See [Feed line registry](#feed-line-registry-gou-5704-adr-0030).
 
 ## Interrupted imports
 
@@ -264,6 +266,25 @@ and queue date, GOU-4819), never by the queued `DataSourceProperties`, whose URL
 gives the queued datasources; `isQueueEmpty()` tells whether feeds are waiting, `isBusy()` whether one is waiting or being
 read. It keeps no statistics of the reads: the
 read journal above does (`GET /feeds/reads` of the api).
+
+## Feed line registry (GOU-5704, ADR 0030)
+
+`FeedIndexingService.setLineRegistry` registers a `FeedLineRegistry`, kept by the api
+(`FeedLineRegistryService`). For each feed URL the worker opens a `FeedLineRead` (`readStarted`), then tells it each
+line: `accepted(gtin, line)` for a line that gave a fragment (the GTIN may be `null`), `refused()` for a line the reader
+refused, and `ended(outcome, fingerprintNanos)` once the read ends. The fingerprint (`FeedLineFingerprint`) is taken
+from the raw columns, before `parseCsvLine`, with a seed of the feed configuration, the reader version
+(`READ_VERSION`, to raise when the reading of a line changes) and `stockProvesNothing`.
+
+Each column of the line also gets a kind (`FeedLineColumns`, GOU-5714): price, stock, URL, date, image or other,
+from the columns the CSV configuration of the feed gives to these fields, then the default columns the parsing reads
+(`DEFAULT_*_COLUMNS` of the worker), then a fixed list of date columns (`last_updated`...). An image column holding an
+`images2.productserve.com` address keeps a second hash of its value without the values of `feedId`. Neither changes
+the fingerprint; the api uses them in its sample of lines only.
+
+Without a registry (`FeedLineRegistry.NONE`, setting `off`) no fingerprint is computed. An exception of the registry
+never stops a read: it is logged once and the read goes on without it. The fragments are the same with and without a
+registry.
 
 ## Presumed stock (GOU-5306)
 

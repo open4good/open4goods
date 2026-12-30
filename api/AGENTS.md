@@ -197,7 +197,8 @@ Déclenchement : `checkProductsBackup()` (`@Scheduled`, `api.backup.products-bac
 `api.backup.products-backup-check-interval` défaut `PT1H`) lance `backupProducts()` si aucun export ne tourne et si
 `products-backup-manifest.json` est absent, illisible ou plus ancien que `api.backup.products-backup-interval-hours`
 (défaut 168). Un redémarrage de l'api ne repousse donc plus la sauvegarde. La décision est loguée en `info`.
-`POST /backup/products/export` force toujours la sauvegarde. Le profil local ne lance rien (stub `LocalDevConfig`).
+`POST /backup/products/export` force toujours la sauvegarde. Elle tient `BatchRunningMarker` jusqu'à sa fin : un
+déploiement diffère le redémarrage de l'api (GOU-5700). Le profil local ne lance rien (stub `LocalDevConfig`).
 À la première vérification, si aucun export ne tourne, `.tmp/` est vidé (volume libéré logué) ; les fichiers publiés,
 le manifest et le `.sha256` ne sont jamais touchés. Pas de reprise d'une sauvegarde interrompue.
 
@@ -211,7 +212,9 @@ rien du stock donne `UNKNOWN`, offre gardée ; de même une quantité négative 
 (GOU-4907). `PRESUMED` (GOU-5306, seulement avec `feed.indexation.presumed-stock` à `on`) : son flux dit `en stock` sur
 toutes ses lignes ; l'offre est gardée et classée comme `INSTOCK`. Une offre expire
 `ProductRepository.VALID_UNTIL_DURATION` (2 jours) après l'indexation de son fragment, ou plus tôt par lecture de son
-flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Par couple (datasource, état),
+flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Une offre dont `expiresAt` est dans
+le futur reste valable au-delà des 2 jours (GOU-5705, règle unique `OfferValidity` du module `model`, reprise par les
+requêtes Elasticsearch sur `price.minPrice.expiresAt`) ; aucun code ne l'écrit encore (lot 3). Par couple (datasource, état),
 on garde une offre, prise dans le dernier passage de flux du couple (en `dry-run` et `on`, l'offre courante de chaque
 autre flux du couple va dans `price.feedOffers`, jamais affichée) : les offres vues à moins de
 `PriceAggregationService.FEED_RUN_WINDOW` (12 h) de la plus récente. Parmi elles, le prix le plus bas (plusieurs
@@ -260,8 +263,11 @@ Diagnostic en lecture seule des fiches qui ont perdu leurs offres : `scripts/dia
 agrégations, l'index peut garder un `price.minPrice`, un `offersCount` et des `price.conditions` périmés, jusqu'à
 environ 4 jours. Le site et le MCP filtrent et trient alors sur un prix qui n'est plus proposé.
 
-- **Sélection** : `lastChange` dans les 2 derniers jours (`VALID_UNTIL_DURATION`), `offersCount` > 0 et
-  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France).
+- **Sélection** : `lastChange` dans les 2 derniers jours (`VALID_UNTIL_DURATION`) ou `price.minPrice.expiresAt` futur
+  sur un marché (fiche dont les lignes de flux sont sautées, GOU-5705), `offersCount` > 0 et
+  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France). Avec
+  `honour-expires-at` à `false`, `expiresAt` est ignoré : toute offre expire à 2 jours (retour arrière du registre
+  à `off`, plan GOU-5542 § 3.3) ; à `true`, une meilleure offre dont `expiresAt` est futur n'est pas sélectionnée.
   Bornes fixées au début de la passe. Le tri commence par la meilleure
   offre la plus ancienne (`search_after`). La passe lit seulement `lastChange`, `price` et `offersCount`, par pages de
   `page-size`, et s'arrête à `max-products-per-pass` fiches. Les suivantes attendent la passe d'après.
@@ -285,6 +291,7 @@ Propriétés `api.price-expiry-sweep.*` (`PriceExpirySweepProperties`) :
 | `initial-delay` | `PT10M` | délai avant la première passe après le démarrage |
 | `page-size` | `500` | fiches lues et mises à jour par page |
 | `max-products-per-pass` | `20000` | plafond de fiches par passe |
+| `honour-expires-at` | `false` | `true` : une offre dont `expiresAt` est futur reste valable ; `false` : 2 jours pour toutes (GOU-5705) |
 
 Activé en bêta (GOU-3114) par `application-beta.yml`, chargé avec le profil `beta` que `jvm-launch.sh`
 (open4goods-config) pose en bêta (`spring.profiles.active=nudger,beta`), puis en prod (GOU-3125) par
@@ -352,7 +359,7 @@ images trop petites écartées avant l'analyse, pour la verticale seule (différ
 ## Nettoyage des ressources orphelines
 
 `POST /batch/clean-resources?mode=DRY_RUN|MOVE|DELETE` répond `202` immédiatement et exécute le balayage en tâche de
-fond (un seul à la fois ; un second appel pendant un run renvoie l'état courant). `GET /batch/clean-resources` donne
+fond (un seul à la fois ; un second appel pendant un run renvoie l'état courant), en tenant `BatchRunningMarker` (GOU-5700). `GET /batch/clean-resources` donne
 l'état (`IDLE`, `RUNNING`, `COMPLETED` avec le rapport, `FAILED`). Les clés actives sont stockées par empreinte 64 bits
 dans un `long[]` trié (`ActiveKeySet`, ~8 o/clé) : une collision ne peut que conserver un fichier, jamais classer un
 fichier référencé comme orphelin. Si le tas ne suffit pas, le run s'abandonne (`aborted`, aucun fichier touché).
@@ -548,8 +555,8 @@ fichier de registre (tableau JSON, lu en flux) en `FamilyRecord`, un par identif
 
 `POST /reference-datasets/laptop-coverage` (clé admin) lance le rapport : 202, ou 409 si un run tourne.
 `GET /reference-datasets/laptop-coverage` donne `running` et le dernier rapport, gardé en mémoire jusqu'au
-redémarrage. Le workflow `referenceDatasetsSnapshot.yml` ne lit que `GET /reference-datasets` : il ne publie pas ce
-rapport.
+redémarrage. Le workflow `referenceDatasetsSnapshot.yml` ne lit que `GET /reference-datasets` et
+`GET /feeds/line-registry` (entrée `route`) : il ne publie pas ce rapport.
 
 - **Population** : fiches de la verticale `laptop` (masquée, GOU-3834 ; son batch classe le stock des catégories
   marchandes, GOU-3413) avec `offersCount > 0`. Le repli par catégories prévu par la carte n'est pas codé : la
@@ -1104,6 +1111,50 @@ pas vide. Aucune migration : l'existant est la France par définition.
 Testé sur ES réel par `ProductIndexOfferFeedKeysIT`, `PriceExpirySweepServiceIT`, `FeedReadSweepServiceIT` et
 `DatasourcePurgeServiceIT`.
 
+## Registre des lignes de flux (GOU-5704, ADR 0030)
+
+Lot 1 de GOU-5542, en mesure seulement : aucune offre ne change. `FeedLineRegistryService` garde, par
+`datasourceConfigName` (le groupe), le GTIN normalisé, l'empreinte 64 bits de chacune de ses lignes et la date de vue.
+Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLineFingerprint`, prise avant
+`parseCsvLine`). Une ligne refusée ou sans GTIN valide n'a pas d'entrée.
+
+- **Réglage** `feed.indexation.line-registry` : `off` (défaut, ni fichier ni empreinte), `measure` (bêta seule, posée
+  dans `application-beta.yml`), `on` (lots 3a et 3b) refusé au démarrage d'ici là. Retour arrière : `off` puis
+  redémarrage ; les fichiers restent jusqu'à une remise à zéro.
+- **Fichiers** sous `feed-line-registry/` du dossier de travail (`ApiProperties.getFeedLineRegistryFolder()`) :
+  `<groupe>.reg` (état trié, enregistrements de 24 octets, en-tête avec version et CRC32C), `<groupe>.<run>.obs`
+  (lignes du run en cours), `<groupe>.samples.json` (échantillon de 1 000 GTIN pour les colonnes), `reports.json`.
+  Écriture dans un fichier temporaire puis déplacement. Un état absent, illisible, tronqué ou d'une autre version
+  repart de zéro (`startedFrom` du rapport dit pourquoi).
+- **Run et retrait** : un run est la passe d'un groupe, ou une lecture hors passe. Il est fusionné quand
+  `FeedReadJournalService.passEnded` dit la passe finie. Passe complète : les entrées non vues sont retirées. Passe
+  incomplète (lecture `FAILED`, passe reprise après un arrêt) : gardées 48 h après leur dernière vue. Hors passe : rien
+  n'est retiré. Un run coupé par un arrêt est fusionné comme incomplet par la passe suivante.
+- **Routes admin** : `GET /feeds/line-registry` (5 derniers runs par groupe, le plus récent d'abord,
+  `LineRegistryPassReport`) et `DELETE /feeds/line-registry/{datasourceConfigName}` (remise à zéro d'un groupe).
+  `DatasourcePurgeService` remet à zéro les groupes de la source purgée. Chaque fusion est aussi journalisée en
+  `INFO` (`Feed line registry of <groupe>: ...`), niveau que la bêta et la prod ne gardent pas (`org.open4goods` à
+  `warn`, GOU-1815) : lire les rapports par le workflow `referenceDatasetsSnapshot.yml`, `route=feeds/line-registry`
+  (GOU-5715, `docs/operations/reference-datasets-snapshot.md`).
+- **Changements volatils (GOU-5714)** : `feedservice` donne à chaque colonne un type (`FeedLineColumns` : prix,
+  stock, URL, date, image, autre), d'après la configuration CSV du flux puis les colonnes par défaut du parsing ; une
+  image `images2.productserve.com` garde un second hash sans `feedId`. L'empreinte ne change pas. Dans l'échantillon,
+  parmi les lignes changées d'un GTIN à une ligne : `volatileOnly` (seuls prix, stock, URL ou date diffèrent, le
+  `feedId` d'une image mis à part) et `awinImageFeedIdOnly` (seul ce `feedId` diffère). Sur toutes les lignes :
+  `singleLineChanged` et `multiLineChangedLines` (lignes changées ou nouvelles d'un GTIN connu à plusieurs lignes).
+  Chaque compteur a sa version `...InCategory`, `null` si les catégories sont inconnues. Part estimée
+  `volatileShareInCategory` et `volatileShareOutOfCategory` : `(multi + volatileOnly / sampledChanged × single) /
+  (multi + single)`, les lignes des GTIN à plusieurs lignes comptées comme volatiles (borne haute pour elles). Seuil
+  de décision : 30 % (rang 11 du backlog 1.1.1, mesure GOU-5706). Un échantillon écrit avant GOU-5714 n'a pas le hash
+  sans `feedId` : à la première passe après le déploiement, une image Awin changée par son seul `feedId` compte comme
+  un vrai changement (le type d'une colonne se lit dans la lecture la plus récente).
+- **Mémoire** : le tas ne grandit pas avec le nombre de lignes (tri par morceaux de 262 144 enregistrements puis
+  fusion). Mesure : `mvn -q --offline -pl api test -Dtest='FeedLineRegistryServiceTest#theHeapDoesNotGrowWithTheEntries'
+  -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx48m`. Le 30/12/2026, pour 5 M de lignes : tas de 30 Mo après GC
+  (comme pour 10 000), état de 114 Mo, fusion de 6,6 s ; jusqu'à 4 fois l'état sur disque pendant la fusion.
+- **Une erreur du registre n'arrête jamais une lecture** : `FeedIndexingService` journalise la première et ignore les
+  appels suivants de cette lecture.
+
 ## Clé de flux des offres (GOU-4802)
 
 Une offre (`AggregatedPrice`) porte `feedKey`, la clé du flux qui l'a lue : nom de la configuration de datasource et
@@ -1152,7 +1203,7 @@ périmés (`PriceExpirySweepService`).
 - **Date d'import du flux (GOU-5190)** : `FeedRead.importedAt` et `AggregatedPrice.importedAt` disent quand le réseau (Awin,
   colonne `Last Imported`, UTC) a importé le fichier. Seconde date, pour l'affichage et le diagnostic : aucune règle
   d'expiration ne la lit, `timeStamp` reste la date de lecture. La liste Awin en mémoire date de son dernier chargement (01:43, ou un créneau de relecture, GOU-5439), donc cette
-  date peut être plus ancienne que celle du fichier lu. Un flux figé, écarté par `max-import-age` (`30d` en bêta, éteint en prod,
+  date peut être plus ancienne que celle du fichier lu. Un flux figé, écarté par `max-import-age` (`30d` en bêta et en prod,
   voir `services/feedservice/README.md`), ou un flux écarté par son `Feed ID` (`exclude-feed-ids`, GOU-5257), n'est
   pas attendu par la passe de son marchand, comme un fichier retiré.
 - **Groupe d'un seul fichier** : pas de déplacement possible. Règle par fichier de GOU-4803 : toute lecture valide depuis

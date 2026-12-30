@@ -155,6 +155,11 @@
                 </v-btn>
               </template>
             </v-data-table>
+            <!-- A single offer has no table: its price is in the history block below. -->
+            <PriceTaxNotice
+              v-if="!showNoOffersBanner"
+              class="product-price__tax-notice mt-3 mb-0"
+            />
           </v-col>
 
           <v-col cols="12" md="4">
@@ -283,7 +288,12 @@
                     v-if="bestNewOffer && bestNewOfferLink"
                     class="product-price__history-cta-mentions"
                   >
-                    <ProductOfferMentions :offer="bestNewOffer" />
+                    <ProductOfferMentions
+                      :offer="bestNewOffer"
+                      :best-among="
+                        offersOfBucket(offers?.offersByCondition, 'new')
+                      "
+                    />
                     <ProductOfferReportLink
                       :gtin="productGtin"
                       :merchant="bestNewOffer.datasourceName"
@@ -363,21 +373,27 @@
                 </div>
               </v-col>
               <v-col cols="12" md="8">
-                <ClientOnly v-if="!isTestEnvironment && hasNewHistory">
-                  <template #default>
-                    <VueECharts
-                      v-if="newChartOption && chartVisibility.new"
-                      :option="newChartOption"
-                      :autoresize="true"
-                      class="product-price__chart"
-                      @click="handleNewChartClick"
-                    />
-                    <div v-else class="product-price__chart-placeholder" />
-                  </template>
-                  <template #fallback>
-                    <div class="product-price__chart-placeholder" />
-                  </template>
-                </ClientOnly>
+                <!-- Holds the height of the chart from the server HTML until its code is loaded (GOU-5661). -->
+                <div
+                  v-if="!isTestEnvironment && hasNewHistory"
+                  class="product-price__chart-frame"
+                >
+                  <ClientOnly>
+                    <template #default>
+                      <VueECharts
+                        v-if="newChartOption && chartVisibility.new"
+                        :option="newChartOption"
+                        :autoresize="true"
+                        class="product-price__chart"
+                        @click="handleNewChartClick"
+                      />
+                      <div v-else class="product-price__chart-placeholder" />
+                    </template>
+                    <template #fallback>
+                      <div class="product-price__chart-placeholder" />
+                    </template>
+                  </ClientOnly>
+                </div>
                 <p
                   v-else-if="!hasNewHistory"
                   class="product-price__charts-empty-message product-price__charts-empty-message--inline"
@@ -498,7 +514,12 @@
                     v-if="bestOccasionOffer && bestOccasionOfferLink"
                     class="product-price__history-cta-mentions"
                   >
-                    <ProductOfferMentions :offer="bestOccasionOffer" />
+                    <ProductOfferMentions
+                      :offer="bestOccasionOffer"
+                      :best-among="
+                        offersOfBucket(offers?.offersByCondition, 'occasion')
+                      "
+                    />
                     <ProductOfferReportLink
                       :gtin="productGtin"
                       :merchant="bestOccasionOffer.datasourceName"
@@ -580,20 +601,25 @@
                 </div>
               </v-col>
               <v-col cols="12" md="8">
-                <ClientOnly v-if="!isTestEnvironment && hasOccasionHistory">
-                  <template #default>
-                    <VueECharts
-                      v-if="occasionChartOption && chartVisibility.occasion"
-                      :option="occasionChartOption"
-                      :autoresize="true"
-                      class="product-price__chart"
-                    />
-                    <div v-else class="product-price__chart-placeholder" />
-                  </template>
-                  <template #fallback>
-                    <div class="product-price__chart-placeholder" />
-                  </template>
-                </ClientOnly>
+                <div
+                  v-if="!isTestEnvironment && hasOccasionHistory"
+                  class="product-price__chart-frame"
+                >
+                  <ClientOnly>
+                    <template #default>
+                      <VueECharts
+                        v-if="occasionChartOption && chartVisibility.occasion"
+                        :option="occasionChartOption"
+                        :autoresize="true"
+                        class="product-price__chart"
+                      />
+                      <div v-else class="product-price__chart-placeholder" />
+                    </template>
+                    <template #fallback>
+                      <div class="product-price__chart-placeholder" />
+                    </template>
+                  </ClientOnly>
+                </div>
                 <p
                   v-else-if="!hasOccasionHistory"
                   class="product-price__charts-empty-message product-price__charts-empty-message--inline"
@@ -678,6 +704,7 @@ import type {
 import {
   OFFER_CONDITIONS,
   isRefurbished,
+  offersOfBucket,
 } from '~~/shared/utils/offer-condition'
 import { ensureECharts } from '~/utils/echarts-loader'
 import type { ChartColorKey } from '~~/config/theme/palettes'
@@ -687,6 +714,7 @@ import ProductPriceVerdict from '~/components/product/ProductPriceVerdict.vue'
 import ProductOfferMentions from '~/components/product/ProductOfferMentions.vue'
 import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
+import PriceTaxNotice from '~/components/shared/ui/PriceTaxNotice.vue'
 
 let echartsRegistered = false
 
@@ -1391,10 +1419,7 @@ const formatStat = (
 
 const newTrendLabel = computed(() =>
   resolvePriceTrendLabel(
-    resolveShownTrend(
-      props.offers?.newTrend,
-      bestNewOffer.value?.datasourceName
-    ),
+    resolveShownTrend(props.offers?.newTrend, bestNewOffer.value),
     bestNewOffer.value?.currency ??
       props.offers?.bestPrice?.currency ??
       marketCurrency
@@ -1752,6 +1777,10 @@ onBeforeUnmount(() => {
   margin-top: 0.75rem;
 }
 
+.product-price__tax-notice {
+  color: rgb(var(--v-theme-text-secondary));
+}
+
 .product-price__competition-card {
   border-radius: 24px;
   padding: 1.5rem;
@@ -1909,7 +1938,7 @@ onBeforeUnmount(() => {
   color: rgba(var(--v-theme-text-accent), 0.9);
 }
 
-.product-price__chart {
+.product-price__chart-frame {
   height: 310px;
 }
 

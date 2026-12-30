@@ -801,6 +801,12 @@ describe('ProductHeroPricing', () => {
     ],
     ['stock and nothing else', { quantityInStock: 2 }, [], 'Meilleur prix'],
     [
+      'found under another barcode (GOU-5504)',
+      { quantityInStock: 2, twinGtin: '4000000000002' },
+      ['Meilleur prix sous un autre code-barres'],
+      'Meilleur prix',
+    ],
+    [
       'merchant of another country (GOU-5348)',
       { shippingCost: 0, shippingTimeDays: 1, homeMarket: 'FR' },
       [

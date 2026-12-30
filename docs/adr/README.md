@@ -66,6 +66,11 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   knows no product; `api` keeps the product rules. Results live in a store
   keyed by content hash and function version, not in the product. An optional
   external worker takes lots over HTTPS, and the server never depends on it.
+- [ADR 0030: Feed line registry, in measure first](0030-feed-line-registry.md).
+  The api keeps, per datasource configuration, the GTIN and 64 bit
+  fingerprint of each feed line, outside the heap. A complete pass removes
+  what it did not see, an incomplete one keeps it 48 h. Off by default,
+  measured on beta; skipping a line comes with lots 3a and 3b.
 
 ### Search and public surfaces
 

@@ -347,4 +347,52 @@ class FeedIndexingServiceTest {
         ds.setCsvDatasource(csv);
         return ds;
     }
+
+    /** GOU-5704: off records nothing; a registry that fails never stops the import, it is told the end only. */
+    @Test
+    void theLineRegistryNeverStopsAnImport() {
+        assertThat(service.feedLineReadStarted("shop.yml | https://shop.example #abc", "shop.yml", "shop", 1L, null,
+                null)).isNull();
+
+        service.setLineRegistry((feedKey, datasourceConfigName, datasourceName, startedAt, passStartedAt, importedAt) -> {
+            throw new IllegalStateException("disk full");
+        });
+        assertThat(service.feedLineReadStarted("shop.yml | https://shop.example #abc", "shop.yml", "shop", 1L, null,
+                null)).isNull();
+
+        List<String> calls = new ArrayList<>();
+        service.setLineRegistry((feedKey, datasourceConfigName, datasourceName, startedAt, passStartedAt,
+                importedAt) -> new FeedLineRegistry.FeedLineRead() {
+                    @Override
+                    public void accepted(String gtin, FeedLineFingerprint.Line line) {
+                        calls.add("accepted " + gtin);
+                        throw new IllegalStateException("disk full");
+                    }
+
+                    @Override
+                    public void refused() {
+                        calls.add("refused");
+                    }
+
+                    @Override
+                    public void ended(FeedReadOutcome outcome, long fingerprintNanos) {
+                        calls.add("ended " + outcome);
+                    }
+                });
+        FeedLineRegistry.FeedLineRead read = service.feedLineReadStarted("shop.yml | https://shop.example #abc",
+                "shop.yml", "shop", 1L, null, null);
+        read.accepted("1", null);
+        read.accepted("2", null);
+        read.refused();
+        read.ended(FeedReadOutcome.OK, 0);
+
+        // The record is cut: the read is not complete for the registry
+        assertThat(calls).containsExactly("accepted 1", "ended FAILED");
+
+        calls.clear();
+        read = service.feedLineReadStarted("shop.yml | https://shop.example #abc", "shop.yml", "shop", 2L, null, null);
+        service.destroy();
+        read.ended(FeedReadOutcome.OK, 0);
+        assertThat(calls).containsExactly("ended INTERRUPTED");
+    }
 }

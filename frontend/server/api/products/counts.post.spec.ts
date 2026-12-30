@@ -72,10 +72,13 @@ describe('server/api/products/counts.post', () => {
     )
     await searchCards(buildEvent({ verticalId: 'tv', filters: usedOffers }))
 
-    const [verticalId, [count]] = service.countProducts.mock.calls[0]!
+    const [verticalId, [count], joinedOffers] =
+      service.countProducts.mock.calls[0]!
     const [search] = service.searchProductCards.mock.calls[0]!
     expect(verticalId).toBe('tv')
     expect(count.filters).toEqual(search.filters)
+    expect(joinedOffers).toBe(true)
+    expect(search.joinedOffers).toBe(true)
     expect(count.filters.filters[0].terms).toEqual(['OCCASION', 'REFURBISHED'])
   })
 

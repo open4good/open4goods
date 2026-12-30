@@ -109,6 +109,7 @@ describe('server/api/products/search.post', () => {
         'scores',
         'offers',
       ],
+      joinedOffers: true,
       body: {
         filters: { filters: [] },
       },
@@ -141,6 +142,7 @@ describe('server/api/products/search.post', () => {
       pageSize: 3,
       query: undefined,
       include: ['scores', 'offers'],
+      joinedOffers: true,
     })
   })
 
@@ -167,6 +169,7 @@ describe('server/api/products/search.post', () => {
       pageSize: undefined,
       query: 'repairable',
       include: ['base', 'names'],
+      joinedOffers: true,
     })
   })
 
@@ -206,13 +209,16 @@ describe('server/api/products/search.post', () => {
     await handler(event)
 
     expect(searchProductsMock).not.toHaveBeenCalled()
-    expect(searchGlobalProductsMock).toHaveBeenCalledWith({
-      query: 'television',
-      filters: undefined,
-      sort: undefined,
-      pageNumber: undefined,
-      pageSize: undefined,
-    })
+    expect(searchGlobalProductsMock).toHaveBeenCalledWith(
+      {
+        query: 'television',
+        filters: undefined,
+        sort: undefined,
+        pageNumber: undefined,
+        pageSize: undefined,
+      },
+      true
+    )
   })
 
   it('accepts legacy semantic flags but omits them from product search', async () => {
@@ -237,6 +243,7 @@ describe('server/api/products/search.post', () => {
       pageSize: undefined,
       query: 'television',
       include: undefined,
+      joinedOffers: true,
       body: { aggs: { aggs: [] } },
     })
   })

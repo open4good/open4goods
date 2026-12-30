@@ -143,7 +143,7 @@ public class BatchService {
 	}
 
 	/**
-	 * Replaces the marker with the instance shared with the open data pass (two instances on one file would delete
+	 * Replaces the marker with the instance shared with its other holders (two instances on one file would delete
 	 * each other's marker).
 	 *
 	 * @param batchRunningMarker the shared marker
@@ -305,7 +305,8 @@ public class BatchService {
 
 	/**
 	 * Starts {@link #cleanOrphanResources(ResourceCleanupMode)} in the background, a sweep of the prod cache
-	 * lasting hours (GOU-1142).
+	 * lasting hours (GOU-1142). The sweep holds the batch running marker until its end, failure included, so a
+	 * deployment does not cut it (GOU-5700).
 	 *
 	 * @return the RUNNING status of the new run, or the current status unchanged when a run is already in progress
 	 */
@@ -323,6 +324,7 @@ public class BatchService {
 		}
 		cleanupExecutor.execute(() -> {
 			ResourceCleanupStatus done;
+			batchRunningMarker.begin();
 			try {
 				ResourceCleanupReport report = cleanOrphanResources(mode);
 				done = new ResourceCleanupStatus(ResourceCleanupStatus.State.COMPLETED, mode, running.startedAt(),
@@ -331,6 +333,8 @@ public class BatchService {
 				logger.error("Orphan resource cleanup failed", t);
 				done = new ResourceCleanupStatus(ResourceCleanupStatus.State.FAILED, mode, running.startedAt(),
 						Instant.now(), null, String.valueOf(t));
+			} finally {
+				batchRunningMarker.end();
 			}
 			cleanupStatus.set(done);
 			logger.info("Orphan resource cleanup finished: {}", done);

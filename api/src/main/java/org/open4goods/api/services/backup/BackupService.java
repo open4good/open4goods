@@ -39,6 +39,7 @@ import java.util.zip.GZIPOutputStream;
 import org.apache.commons.io.FileUtils;
 import org.open4goods.api.config.yml.BackupConfig;
 import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.BatchRunningMarker;
 import org.open4goods.api.services.backup.ProductBackupThread.ProductBackupFile;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ExportReadReport;
@@ -89,6 +90,9 @@ public class BackupService implements HealthIndicator {
 
 	private BackupConfig backupConfig;
 
+	/** Marker shared with the batches: a deployment defers the api restart while a products backup runs (GOU-5700). */
+	private final BatchRunningMarker batchRunningMarker;
+
 	// Used to trigger Health.down() if exception occurs
 	private String dataBackupException;
 	private String dataCopyException;
@@ -106,12 +110,18 @@ public class BackupService implements HealthIndicator {
 
 
 
-	public BackupService(ProductRepository productRepo, BackupConfig backupConfig, SerialisationService serialisationService, AggregationFacadeService aggregationService) {
+	/**
+	 * @param batchRunningMarker the marker instance shared with the batches: two instances on one file would delete each
+	 *                           other's marker
+	 */
+	public BackupService(ProductRepository productRepo, BackupConfig backupConfig, SerialisationService serialisationService, AggregationFacadeService aggregationService,
+			BatchRunningMarker batchRunningMarker) {
 		super();
 		this.productRepo = productRepo;
 		this.backupConfig = backupConfig;
 		this.serialisationService = serialisationService;
 		this.aggregationService = aggregationService;
+		this.batchRunningMarker = batchRunningMarker;
 	}
 
 	/**
@@ -180,7 +190,9 @@ public class BackupService implements HealthIndicator {
 	}
 
 	/**
-	 * Exports all data in zipped files, unconditionally (manual trigger or called by the periodic check).
+	 * Exports all data in zipped files, unconditionally (manual trigger or called by the periodic check). A call made
+	 * while an export runs is skipped. The batch running marker is held from the start to the end of the export, failure
+	 * included, so a deployment does not cut it (GOU-5700).
 	 */
 	@Timed(value = "backup.products", description = "Backup of all products", extraTags = { "service", "BackupService" })
 	public void backupProducts() {
@@ -191,6 +203,17 @@ public class BackupService implements HealthIndicator {
 			return;
 		}
 
+		batchRunningMarker.begin();
+		try {
+			exportProducts();
+		} finally {
+			batchRunningMarker.end();
+			productExportRunning.set(false);
+		}
+	}
+
+	/** Exports and publishes the products; the caller holds {@link #productExportRunning} and the marker. */
+	private void exportProducts() {
 		List<ProductBackupFile> tempFiles = new ArrayList<>();
 		Path tmpFolder = null;
 		ExecutorService executorService = null;
@@ -268,7 +291,6 @@ public class BackupService implements HealthIndicator {
 			if (tmpFolder != null) {
 				clearProductBackupTmpFolder(tmpFolder);
 			}
-			productExportRunning.set(false);
 		}
 
 		logger.info("Products data backup - complete");

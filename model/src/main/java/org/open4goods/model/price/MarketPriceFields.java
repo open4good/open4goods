@@ -8,8 +8,8 @@ import org.open4goods.model.localization.Market;
  * Index path of a price field for a market (ADR 0025, section 4). The French market is at the root ({@code offersCount},
  * {@code price.*}), every other one under {@code price.markets.<MARKET>}. No query writes the path of a market by hand.
  *
- * <p>Only {@link #OFFERS_COUNT}, {@link #CONDITIONS}, {@link #MIN_PRICE}, {@link #MIN_PRICE_TIMESTAMP} and
- * {@link #MIN_PRICE_CONDITION} are indexed for the other markets. A product without offer on a market has no field there:
+ * <p>Only {@link #OFFERS_COUNT}, {@link #CONDITIONS}, {@link #MIN_PRICE}, {@link #MIN_PRICE_TIMESTAMP},
+ * {@link #MIN_PRICE_EXPIRES_AT} and {@link #MIN_PRICE_CONDITION} are indexed for the other markets. A product without offer on a market has no field there:
  * a query on "no offer" or "at most one offer" must match the missing {@link #OFFERS_COUNT} too.
  */
 public final class MarketPriceFields {
@@ -25,6 +25,12 @@ public final class MarketPriceFields {
 
 	/** Date the offer of the best price was seen. */
 	public static final String MIN_PRICE_TIMESTAMP = "price.minPrice.timeStamp";
+
+	/**
+	 * End of validity of the offer of the best price (GOU-5705, {@link OfferValidity}): absent unless it stays valid
+	 * beyond 2 days.
+	 */
+	public static final String MIN_PRICE_EXPIRES_AT = "price.minPrice.expiresAt";
 
 	/** Condition of the offer of the best price. */
 	public static final String MIN_PRICE_CONDITION = "price.minPrice.productState";

@@ -3,7 +3,10 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import { defineComponent, h, ref } from 'vue'
+import { ProductDtoFromJSON } from '~~/shared/api-client'
 import type { ProductDto } from '~~/shared/api-client'
+import { projectProductForPage } from '~~/server/utils/product-page-projection'
+import { setsToArrays } from '~~/server/utils/sets-to-arrays'
 import deAT from '~~/i18n/locales/de-AT.json'
 import enUS from '~~/i18n/locales/en-US.json'
 import frFR from '~~/i18n/locales/fr-FR.json'
@@ -158,16 +161,6 @@ const VBtnStub = defineComponent({
         },
         slots.default?.()
       )
-  },
-})
-
-const VBtnToggleStub = defineComponent({
-  name: 'VBtnToggleStub',
-  props: ['modelValue'],
-  emits: ['update:modelValue'],
-  setup(props, { slots, attrs }) {
-    return () =>
-      h('div', { class: ['v-btn-toggle-stub', attrs.class] }, slots.default?.())
   },
 })
 
@@ -409,8 +402,6 @@ const i18n = createI18n<object, string>({
       product: {
         attributes: {
           title: 'Technical specifications',
-          subtitle: 'Browse every specification and filter with keywords.',
-          searchPlaceholder: 'Search a specification',
           report: enUS.product.attributes.report,
           audit: {
             title: 'Attribute sourcing audit',
@@ -458,24 +449,7 @@ const i18n = createI18n<object, string>({
               empty: 'Indexed attributes will appear here when available.',
               outOfTen: '{value}\u00a0/10',
               unverified: 'not verified',
-            },
-          },
-          detailed: {
-            title: 'Detailed specifications',
-            unknownLabel: 'Specification',
-            untitledGroup: 'Additional details',
-            empty:
-              'No detailed specifications are available for this product yet.',
-            noResults: 'No specifications match your search.',
-            viewTable: 'Table view',
-            viewCards: 'Card view',
-            tooltips: {
-              viewTable: 'Switch to table view',
-              viewCards: 'Switch to card view',
-            },
-            columns: {
-              group: 'Category',
-              count: 'Count',
+              fromTwin: 'read under barcode {gtin}',
             },
           },
           sourcing: {
@@ -538,7 +512,6 @@ const mountComponent = async (
         VChip: VChipStub,
         VTooltip: VTooltipStub,
         VBtn: VBtnStub,
-        VBtnToggle: VBtnToggleStub,
         VDivider: VDividerStub,
         VImg: VImgStub,
         VTextField: VTextFieldStub,
@@ -693,6 +666,110 @@ describe('ProductAttributesSection', () => {
     )
   })
 
+  it('adds the values of the other barcodes after those of the page (GOU-5506)', async () => {
+    const product = buildProduct()
+    product.attributes = {
+      ...product.attributes,
+      indexedAttributes: {
+        WIDTH: { name: 'Width', value: '59.5', numericValue: 59.5 },
+      },
+    } as ProductDto['attributes']
+    const rowsOf = async () =>
+      (await mountComponent(product)).findAll('table.v-table-stub tbody tr')
+    const alone = await rowsOf()
+    expect(alone).toHaveLength(1)
+    expect(alone[0]?.find('.product-attributes__twin').exists()).toBe(false)
+
+    product.attributes!.twinAttributes = {
+      DEPTH: {
+        name: 'Depth',
+        value: '60',
+        numericValue: 60,
+        unverified: true,
+        sourcing: { bestValue: '60', conflicts: false },
+        twinGtin: '4000000000002',
+      },
+    }
+    const joined = await rowsOf()
+
+    expect(joined).toHaveLength(2)
+    expect(joined[0]?.html()).toBe(alone[0]?.html())
+    expect(joined[1]?.text()).toContain('Depth')
+    expect(joined[1]?.text()).toContain('60')
+    expect(joined[1]?.find('.product-attributes__unverified').text()).toBe(
+      'not verified'
+    )
+    expect(joined[1]?.find('.product-attributes__twin').text()).toBe(
+      'read under barcode 4000000000002'
+    )
+    // The record of the same source on this page is another one
+    expect(
+      joined.map(row =>
+        row
+          .findComponent({ name: 'ProductAttributeSourcingLabel' })
+          .props('fromTwin')
+      )
+    ).toEqual([false, true])
+    expect(frFR.product.attributes.main.attributes.fromTwin).toBe(
+      'relevée sous le code-barres {gtin}'
+    )
+    expect(enUS.product.attributes.main.attributes.fromTwin).toBe(
+      'read under barcode {gtin}'
+    )
+  })
+
+  it('receives the values of the other barcodes from the front-api answer (GOU-5506)', async () => {
+    // Same steps as `/api/products/{gtin}`: generated client, projection
+    // (GOU-5635), JSON of the page payload.
+    const fromApi = projectProductForPage(
+      ProductDtoFromJSON({
+        gtin: 4000000000001,
+        attributes: {
+          indexedAttributes: {},
+          allAttributes: { Depth: { name: 'Depth', value: '61' } },
+          twinAttributes: {
+            DEPTH: {
+              name: 'Depth',
+              value: '60',
+              numericValue: 60,
+              sourcing: {
+                bestValue: '60',
+                conflicts: false,
+                sources: [{ datasourceName: 'eprel', value: '60' }],
+              },
+              unverified: true,
+              twinGtin: '42420096072',
+            },
+          },
+        },
+      })
+    )
+    const product: ProductDto = JSON.parse(
+      JSON.stringify(setsToArrays(fromApi))
+    )
+    expect(product.attributes?.allAttributes).toEqual({})
+
+    const wrapper = await mountComponent(product, {
+      attributeConfigs: [{ key: 'DEPTH', unit: 'cm' }],
+    })
+
+    // Direct rows only: the sourcing tooltip holds a table of its own
+    const rows = wrapper.findAll(
+      '.product-attributes__table--main > tbody > tr'
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.text()).toContain('60\u00a0cm')
+    expect(rows[0]?.find('.product-attributes__unverified').exists()).toBe(true)
+    expect(rows[0]?.find('.product-attributes__twin').text()).toBe(
+      'read under barcode 0042420096072'
+    )
+    expect(
+      rows[0]
+        ?.findComponent({ name: 'ProductAttributeSourcingLabel' })
+        .props('sourcing')
+    ).toMatchObject({ sources: [{ datasourceName: 'eprel', value: '60' }] })
+  })
+
   it('shows the label front-api gives to a value code (ADR 0025)', async () => {
     const product = buildProduct()
     product.attributes = {
@@ -763,39 +840,13 @@ describe('ProductAttributesSection', () => {
     expect(wrapper.text()).not.toContain('3401598765432_XYZ')
   })
 
-  it('filters detailed groups with the search input', async () => {
+  it('shows no search field nor search promise to a visitor (GOU-5661)', async () => {
     const wrapper = await mountComponent(buildProduct())
 
-    const input = wrapper.find('input.v-text-field-stub__input')
-    await input.setValue('Power')
-
-    // Switch to cards mode as cards are expected
-    // const gridBtn = wrapper
-    //   .findAll('.v-btn-stub')
-    //   .find(b => b.html().includes('mdi-view-grid'))
-    // if (gridBtn) await gridBtn.trigger('click')
-
-    // Simulate toggle change manually as stub doesn't handle click->update
-    const toggle = wrapper.findComponent({ name: 'VBtnToggleStub' })
-    if (toggle.exists()) {
-      toggle.vm.$emit('update:modelValue', 'cards')
-    }
-
-    await flushPromises()
-
-    const cards = wrapper.findAll('.product-attributes__detail-card')
-    if (cards.length !== 1) {
-      console.log('DEBUG: Card count mismatch. Wrapper HTML:', wrapper.html())
-    }
-    expect(cards).toHaveLength(1)
-    expect(cards[0]!.text()).toContain('Power')
-
-    await input.setValue('unknown spec')
-    await flushPromises()
-
-    const emptyState = wrapper.find('.product-attributes__empty--detailed')
-    expect(emptyState.exists()).toBe(true)
-    expect(emptyState.text()).toBe('No specifications match your search.')
+    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.find('.product-section-header__subtitle').exists()).toBe(
+      false
+    )
   })
 
   it('renders the attribute audit table for logged-in users', async () => {

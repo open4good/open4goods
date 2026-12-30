@@ -1598,7 +1598,7 @@
         "manufacturing": "<strong>Manufacturing is poorly covered.</strong> Little public data exists on material extraction, manufacturing and transport. The score mainly weighs use (energy), lifespan (repairability, parts, updates, warranty) and available documentation.",
         "cohort": "<strong>The cohort moves.</strong> Position depends on the products rated on the calculation date. When products enter or leave the catalogue, a product's position can change although the product did not.",
         "catalog": "<strong>The catalogue is not the market.</strong> Only products listed by Nudger with at least one offer are rated.",
-        "quality": "<strong>A score is not proof of usage quality</strong>: picture, noise and performance are not rated."
+        "quality": "<strong>A score is not proof of usage quality</strong>: picture and performance are not rated. Noise only counts in some categories, such as refrigerators and dishwashers."
       },
       "error": "Spotted a data error? Contact us.",
       "errorLink": "Contact page"
@@ -2637,8 +2637,6 @@
     "partners_link": "our partners",
     "attributes": {
       "title": "Technical specifications",
-      "subtitle": "Browse every specification and filter with keywords.",
-      "searchPlaceholder": "Search a specification",
       "report": {
         "label": "Report incorrect data",
         "subject": "Error on a product page: {gtin}",
@@ -2674,7 +2672,8 @@
         "attributes": {
           "empty": "Indexed attributes will appear here when available.",
           "outOfTen": "{value}/10",
-          "unverified": "not verified"
+          "unverified": "not verified",
+          "fromTwin": "read under barcode {gtin}"
         }
       },
       "timeline": {
@@ -2730,25 +2729,6 @@
         },
         "notes": {
           "eprelOnMarketEndFarFutureHidden": "Events with market end dates beyond {maxYears} years are hidden because manufacturers can adjust them later in EPREL."
-        }
-      },
-      "detailed": {
-        "title": "Detailed specifications",
-        "unknownLabel": "Specification",
-        "untitledGroup": "Additional details",
-        "empty": "No detailed specifications are available for this product yet.",
-        "noResults": "No specifications match your search.",
-        "viewTable": "Table view",
-        "viewCards": "Card view",
-        "showDetails": "Show category details",
-        "hideDetails": "Hide category details",
-        "tooltips": {
-          "viewTable": "Show specifications as a table",
-          "viewCards": "Show specifications as cards"
-        },
-        "columns": {
-          "group": "Category",
-          "count": "Count"
         }
       },
       "sourcing": {
@@ -3236,8 +3216,7 @@
         },
         "attributes": {
           "summary": "Summary",
-          "dates": "Dates",
-          "details": "Details"
+          "dates": "Dates"
         }
       }
     },
@@ -3283,6 +3262,7 @@
         "label": "Merchant based in another country",
         "hint": "This merchant is based in another country. Delivery cost and time are not shown: they are given on the merchant's site before you order."
       },
+      "bestPriceUnderOtherBarcode": "Best price under another barcode",
       "checkedAt": "Price checked on {date} at {time}",
       "availability": {
         "unknown": "Check availability with the merchant"
@@ -3341,6 +3321,7 @@
         "stable": "Price unchanged at {merchant}"
       },
       "usedOffersOnly": "Used offers",
+      "taxNotice": "Prices include VAT, excluding delivery costs.",
       "unknownMerchant": "Unknown merchant"
     },
     "uncategorized": {

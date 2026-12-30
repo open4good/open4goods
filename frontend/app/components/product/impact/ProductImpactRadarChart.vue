@@ -4,17 +4,21 @@
       {{ $t('product.impact.positioning') }}
     </h3>
     <p class="d-sr-only">{{ ariaLabel }}</p>
-    <ClientOnly>
-      <VueECharts
-        v-if="option && canRenderChart"
-        :option="option"
-        :autoresize="true"
-        class="impact-radar__chart"
-      />
-      <template #fallback>
-        <div class="impact-radar__placeholder" />
-      </template>
-    </ClientOnly>
+    <!-- Holds the height of the chart from the server HTML until its code is loaded: a section further down
+         would move under a click on the section bar (GOU-5661). -->
+    <div class="impact-radar__frame">
+      <ClientOnly>
+        <VueECharts
+          v-if="option && canRenderChart"
+          :option="option"
+          :autoresize="true"
+          class="impact-radar__chart"
+        />
+        <template #fallback>
+          <div class="impact-radar__placeholder" />
+        </template>
+      </ClientOnly>
+    </div>
     <ol
       v-if="option"
       class="impact-radar__axes text-body-medium mt-4 mb-0 ps-8"
@@ -336,12 +340,12 @@ const option = computed<EChartsOption | null>(() => {
   font-weight: 600;
 }
 
-.impact-radar__chart {
+.impact-radar__frame {
   height: 380px;
 }
 
 .impact-radar__placeholder {
-  height: 380px;
+  height: 100%;
   border-radius: 18px;
   background: rgba(148, 163, 184, 0.12);
 }
