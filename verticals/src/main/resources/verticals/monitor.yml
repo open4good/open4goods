@@ -2,8 +2,8 @@
 # (ADR 0024). Inherits _default.yml. ImpactScore: impactscores/monitor.yml. Decisions: docs/impactscore/decisions.md.
 id: monitor
 
-# Hidden (enabled: false): out of the menu, the sitemap, the suggestions, the brand pages, the open data, Google CSS and
-# the MCP server; category page and products in noindex. The batch loads the products without vertical whose merchant
+# Hidden (enabled: false): out of the menu, the sitemap, the suggestions, the brand pages, the ImpactScore open data files,
+# Google CSS and the MCP server; category page and products in noindex. The batch loads the products without vertical whose merchant
 # category is listed below (GOU-3413). The opening is a separate decision.
 enabled: false
 

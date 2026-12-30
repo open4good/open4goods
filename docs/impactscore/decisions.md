@@ -424,9 +424,11 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Matrice V1** : les poids V2 multipliés par 0,90 et `DATA_QUALITY` à 0,10, demandée par
   `VerticalYamlValidationTest` ; la verticale démarre en V2 et ne lit pas cette matrice.
 - **Périmètre** : `monitor` ne prend que des produits sans verticale (`unclassifiedProductsOnly`,
-  `verticals/README.md`). Aucun produit de `tv` ne change.
-- **Effet sur les fiches prises** : elles étaient sans verticale, donc déjà en `noindex`. Elles sortent de la recherche
-  du site et des suggestions tant que `monitor` est masquée, et leur URL peut changer (slug régénéré avec la verticale).
+  `verticals/README.md`). Aucun produit de `tv` ne change. Un produit de `monitor` confirmé par EPREL y reste, sauf si
+  sa catégorie EPREL est `TELEVISION` et que ses lignes marchandes donnent `tv`.
+- **Effet sur les fiches prises** : elles étaient sans verticale, donc déjà en `noindex, follow` ; elles passent en
+  `noindex, nofollow` et sortent de la recherche du site et des suggestions tant que `monitor` est masquée. Leur adresse
+  change (préfixe `/ecrans-pc/`), l'ancienne redirige en 301.
 - **Retour arrière** : revert de la PR. Aucun batch ne lit plus ces fiches : chacune perd sa verticale à sa prochaine
   agrégation complète, pas à une simple mise à jour d'offre. Le nettoyage des notes hors verticale retire leur note.
   L'index `products-v-monitor` reste à supprimer à la main.

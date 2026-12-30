@@ -131,7 +131,7 @@ public final class ExclusionRules {
 	 * @return the category, upper case, {@code null} when it is blank or not excluded
 	 */
 	@SuppressWarnings("deprecation")
-	private static String excludedEprelCategory(EprelProduct eprel, ImpactScoreConfig impactScoreConfig) {
+	static String excludedEprelCategory(EprelProduct eprel, ImpactScoreConfig impactScoreConfig) {
 		String category = StringUtils.trimToNull(eprel.getEprelCategory());
 		if (category == null) {
 			return null;

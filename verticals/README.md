@@ -595,13 +595,22 @@ category could leave `tv`, on EPREL or on a tie of votes.
 
 - **Two passes** (`VerticalsConfigService`, vote and historical rule). The first one ignores the vertical, as if its YAML
   did not exist: its rows abstain. The second one reads it, only when the first gives no vertical.
-- **Current vertical** (`TaxonomyRealTimeAggregationService`): a product that EPREL keeps in its current vertical
-  without any matching category stays there, also against the categories of such a vertical.
-- **Invariant**: a product classified without the vertical keeps the same vertical with it. Proof:
+- **Tie**: in the second pass of the vote, as many rows for the vertical as against it give no vertical, whatever the
+  order of the rows. The historical rule still depends on that order, as for every vertical.
+- **Current vertical** (`TaxonomyRealTimeAggregationService`), when EPREL confirms it by its group:
+  - in another vertical (`tv`), a product without any matching category stays there, also against the categories of
+    `monitor`;
+  - in `monitor`, a product stays there although the first pass now gives `tv`: its EPREL record is only found by the
+    batch of `monitor`, after its classification. It leaves for `tv` only when its EPREL category is one that `tv`
+    admits (`TELEVISION`, not in its `excludedEprelCategories`). A record without category keeps it in `monitor`.
+    Without EPREL record, the rows alone decide at each aggregation.
+- **Invariant**: a product that has a vertical without `monitor`, from its rows or kept by EPREL, is never taken by
+  `monitor`. Proof:
   `CategoryVoteTest#monitorTakesNoProductFromAnotherVertical`, on every fixture of `category-vote`, in both rules and
-  every order of the categories.
-- **Consequence**: a real monitor with a `tv` row stays in `tv`, where the EPREL category rule leaves it unrated, as
-  before. A product of `monitor` that later gets a winning `tv` row moves to `tv`.
+  every order of the categories, and
+  `TaxonomyRealTimeAggregationServiceCategoryVoteTest#aMonitorStaysAMonitorOnceItsEprelRecordIsFound`.
+- **Consequence**: a real monitor already in `tv` stays there, where the EPREL category rule leaves it unrated, as
+  before.
 - A merchant category still belongs to one vertical only
   (`VerticalYamlValidationTest#noMerchantCategoryOfMonitorIsClaimedByAnotherVertical`).
 

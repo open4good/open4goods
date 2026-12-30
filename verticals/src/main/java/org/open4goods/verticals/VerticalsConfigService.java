@@ -1605,8 +1605,9 @@ public class VerticalsConfigService {
 	 * <ol>
 	 * <li>EPREL first (GOU-1700): a candidate whose {@code eprelGroupNames}
 	 * contain the product EPREL group wins, whatever the votes. A group belongs to
-	 * one vertical at most, and EPREL still never assigns a vertical that no
-	 * category matches.</li>
+	 * one vertical at most, {@code unclassifiedProductsOnly} verticals aside:
+	 * monitor shares the group of tv, and only comes after it (GOU-5623). EPREL
+	 * still never assigns a vertical that no category matches.</li>
 	 * <li>When the EPREL group belongs to a vertical that no category matches, no
 	 * vertical: the categories contradict EPREL, and the aggregation then keeps
 	 * an EPREL-confirmed current vertical instead of moving the product to the
@@ -1631,7 +1632,8 @@ public class VerticalsConfigService {
 	 * historical rule.
 	 *
 	 * <p>The {@code unclassifiedProductsOnly} verticals only enter the vote when it
-	 * gives nothing without them (GOU-5623).
+	 * gives nothing without them, and step 4 does not apply to them: on a tie the
+	 * product stays without vertical, whatever the order of the map (GOU-5623).
 	 *
 	 * <p>Outside four populations this rule gives the historical result: products
 	 * with a vertical and a category carrying a nature marker that is not an
@@ -1780,13 +1782,14 @@ public class VerticalsConfigService {
 				tiedWithoutMarker.add(candidate.getId());
 			}
 		}
-		if (winner != null || tiedWithoutMarker.isEmpty()) {
+		// With the unclassifiedProductsOnly verticals, only they can tie: no vertical on a doubt (GOU-5623)
+		if (winner != null || tiedWithoutMarker.isEmpty() || unclassifiedProductsOnly) {
 			return winner;
 		}
 
 		// A tie opposed only by other verticals: the historical rule decides (GOU-2317)
 		VerticalConfig historical = getVerticalByHistoricalRule(categoriesByDatasource, eprelProductGroup,
-				eprelApplianceType, eprelCompartmentTypes, icecatCategoryId, unclassifiedProductsOnly);
+				eprelApplianceType, eprelCompartmentTypes, icecatCategoryId, false);
 		if (historical != null && tiedWithoutMarker.contains(historical.getId())) {
 			logger.debug("Vertical {} kept on a tie by the historical rule", historical.getId());
 			return historical;

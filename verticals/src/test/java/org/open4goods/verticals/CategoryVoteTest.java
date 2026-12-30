@@ -10,6 +10,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Random;
 
@@ -375,6 +377,7 @@ class CategoryVoteTest {
         bags.add(categories("Cdiscount FR", CDISCOUNT_TV_LED, "RueDuCommerce FR", "ECRAN PC"));
         bags.add(categories("Cdiscount FR", CDISCOUNT_TV_LED, "RueDuCommerce FR", "ECRAN PC", "icecat.biz.yml",
                 "ECRANS PLATS DE PC", "rakuten.com-csv.yml", "INFORMATIQUE | ECRAN"));
+        bags.add(categories("Carrefour", "IMAGE ET SON > TELEVISEURS", "GrosBill FR", "ECRAN PC > DELL"));
         bags.add(categories("RueDuCommerce FR", "ECRAN PC", "cdiscount.com", CDISCOUNT_DISHWASHER,
                 "rakuten.com-csv.yml", RAKUTEN_WASHING_MACHINE));
 
@@ -383,8 +386,9 @@ class CategoryVoteTest {
             VerticalsConfigService service = categoryVote ? vote : historical;
             withoutMonitor.getDefaultConfig().setCategoryVoteEnabled(categoryVote);
             for (Map<String, String> bag : bags) {
-                for (Map<String, String> order : orders(bag)) {
-                    for (String eprelGroup : Arrays.asList(null, "electronicdisplays")) {
+                for (String eprelGroup : Arrays.asList(null, "electronicdisplays")) {
+                    Set<String> unclassified = new HashSet<>();
+                    for (Map<String, String> order : orders(bag)) {
                         String before = classify(withoutMonitor, order, eprelGroup);
                         String after = classify(service, order, eprelGroup);
                         if (before != null) {
@@ -393,8 +397,14 @@ class CategoryVoteTest {
                         } else {
                             assertThat(after).as("vote %s, EPREL %s, %s", categoryVote, eprelGroup, order)
                                     .isIn(null, "monitor");
+                            unclassified.add(after);
                             monitors += after == null ? 0 : 1;
                         }
+                    }
+                    // The historical rule depends on the order of the map, with or without monitor
+                    if (categoryVote) {
+                        assertThat(unclassified).as("same result in every order, EPREL %s, %s", eprelGroup, bag)
+                                .hasSizeLessThanOrEqualTo(1);
                     }
                 }
             }
@@ -402,9 +412,16 @@ class CategoryVoteTest {
         assertThat(monitors).as("the guard does not empty the monitor vertical").isPositive();
     }
 
-    /** GOU-5623: a monitor sold as a monitor, and the merchant rows that carry an accessory marker. */
+    /**
+     * GOU-5623: a monitor sold as a monitor, a tie with a tv row, which gives no vertical, and the merchant rows that
+     * carry an accessory marker.
+     */
     @Test
     void monitorCategoriesClassifyAMonitor() {
+        for (Map<String, String> tie : orders(
+                categories("Carrefour", "IMAGE ET SON > TELEVISEURS", "GrosBill FR", "ECRAN PC > DELL"))) {
+            assertThat(classify(vote, tie, null)).as("tie, order %s", tie.keySet()).isNull();
+        }
         assertThat(classify(vote, categories("Darty FR", "INFORMATIQUE / ECRAN / ECRAN PC | ECRAN | ECRAN PC"), null))
                 .isEqualTo("monitor");
         assertThat(classify(vote, categories("Carrefour", "INFORMATIQUE ET BUREAU > ECRAN PC"), "electronicdisplays"))
