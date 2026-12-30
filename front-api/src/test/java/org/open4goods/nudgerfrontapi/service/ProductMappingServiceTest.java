@@ -1394,6 +1394,50 @@ class ProductMappingServiceTest {
                 .isEqualTo(without);
     }
 
+    /** GOU-5754: a master page left separate does not list as its own the GTIN of the page it links as a near model. */
+    @Test
+    void aMasterPageWithANearModelListsNoOtherGtin() throws Exception {
+        Product master = groupedProduct(777L, 778L, 779L);
+        master.getNames().getUrl().put("fr", "777-own-slug");
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+        when(verticalsConfigService.getConfigById("tv")).thenReturn(vertical);
+        when(repository.getByIdWithoutEmbedding(777L)).thenReturn(master);
+        Product other = new Product(778L);
+        other.setVertical("tv");
+        other.getNames().getUrl().put("fr", "778-other-slug");
+        when(repository.multiGetFields(anyCollection(), any(String[].class))).thenReturn(Map.of(778L, other));
+        String listed = "\"alternativeGtins\":[\"778\",\"779\"]";
+        String without = productJson(777L, "?joinedOffers=true");
+        assertThat(without).contains(listed);
+
+        ProductModelGroup unproven = new ProductModelGroup();
+        unproven.setVertical("tv");
+        unproven.setRelation(ProductModelGroup.Relation.UNCERTAIN);
+        unproven.setConfidence(ProductModelGroup.Confidence.UNPROVEN);
+        ProductModelGroup contradicted = new ProductModelGroup();
+        contradicted.setVertical("tv");
+        contradicted.setRelation(ProductModelGroup.Relation.UNCERTAIN);
+        contradicted.setConfidence(ProductModelGroup.Confidence.CONTRADICTED);
+        contradicted.setEvidence(List.of(new ProductModelGroup.Evidence(ProductModelGroup.EvidenceKind.MEASURE,
+                "INCHES", "55.0", "65.0", "778")));
+        for (ProductModelGroup verdict : List.of(unproven, contradicted)) {
+            String confidence = verdict.getConfidence().name();
+            master.setModelGroup(verdict);
+            sameProductProperties.setNearModelVerticals(Set.of());
+            assertThat(productJson(777L, "?joinedOffers=true")).as(confidence + ", flag off").isEqualTo(without);
+
+            sameProductProperties.setNearModelVerticals(Set.of("tv"));
+            assertThat(productJson(777L, "")).as(confidence + ", not asked for").isEqualTo(without);
+            String near = productJson(777L, "?joinedOffers=true");
+            assertThat(near).as(confidence).contains("\"nearModel\":{\"confidence\":\"" + confidence + "\",\"gtin\":778,")
+                    .doesNotContain(listed);
+            // The master page, the canonical and all the rest stay
+            assertThat(near.replaceFirst(",\"nearModel\":\\{.*?\\}(?=\\},\"identity\")", "")
+                    .replace("\"alternativeGtins\":[]", listed)).as(confidence).isEqualTo(without);
+        }
+    }
+
     /** The answer of the controller, with the real mapping. */
     private String productJson(long gtin, String query) throws Exception {
         ProductController controller = new ProductController(service, verticalsConfigService, searchService,

@@ -236,6 +236,8 @@ gives it in `base.nearModel` (`ProductNearModelService`), on the product page on
   - Unknown or incomplete evidence: the link without `difference`.
 - **`UNPROVEN`**: never a `difference`. Links, among the other `duplicateGroup.gtins`, the head of the joined pages,
   else the master page, else the first one by GTIN.
+- **Other GTINs**: with a `nearModel`, `base.duplicateGroup.alternativeGtins` is empty, so that the master page does not
+  show as its own the GTIN of the page it calls different. The master page and the canonical path do not change.
 - **No link** to a page that is gone, that is now in another vertical or that has no path in the edition. Without a
   valid page, or when the read fails, `nearModel` is absent.
 - **Cost**: one request for the other pages, limited to the useful fields, and none when the flag is off, when the caller

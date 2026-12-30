@@ -80,6 +80,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductImageDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNearModelDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPdfDto;
@@ -532,8 +533,18 @@ public class ProductMappingService {
                 ecoscore == null ? null : ecoscore.getValue(),
                 editionIndexingService.isIndexable(product, vConfig, edition),
                 editionIndexingService.productAlternates(product, vConfig, edition),
-                productDuplicateGroupService.map(product, vConfig, edition),
+                duplicateGroup(productDuplicateGroupService.map(product, vConfig, edition), nearModel),
                 nearModel);
+    }
+
+    /**
+     * A page that links a near model does not list the other GTINs of its group as its own: one of them may be the
+     * different model it links. The master page and the canonical path stay.
+     */
+    private static ProductDuplicateGroupDto duplicateGroup(ProductDuplicateGroupDto group,
+            ProductNearModelDto nearModel) {
+        return group == null || nearModel == null ? group
+                : new ProductDuplicateGroupDto(group.master(), group.masterGtin(), group.masterFullSlug(), List.of());
     }
 
     /**
