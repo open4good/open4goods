@@ -333,6 +333,25 @@ et vidéos reconnus (type après téléchargement, extension de l'URL avant) et 
 image avant son téléchargement : une source pleine ne l'apporte donc pas. Aucun fichier n'est supprimé du
 disque, mais ceux des images retirées ne sont plus référencés : le nettoyage ci-dessous les classe orphelins.
 
+### Même image Awin sous un autre `feedId` (GOU-5712)
+
+Awin sert le même fichier quel que soit `feedId`, qui change d'une lecture du flux à l'autre. `ImageIdentity.key` donne donc
+l'identité d'une image : pour l'hôte `images2.productserve.com` seulement, l'adresse sans `feedId`, `k` compris ; ailleurs,
+l'adresse telle quelle. `Resource.equals` compare toujours l'adresse entière.
+
+- **Ingestion** : une image déjà tenue par la même source sous la même clé reçoit les étiquettes du fragment, rien n'est
+  ajouté. L'adresse en place reste, jamais la plus récente : `cacheKey`, l'adresse publique et la couverture en dépendent.
+- **Copies déjà en place** (`ImageIdentity.dropDuplicates`) : une seule reste par clé et par source. Ordre : la couverture,
+  une image analysée, une image `PRIMARY`, la plus ancienne. Une image analysée passe avant une `PRIMARY` jamais
+  téléchargée : une source au plafond retirerait ensuite celle-ci, et l'image serait perdue. La marque `PRIMARY` d'une
+  copie retirée passe à celle qui reste, dans le même champ (`tags` ou `hardTags`), jusqu'au fragment suivant, qui fixe les
+  étiquettes. Les ressources sans source ou écartées (`evicted`) ne sont pas touchées.
+- **Où** : au début de la complétion, qui précède l'agrégation dans le batch, puis dans `MediaAggregationService` à chaque
+  fragment et à chaque `onProduct`, le seul passage des fiches sans offre ou hors catégorie. Une mise à jour partielle
+  n'écrit pas les images. Pas de rattrapage en masse.
+- **Couverture** : une complétion qui retire des copies garde la couverture en place, y compris entre deux fichiers
+  identiques, comme pour une source au plafond. Une élection ultérieure compte les groupes sans ces copies.
+
 ## Lire, choisir, puis analyser les images (GOU-5526)
 
 `ResourceCompletionService.processProduct` traite une fiche en trois temps :
