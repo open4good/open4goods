@@ -21,6 +21,12 @@ parsers:
     # stay (GOU-5122). On in tv only.
     # eprelIgnoredBelowRawValue (value as EPREL gives it, in months; absent: rule off): an EPREL warranty below it is
     # left out; the other sources stay (GOU-5666). On in smartphones only.
+    # Icecat counts only when no other source gives a readable warranty: it fills a missing warranty and never changes
+    # the one of EPREL or the merchants. Above fallbackMaxYears its value is left out: it can be the warranty of one
+    # part (10 years on a Beko motor, GOU-5747).
+    fallbackDatasources:
+      - "icecat.biz"
+    fallbackMaxYears: 5.0
   # ignoredWhenBelow (attribute: reference attribute, absent: rule off): a value strictly below the one of its
   # reference attribute is left out; without a reference value, it stays (GOU-5744). On in tv only.
 
@@ -66,8 +72,11 @@ masterCanonical:
 # Off everywhere, a vertical turns it on by its own PR. smartphones and laptop are never concerned. A vertical with an
 # energy label declares in labelAttributes the values that separate two pages registered under different EPREL numbers.
 # See model SameProductGroups.
+# sameProduct.nearModel, a separate flag, links a page that the batch left separate to the other one (front-api
+# base.nearModel, GOU-5753). Off everywhere, a vertical turns it on by its own PR.
 sameProduct:
   enabled: false
+  nearModel: false
 
 # These datasources will be excluded from categories matching (for generation assistance)
 generationExcludedFromCategoriesMatching:

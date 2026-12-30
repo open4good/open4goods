@@ -90,9 +90,10 @@ import tools.jackson.databind.json.JsonMapper;
  * Optional {@code -Dimpactscore.simulation.verticals=tv,oven} restricts the run.
  * Optional {@code -Dimpactscore.simulation.reparse=WARRANTY}: the indexed value of these attributes is elected again
  * from its stored sources by the parser of the attribute, with the vertical configuration of the working tree (a
- * parser change, GOU-3097; an excluded source or a warranty threshold, GOU-5666), in every copy. An attribute without parser class goes through the real aggregation, over
- * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390), and so is
- * the attribute a value is compared with ({@code parsers.ignoredWhenBelow}, GOU-5744). The stored
+ * parser change, GOU-3097; an excluded source or a warranty threshold, GOU-5666), in every copy. An attribute without
+ * parser class, or any attribute of a product exported with its raw attributes, goes through the real aggregation, over
+ * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390, GOU-5747),
+ * and so is the attribute a value is compared with ({@code parsers.ignoredWhenBelow}, GOU-5744). The stored
  * V1 can then no longer be reproduced: waive the fidelity check of the verticals concerned.
  *
  * <p>Outputs in {@code -Dimpactscore.simulation.output} (default {@code target/impactscore-simulation}), read by
@@ -459,19 +460,21 @@ class ImpactScoreSimulationTest {
 	 * as the aggregation does: the parser of the attribute over its sources, less a NUMERIC source whose cleaned value
 	 * was rejected, an excluded datasource, and an EPREL warranty too low (GOU-5666) or equal to a support duration
 	 * (GOU-5122). An attribute the parser no longer reads, or without any source left, is removed.
-	 * An attribute without parser class is taken from {@link #aggregated}.
+	 * An attribute without parser class is taken from {@link #aggregated}, and so is any attribute of a product exported
+	 * with its raw attributes: a new synonym gives a value to a product that had none (GOU-5747).
 	 */
 	private static Product read(String line, VerticalConfig conf) throws Exception {
 		Product product = EXPORT_READER.readValue(line, Product.class);
 		for (String key : System.getProperty("impactscore.simulation.reparse", "").split(",")) {
-			AttributeConfig parserless = key.isBlank() ? null
+			AttributeConfig reaggregated = key.isBlank() ? null
 					: conf.getAttributesConfig().getAttributeConfigByKey(key.trim());
-			if (parserless != null && !hasParserClass(parserless)) {
-				IndexedAttribute elected = aggregated(product, parserless, conf);
+			if (reaggregated != null
+					&& (!hasParserClass(reaggregated) || !product.getAttributes().getAll().isEmpty())) {
+				IndexedAttribute elected = aggregated(product, reaggregated, conf);
 				if (elected == null) {
-					product.getAttributes().getIndexed().remove(parserless.getKey());
+					product.getAttributes().getIndexed().remove(reaggregated.getKey());
 				} else {
-					product.getAttributes().getIndexed().put(parserless.getKey(), elected);
+					product.getAttributes().getIndexed().put(reaggregated.getKey(), elected);
 				}
 				continue;
 			}

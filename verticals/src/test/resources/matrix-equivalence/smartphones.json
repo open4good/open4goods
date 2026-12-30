@@ -891,7 +891,8 @@
         "fr" : "an(s)"
       },
       "synonyms" : {
-        "all" : [ "MINGUARANTEEDGUARANTEE", "GARANTIE", "WARRANTY", "GUARANTEEDURATION" ]
+        "all" : [ "MINGUARANTEEDGUARANTEE", "GARANTIE", "WARRANTY", "GUARANTEEDURATION" ],
+        "icecat.biz" : [ "PERIODE DE GARANTIE" ]
       },
       "userBetterIs" : "GREATER"
     }, {

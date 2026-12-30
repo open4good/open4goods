@@ -297,6 +297,7 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
 import { hasConflictingAttributes } from '~/utils/_product-conflicts'
+import { resolveNearModelNotice } from '~/utils/_near-model'
 import { factualSummaryParagraphs } from '~/utils/_product-factual-summary'
 import {
   resolveImpactScoreV2,
@@ -1722,6 +1723,9 @@ const showVigilanceSection = computed(() => {
 
   // Check Data Quality
   if (isDataQualityBelowCategoryAverage(product.value)) return true
+
+  // Check Similar Model
+  if (resolveNearModelNotice(product.value)) return true
 
   return false
 })

@@ -73,6 +73,13 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(api);
     }
 
+    /** GOU-5753: declared, and off in every environment until the site shows it. */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void theNearModelsAreOffInEachEnvironment(String profiles) {
+        assertThat(resolve("classpath:/application.yml", profiles, "${same-product.near-model-verticals}")).isEmpty();
+    }
+
     /** Otherwise the pages and the scores rely on two versions of the brand referential for a while (GOU-4967). */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })

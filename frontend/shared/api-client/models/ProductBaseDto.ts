@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductNearModelDto } from './ProductNearModelDto'
+import {
+  ProductNearModelDtoFromJSON,
+  ProductNearModelDtoFromJSONTyped,
+  ProductNearModelDtoToJSON,
+  ProductNearModelDtoToJSONTyped,
+} from './ProductNearModelDto'
 import type { ProductExternalIdsDto } from './ProductExternalIdsDto'
 import {
   ProductExternalIdsDtoFromJSON,
@@ -101,6 +108,10 @@ export interface ProductBaseDto {
    * Pages of the same product under several GTINs and their master page, when the vertical enables the canonical to the master page. A page that is not the master points its rel=canonical to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a vertical without masterCanonical serves the same page as before.
    */
   duplicateGroup?: ProductDuplicateGroupDto
+  /**
+   * Another page of the same brand and base model that the last batch left separate from this one. Present on the page of a product only, with joinedOffers, in a category that enables it, when there is one. Absent otherwise.
+   */
+  nearModel?: ProductNearModelDto
 }
 
 /**
@@ -168,6 +179,10 @@ export function ProductBaseDtoFromJSONTyped(
       json['duplicateGroup'] == null
         ? undefined
         : ProductDuplicateGroupDtoFromJSON(json['duplicateGroup']),
+    nearModel:
+      json['nearModel'] == null
+        ? undefined
+        : ProductNearModelDtoFromJSON(json['nearModel']),
   }
 }
 
@@ -202,5 +217,6 @@ export function ProductBaseDtoToJSONTyped(
     indexable: value['indexable'],
     alternates: value['alternates'],
     duplicateGroup: ProductDuplicateGroupDtoToJSON(value['duplicateGroup']),
+    nearModel: ProductNearModelDtoToJSON(value['nearModel']),
   }
 }

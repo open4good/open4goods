@@ -1938,6 +1938,29 @@ public class ProductRepository implements DisposableBean {
 	}
 
 	/**
+	 * Reads some fields of several products in one request, without cache. The products are partial: never write one back.
+	 *
+	 * @param ids    product ids (numeric GTIN)
+	 * @param fields source fields to read, {@code id} among them
+	 * @return the products that exist, by {@link Product#getId()}: {@link Product#gtin()} may be padded with zeros
+	 */
+	public Map<Long, Product> multiGetFields(final Collection<Long> ids, final String... fields) {
+		Map<Long, Product> found = new HashMap<>();
+		if (ids.isEmpty()) {
+			return found;
+		}
+		NativeQuery query = new NativeQueryBuilder()
+				.withIds(ids.stream().distinct().map(String::valueOf).toList())
+				.withSourceFilter(projectionSourceFilter(fields))
+				.build();
+		elasticsearchOperations.multiGet(query, Product.class, currentIndex()).stream()
+				.map(MultiGetItem::getItem)
+				.filter(Objects::nonNull)
+				.forEach(product -> found.put(product.getId(), product));
+		return found;
+	}
+
+	/**
 	 * Get multiple products by id without fetching dense vector embeddings.
 	 *
 	 * @param ids product identifiers

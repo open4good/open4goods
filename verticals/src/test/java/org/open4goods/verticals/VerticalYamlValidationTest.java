@@ -771,6 +771,7 @@ class VerticalYamlValidationTest {
         Set<String> declaring = new TreeSet<>();
         for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
             assertThat(vertical.getSameProduct().isEnabled()).as(vertical.getId()).isFalse();
+            assertThat(vertical.getSameProduct().isNearModel()).as(vertical.getId()).isFalse();
             for (String key : vertical.getSameProduct().getLabelAttributes()) {
                 declaring.add(vertical.getId());
                 if (vertical.getAttributesConfig().getAttributeConfigByKey(key) == null) {

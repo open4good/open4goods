@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -2334,6 +2335,41 @@ class AttributeRealtimeAggregationServiceTest {
 		service.onProduct(product, tv);
 
 		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WARRANTY");
+	}
+
+	/**
+	 * GOU-5747: the Icecat "Période de garantie" is read in every vertical, but only fills a missing warranty: EPREL
+	 * and the merchants keep theirs, even when Icecat gives more. Above 5 years, it is the warranty of one part (10 on
+	 * the motor of a Beko washing machine) and is left out. Same result whatever the order of the raw attributes.
+	 */
+	@ParameterizedTest(name = "{0}: {1}, EPREL {2}, support {3}, merchant {4}, Icecat {5} -> {6}")
+	@CsvSource(nullValues = "-", value = {
+			"Haier H65M92FUX without EPREL,      tv,              -,  -, -,     2,  2",
+			"Haier H65M92FUX EPREL left out,     tv,              8,  8, -,     2,  2",
+			"EPREL kept when Icecat is longer,   tv,              1,  -, -,     2,  1",
+			"EPREL kept when Icecat is shorter,  tv,              3,  -, -,     2,  3",
+			"LG OLED 5-year panel,               tv,              2,  -, -,     5,  2",
+			"merchant kept,                      tv,              -,  -, 2 ans, 5,  2",
+			"refrigerator,                       refrigerator,    -,  -, -,     2,  2",
+			"freezer,                            freezer,         -,  -, -,     2,  2",
+			"dishwasher,                         dishwasher,      -,  -, -,     2,  2",
+			"washing machine,                    washing-machine, -,  -, -,     2,  2",
+			"at the limit,                       washing-machine, -,  -, -,     5,  5",
+			"Beko motor warranty,                washing-machine, -,  -, -,     10, -",
+			"Beko motor warranty and merchant,   washing-machine, -,  -, 2 ans, 10, 2",
+			"smartphone EPREL in months,         smartphones,     24, -, -,     3,  2" })
+	void onProductReadsTheIcecatWarrantyOnlyWhenNoOtherSourceGivesOne(String label, String vertical, String eprel,
+			String support, String merchant, String icecat, String expected) throws Exception {
+		List<String[]> attributes = new ArrayList<>(eprelDurations(eprel, support, support, support, merchant));
+		attributes.add(new String[] { "PERIODE DE GARANTIE", icecat, "icecat.biz" });
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			IndexedAttribute indexed = product.getAttributes().getIndexed().get("WARRANTY");
+			assertThat(indexed == null ? null : indexed.getValue()).as(label).isEqualTo(expected);
+		}
 	}
 
 	/**
