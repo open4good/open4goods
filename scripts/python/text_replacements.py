@@ -51,6 +51,8 @@ EXCLUDED_FILES = {
     Path("verticals/src/test/resources/wine-cooler/refrigerator-wine-categories-2026-12-05.json"),
     # The same for the products of freezer replayed by FreezerEprelCompartmentTest (GOU-5274).
     Path("verticals/src/test/resources/freezer/eprel-compartments-2026-12-26.json"),
+    # Tool answers in French, compared byte for byte by ToolContractTest (GOU-5699).
+    Path("mcp-server/src/test/resources/fixtures/golden-fr-FR.json"),
 }
 
 # Generated content committed by CI (release notes built from PR titles), and front-api answers
