@@ -24,8 +24,8 @@ cover:
 
 ## À retenir
 
-- La diagonale pèse plus que la classe : la médiane passe de 48 W (40 à 44 pouces) à 150 W (85 à 89 pouces) en SDR.
-- À modèle égal, le HDR déclare 1,56 fois la puissance du SDR (médiane), de 1,5 à 2,1 selon la taille.
+- La puissance déclarée monte avec la diagonale : la médiane passe de 51 W (40 à 44 pouces) à 150 W (85 à 89 pouces) en SDR, pour les modèles avec HDR.
+- À modèle égal, le HDR déclare 1,56 fois la puissance du SDR (médiane), de 1,4 à 2,1 selon la taille.
 - À 3 h par jour, l'écart SDR/HDR va de 3 € par an (30 à 34 pouces) à 33 € (85 à 89 pouces).
 - 96 % des modèles déclarés sont classés E, F ou G.
 
@@ -77,7 +77,7 @@ Ce sont deux bornes, pas une prévision : personne ne regarde du HDR en continu.
 
 _Calcul : puissance médiane x 1,095 kWh par watt et par an (3 h par jour) x 0,2001 €. Tarif relevé le 29/12/2026._
 
-Lecture : le passage de 55 à 85 pouces triple presque la facture en SDR (16,9 € à 32,9 €) et la fait plus que doubler en HDR.
+Lecture : le passage de 55 à 85 pouces double presque la facture en SDR (16,9 € à 32,9 €) et la fait plus que doubler en HDR.
 
 **Pour un 65 pouces, l'écart entre un usage 100 % SDR et 100 % HDR est d'environ 13 € par an.**
 
@@ -96,14 +96,14 @@ Pour comparer deux modèles, regardez d'abord les watts à diagonale égale. Not
 ## Limites de cette étude
 
 - Ce sont des puissances déclarées, mesurées par les fabricants selon la norme, pas à l'usage.
-- 223 modèles (0,6 %) aux valeurs aberrantes sont exclus des médianes : diagonale hors 10 à 120 pouces, puissance sous 5 W, rapport HDR/SDR hors de 0,5 à 5. Ces seuils sont les nôtres.
+- 223 modèles (0,6 %) aux valeurs aberrantes sont exclus des médianes : diagonale hors 10 à 120 pouces, puissance sous 5 W, rapport HDR/SDR hors de 0,5 à 5, pouces et centimètres incohérents de plus de 2 pouces (76 modèles). Ces seuils sont les nôtres.
 - Les lignes d'EPREL n'ont pas toutes été exportées à la même date : 21 732 modèles datent de mars 2026, 1 523 de décembre 2026.
 - Le rapport HDR/SDR dépend de la base : 1,56 sur tous les modèles, 1,40 avec une ligne par combinaison technique, 1,71 sur les modèles lancés depuis 2023.
 - Les durées d'usage sont des scénarios. Nous ne connaissons pas la part de HDR réellement regardée.
 
 ## Télécharger les données et refaire le calcul
 
-Le tableau complet par diagonale (CSV) et la liste des 35 457 lignes sont téléchargeables ci-dessous. La méthode et les requêtes pour tout recalculer sont décrites dans la page.
+Le tableau complet par diagonale (CSV) et la liste des 35 457 lignes sont téléchargeables ci-dessous. La méthode pour tout recalculer est décrite dans la page.
 
 [Télécharger le tableau par diagonale (CSV)](/data/etiquette-energie-televiseurs/eprel-tv-diagonales.csv)
 
