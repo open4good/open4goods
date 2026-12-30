@@ -502,6 +502,20 @@ describe('ProductAttributeSourcingLabel', () => {
         credited.find('.v-tooltip-stub').attributes('data-interactive')
       ).toBe('true')
 
+      // Value read under another barcode (GOU-5506): the page of the brand is
+      // the one of this barcode, so the value never links to it.
+      const fromTwin = mountComponent(fromBrand, '35', { fromTwin: true }, [
+        {
+          name: 'manufacturer',
+          attribution: 'Bosch',
+          recordUrl: 'https://www.bosch-home.fr/fr/product/KIL32NSE0',
+        },
+      ])
+      expect(fromTwin.get('.v-table-stub tbody td').text()).toBe(
+        'Site de Bosch'
+      )
+      expect(fromTwin.find('.v-table-stub a').exists()).toBe(false)
+
       // The page has no record of the brand: no link, never the raw name.
       const withoutRecord = mountComponent(fromBrand, '35', {}, [
         { name: 'manufacturer' },
