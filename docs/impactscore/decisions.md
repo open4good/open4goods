@@ -377,3 +377,29 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Effet attendu** : 651 portables neufs notés en prod (simulation du 29/12), au-dessus du seuil de 300 ; la bêta en
   notait 695 le 29/12 avec la génération des certificats archivés.
 - **Retour arrière** : revert de la PR ; la projection suivante réécrit la génération des certificats archivés.
+
+## Smartphones : poids de Boulanger et garantie EPREL sous 12 écartés (30/12/2026)
+
+- **Décision** : Goulven, 30/12/2026. Mesures : GOU-5594 et GOU-5647. Mise en œuvre : GOU-5666. Smartphones seulement ;
+  poids des critères, bornes et formule ne changent pas.
+- **Motif, poids** : Boulanger donne le plus souvent un poids emballé, 1,82 fois celui d'Icecat (médiane de 110
+  smartphones), contre 1,03 à 1,08 dans les autres catégories comparées.
+- **Motif, garantie** : le champ EPREL est en mois. Une valeur de 3, 5 ou 6 peut être en mois ou en années, et elle était
+  lue en années (6 donnait 6 ans).
+- **Règle, poids** : la source `Boulanger` ne compte plus. Le poids vient d'une autre source, sinon il est absent.
+- **Règle, garantie** : une garantie EPREL dont la valeur brute est sous 12 est écartée. La garantie vient alors d'un
+  marchand, sinon elle est absente. 12 est gardé (1 an). Les garanties marchandes ne changent pas.
+- **Clés** : `excludedSourcesByVertical.smartphones` dans `attributes/WEIGHT.yml` ;
+  `parsers.warranty.eprelIgnoredBelowRawValue`, à `12.0` dans `smartphones.yml`, absente ailleurs (règle inactive). Les
+  valeurs brutes restent dans la fiche.
+- **Effets** (export prod du 30/12, `ImpactScoreSimulationTest` avec
+  `-Dimpactscore.simulation.reparse=WEIGHT,WARRANTY`, les deux règles ensemble) : 5 047 smartphones notés avant et après.
+  Poids changé sur 164, dont 148 sans autre poids. Garantie retirée sur 16 (7 Hotwav, 6 Motorola, 3 OnePlus Nord 6).
+  245 notes bougent de plus de 0,05 point, 36 de plus de 0,5, au plus -1,76 (Hotwav, de 15,31 à 13,55). OnePlus Nord 6
+  reste premier (18,89 à 19,17) ; trois Crosscall sans autre poids entrent dans les 10 premiers (Core-X7, Core-M6,
+  Core-X5).
+- **Limite** : sans garantie ni poids, le critère est absent et la note se calcule sur les autres. Un téléphone peut
+  donc monter en perdant une donnée, comme OnePlus Nord 6 et les trois Crosscall.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
+- **Retour arrière** : retirer la ligne `smartphones` de `WEIGHT.yml` ou la clé de `smartphones.yml`, chacune seule,
+  puis le calcul suivant.

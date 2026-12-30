@@ -448,12 +448,27 @@ public class AttributeConfig {
 	 */
 	private List<String> excludedSources;
 
+	/**
+	 * Catalogue only: datasource names excluded in some verticals, by vertical id (GOU-5666), added to
+	 * {@link #excludedSources}. The matrix compilation adds the entry of its vertical to {@link #excludedSources} and
+	 * leaves this map empty in the compiled configuration.
+	 */
+	private Map<String, List<String>> excludedSourcesByVertical = new HashMap<>();
+
 	public List<String> getExcludedSources() {
 		return excludedSources;
 	}
 
 	public void setExcludedSources(final List<String> excludedSources) {
 		this.excludedSources = excludedSources;
+	}
+
+	public Map<String, List<String>> getExcludedSourcesByVertical() {
+		return excludedSourcesByVertical;
+	}
+
+	public void setExcludedSourcesByVertical(final Map<String, List<String>> excludedSourcesByVertical) {
+		this.excludedSourcesByVertical = excludedSourcesByVertical == null ? new HashMap<>() : excludedSourcesByVertical;
 	}
 
 	/**

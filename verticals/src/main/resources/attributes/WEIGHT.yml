@@ -36,6 +36,12 @@ participateInACV:
   - EXTRACTION
   - TRANSPORTATION
 
+# Datasources refused in one vertical only, added to excludedSources. The "Boulanger" feed gives a packaged weight: 1.82
+# times the Icecat one on smartphones (median of 110 products), 1.03 to 1.08 times on the other categories compared
+# (GOU-5594, GOU-5666). Remove the line to read it again.
+excludedSourcesByVertical:
+  smartphones: ["Boulanger"]
+
 synonyms:
   all:
   - "POIDS"

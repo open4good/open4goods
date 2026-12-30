@@ -420,6 +420,7 @@
       "asScore" : true,
       "attributeValuesOrdering" : "COUNT",
       "attributeValuesReverseOrder" : false,
+      "excludedSources" : [ "Boulanger" ],
       "faIcon" : "mdi-weight",
       "filteringType" : "NUMERIC",
       "impactBetterIs" : "LOWER",

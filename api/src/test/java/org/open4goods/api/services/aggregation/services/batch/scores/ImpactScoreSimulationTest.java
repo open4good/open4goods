@@ -90,7 +90,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Optional {@code -Dimpactscore.simulation.verticals=tv,oven} restricts the run.
  * Optional {@code -Dimpactscore.simulation.reparse=WARRANTY}: the indexed value of these attributes is elected again
  * from its stored sources by the parser of the attribute, with the vertical configuration of the working tree (a
- * parser change, GOU-3097), in every copy. An attribute without parser class goes through the real aggregation, over
+ * parser change, GOU-3097; an excluded source or a warranty threshold, GOU-5666), in every copy. An attribute without parser class goes through the real aggregation, over
  * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390). The stored
  * V1 can then no longer be reproduced: waive the fidelity check of the verticals concerned.
  *
@@ -121,7 +121,7 @@ class ImpactScoreSimulationTest {
 
 	private final SerialisationService serialisation = new SerialisationService();
 
-	/** Applies the EPREL warranty rule of the aggregation on {@code impactscore.simulation.reparse} (GOU-5122). */
+	/** Applies the EPREL support rule of the aggregation on {@code impactscore.simulation.reparse} (GOU-5122). */
 	private static final AttributeRealtimeAggregationService AGGREGATION = new AttributeRealtimeAggregationService(
 			mock(BrandService.class), LOGGER, mock(IcecatFeatureResolver.class), ShippedSourceClasses.RESOLVER,
 			new SimpleMeterRegistry());
@@ -455,8 +455,9 @@ class ImpactScoreSimulationTest {
 	 */
 	/**
 	 * Reads one product of the export, then elects again the attributes of {@code -Dimpactscore.simulation.reparse}
-	 * as the aggregation does: the parser of the attribute over its sources, a NUMERIC source whose cleaned value was
-	 * rejected and an EPREL warranty equal to a support duration (GOU-5122) left out. An attribute the parser no longer reads is removed.
+	 * as the aggregation does: the parser of the attribute over its sources, less a NUMERIC source whose cleaned value
+	 * was rejected, an excluded datasource, and an EPREL warranty too low (GOU-5666) or equal to a support duration
+	 * (GOU-5122). An attribute the parser no longer reads, or without any source left, is removed.
 	 * An attribute without parser class is taken from {@link #aggregated}.
 	 */
 	private static Product read(String line, VerticalConfig conf) throws Exception {
@@ -483,9 +484,16 @@ class ImpactScoreSimulationTest {
 			sources.setName(attributeConfig.getKey());
 			sources.setSource(indexed.getSource().stream().filter(source -> !"".equals(source.getCleanedValue()))
 					.collect(Collectors.toCollection(LinkedHashSet::new)));
-			sources = AGGREGATION.withoutEprelWarrantyEqualToSupport(sources, attributeConfig, conf,
-					eprelSupportYears(product));
-			String value = attributeConfig.getParserInstance().parse(sources, attributeConfig, conf);
+			sources = AttributeRealtimeAggregationService.withoutExcludedSources(sources, attributeConfig);
+			if (sources != null) {
+				sources = AttributeRealtimeAggregationService.withoutLowEprelWarranty(sources, attributeConfig, conf);
+			}
+			if (sources != null) {
+				sources = AGGREGATION.withoutEprelWarrantyEqualToSupport(sources, attributeConfig, conf,
+						eprelSupportYears(product));
+			}
+			String value = sources == null ? null
+					: attributeConfig.getParserInstance().parse(sources, attributeConfig, conf);
 			if (value == null) {
 				product.getAttributes().getIndexed().remove(attributeConfig.getKey());
 			} else {

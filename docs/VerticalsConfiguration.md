@@ -47,8 +47,8 @@ Since ADR 0024 (`docs/adr/0024-governed-attribute-matrices.md`), the attributes 
 - **Catalogue**: how a key is extracted in every category (names, synonyms, parser, mappings, scoring).
 - **Loading**: `VerticalsConfigService` compiles both into the `AttributesConfig` of the vertical. A vertical YAML
   that still declares `attributesConfig` or `icecatTaxonomyId` (the message names the file), a vertical without
-  matrix, an unknown field in a matrix, or a `numericMappingByVertical` naming a vertical without matrix, stops the
-  startup.
+  matrix, an unknown field in a matrix, or a `numericMappingByVertical` or an `excludedSourcesByVertical`
+  naming a vertical without matrix, stops the startup.
 - **Aggregation**: a `governed` matrix ranks its sources in its own order, a group such as `MERCHANT` included,
   never in the default one; every value of a class it does not list, or outside `range` / `allowedValues`, is
   rejected, the values read from the offer titles and derived included. A class it does not list is left out
