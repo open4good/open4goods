@@ -128,7 +128,8 @@ public class DataFragment implements Standardisable, Validable {
 
 	/**
 	 * What to run once the product holding this fragment is written to the index (GOU-5707), {@code null} for nothing.
-	 * Never run when the fragment is skipped, lost or refused. In memory only.
+	 * Never run when the fragment is skipped, lost or refused, nor when the product shows another offer of its merchant.
+	 * In memory only.
 	 */
 	@JsonIgnore
 	private transient Runnable onWritten;

@@ -1111,7 +1111,8 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx48m`. Le 30/12/2026, pour 5 M de lignes : tas de 30 Mo après GC
   (comme pour 10 000), état de 114 Mo, fusion de 6,6 s ; jusqu'à 4 fois l'état sur disque pendant la fusion.
 - **Mode `on` (GOU-5707, éteint partout)** : une ligne identique hors de nos catégories est sautée avant
-  `parseCsvLine`, et compte comme lue. Son empreinte n'est valide qu'une fois sa fiche écrite dans Elasticsearch :
+  `parseCsvLine`, et compte comme lue. Son empreinte n'est valide qu'une fois sa fiche écrite dans Elasticsearch, et si
+  l'offre que la fiche montre est la sienne (`PriceAggregationService.showsFragment`, après le dernier fragment du lot) :
   `DataFragment.onWritten` suit l'écriture complète ou partielle jusqu'à `IndexationQueue.done`, qui ne confirme que les
   éléments écrits. Le run est fusionné quand ces écritures sont finies (`WriteProgress`, contrôle chaque minute). Toute
   nouvelle voie d'écriture des fragments doit transmettre `onWritten`, sinon ses lignes repassent à chaque fois. Règles et

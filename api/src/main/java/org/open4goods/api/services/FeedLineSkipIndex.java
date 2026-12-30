@@ -103,14 +103,15 @@ final class FeedLineSkipIndex {
 	}
 
 	/**
-	 * The rule of the GTINs with several lines at a merchant, all its groups together: never skipped. The aggregation
-	 * keeps the offers of a merchant seen in the same run only: skipping a line while the other is sent would remove its
-	 * offer. The measure GOU-5706 may change this rule, here alone.
+	 * The rule of the GTINs with several lines at a merchant, all its groups together: never skipped, and their writes never
+	 * confirmed by the merge. The aggregation keeps the offers of a merchant seen in the same run only: skipping a line
+	 * while the other is sent would remove its offer. And it keeps one offer: when the other line goes, the line left is
+	 * sent once more to take its place. The measure GOU-5706 may change this rule, here alone.
 	 *
 	 * @param lines          lines of the GTIN in the group
 	 * @param inAnotherGroup whether another group of the datasource has the GTIN
 	 */
-	private static boolean severalLines(int lines, boolean inAnotherGroup) {
+	static boolean severalLines(int lines, boolean inAnotherGroup) {
 		return lines > 1 || inAnotherGroup;
 	}
 

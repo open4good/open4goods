@@ -14,7 +14,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -27,12 +26,17 @@ import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.commons.services.BarcodeValidationService;
 import org.open4goods.model.StandardiserService;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.Price;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedLineFingerprint;
@@ -42,6 +46,7 @@ import org.open4goods.services.productrepository.services.ProductRepository.Aggr
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
+import org.slf4j.helpers.NOPLogger;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -88,6 +93,8 @@ class DataFragmentStoreServiceIT {
 	private volatile boolean holdFirstPartialWrite;
 	/** Id of a product whose document Elasticsearch refuses, 0 for none */
 	private volatile long refused;
+
+	private final PriceAggregationService prices = new PriceAggregationService(NOPLogger.NOP_LOGGER);
 
 	private ProductRepository repository;
 	private DataFragmentStoreService service;
@@ -188,7 +195,8 @@ class DataFragmentStoreServiceIT {
 		List<String> gtins = List.of("3760313249233", "3701741507403", "3560070824458");
 		refused = barcodes.toProductId(gtins.get(1));
 		start(1, 200);
-		AtomicLong now = new AtomicLong(Instant.parse("2026-12-20T10:00:00Z").toEpochMilli());
+		// The price aggregation reads the clock of the system
+		AtomicLong now = new AtomicLong(System.currentTimeMillis() - 600_000);
 		Clock clock = mock(Clock.class);
 		when(clock.millis()).thenAnswer(call -> now.get());
 		FeedReadJournalService journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
@@ -232,6 +240,8 @@ class DataFragmentStoreServiceIT {
 				DataFragment fragment = offer(gtin, MERCHANT_A, 1);
 				fragment.setUrl("https://shop.example/" + gtin);
 				fragment.setLastIndexationDate(startedAt);
+				fragment.setPrice(new Price(10.0, Currency.EUR));
+				fragment.setProductState(ProductCondition.NEW);
 				read.sending(fragment, line);
 				fragments.add(fragment);
 				service.enqueue(fragment);
@@ -304,14 +314,13 @@ class DataFragmentStoreServiceIT {
 				if (product.getId() == null) {
 					product.setId(barcodes.toProductId(df.gtin()));
 				}
-				product.setOffersCount(offers(product) + 1);
+				addPrice(df, product);
 				// Above the longest term of a keyword: Elasticsearch refuses this document alone
 				product.setVertical(product.getId() == refused ? "x".repeat(40_000) : null);
 				return product;
 			});
 			doAnswer(invocation -> {
-				Product product = invocation.getArgument(1);
-				product.setOffersCount(offers(product) + 1);
+				addPrice(invocation.getArgument(0), invocation.getArgument(1));
 				return null;
 			}).when(generation).updatePrices(any(), any());
 		} catch (Exception e) {
@@ -345,6 +354,15 @@ class DataFragmentStoreServiceIT {
 			secondRead.await(HOLD.toMillis(), TimeUnit.MILLISECONDS);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
+		}
+	}
+
+	/** Counts a fragment; one with a price goes through the real price aggregation. */
+	private void addPrice(DataFragment df, Product product) throws AggregationSkipException {
+		if (df.hasPrice()) {
+			prices.onDataFragment(df, product, null);
+		} else {
+			product.setOffersCount(offers(product) + 1);
 		}
 	}
 

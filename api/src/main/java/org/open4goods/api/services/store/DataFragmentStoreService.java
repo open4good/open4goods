@@ -371,8 +371,8 @@ public class DataFragmentStoreService implements FragmentProgress, WriteProgress
 			Set<Product> fullItemsResults = new HashSet<Product>();
 			// Products to update partially, written once with their final state
 			Map<Long, Product> partialItems = new LinkedHashMap<>();
-			// Told once the product carrying the fragment is written (GOU-5707); a fragment skipped below never is
-			Map<Long, List<Runnable>> onWritten = new HashMap<>();
+			// Fragments to tell once their product is written (GOU-5707); one skipped below never is
+			Map<Long, List<DataFragment>> followed = new HashMap<>();
 
 			for (Map.Entry<DataFragment, Long> entry : ids.entrySet()) {
 				DataFragment df = entry.getKey();
@@ -409,7 +409,7 @@ public class DataFragmentStoreService implements FragmentProgress, WriteProgress
 					// Updating lastChange
 					data.setLastChange(System.currentTimeMillis());
 					partialItems.put(id, data);
-					addOnWritten(onWritten, id, df);
+					follow(followed, id, df);
 					recordOfferActivity(df);
 
 				} else {
@@ -422,7 +422,7 @@ public class DataFragmentStoreService implements FragmentProgress, WriteProgress
 						Product newP = generationService.updateOne(df,data);
 
 						fullItemsResults.add(newP);
-						addOnWritten(onWritten, id, df);
+						follow(followed, id, df);
 						recordOfferActivity(df);
 					} catch (AggregationSkipException e1) {
 						logger.warn("Aggregation skipped for {} : {}",df,e1.getMessage());
@@ -444,18 +444,22 @@ public class DataFragmentStoreService implements FragmentProgress, WriteProgress
 				partialItemsResults.add(partial);
 			}
 
+			// Only now: until the last fragment, the offer of one can be replaced by the offer of another
+			Map<Long, Runnable> onWritten = new HashMap<>();
+			followed.forEach((id, fragments) -> onWritten.put(id, onWritten(fragments, aggDatas.get(id))));
+
 			// Saving the result
 
 			if (fullItemsResults.size() > 0) {
 				logger.info("Will submit {} full products for indexation (datafragment queue size is now {})",  fullItemsResults.size(),queue.size());
-				aggregatedDataRepository.addToFullindexationQueue(fullItemsResults, product -> all(onWritten.get(product.getId())));
+				aggregatedDataRepository.addToFullindexationQueue(fullItemsResults, product -> onWritten.get(product.getId()));
 				logger.info("Submitted {} full products for indexation (datafragment queue size is now {})",  fullItemsResults.size(),queue.size());
 			}
 
 
 			if (partialItemsResults.size() > 0) {
 				logger.info("Will submit {} partial products for indexation (datafragment queue size is now {})", partialItemsResults.size(), queue.size());
-				aggregatedDataRepository.addToPartialIndexationQueue(partialItemsResults, partial -> all(onWritten.get(partial.getProductId())));
+				aggregatedDataRepository.addToPartialIndexationQueue(partialItemsResults, partial -> onWritten.get(partial.getProductId()));
 				logger.info("Submitted {} partial products for indexation (datafragment queue size is now {})", partialItemsResults.size(), queue.size());
 			}
 			return true;
@@ -467,14 +471,21 @@ public class DataFragmentStoreService implements FragmentProgress, WriteProgress
 	}
 
 
-	private static void addOnWritten(Map<Long, List<Runnable>> onWritten, Long id, DataFragment df) {
+	private static void follow(Map<Long, List<DataFragment>> followed, Long id, DataFragment df) {
 		if (df.getOnWritten() != null) {
-			onWritten.computeIfAbsent(id, key -> new ArrayList<>(1)).add(df.getOnWritten());
+			followed.computeIfAbsent(id, key -> new ArrayList<>(1)).add(df);
 		}
 	}
 
-	private static Runnable all(List<Runnable> onWritten) {
-		return onWritten == null ? null : () -> onWritten.forEach(Runnable::run);
+	/**
+	 * What to run once a product is written: the callbacks of the fragments its prices show
+	 * ({@link PriceAggregationService#showsFragment}). One whose offer gave way to another is not told, so its line is sent
+	 * again. The fragments themselves are not held until the write.
+	 */
+	private static Runnable onWritten(List<DataFragment> fragments, Product product) {
+		List<Runnable> shown = fragments.stream().filter(df -> PriceAggregationService.showsFragment(df, product))
+				.map(DataFragment::getOnWritten).toList();
+		return () -> shown.forEach(Runnable::run);
 	}
 
 	/**

@@ -57,8 +57,8 @@ import org.springframework.scheduling.annotation.Scheduled;
  * indexation.
  *
  * <p>In {@code on} ({@link Skipping}, GOU-5707), a run skips the unchanged lines out of our categories. A line is known
- * only once Elasticsearch wrote its product: the run is merged after the writes of its fragments have ended, and an entry
- * without a confirmed write is sent again. Whatever is in doubt is sent: list of the products in a category unknown, run
+ * only once Elasticsearch wrote its product showing the offer of that line: the run is merged after the writes of its
+ * fragments have ended, and an entry without a confirmed write is sent again. Whatever is in doubt is sent: list of the products in a category unknown, run
  * cut by a stop, other run of the group not merged yet, failed merge.
  *
  * <p>A complete and valid pass removes the entries it did not see; an incomplete one removes those not seen for
@@ -446,9 +446,14 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 			return null;
 		}
 		try {
-			return FeedLineSkipIndex.build(state, FeedLineRegistryFiles.stateHeader(state, version).second(),
-					otherStates(group, run.datasourceName), FeedLineStamp.dayOf(run.id),
-					folder.resolve(group.safeName + "." + run.id + ".skip"));
+			long lines = FeedLineRegistryFiles.stateHeader(state, version).second();
+			FeedLineSkipIndex index = FeedLineSkipIndex.build(state, lines, otherStates(group, run.datasourceName),
+					FeedLineStamp.dayOf(run.id), folder.resolve(group.safeName + "." + run.id + ".skip"));
+			if (index == null) {
+				logger.warn("Feed line registry of {}: run {} skips no line, its {} lines are too many for the index",
+						group.name, run.id, lines);
+			}
+			return index;
 		} catch (IOException | RuntimeException e) {
 			logger.error("Feed line registry of {}: run {} skips no line", group.name, run.id, e);
 			return null;

@@ -575,7 +575,8 @@ class FeedLineRegistryServiceTest {
 		assertThat(lastReport().added()).isEqualTo(1);
 	}
 
-	// ---- Mode on (GOU-5707): the passes are hours apart in one day, so that no line is due for its weekly reread
+	// ---- Mode on (GOU-5707): the passes are hours apart in one day, so that no line is due for its weekly reread. No
+	// aggregation here, write() confirms every line: which offers a product really shows is in FeedLineSkippingTest
 
 	@Test
 	void aLineWrittenAndUnchangedIsSkippedAndAChangedPriceIsSent() {
@@ -585,7 +586,8 @@ class FeedLineRegistryServiceTest {
 				.containsOnly(READ_AT + Duration.ofDays(8).toMillis());
 		write();
 
-		assertThat(passSending(line(1, "price", "10"), line(2, "price", "21"), line(3, "price", "30")))
+		// A fall: a rise within 12 h would not be shown, so not confirmed
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "19"), line(3, "price", "30")))
 				.containsExactly(ean(2));
 		write();
 		// The skipped lines are seen: entries kept, and counted as identical
@@ -594,7 +596,7 @@ class FeedLineRegistryServiceTest {
 		assertThat(lastReport().changed()).isEqualTo(1);
 		assertThat(lastReport().entries()).isEqualTo(3);
 
-		assertThat(passSending(line(1, "price", "10"), line(2, "price", "21"), line(3, "price", "30"))).isEmpty();
+		assertThat(passSending(line(1, "price", "10"), line(2, "price", "19"), line(3, "price", "30"))).isEmpty();
 	}
 
 	/** The activity of the datasource moves with a skipped line only when it carries an offer, as for a line read. */
@@ -757,6 +759,36 @@ class FeedLineRegistryServiceTest {
 		assertThat(passSending(line(1, "price", "10"), line(1, "price", "12"))).containsExactly(ean(1), ean(1));
 	}
 
+	/** The cheaper line, sent last, leaves the state first: the other one is not taken for the offer of the product. */
+	@Test
+	void theLineLeftAloneByAnIncompletePassIsSentAgain() {
+		skip();
+		now.addAndGet(HOUR);
+		long first = now.get();
+		String gtin = ean(1);
+		assertThat(FeedLineSkipIndex.dueForReread(Long.parseLong(gtin), FeedLineStamp.dayOf(first),
+				FeedLineStamp.dayOf(first) + 2)).as("not due for its weekly reread").isFalse();
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), first, pass, FeedReadOutcome.OK, line(1, "price", "8"));
+		sending(url(1), first + 1, pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		write();
+
+		now.set(first + 1 + FeedLineRegistryService.KEEP_UNSEEN.toMillis());
+		pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.FAILED);
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.FAILED);
+		write();
+		assertThat(lastReport().entries()).as("the line at 10 alone").isEqualTo(1);
+		assertThat(passSending(line(1, "price", "10"))).containsExactly(gtin);
+		write();
+		assertThat(passSending(line(1, "price", "10"))).isEmpty();
+	}
+
+	@Test
+	void tooManyLinesForTheIndexSkipNothing() throws IOException {
+		assertThat(FeedLineSkipIndex.build(null, 44_739_243, List.of(), 0, dir.resolve("large.skip"))).isNull();
+	}
+
 	@Test
 	void everyLineIsSentAgainWithinSevenDaysSpreadOverTheDays() {
 		skip();
@@ -786,7 +818,7 @@ class FeedLineRegistryServiceTest {
 		write();
 
 		now.addAndGet(HOUR);
-		assertThat(sending(url(0), now.get(), null, FeedReadOutcome.OK, line(1, "price", "10"), line(2, "price", "21")))
+		assertThat(sending(url(0), now.get(), null, FeedReadOutcome.OK, line(1, "price", "10"), line(2, "price", "19")))
 				.containsExactly(ean(2));
 		write();
 		assertThat(lastReport().kind()).isEqualTo("OFF_PASS");
@@ -805,11 +837,11 @@ class FeedLineRegistryServiceTest {
 		write();
 		now.addAndGet(HOUR);
 		long pass = journal.startPass(List.of(shop), List.of(shop));
-		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "11"));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "9"));
 		sending(url(1), now.get() + 1, pass, FeedReadOutcome.FAILED);
 		write();
 		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
-		assertThat(passSending(line(1, "price", "11"))).isEmpty();
+		assertThat(passSending(line(1, "price", "9"))).isEmpty();
 	}
 
 	/** Two runs overlap and see two prices: which write came last is unknown, the line is sent again. */

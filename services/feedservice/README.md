@@ -290,7 +290,7 @@ In mode `on` (GOU-5707, refused at startup until lot 3b), the worker first asks 
 neither parsed nor sent; it counts in `offersIndexed` and in the stock values like a line read, so that the volume of the
 feed does not seem to drop. The other counters of the feed log (presumed stock, refurbished...) only count the lines
 parsed. Before a line is sent, `sending(fragment, line)` lets the registry set `expiresAt` and a callback run once the
-product is written. A column of noise would leave the fingerprint in one place, `FeedLineFingerprint.IGNORED_COLUMNS`,
+product is written with the offer of that line. A column of noise would leave the fingerprint in one place, `FeedLineFingerprint.IGNORED_COLUMNS`,
 empty today.
 
 ## Presumed stock (GOU-5306)

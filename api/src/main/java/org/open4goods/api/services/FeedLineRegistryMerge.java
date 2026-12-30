@@ -216,7 +216,8 @@ final class FeedLineRegistryMerge {
 	private void merge(long gtin, RecordWriter writer, boolean inOtherGroup) throws IOException {
 		// The former line is gone, even when its file is not read again: back later, it must be sent
 		boolean replaced = skipping && observed == 1 && stated == 1 && observedFp[0] != stateFp[0];
-		boolean trusted = !(skipping && newerLineInState());
+		boolean trusted = !skipping || !newerLineInState()
+				&& !FeedLineSkipIndex.severalLines(observed + keptUnseen(replaced), inOtherGroup);
 		int both = 0;
 		int o = 0;
 		int s = 0;
@@ -229,9 +230,7 @@ final class FeedLineRegistryMerge {
 				writer.write(gtin, observedFp[o], confirmed(FeedLineStamp.merged(observedStamp[o++], 0), trusted));
 			} else {
 				// An entry of the state not seen by the run
-				boolean kept = !replaced && (kind == Kind.OFF_PASS
-						|| kind == Kind.PASS_INCOMPLETE && FeedLineStamp.seenAt(stateStamp[s]) >= keepSince);
-				if (kept) {
+				if (keepsUnseen(s, replaced)) {
 					writer.write(gtin, stateFp[s], confirmed(stateStamp[s], trusted && complete));
 					if (kind == Kind.PASS_INCOMPLETE) {
 						counts.keptAbsent++;
@@ -290,6 +289,23 @@ final class FeedLineRegistryMerge {
 		} else if (kind != Kind.OFF_PASS) {
 			counts.absent += stated;
 		}
+	}
+
+	/** Whether an entry of the state that the run did not see stays in the new state. */
+	private boolean keepsUnseen(int entry, boolean replaced) {
+		return !replaced && (kind == Kind.OFF_PASS
+				|| kind == Kind.PASS_INCOMPLETE && FeedLineStamp.seenAt(stateStamp[entry]) >= keepSince);
+	}
+
+	/** Entries of the current GTIN that the run did not see and that stay in the new state. */
+	private int keptUnseen(boolean replaced) {
+		int kept = 0;
+		for (int i = 0; i < stated; i++) {
+			if (keepsUnseen(i, replaced) && Arrays.binarySearch(observedFp, 0, observed, stateFp[i]) < 0) {
+				kept++;
+			}
+		}
+		return kept;
 	}
 
 	/**
