@@ -40,9 +40,15 @@ describe('sitemap-main-pages plugin', () => {
     const urls = await run(false, 'nudger.at')
 
     expect(urls).toEqual(
-      expect.arrayContaining(['/', '/kategorien', '/impact-score'])
+      expect.arrayContaining([
+        '/',
+        '/kategorien',
+        '/impact-score',
+        '/impressum',
+        '/datenschutz',
+      ])
     )
-    for (const path of ['/blog', '/impressum', '/categories', '/releases']) {
+    for (const path of ['/blog', '/categories', '/releases']) {
       expect(urls).not.toContain(path)
     }
   })

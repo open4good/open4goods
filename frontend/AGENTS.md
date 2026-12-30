@@ -907,6 +907,7 @@ Every downstream call should be wrapped in a thin service that:
 
 - `plugins/plausible-return-visit.client.ts` adds `retour_28j` (`oui` when the last visit is 1 to 28 days old, `non` otherwise) to the first pageview of the day, by completing the body of the automatic pageview (`@nuxtjs/plausible` 3.0.2 does not pass `customProperties`; a manual `trackPageview` would double it). Logic and tests: `utils/return-visit.ts`.
 - localStorage keeps only `nudger_derniere_visite` = `AAAA-MM-JJ` (local date), written only when a pageview is really sent. When `plausible-guard.client.ts` disables Plausible, the key is neither read nor written. Storage errors give no property, never an exception.
+- Off on `de-AT` (GOU-5304): the plugin stops before it touches `fetch`, so neither the key nor `retour_28j` exists there.
 - The privacy policy (XWiki page `webpages:default:data-privacy:WebHome`) describes this marker: update it if the key or the window changes.
 
 ## Content review script (GOU-3085)

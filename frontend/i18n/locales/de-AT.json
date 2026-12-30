@@ -1280,7 +1280,7 @@
           "placeholder": "z. B. Frage zu einem Produkt oder Angebot"
         }
       },
-      "privacy": "Ihre Kontaktdaten werden nur verwendet, um auf Ihre Nachricht zu antworten, und nie weitergegeben.",
+      "privacy": "Ihre Daten werden nur zur Beantwortung Ihrer Nachricht verwendet. Mehr dazu in der Datenschutzerklärung.",
       "subtitle": "Füllen Sie die folgenden Angaben aus, wir antworten rasch.",
       "title": "Eine Nachricht?"
     },
@@ -3309,6 +3309,7 @@
       },
       "bestOffers": "Die besten Angebote",
       "usedOffersOnly": "Die Gebrauchtangebote",
+      "taxNotice": "Preise inkl. USt., ohne Versandkosten.",
       "unknownMerchant": "Händler nicht angegeben"
     },
     "uncategorized": {
@@ -4403,14 +4404,14 @@
   "rankingPolicy": {
     "seo": {
       "title": "Rangfolge und Listung von Produkten und Angeboten {'|'} Nudger",
-      "description": "Wie Nudger Produkte und Angebote reiht, welche Händler gelistet sind und wie Nudger vergütet wird (Artikel D111-6 des französischen Verbrauchergesetzbuchs)."
+      "description": "Wie Nudger Produkte und Angebote reiht, welche Händler gelistet sind und wie Nudger vergütet wird (europäische Regeln zur Transparenz von Rankings)."
     },
     "hero": {
       "eyebrow": "Transparenz",
       "title": "Rangfolge und Listung",
       "subtitle": "Wie Nudger Produkte und Angebote ordnet, welche Händler darin vorkommen und wie Nudger vergütet wird."
     },
-    "intro": "Dieser Abschnitt entspricht Artikel D111-6 des französischen Verbrauchergesetzbuchs. Er beschreibt die Funktionsweise der Website zum unten angegebenen Aktualisierungsdatum.",
+    "intro": "Gemäß den europäischen Regeln zur Transparenz von Rankings (Richtlinie 2005/29/EG in der Fassung der Richtlinie (EU) 2019/2161) erklärt diese Seite, wie Nudger Produkte und Angebote reiht und wie Nudger vergütet wird. Sie beschreibt die Funktionsweise der Website zum unten angegebenen Aktualisierungsdatum.",
     "updatedAt": "Zuletzt aktualisiert: {date}",
     "summary": {
       "title": "Kurz gefasst",

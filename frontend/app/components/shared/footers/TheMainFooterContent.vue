@@ -21,6 +21,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useFooterLogoAsset } from '~~/app/composables/useThemedAsset'
 import LatestReleaseBadge from '~/components/domains/releases/LatestReleaseBadge.vue'
+import PriceTaxNotice from '~/components/shared/ui/PriceTaxNotice.vue'
 import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
 
 import {
@@ -379,6 +380,8 @@ const verticalLinks = await useVerticalsLinks()
           />
         </NuxtLink>
 
+        <!-- Above the copyright: the buy bar of a product page covers the last line on a phone. -->
+        <PriceTaxNotice class="footer-meta mb-0" />
         <p class="footer-meta mb-0 text-body-medium">
           {{ t('siteIdentity.footer.copyright', { year: currentYear }) }}
         </p>

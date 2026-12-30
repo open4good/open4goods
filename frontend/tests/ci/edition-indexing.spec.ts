@@ -41,6 +41,8 @@ const CLUSTERS: [french: string, german: string][] = [
   ['/', '/'],
   ['/categories', '/kategorien'],
   ['/classement-et-referencement', '/ranking-und-listung'],
+  ['/mentions-legales', '/impressum'],
+  ['/politique-confidentialite', '/datenschutz'],
   ['/rechercher', '/suche'],
   ['/impact-score', '/impact-score'],
   ['/televiseurs', '/televiseurs'],
@@ -90,30 +92,6 @@ for (const [french, german] of [
   })
 }
 
-test('a legal page links the two French editions, noindex on nudger.at without its text', async ({
-  request,
-}) => {
-  for (const path of ['/mentions-legales', '/politique-confidentialite']) {
-    const pages = [
-      await crawl(request, `https://nudger.fr${path}`),
-      await crawl(request, `https://nudger.be${path}`),
-    ]
-
-    expect(validateHreflang(pages), path).toEqual([])
-    for (const page of pages) {
-      expect(page.isNoindex, page.url).toBe(false)
-      expect(page.alternates, page.url).toEqual([
-        { hreflang: 'fr-FR', href: `https://nudger.fr${path}` },
-        { hreflang: 'fr-BE', href: `https://nudger.be${path}` },
-        { hreflang: 'x-default', href: `https://nudger.fr${path}` },
-      ])
-    }
-  }
-
-  const austrian = await crawl(request, 'https://nudger.at/impressum')
-  expect([austrian.alternates, austrian.isNoindex]).toEqual([[], true])
-})
-
 test('a noindex page and the second page of a list have no alternate', async ({
   request,
 }) => {
@@ -158,8 +136,10 @@ test('each host lists the pages of its edition in its sitemap', async ({
   expect(french).toEqual(
     expect.arrayContaining(['/', '/categories', '/blog', '/mentions-legales'])
   )
-  expect(german).toEqual(expect.arrayContaining(['/', '/kategorien']))
-  for (const path of ['/blog', '/impressum', '/categories']) {
+  expect(german).toEqual(
+    expect.arrayContaining(['/', '/kategorien', '/impressum', '/datenschutz'])
+  )
+  for (const path of ['/blog', '/categories']) {
     expect(german).not.toContain(path)
   }
   expect(belgian).toEqual(
@@ -230,9 +210,7 @@ test.describe('de-AT and fr-BE editions closed', () => {
     `https://nudger.at${PRODUCT_WITH_FRENCH_OFFERS_ONLY}`,
     `https://nudger.be${PRODUCT_WITH_FRENCH_OFFERS_ONLY}`,
     'https://nudger.at/blog',
-    'https://nudger.at/impressum',
     'https://nudger.be/blog',
-    'https://nudger.be/mentions-legales',
   ]) {
     test(`${url} is noindex, without alternate`, async ({ request }) => {
       const response = await get(request, url, CLOSED_URL)

@@ -3317,6 +3317,7 @@
         "stable": "Price unchanged at {merchant}"
       },
       "usedOffersOnly": "Used offers",
+      "taxNotice": "Prices include VAT, excluding delivery costs.",
       "unknownMerchant": "Unknown merchant"
     },
     "uncategorized": {
