@@ -3251,6 +3251,7 @@
         "label": "Händler in einem anderen Land",
         "hint": "Dieser Händler hat seinen Sitz in einem anderen Land. Versandkosten und Lieferzeit werden nicht angezeigt; sie stehen vor der Bestellung auf der Seite des Händlers."
       },
+      "bestPriceUnderOtherBarcode": "Bester Preis unter einem anderen Strichcode",
       "checkedAt": "Preis erfasst am {date} um {time}",
       "availability": {
         "unknown": "Verfügbarkeit beim Händler zu prüfen"

@@ -66,6 +66,7 @@
             <!-- An out-of-stock offer is already named by the title of the box. -->
             <ProductOfferMentions
               :offer="panel.offer"
+              :best-among="panel.offers"
               :show-out-of-stock="false"
               class="mt-2"
             />
@@ -405,6 +406,7 @@ type ConditionPanel = {
   priceCurrency: string | null
   hasOffer: boolean
   offer: AggregatedOffer | null
+  offers: AggregatedOffer[]
   merchant: {
     name: string
     url: string | null
@@ -430,7 +432,7 @@ const conditionPanels = computed<ConditionPanel[]>(() => {
       formatPriceParts(price, currency)
     const trend = resolveShownTrend(
       condition === 'occasion' ? offers?.occasionTrend : offers?.newTrend,
-      offer?.datasourceName
+      offer
     )
     const trendLabel = resolvePriceTrendLabel(trend, currency)
     const trendTone = resolvePriceTrendTone(trend)
@@ -457,6 +459,7 @@ const conditionPanels = computed<ConditionPanel[]>(() => {
       priceCurrency,
       hasOffer: typeof offer?.price === 'number',
       offer,
+      offers: resolveOffersForCondition(condition),
       merchant,
       offerName: offer?.offerName ?? null,
       offersList,

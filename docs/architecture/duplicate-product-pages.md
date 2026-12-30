@@ -168,8 +168,12 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
 - **Log** (`timings` logger): `Same product proof of vertical ...` with the certain, unproven, contradicted and
   corrected pages, then the joined groups and pages.
 - **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
-  front-api, same value, empty) drive the offers of the twins and their readers. The proof is computed whatever
-  the flag, except for `smartphones` and `laptop`, never concerned.
+  front-api, same value) drive the offers of the twins and their readers. The list is empty in production and holds
+  `washing-machine`, `dishwasher`, `tv` and `refrigerator` in beta. The proof is computed whatever the flag, except for
+  `smartphones` and `laptop`, never concerned.
+- **Activation in production**: never before the site that sends `joinedOffers` is online, since the Google CSS feed
+  reads the joined offers as soon as a vertical is on and would send a price that the page does not show. Before the site is
+  rolled back, turn the verticals off.
 
 ### Offers of the twins
 
@@ -177,7 +181,7 @@ In a vertical whose flag is on, each joined page carries in `modelGroup.twins.<M
 joined pages, each with its GTIN, and their summary: `minPrice` (price, date, condition), `offersCount`, `conditions`
 (GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are stored only. `price` and `offersCount` stay
 the offers of the page itself, and `gtin` is never set on them. front-api reads the twins when the caller sends
-`joinedOffers=true` (`front-api/AGENTS.md`).
+`joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open data (`frontend/AGENTS.md`).
 
 - **Batch**: computed right after the verdicts, from the offers loaded.
 - **Pass**: `TwinOffersSweepService` (api, every 10 minutes) computes them again from the index of the vertical and
