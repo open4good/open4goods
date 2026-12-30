@@ -175,6 +175,10 @@ api. Test a vertical with `SameProductViewService`. In an enabled vertical, a ca
 `/suggest`, each with its `twinGtin`. Without it, or elsewhere, neither the request nor the answer changes: the MCP server
 and the alerts never send it.
 
+- With the same parameter, `attributes.twinAttributes` of the page gives the values of the twins for the attributes it
+  lacks, each with its `twinGtin` (GOU-5506). Read them through `TwinAttributes.shown`, for display only: never add them to
+  `indexedAttributes`, which the structured data and the comparisons read. The lists, `/search` and `/suggest` never carry
+  them.
 - Java reads the offers through `OfferFreshnessService.freshPrices(product, market, joined)`, Elasticsearch through
   `JoinedOffersQuery`. Same rule on both sides: change them together (`SearchServiceVerticalIndexIT` compares them).
 - Filters are plain clauses. Runtime fields serve only the sort and the aggregations of the index of one vertical, never

@@ -64,6 +64,7 @@ attributes:
     range: { min: 0.5, max: 6 } # NUMERIC: plausible bounds, a value outside is rejected
     allowedValues: [...]        # ENUM: closed list of normalized values
     uses: [DISPLAY, FILTER, SCORE]   # IDENTITY | DISPLAY | FILTER | SCORE
+    scope: MODEL                # MODEL (default) | VARIANT: may differ between two GTINs of a model (ADR 0027, 5)
     scoreMinConfidence: HIGH    # required when uses contains SCORE
     sources:                    # ordered; a source class not listed is rejected for this key
       - source: ICECAT

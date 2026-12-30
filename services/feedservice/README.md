@@ -115,8 +115,14 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   on TradeTracker feeds only, the `utm_campaign` of the offer url (every occurrence; for a tracking link, its `u` / `url` target decoded up to twice) is matched against the used-goods keywords (`occasion_from_utm_campaign`, counted only for valid offers).
 - **Market (GOU-4370, ADR 0025).** `market` of the datasource (`FR` by default, `AT`) goes to every offer read from it;
   it is never guessed from the offer. The debug attribute `feed_url` carries the `language` of the datasource.
-  TradeTracker sources take `feed.providers.tradetracker.tradetracker.market` (default `FR`), which also gives the
-  locale of the SOAP account (`fr_FR`, `de_AT`).
+- **TradeTracker market (GOU-5615).** The account has one affiliate site per country, and the API gives no country. The
+  sources of a site take the market declared for the host of its URL in
+  `feed.providers.tradetracker.tradetracker.site-markets` (default `nudger.fr: FR`, an entry of the configuration is
+  added to it; lower case, without `www.`). An undeclared site gives no source and a WARN, so that adding a site at
+  TradeTracker opens no market. The only site of an account takes `...tradetracker.market` instead (default `FR`), with a
+  WARN; this setting is also the locale of the SOAP account (`fr_FR`, `de_AT`). The API gives no feed language either:
+  outside France a source takes the main language of its market, so a Dutch feed of a Belgian site would be read as
+  French.
 - **Currency.** The price takes the currency stated by its text (`12.99 EUR`, `12€99`, `$12.99`), otherwise the
   `currency` of `csvDatasource`, otherwise `defaultCurrency`, otherwise the currency of the market. An offer whose price
   is not in the currency of its market is skipped (`skipped_foreign_currency`): no conversion exists. So is a row whose

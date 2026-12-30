@@ -50,8 +50,10 @@ global index. Not empty:
   (`dynamic: false`) is written but stays in `_source`, not searchable. The
   writer counts the products per key (`ProductIndexWriter.undeclaredKeys()`,
   keys `<verticalId> scores.<KEY>` and `<verticalId> attributes.indexed.<KEY>`)
-  and logs the keys at WARN once per bulk (`Vertical <v>: keys [...] are not in
-  the mapping of products-v-<v>, kept in _source but not searchable`, GOU-4678):
+  and logs each key at WARN when it first appears in a vertical, then at most
+  once a day with the products written since its last log (`Vertical <v>: keys
+  {scores.<KEY>=<n>} are not in the mapping of products-v-<v>, kept in _source
+  but not searchable`, GOU-4678, GOU-5584; again after an api restart):
   declare them in the vertical configuration. The declared keys are read on the
   live mapping of the alias and kept 10 minutes, so a key added by an api
   startup is no longer counted after at most 10 minutes. A mapping that cannot

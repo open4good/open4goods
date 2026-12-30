@@ -786,6 +786,12 @@ public class Product implements Standardisable {
 		return ret;
 	}
 
+	/**
+	 * One image per group of views, the largest one. The cover stands for its own group, whatever its size, and comes
+	 * first (GOU-5540).
+	 *
+	 * @return the images of the product
+	 */
 	public List<Resource> images() {
 		if (resources == null || resources.isEmpty()) {
 			return List.of();
@@ -804,13 +810,13 @@ public class Product implements Standardisable {
 		for (Resource r : resources) {
 			if (r.getResourceType() != null && r.getResourceType().equals(ResourceType.IMAGE)) {
 				Integer groupId = r.getGroup();
-				boolean cover = r.getTags().contains("cover");
+				boolean cover = r.path().equals(coverImagePath);
 
 				if (groupId != null) {
 					imagesByGroup.computeIfAbsent(groupId, g -> new ArrayList<>()).add(r);
 
 					Resource best = bestByGroup.get(groupId);
-					if (best == null || pixels(r) > pixels(best)) {
+					if (cover || best == null || !coverGroups.contains(groupId) && pixels(r) > pixels(best)) {
 						bestByGroup.put(groupId, r);
 					}
 
@@ -1809,6 +1815,7 @@ public class Product implements Standardisable {
 
 	public void setCoverImagePath(String coverImagePath) {
 		this.coverImagePath = coverImagePath;
+		invalidateImageCache();
 	}
 
 	public boolean isExcluded() {

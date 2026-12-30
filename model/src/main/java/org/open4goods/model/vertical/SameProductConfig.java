@@ -23,6 +23,14 @@ public class SameProductConfig {
 	private List<String> labelAttributes = new ArrayList<>();
 
 	/**
+	 * Words that name, in an offer title, another appliance sold with the one of the vertical ({@code hotte} for an
+	 * oven, GOU-5550). Such a title sells a bundle, and its page is never joined. Compared word by word, ignoring case
+	 * and accents. Empty: the vertical sells no bundle, and a {@code +} after the model adds nothing (a split air
+	 * conditioner is {@code MSZ-HR50VF + MUZ-HR50VF}).
+	 */
+	private List<String> bundleTerms = new ArrayList<>();
+
+	/**
 	 * @return {@code true} when the api computes the offers of the joined pages and the readers use them
 	 */
 	public boolean isEnabled() {
@@ -48,5 +56,19 @@ public class SameProductConfig {
 	 */
 	public void setLabelAttributes(List<String> labelAttributes) {
 		this.labelAttributes = labelAttributes == null ? new ArrayList<>() : labelAttributes;
+	}
+
+	/**
+	 * @return the words that name another appliance in a title of the vertical, never {@code null}
+	 */
+	public List<String> getBundleTerms() {
+		return bundleTerms;
+	}
+
+	/**
+	 * @param bundleTerms the words that name another appliance in a title of the vertical
+	 */
+	public void setBundleTerms(List<String> bundleTerms) {
+		this.bundleTerms = bundleTerms == null ? new ArrayList<>() : bundleTerms;
 	}
 }

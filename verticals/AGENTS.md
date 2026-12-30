@@ -105,7 +105,11 @@ The `verticals` module stores YAML configuration describing product verticals.
   its `uses`, explicit sources each with a `confidence` (`HIGH` with its `evidence`, `VERIFIED` for `REGISTRY` or
   `EPREL` only) and `scoreMinConfidence` when `uses` has `SCORE`. `AttributeMatrixRules` checks it at load and in
   `VerticalYamlValidationTest`. Moving a legacy matrix to governed is its own PR.
-- Increment `matrixVersion` on every change of a matrix.
+- `scope: VARIANT` marks an attribute that may differ between two GTINs of a model (colour, year, warranty): a page never
+  takes it from a twin (ADR 0027, section 5). `MODEL` is the default. Declare it on such a new attribute, in `legacy` and
+  `governed` matrices alike, and nowhere else (ADR 0028, section 6).
+- Increment `matrixVersion` on every change of a matrix. It is a mark for the reader: no score, methodology revision or
+  batch reads it.
 
 ## Product name of a vertical (ADR 0025)
 
@@ -204,6 +208,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   warranty that reaches this duration and equals the support, software update or spare part duration EPREL gives for
   the product: the supplier typed the support duration in the warranty field. The other sources stay; without one,
   the product has no WARRANTY. It is not a cap: 8 years with 7/7/7 is kept. No key, no rule.
+- `parsers.warranty.eprelIgnoredBelowRawValue` (value as EPREL gives it, 12 in `smartphones` only, GOU-5666) leaves out
+  an EPREL warranty whose raw value is lower: the field is in months, and 3, 5 or 6 may be months or years. Compared
+  with the raw value, not with the duration read from it. The other sources stay. No key, no rule.
 - A category or subset threshold on such an attribute is written in the stored unit
   (`dishwasher_45.yml`: WIDTH from 43 to 47, in cm).
 - `titleExtraction` in `attributes/{KEY}.yml` reads a numeric attribute from the offer titles when no
@@ -259,7 +266,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   not listed win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of
   `attributes/{KEY}.yml` (GOU-3830): its contributions neither vote nor give a value, and the attribute stays absent
   when it is the only contributor. `REPAIRABILITY_INDEX` excludes `icecat.biz` (wrong on 14 laptops out of 26
-  against the FR registry). A governed matrix refuses a source by not listing its class.
+  against the FR registry). To refuse it in one vertical only, list it in `excludedSourcesByVertical.{vertical-id}` of
+  the same file (GOU-5666): it is added to `excludedSources`, and a vertical id without its matrix stops the startup.
+  `WEIGHT` excludes `Boulanger` in `smartphones`, a packaged weight there. A governed matrix refuses a source by not listing its class.
 
 ## Text values: mappings and tokenMatch
 
@@ -317,7 +326,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - `sameProduct` (ADR 0027, GOU-5502) follows the same activation rule: `enabled` is `false` everywhere, the batch
   computes the proof whatever the flag. `smartphones` and `laptop` are never concerned. A vertical with an energy label
   lists in `sameProduct.labelAttributes` the attributes whose values separate two pages with different EPREL numbers
-  (`VerticalYamlValidationTest` checks the keys).
+  (`VerticalYamlValidationTest` checks the keys). A vertical whose appliances are sold in lots lists in
+  `sameProduct.bundleTerms` the other appliances a title may add (oven: hood, hob); only those verticals read `+` and
+  `ET` after the model as a lot (GOU-5550).
 
 ## Build and test this module only
 

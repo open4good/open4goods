@@ -1666,7 +1666,7 @@
         },
         "impact": {
           "title": "Impact par catégorie",
-          "description": "Un fichier CSV par catégorie de produits avec les critères bruts utilisés par Nudger pour évaluer l'impact, leur couverture et leur source.",
+          "description": "Un fichier CSV par catégorie de produits avec les valeurs brutes des critères d'impact et, pour certaines catégories, des colonnes d'information hors score, avec leur couverture et leur source.",
           "features": {
             "refresh": "Mis à jour chaque semaine",
             "coverage": "Taux de remplissage publié pour chaque colonne",
@@ -2110,13 +2110,13 @@
     },
     "impact": {
       "verticalLabel": "Catégorie : {vertical}",
-      "noScore": "Le score agrégé, les sous-scores, les percentiles et les rangs ne sont pas publiés : la méthode de calcul est en cours d'audit. Les fichiers contiennent uniquement les critères bruts, avec leur couverture et leur source, pour que chacun puisse les vérifier.",
+      "noScore": "Le score agrégé, les sous-scores, les percentiles et les rangs ne sont pas publiés : la méthode de calcul est en cours d'audit. Les fichiers contiennent uniquement des valeurs brutes, avec leur couverture et leur source, pour que chacun puisse les vérifier.",
       "allProducts": "Chaque fichier contient tous les produits connus de la catégorie, y compris ceux sans offre en cours : pour eux, offers_count vaut 0. Un fichier compte donc plus de lignes que la liste des produits affichée sur le site.",
       "hub": {
         "eyebrow": "Open data",
         "title": "Jeux de données impact par catégorie",
-        "subtitle": "Un fichier CSV par catégorie de produits, avec les critères bruts utilisés par Nudger pour évaluer l'impact, leur couverture et leur source.",
-        "description": "Critères bruts d'impact par catégorie (téléviseurs, lave-linge, smartphones...) en CSV ODbL, avec couverture et source. Le score agrégé n'est pas publié.",
+        "subtitle": "Un fichier CSV par catégorie de produits : les valeurs brutes des critères utilisés par Nudger pour évaluer l'impact et, pour certaines catégories, des colonnes d'information hors score, avec leur couverture et leur source.",
+        "description": "Critères d'impact et colonnes d'information par catégorie (téléviseurs, lave-linge...) en CSV ODbL, avec couverture et source. Le score agrégé n'est pas publié.",
         "seoTitle": "Open data impact par catégorie de produits (CSV, ODbL) - Nudger",
         "listTitle": "Les jeux de données par catégorie",
         "empty": "Les jeux de données ne sont pas disponibles pour le moment.",
@@ -2128,11 +2128,11 @@
       "category": {
         "eyebrow": "Open data impact",
         "title": "Critères d'impact : {vertical}",
-        "subtitle": "Fichier CSV des critères bruts de la catégorie {vertical}, avec leur couverture et leur source.",
-        "description": "Critères bruts de la catégorie {vertical} en open data (CSV, ODbL) : {rows} produits, taux de remplissage et source de chaque critère.",
+        "subtitle": "Fichier CSV des valeurs brutes de la catégorie {vertical}, avec leur couverture et leur source.",
+        "description": "Valeurs brutes de la catégorie {vertical} en open data (CSV, ODbL) : {rows} produits, taux de remplissage de chaque colonne et source de chaque valeur.",
         "seoTitle": "Open data {vertical} : critères d'impact (CSV, ODbL) - Nudger",
-        "dictionaryTitle": "Critères publiés",
-        "dictionarySubtitle": "Chaque critère est publié avec la valeur brute et la source qui la porte. Une cellule vide signifie que la valeur est absente.",
+        "dictionaryTitle": "Colonnes publiées",
+        "dictionarySubtitle": "Chaque valeur est publiée brute, avec la source qui la porte. Une cellule vide signifie que la valeur est absente.",
         "categoryLink": "Voir la page de la catégorie {vertical}",
         "downloadLink": "Télécharger le fichier (ZIP)",
         "hubLink": "Tous les jeux de données impact",
@@ -2149,6 +2149,7 @@
         "air-conditioner": "Climatiseurs",
         "dishwasher": "Lave-vaisselle",
         "freezer": "Congélateurs",
+        "laptop": "Ordinateurs portables",
         "oven": "Fours",
         "refrigerator": "Réfrigérateurs",
         "smartphones": "Smartphones",
@@ -2638,6 +2639,11 @@
       "title": "Caractéristiques techniques",
       "subtitle": "Explorez toutes les caractéristiques et filtrez par mots-clés.",
       "searchPlaceholder": "Rechercher une caractéristique",
+      "report": {
+        "label": "Signaler une donnée fausse",
+        "subject": "Erreur sur une fiche : {gtin}",
+        "message": "Produit : {name}\nGTIN : {gtin}\nFiche : {url}\n\nDonnée fausse et valeur correcte, si vous la connaissez :"
+      },
       "main": {
         "title": "Caractéristiques principales",
         "identity": {
@@ -3638,11 +3644,6 @@
           }
         }
       },
-      "zoom": {
-        "label": "",
-        "activate": "Plus simple. Plus gros.",
-        "reset": "Désactiver le mode accessible"
-      },
       "readingMode": {
         "label": "Police dyslexie",
         "shortLabel": "ABC",
@@ -4385,9 +4386,10 @@
       "title": "Parler de Nudger",
       "homeLabel": "Lien simple :",
       "categoryLabel": "Lien vers une catégorie (exemple : lave-vaisselle) :",
+      "categoryPath": "/lave-vaisselles",
       "categoryHint": "À remplacer par la catégorie qui parle à votre public.",
       "copyHint": "Texte de présentation à copier : voir le bloc ci-dessous.",
-      "utmLabel": "Pour que nous sachions d'où viennent les visites, ajoutez à vos liens vers nudger.fr :",
+      "utmLabel": "Pour que nous sachions d'où viennent les visites, ajoutez à vos liens vers {domain} :",
       "utmPattern": "?utm_source=<nom-du-relais>&utm_medium=relais",
       "utmHint": "en remplaçant <nom-du-relais> par le nom de votre site ou de votre association."
     },
@@ -4395,7 +4397,7 @@
       "title": "Réutiliser les données ouvertes",
       "text": "Nudger publie chaque semaine deux exports, sous licence ODbL 1.0 : le catalogue GTIN/EAN et l'export ISBN. Vous pouvez les télécharger, les croiser avec vos données et les republier à condition de citer Nudger, de conserver la même licence pour les données dérivées et de partager vos modifications sous ODbL.",
       "downloadLabel": "Téléchargement, colonnes, empreintes SHA-256 et exemples :",
-      "downloadLink": "nudger.fr/opendata",
+      "downloadLink": "{domain}/opendata",
       "attributionLabel": "Mention à placer :",
       "attribution": "Données : Nudger (nudger.fr), licence ODbL 1.0"
     },
@@ -4413,11 +4415,11 @@
       "opendataLink": "Open data",
       "opensourceLink": "Open Source",
       "lines": {
-        "l1": "Nudger (nudger.fr) est un comparateur de produits éco-responsable : il classe les offres selon leur impact environnemental.",
+        "l1": "Nudger ({domain}) est un comparateur de produits éco-responsable : il classe les offres selon leur impact environnemental.",
         "l2": "Chaque produit reçoit un ImpactScore, avec les critères affichés (réparabilité, consommation, durabilité).",
         "l3": "Le service est gratuit, sans publicité ciblée ; Nudger touche une commission d'affiliation quand vous achetez chez un marchand.",
-        "l4": "Le catalogue GTIN/EAN et l'export ISBN sont publiés chaque semaine en données ouvertes (ODbL 1.0) : nudger.fr/opendata.",
-        "l5": "Le code est ouvert (nudger.fr/opensource) : vous pouvez vérifier la méthode et la réutiliser."
+        "l4": "Le catalogue GTIN/EAN et l'export ISBN sont publiés chaque semaine en données ouvertes (ODbL 1.0) : {domain}/opendata.",
+        "l5": "Le code est ouvert ({domain}/opensource) : vous pouvez vérifier la méthode et la réutiliser."
       }
     }
   },
@@ -4466,7 +4468,8 @@
       "brands": {
         "title": "Classement des marques",
         "p1": "Sur la page Impact Score d'une catégorie, la liste \"Marques notées dans cette catégorie\" classe les marques selon leur score, du plus élevé au plus bas. Le score d'une marque est la moyenne de l'Impact Score de ses produits notés dans la catégorie et proposés par au moins un marchand référencé, arrondie à deux décimales. Une marque y figure à partir de 5 de ces produits.",
-        "p2": "Deux marques au même score partagent le même rang et sont présentées par ordre alphabétique. Aucune commission, aucun programme d'affiliation ni aucun marchand n'intervient dans ce classement."
+        "p2": "Deux marques au même score partagent le même rang et sont présentées par ordre alphabétique. Aucune commission, aucun programme d'affiliation ni aucun marchand n'intervient dans ce classement.",
+        "p3": "Sur la page d'une marque, chaque catégorie présente au plus 5 produits de la marque, les mieux notés : ses produits notés dans la catégorie, classés selon leur Impact Score du plus élevé au plus bas, puis par code-barres (GTIN) à score égal. Seuls y figurent les produits proposés par au moins un marchand référencé, avec une seule fiche par modèle : même marque et même modèle, ou fiches que nous rattachons au même modèle. Aucune commission, aucun programme d'affiliation ni aucun marchand n'intervient dans ce choix."
       },
       "otherSorts": {
         "title": "Autres tris",
@@ -4755,7 +4758,7 @@
       },
       "email": {
         "label": "E-mail (facultatif)",
-        "hint": "Uniquement pour vous prévenir de la publication ou d'un refus, puis supprimé."
+        "hint": "Uniquement pour vous prévenir de la décision de notre équipe, puis supprimé. Si votre question est hors sujet ou expire, il est supprimé sans envoi : la page de suivi vous l'indique."
       },
       "suggestions": {
         "title": "Des questions proches ont déjà une réponse :"
@@ -4912,6 +4915,10 @@
       "verticalAverage": "Moyenne de la catégorie",
       "products": "Produits notés",
       "productsLink": "Voir les {count} produits {brand} | Voir le produit {brand} | Voir les {count} produits {brand}",
+      "topProducts": {
+        "title": "Les mieux notés",
+        "scoreLabel": "Impact Score {score} sur 20"
+      },
       "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie, en ne comptant que ceux proposés par au moins un marchand référencé. Aucun critère propre à la marque n'entre dans ce calcul.",
       "methodLink": "Comprendre l'ImpactScore",
       "empty": "Aucune catégorie notée pour cette marque.",

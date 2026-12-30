@@ -41,6 +41,13 @@ import {
   BrandCompanyDtoToJSON,
   BrandCompanyDtoToJSONTyped,
 } from './BrandCompanyDto'
+import type { BrandTopProductDto } from './BrandTopProductDto'
+import {
+  BrandTopProductDtoFromJSON,
+  BrandTopProductDtoFromJSONTyped,
+  BrandTopProductDtoToJSON,
+  BrandTopProductDtoToJSONTyped,
+} from './BrandTopProductDto'
 
 /**
  * Category where the brand has rated products, with its real manufacturer, group and score
@@ -96,6 +103,10 @@ export interface BrandVerticalDto {
    * Brand part of the category's ImpactScore: source, edition and weight of each active brand criterion, as in the category's impactScoreConfig.brandCriteria. Absent while no brand criterion is active in the category. The brand score above stays the mean ImpactScore of the brand's rated products
    */
   brandCriteria?: Array<ImpactScoreBrandSourceDto> | null
+  /**
+   * Best rated products of the brand in the category, at most 5: rated products listed on the category page, with an active offer and a page in the product sitemap, one per model, by decreasing ImpactScore then GTIN. Empty when none qualifies
+   */
+  topProducts?: Array<BrandTopProductDto>
 }
 
 /**
@@ -169,6 +180,10 @@ export function BrandVerticalDtoFromJSONTyped(
           : (json['brandCriteria'] as Array<any>).map(
               ImpactScoreBrandSourceDtoFromJSON
             ),
+    topProducts:
+      json['topProducts'] == null
+        ? undefined
+        : (json['topProducts'] as Array<any>).map(BrandTopProductDtoFromJSON),
   }
 }
 
@@ -207,5 +222,9 @@ export function BrandVerticalDtoToJSONTyped(
         : (value['brandCriteria'] as Array<any>).map(
             ImpactScoreBrandSourceDtoToJSON
           ),
+    topProducts:
+      value['topProducts'] == null
+        ? undefined
+        : (value['topProducts'] as Array<any>).map(BrandTopProductDtoToJSON),
   }
 }

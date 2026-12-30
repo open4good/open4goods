@@ -31,11 +31,17 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 
 | Confidence | Rule | Effect |
 |---|---|---|
-| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept) and nothing contradicts the pages already joined | joined |
-| `UNPROVEN` | nothing contradicts, no title cites the model | separate |
-| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings) or, between two different EPREL numbers, a label value differs | separate |
+| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept) and its titles agree (GOU-5550), and nothing contradicts the pages already joined | joined |
+| `UNPROVEN` | nothing contradicts, no title cites the model, or the titles of the page disagree: another model, a lot for some titles only, measures that differ (GOU-5550) | separate |
+| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page | separate |
 
 - A shared EPREL number proves nothing: it is often found through the model name.
+- The measures read in the titles feed both comparisons, within a page and between pages (GOU-5550): `9/6 kg` and
+  `250/100 L` give both values, and kilograms over 30 are not read (a weight, not a capacity). A washer at `9 kg` and
+  a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted.
+- A lot is read only in a vertical that lists `sameProduct.bundleTerms` (oven: hood, hob). A combined microwave oven
+  is one appliance, and a range cooker title that names a hob (`plaque induction`, `plaque de cuisson`, `table de cuisson`) describes its own
+  top; a hood or a `+` followed by a model still makes it a lot.
 - The label values compared are declared per vertical, never in code.
 - Pages are compared in a stable order: the master page first when it is certain, then by GTIN. The result does not
   depend on the order of the offers.
@@ -97,7 +103,18 @@ page comes back as its own line, or its offers would be shown nowhere. Its canon
 
 A joined page shows the value of a twin for an attribute **it does not have**, chosen by the source order and
 confidence of the matrix (ADR 0024), with its provenance and its GTIN. Its own value always wins. Colour and other
-attributes that differ between twins are excluded in the matrix.
+attributes that differ between twins are excluded in the matrix (`scope: VARIANT`, ADR 0024).
+
+- **Own value**: a value elected on the page, even without provenance, of low confidence or with sources that disagree.
+  A raw value that the matrix refused is not one.
+- **Choice**: best rank in `sources`, then highest confidence. `TITLE_RULES` and `COMPUTED` come last whatever their
+  rank. On one page, a derivation may replace a merchant or Icecat value it is configured to correct
+  (`overridesSources` and `overridesSourceClasses` of `LOADING_TYPE` and `OVEN_INSTALLATION_TYPE`); between twins that
+  value wins. A value without provenance is never copied.
+- **Disagreement**: at the same rank and confidence, twins that give different values give nothing. `1400`, `1400.0` and
+  the same value with its unit are one value; case and spaces do not count.
+- **When**: chosen by the batch, not by the 10-minute pass of section 3. The reader drops a value whose GTIN is no longer
+  in the group, or for which the page now has its own.
 
 These values live in `modelGroup`, never in `attributes.indexed`: scoring, exclusion causes, filters and open data do
 not see them. No ImpactScore changes.

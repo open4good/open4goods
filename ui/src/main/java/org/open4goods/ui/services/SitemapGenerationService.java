@@ -12,9 +12,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +45,10 @@ import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.WikiPageConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.ui.config.yml.UiConfig;
+import org.open4goods.ui.services.ProductPageFingerprint.Group;
+import org.open4goods.ui.services.SitemapLastModState.Observation;
+import org.open4goods.ui.services.SitemapLastModState.Outcome;
+import org.open4goods.ui.services.SitemapLastModState.VerticalReport;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -78,6 +84,13 @@ import io.micrometer.core.instrument.MeterRegistry;
  * language: a missing text never falls back to French. Whether the edition is
  * open to indexing is not known here: the frontend neither announces nor serves
  * the files of a closed edition.</p>
+ *
+ * <p>{@code lastmod} of a product page is the date of its last change a visitor sees, not
+ * {@code Product.lastChange}, which moves with every reading of the offers (GOU-5590): each generation compares a
+ * {@link ProductPageFingerprint} of every page with the previous generation's, kept in a
+ * {@link SitemapLastModState} file per edition under {@link UiConfig#sitemapStateFolder()}. The comparison of the
+ * last generation is exposed by {@link #getLastGenerationChanges()}, and sent to IndexNow by
+ * {@link IndexNowService} when it is enabled.</p>
  *
  * <p>Generation runs a few minutes after startup, then daily. Every file is
  * written to a temporary sibling and moved over the previous one, so a
@@ -126,18 +139,24 @@ public class SitemapGenerationService {
 	private final AtomicLong lastSuccessEpochSeconds = new AtomicLong();
 	private final Map<String, AtomicLong> productUrlCounts = new ConcurrentHashMap<>();
 	private final Clock clock;
+	private final IndexNowService indexNowService;
+	private final Map<String, SitemapGenerationChanges> lastGenerationChanges = new ConcurrentHashMap<>();
 
 	public SitemapGenerationService(ProductRepository aggregatedDataRepository, UiConfig uiConfig,
-			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry) {
-		this(aggregatedDataRepository, uiConfig, verticalConfigService, meterRegistry, Clock.systemUTC());
+			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry,
+			IndexNowService indexNowService) {
+		this(aggregatedDataRepository, uiConfig, verticalConfigService, meterRegistry, indexNowService,
+				Clock.systemUTC());
 	}
 
 	/**
 	 * Build the service with an explicit clock, which dates the offers (tests).
 	 */
 	SitemapGenerationService(ProductRepository aggregatedDataRepository, UiConfig uiConfig,
-			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry, Clock clock) {
+			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry,
+			IndexNowService indexNowService, Clock clock) {
 		this.clock = clock;
+		this.indexNowService = indexNowService;
 		this.aggregatedDataRepository = aggregatedDataRepository;
 		this.verticalsConfigService = verticalConfigService;
 		this.statsLogger = GenericFileLogger.initLogger("stats-sitemap", Level.INFO, uiConfig.logsFolder());
@@ -160,6 +179,9 @@ public class SitemapGenerationService {
 	 * <p>Guarded by {@link AtomicBoolean}: if a previous run is still in progress
 	 * the method returns immediately without starting a second generation.</p>
 	 *
+	 * <p>IndexNow is called last, once the files are written and the guard is released, for the editions whose files
+	 * were all written by this run.</p>
+	 *
 	 * @return {@code true} when every file was written, {@code false} when a
 	 *         file failed or a run was already in progress
 	 */
@@ -170,13 +192,18 @@ public class SitemapGenerationService {
 			return false;
 		}
 
+		boolean success = true;
+		List<String> generatedBaseUrls = new ArrayList<>();
 		try {
 			LOGGER.info("Starting sitemap generation");
 			statsLogger.info("Starting sitemap generation");
 
-			boolean success = true;
 			for (Map.Entry<String, String> e : uiConfig.getNamings().getBaseUrls().entrySet()) {
-				success &= generateLanguage(e.getKey(), e.getValue());
+				if (generateLanguage(e.getKey(), e.getValue())) {
+					generatedBaseUrls.add(e.getValue());
+				} else {
+					success = false;
+				}
 			}
 
 			if (success) {
@@ -189,15 +216,27 @@ public class SitemapGenerationService {
 				statsLogger.error("Sitemap generation failed, previous files kept for the failed parts");
 				LOGGER.error("Sitemap generation failed, previous files kept for the failed parts");
 			}
-			return success;
 		} catch (RuntimeException e) {
 			failureCounter.increment();
 			statsLogger.error("Sitemap generation failed: {}", e.getMessage());
 			LOGGER.error("Sitemap generation failed", e);
-			return false;
+			success = false;
 		} finally {
 			exportRunning.set(false);
 		}
+		generatedBaseUrls.forEach(indexNowService::send);
+		return success;
+	}
+
+	/**
+	 * The product pages that changed, entered or left the sitemap at the last generation of each edition whose
+	 * product sitemap was written. An edition whose product sitemap failed keeps the result of its previous
+	 * generation.
+	 *
+	 * @return the result per key of {@code namings.baseUrls}
+	 */
+	public Map<String, SitemapGenerationChanges> getLastGenerationChanges() {
+		return Map.copyOf(lastGenerationChanges);
 	}
 
 	/**
@@ -215,7 +254,7 @@ public class SitemapGenerationService {
 			return false;
 		}
 		boolean success = true;
-		// Latest product change per vertical id, filled by the product pass and used as the
+		// Latest visible product change per vertical id, filled by the product pass and used as the
 		// category pages' lastmod.
 		Map<String, Date> verticalLastMods = new HashMap<>();
 
@@ -270,20 +309,26 @@ public class SitemapGenerationService {
 	 * Pages of disabled verticals are
 	 * {@code noindex}, uncategorised products are not listed. Each URL is the
 	 * base URL followed by {@link ProductCanonicalUrl#fullSlug}, the value the
-	 * front-api exposes as {@code fullSlug}. {@code lastmod} is the product
-	 * {@code lastChange}, omitted when unknown.</p>
+	 * front-api exposes as {@code fullSlug}. {@code lastmod} is the date of the
+	 * last change a visitor sees on the page ({@link SitemapLastModState}),
+	 * omitted when unknown.</p>
+	 *
+	 * <p>The state is written after the sitemap only: a failed export leaves
+	 * the previous state as it was. The changes are queued for IndexNow between
+	 * the two: once the state is written, no generation finds them again.</p>
 	 *
 	 * @param baseUrl  site base URL for the target language
 	 * @param language language key of {@code namings.baseUrls}
 	 * @param edition  edition of the sitemap
-	 * @param verticalLastMods receives, per vertical id, the latest product {@code lastChange}
+	 * @param verticalLastMods receives, per vertical id, the latest visible change of its products
 	 * @throws IOException when the file cannot be written
 	 */
 	private void writeProductPages(String baseUrl, String language, Edition edition, Map<String, Date> verticalLastMods)
 			throws IOException {
 		ProductIndexRule rule = uiConfig.getSitemapIndexRules().getOrDefault(edition, ProductIndexRule.defaultFor(edition));
-		SitemapGenerator sitemap = SitemapGenerator.of(baseUrl);
 		Set<String> paths = new LinkedHashSet<>();
+		List<Observation> observed = new ArrayList<>();
+		Set<String> exportedVerticals = new HashSet<>();
 		long now = clock.millis();
 
 		for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(true)) {
@@ -309,22 +354,98 @@ public class SitemapGenerationService {
 					}
 					verticalUrls++;
 					LOGGER.debug("Adding product page to sitemap : {}", path);
-					Date lastMod = product.getLastChange() > 0
-							? Date.from(Instant.ofEpochMilli(product.getLastChange()))
-							: null;
-					if (lastMod != null) {
-						verticalLastMods.merge(vertical.getId(), lastMod, (a, b) -> a.after(b) ? a : b);
-					}
-					sitemap = sitemap.addPage(getWebPage(path.substring(1), lastMod));
+					observed.add(new Observation(path, vertical.getId(),
+							ProductPageFingerprint.of(product, vertical, edition, now, MAX_OFFER_AGE)));
 				}
 			}
+			exportedVerticals.add(vertical.getId());
 			statsLogger.info("{} product URLs of vertical {} for language {}, {} duplicate pages canonicalised to their master left out",
 					verticalUrls, vertical.getId(), language, canonicalisedDuplicates);
 		}
 
+		Path stateFile = stateFile(language);
+		Outcome outcome = SitemapLastModState.update(readState(stateFile, language), observed, exportedVerticals, now);
+		SitemapGenerator sitemap = SitemapGenerator.of(baseUrl);
+		for (Observation observation : observed) {
+			Long lastChange = outcome.lastChanges().get(observation.path());
+			Date lastMod = lastChange == null ? null : new Date(lastChange);
+			if (lastMod != null) {
+				verticalLastMods.merge(observation.vertical(), lastMod, (a, b) -> a.after(b) ? a : b);
+			}
+			sitemap = sitemap.addPage(getWebPage(observation.path().substring(1), lastMod));
+		}
+
 		writeSitemap(sitemap, SITEMAP_NAME_PRODUCT_PAGES, language);
+		SitemapGenerationChanges changes = new SitemapGenerationChanges(language, urls(baseUrl, outcome.changed()),
+				urls(baseUrl, outcome.entered()), urls(baseUrl, outcome.exited()));
+		indexNowService.enqueue(baseUrl, changes);
+		outcome.state().write(stateFile);
+		logChanges(language, outcome);
+		lastGenerationChanges.put(language, changes);
 		productUrlCounts.computeIfAbsent(language, this::registerProductUrlsGauge).set(paths.size());
 		statsLogger.info("{} product URLs written for language {}", paths.size(), language);
+	}
+
+	/**
+	 * State file of an edition, outside the sitemap folder served to the public.
+	 */
+	private Path stateFile(String language) {
+		return uiConfig.sitemapStateFolder().toPath().resolve(language + ".tsv");
+	}
+
+	/**
+	 * The previous state of an edition, {@code null} when absent or unreadable: the pages are then recorded without
+	 * a date.
+	 */
+	private SitemapLastModState readState(Path stateFile, String language) {
+		try {
+			SitemapLastModState state = SitemapLastModState.read(stateFile);
+			if (state == null) {
+				statsLogger.info("No sitemap state for language {}: product pages recorded without lastmod", language);
+			}
+			return state;
+		} catch (IOException | RuntimeException e) {
+			statsLogger.error("Unreadable sitemap state {} for language {}, product pages recorded without lastmod: {}",
+					stateFile, language, e.getMessage());
+			LOGGER.error("Unreadable sitemap state {} for language {}, product pages recorded without lastmod",
+					stateFile, language, e);
+			return null;
+		}
+	}
+
+	/**
+	 * Writes in {@code stats-sitemap} the pages changed per group, entered and left, per vertical: the proof that a
+	 * {@code lastmod} follows a visible change. A vertical held by the massive exit guard is logged at ERROR.
+	 */
+	private void logChanges(String language, Outcome outcome) {
+		outcome.reports().forEach((vertical, report) -> {
+			if (report.held()) {
+				statsLogger.error(
+						"Sitemap lastmod of vertical {} for language {}: {} listed pages left at once, previous state kept",
+						vertical, language, report.heldExits());
+				LOGGER.error("Sitemap lastmod of vertical {} for language {}: {} listed pages left at once, previous state kept",
+						vertical, language, report.heldExits());
+				return;
+			}
+			statsLogger.info("Sitemap lastmod of vertical {} for language {}: {} pages changed ({}), {} entered, {} exited",
+					vertical, language, report.changed(), causes(report), report.entered(), report.exited());
+		});
+		statsLogger.info("Sitemap lastmod for language {}: {} pages changed, {} entered, {} exited{}", language,
+				outcome.changed().size(), outcome.entered().size(), outcome.exited().size(),
+				outcome.baseline() ? ", first generation without dates" : "");
+	}
+
+	private static String causes(VerticalReport report) {
+		List<String> causes = new ArrayList<>();
+		for (Group group : Group.values()) {
+			causes.add(group.label() + " " + report.changedByGroup().getOrDefault(group, 0));
+		}
+		return String.join(", ", causes);
+	}
+
+	private static List<String> urls(String baseUrl, List<String> paths) {
+		String origin = StringUtils.removeEnd(baseUrl, "/");
+		return paths.stream().map(path -> origin + path).toList();
 	}
 
 	/**
@@ -421,7 +542,8 @@ public class SitemapGenerationService {
 	 * editorial pages to the category sitemap.
 	 *
 	 * <p>Only the pages that list products (vertical home, sub-categories) carry
-	 * the latest product change of the vertical as {@code lastmod}. A guide
+	 * the latest visible change of the vertical's products as {@code lastmod},
+	 * none while no date is known. A guide
 	 * carries the {@code updatedAt} (or {@code date}) of its front-matter, and no
 	 * {@code lastmod} without one; the Impact Score page and the editorial pages
 	 * carry none, as their content does not follow the products (GOU-4453).</p>
@@ -437,7 +559,7 @@ public class SitemapGenerationService {
 	 *
 	 * @param baseUrl  site base URL for the target language
 	 * @param edition  edition of the sitemap
-	 * @param verticalLastMods latest product change per vertical id, {@code lastmod} of its pages
+	 * @param verticalLastMods latest visible product change per vertical id, {@code lastmod} of its pages
 	 * @return the category sitemap
 	 */
 	private SitemapGenerator addVerticalPages(String baseUrl, Edition edition, Map<String, Date> verticalLastMods) {
@@ -519,23 +641,26 @@ public class SitemapGenerationService {
 		return true;
 	}
 
+	private void writeSitemap(AbstractGenerator<?> generator, String name, String language) throws IOException {
+		writeAtomically(getSitemapFile(name, language).toPath(), generator.toString());
+	}
+
 	/**
-	 * Writes a sitemap atomically: the XML goes to a hidden temporary file in
+	 * Writes a file atomically: the text goes to a hidden temporary file in
 	 * the same folder, which is then moved over the target. Readers see either
 	 * the previous complete file or the new complete file.
 	 *
-	 * @param generator sitemap or index generator
-	 * @param name      sitemap file name
-	 * @param language  language subfolder
+	 * @param target  file to write, in an existing folder
+	 * @param content text of the file
 	 * @throws IOException when the file cannot be written or moved
 	 */
-	private void writeSitemap(AbstractGenerator<?> generator, String name, String language) throws IOException {
-		Path target = getSitemapFile(name, language).toPath();
+	static void writeAtomically(Path target, String content) throws IOException {
 		// Not Files.createTempFile: it creates owner-only files, and the frontend
-		// process reads them. The run guard makes this fixed name safe.
-		Path tmp = target.resolveSibling("." + name + ".tmp");
+		// process reads the sitemaps. The name is fixed: callers never write the
+		// same target at the same time (run guard, IndexNowService file lock).
+		Path tmp = target.resolveSibling("." + target.getFileName() + ".tmp");
 		try {
-			Files.writeString(tmp, generator.toString(), StandardCharsets.UTF_8);
+			Files.writeString(tmp, content, StandardCharsets.UTF_8);
 			try {
 				Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
 			} catch (AtomicMoveNotSupportedException e) {

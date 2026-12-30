@@ -11,7 +11,7 @@
 # confidence (MEDIUM, evidence on the source) for WEIGHT and RAM_UPGRADEABLE. EPEAT_TIER and PCF_TOTAL_KGCO2E keep SCORE
 # but are not weighted: their only projected source is Icecat, LOW. Increment matrixVersion on every change of this file.
 vertical: laptop
-matrixVersion: 6
+matrixVersion: 7
 status: governed
 icecatCategoryId: 151
 attributes:
@@ -37,6 +37,7 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: DISPLAY_RESOLUTION
+    scope: VARIANT
     definition: { fr: "Définition native de l'écran, largeur × hauteur en pixels.", de: "Native Auflösung des Bildschirms, Breite × Höhe in Pixeln." }
     type: TEXT          # normalisée « 1920x1200 »
     uses: [DISPLAY, FILTER]
@@ -44,6 +45,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 1585, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: DISPLAY_TECHNOLOGY
+    scope: VARIANT
     definition: { fr: "Technologie de la dalle.", de: "Technologie des Panels." }
     type: ENUM
     allowedValues: [IPS, OLED, MINI_LED, TN, VA]
@@ -52,6 +54,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 15285, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: TOUCHSCREEN
+    scope: VARIANT
     definition: { fr: "L'écran est tactile.", de: "Der Bildschirm ist ein Touchscreen." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
@@ -59,6 +62,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 4963, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: FREQUENCY_RATE
+    scope: VARIANT
     definition: { fr: "Fréquence de rafraîchissement maximale de l'écran intégré.", de: "Maximale Bildwiederholfrequenz des integrierten Bildschirms." }
     type: NUMERIC
     unit: Hz
@@ -68,6 +72,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 7450, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: DISPLAY_BRIGHTNESS
+    scope: VARIANT
     definition: { fr: "Luminance maximale annoncée en usage standard (hors pic HDR).", de: "Angegebene maximale Leuchtdichte bei normaler Nutzung (ohne HDR-Spitze)." }
     type: NUMERIC
     unit: cd/m2
@@ -78,6 +83,7 @@ attributes:
 
   # --- Processeur, mémoire, stockage, graphique ---
   - key: CPU_BRAND
+    scope: VARIANT
     definition: { fr: "Fabricant du processeur.", de: "Hersteller des Prozessors." }
     type: ENUM
     allowedValues: [INTEL, AMD, QUALCOMM, APPLE, MEDIATEK]
@@ -87,6 +93,7 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: CPU_FAMILY
+    scope: VARIANT
     definition: { fr: "Gamme du processeur (Core i5, Core Ultra 7, Ryzen 7, Snapdragon X Elite…).", de: "Prozessorreihe (Core i5, Core Ultra 7, Ryzen 7, Snapdragon X Elite …)." }
     type: TEXT
     uses: [DISPLAY, FILTER]
@@ -95,6 +102,7 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: CPU_MODEL
+    scope: VARIANT
     definition: { fr: "Référence exacte du processeur (255H, 7840HS…).", de: "Genaue Bezeichnung des Prozessors (255H, 7840HS …)." }
     type: TEXT
     uses: [DISPLAY]
@@ -102,6 +110,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 47, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: CPU_CORES
+    scope: VARIANT
     definition: { fr: "Nombre total de cœurs physiques du processeur.", de: "Gesamtzahl der physischen Prozessorkerne." }
     type: NUMERIC
     unit: cores
@@ -110,6 +119,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 6089, confidence: MEDIUM }
   - key: RAM_CAPACITY
+    scope: VARIANT
     definition: { fr: "Mémoire vive installée.", de: "Installierter Arbeitsspeicher." }
     type: NUMERIC
     unit: GB
@@ -120,6 +130,7 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: RAM_TYPE
+    scope: VARIANT
     definition: { fr: "Génération de mémoire vive (DDR4, DDR5, LPDDR5X…).", de: "Generation des Arbeitsspeichers (DDR4, DDR5, LPDDR5X …)." }
     type: ENUM
     allowedValues: [DDR4, DDR5, LPDDR4X, LPDDR5, LPDDR5X, UNIFIED]
@@ -144,6 +155,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 1452, confidence: MEDIUM }
   - key: STORAGE_CAPACITY
+    scope: VARIANT
     definition: { fr: "Capacité totale de stockage installée, tous disques confondus.", de: "Gesamte installierte Speicherkapazität, alle Laufwerke zusammen." }
     type: NUMERIC
     unit: GB
@@ -154,6 +166,7 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: STORAGE_TYPE
+    scope: VARIANT
     definition: { fr: "Technologie du stockage principal.", de: "Technologie des Hauptspeichers." }
     type: ENUM
     allowedValues: [SSD, HDD, EMMC, HYBRID]
@@ -162,6 +175,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 11441, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: GPU_DEDICATED
+    scope: VARIANT
     definition: { fr: "La machine a une carte graphique dédiée, en plus du graphique intégré.", de: "Das Gerät hat zusätzlich zur integrierten Grafik eine dedizierte Grafikkarte." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
@@ -169,6 +183,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 27905, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: GPU_MODEL
+    scope: VARIANT
     definition: { fr: "Modèle de la carte graphique dédiée, sinon du graphique intégré.", de: "Modell der dedizierten Grafikkarte, sonst der integrierten Grafik." }
     type: TEXT          # 9018 au rang 1 ; « Not available » supprimé, 9016 prend le relais (GOU-3950)
     uses: [DISPLAY]
@@ -185,6 +200,7 @@ attributes:
 
   # --- Logiciel, réseau, connectique, clavier ---
   - key: OPERATING_SYSTEM
+    scope: VARIANT
     definition: { fr: "Système d'exploitation installé à la vente ; « sans » si aucun.", de: "Bei Verkauf installiertes Betriebssystem; „ohne“, wenn keines vorhanden ist." }
     type: TEXT
     uses: [DISPLAY, FILTER]
@@ -220,6 +236,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 48505, confidence: MEDIUM }
   - key: CHARGER_POWER_W
+    scope: VARIANT
     definition: { fr: "Puissance nominale de l'adaptateur secteur fourni.", de: "Nennleistung des mitgelieferten Netzteils." }
     type: NUMERIC
     unit: W
@@ -228,6 +245,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 906, confidence: MEDIUM }
   - key: KEYBOARD_BACKLIGHT
+    scope: VARIANT
     definition: { fr: "Clavier rétroéclairé.", de: "Tastatur mit Hintergrundbeleuchtung." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
@@ -240,6 +258,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 1006, confidence: MEDIUM }
   - key: COLOR
+    scope: VARIANT
     definition: { fr: "Couleur principale du capot.", de: "Hauptfarbe des Deckels." }
     type: TEXT
     uses: [DISPLAY]
@@ -249,6 +268,7 @@ attributes:
 
   # --- Physique et batterie ---
   - key: WEIGHT
+    scope: VARIANT
     definition: { fr: "Masse de l'ordinateur seul, batterie incluse, sans chargeur ni accessoire.", de: "Gewicht des Computers allein, einschließlich Akku, ohne Ladegerät und Zubehör." }
     type: NUMERIC
     unit: kg
@@ -283,6 +303,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 5703, confidence: MEDIUM }
   - key: BATTERY_CAPACITY_WH
+    scope: VARIANT
     definition: { fr: "Énergie nominale de la batterie interne, en wattheures.", de: "Nennenergie des internen Akkus in Wattstunden." }
     type: NUMERIC
     unit: Wh
@@ -367,6 +388,7 @@ attributes:
       - { source: "REGISTRY:energy-star-computers", confidence: VERIFIED }   # lien par famille (P0-12), contrôle QA GOU-4171
       # ICECAT 42513 exclu : ni la version ENERGY STAR ni une mesure de justesse (GOU-3950).
   - key: WARRANTY
+    scope: VARIANT
     definition: { fr: "Durée de la garantie commerciale du fabricant, en années (hors garantie légale).", de: "Dauer der kommerziellen Herstellergarantie in Jahren (ohne gesetzliche Gewährleistung)." }
     type: NUMERIC
     unit: years
@@ -376,6 +398,7 @@ attributes:
       - { source: MANUFACTURER, confidence: MEDIUM }
       - { source: MERCHANT, confidence: LOW }
   - key: DATA_QUALITY
+    scope: VARIANT
     definition: { fr: "Indicateur calculé de complétude de la fiche.", de: "Berechnete Kennzahl für die Vollständigkeit des Datenblatts." }
     type: NUMERIC
     unit: criteria

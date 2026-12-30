@@ -23,7 +23,8 @@ public record ProductDatasourcesDto(
         Map<String, String> favicons,
         @Schema(description = "Sources contributing to the product (the keys of datasourceCodes), sorted by name, with "
                 + "their portal URL and the licence and attribution they state. The attribute sourcing references "
-                + "them by datasourceName.")
+                + "them by datasourceName. On the page of a product, with joinedOffers, also the sources of "
+                + "attributes.twinAttributes, without a record.")
         List<ProductSourceDto> sources
 ) {
 }

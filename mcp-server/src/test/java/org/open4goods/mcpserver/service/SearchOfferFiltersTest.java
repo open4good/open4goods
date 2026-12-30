@@ -24,6 +24,8 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationBucket;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.AggregationResult;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
 import org.open4goods.mcpserver.dto.ToolInputs.SearchQuery;
+import org.open4goods.mcpserver.dto.ToolResults.NotCoveredProduct;
+import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
 import org.open4goods.mcpserver.dto.ToolResults.SearchResult;
 import org.springframework.core.io.ClassPathResource;
@@ -275,6 +277,56 @@ class SearchOfferFiltersTest {
         assertThat(result.note()).contains("2 produit(s) écarté(s) : plus d'offre active ou offre affichée au-dessus "
                 + "de maxPrice.");
         server.verify();
+    }
+
+    @Test
+    void aProductWithoutRatedCategoryShowsTheOfferOfTheConditionAskedAndNoneWithoutTrackedLink() {
+        String mixed = """
+                {"gtin":4548736132580,"base":{"vertical":null},"names":{"displayName":"Casque X"},
+                 "offers":{"offersCount":2,"offersByCondition":{
+                   "NEW":[{"datasourceName":"darty.com","condition":"NEW","price":249.99,"affiliationToken":"n"}],
+                   "REFURBISHED":[{"datasourceName":"backmarket.fr","condition":"REFURBISHED","price":159.5,
+                                   "affiliationToken":"r"}]}}}""";
+        String untracked = """
+                {"gtin":4548736132597,"base":{"vertical":null},"names":{"displayName":"Casque Y"},
+                 "offers":{"offersCount":1,"bestPrice":{"datasourceName":"x.fr","condition":"NEW","price":10.0,
+                                                        "url":"https://x.fr/casque-y"}}}""";
+        server.expect(times(2), requestTo(Matchers.startsWith(FRONT + "/products/search")))
+                .andRespond(withSuccess("{\"verticalGroups\":[],\"missingVerticalResults\":[{\"product\":" + mixed
+                        + "},{\"product\":" + untracked + "}],\"accessoryResults\":[]}", MediaType.APPLICATION_JSON));
+
+        SearchResult any = service.search(new SearchQuery("casque", null, null, null, null, null, null, null, null,
+                null, null), "claude");
+        SearchResult asNew = service.search(new SearchQuery("casque", null, null, null, "neuf", null, null, null, null,
+                null, null), "claude");
+
+        // Any condition: the cheapest offer, as get_product; an offer without tracked link is counted, never shown.
+        assertThat(any.notCovered()).containsExactly(
+                new NotCoveredProduct("4548736132580", "Casque X", 2,
+                        new OfferView("backmarket.fr", "occasion", 159.5, null)),
+                new NotCoveredProduct("4548736132597", "Casque Y", 1, null));
+        assertThat(any.disclosure()).isNull();
+        assertThat(asNew.notCovered()).containsExactly(new NotCoveredProduct("4548736132580", "Casque X", 2,
+                new OfferView("darty.com", "neuf", 249.99, null)));
+    }
+
+    @Test
+    void anOfferWithoutPriceIsNotTheBestOfferOfAProductWithoutCategory() {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/search")))
+                .andRespond(withSuccess("""
+                        {"verticalGroups":[],"accessoryResults":[],"missingVerticalResults":[{"product":
+                          {"gtin":4548736132580,"names":{"displayName":"Casque X"},"offers":{"offersCount":2,
+                           "bestNewOffer":{"datasourceName":"darty.com","condition":"NEW","affiliationToken":"n"},
+                           "offersByCondition":{
+                             "NEW":[{"datasourceName":"darty.com","condition":"NEW","affiliationToken":"n"}],
+                             "OCCASION":[{"datasourceName":"fnac.com","condition":"OCCASION","price":159.5,
+                                          "affiliationToken":"o"}]}}}}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        SearchResult result = service.search(new SearchQuery("casque", null, null, null, "neuf", null, null, null,
+                null, null, null), "claude");
+
+        assertThat(result.notCovered()).containsExactly(new NotCoveredProduct("4548736132580", "Casque X", 2, null));
     }
 
     /** {@code POST /products} answer of a count: its total and optional aggregations (JSON fragment). */

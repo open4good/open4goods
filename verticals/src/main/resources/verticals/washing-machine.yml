@@ -70,6 +70,13 @@ parsers:
     ENERGY_EFFICIENCY_INDEX:
       min: 15.0
       max: 150.0
+    # GOU-5611: kWh per 100 washing cycles, information only, out of the V2 matrix (hence no v2.criteriaChecks). EPREL
+    # goes from 17 (WF90H09C4S) to 88 and a 17 kg LG has 101 (F71P12IX, index 90.9). Above: a tumble dryer filed here
+    # (from 103), the wash and dry cycle of a washer-dryer (from 153) or a typing error (364 for 3.5 kg). Below: the kWh
+    # of a single cycle.
+    ENERGY_CONSUMPTION_100_CYCLES:
+      min: 15.0
+      max: 102.0
 
 # The associated google taxonomyID. (Ex : FR - https://www.google.com/basepages/producttype/taxonomy-with-ids.fr-FR.txt)
 # SHOULD be set, it will then force this taxonomy for all products in this vertical

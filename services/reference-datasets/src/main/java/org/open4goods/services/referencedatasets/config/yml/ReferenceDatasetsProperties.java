@@ -107,6 +107,15 @@ public class ReferenceDatasetsProperties {
             if (source.getProject().contains(ProjectionPart.NONE) && source.getProject().size() > 1) {
                 errors.add(prefix + ".project: NONE cannot be combined with another part");
             }
+            if (!source.getEprelModel().isEmpty() && source.getMatch() != MatchMode.FAMILY) {
+                errors.add(prefix + ".eprel-model: only a FAMILY source matches some verticals on the EPREL model");
+            }
+            source.getEprelModel().forEach((vertical, rule) -> {
+                Integer year = rule == null ? null : rule.getAbsentFromYear();
+                if (year != null && (year < 2000 || year > 2100)) {
+                    errors.add(prefix + ".eprel-model." + vertical + ".absent-from-year: must be a year, got " + year);
+                }
+            });
         });
         return errors;
     }

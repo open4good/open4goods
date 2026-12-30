@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { replayOnFreeze } from './chromium-freeze'
 import { scrollThrough } from './scroll-through'
 
 /**
@@ -80,16 +81,20 @@ for (const path of ['/', '/contact', '/televiseurs']) {
   })
 }
 
-test('the product page draws its impact and price charts', async ({ page }) => {
-  const { errors, echartsFiles } = watch(page)
-  await page.goto(PRODUCT_PATH, { waitUntil: 'load' })
-  await waitForHydration(page)
-  await scrollThrough(page)
+test('the product page draws its impact and price charts', async ({
+  page: firstPage,
+}) => {
+  await replayOnFreeze(firstPage, async ({ page }) => {
+    const { errors, echartsFiles } = watch(page)
+    await page.goto(PRODUCT_PATH, { waitUntil: 'load' })
+    await waitForHydration(page)
+    await scrollThrough(page)
 
-  await expectDrawn(page, '.impact-radar__chart')
-  await expectDrawn(page, '.product-price__chart')
-  expect(await echartsFiles()).toHaveLength(1)
-  expect(errors).toEqual([])
+    await expectDrawn(page, '.impact-radar__chart')
+    await expectDrawn(page, '.product-price__chart')
+    expect(await echartsFiles()).toHaveLength(1)
+    expect(errors).toEqual([])
+  })
 })
 
 // GOU-5324: the price history was hidden up to 768 px, although the button of the page promises it.
@@ -102,49 +107,51 @@ for (const width of [390, 768]) {
     })
 
     test('the price history is drawn, fits the screen and lets a finger scroll the page', async ({
-      page,
+      page: firstPage,
     }) => {
-      const { errors } = watch(page)
-      await page.goto(PRODUCT_PATH, { waitUntil: 'load' })
-      await waitForHydration(page)
-      await scrollThrough(page)
-      await expectDrawn(page, '.product-price__chart')
+      await replayOnFreeze(firstPage, async ({ page }) => {
+        const { errors } = watch(page)
+        await page.goto(PRODUCT_PATH, { waitUntil: 'load' })
+        await waitForHydration(page)
+        await scrollThrough(page)
+        await expectDrawn(page, '.product-price__chart')
 
-      const chart = page.locator('.product-price__chart').first()
-      const { left, right } = await chart.evaluate(element => {
-        element.scrollIntoView({ block: 'center', behavior: 'instant' })
-        return element.getBoundingClientRect()
-      })
-      expect(left).toBeGreaterThanOrEqual(0)
-      expect(right).toBeLessThanOrEqual(width)
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth)
-      ).toBeLessThanOrEqual(width)
-
-      // Real touch events: `page.mouse` would not scroll, nor go through the touch handlers of ECharts.
-      const box = (await chart.boundingBox())!
-      const x = box.x + box.width / 2
-      const y = box.y + box.height / 2
-      const before = await page.evaluate(() => window.scrollY)
-      const cdp = await page.context().newCDPSession(page)
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x, y }],
-      })
-      for (let step = 1; step <= 10; step++) {
-        await cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [{ x, y: y - step * 15 }],
+        const chart = page.locator('.product-price__chart').first()
+        const { left, right } = await chart.evaluate(element => {
+          element.scrollIntoView({ block: 'center', behavior: 'instant' })
+          return element.getBoundingClientRect()
         })
-      }
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchEnd',
-        touchPoints: [],
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(right).toBeLessThanOrEqual(width)
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth)
+        ).toBeLessThanOrEqual(width)
+
+        // Real touch events: `page.mouse` would not scroll, nor go through the touch handlers of ECharts.
+        const box = (await chart.boundingBox())!
+        const x = box.x + box.width / 2
+        const y = box.y + box.height / 2
+        const before = await page.evaluate(() => window.scrollY)
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x, y }],
+        })
+        for (let step = 1; step <= 10; step++) {
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [{ x, y: y - step * 15 }],
+          })
+        }
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+        })
+        await expect
+          .poll(() => page.evaluate(() => window.scrollY))
+          .toBeGreaterThan(before + 50)
+        expect(errors).toEqual([])
       })
-      await expect
-        .poll(() => page.evaluate(() => window.scrollY))
-        .toBeGreaterThan(before + 50)
-      expect(errors).toEqual([])
     })
   })
 }

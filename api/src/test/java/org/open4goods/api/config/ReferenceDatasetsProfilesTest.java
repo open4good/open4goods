@@ -15,7 +15,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * GOU-3309, GOU-3710: the data.gouv durability and repairability sources are enabled in beta, then in prod, and stay
- * disabled by default. GOU-4168, GOU-4170, GOU-4171: TCO Certified and ENERGY STAR computers are enabled in beta only.
+ * disabled by default. GOU-4168, GOU-4170, GOU-5598: so is TCO Certified. GOU-4171: ENERGY STAR computers are enabled
+ * in beta only.
  * Boots Spring with the config location and the profiles of the deployment
  * ({@code classpath:/application.yml}, {@code spring.profiles.active=nudger,<env>}) and binds the settings as the
  * application does.
@@ -33,12 +34,12 @@ class ReferenceDatasetsProfilesTest {
 
 	@Test
 	void enabledInBeta() {
-		assertEnabledWithDefaults("nudger,beta", true);
+		assertEnabledWithDefaults("nudger,beta", DURABILITY, REPAIRABILITY, TCO, ENERGY_STAR);
 	}
 
 	@Test
 	void enabledInProd() {
-		assertEnabledWithDefaults("nudger,prod", false);
+		assertEnabledWithDefaults("nudger,prod", DURABILITY, REPAIRABILITY, TCO);
 	}
 
 	@Test
@@ -49,28 +50,21 @@ class ReferenceDatasetsProfilesTest {
 	}
 
 	/**
-	 * @param profiles  active profiles
-	 * @param registries whether TCO Certified and ENERGY STAR computers are enabled (beta only until their QA checks,
-	 *                   GOU-4170 and GOU-4171)
+	 * @param profiles active profiles
+	 * @param enabled  exact list of the sources enabled in these profiles
 	 */
-	private static void assertEnabledWithDefaults(String profiles, boolean registries) {
+	private static void assertEnabledWithDefaults(String profiles, String... enabled) {
 		try (ConfigurableApplicationContext context = boot(profiles)) {
 			ReferenceDatasetsProperties properties = ReferenceDatasetsProperties.bind(context.getEnvironment());
-			if (registries) {
-				assertThat(properties.enabledSources()).containsExactlyInAnyOrder(DURABILITY, REPAIRABILITY, TCO, ENERGY_STAR);
-			} else {
-				assertThat(properties.enabledSources()).containsExactlyInAnyOrder(DURABILITY, REPAIRABILITY);
-			}
+			assertThat(properties.enabledSources()).containsExactlyInAnyOrder(enabled);
 			// Plan 17 (GOU-4168): weekly family pass, the application.yml values in every profile
 			ReferenceSourceProperties tco = properties.source(TCO);
-			assertThat(tco.isEnabled()).isEqualTo(registries);
 			assertThat(tco.getMatch().name()).isEqualTo("FAMILY");
 			assertThat(tco.getCron()).isEqualTo("0 15 5 * * MON");
 			assertThat(tco.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);
 			assertThat(tco.getProject()).containsExactly(ProjectionPart.ATTRIBUTES);
 			// Plan 14 section 11 (GOU-4181): the same for the ENERGY STAR TEC of laptops
 			ReferenceSourceProperties energyStar = properties.source(ENERGY_STAR);
-			assertThat(energyStar.isEnabled()).isEqualTo(registries);
 			assertThat(energyStar.getMatch().name()).isEqualTo("FAMILY");
 			assertThat(energyStar.getCron()).isEqualTo("0 30 5 * * MON");
 			assertThat(energyStar.getProjection()).isEqualTo(ProjectionMode.ENRICH_EXISTING);

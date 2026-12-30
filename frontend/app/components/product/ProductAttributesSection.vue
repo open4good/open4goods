@@ -114,12 +114,20 @@
               <div
                 class="product-attributes__identity-value product-attributes__gtin"
               >
-                <img
-                  v-if="gtinBarcodeUrl"
-                  :src="gtinBarcodeUrl"
-                  :alt="gtinDisplay"
+                <!-- Dark bars on white in both themes: most readers reject inverted colours. -->
+                <svg
+                  v-if="gtinBarcode"
+                  :viewBox="`0 0 ${gtinBarcode.width} ${gtinBarcode.height}`"
+                  :width="gtinBarcode.width * 2"
+                  :height="gtinBarcode.height * 2"
+                  shape-rendering="crispEdges"
+                  role="img"
+                  :aria-label="gtinDisplay"
                   class="product-attributes__gtin-image"
-                />
+                >
+                  <rect width="100%" height="100%" fill="#fff" />
+                  <path :d="gtinBarcode.path" fill="#000" />
+                </svg>
                 <div class="product-attributes__gtin-content">
                   <span v-if="gtinType">
                     {{
@@ -225,6 +233,13 @@
           </p>
         </v-card>
       </div>
+
+      <ProductOfferReportLink
+        v-if="reportSheet"
+        :gtin="gtinDisplay"
+        :sheet="reportSheet"
+        class="product-attributes__report"
+      />
     </div>
 
     <div
@@ -804,7 +819,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
@@ -822,12 +837,13 @@ import {
   mdiViewList,
 } from '@mdi/js'
 import { useAuth } from '~/composables/useAuth'
-import { buildGtinBarcodeUrl, normalizeGtin } from '~/utils/_gtin-barcode'
+import { buildGtinBarcode, normalizeGtin } from '~/utils/_gtin-barcode'
 import {
   appendAttributeUnit,
   resolveAttributeUnit,
 } from '~/utils/_product-attributes'
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
+import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'
 import ProductAttributesDetailCard from '~/components/product/attributes/ProductAttributesDetailCard.vue'
 
 import type {
@@ -855,6 +871,11 @@ const props = defineProps({
   },
   product: {
     type: Object as PropType<ProductDto | null>,
+    default: null,
+  },
+  /** Name and address of the page, for the link that reports wrong data. */
+  reportSheet: {
+    type: Object as PropType<{ name: string; url: string } | null>,
     default: null,
   },
 })
@@ -894,6 +915,47 @@ const gtin = computed(
 )
 const gtinType = computed(() => props.product?.base?.gtinInfo?.upcType ?? null)
 
+// `/api/products/{gtin}` keeps only the raw attributes the page reads
+// (GOU-5635): the audit table of signed-in visitors loads all of them after
+// mount, so the server HTML and the hydration stay the same.
+const { $fetch: csrfFetch } = useNuxtApp()
+const auditAllAttributes = ref<Record<string, ProductAttributeDto> | null>(null)
+let auditAttributesGtin: string | null = null
+
+const loadAuditAttributes = async () => {
+  if (!isLoggedIn.value || gtin.value == null) {
+    return
+  }
+
+  const requestedGtin = String(gtin.value)
+  if (auditAttributesGtin === requestedGtin) {
+    return
+  }
+
+  auditAttributesGtin = requestedGtin
+  auditAllAttributes.value = null
+  try {
+    const response = await csrfFetch<{
+      allAttributes?: Record<string, ProductAttributeDto>
+    }>(`/api/products/${encodeURIComponent(requestedGtin)}/attributes`)
+    if (auditAttributesGtin === requestedGtin) {
+      auditAllAttributes.value = response.allAttributes ?? {}
+    }
+  } catch (error) {
+    // The table keeps the attributes of the page; the next change retries.
+    if (auditAttributesGtin === requestedGtin) {
+      auditAttributesGtin = null
+    }
+    console.warn('Failed to load the raw attributes of the audit table', error)
+  }
+}
+
+onMounted(() => {
+  watch([isLoggedIn, gtin], () => void loadAuditAttributes(), {
+    immediate: true,
+  })
+})
+
 const gtinCountry = computed(() => {
   const info = props.product?.base?.gtinInfo
   if (!info?.countryName) {
@@ -909,7 +971,7 @@ const gtinCountry = computed(() => {
 const gtinDisplay = computed(
   () => normalizeGtin(gtin.value)?.digits ?? String(gtin.value ?? '')
 )
-const gtinBarcodeUrl = computed(() => buildGtinBarcodeUrl(gtin.value))
+const gtinBarcode = computed(() => buildGtinBarcode(gtin.value))
 
 const normalizeIdentityValue = (
   value: string | null | undefined
@@ -1362,10 +1424,12 @@ const auditRows = computed<AuditAttributeRow[]>(() => {
 
   // 2a. Include 'allAttributes' (new source of truth for full dump)
   Object.values(
-    (resolvedAttributes.value?.allAttributes as Record<
-      string,
-      ProductAttributeDto
-    >) ?? {}
+    auditAllAttributes.value ??
+      (resolvedAttributes.value?.allAttributes as Record<
+        string,
+        ProductAttributeDto
+      >) ??
+      {}
   ).forEach(attr => {
     if (attr.name) {
       rawAttributesMap.set(attr.name, attr)
@@ -1692,6 +1756,13 @@ const toggleDetailGroup = (id: string) => {
   gap: 1.5rem;
 }
 
+/* The section hides its overflow: the focus ring is drawn inside the link. */
+.product-attributes__report {
+  align-self: flex-start;
+  padding-inline: 4px;
+  outline-offset: -2px;
+}
+
 .product-attributes__block-title {
   font-size: clamp(1.1rem, 1.8vw, 1.4rem);
   font-weight: 600;
@@ -1816,9 +1887,7 @@ const toggleDetailGroup = (id: string) => {
 }
 
 .product-attributes__gtin-image {
-  width: min(200px, 100%);
-  max-width: 200px;
-  max-height: 80px;
+  max-width: 100%;
   height: auto;
   align-self: flex-start;
 }

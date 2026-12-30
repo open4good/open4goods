@@ -47,6 +47,7 @@ import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.ProductNameResolver;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.TwinAttributes;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.resource.ImageInfo;
 import org.open4goods.model.resource.PdfInfo;
@@ -264,12 +265,13 @@ public class ProductMappingService {
                 ? mapNames(product, edition, vConfig, joined)
                 : null;
         ProductAttributesDto attributes = components.contains(ProductDtoComponent.attributes)
-                ? mapAttributes(product, vConfig, edition)
+                // Only the page of a product resolves its references: the lists never carry the values of the twins
+                ? mapAttributes(product, vConfig, edition, joined && resolveProductReferences)
                 : null;
         ProductResourcesDto resources = components.contains(ProductDtoComponent.resources) ? mapResources(product)
                 : null;
         ProductDatasourcesDto datasources = components.contains(ProductDtoComponent.datasources)
-                ? mapDatasources(product, edition)
+                ? mapDatasources(product, edition, attributes == null ? null : attributes.twinAttributes())
                 : null;
         Map<Long, ProductReferenceDto> referencedProducts = components.contains(ProductDtoComponent.scores)
                 && resolveProductReferences
@@ -730,9 +732,10 @@ public class ProductMappingService {
      *
      * @param product product to resolve
      * @param edition edition of the site
-     * @return resolved name, or {@code null} when none exists
+     * @return resolved name, or {@code null} when none exists; also the link text of a brand page
+     *         ({@link BrandTopProductsService})
      */
-    private String resolvePreferredName(Product product, Edition edition) {
+    static String resolvePreferredName(Product product, Edition edition) {
         if (product == null) {
             return null;
         }
@@ -753,7 +756,7 @@ public class ProductMappingService {
      * @param edition edition of the site
      * @return resolved name or {@code null} when not available
      */
-    private String resolvePreferredName(ProductTexts names, Edition edition) {
+    private static String resolvePreferredName(ProductTexts names, Edition edition) {
         if (names == null) {
             return null;
         }
@@ -783,15 +786,21 @@ public class ProductMappingService {
 
     /**
      * Map the detailed attributes block including indexed and referential values.
+     *
+     * @param withTwins whether to add the values of the twins for the attributes the page lacks
      */
-    private ProductAttributesDto mapAttributes(Product product, VerticalConfig vConfig, Edition edition) {
+    private ProductAttributesDto mapAttributes(Product product, VerticalConfig vConfig, Edition edition,
+            boolean withTwins) {
         ProductAttributes attributes = product.getAttributes();
         List<ProductClassifiedAttributeGroupDto> classifiedAttributes = mapClassifiedAttributes(product, vConfig,
                 edition);
-        if (attributes == null) {
-            return new ProductAttributesDto(Collections.emptyMap(), Collections.emptyMap(), classifiedAttributes, Collections.emptyMap());
-        }
         Set<String> excluded = resolveExcludedAttributes(vConfig);
+        Map<String, ProductIndexedAttributeDto> twinAttributes = withTwins
+                ? mapTwinAttributes(product, excluded, vConfig, edition) : null;
+        if (attributes == null) {
+            return new ProductAttributesDto(Collections.emptyMap(), Collections.emptyMap(), classifiedAttributes,
+                    Collections.emptyMap(), twinAttributes);
+        }
         Map<String, ProductIndexedAttributeDto> indexed;
         if (attributes.getIndexed() == null) {
             indexed = Collections.emptyMap();
@@ -799,7 +808,7 @@ public class ProductMappingService {
             indexed = new LinkedHashMap<>();
             attributes.getIndexed().forEach((key, value) -> {
                 if (!excluded.contains(key)) {
-                    ProductIndexedAttributeDto attribute = mapIndexedAttribute(value, vConfig, edition);
+                    ProductIndexedAttributeDto attribute = mapIndexedAttribute(value, vConfig, edition, null);
                     if (ProductFactualSummaryService.USAGE_COST_ATTRIBUTE.equals(key)) {
                         attribute = atMarketPrice(attribute, vConfig, edition);
                     }
@@ -829,7 +838,38 @@ public class ProductMappingService {
             });
         }
 
-        return new ProductAttributesDto(referential, indexed, classifiedAttributes, allAttributes);
+        return new ProductAttributesDto(referential, indexed, classifiedAttributes, allAttributes, twinAttributes);
+    }
+
+    /**
+     * Values of the twins for the attributes the page lacks (ADR 0027, section 5), apart from the indexed ones: the
+     * structured data, the scores and the comparisons read the values of the page only.
+     *
+     * @return the values by attribute key, {@code null} without any
+     */
+    private Map<String, ProductIndexedAttributeDto> mapTwinAttributes(Product product, Set<String> excluded,
+            VerticalConfig vConfig, Edition edition) {
+        Map<String, ProductIndexedAttributeDto> mapped = new LinkedHashMap<>();
+        TwinAttributes.shown(product).forEach((key, twin) -> {
+            if (excluded.contains(key)) {
+                return;
+            }
+            IndexedAttribute attribute = new IndexedAttribute();
+            attribute.setName(key);
+            attribute.setValue(twin.value());
+            attribute.setNumericValue(twin.numericValue());
+            attribute.setProvenance(twin.provenance());
+            if (twin.provenance() != null) {
+                SourcedAttribute source = new SourcedAttribute();
+                source.setDataSourcename(twin.provenance().datasource());
+                source.setValue(twin.value());
+                source.setName(twin.provenance().path());
+                source.setIcecatTaxonomyId(twin.provenance().icecatFeatureId());
+                attribute.setSource(Set.of(source));
+            }
+            mapped.put(key, mapIndexedAttribute(attribute, vConfig, edition, twin.gtin()));
+        });
+        return mapped.isEmpty() ? null : mapped;
     }
 
     /**
@@ -919,8 +959,12 @@ public class ProductMappingService {
      * attribution, GOU-2302). The sources are the keys of {@code datasourceCodes} without the technical completion
      * keys, read here rather than from {@code Product.sources}, which is only written on full indexation, plus the
      * keys of {@code sourceAttributions}, whose record link and dates they carry (GOU-3302).
+     *
+     * @param twinAttributes values of the twins shown on the page, may be {@code null}: their sources are credited too,
+     *                       without a record, which would be the one of another page (GOU-5506)
      */
-    private ProductDatasourcesDto mapDatasources(Product product, Edition edition) {
+    private ProductDatasourcesDto mapDatasources(Product product, Edition edition,
+            Map<String, ProductIndexedAttributeDto> twinAttributes) {
         Map<String, Long> datasourceCodes = new LinkedHashMap<>();
         if (product.getDatasourceCodes() != null) {
             product.getDatasourceCodes().forEach((name, code) -> {
@@ -935,6 +979,15 @@ public class ProductMappingService {
         if (product.getSourceAttributions() != null) {
             product.getSourceAttributions().keySet().stream()
                     .filter(name -> !Product.TECHNICAL_DATASOURCE_CODES.contains(name))
+                    .forEach(sourceNames::add);
+        }
+        if (twinAttributes != null) {
+            twinAttributes.values().stream().map(ProductIndexedAttributeDto::sourcing)
+                    .flatMap(sourcing -> sourcing.sources().stream())
+                    .map(ProductSourcedAttributeDto::datasourceName).filter(StringUtils::hasText)
+                    // The offer titles are not a datasource
+                    .filter(name -> !GlobalSearchRelevance.OFFER_NAMES_FIELD.equals(name))
+                    .filter(name -> sourceNames.stream().noneMatch(name::equalsIgnoreCase))
                     .forEach(sourceNames::add);
         }
 
@@ -1355,10 +1408,11 @@ public class ProductMappingService {
      * @param vConfig        the vertical configuration containing attribute
      *                       metadata
      * @param edition the edition of the site
+     * @param twinGtin GTIN of the other page the value comes from, {@code null} for a value of the page
      * @return the mapped DTO or null if the input attribute is null
      */
     private ProductIndexedAttributeDto mapIndexedAttribute(IndexedAttribute attribute, VerticalConfig vConfig,
-            Edition edition) {
+            Edition edition, String twinGtin) {
         if (attribute == null) {
             return null;
         }
@@ -1390,7 +1444,8 @@ public class ProductMappingService {
                                 provenance.confidence()),
                 isUnverified(provenance, config == null ? null : config.getGovernance()),
                 config == null ? null
-                        : config.valueLabel(attribute.getValue(), edition.language()));
+                        : config.valueLabel(attribute.getValue(), edition.language()),
+                twinGtin);
     }
 
     /**
@@ -1410,7 +1465,8 @@ public class ProductMappingService {
         }
         BigDecimal value = atMarketPrice(BigDecimal.valueOf(cost.numericValue()), factor);
         return new ProductIndexedAttributeDto(cost.name(), value.toPlainString(), value.doubleValue(),
-                atMarketPrice(cost.sourcing(), value, factor), cost.provenance(), cost.unverified(), cost.label());
+                atMarketPrice(cost.sourcing(), value, factor), cost.provenance(), cost.unverified(), cost.label(),
+                cost.twinGtin());
     }
 
     private static BigDecimal atMarketPrice(BigDecimal amount, double factor) {

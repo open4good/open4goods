@@ -1,5 +1,7 @@
 import { h, shallowRef } from 'vue'
 
+import { noteSsrStateWrite } from '~/utils/_ssr-html-cache'
+
 type VuetifyIconProps = {
   icon?: unknown
   tag: string
@@ -13,6 +15,10 @@ type VuetifyOptionsWithIcons = {
 }
 
 type MdiIconTable = Readonly<Record<string, string>>
+
+const ICON_PATHS_STATE_KEY = 'nudger:svg-icon-paths'
+/** Key of that state in `payload.state`, where `useState` prefixes it. */
+const ICON_PATHS_PAYLOAD_KEY = `$s${ICON_PATHS_STATE_KEY}`
 
 const loadMdiIconTable = async (): Promise<MdiIconTable> =>
   (await import('~/utils/mdi-icons')).mdiIconPaths
@@ -34,6 +40,8 @@ const createMdiIconResolver = (
         const path = serverTable[name] ?? ''
         if (path) {
           renderedPaths[name] = path
+          // A menu served from memory writes its icons again (GOU-5559).
+          noteSsrStateWrite(ICON_PATHS_PAYLOAD_KEY, name, path)
         }
         return path
       },
@@ -101,7 +109,7 @@ export default defineNuxtPlugin({
   order: 20,
   async setup(nuxtApp) {
     const renderedPaths = useState<Record<string, string>>(
-      'nudger:svg-icon-paths',
+      ICON_PATHS_STATE_KEY,
       () => ({})
     )
     // A plain object, outside the reactive payload: on the server, the icons fill it while

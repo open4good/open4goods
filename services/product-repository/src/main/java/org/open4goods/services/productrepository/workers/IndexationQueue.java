@@ -4,12 +4,14 @@ import java.time.Duration;
 import java.util.AbstractCollection;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.ToLongFunction;
 
 /**
  * Bounded FIFO queue between the producers and the workers of the indexation (GOU-5092). Unlike a
@@ -17,6 +19,12 @@ import java.util.concurrent.locks.ReentrantLock;
  * ({@link #done}): an element taken by a worker is still counted. It can therefore tell when every element queued before
  * a given moment is handled, whatever is queued afterwards ({@link #awaitSettled}), and be emptied without losing a batch
  * a worker holds ({@link #drain}).
+ *
+ * <p>A queue can be split into partitions (GOU-5665), one per worker: an element goes to the partition of its key, and
+ * each worker takes from its own one, so that two elements of the same key are never handled at the same time. The
+ * capacity is shared by the partitions, and a position keeps its meaning: every element queued before it is handled.
+ *
+ * <p>A {@link Tracker} can follow each element from its queueing to its end, written, failed or dropped.
  *
  * <p>As a collection, it is a read-only view of the elements still waiting: its iterator reads a copy.
  *
@@ -27,10 +35,28 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	/**
 	 * Elements taken together by a worker, to end with {@link IndexationQueue#done}.
 	 *
-	 * @param position elements taken from the queue before them
+	 * @param position elements queued before the first of them
 	 * @param items    the elements, in queue order
 	 */
 	public record Batch<T>(long position, List<T> items) {
+	}
+
+	/**
+	 * Follows the elements of a queue (GOU-5665). Called under the lock of the queue: it must not call the queue.
+	 *
+	 * @param <T> the queued elements
+	 */
+	public interface Tracker<T> {
+
+		/** The element is queued: a worker can take it from now on. */
+		void queued(T item);
+
+		/** The element is no longer in the queue: written, failed or dropped. */
+		void ended(T item);
+	}
+
+	/** An element waiting, with its position. */
+	private record Waiting<T>(long position, T item) {
 	}
 
 	/**
@@ -53,24 +79,30 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 
 	private final int capacity;
 
+	private final ToLongFunction<? super T> keyOf;
+
+	private final Tracker<? super T> tracker;
+
 	private final ReentrantLock lock = new ReentrantLock();
 
 	private final Condition notFull = lock.newCondition();
 
-	private final Condition notEmpty = lock.newCondition();
+	/** One per partition. */
+	private final Condition[] notEmpty;
 
 	/** Signalled when a batch ends and when the queue closes. */
 	private final Condition progress = lock.newCondition();
 
-	/** Everything below is guarded by {@link #lock}. */
-	private final ArrayDeque<T> waiting = new ArrayDeque<>();
+	/** Everything below is guarded by {@link #lock}. The elements waiting, by partition. */
+	private final ArrayDeque<Waiting<T>>[] waiting;
+
+	/** Elements waiting, in all the partitions. */
+	private int waitingCount;
 
 	/** Size of each batch held by a worker, by position. */
 	private final TreeMap<Long, Integer> inHand = new TreeMap<>();
 
 	private long queued;
-
-	private long taken;
 
 	private long failedSinceStopping;
 
@@ -88,29 +120,86 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	 * @param capacity elements waiting at most
 	 */
 	public IndexationQueue(String name, int capacity) {
-		this.name = name;
-		this.capacity = capacity;
+		this(name, capacity, 1, item -> 0, null);
 	}
 
 	/**
-	 * Queues an element, waiting for a free place.
+	 * @param name     name of the queue in the logs
+	 * @param capacity elements waiting at most
+	 * @param tracker  follows each element
+	 */
+	public IndexationQueue(String name, int capacity, Tracker<? super T> tracker) {
+		this(name, capacity, 1, item -> 0, tracker);
+	}
+
+	/**
+	 * @param name       name of the queue in the logs
+	 * @param capacity   elements waiting at most, in all the partitions
+	 * @param partitions number of partitions, at least 1
+	 * @param keyOf      key of an element: two elements of the same key go to the same partition
+	 */
+	public IndexationQueue(String name, int capacity, int partitions, ToLongFunction<? super T> keyOf) {
+		this(name, capacity, partitions, keyOf, null);
+	}
+
+	@SuppressWarnings("unchecked")
+	private IndexationQueue(String name, int capacity, int partitions, ToLongFunction<? super T> keyOf,
+			Tracker<? super T> tracker) {
+		if (partitions < 1) {
+			throw new IllegalArgumentException("A queue needs at least one partition: " + partitions);
+		}
+		this.name = name;
+		this.capacity = capacity;
+		this.keyOf = keyOf;
+		this.tracker = tracker;
+		this.waiting = new ArrayDeque[partitions];
+		this.notEmpty = new Condition[partitions];
+		for (int i = 0; i < partitions; i++) {
+			waiting[i] = new ArrayDeque<>();
+			notEmpty[i] = lock.newCondition();
+		}
+	}
+
+	/** @return the number of partitions */
+	public int partitions() {
+		return waiting.length;
+	}
+
+	/**
+	 * @return the partition of an element: {@code Long.hashCode} of its key, spread, modulo the partitions
+	 */
+	public int partitionOf(T item) {
+		if (waiting.length == 1) {
+			return 0;
+		}
+		int hash = Long.hashCode(keyOf.applyAsLong(item));
+		return Math.floorMod(hash ^ (hash >>> 16), waiting.length);
+	}
+
+	/**
+	 * Queues an element in the partition of its key, waiting for a free place.
 	 *
 	 * @return false when the queue is closed, before or during the wait: the element is not queued
 	 * @throws InterruptedException if interrupted while waiting: the element is not queued
 	 */
 	public boolean put(T item) throws InterruptedException {
+		int partition = partitionOf(item);
 		lock.lock();
 		try {
-			while (!closed && waiting.size() >= capacity) {
+			while (!closed && waitingCount >= capacity) {
 				notFull.await();
 			}
 			if (closed) {
 				refused++;
 				return false;
 			}
-			waiting.add(item);
+			if (tracker != null) {
+				tracker.queued(item);
+			}
+			waiting[partition].add(new Waiting<>(queued, item));
+			waitingCount++;
 			queued++;
-			notEmpty.signal();
+			notEmpty[partition].signal();
 			return true;
 		} finally {
 			lock.unlock();
@@ -118,30 +207,40 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	}
 
 	/**
-	 * Takes the next elements, waiting at most {@code waitMs} for the first one. A closed queue still gives its
-	 * elements, without any wait once it is empty.
+	 * Takes the next elements of the first partition. See {@link #take(int, int, long)}.
+	 */
+	public Batch<T> take(int max, long waitMs) throws InterruptedException {
+		return take(0, max, waitMs);
+	}
+
+	/**
+	 * Takes the next elements of a partition, waiting at most {@code waitMs} for the first one. A closed queue still
+	 * gives its elements, without any wait once the partition is empty.
 	 *
-	 * @param max    elements taken at most
-	 * @param waitMs longest wait, 0 for none
+	 * @param partition the partition, from 0
+	 * @param max       elements taken at most
+	 * @param waitMs    longest wait, 0 for none
 	 * @return the batch, that the caller must end with {@link #done}, or {@code null} without element
 	 * @throws InterruptedException if interrupted while waiting
 	 */
-	public Batch<T> take(int max, long waitMs) throws InterruptedException {
+	public Batch<T> take(int partition, int max, long waitMs) throws InterruptedException {
 		lock.lock();
 		try {
+			ArrayDeque<Waiting<T>> elements = waiting[partition];
 			long nanos = TimeUnit.MILLISECONDS.toNanos(waitMs);
-			while (waiting.isEmpty() && !closed && nanos > 0) {
-				nanos = notEmpty.awaitNanos(nanos);
+			while (elements.isEmpty() && !closed && nanos > 0) {
+				nanos = notEmpty[partition].awaitNanos(nanos);
 			}
-			if (waiting.isEmpty()) {
+			if (elements.isEmpty()) {
 				return null;
 			}
-			List<T> items = new ArrayList<>(Math.min(max, waiting.size()));
-			while (items.size() < max && !waiting.isEmpty()) {
-				items.add(waiting.poll());
+			long position = elements.peek().position();
+			List<T> items = new ArrayList<>(Math.min(max, elements.size()));
+			while (items.size() < max && !elements.isEmpty()) {
+				items.add(elements.poll().item());
 			}
-			Batch<T> batch = new Batch<>(taken, items);
-			taken += items.size();
+			waitingCount -= items.size();
+			Batch<T> batch = new Batch<>(position, items);
 			inHand.put(batch.position(), items.size());
 			notFull.signalAll();
 			return batch;
@@ -158,6 +257,9 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	public void done(Batch<T> batch, int failed) {
 		lock.lock();
 		try {
+			if (tracker != null) {
+				batch.items().forEach(tracker::ended);
+			}
 			inHand.remove(batch.position());
 			if (stopping) {
 				failedSinceStopping += failed;
@@ -195,7 +297,14 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	public long settledThrough() {
 		lock.lock();
 		try {
-			return inHand.isEmpty() ? taken : inHand.firstKey();
+			// The first element not handled: held by a worker, or the first waiting in a partition
+			long through = inHand.isEmpty() ? queued : inHand.firstKey();
+			for (ArrayDeque<Waiting<T>> elements : waiting) {
+				if (!elements.isEmpty()) {
+					through = Math.min(through, elements.peek().position());
+				}
+			}
+			return through;
 		} finally {
 			lock.unlock();
 		}
@@ -240,7 +349,9 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 			stopping = true;
 			closed = true;
 			notFull.signalAll();
-			notEmpty.signalAll();
+			for (Condition partition : notEmpty) {
+				partition.signalAll();
+			}
 			progress.signalAll();
 		} finally {
 			lock.unlock();
@@ -251,7 +362,17 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	public boolean isFinished() {
 		lock.lock();
 		try {
-			return closed && waiting.isEmpty();
+			return closed && waitingCount == 0;
+		} finally {
+			lock.unlock();
+		}
+	}
+
+	/** @return true when the queue is closed and the partition empty: its worker has nothing left to take */
+	public boolean isFinished(int partition) {
+		lock.lock();
+		try {
+			return closed && waiting[partition].isEmpty();
 		} finally {
 			lock.unlock();
 		}
@@ -273,9 +394,15 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 			}
-			long pending = waiting.size();
+			long pending = waitingCount;
 			dropped = pending > 0;
-			waiting.clear();
+			for (ArrayDeque<Waiting<T>> elements : waiting) {
+				if (tracker != null) {
+					elements.forEach(element -> tracker.ended(element.item()));
+				}
+				elements.clear();
+			}
+			waitingCount = 0;
 			progress.signalAll();
 			try {
 				long nanos = grace.toNanos();
@@ -296,17 +423,26 @@ public class IndexationQueue<T> extends AbstractCollection<T> {
 	public int size() {
 		lock.lock();
 		try {
-			return waiting.size();
+			return waitingCount;
 		} finally {
 			lock.unlock();
 		}
 	}
 
+	/** Reads a copy of the elements waiting, in queue order. */
 	@Override
 	public Iterator<T> iterator() {
 		lock.lock();
 		try {
-			return List.copyOf(waiting).iterator();
+			if (waiting.length == 1) {
+				return waiting[0].stream().map(Waiting::item).toList().iterator();
+			}
+			List<Waiting<T>> all = new ArrayList<>(waitingCount);
+			for (ArrayDeque<Waiting<T>> elements : waiting) {
+				all.addAll(elements);
+			}
+			all.sort(Comparator.comparingLong(Waiting::position));
+			return all.stream().map(Waiting::item).toList().iterator();
 		} finally {
 			lock.unlock();
 		}

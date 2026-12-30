@@ -1,6 +1,7 @@
 package org.open4goods.api.services.store;
 
 import java.util.HashSet;
+import java.util.List;
 
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.services.productrepository.workers.IndexationQueue;
@@ -19,6 +20,9 @@ public class DataFragmentAggregationWorker implements Runnable {
 	/** The service used to "atomically" fetch and store / update DataFragments **/
 	private final DataFragmentStoreService  service;
 
+	/** Partition of the queue this worker takes from (GOU-5665) **/
+	private final int partition;
+
 	/** Size of pages that will be bulked to the DataFragmentStore**/
 	private final int dequeuePageSize;
 
@@ -33,10 +37,12 @@ public class DataFragmentAggregationWorker implements Runnable {
 	/**
 	 * Constructor
 	 * @param dataFragmentStoreService
+	 * @param partition the partition of the queue it takes from, alone
 	 * @param dequeuePageSize
 	 */
-	public DataFragmentAggregationWorker(final DataFragmentStoreService dataFragmentStoreService, final int dequeuePageSize, final int pauseDuration, String workerName) {
+	public DataFragmentAggregationWorker(final DataFragmentStoreService dataFragmentStoreService, final int partition, final int dequeuePageSize, final int pauseDuration, String workerName) {
 		service = dataFragmentStoreService;
+		this.partition = partition;
 		this.dequeuePageSize = dequeuePageSize;
 		this.pauseDuration = pauseDuration;
 		this.workerName = workerName;
@@ -45,20 +51,20 @@ public class DataFragmentAggregationWorker implements Runnable {
 	@Override
 	public void run() {
 		final IndexationQueue<DataFragment> queue = service.getQueue();
-		while (!queue.isFinished()) {
+		while (!queue.isFinished(partition)) {
 			try {
-				final IndexationQueue.Batch<DataFragment> batch = queue.take(dequeuePageSize, 0);
+				final IndexationQueue.Batch<DataFragment> batch = queue.take(partition, dequeuePageSize, 0);
 				if (batch == null) {
 					// A pause rather than a wait for the next fragment: the fragments gather into larger batches
 					logger.debug("No DataFragments to dequeue. Will sleep {}ms",pauseDuration);
 					queue.pause(pauseDuration + (int) (Math.random() * 1000));
 					continue;
 				}
-				boolean aggregated = false;
+				List<DataFragment> lost = batch.items();
 				try {
-					aggregated = service.aggregateAndstore(new HashSet<>(batch.items()));
+					lost = service.aggregateAndstore(new HashSet<>(batch.items()));
 				} finally {
-					service.batchEnded(batch, aggregated);
+					service.batchEnded(batch, lost);
 				}
 				logger.info("{} has handled {} DataFragments. {} Remaining in queue", workerName, batch.items().size(), queue.size());
 			} catch (final Exception e) {

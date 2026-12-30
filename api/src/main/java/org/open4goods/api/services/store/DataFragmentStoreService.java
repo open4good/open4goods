@@ -1,10 +1,12 @@
 package org.open4goods.api.services.store;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -48,6 +50,12 @@ public class DataFragmentStoreService implements FragmentProgress {
 
 	private static final Logger logger = LoggerFactory.getLogger(DataFragmentStoreService.class);
 
+	/**
+	 * Longest wait of a fragment for the former write of its product (GOU-5665). A write normally ends within seconds;
+	 * the full product queue holds a few thousand products at most.
+	 */
+	static final Duration WRITE_WAIT = Duration.ofMinutes(5);
+
 
 	public StandardiserService standardiserService;
 
@@ -84,15 +92,27 @@ public class DataFragmentStoreService implements FragmentProgress {
 		this.barcodeValidationService = barcodeValidationService;
 		this.offerActivityService = offerActivityService;
 		
-		this.queue =  new IndexationQueue<>("data fragments", indexationConfig.getDatafragmentQueueMaxSize());
-		
-		for (int i = 0; i < indexationConfig.getDataFragmentworkers(); i++) {					
+		// One partition per worker, by product id: two fragments of a product are never aggregated at the same time (GOU-5665)
+		int workers = indexationConfig.getDataFragmentworkers();
+		this.queue = new IndexationQueue<>("data fragments", indexationConfig.getDatafragmentQueueMaxSize(),
+				Math.max(1, workers), this::partitionKey);
+
+		for (int i = 0; i < workers; i++) {
 			logger.info("Starting file queue consumer thread {}, with bulk page size of {} items",i, indexationConfig.getDataFragmentBulkPageSize() );
-			new Thread(new DataFragmentAggregationWorker(this, indexationConfig.getDataFragmentBulkPageSize(), indexationConfig.getPauseDuration(),"datafragment-worker-"+i)).start();;
+			new Thread(new DataFragmentAggregationWorker(this, i, indexationConfig.getDataFragmentBulkPageSize(), indexationConfig.getPauseDuration(),"datafragment-worker-"+i)).start();
 		}
 	}
 
 	
+	/**
+	 * @return the id of the product of a fragment, the one it is aggregated into; 0 when its GTIN is invalid, the
+	 *         aggregation then skips it
+	 */
+	private long partitionKey(DataFragment df) {
+		Long id = barcodeValidationService.toProductId(df.gtin());
+		return id == null ? 0L : id;
+	}
+
 	/** Closes the queue, so that the workers end when the context stops without {@link #stopAggregation}. */
 	public @PreDestroy void destroy() {
 		queue.close();
@@ -194,18 +214,16 @@ public class DataFragmentStoreService implements FragmentProgress {
 	}
 
 	/**
-	 * Ends a batch taken from the queue: its fragments no longer wait. When its aggregation failed (GOU-4953), the reads
-	 * they come from are never settled.
+	 * Ends a batch taken from the queue: its fragments no longer wait. The reads its lost fragments come from, whose
+	 * aggregation failed (GOU-4953), are never settled.
 	 *
-	 * @param batch      the batch
-	 * @param aggregated false when the aggregation failed
+	 * @param batch the batch
+	 * @param lost  its fragments lost
 	 */
-	void batchEnded(IndexationQueue.Batch<DataFragment> batch, boolean aggregated) {
-		if (!aggregated) {
-			// Before the position passes the batch: see FragmentProgress.lostSince
-			batch.items().forEach(this::recordLost);
-		}
-		queue.done(batch, aggregated ? 0 : batch.items().size());
+	void batchEnded(IndexationQueue.Batch<DataFragment> batch, Collection<DataFragment> lost) {
+		// Before the position passes the batch: see FragmentProgress.lostSince
+		lost.forEach(this::recordLost);
+		queue.done(batch, lost.size());
 	}
 
 	private void recordLost(DataFragment df) {
@@ -258,39 +276,86 @@ public class DataFragmentStoreService implements FragmentProgress {
 	 * reports it absent; a fragment whose lookup failed is skipped, so that an
 	 * existing product is never rewritten from a single fragment (GOU-1700).
 	 *
+	 * <p>A product whose former write still waits in an indexation queue would be read
+	 * in its former version, and the offers that write brings would be lost (GOU-5665).
+	 * Its fragments are aggregated after the others of the buffer, once that write has
+	 * ended, written or not; after {@link #WRITE_WAIT} they are lost.
+	 *
 	 * @param buffer the fragments
-	 * @return false when the aggregation failed: fragments of the buffer are lost (GOU-4953)
+	 * @return the fragments lost: all of them when the aggregation failed (GOU-4953)
 	 */
-	public boolean aggregateAndstore(Collection<DataFragment> buffer) {
-		
+	public List<DataFragment> aggregateAndstore(Collection<DataFragment> buffer) {
 		// Keying fragments by the id the aggregation will index them under
-		Map<DataFragment, Long> ids = new IdentityHashMap<>();
+		Map<DataFragment, Long> ready = new IdentityHashMap<>();
+		Map<DataFragment, Long> afterWrite = new IdentityHashMap<>();
 		try {
 			for (DataFragment df : buffer) {
 				Long id = barcodeValidationService.toProductId(df.gtin());
 				if (null == id) {
 					logger.info("Skipping datafragment {} from {} : not a valid GTIN/ISBN barcode", df.gtin(), df.getDatasourceName());
 				} else {
-					ids.put(df, id);
+					ready.put(df, id);
 				}
 			}
+			// Their products are read once their former write has ended, the others of the buffer go first
+			Set<Long> unwritten = aggregatedDataRepository.pendingWrites(new HashSet<>(ready.values()));
+			for (DataFragment df : buffer) {
+				Long id = ready.get(df);
+				if (id != null && unwritten.contains(id)) {
+					afterWrite.put(df, ready.remove(df));
+				}
+			}
+		} catch (final Exception e) {
+			logger.error("Error while dequeing DataFragments : up to {} datafragments lost", buffer.size(), e);
+			return List.copyOf(buffer);
+		}
 
+		List<DataFragment> lost = new ArrayList<>();
+		if (!aggregate(ready)) {
+			lost.addAll(ready.keySet());
+		}
+		if (!afterWrite.isEmpty()) {
+			Set<Long> unwritten = new HashSet<>(afterWrite.values());
+			logger.info("{} datafragments wait for the write of their {} products", afterWrite.size(), unwritten.size());
+			boolean written = false;
+			try {
+				written = aggregatedDataRepository.awaitWritten(unwritten, WRITE_WAIT);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			if (!written) {
+				logger.error("{} datafragments lost : the write of their products {} did not end within {}", afterWrite.size(), unwritten, WRITE_WAIT);
+				lost.addAll(afterWrite.keySet());
+			} else if (!aggregate(afterWrite)) {
+				lost.addAll(afterWrite.keySet());
+			}
+		}
+		return lost;
+	}
+
+	/**
+	 * Reads the products of the fragments, aggregates the fragments into them, then queues their writes.
+	 *
+	 * @param ids the fragments, with the id of their product
+	 * @return false when the aggregation failed: the fragments are lost (GOU-4953)
+	 */
+	private boolean aggregate(Map<DataFragment, Long> ids) {
+		if (ids.isEmpty()) {
+			return true;
+		}
+		try {
 			// Retrieving datafragments
 			AggregationLookup lookup = aggregatedDataRepository.multiGetForAggregation(new HashSet<>(ids.values()));
 			Map<Long, Product> aggDatas = lookup.found();
 
-
-			// Storing for partial updates
-			Set<Product> fullItemsResults = new HashSet<Product>();
 			// Storing for full updates
-			Set<ProductPartialUpdateHolder> partialItemsResults = new HashSet<ProductPartialUpdateHolder>();
-			
-			
-			for (DataFragment df : buffer) {
-				Long id = ids.get(df);
-				if (null == id) {
-					continue;
-				}
+			Set<Product> fullItemsResults = new HashSet<Product>();
+			// Products to update partially, written once with their final state
+			Map<Long, Product> partialItems = new LinkedHashMap<>();
+
+			for (Map.Entry<DataFragment, Long> entry : ids.entrySet()) {
+				DataFragment df = entry.getKey();
+				Long id = entry.getValue();
 				if (lookup.failedIds().contains(id)) {
 					logger.error("Skipping datafragment {} from {} : product lookup failed, it may exist", df.gtin(), df.getDatasourceName());
 					continue;
@@ -312,9 +377,9 @@ public class DataFragmentStoreService implements FragmentProgress {
 				/////////////////////////////
 				// Updating the datasources
 				/////////////////////////////
-				
+
 				// Fastening, by checking if exaclty same datafragment than previously
-				Long hash = data.getDatasourceCodes().get(df.getDatasourceName());				
+				Long hash = data.getDatasourceCodes().get(df.getDatasourceName());
 				if (null != hash && hash.equals(Long.valueOf(df.getFragmentHashCode()))) {
 					// We can proceed to partial update, we just update lasttimechange and prices
 					logger.info("Proceeding to partial update for {}",data.getId());
@@ -322,25 +387,18 @@ public class DataFragmentStoreService implements FragmentProgress {
 					generationService.updatePrices(df, data);
 					// Updating lastChange
 					data.setLastChange(System.currentTimeMillis());
-					
-					ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(data.getId(), data.getVertical());
-					partial.addChange(ProductPartialUpdateField.LAST_CHANGE, data.getLastChange());
-					partial.addChange(ProductPartialUpdateField.PRICE, data.getPrice());
-					partial.addChange(ProductPartialUpdateField.OFFERS_COUNT, data.getOffersCount());
-					
-					partialItemsResults.add(partial);
+					partialItems.put(id, data);
 					recordOfferActivity(df);
-					
+
 				} else {
 					// Item has changed, we proceed to full update
 					logger.info("Proceeding to full update for {}",data.getId());
 					data.getDatasourceCodes().put(df.getDatasourceName(), Long.valueOf(df.getFragmentHashCode()));
-					
-					
+
 					// Proceeding to aggregation pipeline
 					try {
 						Product newP = generationService.updateOne(df,data);
-						
+
 						fullItemsResults.add(newP);
 						recordOfferActivity(df);
 					} catch (AggregationSkipException e1) {
@@ -349,15 +407,29 @@ public class DataFragmentStoreService implements FragmentProgress {
 				}
 			}
 
+			// One partial update per product, with its state once every fragment is aggregated. A product also written in
+			// full carries it: a partial update written after it, by another queue, would bring back an older price
+			for (Product product : fullItemsResults) {
+				partialItems.values().removeIf(partial -> partial == product);
+			}
+			Set<ProductPartialUpdateHolder> partialItemsResults = new HashSet<ProductPartialUpdateHolder>();
+			for (Product data : partialItems.values()) {
+				ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(data.getId(), data.getVertical());
+				partial.addChange(ProductPartialUpdateField.LAST_CHANGE, data.getLastChange());
+				partial.addChange(ProductPartialUpdateField.PRICE, data.getPrice());
+				partial.addChange(ProductPartialUpdateField.OFFERS_COUNT, data.getOffersCount());
+				partialItemsResults.add(partial);
+			}
+
 			// Saving the result
-			
+
 			if (fullItemsResults.size() > 0) {
 				logger.info("Will submit {} full products for indexation (datafragment queue size is now {})",  fullItemsResults.size(),queue.size());
 				aggregatedDataRepository.addToFullindexationQueue(fullItemsResults);
 				logger.info("Submitted {} full products for indexation (datafragment queue size is now {})",  fullItemsResults.size(),queue.size());
 			}
-			
-			
+
+
 			if (partialItemsResults.size() > 0) {
 				logger.info("Will submit {} partial products for indexation (datafragment queue size is now {})", partialItemsResults.size(), queue.size());
 				aggregatedDataRepository.addToPartialIndexationQueue(partialItemsResults);

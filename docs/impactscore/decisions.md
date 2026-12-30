@@ -333,3 +333,73 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Version de méthode** : pas de V3. La matrice change, donc `methodologyRevision` passe de `49ab9e22` à `9e9b23f6` : un
   four sans offre, noté avec l'ancienne révision, n'affiche plus sa note (GOU-4734).
 - **Retour arrière** : revert de la PR, puis le batch suivant.
+
+## Moniteurs : TCO Certified, valeurs estimées, empreinte carbone (29/12/2026)
+
+- **Décision** : Goulven, 29/12/2026 (GOU-5572, décisions 4, 5 et 11). Mise en œuvre du registre et de la règle :
+  GOU-5621. La verticale `monitor` et sa matrice viennent avec GOU-5623.
+- **TCO Certified sur les moniteurs** : l'absence de certificat s'affiche "non certifié" et compte dans la note,
+  seulement pour un modèle identifié avec certitude et vendu depuis 2022. Le rapprochement se fait par modèle exact, à
+  partir de la référence EPREL de la fiche, jamais par famille.
+
+  | Cas | Valeur |
+  |---|---|
+  | Certificat actif au nom exact du modèle | certifié, génération du certificat (9 ou 10) |
+  | Aucun nom égal ni proche, fiche EPREL reliée, mise sur le marché EPREL en 2022 ou après | "non certifié", `TCO_CERTIFIED_GENERATION` = `0` |
+  | Certificat expiré seulement | "certifié jusqu'au ..." (`TCO_CERTIFIED_VALID_UNTIL`), sans génération |
+  | Nom proche mais pas égal (`GW2790` et `GW2790TC`) | rien |
+  | Mise sur le marché avant 2022, ou date absente | rien |
+  | Registre absent ou vide | rien |
+
+  Les noms de gamme sont retirés des deux côtés (`ProLite`, `FlexScan`, `ColorEdge`, `MultiSync`), ainsi que la marque
+  en tête du nom ; un nom entre parenthèses (ViewSonic dans EPREL) compte comme un nom. "Proche" : l'un des noms
+  contient l'autre (4 caractères au moins) ou le joker `*` d'un nom du registre le couvre.
+- **Portables** : un portable sans certificat reste sans valeur (rapprochement par famille, GOU-4168). Le
+  certificat expiré suit la règle des moniteurs depuis GOU-5644 (entrée suivante).
+- **Aucune valeur estimée dans la note** : une valeur estimée (déduite d'une autre fiche, d'une famille ou d'un modèle)
+  peut s'afficher, jamais entrer dans un score. Sans trois critères réels, la fiche est "Non notée" (entrée
+  "Nombre minimal de critères réels" ci-dessus).
+- **Empreinte carbone déclarée** : affichée, jamais notée. Cette règle remplace la réponse de Goulven du 30/11/2026.
+- **Version de méthode** : rien ne change pour les verticales notées ; la note des moniteurs naît avec leur verticale.
+- **Retour arrière** : revert de la PR ; la passe suivante ne lit plus les certificats d'écran et retire les valeurs
+  écrites. Ne pas retirer `eprel-model.monitor` seul : les moniteurs passeraient au rapprochement par famille, que la
+  décision exclut.
+
+## Portables : un certificat TCO expiré ne compte plus (29/12/2026)
+
+- **Décision** : le CTO, 29/12/2026 (GOU-5644), avant la demande d'ouverture de `laptop` (GOU-5598), où Goulven la
+  verra. `laptop` est masquée : rien ne change pour le public.
+- **Règle** : un certificat portable archivé (`status` différent de `Active`) n'atteste plus rien. Il ne porte que
+  `TCO_CERTIFIED_VALID_UNTIL`, sans `TCO_CERTIFIED_GENERATION`, et ne donne plus de points à `TCO_CERTIFIED`. Même
+  règle que les moniteurs (entrée précédente).
+- **Inchangé** : rapprochement par famille, certificat actif préféré dans une famille, portable absent du registre
+  sans valeur (jamais "non certifié").
+- **Effet attendu** : 651 portables neufs notés en prod (simulation du 29/12), au-dessus du seuil de 300 ; la bêta en
+  notait 695 le 29/12 avec la génération des certificats archivés.
+- **Retour arrière** : revert de la PR ; la projection suivante réécrit la génération des certificats archivés.
+
+## Smartphones : poids de Boulanger et garantie EPREL sous 12 écartés (30/12/2026)
+
+- **Décision** : Goulven, 30/12/2026. Mesures : GOU-5594 et GOU-5647. Mise en œuvre : GOU-5666. Smartphones seulement ;
+  poids des critères, bornes et formule ne changent pas.
+- **Motif, poids** : Boulanger donne le plus souvent un poids emballé, 1,82 fois celui d'Icecat (médiane de 110
+  smartphones), contre 1,03 à 1,08 dans les autres catégories comparées.
+- **Motif, garantie** : le champ EPREL est en mois. Une valeur de 3, 5 ou 6 peut être en mois ou en années, et elle était
+  lue en années (6 donnait 6 ans).
+- **Règle, poids** : la source `Boulanger` ne compte plus. Le poids vient d'une autre source, sinon il est absent.
+- **Règle, garantie** : une garantie EPREL dont la valeur brute est sous 12 est écartée. La garantie vient alors d'un
+  marchand, sinon elle est absente. 12 est gardé (1 an). Les garanties marchandes ne changent pas.
+- **Clés** : `excludedSourcesByVertical.smartphones` dans `attributes/WEIGHT.yml` ;
+  `parsers.warranty.eprelIgnoredBelowRawValue`, à `12.0` dans `smartphones.yml`, absente ailleurs (règle inactive). Les
+  valeurs brutes restent dans la fiche.
+- **Effets** (export prod du 30/12, `ImpactScoreSimulationTest` avec
+  `-Dimpactscore.simulation.reparse=WEIGHT,WARRANTY`, les deux règles ensemble) : 5 047 smartphones notés avant et après.
+  Poids changé sur 164, dont 148 sans autre poids. Garantie retirée sur 16 (7 Hotwav, 6 Motorola, 3 OnePlus Nord 6).
+  245 notes bougent de plus de 0,05 point, 36 de plus de 0,5, au plus -1,76 (Hotwav, de 15,31 à 13,55). OnePlus Nord 6
+  reste premier (18,89 à 19,17) ; trois Crosscall sans autre poids entrent dans les 10 premiers (Core-X7, Core-M6,
+  Core-X5).
+- **Limite** : sans garantie ni poids, le critère est absent et la note se calcule sur les autres. Un téléphone peut
+  donc monter en perdant une donnée, comme OnePlus Nord 6 et les trois Crosscall.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
+- **Retour arrière** : retirer la ligne `smartphones` de `WEIGHT.yml` ou la clé de `smartphones.yml`, chacune seule,
+  puis le calcul suivant.

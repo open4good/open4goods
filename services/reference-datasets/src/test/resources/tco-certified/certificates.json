@@ -10,5 +10,7 @@
   {"status": "Archived", "number": "N923010195", "model_name": "B5302CB", "sales_name": ["ExpertBook B5"], "certified_on": "2023-01-17", "expiry_date": "2025-01-17"},
   {"status": "Archived", "number": "N924110559", "model_name": "P135F", "sales_name": ["Dell Pro 16 Plus PB16250"], "certified_on": "2024-11-27", "expiry_date": "2026-11-27"},
   {"status": "Active", "number": "D924120742", "model_name": "24BA55W", "sales_name": ["24BA55W", "24BA55W-B"], "certified_on": "2024-12-16", "expiry_date": "2026-12-16"},
+  {"status": "Archived", "number": "D923120564", "model_name": "GW2790-L", "sales_name": ["BL2790", "BL2790T", "GW2790", "GW2790E", "GW2790T"], "certified_on": "2023-12-17", "expiry_date": "2026-12-17"},
+  {"status": "Active", "number": "D1025070176", "model_name": "PLT2754M", "sales_name": ["ProLite T2754MSC-B2AG"], "certified_on": "2025-07-15", "expiry_date": "2027-07-15"},
   {"status": "Archived", "number": "C921110005", "model_name": "DTG", "sales_name": ["ESPRIMO D7011 ESTAR"], "certified_on": "2021-12-01", "expiry_date": "2023-12-01"}
 ]

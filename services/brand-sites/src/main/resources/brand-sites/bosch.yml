@@ -1,0 +1,100 @@
+# Bosch electromenager, French site (ADR 0028, GOU-5534).
+# Reading marks checked on 2026-12-29 on SMS25GI09F, KIL32NSE0, WIW24348FF and HBA171BB3.
+brand: bosch
+sites:
+  - id: fr
+    hosts:
+      - https://www.bosch-home.fr
+    sitemaps:
+      - https://www.bosch-home.fr/fr/sherpa-sitemap-1.xml
+    # /fr/product/<category path>/<REFERENCE>; the category segments are lower case.
+    product-url: 'https://www\.bosch-home\.fr/fr/product/(?:[a-z0-9-]+/)*(?<ref>[A-Z0-9][A-Z0-9-]*)'
+    delay-ms: 1000
+    # The category is the path of the address: an address out of scope is never requested.
+    category:
+      url: true
+    categories:
+      - match: /fr/product/le-froid/refrigerateurs-combines/
+        vertical: refrigerator
+      - match: /fr/product/le-froid/refrigerateur-1-porte/
+        vertical: refrigerator
+      - match: /fr/product/le-froid/congelateurs/
+        vertical: freezer
+      - match: /fr/product/lave-vaisselle/lave-vaisselle-encastrables/
+        vertical: dishwasher
+      - match: /fr/product/lave-vaisselle/lave-vaisselle-pose-libre/
+        vertical: dishwasher
+      - match: /fr/product/lave-linge-et-seche-linge/lave-linge/
+        vertical: washing-machine
+      - match: /fr/product/la-cuisson/fours-et-fours-compacts/
+        vertical: oven
+    extraction:
+      gtin:
+        json-ld: gtin
+      reference:
+        json-ld: mpn
+      images:
+        json-ld: image
+      rows:
+        row: '[data-testid=feature-list] [data-testid^=item-]'
+        label: '[data-testid=feature-list-headline]'
+        value: '[data-testid=feature-list-content]'
+        # Footnote calls inside the labels
+        ignore: sup
+    control-page-markers:
+      - cf-chl
+      - challenge-platform
+      - px-captcha
+      - captcha-delivery
+      - _Incapsula_Resource
+      - Pardon Our Interruption
+      - Access Denied
+    labels:
+      - label: Poids net
+        key: WEIGHT
+      - label: Classe d'efficacité énergétique
+        key: CLASSE_ENERGY
+      - label: Consommation énergétique annuelle moyenne
+        key: ENERGY_CONSUMPTION_ANNUAL
+      - label: Consommation énergétique pour 100 cycles Eco
+        key: ENERGY_CONSUMPTION_100_CYCLES
+      - label: Consommation énergétique du programme Eco en kWh par cycle
+        key: ENERGY_CONSUMPTION_PER_CYCLE
+      - label: Niveau sonore
+        key: NOISE_LEVEL
+      - label: Niveau sonore au lavage
+        key: NOISE_LEVEL
+      - label: Niveau sonore à l'essorage
+        key: NOISE_LEVEL_SPIN
+      - label: Classe de niveau sonore
+        key: NOISE_CLASS
+      - label: Nombre maximum de couverts
+        key: PLACE_SETTINGS
+      - label: Volume utile partie réfrigération
+        key: FRIDGE_NET_CAPACITY
+      - label: Volume utile partie congélation
+        key: FREEZER_NET_CAPACITY
+      - label: Nombre d'étoiles (pouvoir de congélation)
+        key: FREEZER_STARS
+      - label: Classe climatique
+        key: CLIMATE_CLASS
+      - label: Capacité maximale
+        key: WASHING_CAPACITY
+      - label: Vitesse d'essorage max.
+        key: SPIN_SPEED
+      - label: Classe d'efficacité d'essorage du programme Eco 40-60
+        key: SPIN_CLASS
+      - label: Volume utile de la cavité
+        key: OVEN_CAPACITY
+      - label: Dimensions appareil H x L x P
+        name: Dimensions appareil H x L x P
+      - label: Dimensions du produit (HxLxP)
+        name: Dimensions appareil H x L x P
+      - label: Profondeur porte ouverte à 90°
+        name: Profondeur porte ouverte à 90°
+      - label: Longueur du cordon électrique
+        name: Longueur du cordon électrique
+      - label: Autonomie si coupure de courant
+        name: Autonomie en cas de coupure de courant
+      - label: Charnière de porte
+        name: Charnière de porte

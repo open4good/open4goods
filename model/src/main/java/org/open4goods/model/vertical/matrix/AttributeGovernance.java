@@ -17,10 +17,11 @@ import java.util.stream.Collectors;
  * @param uses               uses of the attribute in the category
  * @param scoreMinConfidence lowest source confidence a score may use, or {@code null}
  * @param confidences        confidences declared by the sources of the matrix, in their order (GOU-3941)
+ * @param scope              whether the values hold for every GTIN of the model (ADR 0027, section 5)
  */
 public record AttributeGovernance(MatrixStatus status, List<SourceClass> sources, MatrixValueType type,
 		MatrixRange range, Set<String> allowedValues, List<AttributeUse> uses, SourceConfidence scoreMinConfidence,
-		List<DeclaredConfidence> confidences) {
+		List<DeclaredConfidence> confidences, AttributeScope scope) {
 
 	/**
 	 * The confidence one source of the matrix declares.
@@ -42,12 +43,12 @@ public record AttributeGovernance(MatrixStatus status, List<SourceClass> sources
 	}
 
 	/**
-	 * A governance whose sources declare no confidence.
+	 * A governance whose sources declare no confidence, of an attribute common to the model.
 	 */
 	public AttributeGovernance(MatrixStatus status, List<SourceClass> sources, MatrixValueType type,
 			MatrixRange range, Set<String> allowedValues, List<AttributeUse> uses,
 			SourceConfidence scoreMinConfidence) {
-		this(status, sources, type, range, allowedValues, uses, scoreMinConfidence, List.of());
+		this(status, sources, type, range, allowedValues, uses, scoreMinConfidence, List.of(), AttributeScope.MODEL);
 	}
 
 	/**

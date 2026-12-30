@@ -102,6 +102,17 @@ open-data-config:
   redirect-base-url: ${OPEN_DATA_REDIRECT_BASE_URL:}
 
 ###############################################
+# IndexNow notifications of the product pages (GOU-5591)
+# Bound to: IndexNowProperties (prefix="indexnow")
+###############################################
+indexnow:
+  # Sends the product pages changed, entered or gone after each sitemap generation, for https://nudger.fr only.
+  # Runbook: docs/operations/indexnow-product-pages.md
+  enabled: false
+  # Above this number of URLs to send, nothing leaves and an ERROR is logged.
+  max-urls: 5000
+
+###############################################
 # Products indexes of the verticals (ADR 0026, GOU-4937)
 ###############################################
 # Verticals whose sitemap reads products-v-<id>. Must equal the value of the api, which creates the indexes

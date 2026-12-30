@@ -405,7 +405,7 @@ test.describe('phone', () => {
     })
   }
 
-  // The panel is rendered by the browser only: for search engines, the footer holds the links.
+  // The column holds those of its category only: for search engines, the footer links every one.
   test('the server HTML links every sub-category of the open categories', async ({
     request,
   }) => {
@@ -434,6 +434,66 @@ test.describe('phone', () => {
       ).toEqual([])
     }
   })
+})
+
+/** The sort shrank to 53 px beside the filter counts, label and value hidden (GOU-5646). */
+test.describe('360 px, sort of a filtered list', () => {
+  test.use({
+    viewport: { width: 360, height: 800 },
+    userAgent: MOBILE_UA,
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  for (const keys of [
+    ['budget:price_lower_500'],
+    ['budget:price_lower_500', 'impactscore:impact_low', 'condition:OCCASION'],
+  ]) {
+    test(`${keys.length} choice(s): the sort is read and changed, nothing is cut`, async ({
+      page,
+    }) => {
+      await answerCounts(page)
+      const drawer = await openDrawer(page)
+      for (const key of keys) {
+        await choice(page, key).click()
+        await expect(choice(page, key)).toHaveAttribute('aria-pressed', 'true')
+      }
+      await drawer.getByRole('button', { name: 'Voir les produits' }).click()
+      await expect(drawer).not.toHaveClass(/v-navigation-drawer--active/)
+
+      const toolbar = page.locator('.category-results-toolbar')
+      const select = page.getByTestId('results-toolbar-sort-select')
+      const value = select.locator('.v-select__selection-text')
+      await expect(toolbar.getByText('2 252 produits')).toBeVisible()
+      await expect(value).toHaveText('Impact Score (par défaut)')
+      expect(
+        await value.evaluate(text => text.scrollWidth - text.clientWidth)
+      ).toBeLessThanOrEqual(0)
+      // The badge of the button holds the number.
+      await expect(
+        page.getByTestId('results-toolbar-filter-button').locator('.v-badge')
+      ).toBeVisible()
+      await expect(
+        page.getByTestId('results-toolbar-active-count')
+      ).toBeHidden()
+
+      const bar = (await toolbar.boundingBox())!
+      const box = (await select.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(bar.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width)
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        )
+      ).toBeLessThanOrEqual(0)
+
+      await select.click()
+      await page.getByRole('option', { name: 'Prix', exact: true }).click()
+      await expect(value).toHaveText('Prix')
+    })
+  }
 })
 
 /** GOU-5129: with the column, the banner of a category holds its trail, its title and one sentence. */

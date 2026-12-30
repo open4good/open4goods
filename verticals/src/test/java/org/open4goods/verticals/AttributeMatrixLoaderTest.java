@@ -58,6 +58,16 @@ class AttributeMatrixLoaderTest {
 	}
 
 	@Test
+	void aSourceExcludedInAnUnknownVerticalIsRefused() {
+		assertThatThrownBy(() -> load(ATTRIBUTES, "TEST_EXCLUSION.yml", """
+				key: "TEST_EXCLUSION"
+				excludedSourcesByVertical:
+				  smartphone: ["Boulanger"]
+				""")).isInstanceOf(AttributeMatrixException.class).hasMessageContaining(
+						"TEST_EXCLUSION declares excludedSourcesByVertical for unknown vertical smartphone:");
+	}
+
+	@Test
 	void aMisspeltMatrixFieldIsRefused() {
 		assertThatThrownBy(() -> load(MATRICES, "test_typo.yml", """
 				vertical: "test_typo"

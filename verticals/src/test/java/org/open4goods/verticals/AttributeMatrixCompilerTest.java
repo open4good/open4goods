@@ -71,6 +71,31 @@ class AttributeMatrixCompilerTest {
 		assertThat(preferredSources(MatrixStatus.LEGACY, "MERCHANT", "ICECAT", "ANY")).isNull();
 	}
 
+	/** GOU-5666: the sources excluded in one vertical are added to those of the catalogue, in that vertical only. */
+	@Test
+	void theSourcesExcludedInAVerticalAreAddedToThoseOfTheCatalogue() {
+		AttributeConfig index = attribute("INDEX");
+		index.setExcludedSources(List.of("icecat.biz"));
+		index.setExcludedSourcesByVertical(Map.of("smartphones", List.of("Boulanger", "icecat.biz")));
+
+		assertThat(compiled(index, "smartphones").getExcludedSources()).containsExactly("icecat.biz", "Boulanger");
+		assertThat(compiled(index, "smartphones").getExcludedSourcesByVertical()).isEmpty();
+		assertThat(compiled(index, "tv").getExcludedSources()).containsExactly("icecat.biz");
+		assertThat(compiled(index, "tv").getExcludedSourcesByVertical()).isEmpty();
+	}
+
+	private static AttributeConfig compiled(AttributeConfig catalogueEntry, String vertical) {
+		MatrixAttribute attribute = new MatrixAttribute();
+		attribute.setKey(catalogueEntry.getKey());
+		AttributeMatrix matrix = new AttributeMatrix();
+		matrix.setVertical(vertical);
+		matrix.setStatus(MatrixStatus.LEGACY);
+		matrix.setAttributes(List.of(attribute));
+		return new AttributeMatrixCompiler(Map.of(catalogueEntry.getKey(), catalogueEntry),
+				new SerialisationService().getYamlMapper()).compile(matrix, null)
+				.getAttributeConfigByKey(catalogueEntry.getKey());
+	}
+
 	/**
 	 * GOU-4668: a derived attribute reads only the sources its matrix lists, so a dishwasher never reads a durability
 	 * index; a source missing from the catalogue is kept for the validation to refuse.

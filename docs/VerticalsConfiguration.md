@@ -42,12 +42,13 @@ Since ADR 0024 (`docs/adr/0024-governed-attribute-matrices.md`), the attributes 
 - **Matrix**: the attributes of the category, in display order, with for each one its admitted sources by rank
   (`EPREL`, `ICECAT` with its `icecatFeatureId`, `REGISTRY:{dataset}`, `MERCHANT`...), and for a `governed` matrix
   its definition, type, unit, plausible `range` or `allowedValues`, uses and source confidence. One Icecat feature
-  may feed several keys.
+  may feed several keys. `scope: VARIANT` marks an attribute that may differ between two GTINs of a model, `MODEL` by
+  default (ADR 0027, section 5).
 - **Catalogue**: how a key is extracted in every category (names, synonyms, parser, mappings, scoring).
 - **Loading**: `VerticalsConfigService` compiles both into the `AttributesConfig` of the vertical. A vertical YAML
   that still declares `attributesConfig` or `icecatTaxonomyId` (the message names the file), a vertical without
-  matrix, an unknown field in a matrix, or a `numericMappingByVertical` naming a vertical without matrix, stops the
-  startup.
+  matrix, an unknown field in a matrix, or a `numericMappingByVertical` or an `excludedSourcesByVertical`
+  naming a vertical without matrix, stops the startup.
 - **Aggregation**: a `governed` matrix ranks its sources in its own order, a group such as `MERCHANT` included,
   never in the default one; every value of a class it does not list, or outside `range` / `allowedValues`, is
   rejected, the values read from the offer titles and derived included. A class it does not list is left out

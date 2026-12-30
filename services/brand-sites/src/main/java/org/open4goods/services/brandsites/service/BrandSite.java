@@ -1,0 +1,112 @@
+package org.open4goods.services.brandsites.service;
+
+import java.net.URI;
+import java.time.Duration;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.CategoryRule;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.LabelRule;
+import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.Site;
+
+/**
+ * One validated site of a brand, with its compiled rules.
+ *
+ * @param brand the brand identifier
+ * @param definition the YAML entry
+ * @param origins the origins the reader may contact ({@code scheme://host[:port]})
+ * @param productUrl the compiled pattern of a product page address
+ * @param delay the minimum delay between two requests to one host
+ * @param labels normalized label to its projection target (catalog key or display name)
+ */
+public record BrandSite(String brand, Site definition, Set<String> origins, Pattern productUrl, Duration delay,
+        Map<String, String> labels) {
+
+    /** Shortest delay between two requests to one host (ADR 0028, section 3). */
+    public static final Duration MIN_DELAY = Duration.ofSeconds(1);
+
+    /**
+     * @param brand the brand identifier
+     * @param definition a site that passed the catalog validation
+     * @return the compiled site
+     */
+    static BrandSite of(String brand, Site definition) {
+        Set<String> origins = new LinkedHashSet<>();
+        definition.hosts().forEach(host -> origins.add(origin(URI.create(host))));
+        Map<String, String> labels = new LinkedHashMap<>();
+        for (LabelRule rule : definition.labels() == null ? List.<LabelRule>of() : definition.labels()) {
+            labels.put(BrandSiteText.labelKey(rule.label()), rule.key() != null ? rule.key() : rule.name());
+        }
+        long delayMs = definition.delayMs() == null ? MIN_DELAY.toMillis() : definition.delayMs();
+        return new BrandSite(brand, definition, Collections.unmodifiableSet(origins),
+                Pattern.compile(definition.productUrl()), Duration.ofMillis(Math.max(delayMs, MIN_DELAY.toMillis())),
+                Collections.unmodifiableMap(labels));
+    }
+
+    /**
+     * @param uri an absolute address
+     * @return its origin, {@code scheme://host[:port]} in lower case
+     */
+    public static String origin(URI uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        return scheme + "://" + host + (uri.getPort() < 0 ? "" : ":" + uri.getPort());
+    }
+
+    /**
+     * @param uri an absolute address
+     * @return {@code true} when its host is declared in the YAML
+     */
+    public boolean isDeclared(URI uri) {
+        return origins.contains(origin(uri));
+    }
+
+    /**
+     * @param url an address
+     * @return the normalized reference when the address is a product page of the site
+     */
+    public Optional<String> reference(String url) {
+        Matcher matcher = productUrl.matcher(url);
+        if (!matcher.matches()) {
+            return Optional.empty();
+        }
+        String reference = BrandSiteText.reference(matcher.group("ref"));
+        return reference.isEmpty() ? Optional.empty() : Optional.of(reference);
+    }
+
+    /** @return {@code true} when the category comes from the page address */
+    public boolean categoryFromUrl() {
+        return Boolean.TRUE.equals(definition.category().url());
+    }
+
+    /**
+     * @param category the category text of a page, or the path of its address for a site that reads the category
+     *        from the address
+     * @return the kept category that matches
+     */
+    public Optional<CategoryRule> category(String category) {
+        if (category == null) {
+            return Optional.empty();
+        }
+        String key = BrandSiteText.labelKey(category);
+        return definition.categories().stream()
+                .filter(rule -> categoryFromUrl() ? category.startsWith(rule.match())
+                        : BrandSiteText.labelKey(rule.match()).equals(key))
+                .findFirst();
+    }
+
+    /**
+     * @param label a label of a page
+     * @return its projection target when the label is listed
+     */
+    public Optional<String> target(String label) {
+        return Optional.ofNullable(labels.get(BrandSiteText.labelKey(label)));
+    }
+}

@@ -34,6 +34,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Frontend SSR workers (Nitro `node-cluster`)](operations/frontend-ssr-cluster.md)
 - [`Server-Timing` of the server-rendered pages](operations/frontend-server-timing.md)
 - [Production log triage](operations/production-log-triage.md)
+- [IndexNow for the product pages: property, log, limit, stop (GOU-5591)](operations/indexnow-product-pages.md)
 - [front-api cache metrics, read on the prod host (GOU-3699)](operations/front-api-cache-metrics.md)
 - [Products index mapping at startup, api only (GOU-1835)](operations/product-index-mapping.md)
 - [Products index alias `products`, roles and switch, beta then prod (ADR 0026, GOU-4647)](operations/product-index-alias.md)

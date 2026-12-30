@@ -42,6 +42,14 @@ public class EditionIndexingService {
     }
 
     /**
+     * @param edition edition of the page
+     * @return {@code true} when the pages of the edition may be indexed; no product page of another edition is
+     */
+    public boolean isLive(Edition edition) {
+        return settings(edition).isLive(edition);
+    }
+
+    /**
      * Tell whether the product page may be indexed in an edition: the edition is live, the page is translated and the
      * product meets the edition's rule.
      *
@@ -51,7 +59,7 @@ public class EditionIndexingService {
      * @return {@code true} when the page may be indexed
      */
     public boolean isIndexable(Product product, VerticalConfig vConfig, Edition edition) {
-        return settings(edition).isLive(edition) && isTranslated(product, vConfig, edition)
+        return isLive(edition) && isTranslated(product, vConfig, edition)
                 && meetsRule(product, ProductMappingService.methodologyVertical(product, vConfig), edition);
     }
 

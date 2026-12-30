@@ -105,8 +105,9 @@ public class ProductController {
     private final SameProductViewService sameProductViewService;
 
     private static final String JOINED_OFFERS = "Add the offers of the same product sold under other barcodes, each with "
-            + "its twinGtin. Where the category keeps one page per product, its lists show that page only. No effect in a "
-            + "category where this view is off.";
+            + "its twinGtin, and on the page of a product the values they have for the attributes it lacks "
+            + "(twinAttributes). Where the category keeps one page per product, its lists show that page only. No effect "
+            + "in a category where this view is off.";
     private static final String VALUE_TYPE_NUMERIC = "numeric";
     /** Score and indexed attribute fields: mapped only by the vertical indexes (ADR 0026, section 5). */
     private static final String SCORE_FIELD_PREFIX = "scores.";

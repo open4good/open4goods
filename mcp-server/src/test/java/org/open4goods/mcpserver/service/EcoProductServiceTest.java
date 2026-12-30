@@ -38,6 +38,7 @@ import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
 import org.open4goods.mcpserver.dto.ToolResults.NewPriceStats;
+import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.PriceAdviceResult;
 import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSheet;
@@ -278,8 +279,12 @@ class EcoProductServiceTest {
         assertThat(result.rankedBy()).isEqualTo("pertinence");
         assertThat(result.products()).extracting("gtin").containsExactly(String.valueOf(RATED));
         assertThat(result.notCovered()).extracting("gtin").containsExactly(String.valueOf(NOT_COVERED));
+        // GOU-5513: the offer facts of the same call, never the link, even with includeLinks at its default.
+        assertThat(result.notCovered().getFirst().offersCount()).isEqualTo(1);
+        assertThat(result.notCovered().getFirst().bestOffer()).isEqualTo(new OfferView("amazon.fr", "neuf", 29.0, null));
         assertThat(result.note()).contains("ne sont classés dans aucune catégorie notée (pas encore classés, ou "
-                + "accessoires)").doesNotContain("hors des catégories notées");
+                + "accessoires)", "meilleur prix parmi les marchands suivis")
+                .doesNotContain("hors des catégories notées");
         server.verify();
     }
 

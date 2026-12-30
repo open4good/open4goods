@@ -21,7 +21,9 @@ import org.open4goods.api.config.yml.SameProductSettings;
 import org.open4goods.api.services.ProductIndexMappingRunner.Action;
 import org.open4goods.api.services.productindex.VerticalIndexManager;
 import org.open4goods.api.services.productindex.VerticalIndexMappingFactory;
+import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
@@ -34,7 +36,13 @@ import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections;
+import org.open4goods.model.product.TwinAttribute;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.model.vertical.matrix.SourceConfidence;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
@@ -182,6 +190,7 @@ class ProductIndexModelGroupIT {
         AggregatedPrice belgian = offer("krefel.be", 450, 3);
         belgian.setMarket(Market.BE);
         twin.getPrice().addOffer(belgian);
+        weighing(twin, "72.5");
         indexed(ENABLED, head, twin);
 
         for (String index : indexes()) {
@@ -190,6 +199,11 @@ class ProductIndexModelGroupIT {
                     .getModelGroup();
             assertThat(read).usingRecursiveComparison().isEqualTo(head.getModelGroup());
             assertThat(read.getTwins()).containsOnlyKeys(Market.FR, Market.BE);
+            // GOU-5506: the weight the head lacks, stored apart from its own attributes and not searchable
+            assertThat(read.getTwinAttributes()).containsOnly(Map.entry("WEIGHT", new TwinAttribute(twin.gtin(), "72.5",
+                    72.5, new ValueProvenance("ICECAT", "icecat.biz", "Weight", 94, NOW, SourceConfidence.HIGH))));
+            assertThat(idsWith(index, "attributes.indexed.WEIGHT.value", "72.5")).containsExactly(id(TWIN));
+            assertThat(idsWith(index, "modelGroup.twinAttributes.WEIGHT.value", "72.5")).isEmpty();
             assertThat(read.getTwins().get(Market.FR).offers()).singleElement().satisfies(offer -> {
                 assertThat(offer.getGtin()).isEqualTo(twin.gtin());
                 assertThat(offer.getUrl()).isEqualTo("https://fnac.com/offer");
@@ -224,8 +238,9 @@ class ProductIndexModelGroupIT {
         String verticalIndex = concreteIndex(VerticalIndexManager.alias(VERTICAL));
         Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
         Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        weighing(twin, "72.5");
         BatchService.assignSameProductGroups(List.of(head, twin), vertical(), ENABLED);
-        assertThatThrownBy(() -> operations.save(head)).hasMessageContaining("dynamic introduction of [twins]");
+        assertThatThrownBy(() -> operations.save(head)).hasMessageContaining("dynamic introduction of [twin");
 
         assertThat(new ProductIndexMappingRunner(operations, client, Duration.ZERO).applyMapping())
                 .contains(Action.MAPPING_UPDATED);
@@ -236,6 +251,8 @@ class ProductIndexModelGroupIT {
         store(head, twin);
         for (String index : indexes()) {
             assertThat(idsWith(index, "modelGroup.twins.FR.minPrice.price", "479")).containsExactly(id(HEAD));
+            assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twinAttributes").toString())
+                    .contains("72.5");
         }
     }
 
@@ -243,6 +260,7 @@ class ProductIndexModelGroupIT {
     void thePassWritesTheDifferencesAloneInBothIndexes() throws IOException {
         Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
         Product twin = page(TWIN, "WFQP901418VM blanc", offer("fnac.com", 479, 1));
+        weighing(twin, "72.5");
         indexed(ENABLED, head, twin);
         Map<?, ?> before = source(Product.DEFAULT_REPO, HEAD);
 
@@ -277,11 +295,12 @@ class ProductIndexModelGroupIT {
         assertThat(changed.headsWithoutOffer).isEqualTo(1);
         for (String index : indexes()) {
             Map<?, ?> source = source(index, HEAD);
-            assertThat(((Map<?, ?>) source.get("modelGroup")).get("twins").toString()).contains("459")
-                    .doesNotContain("479");
+            assertThat(twinPrices(source)).contains(459.0).doesNotContain(479.0);
             // Nothing else is rewritten
             assertThat(source.get("lastChange")).isEqualTo(before.get("lastChange"));
             assertThat(((Map<?, ?>) source.get("modelGroup")).get("headId")).isEqualTo(HEAD);
+            assertThat(((Map<?, ?>) source.get("modelGroup")).get("twinAttributes")).isNotNull()
+                    .isEqualTo(((Map<?, ?>) before.get("modelGroup")).get("twinAttributes"));
             // The twin loses the expired offer: the field is removed, not emptied
             assertThat((Map<String, Object>) source(index, TWIN).get("modelGroup")).doesNotContainKey("twins");
             assertThat(idsWith(index, "modelGroup.twins.FR.minPrice.price", "459")).containsExactly(id(HEAD));
@@ -322,7 +341,7 @@ class ProductIndexModelGroupIT {
         assertThat(half.skippedGroups).isEqualTo(1);
         assertThat(half.changed).isZero();
         for (String index : indexes()) {
-            assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString()).contains("479");
+            assertThat(twinPrices(source(index, HEAD))).contains(479.0);
         }
     }
 
@@ -341,8 +360,7 @@ class ProductIndexModelGroupIT {
         assertThat(first.skippedGroups).isEqualTo(1);
         assertThat(first.changed + first.updated).isZero();
         for (String index : indexes()) {
-            assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString())
-                    .contains("459", "479");
+            assertThat(twinPrices(source(index, HEAD))).contains(459.0, 479.0);
         }
 
         store(head, twin, third);
@@ -373,8 +391,7 @@ class ProductIndexModelGroupIT {
             assertThat(second.updated).isEqualTo(2);
             client.indices().refresh(r -> r.index(indexes()));
             for (String index : indexes()) {
-                assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString())
-                        .contains("479").doesNotContain("459");
+                assertThat(twinPrices(source(index, HEAD))).contains(479.0).doesNotContain(459.0);
             }
 
             // The copies left are followed as before
@@ -384,8 +401,7 @@ class ProductIndexModelGroupIT {
             assertThat(followed.skippedGroups).isZero();
             assertThat(followed.changed).isPositive();
             client.indices().refresh(r -> r.index(indexes()));
-            assertThat(((Map<?, ?>) source(Product.DEFAULT_REPO, HEAD).get("modelGroup")).get("twins").toString())
-                    .contains("439");
+            assertThat(twinPrices(source(Product.DEFAULT_REPO, HEAD))).contains(439.0);
             // Nothing to repair: no warning (INFO lines are off in the tests)
             assertThat(logs.lines()).noneMatch(line -> line.startsWith("WARN") || line.startsWith("ERROR"));
         }
@@ -501,13 +517,11 @@ class ProductIndexModelGroupIT {
         client.indices().putSettings(s -> s.index(Product.DEFAULT_REPO).settings(i -> i.blocks(b -> b.write(false))));
         client.indices().refresh(r -> r.index(indexes()));
         String verticalIndex = indexes().getLast();
-        assertThat(((Map<?, ?>) source(verticalIndex, HEAD).get("modelGroup")).get("twins").toString())
-                .contains("459");
+        assertThat(twinPrices(source(verticalIndex, HEAD))).contains(459.0);
 
         // The index of the vertical shows no difference any more
         assertThat(service.sweep(NOW).updated).isEqualTo(1);
-        assertThat(((Map<?, ?>) source(Product.DEFAULT_REPO, HEAD).get("modelGroup")).get("twins").toString())
-                .contains("459");
+        assertThat(twinPrices(source(Product.DEFAULT_REPO, HEAD))).contains(459.0);
         client.indices().refresh(r -> r.index(indexes()));
         assertThat(service.sweep(NOW).updated).isZero();
     }
@@ -527,7 +541,7 @@ class ProductIndexModelGroupIT {
         assertThat(report.read).isZero();
         assertThat(report.changed + report.updated).isZero();
         for (String index : indexes()) {
-            assertThat(((Map<?, ?>) source(index, HEAD).get("modelGroup")).get("twins").toString()).contains("479");
+            assertThat(twinPrices(source(index, HEAD))).contains(479.0);
         }
     }
 
@@ -596,6 +610,27 @@ class ProductIndexModelGroupIT {
     }
 
     @SuppressWarnings("unchecked")
+    /** Prices carried by the offers of the twins in a stored head; independent of the timestamps in the same tree. */
+    private static List<Double> twinPrices(Map<?, ?> source) {
+        List<Double> prices = new java.util.ArrayList<>();
+        collectPrices(((Map<?, ?>) source.get("modelGroup")).get("twins"), prices);
+        return prices;
+    }
+
+    private static void collectPrices(Object node, List<Double> prices) {
+        if (node instanceof Map<?, ?> map) {
+            map.forEach((k, v) -> {
+                if ("price".equals(k) && v instanceof Number n) {
+                    prices.add(n.doubleValue());
+                } else {
+                    collectPrices(v, prices);
+                }
+            });
+        } else if (node instanceof Iterable<?> items) {
+            items.forEach(i -> collectPrices(i, prices));
+        }
+    }
+
     private static Map<String, Object> source(String index, long id) throws IOException {
         return client.get(g -> g.index(index).id(id(id)), Map.class).source();
     }
@@ -622,7 +657,18 @@ class ProductIndexModelGroupIT {
     private static VerticalConfig vertical() {
         VerticalConfig vertical = new VerticalConfig();
         vertical.setId(VERTICAL);
+        AttributeConfig weight = new AttributeConfig();
+        weight.setKey("WEIGHT");
+        weight.setGovernance(new AttributeGovernance(MatrixStatus.LEGACY, List.of(), null, null, Set.of(), List.of(),
+                null));
+        vertical.setAttributesConfig(new AttributesConfig(List.of(weight)));
         return vertical;
+    }
+
+    private static void weighing(Product page, String weight) {
+        IndexedAttribute attribute = new IndexedAttribute("WEIGHT", weight);
+        attribute.setProvenance(new ValueProvenance("ICECAT", "icecat.biz", "Weight", 94, NOW, SourceConfidence.HIGH));
+        page.getAttributes().getIndexed().put("WEIGHT", attribute);
     }
 
     /** The mapping without {@code modelGroup}, as before GOU-5502. */
@@ -636,6 +682,8 @@ class ProductIndexModelGroupIT {
     private static Document withoutTwins(Document mapping) {
         Map<String, Map<String, Object>> fields = (Map<String, Map<String, Object>>) mapping.get("properties");
         assertThat(((Map<String, Object>) fields.get("modelGroup").get("properties")).remove("twins")).isNotNull();
+        assertThat(((Map<String, Object>) fields.get("modelGroup").get("properties")).remove("twinAttributes"))
+                .isNotNull();
         return mapping;
     }
 

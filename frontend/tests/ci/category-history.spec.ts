@@ -77,7 +77,7 @@ const isFiltered = (request?: ListRequest) =>
     request?.filters?.filters?.length || request?.filters?.filterGroups?.length
   )
 const activeCount = (page: Page) =>
-  page.getByTestId('results-toolbar-active-count')
+  page.getByTestId('results-toolbar-filter-button').locator('.v-badge')
 /** Opens the « Affiner votre choix » column, in the filters panel of a phone. */
 const openColumn = async (page: Page) => {
   await page.getByTestId('results-toolbar-filter-button').click()
@@ -93,7 +93,7 @@ const pickSubset = async (page: Page) => {
 }
 const clickPage = async (page: Page, number: number, filtered: boolean) => {
   const link = page.locator(
-    `.category-pagination a[href*="page=${number}"]:not([rel])`
+    `.category-pagination a[aria-label="Page ${number}"]`
   )
   await link.scrollIntoViewIfNeeded()
   await expect(link).toHaveAttribute(

@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *
  * <p>The key of the duplicate group only gives candidates; {@link SameProductGroups} judges each page on its own. The
  * object is written whatever the vertical's {@code sameProduct} flag, so that the proof can be measured before a
- * vertical is turned on, except {@link #getTwins()}. It changes neither {@code duplicateGroup}, nor the offers of the
+ * vertical is turned on, except {@link #getTwins()} and {@link #getTwinAttributes()}. It changes neither {@code duplicateGroup}, nor the offers of the
  * page, nor the scores.</p>
  */
 public class ProductModelGroup {
@@ -31,17 +31,23 @@ public class ProductModelGroup {
 	public enum Confidence {
 		/** A title cites the base model and nothing contradicts the joined pages, or the corrections table says so. */
 		CERTAIN,
-		/** Nothing contradicts the joined pages, no title cites the base model. */
+		/**
+		 * Nothing contradicts the joined pages, and no title cites the base model or the titles of the page disagree:
+		 * another model, a bundle for some titles only, measures that differ (GOU-5550).
+		 */
 		UNPROVEN,
-		/** A measure, a label value or the corrections table separates the page from the joined ones. */
+		/**
+		 * A measure, a label value, a bundle against an appliance alone or another bundle (GOU-5550), or the
+		 * corrections table separates the page from the joined ones.
+		 */
 		CONTRADICTED
 	}
 
 	/** Where a piece of evidence comes from. */
 	public enum EvidenceKind {
-		/** An offer title that cites the base model. */
+		/** An offer title that cites the base model, another model of its range, or a bundle. */
 		TITLE,
-		/** A measure read in the offer titles that differs from a joined page. */
+		/** A measure read in the offer titles that differs from a joined page, or between two titles of the page. */
 		MEASURE,
 		/** An energy label value that differs from a joined page registered under another EPREL number. */
 		LABEL,
@@ -53,10 +59,14 @@ public class ProductModelGroup {
 	 * One piece of evidence behind the verdict.
 	 *
 	 * @param kind       origin of the evidence
-	 * @param name       measure, attribute key or decision of the corrections table, {@code null} for a title
+	 * @param name       measure, attribute key or decision of the corrections table; for a title, {@code null} when it
+	 *                   cites the base model, {@code OTHER_MODEL} when it cites another model of the range,
+	 *                   {@code BUNDLE} when it sells the appliance with another one
 	 * @param value      value of this page, title, or proof of the correction
-	 * @param otherValue value of the other page, {@code null} for a title or a correction
-	 * @param otherGtin  GTIN of the other page, {@code null} for a title
+	 * @param otherValue value of the other page, {@code null} for a title or a correction; for a bundle, the bundle or
+	 *                   the title of the other page
+	 * @param otherGtin  GTIN of the other page, {@code null} for a title of the page alone; the page's own GTIN when two of its titles
+	 *                   disagree on a measure
 	 */
 	public record Evidence(EvidenceKind kind, String name, String value, String otherValue, String otherGtin) {
 	}
@@ -91,6 +101,14 @@ public class ProductModelGroup {
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	private Map<Market, TwinPrices> twins;
+
+	/**
+	 * Values of the other joined pages for the attributes this page lacks, by attribute key (GOU-5506,
+	 * {@link TwinAttributes}, which also reads them). {@code null} when there is none and in a vertical whose joined
+	 * view is off.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Map<String, TwinAttribute> twinAttributes;
 
 	public String getCandidateKey() {
 		return candidateKey;
@@ -162,5 +180,13 @@ public class ProductModelGroup {
 
 	public void setTwins(Map<Market, TwinPrices> twins) {
 		this.twins = twins;
+	}
+
+	public Map<String, TwinAttribute> getTwinAttributes() {
+		return twinAttributes;
+	}
+
+	public void setTwinAttributes(Map<String, TwinAttribute> twinAttributes) {
+		this.twinAttributes = twinAttributes;
 	}
 }

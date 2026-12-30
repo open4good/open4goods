@@ -1,6 +1,7 @@
 package org.open4goods.services.opendata.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -56,6 +57,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.TwinPrices;
 import org.open4goods.services.opendata.config.OpenDataConfig;
+import org.open4goods.services.opendata.model.ColumnManifest;
 import org.open4goods.services.opendata.model.DatasetManifest;
 import org.open4goods.services.opendata.model.OpenDataGenerationStatus.State;
 import org.open4goods.services.opendata.model.OpenDataManifest;
@@ -65,6 +67,7 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -173,6 +176,8 @@ class OpenDataServiceTest {
         ProductModelGroup joined = new ProductModelGroup();
         joined.setTwins(Map.of(Market.FR, new TwinPrices(new TwinPrices.MinPrice(10.0, 1L, null), 1, List.of(),
                 List.of(twinOffer))));
+        // GOU-5506: nor are their attributes
+        joined.setTwinAttributes(Map.of("WEIGHT", new TwinAttribute("1234567890128", "72", 72.0, null)));
         inVertical.setModelGroup(joined);
         assertThat(OpenDataService.EXPORT_SOURCE_FIELDS).noneMatch(field -> field.startsWith("modelGroup"));
         exportReturns(inVertical, buildProduct("1234567890128", BarcodeType.GTIN_13));
@@ -700,6 +705,57 @@ class OpenDataServiceTest {
         }
     }
 
+    /**
+     * GOU-5583: the consumption of the energy label closes the file of a vertical that declares it without scoring it, with
+     * version 2 of that dataset only; an attribute out of the score never makes a dataset on its own.
+     */
+    @Test
+    void labelConsumptionOutOfTheScoreShouldBePublishedAsInformation() throws Exception {
+        VerticalConfig refrigerator = withAttribute(verticalConfig("refrigerator", "WARRANTY"),
+                "ENERGY_CONSUMPTION_ANNUAL", "kWh/year", "Consommation d'énergie annuelle");
+        VerticalConfig freezer = withAttribute(verticalConfig("freezer", "ENERGY_CONSUMPTION_ANNUAL", "WARRANTY"),
+                "ENERGY_CONSUMPTION_ANNUAL", "kWh/year", "Consommation d'énergie annuelle");
+        VerticalConfig withoutCriterion = withAttribute(verticalConfig("unscored", "DATA_QUALITY"),
+                "ENERGY_CONSUMPTION_ANNUAL", "kWh/year", "Consommation d'énergie annuelle");
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(refrigerator, freezer, withoutCriterion));
+        when(productRepository.countItemsByVertical("refrigerator")).thenReturn(2L);
+        when(productRepository.countItemsByVertical("freezer")).thenReturn(1L);
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        exportReturns(impactProduct("1234567890123", "refrigerator", "ENERGY_CONSUMPTION_ANNUAL", "172", "eprel"),
+                impactProduct("1234567890128", "refrigerator", null, null, null),
+                impactProduct("1234567890135", "freezer", "ENERGY_CONSUMPTION_ANNUAL", "201", "eprel"));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        List<String> lines = readZipLines(openDataConfig.impactZipFile("refrigerator"), "impact-refrigerator.csv");
+        assertThat(lines.get(0)).endsWith(",last_updated,warranty_year,warranty_source,"
+                + "energy_consumption_annual_kwh_year,energy_consumption_annual_source");
+        assertThat(lines.get(1)).endsWith(",2024-01-01T00:00:00Z,,,172,eprel");
+        // Absence is not zero, and nothing is computed
+        assertThat(lines.get(2)).endsWith(",2024-01-01T00:00:00Z,,,,");
+        // A criterion keeps its place and its description
+        assertThat(readZipLines(openDataConfig.impactZipFile("freezer"), "impact-freezer.csv").get(0))
+                .endsWith(",last_updated,energy_consumption_annual_kwh_year,energy_consumption_annual_source,"
+                        + "warranty_year,warranty_source");
+
+        OpenDataManifest all = manifestStore.readAll(openDataConfig.manifestFile()).orElseThrow();
+        assertThat(all.datasets()).extracting(DatasetManifest::id, DatasetManifest::datasetVersion).containsExactly(
+                tuple("gtin", 2), tuple("isbn", 1), tuple("impact-refrigerator", 2), tuple("impact-freezer", 1),
+                tuple("impact-all", 1));
+        String label = "Consommation d'énergie annuelle";
+        String note = " ; colonne d'information, n'entre pas dans l'ImpactScore";
+        assertThat(all.datasets().get(2).columns()).filteredOn(column -> column.name().startsWith("energy_consumption_annual"))
+                .extracting(ColumnManifest::description, ColumnManifest::unit, ColumnManifest::fillRate).containsExactly(
+                        tuple(label + note, "kWh/year", 0.5),
+                        tuple(ImpactDataset.sourceDescription(label) + note, null, 0.5));
+        assertThat(all.datasets().get(3).columns()).filteredOn(column -> column.name().startsWith("energy_consumption_annual"))
+                .extracting(ColumnManifest::description).containsExactly(label, ImpactDataset.sourceDescription(label));
+        // Same version for the washing machines, whose real columns ImpactDictionaryRealVerticalsTest checks
+        assertThat(OpenDataService.DATASET_VERSIONS)
+                .containsOnlyKeys("gtin", "impact-refrigerator", "impact-washing-machine")
+                .containsEntry("impact-washing-machine", 2);
+    }
+
     @Test
     void impactDatasetsShouldNotContainDecitre() throws Exception {
         // GOU-2262: the impact files, their manifests and the pass projection never carry a Decitre key.
@@ -997,6 +1053,21 @@ class OpenDataServiceTest {
         name.put("fr", "Durée de garantie");
         warranty.setName(name);
         attributes.add(warranty);
+        config.setAttributesConfig(new AttributesConfig(attributes));
+        return config;
+    }
+
+    private VerticalConfig withAttribute(VerticalConfig config, String key, String unit, String label) {
+        AttributeConfig attribute = new AttributeConfig();
+        attribute.setKey(key);
+        Localisable<String, String> suffix = new Localisable<>();
+        suffix.put("default", unit);
+        attribute.setSuffix(suffix);
+        Localisable<String, String> name = new Localisable<>();
+        name.put("fr", label);
+        attribute.setName(name);
+        List<AttributeConfig> attributes = new ArrayList<>(config.getAttributesConfig().getConfigs());
+        attributes.add(attribute);
         config.setAttributesConfig(new AttributesConfig(attributes));
         return config;
     }

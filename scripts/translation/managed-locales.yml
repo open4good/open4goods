@@ -27,14 +27,8 @@ overlays:
           - opendata.reuse.subtitle
       - reason: Credit of the French public datasets, as their source states it.
         keys: [product.sources.attributions.producersViaDataGouv]
-      - reason: Texts to copy, about the site and the open data of nudger.fr.
-        keys:
-          - relayNudger.copy.lines.l1
-          - relayNudger.copy.lines.l4
-          - relayNudger.copy.lines.l5
-          - relayNudger.data.attribution
-          - relayNudger.data.downloadLink
-          - relayNudger.share.utmLabel
+      - reason: Licence credit, the same source for every edition.
+        keys: [relayNudger.data.attribution]
       - reason: The published figures are those of nudger.fr.
         keys:
           - metriks.pageSubtitle
