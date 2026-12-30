@@ -334,6 +334,9 @@ Constraints known on 2026-11-28:
     tag. Never the tag sent by the client. The rule that no argument is collected stands for all the others.
   - The internal listener (ADR 0023) keeps the default: the question pages exist in `fr-FR` only.
   - The new argument and the new result fields change the tool contract: they ship together, once, since the
-    directories that list the server and review such changes (Claude, ChatGPT) review it again. The state of these
-    listings was not checked here (GOU-2904 for ChatGPT).
-  - Not decided: the German texts of the server, and whether the argument ships before the first opening.
+    directories that list the server and review such changes (Claude, ChatGPT) review it again. On 2026-12-30 the
+    server is listed by Claude and not yet submitted to ChatGPT (GOU-2904).
+  - They ship before the first opening, with `fr-FR` alone open: opening `fr-BE` is then configuration only, without
+    a new review. They wait for the end of the public launch of the server (2027-01-06), and hold back the opening of
+    no site.
+  - Not decided: the German texts of the server.
