@@ -521,6 +521,8 @@ class VerticalTitleExclusionTest {
                 "Asciug. 9kg a++",
                 // 8059019023076, a dryer whose title gives the speed of its drum
                 "Sèche-Linge Candy RAPIDO ROE H8A2TCEX-S 8kg 1000RPM 230V 67dB Wi-Fi Acier Inoxydable Blanc",
+                // 8806090603709, 8698902518307: a slash in the model, a number after the capacity
+                "Samsung DV90T5240TW/S3 tumble dryer", "Daewoo Sèche-linge pompe à chaleur 8KG 15 programmes",
                 // Forms without a title in the dataset yet: a non-breaking hyphen, Spanish, German
                 "Sèche\u2011linge pompe à chaleur 8 kg", "Secadora con bomba de calor 8 kg",
                 "Wärmepumpentrockner 8 kg", "Wäschetrockner 8 kg", "Waeschetrockner 8 kg");
@@ -550,6 +552,26 @@ class VerticalTitleExclusionTest {
             "(violet) Machine À Laver De 4 Litres, Fonction Lumière Bleue, Laveuse Et Sécheuse Combinées Automatiques.",
             "Soubassement avec compresseur pour seche-linge 136447141" })
     void washerDryersAndSetsStayInTheWashingMachineVertical(String title) {
+        assertThat(vertical(WASHING_MACHINE_CATEGORY, null, title)).isEqualTo("washing-machine");
+    }
+
+    /**
+     * Washer-dryers and sets that only a spin speed, two capacities or an uncommon word tell from a dryer (GOU-5690):
+     * plausible titles, none in the dataset yet. The last ones hold a single sign each.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Samsung WD90T534DBW combiné sèche-linge intégré 1400 tours/min",
+            "Machine 9 kg avec sèche-linge 1 400 tr/min",
+            "Pack LL 9 kg + sèche-linge 8 kg",
+            "Lessiveuse-sécheuse 10 kg",
+            "Combinata asciugatrice 9+6 1400 giri",
+            "Frontlader mit Trockner 9/6kg 1400 U/min",
+            "Waschen & Trockner 9/6 kg",
+            "LG F4DV710 9/6 combo tumble dryer",
+            "Combinata asciugatrice 1400 giri", "Frontlader mit Trockner 1400 U/min", "Frontlader mit Trockner 9/6kg",
+            "Combinata asciugatrice 9 kg + 6 kg", "Combinata asciugatrice 10+7", "Waschen & Trockner 9 kg" })
+    void washerDryersWithoutAWashingWordStay(String title) {
         assertThat(vertical(WASHING_MACHINE_CATEGORY, null, title)).isEqualTo("washing-machine");
     }
 
