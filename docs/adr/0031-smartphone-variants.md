@@ -116,6 +116,10 @@ memory then storage; 1 To, 1,024 Go and 1,000 Go are one value.
 | `UNPROVEN` | another name in a title, a shorter name, two storages or two memories in the titles, no title citing the name or the storage, or no storage stored | its own line |
 | `CONTRADICTED` | a storage or memory of the titles differs from the stored attribute, or the stored storage is not a plausible step of the vertical (`plausibleStorage`: 8, 16, 32 ... 1,024 GB) | its own line |
 
+A page that meets both an `UNPROVEN` rule and a `CONTRADICTED` rule is `CONTRADICTED`: `CONTRADICTED` wins over
+`UNPROVEN`, which wins over `CERTAIN`. Example: C17 Mini 6927391706042, titles "64 Go" and "1 To", stored 1,024 GB:
+two storages (`UNPROVEN`) and one that differs from the stored one (`CONTRADICTED`), so `CONTRADICTED`.
+
 - **Same product** (`SAME_PRODUCT`, ADR 0027) inside a line needs, in addition: the same memory, a known and equal
   shade. Joined pages carry their twins' offers by the code of lot 1. Two pages of a line with different shades, or a
   shade unknown on one, stay `VARIANT` of each other.
@@ -189,9 +193,18 @@ the batch, prices refreshed by the 10-minute pass; the page reads nothing more w
   capacities are two groups, linked by nothing in the markup; the page links them for visitors.
 - **Canonical.** A page joined as `SAME_PRODUCT` that is not its variant head points its canonical to that head and
   leaves the sitemap, as for washing machines today. Two colours or two capacities keep their own canonical.
-- **CSS feed.** The Google CSS API has `item_group_id` and `color`, no `variant_option`. `item_group_id` takes the same
-  group ID and `color` the shade. `smartphones` is still in `CssProductInputMapper.EXCLUDED_VERTICALS`: the feed sends
-  no smartphone until a PR of its own lifts that exclusion, after this lot is on in production.
+- **CSS feed.** The Google CSS API has `item_group_id` and `color`, no `variant_option`. Today the feed has **no**
+  smartphone exclusion in code: `CssSyncService` sends every enabled vertical unless `front.css.sync.verticals`
+  (`CssProperties`) lists some, and only the GTINs of `front.css.sync.gtins` when it is set; no `application*.yml` of
+  the repo sets either. `CssProductInputMapper` sends no `item_group_id` (GOU-4566). The deployed lists are not
+  readable from here; the logs of 2026-12-30 (`nohup-front-api.log`) show the state: beta examines up to 48,021
+  products per run (all verticals, with `backmarket.fr` and `mobile24.fr` headlines, so smartphones already go
+  out), production examines 144 to 224 (a closed list). Smartphones therefore go out as separate products, without
+  `item_group_id`, wherever the selection takes them. The lot changes this only under `variants.google`: on, the
+  mapper sets `item_group_id` to the group ID and `color` to the shade, and `CssEligibilityService` excludes a page
+  joined as `SAME_PRODUCT` that is not its variant head, with a new reason `CssExclusionReason.NOT_VARIANT_HEAD`
+  (its offers are carried by the head). Off, the feed is unchanged. No other guard is added: which verticals go is
+  still `front.css.sync.verticals`.
 - Google documents merchant listings for sellers; Nudger compares offers (`AggregateOffer`). Whether Google shows
   variants for a comparison site is unknown: the CTR of smartphone pages (0.80 % at start) is read by Growth after
   8 weeks.
