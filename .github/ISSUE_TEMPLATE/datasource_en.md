@@ -1,18 +1,16 @@
 ---
-name: "💾 datasource (EN)"
-about: Possible external datasource addition
+name: "💾 Data source (EN)"
+about: Suggest an external data source
 title: "[Datasource]: "
-labels: datasource,squad:backend
+labels: datasource
 assignees: ''
 ---
 
-### Datasource  
-- []() 
+### Data source
+*Name and link.*
 
-### Justification  
-Adding this datasource could  
+### What it would bring
+*Which data (offers, product characteristics, reviews...), for which product categories.*
 
-### Work  
-- [ ] Check if this datasource could be useful  
-- [ ] Check if we can technically integrate the data  
-- [ ] Check if datasource is OK to be referenced by Nudger  
+### Access (optional)
+*How the data can be obtained (feed, API, download). Do not post any key or credential.*

@@ -24,7 +24,7 @@ Open4goods (o4g) is an open-source and open-data product aggregator, search engi
 
 - **aggregate data fragments into well structured product data**. The [api](api/) module orchestrates this through the `AggregationFacadeService`, handling scoring, attribute merging, conflict detection and NLP processing.
 
-- **Serve data to the Nuxt&nbsp;3 frontend** through the [front-api](front-api/) module. The [frontend](frontend/) project consumes this API. The legacy [ui](ui/) module is **deprecated**.
+- **Serve data to the Nuxt&nbsp;4 frontend** through the [front-api](front-api/) module. The [frontend](frontend/) project consumes this API. The legacy [ui](ui/) module is **deprecated**.
 
 - **Gradually migrate commons and API features into dedicated microservices** located under [services](services/). This ongoing refactoring aims at a cleaner, service‑oriented architecture.
 
@@ -33,8 +33,8 @@ Open4goods (o4g) is an open-source and open-data product aggregator, search engi
 Open4goods is organised as a multi‑module Maven **modulith**. Core modules are:
 
 - `api` - central service exposing REST endpoints and aggregation logic.
-- `front-api` - lightweight API consumed by the Nuxt 3 `frontend`.
-- `frontend` - Nuxt 3 application working with `front-api`.
+- `front-api` - lightweight API consumed by the Nuxt 4 `frontend`.
+- `frontend` - Nuxt 4 application working with `front-api`.
 - `commons` and `model` - shared utilities and domain objects.
 - `services/*` - independent Spring Boot microservices extracted from the monolith.
 - `ui` - historical Thymeleaf interface (deprecated).
@@ -79,17 +79,9 @@ updates require Dependency Dashboard approval, and security fixes remain urgent.
 [dependency maintenance and deployment runbook](docs/operations/dependency-maintenance.md)
 for the complete review and release policy.
 
-### Project management automation
-
-Issues are organised using GitHub Projects V2. The workflow
-[label-to-project.yml](.github/workflows/label-to-project.yml) automatically
-assigns newly opened issues to the right project board based on their labels.
-If an issue has no `squad:*` label or carries the `EPIC` label, it is routed to
-the PMO board and placed in the `Triage` column. A manual workflow named
-[label-to-project.yml](.github/workflows/label-to-project.yml)
-can be triggered to reapply these rules to existing issues.
-
 ### Standard GitHub workflow
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to report a bug, run the project, test a change and propose a pull request.
 
 1. Fork the repository and create a feature branch.
 2. Follow [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
@@ -99,7 +91,7 @@ can be triggered to reapply these rules to existing issues.
 ### Hybrid GitHub ownership
 
 - Token guidance and the single-writer PR body policy are documented in [docs/gh-mcp-workflow.md](docs/gh-mcp-workflow.md). Use `GH_TOKEN` for gh CLI (PR body edits) and `MCP_GITHUB_TOKEN` for MCP GitHub comments/labels.
-- Run `scripts/dev-doctor.sh` to confirm toolchain (Java 21+, Maven 3.9+, Node 20+, pnpm 10.34.6) and required env vars before pushing.
+- Run `scripts/dev-doctor.sh` to confirm toolchain (Java 21+, Maven 3.9+, Node 20+, the pnpm version of the `packageManager` field of `frontend/package.json`) and required env vars before pushing.
 
 # Run in dev mode
 
@@ -111,7 +103,7 @@ You will need :
 
 - [Java 21+](https://adoptopenjdk.net/)
 - [Maven 3.9+](https://maven.apache.org/install.html) (Surefire 3.7 refuses older versions, such as the Maven 3.8 of Ubuntu 24.04)
-- [Node.js 20+](https://nodejs.org/) and [pnpm](https://pnpm.io/installation), pinned to the version of the `packageManager` field of `frontend/package.json` (currently `pnpm@10.34.6`; `corepack enable` installs it)
+- [Node.js 20+](https://nodejs.org/) and [pnpm](https://pnpm.io/installation), pinned to the version of the `packageManager` field of `frontend/package.json` (`corepack enable` installs it)
 - [Elasticsearch](https://github.com/elastic/elasticsearch), that can be transparently provided through [Docker](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/install/). **Optional in offline mode** ([Running Locally](#running-locally-offline-mode)), needed for the other modes.
 
 ### running through docker-compose
