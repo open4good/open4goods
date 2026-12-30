@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
+import {
+  checkProductPageWeight,
+  measureProductPage,
+} from '../../scripts/check-product-page-weight.mjs'
+
 /**
  * The product page keeps out of its `__NUXT_DATA__` what it never reads back (GOU-3610): the
  * vertical config beyond the fields it reads (`categories-current`, about 80 kB) and the latest
@@ -168,6 +173,21 @@ test('the product payload keeps only the reference and raw attribute fields the 
     Object.keys(product.attributes.indexedAttributes).length
   ).toBeGreaterThan(0)
   expect(hydrationMessages).toEqual([])
+})
+
+test('the HTML, the data and the linked scripts stay within their weight budgets (GOU-5638)', async ({
+  request,
+}) => {
+  const response = await request.get(PRODUCT_PATH)
+  expect(response.status()).toBe(200)
+
+  const { report, errors } = checkProductPageWeight(
+    measureProductPage(await response.text(), path =>
+      readFileSync(new URL(`../../.output/public${path}`, import.meta.url))
+    )
+  )
+  console.log(report.join('\n'))
+  expect(errors, errors.join('\n')).toEqual([])
 })
 
 test('the Product JSON-LD description is the meta description alone (GOU-4776)', async ({

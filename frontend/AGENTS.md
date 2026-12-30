@@ -515,6 +515,14 @@ never on a build that is deployed.
   Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors, then `mdi-icons` (priority 0), which groups the icons shared by two chunks or more (GOU-5637: 20 scripts less before the hydration of a product page).
   `tests/ci/charts-on-demand.spec.ts` checks that pages without a chart do not download ECharts and that the charts of
   the product page, the guides and /metriks are drawn.
+- Weight of a product page (GOU-5638): `scripts/check-product-page-weight.mjs` holds four budgets, applied by
+  `tests/ci/product-ssr-payload.spec.ts` to the server HTML of the TV product page of `product-tv.json`: HTML (545 KB)
+  and `__NUXT_DATA__` (199 KB) uncompressed, linked scripts (`<script src>` and `modulepreload`, 55 files, 434 KB gzip).
+  They are the values measured after GOU-5637 (518.4 KB, 189.1 KB, 52 files, 413.1 KB) plus about 5 %. Over budget:
+  first look for what the change adds (a field the page does not read, a section no longer hydrated late, a library
+  imported statically). If the weight is wanted, or if a change makes the page lighter or records the fixture again,
+  read the measured values with `pnpm build && pnpm test:ci:browser product-ssr-payload -g GOU-5638`, set `max` to the
+  value plus 5 %, update this paragraph and give the reason in the PR.
 - Chunk names (GOU-5641): a chunk changes name only when its own code changes, so that a release leaves the other
   files in the browser cache (`immutable`, one year). The chunks import the entry as `#entry`, which an import map
   the server writes before any module script resolves (Nuxt `experimental.entryImportMap`, on by default). Nuxt drops
