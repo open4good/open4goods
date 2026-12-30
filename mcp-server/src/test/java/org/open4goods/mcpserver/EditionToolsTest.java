@@ -161,10 +161,15 @@ class EditionToolsTest {
         // The score has one cohort: its figures do not change with the country, and the note says so.
         assertThat(belgium.path("ratedCount")).isEqualTo(france.path("ratedCount"));
         assertThat(belgium.path("impactScore")).isEqualTo(france.path("impactScore"));
-        assertThat(belgium.path("note").asString()).contains("y compris sans offre sur ce marché");
+        assertThat(belgium.path("productsCount")).isEqualTo(france.path("productsCount"));
+        assertThat(belgium.path("note").asString()).contains(
+                "productsCount, ratedCount et impactScore comptent aussi des produits sans offre sur ce marché");
         Map<String, Object> subcategory = Map.of("categoryId", "washing-machine", "subcategoryId",
                 "washing_machine_front_9kg");
-        assertThat(answer("get_category_stats", subcategory, "fr-BE").path("ratedCount").asInt()).isEqualTo(40);
+        JsonNode belgianSubcategory = answer("get_category_stats", subcategory, "fr-BE");
+        assertThat(belgianSubcategory.path("ratedCount").asInt()).isEqualTo(40);
+        assertThat(belgianSubcategory.path("note").asString())
+                .contains(" ratedCount et impactScore comptent aussi des produits sans offre sur ce marché");
 
         assertThat(filterValues("fr-BE")).containsExactly("NEW");
         assertThat(filterValues(null)).containsExactly("NEW", "OCCASION");

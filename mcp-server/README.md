@@ -36,7 +36,7 @@ prices, merchants and links of France. The server never guesses the country (ADR
 | Links | Product, category, method and `/contrib/` links are on the site of the edition; `from=/mcp/<client>` does not change. The links of a budget refusal stay on nudger.fr |
 | `homeMarket` | Country of the merchant of an offer, when it is not the country of the prices. Absent otherwise |
 | Lists, filters and counts | Products with an offer on the market of the edition. front-api also lists the products offered in France only: outside `fr-FR` the server adds `offersCount` at least 1 to every search (`FrontApiClient.onMarket`), whatever `activeOffersOnly` |
-| Rated products | `ratedCount` and `impactScore` of `get_category_stats` do not follow the market: a category has one cohort. Outside `fr-FR` the note says so. A sub-category counts the rated products front-api lists for the edition |
+| Category totals | `productsCount`, `ratedCount` and `impactScore` of `get_category_stats` do not follow the market: a category has one cohort. Outside `fr-FR` the note says so. A sub-category counts the rated products front-api lists for the edition |
 | Product without offer on the market | `get_product` says it has none; the offers of France never replace them |
 
 To open an edition: [Open or close an edition](../frontend/docs/internationalisation.md#open-or-close-an-edition). It

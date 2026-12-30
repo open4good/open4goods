@@ -49,7 +49,8 @@ import org.springframework.util.StringUtils;
  * <li>{@code ratedCount} and the ImpactScore histogram: {@code GET /category/{id}/impact-score-stats} for a
  * category (front-api's median); for a sub-category, {@code POST /products} restricted to the rated products of
  * the current methodology, a histogram aggregation and the median read at its rank. These figures are not per market:
- * outside France they also count the products offered in France only, and the note says so;</li>
+ * outside France they also count the products offered in France only, as {@code productsCount}, and the note says
+ * so;</li>
  * <li>{@code newPrice}: products whose cheapest offer is new ({@code price.minPrice.productState}), so that the
  * indexed minimum price is their best new offer. min and max are the exact bounds of a range aggregation, the
  * quartiles and the median the best active new offer of the product at their nearest rank in a price-sorted
@@ -153,7 +154,8 @@ public class CategoryStatsService {
             note += " Sous-catégorie : filtres de sa page appliqués, productsCount non disponible.";
         }
         if (edition != Edition.FR_FR) {
-            note += " ratedCount et impactScore : tous les produits notés, y compris sans offre sur ce marché.";
+            note += (subcategory == null ? " productsCount, ratedCount" : " ratedCount")
+                    + " et impactScore comptent aussi des produits sans offre sur ce marché.";
         }
         return new CategoryStatsResult(edition.market(), category.id(), subcategory == null ? null : subcategory.id(),
                 LocalDate.now(clock), productsCount, withActiveOffers, ratedCount, newPrice, impactScore,
