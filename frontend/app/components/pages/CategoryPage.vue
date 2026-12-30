@@ -298,14 +298,10 @@
             than the ones displayed in the toolbar (GOU-1940).
           -->
           <template v-else-if="!productError">
-            <!--
-              The bar has no ranking criteria link (art. D111-6 C. conso). Between the bar and the first
-              product (GOU-5766): the reserved places explain the order of the list before it.
-            -->
-            <CategoryResultsNote
-              v-if="currentProducts.length"
-              :show-not-rated-notice="showNotRatedAfterRatedNotice"
-              :reserved-places="reservedPlaces"
+            <!-- Between the bar and the first product (GOU-5766): it explains the order of the list before it. -->
+            <CategoryReservedPlacesNote
+              v-if="reservedPlaces && currentProducts.length"
+              v-bind="reservedPlaces"
             />
             <v-fade-transition hide-on-leave>
               <component
@@ -356,6 +352,14 @@
               :current="pageNumber + 1"
               :build-to="buildPageLocation"
               class="category-page__pagination"
+            />
+            <!--
+              The bar has no ranking criteria link (art. D111-6 C. conso): under the list and its
+              pagination, as on the search page (GOU-4817).
+            -->
+            <CategoryResultsNote
+              v-if="currentProducts.length"
+              :show-not-rated-notice="showNotRatedAfterRatedNotice"
             />
           </template>
 
@@ -523,6 +527,7 @@ import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
 import CategoryResultsNote from '~/components/category/CategoryResultsNote.vue'
+import CategoryReservedPlacesNote from '~/components/category/CategoryReservedPlacesNote.vue'
 import {
   resolveReservedPlaces,
   shouldShowNotRatedAfterRatedNotice,
@@ -1916,7 +1921,7 @@ const bannerSentence = computed(() => {
  * Sort of the list on screen. The page picks its sort in the browser only
  * (`applyAddressState`): until then `sortField` is null and the list is the
  * server one, sorted with `CATEGORY_INITIAL_SORT`. Server and hydration read
- * the same value, so the note is in the server HTML without a mismatch
+ * the same value, so the notes are in the server HTML without a mismatch
  * (GOU-5766). A list fetched without sort has the order of the API, not this one.
  */
 const displayedSort = computed<{

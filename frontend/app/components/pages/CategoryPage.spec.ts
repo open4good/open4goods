@@ -53,7 +53,7 @@ const products = {
       fullSlug: `/televiseurs/${gtin}`,
       scores: { impactScore: { currentMethodologyVersion: 2 } },
     })),
-    // Two pages: the note stays above the list, the pagination under it (GOU-5766).
+    // Two pages: the note goes under the pagination (GOU-4817).
     page: { totalElements: 40, totalPages: 2 },
   },
   aggregations: [],
@@ -135,6 +135,25 @@ const sortByImpactScore = async (wrapper: { vm: unknown }) => {
   await flushPromises()
 }
 
+/** Blocks of the list, in the order of the page. */
+const listOrder = (wrapper: Awaited<ReturnType<typeof mountPage>>) =>
+  wrapper
+    .findAll(
+      `.category-results-toolbar, [data-testid="results-note-reserved-places"], .list-product-grid, .category-pagination, ${NOTE}`
+    )
+    .map(element =>
+      element.classes('list-product-grid')
+        ? 'grid'
+        : element.classes('category-pagination')
+          ? 'pagination'
+          : element.classes('category-results-toolbar')
+            ? 'toolbar'
+            : element.attributes('data-testid') ===
+                'results-note-reserved-places'
+              ? 'reserved'
+              : 'note'
+    )
+
 describe('CategoryPage (GOU-4714)', () => {
   beforeEach(() => {
     csrfFetchMock.mockReset()
@@ -150,7 +169,7 @@ describe('CategoryPage (GOU-4714)', () => {
     window.location.hash = ''
   })
 
-  it('rend la barre et la colonne, et met la note de classement et l’avis « non notés » au-dessus de la liste', async () => {
+  it('rend la barre et la colonne, et met la note de classement et l’avis « non notés » sous la liste', async () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('.category-results-toolbar').exists()).toBe(true)
@@ -161,21 +180,13 @@ describe('CategoryPage (GOU-4714)', () => {
     expect(wrapper.get(NOTE).attributes('href')).toBe(
       '/classement-et-referencement'
     )
-    // Bar, note, list, then pagination (GOU-5766): the note explains the order before it.
-    const order = wrapper
-      .findAll(
-        `.category-results-toolbar, .list-product-grid, .category-pagination, ${NOTE}`
-      )
-      .map(element =>
-        element.classes('list-product-grid')
-          ? 'grid'
-          : element.classes('category-pagination')
-            ? 'pagination'
-            : element.classes('category-results-toolbar')
-              ? 'toolbar'
-              : 'note'
-      )
-    expect(order).toEqual(['toolbar', 'note', 'grid', 'pagination'])
+    // As on the search page: list, pagination, then the note (GOU-4817).
+    expect(listOrder(wrapper)).toEqual([
+      'toolbar',
+      'grid',
+      'pagination',
+      'note',
+    ])
 
     await sortByImpactScore(wrapper)
     expect(wrapper.get('.category-results-note__notice').text()).toBe(
@@ -203,6 +214,14 @@ describe('CategoryPage (GOU-4714)', () => {
     // The default sort of the page, once mounted: the ImpactScore, best first.
     expect(vm.sortField).toBe('scores.ECOSCORE.value')
     expect(wrapper.findAll(reserved)).toHaveLength(1)
+    // Bar, sentence, list, pagination, then the note and its link (GOU-5766).
+    expect(listOrder(wrapper)).toEqual([
+      'toolbar',
+      'reserved',
+      'grid',
+      'pagination',
+      'note',
+    ])
     expect(wrapper.get(reserved).text()).toMatch(
       /10 premières places de la catégorie.*80 %/
     )

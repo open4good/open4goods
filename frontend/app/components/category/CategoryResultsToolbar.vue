@@ -194,7 +194,7 @@ type SortOption = SortItem | SortGroupItem
 
 /**
  * List bar of the category and search pages (DA phase 4, GOU-4708): one line,
- * filters, count and sort. The page renders `CategoryResultsNote` with its
+ * filters, count and sort. The page renders `CategoryResultsNote` under its
  * list, which carries the ranking criteria link (art. D111-6 C. conso).
  */
 const props = withDefaults(

@@ -1143,8 +1143,9 @@ const RESERVED_PLACES_PATHS = ['/televiseurs']
 
 /**
  * First places reserved to well documented products (GOU-5766): the sentence is in the server HTML, once, between
- * the list bar and the first product, and hydration keeps it there without a mismatch. A category without the rule
- * has none. The sort the browser picks afterwards is covered by CategoryPage.spec.ts.
+ * the list bar and the first product, and hydration keeps it there without a mismatch. The ranking criteria link
+ * stays under the list and its pagination (GOU-4817). A category without the rule has no sentence. The sort the
+ * browser picks afterwards is covered by CategoryPage.spec.ts.
  */
 const reservedPlaces = async ({ page, path, html }: Visit) => {
   const firstCard = html.indexOf('class="list-product-card')
@@ -1153,6 +1154,13 @@ const reservedPlaces = async ({ page, path, html }: Visit) => {
   const noteCount = html.split(marker).length - 1
   const notePosition = html.indexOf(marker)
   expect(firstCard).toBeGreaterThan(0)
+  const rankingLink = html.indexOf('data-testid="results-note-ranking-link"')
+  expect(rankingLink, 'ranking link under the list').toBeGreaterThan(
+    Math.max(
+      html.lastIndexOf('class="list-product-card'),
+      html.lastIndexOf('class="category-pagination')
+    )
+  )
   if (!RESERVED_PLACES_PATHS.includes(path)) {
     expect(noteCount, 'reserved places sentence in the server HTML').toBe(0)
     await expect(page.locator(RESERVED_PLACES_NOTE)).toHaveCount(0)
