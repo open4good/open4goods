@@ -174,7 +174,7 @@ class OpenDataServiceTest {
         // GOU-5504: the offers of a joined page, cheaper, are not the offers of this GTIN; the export does not read them
         AggregatedPrice twinOffer = new AggregatedPrice(10.0, Currency.EUR).forTwin("1234567890128");
         ProductModelGroup joined = new ProductModelGroup();
-        joined.setTwins(Map.of(Market.FR, new TwinPrices(new TwinPrices.MinPrice(10.0, 1L, null), 1, List.of(),
+        joined.setTwins(Map.of(Market.FR, new TwinPrices(new TwinPrices.MinPrice(10.0, 1L, null, null), 1, List.of(),
                 List.of(twinOffer))));
         // GOU-5506: nor are their attributes
         joined.setTwinAttributes(Map.of("WEIGHT", new TwinAttribute("1234567890128", "72", 72.0, null)));

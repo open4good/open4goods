@@ -6,8 +6,10 @@ import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import { VBtn } from 'vuetify/components'
 import { vuetifyPalettes, vuetifyThemes } from '~~/config/theme/palettes'
+import deAT from '~~/i18n/locales/de-AT.json'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import type { CommercialEvent, ProductDto } from '~~/shared/api-client'
+import type { Edition } from '~~/shared/utils/editions'
 import ProductPriceSection from './ProductPriceSection.vue'
 import { parseHexColor, rgbaColor } from '~/composables/useChartColors'
 import {
@@ -235,12 +237,13 @@ describe('ProductPriceSection', () => {
   const mountComponent = async (
     overrides?: Partial<NonNullable<ProductDto['offers']>>,
     extraProps: Record<string, unknown> = {},
-    vuetify?: ReturnType<typeof createVuetify>
+    vuetify?: ReturnType<typeof createVuetify>,
+    locale: Edition = 'fr-FR'
   ) => {
     const i18n = createI18n<object, string>({
       legacy: false,
-      locale: 'fr-FR',
-      messages: i18nMessages,
+      locale,
+      messages: { ...i18nMessages, 'fr-BE': frFR, 'de-AT': deAT },
     })
 
     const offers = JSON.parse(JSON.stringify(baseOffers)) as typeof baseOffers
@@ -1185,5 +1188,41 @@ describe('ProductPriceSection', () => {
         .match(/Marchand situé dans un autre pays/g)
     ).toHaveLength(1)
     await wrapper.unmount()
+  })
+
+  describe('says what the prices include (GOU-5304)', () => {
+    const noticeOf = async (
+      locale: Edition,
+      overrides?: Partial<NonNullable<ProductDto['offers']>>
+    ) => {
+      const wrapper = await mountComponent(overrides, {}, undefined, locale)
+      const notices = wrapper
+        .findAll('#offers-list .price-tax-notice')
+        .map(notice => notice.text())
+      await wrapper.unmount()
+      return notices
+    }
+    const singleOffer = {
+      bestOccasionOffer: undefined,
+      offersByCondition: { NEW: baseOffers.offersByCondition!.NEW!.slice(1) },
+    }
+    const noOffer = {
+      bestNewOffer: undefined,
+      bestOccasionOffer: undefined,
+      offersByCondition: {},
+    }
+
+    it('once under the offers on de-AT, even with a single one', async () => {
+      const sentence = 'Preise inkl. USt., ohne Versandkosten.'
+
+      expect(await noticeOf('de-AT')).toEqual([sentence])
+      expect(await noticeOf('de-AT', singleOffer)).toEqual([sentence])
+      expect(await noticeOf('de-AT', noOffer)).toEqual([])
+    })
+
+    it.each(['fr-FR', 'fr-BE'] as const)('not on %s', async edition => {
+      expect(await noticeOf(edition)).toEqual([])
+      expect(await noticeOf(edition, singleOffer)).toEqual([])
+    })
   })
 })

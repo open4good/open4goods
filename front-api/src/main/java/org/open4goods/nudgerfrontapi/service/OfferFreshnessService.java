@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.OfferValidity;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductIndexRule;
@@ -85,6 +86,17 @@ public class OfferFreshnessService {
      */
     public long freshSince() {
         return clock.millis() - maxAge.toMillis();
+    }
+
+    /**
+     * Current instant of the service clock: an offer whose {@code expiresAt} is after it stays fresh whatever its
+     * timestamp (GOU-5705, {@link org.open4goods.model.price.OfferValidity}). Elasticsearch queries use it with
+     * {@link #freshSince()}.
+     *
+     * @return epoch millis
+     */
+    public long now() {
+        return clock.millis();
     }
 
     /**
@@ -191,7 +203,8 @@ public class OfferFreshnessService {
         }
         TwinPrices twins = product.getModelGroup().getTwins().get(market);
         return twins == null || twins.offers() == null || twins.minPrice() == null
-                || twins.minPrice().timeStamp() == null || twins.minPrice().timeStamp() < freshSince() ? null : twins;
+                || !OfferValidity.isValid(twins.minPrice().timeStamp(), twins.minPrice().expiresAt(), freshSince(),
+                        now()) ? null : twins;
     }
 
     /**

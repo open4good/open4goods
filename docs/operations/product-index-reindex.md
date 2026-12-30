@@ -213,7 +213,8 @@ global write of the same bulk is kept.
    No backfill starts until step 8.
 2. Know what the restart interrupts, and choose the moment: the feed import in
    progress stops and the queued feeds wait for the next cycle (46 on beta); a
-   products backup in progress is lost. The backup check runs again 15 minutes
+   products backup in progress is lost by a manual restart (a deployment waits
+   for its end, GOU-5700). The backup check runs again 15 minutes
    after the startup, then every hour, and starts a new one when the last
    complete backup is too old: it then runs during the copy (margins of step 1).
    Check the date of the last complete backup before restarting.

@@ -116,7 +116,7 @@ class MarketPricesTest {
 			assertThat(properties.at("/price/properties/markets/properties").has("FR")).isFalse();
 			for (String field : List.of(MarketPriceFields.OFFERS_COUNT, MarketPriceFields.CONDITIONS,
 					MarketPriceFields.MIN_PRICE, MarketPriceFields.MIN_PRICE_TIMESTAMP,
-					MarketPriceFields.MIN_PRICE_CONDITION)) {
+					MarketPriceFields.MIN_PRICE_EXPIRES_AT, MarketPriceFields.MIN_PRICE_CONDITION)) {
 				JsonNode french = mapping(properties, field);
 				assertThat(french.isMissingNode()).isFalse();
 				assertThat(mapping(properties, MarketPriceFields.path(market, field)))

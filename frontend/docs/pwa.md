@@ -55,8 +55,9 @@ When touching caching rules adjust the `runtimeCaching` array near the top of `n
 ### Barcode scanner pipeline
 
 - `app/components/pwa/PwaBarcodeScanner.vue` owns the capture logic.
-  - When supported, it uses the native [`BarcodeDetector`](https://developer.mozilla.org/docs/Web/API/BarcodeDetector) API tied to `useDevice()` to prioritise the rear camera in mobile shells.
-  - If the detector or camera APIs are unavailable, it lazily loads the `vue-barcode-reader` stream component as a fallback and keeps emitting `decode` events with the normalised GTIN/EAN value.
+  - It opens the camera once (rear camera when there is one) and reads a frame every 100 ms until it finds a code.
+  - The reader is the native [`BarcodeDetector`](https://developer.mozilla.org/docs/Web/API/BarcodeDetector) when it supports EAN-13; otherwise the 1D reader of `@zxing/library`, loaded on demand. Both emit the same `decode` event.
+  - Without a camera, or when access is refused, it shows the error message.
 - `app/components/search/SearchSuggestField.vue` embeds the component inside the search dialog and forwards detections directly to the `/[gtin]` route.
 - This keeps the scanner self-contained and ready for reuse (e.g. in future contribution flows).
 

@@ -423,6 +423,26 @@ public class FeedReadJournalService implements FeedReadListener {
 	}
 
 	/**
+	 * Tells whether every feed of a pass of a group has ended its read of the pass (GOU-5704): none is running, none is
+	 * left to read. A feed read again since, by a later pass or outside a pass, counts as ended once that read ended.
+	 *
+	 * @param datasourceConfigName datasource configuration of the group
+	 * @param passStartedAt        start of the pass
+	 * @return the pass, with what made it incomplete; empty while a read of it is running or left, or when the
+	 *         journal no longer keeps it
+	 */
+	public synchronized Optional<FeedPass> passEnded(String datasourceConfigName, long passStartedAt) {
+		String noUrl = FeedKeys.fromLabel(datasourceConfigName, NO_URL);
+		return passes(datasourceConfigName).stream().filter(pass -> pass.startedAt() == passStartedAt).findFirst()
+				.filter(pass -> pass.feedKeys().stream().filter(key -> !key.equals(noUrl)).allMatch(key -> {
+					FeedReadHistory history = histories.get(key);
+					FeedRead last = history == null ? null : history.lastRead();
+					return last != null && !last.running() && (Objects.equals(last.passStartedAt(), passStartedAt)
+							|| last.startedAt() > passStartedAt);
+				}));
+	}
+
+	/**
 	 * Counts the incomplete passes of a group among those kept ({@link #KEPT_PASSES}), by cause (GOU-4953). The last pass
 	 * counts once a cause is known: without one it may still be running.
 	 *

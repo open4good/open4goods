@@ -49,6 +49,17 @@ class ProductIndexabilityTest {
 	}
 
 	@Test
+	void offerSeenLongAgoStaysActiveWhileItsExpiresAtIsInTheFuture() {
+		AggregatedPrice kept = offer(NOW - Duration.ofDays(5).toMillis());
+		kept.setExpiresAt(NOW + 1);
+		AggregatedPrice expired = offer(NOW - Duration.ofDays(5).toMillis());
+		expired.setExpiresAt(NOW);
+
+		assertThat(ProductIndexability.isActiveOffer(kept, NOW, MAX_AGE)).isTrue();
+		assertThat(ProductIndexability.isActiveOffer(expired, NOW, MAX_AGE)).isFalse();
+	}
+
+	@Test
 	void productWithoutOfferButWithAV2ScoreIsIndexableInAV2Vertical() {
 		Product product = scored(2);
 

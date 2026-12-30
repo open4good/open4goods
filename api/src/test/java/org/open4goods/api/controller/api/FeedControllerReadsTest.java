@@ -14,6 +14,7 @@ import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.BatchService;
+import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
@@ -51,6 +52,9 @@ class FeedControllerReadsTest {
 
 	@Autowired
 	private FeedReadJournalService journal;
+
+	@MockitoBean
+	private FeedLineRegistryService feedLineRegistryService;
 
 	@MockitoBean
 	private BatchService batchService;

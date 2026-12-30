@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,6 +39,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
@@ -93,6 +96,12 @@ class FeedIndexingWorkerReadJournalTest {
         server.createContext("/ok/", exchange -> answer(exchange, "name;price;productURL\n"
                 + "a;10;https://shop.example/a\n"
                 + "b;11;https://shop.example/b\n"));
+        // Two offers with a GTIN, one refused, one without GTIN (GOU-5704)
+        server.createContext("/gtin/", exchange -> answer(exchange, "name;price;productURL;ean;condition\n"
+                + "a;10;https://shop.example/a;3760313249233;new\n"
+                + "b;11;https://shop.example/b;3701741507403;ZORGLUB\n"
+                + "c;12;https://shop.example/c;3701741507403;new\n"
+                + "d;13;https://shop.example/d;;new\n"));
         server.createContext("/header/", exchange -> answer(exchange, "name;price;productURL\n"));
         // An opening quote never closed: the CSV reader stops at it, the next lines are lost
         server.createContext("/unclosed/", exchange -> answer(exchange, "name;price;productURL\n"
@@ -352,6 +361,49 @@ class FeedIndexingWorkerReadJournalTest {
                 .containsExactly(FeedIndexingWorker.class.getName(), "feed-read-journal-test");
         assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
                 .noneMatch(line -> line.startsWith("Done: ") || line.startsWith("Read FAILED"));
+    }
+
+    /**
+     * GOU-5704: in measure, the registry is told each offer with its GTIN and fingerprint, each refused line and the
+     * end; the offers sent to indexation are those of off. In off, no fingerprint is computed.
+     */
+    @Test
+    void theLineRegistryIsToldTheLinesWithoutChangingTheOffers() {
+        DataSourceProperties datasource = datasource(baseUrl() + "/gtin/feed.csv");
+        List<DataFragment> off = new ArrayList<>();
+        try (MockedStatic<FeedLineFingerprint> fingerprints = mockStatic(FeedLineFingerprint.class, CALLS_REAL_METHODS)) {
+            newWorker((fragment, name) -> off.add(fragment)).fetch(datasource, 100L);
+            fingerprints.verifyNoInteractions();
+        }
+
+        List<String> calls = new ArrayList<>();
+        List<FeedLineFingerprint.Line> lines = new ArrayList<>();
+        when(csvService.feedLineReadStarted(anyString(), eq("shop.yml"), eq("shop"), anyLong(), eq(100L), isNull()))
+                .thenReturn(new FeedLineRegistry.FeedLineRead() {
+                    @Override
+                    public void accepted(String gtin, FeedLineFingerprint.Line line) {
+                        calls.add("accepted " + gtin);
+                        lines.add(line);
+                    }
+
+                    @Override
+                    public void refused() {
+                        calls.add("refused");
+                    }
+
+                    @Override
+                    public void ended(FeedReadOutcome outcome, long fingerprintNanos) {
+                        calls.add("ended " + outcome);
+                    }
+                });
+        List<DataFragment> measure = new ArrayList<>();
+        newWorker((fragment, name) -> measure.add(fragment)).fetch(datasource, 100L);
+
+        assertThat(calls).containsExactly("accepted 3760313249233", "refused", "accepted 3701741507403",
+                "accepted null", "ended OK");
+        assertThat(lines).extracting(FeedLineFingerprint.Line::fingerprint).doesNotHaveDuplicates();
+        assertThat(measure).hasSize(3).usingRecursiveFieldByFieldElementComparatorIgnoringFields("lastIndexationDate",
+                "creationDate").isEqualTo(off);
     }
 
     /** GOU-5306: only the mode on writes the presumed stock, and only on an offer in stock. */

@@ -14,6 +14,7 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.OfferValidity;
 
 /**
  * Computes the offers that the joined pages of a product carry for each other (ADR 0027, section 3), for the batch and
@@ -80,13 +81,15 @@ public final class TwinOffers {
 	 */
 	public static Map<Market, TwinPrices> of(Product page, List<Product> group, long nowMillis, Duration maxOfferAge) {
 		long seenSince = nowMillis - maxOfferAge.minus(EXPIRY_MARGIN).toMillis();
+		// An offer valid by its expiresAt stays so for the margin too (GOU-5705)
+		long validAt = nowMillis + EXPIRY_MARGIN.toMillis();
 		Map<Market, List<AggregatedPrice>> offers = new EnumMap<>(Market.class);
 		for (Product twin : group) {
 			if (Objects.equals(twin.getId(), page.getId()) || twin.isExcluded() || twin.getPrice() == null) {
 				continue;
 			}
 			for (Market market : twin.getPrice().knownMarkets()) {
-				activeOffers(twin.getPrice().forMarket(market), market, seenSince).stream()
+				activeOffers(twin.getPrice().forMarket(market), market, seenSince, validAt).stream()
 						.map(offer -> offer.forTwin(twin.gtin()))
 						.forEach(offers.computeIfAbsent(market, key -> new ArrayList<>())::add);
 			}
@@ -97,7 +100,8 @@ public final class TwinOffers {
 				copies.sort(ORDER);
 				AggregatedPrice best = copies.getFirst();
 				twins.put(market, new TwinPrices(
-						new TwinPrices.MinPrice(best.getPrice(), best.getTimeStamp(), best.getProductState()),
+						new TwinPrices.MinPrice(best.getPrice(), best.getTimeStamp(), best.getProductState(),
+								best.getExpiresAt()),
 						copies.size(), copies.stream().map(AggregatedPrice::getProductState).filter(Objects::nonNull)
 								.distinct().sorted().toList(),
 						copies));
@@ -116,7 +120,7 @@ public final class TwinOffers {
 		AggregatedPrices prices = page.getPrice();
 		long seenSince = nowMillis - maxOfferAge.toMillis();
 		return prices != null && prices.knownMarkets().stream()
-				.anyMatch(market -> !activeOffers(prices.forMarket(market), market, seenSince).isEmpty());
+				.anyMatch(market -> !activeOffers(prices.forMarket(market), market, seenSince, nowMillis).isEmpty());
 	}
 
 	/**
@@ -161,10 +165,12 @@ public final class TwinOffers {
 				&& EqualsBuilder.reflectionEquals(stored, computed, "timeStamp", "importedAt");
 	}
 
-	private static List<AggregatedPrice> activeOffers(AggregatedPrices prices, Market market, long seenSince) {
+	/** Offers of the market with a price, valid ({@link OfferValidity}) for a seen date or an end of validity. */
+	private static List<AggregatedPrice> activeOffers(AggregatedPrices prices, Market market, long seenSince,
+			long validAt) {
 		return prices.getOffers() == null ? List.of() : prices.getOffers().stream()
 				.filter(offer -> offer.getMarket() == market && offer.getPrice() != null)
-				.filter(offer -> offer.getTimeStamp() != null && offer.getTimeStamp() >= seenSince)
+				.filter(offer -> OfferValidity.isValid(offer, seenSince, validAt))
 				.toList();
 	}
 }

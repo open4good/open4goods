@@ -100,6 +100,9 @@ public class DatasourcePurgeService {
 	/** Number of scanned products between two progress steps. */
 	private final long progressInterval;
 
+	/** Registry of the feed lines (GOU-5704), reset for the purged datasource; {@code null} without one. */
+	private volatile FeedLineRegistryService lineRegistry;
+
 	/** Single threaded: two purges must never overlap. */
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "purge-datasource");
@@ -126,6 +129,16 @@ public class DatasourcePurgeService {
 		this.statusFile = Objects.requireNonNull(statusFile, "statusFile");
 		this.progressInterval = progressInterval;
 		status.set(readPersistedStatus());
+	}
+
+	/**
+	 * Registers the registry of the feed lines (GOU-5704): a purge that writes resets the groups of its datasource, so
+	 * that their next read sends every line again.
+	 *
+	 * @param lineRegistry the registry, {@code null} for none
+	 */
+	public void setLineRegistry(FeedLineRegistryService lineRegistry) {
+		this.lineRegistry = lineRegistry;
 	}
 
 	/**
@@ -262,6 +275,15 @@ public class DatasourcePurgeService {
 		DatasourcePurgeReport report = new DatasourcePurgeReport(datasource, scope, dryRun, scanned, touched,
 				removedOffers, saved, failed, List.copyOf(samples), System.currentTimeMillis() - start);
 		logger.info("Purge of datasource {} done: {}", datasource, report);
+		FeedLineRegistryService registry = lineRegistry;
+		if (!dryRun && registry != null) {
+			try {
+				logger.info("Purge of datasource {}: feed line registry reset for {}", datasource,
+						registry.resetDatasource(datasource));
+			} catch (RuntimeException e) {
+				logger.error("Purge of datasource {}: feed line registry not reset", datasource, e);
+			}
+		}
 		return report;
 	}
 

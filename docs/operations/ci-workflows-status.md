@@ -103,6 +103,11 @@ Un déploiement bêta ou une release prod ne coupe plus un batch de l'api, compl
   téléchargement du flux Carrefour marketplace, perdu sans erreur dans son log.
   Un arrêt de l'api pendant un import écrit `Feed import interrupted by the api
   shutdown` dans le log principal et dans celui du flux ;
+- la sauvegarde produits (`BackupService.backupProducts()`, toutes les 168 h ou à
+  la demande) et le nettoyage des ressources orphelines
+  (`POST /batch/clean-resources`, tous modes) le posent aussi, du début à la fin,
+  échec compris (GOU-5700) : le 30/12, un redémarrage de l'api avait coupé les
+  deux en bêta. Un appel ignoré parce qu'un passage tourne n'y touche pas ;
 - l'api écrit `/opt/open4goods/run/api-batch.marker` (`pid=`, `started=`) au
   début du batch et le supprime une fois ses produits écrits (GOU-5092), échec
   compris (propriété
