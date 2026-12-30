@@ -345,6 +345,10 @@ public class FeedReadSweepService {
 
 	/**
 	 * Offers of the group seen within 48 h, whatever their market.
+	 *
+	 * <p>The {@code expiresAt} of an offer is not read on purpose (GOU-5705): an offer valid by it alone is an offer whose
+	 * feed rows were skipped, so the read of its feed decides whether it is still given. Counting it as alive here
+	 * would make mode on drop it from the product as soon as one read misses it.</p>
 	 */
 	private static List<AggregatedPrice> aliveOffers(Product product,
 			Function<AggregatedPrices, Set<AggregatedPrice>> offers, String group, long aliveSince) {

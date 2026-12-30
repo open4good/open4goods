@@ -58,6 +58,15 @@ public class AggregatedPrice extends Price {
 	private Long importedAt;
 
 	/**
+	 * End of validity of the offer (epoch ms, GOU-5705): the offer stays valid until then, even when it was seen more
+	 * than 2 days ago ({@link OfferValidity}). {@code null}, the default, keeps the 2-day rule. Written only beyond 2
+	 * days, for a feed row skipped because unchanged (GOU-5542, lot 3); nothing writes it before. Searchable on the
+	 * best offer ({@code price.minPrice.expiresAt}). Not {@link Price#validUntil()}, the date of the microdata.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Long expiresAt;
+
+	/**
 	 * Only for an offer read outside a feed pass (GOU-5438): when a pass last saw an offer of the same merchant and
 	 * condition (epoch ms), 0 when none did. The offer competes as if it was seen in that pass, so that reading one feed
 	 * again never pushes out the offers of the other feeds; {@link #getTimeStamp()} stays the date it was really seen.
@@ -167,6 +176,7 @@ public class AggregatedPrice extends Price {
 		copy.datasourceName = datasourceName;
 		copy.feedKey = feedKey;
 		copy.importedAt = importedAt;
+		copy.expiresAt = expiresAt;
 		copy.market = second.market();
 		copy.homeMarket = market;
 		copy.declaredVerticals = second.verticals();
@@ -324,6 +334,17 @@ public class AggregatedPrice extends Price {
 
 	public void setImportedAt(Long importedAt) {
 		this.importedAt = importedAt;
+	}
+
+	/**
+	 * @return the end of validity of the offer (epoch ms), {@code null} for the 2-day rule (see {@link #expiresAt})
+	 */
+	public Long getExpiresAt() {
+		return expiresAt;
+	}
+
+	public void setExpiresAt(Long expiresAt) {
+		this.expiresAt = expiresAt;
 	}
 
 	/**

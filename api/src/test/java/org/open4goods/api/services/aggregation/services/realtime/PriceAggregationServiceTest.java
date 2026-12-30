@@ -481,6 +481,41 @@ class PriceAggregationServiceTest {
     }
 
     /**
+     * GOU-5705: an offer seen 3 days ago stays while its {@code expiresAt} is in the future, unless the service ignores
+     * {@code expiresAt} (the expired price sweep while it is off); a past {@code expiresAt} keeps the 2 days.
+     */
+    @Test
+    void refreshPricesKeepsAnOfferWhoseExpiresAtIsInTheFuture() {
+        long now = System.currentTimeMillis();
+        long seen = now - Duration.ofDays(3).toMillis();
+
+        Product kept = expiringProduct(seen, now + Duration.ofDays(5).toMillis());
+        new PriceAggregationService(LOGGER).refreshPrices(kept, now);
+        assertThat(kept.getOffersCount()).isEqualTo(1);
+        assertThat(kept.getPrice().getMinPrice().getDatasourceName()).isEqualTo("darty.com");
+        assertThat(kept.getPrice().getMinPrice().getExpiresAt()).isEqualTo(now + Duration.ofDays(5).toMillis());
+
+        Product ignored = expiringProduct(seen, now + Duration.ofDays(5).toMillis());
+        new PriceAggregationService(LOGGER, null, null, false).refreshPrices(ignored, now);
+        assertThat(ignored.getOffersCount()).isZero();
+        assertThat(ignored.getPrice().getMinPrice()).isNull();
+
+        Product past = expiringProduct(seen, now - 1);
+        new PriceAggregationService(LOGGER).refreshPrices(past, now);
+        assertThat(past.getOffersCount()).isZero();
+    }
+
+    private static Product expiringProduct(long seenAt, long expiresAt) {
+        Product product = new Product(124L);
+        AggregatedPrice darty = aggregated("darty.com", "https://example.com/darty", 599.0, seenAt);
+        darty.setExpiresAt(expiresAt);
+        product.getPrice().getOffers().add(darty);
+        product.getPrice().setMinPrice(darty);
+        product.setOffersCount(1);
+        return product;
+    }
+
+    /**
      * GOU-3211: on a product of a vertical, fnac.com changes its price while darty.com stays the cheapest. The merchant
      * history records fnac.com's prices; the best price history keeps darty.com's only.
      */

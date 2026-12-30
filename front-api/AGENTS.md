@@ -95,7 +95,8 @@ Visitor questions (ADR 0023) are configured via `front.questions.*` mapped by `Q
 Never log the visitor text, email or tracking token; see README "Visitor questions".
 
 Offer freshness is configured via `front.offers.max-age` mapped by
-`OfferFreshnessProperties` (default: the api rule `ProductRepository.VALID_UNTIL_DURATION`).
+`OfferFreshnessProperties` (default: the api rule `ProductRepository.VALID_UNTIL_DURATION`); an offer whose
+`expiresAt` is in the future stays fresh beyond it (`OfferValidity`, GOU-5705).
 Any code exposing offers, prices or `/contrib/` links must read them through
 `OfferFreshnessService`, never `Product.bestPrice()`, `getOffersCount()` or
 `getPrice().getOffers()` directly (see README "Offer freshness"). Pass it the market of the edition

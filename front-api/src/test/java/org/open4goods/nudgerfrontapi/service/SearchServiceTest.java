@@ -768,13 +768,17 @@ class SearchServiceTest {
 
     /**
      * Query sent by {@code search()} (category pages, /api/products) for a text query, recorded before GOU-2029, plus
-     * the exclusion of the products whose only indexed offer is stale (offers fresh since epoch 1000). The global
-     * search relevance rules must never reach it.
+     * the exclusion of the products whose only indexed offer is stale (offers fresh since epoch 1000) and the offers
+     * kept by a future {@code expiresAt} (GOU-5705, now = 172801000). The global search relevance rules must never
+     * reach it.
      */
-    private static final String SEARCH_QUERY_BEFORE_GOU_2029 = "Query: {\"bool\":{\"filter\":[{\"range\":{\"lastChange\":{\"gt\":\"0\"}}},"
+    private static final String SEARCH_QUERY_BEFORE_GOU_2029 = "Query: {\"bool\":{\"filter\":[{\"bool\":{"
+            + "\"minimum_should_match\":\"1\",\"should\":[{\"range\":{\"lastChange\":{\"gt\":\"0\"}}},"
+            + "{\"range\":{\"price.minPrice.expiresAt\":{\"gt\":\"172801000\"}}}]}},"
             + "{\"bool\":{\"filter\":[{\"range\":{\"offersCount\":{\"gt\":0.0}}}],"
             + "\"must_not\":[{\"bool\":{\"minimum_should_match\":\"1\","
-            + "\"must_not\":[{\"range\":{\"offersCount\":{\"gt\":1.0}}}],"
+            + "\"must_not\":[{\"range\":{\"offersCount\":{\"gt\":1.0}}},"
+            + "{\"range\":{\"price.minPrice.expiresAt\":{\"gt\":\"172801000\"}}}],"
             + "\"should\":[{\"range\":{\"price.minPrice.timeStamp\":{\"lt\":\"1000\"}}},"
             + "{\"bool\":{\"must_not\":[{\"exists\":{\"field\":\"price.minPrice.timeStamp\"}}]}}]}}]}},"
             + "{\"term\":{\"excluded\":{\"value\":false}}}],"
@@ -870,7 +874,7 @@ class SearchServiceTest {
         Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
         long freshSince = FIXED_NOW.toEpochMilli() - Duration.ofDays(3).toMillis();
         assertThat(esQuery.bool().filter()).extracting(Query::toString)
-                .contains(SearchService.listedQuery(Market.FR, freshSince).toString());
+                .contains(SearchService.listedQuery(Market.FR, freshSince, FIXED_NOW.toEpochMilli()).toString());
         assertThat(esQuery.toString()).contains("{\"lt\":\"" + freshSince + "\"}");
     }
 
@@ -891,7 +895,8 @@ class SearchServiceTest {
         verify(repository).search(queryCaptor.capture());
         Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
         assertThat(esQuery.functionScore().query().bool().filter()).extracting(Query::toString)
-                .contains(SearchService.listedQuery(Market.FR, freshness.freshSince()).toString());
+                .contains(SearchService.listedQuery(Market.FR, freshness.freshSince(), freshness.now())
+                        .toString());
     }
 
     @Test
@@ -899,12 +904,16 @@ class SearchServiceTest {
         OfferFreshnessService freshness = freshness(Duration.ofDays(2));
         long freshSince = freshness.freshSince();
 
-        Query query = SearchService.singleStaleOfferQuery(Market.FR, freshSince);
+        Query query = SearchService.singleStaleOfferQuery(Market.FR, freshSince, freshness.now());
 
         // Only products with at most one indexed offer, no count at all included: that offer is price.minPrice
-        assertThat(query.bool().mustNot()).hasSize(1);
+        assertThat(query.bool().mustNot()).hasSize(2);
         assertThat(query.bool().mustNot().get(0).range().number().field()).isEqualTo("offersCount");
         assertThat(query.bool().mustNot().get(0).range().number().gt()).isEqualTo(1.0);
+        // An offer whose expiresAt is in the future is not stale (GOU-5705)
+        var expiresLater = query.bool().mustNot().get(1).range().date();
+        assertThat(expiresLater.field()).isEqualTo("price.minPrice.expiresAt");
+        assertThat(expiresLater.gt()).isEqualTo(String.valueOf(freshness.now()));
         assertThat(query.bool().minimumShouldMatch()).isEqualTo("1");
         assertThat(query.bool().should()).hasSize(2);
         // Strictly older than freshSince: an offer stamped exactly at freshSince is still served

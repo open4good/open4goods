@@ -212,7 +212,9 @@ rien du stock donne `UNKNOWN`, offre gardée ; de même une quantité négative 
 (GOU-4907). `PRESUMED` (GOU-5306, seulement avec `feed.indexation.presumed-stock` à `on`) : son flux dit `en stock` sur
 toutes ses lignes ; l'offre est gardée et classée comme `INSTOCK`. Une offre expire
 `ProductRepository.VALID_UNTIL_DURATION` (2 jours) après l'indexation de son fragment, ou plus tôt par lecture de son
-flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Par couple (datasource, état),
+flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Une offre dont `expiresAt` est dans
+le futur reste valable au-delà des 2 jours (GOU-5705, règle unique `OfferValidity` du module `model`, reprise par les
+requêtes Elasticsearch sur `price.minPrice.expiresAt`) ; aucun code ne l'écrit encore (lot 3). Par couple (datasource, état),
 on garde une offre, prise dans le dernier passage de flux du couple (en `dry-run` et `on`, l'offre courante de chaque
 autre flux du couple va dans `price.feedOffers`, jamais affichée) : les offres vues à moins de
 `PriceAggregationService.FEED_RUN_WINDOW` (12 h) de la plus récente. Parmi elles, le prix le plus bas (plusieurs
@@ -261,8 +263,11 @@ Diagnostic en lecture seule des fiches qui ont perdu leurs offres : `scripts/dia
 agrégations, l'index peut garder un `price.minPrice`, un `offersCount` et des `price.conditions` périmés, jusqu'à
 environ 4 jours. Le site et le MCP filtrent et trient alors sur un prix qui n'est plus proposé.
 
-- **Sélection** : `lastChange` dans les 2 derniers jours (`VALID_UNTIL_DURATION`), `offersCount` > 0 et
-  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France).
+- **Sélection** : `lastChange` dans les 2 derniers jours (`VALID_UNTIL_DURATION`) ou `price.minPrice.expiresAt` futur
+  sur un marché (fiche dont les lignes de flux sont sautées, GOU-5705), `offersCount` > 0 et
+  `price.minPrice.timeStamp` de plus de 2 jours sur au moins un marché (`price.markets.<PAYS>` hors France). Avec
+  `honour-expires-at` à `false`, `expiresAt` est ignoré : toute offre expire à 2 jours (retour arrière du registre
+  à `off`, plan GOU-5542 § 3.3) ; à `true`, une meilleure offre dont `expiresAt` est futur n'est pas sélectionnée.
   Bornes fixées au début de la passe. Le tri commence par la meilleure
   offre la plus ancienne (`search_after`). La passe lit seulement `lastChange`, `price` et `offersCount`, par pages de
   `page-size`, et s'arrête à `max-products-per-pass` fiches. Les suivantes attendent la passe d'après.
@@ -286,6 +291,7 @@ Propriétés `api.price-expiry-sweep.*` (`PriceExpirySweepProperties`) :
 | `initial-delay` | `PT10M` | délai avant la première passe après le démarrage |
 | `page-size` | `500` | fiches lues et mises à jour par page |
 | `max-products-per-pass` | `20000` | plafond de fiches par passe |
+| `honour-expires-at` | `false` | `true` : une offre dont `expiresAt` est futur reste valable ; `false` : 2 jours pour toutes (GOU-5705) |
 
 Activé en bêta (GOU-3114) par `application-beta.yml`, chargé avec le profil `beta` que `jvm-launch.sh`
 (open4goods-config) pose en bêta (`spring.profiles.active=nudger,beta`), puis en prod (GOU-3125) par
