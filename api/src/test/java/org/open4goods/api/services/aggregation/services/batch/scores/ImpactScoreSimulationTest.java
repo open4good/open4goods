@@ -91,7 +91,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Optional {@code -Dimpactscore.simulation.reparse=WARRANTY}: the indexed value of these attributes is elected again
  * from its stored sources by the parser of the attribute, with the vertical configuration of the working tree (a
  * parser change, GOU-3097; an excluded source or a warranty threshold, GOU-5666), in every copy. An attribute without parser class goes through the real aggregation, over
- * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390). The stored
+ * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390), and so is
+ * the attribute a value is compared with ({@code parsers.ignoredWhenBelow}, GOU-5744). The stored
  * V1 can then no longer be reproduced: waive the fidelity check of the verticals concerned.
  *
  * <p>Outputs in {@code -Dimpactscore.simulation.output} (default {@code target/impactscore-simulation}), read by
