@@ -164,6 +164,7 @@ Everything below follows the host of the request; nothing depends on the build. 
 | `/search`, former English address                | `server/routes/search.ts`: 301 to the search page of the edition        |
 | Plausible site                                   | `applyEditionToPlausibleConfig`, see below                              |
 | Bot guard of Plausible: language of a visitor    | `app/plugins/plausible-guard.client.ts`                                 |
+| Return-visit date in the browser: off on `de-AT` | `app/plugins/plausible-return-visit.client.ts`                          |
 | Amazon store: referrer policy, recorded merchant | `shared/utils/amazon-marketplaces.ts`                                   |
 | Refusal and gateway page of `/contrib/`          | `server/utils/affiliation-redirect.ts`, `contrib-navigation-gateway.ts` |
 | Blog posts: pages, tags, RSS, sitemap            | `language` of the post (`server/utils/blog-content.ts`)                 |
