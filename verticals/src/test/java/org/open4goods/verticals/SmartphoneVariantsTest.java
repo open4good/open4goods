@@ -235,6 +235,64 @@ class SmartphoneVariantsTest {
 		assertThat(first.getModelGroup().getLineHeadId()).isEqualTo(other.getId());
 	}
 
+	/**
+	 * GOU-5762: the most clicked page heads the line, before the offers of the master order; a page without clicks
+	 * counts none, and the master order breaks a tie. The clicks are stored on every page.
+	 */
+	@Test
+	void theMostClickedPageHeadsTheLine() {
+		Product[] pages = s25Pages();
+		Product offered = pages[0];
+		Product clicked = pages[2];
+		VariantLines.assign(List.of(pages), smartphones, SameProductCorrections.NONE, NOW, MAX_OFFER_AGE,
+				Map.of(pages[1].getId(), 10L, clicked.getId(), 50L));
+		assertThat(List.of(pages)).allSatisfy(page -> assertThat(page.getModelGroup().getLineHeadId())
+				.isEqualTo(clicked.getId()));
+		assertThat(clicked.getModelGroup().getLineHead()).isTrue();
+		assertThat(offered.getModelGroup().getClicks()).isZero();
+		assertThat(clicked.getModelGroup().getClicks()).isEqualTo(50L);
+
+		Product[] tied = s25Pages();
+		VariantLines.assign(List.of(tied), smartphones, SameProductCorrections.NONE, NOW, MAX_OFFER_AGE,
+				Map.of(tied[0].getId(), 10L, tied[1].getId(), 10L));
+		assertThat(tied[2].getModelGroup().getLineHeadId()).as("tie: the most offers").isEqualTo(tied[0].getId());
+
+		Product[] unread = s25Pages();
+		VariantLines.assign(List.of(unread), smartphones, SameProductCorrections.NONE, NOW, MAX_OFFER_AGE, null);
+		assertThat(unread[2].getModelGroup().getLineHeadId()).as("no key").isEqualTo(unread[0].getId());
+		assertThat(unread[2].getModelGroup().getClicks()).isNull();
+	}
+
+	/** GOU-5762: a page that becomes the most clicked heads the line at the second batch it wins only. */
+	@Test
+	void aNewlyClickedPageHeadsTheLineAtItsSecondBatch() {
+		Product[] pages = s25Pages();
+		List<Product> line = List.of(pages);
+		VariantLines.assign(line, smartphones, SameProductCorrections.NONE, NOW, MAX_OFFER_AGE, Map.of());
+		assertThat(pages[1].getModelGroup().getLineHeadId()).isEqualTo(pages[0].getId());
+
+		Map<Long, Long> clicks = Map.of(pages[2].getId(), 30L);
+		VariantLines.assign(line, smartphones, SameProductCorrections.NONE, NOW, MAX_OFFER_AGE, clicks);
+		assertThat(pages[1].getModelGroup().getLineHeadId()).isEqualTo(pages[0].getId());
+		assertThat(pages[1].getModelGroup().getLineChallengerId()).isEqualTo(pages[2].getId());
+
+		VariantLines.assign(line, smartphones, SameProductCorrections.NONE, NOW, MAX_OFFER_AGE, clicks);
+		assertThat(pages[1].getModelGroup().getLineHeadId()).isEqualTo(pages[2].getId());
+		assertThat(pages[1].getModelGroup().getLineChallengerId()).isNull();
+	}
+
+	/** Three colours of the Galaxy S25 128 GB, one line; the first one has the most offers. */
+	private static Product[] s25Pages() {
+		Product night = phone(8806095852393L, "SAMSUNG", 128, 12, "Samsung Galaxy S25 128 Go Bleu nuit");
+		Product light = phone(8806095851143L, "SAMSUNG", 128, 12, "Samsung Galaxy S25 128 Go Bleu clair");
+		Product third = phone(8806095800018L, "SAMSUNG", 128, 12, "Samsung Galaxy S25 128 Go Menthe");
+		night.getPrice().getOffers().add(offer("shop"));
+		night.getPrice().getOffers().add(offer("other-shop"));
+		light.getPrice().getOffers().add(offer("shop"));
+		third.getPrice().getOffers().add(offer("shop"));
+		return new Product[] { night, light, third };
+	}
+
 	private static void assign(Product... pages) {
 		VariantLines.assign(List.of(pages), smartphones, SameProductCorrections.NONE, NOW, MAX_OFFER_AGE);
 	}

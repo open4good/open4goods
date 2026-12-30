@@ -226,7 +226,7 @@ class ProductIndexModelGroupIT {
             for (String stored : List.of("name", "shade")) {
                 assertThat(fields.get(stored).keyword().index()).as("%s %s", index, stored).isFalse();
             }
-            for (String stored : List.of("challengerId", "lineHeadId", "lineChallengerId")) {
+            for (String stored : List.of("challengerId", "lineHeadId", "lineChallengerId", "clicks")) {
                 assertThat(fields.get(stored).long_().index()).as("%s %s", index, stored).isFalse();
             }
             ProductModelGroup read = operations.get(id(light.getId()), Product.class, IndexCoordinates.of(index))
@@ -364,6 +364,7 @@ class ProductIndexModelGroupIT {
         group.setLineChallengerId(lineHead ? 8_806_095_851_143L : null);
         group.setLineHead(lineHead);
         group.setShade(shade);
+        group.setClicks(lineHead ? 40L : 0L);
         page.setModelGroup(group);
         return page;
     }
@@ -876,7 +877,7 @@ class ProductIndexModelGroupIT {
         Map<String, Map<String, Object>> fields = (Map<String, Map<String, Object>>) mapping.get("properties");
         Map<String, Object> group = (Map<String, Object>) fields.get("modelGroup").get("properties");
         for (String field : List.of("challengerId", "name", "lineKey", "lineHeadId", "lineChallengerId", "lineHead",
-                "shade", "line", "variants")) {
+                "shade", "line", "variants", "clicks")) {
             assertThat(group.remove(field)).as(field).isNotNull();
         }
         return mapping;

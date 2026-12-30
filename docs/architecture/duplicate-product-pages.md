@@ -183,7 +183,14 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   `smartphones` and `laptop`, never concerned. Since GOU-5759, the batch fills `modelGroup` of `smartphones` from the
   commercial name (ADR 0031): relation `VARIANT` or `SAME_PRODUCT`, `lineKey`, `lineHead`, log `Variant lines of
   vertical ...`. Its twins are carried only when `variants.enabled` or `variants.enabled-verticals` turns it on; the
-  readers of this section still ignore it.
+  readers of this section still ignore it. Since GOU-5762, the line head and the variant head are the page with the
+  most Google clicks over the Search Console window (`metriks.gsc.window-days`, ending `lag-days` ago), then the master
+  order, with its stability rule. The batch reads the clicks once (`ProductPageClicks`: one Search Analytics query on
+  the `page` dimension, filtered on the product paths, every page of rows), resolves each URL to its GTIN like the Nuxt
+  product route (`SeoTemplate.productGtin`) and stores the clicks of each page in `modelGroup.clicks`, not indexed
+  (`null` when they could not be read). Its `timings` line says `Search Console : clé présente, N pages lues (...)`, or
+  `clé absente, ordre MASTER_ORDER`, or `clé présente, lecture en échec (HTTP 403), ordre MASTER_ORDER`: without
+  clicks, the master order alone elects the heads and the batch goes on.
 - **Activation in production**: never before the site that sends `joinedOffers` is online, since the Google CSS feed
   reads the joined offers as soon as a vertical is on and would send a price that the page does not show. Before the site is
   rolled back, turn the verticals off.

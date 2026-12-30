@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.Iterator;
 import java.util.stream.Stream;
@@ -31,6 +32,7 @@ import org.open4goods.services.remotefilecaching.service.RemoteFileCachingServic
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.SameProductGroups;
@@ -105,6 +107,16 @@ public class BatchService {
 	private ImpactScoreBatchGuard impactScoreGuard;
 	private EprelMatchMetrics eprelMatchMetrics = new EprelMatchMetrics(null);
 	private SameProductSettings sameProduct = SameProductSettings.DEFAULT;
+
+	/** Google clicks of the product pages, which elect the line heads (ADR 0031 section 4); none by default. */
+	private ProductPageClicks pageClicks = new ProductPageClicks(null);
+
+	/** Clicks read by the batch in progress; {@code null} until its first vertical with variants asks for them. */
+	private ClicksOfRun clicksOfRun;
+
+	/** Clicks of one batch by product id, {@code null} inside when Search Console gave none. */
+	private record ClicksOfRun(Map<Long, Long> clicks) {
+	}
 
 	/** Storage of the monthly ImpactScore snapshots; {@code null} disables them. */
 	private ImpactScoreSnapshotRepository impactScoreSnapshotRepository;
@@ -184,6 +196,28 @@ public class BatchService {
 	 */
 	public void setSameProduct(SameProductSettings sameProduct) {
 		this.sameProduct = sameProduct;
+	}
+
+	/**
+	 * Replaces the reader of the Google clicks of the product pages, read once per batch for the line heads (ADR 0031
+	 * section 4). Without it, the heads follow the master order alone.
+	 *
+	 * @param pageClicks the reader
+	 */
+	public void setPageClicks(ProductPageClicks pageClicks) {
+		this.pageClicks = pageClicks;
+	}
+
+	/** The clicks of the batch in progress, read at the first call of the batch only. */
+	synchronized Map<Long, Long> clicksOfRun() {
+		if (clicksOfRun == null) {
+			clicksOfRun = new ClicksOfRun(pageClicks.read(timings));
+		}
+		return clicksOfRun.clicks();
+	}
+
+	private synchronized void forgetClicksOfRun() {
+		clicksOfRun = null;
 	}
 
 	/**
@@ -770,6 +804,7 @@ public class BatchService {
 	 */
 	private void runAndRelease(Runnable batch) {
 		try {
+			forgetClicksOfRun();
 			batchRunningMarker.begin();
 			try {
 				IndexationRejections.Snapshot rejectionsAtStart = rejections();
@@ -783,6 +818,7 @@ public class BatchService {
 				batchRunningMarker.end();
 			}
 		} finally {
+			forgetClicksOfRun();
 			slot.release();
 		}
 	}
@@ -1077,7 +1113,7 @@ public class BatchService {
 		long scored = System.nanoTime();
 
 		assignDuplicateGroups(allProducts, vertical);
-		assignSameProductGroups(allProducts, vertical, sameProduct);
+		assignSameProductGroups(allProducts, vertical, sameProduct, this::clicksOfRun);
 
 		////////////////////
 		//  Persisting
@@ -1167,6 +1203,21 @@ public class BatchService {
 	 */
 	static void assignSameProductGroups(Collection<Product> products, VerticalConfig vertical,
 			SameProductSettings settings) {
+		assignSameProductGroups(products, vertical, settings, () -> null);
+	}
+
+	/**
+	 * Same, the line heads of a vertical with variants being the pages with the most Google clicks (ADR 0031
+	 * section 4).
+	 *
+	 * @param products every product of the vertical, with its duplicate group
+	 * @param vertical the vertical being batched
+	 * @param settings environment list and corrections table
+	 * @param clicks   clicks by product id of the batch, asked only by a vertical with variants; {@code null} gives
+	 *                 the master order alone
+	 */
+	static void assignSameProductGroups(Collection<Product> products, VerticalConfig vertical,
+			SameProductSettings settings, Supplier<Map<Long, Long>> clicks) {
 		try {
 			List<Product> cohort = new ArrayList<>();
 			for (Product product : products) {
@@ -1182,7 +1233,7 @@ public class BatchService {
 			long now = System.currentTimeMillis();
 			Duration maxOfferAge = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
 			if (VariantLines.isConcerned(vertical)) {
-				assignVariantLines(cohort, vertical, settings, now, maxOfferAge);
+				assignVariantLines(cohort, vertical, settings, now, maxOfferAge, clicks.get());
 				return;
 			}
 			boolean enabled = SameProductGroups.isEnabled(vertical, settings.enabledVerticals());
@@ -1204,12 +1255,14 @@ public class BatchService {
 	/**
 	 * Names, proof and lines of a vertical whose matrix declares variant axes (ADR 0031, GOU-5759), instead of the
 	 * same product rule of the duplicate groups. Computed whatever {@code variants.enabled}; the exact duplicates of a
-	 * line only get the offers and attributes of their twins once the flag or the environment list turns it on.
+	 * line only get the offers and attributes of their twins once the flag or the environment list turns it on. The
+	 * heads are the pages with the most clicks, then the master order; without clicks, the master order alone.
 	 */
 	private static void assignVariantLines(List<Product> cohort, VerticalConfig vertical, SameProductSettings settings,
-			long now, Duration maxOfferAge) {
+			long now, Duration maxOfferAge, Map<Long, Long> clicks) {
 		boolean enabled = VariantLines.isEnabled(vertical, settings.variantVerticals());
-		VariantLines.Report report = VariantLines.assign(cohort, vertical, settings.corrections(), now, maxOfferAge);
+		VariantLines.Report report = VariantLines.assign(cohort, vertical, settings.corrections(), now, maxOfferAge,
+				clicks);
 		VariantSummaries.assign(cohort, vertical, now, maxOfferAge);
 		if (enabled) {
 			joinTwins(cohort, vertical, now, maxOfferAge);

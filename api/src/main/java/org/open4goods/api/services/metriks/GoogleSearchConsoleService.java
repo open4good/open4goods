@@ -62,6 +62,13 @@ public class GoogleSearchConsoleService {
     private static final int MAX_ERROR_BODY = 300;
     /** Row count at or above which we warn the caller that the real total may be higher. */
     private static final long TRUNCATION_WARNING_THRESHOLD = 50000L;
+    /**
+     * Product page paths for the clicks by page (ADR 0031 section 4): a segment that starts with at least six digits
+     * and a hyphen, as {@link SeoTemplate#FICHE}. RE2 syntax, applied by Google.
+     */
+    static final String PRODUCT_PAGE_REGEX = "/[0-9]{6,}-";
+    /** Guard of the clicks by page pagination: 250 pages of rows (6.25 million pages) end the read as truncated. */
+    static final int CLICKS_MAX_PAGES = 250;
 
     private final String serviceAccountJson;
     private final String serviceAccountPath;
@@ -76,6 +83,9 @@ public class GoogleSearchConsoleService {
 
     /** Supplies the OAuth access token; overridable by tests to avoid real Google credentials. */
     private final TokenSupplier tokenSupplier;
+
+    /** Whether a service account key is configured, or a token source injected by a test. */
+    private final boolean credentialsConfigured;
 
     private volatile GoogleCredentials credentials;
 
@@ -102,6 +112,7 @@ public class GoogleSearchConsoleService {
         this.lagDays = lagDays;
         this.httpClient = httpClient;
         this.tokenSupplier = this::accessToken;
+        this.credentialsConfigured = StringUtils.hasText(serviceAccountJson) || StringUtils.hasText(serviceAccountPath);
     }
 
     /**
@@ -116,6 +127,7 @@ public class GoogleSearchConsoleService {
         this.lagDays = lagDays;
         this.httpClient = httpClient;
         this.tokenSupplier = tokenSupplier;
+        this.credentialsConfigured = true;
     }
 
     /**
@@ -430,6 +442,69 @@ public class GoogleSearchConsoleService {
     }
 
     /**
+     * Whether a key is configured ({@code metriks.gsc.service-account-json} or {@code -path}). The key itself is
+     * neither read nor checked here.
+     *
+     * @return {@code false} when both properties are empty
+     */
+    public boolean hasCredentials() {
+        return credentialsConfigured;
+    }
+
+    /**
+     * Reads the clicks of every product page over the rolling window ({@code metriks.gsc.window-days} days, ending
+     * {@code metriks.gsc.lag-days} days ago), for the line heads of the batch (ADR 0031 section 4): one Search
+     * Analytics query on the {@code page} dimension, filtered by Google on the product paths
+     * ({@link #PRODUCT_PAGE_REGEX}), read page after page until a page has fewer than {@value #ROW_LIMIT} rows.
+     *
+     * @return the clicks by page URL, as Google returns it
+     * @throws IOException          when the credentials cannot be loaded or a call fails (token redacted)
+     * @throws InterruptedException when the HTTP call is interrupted
+     */
+    public PageClicks fetchProductPageClicks() throws IOException, InterruptedException {
+        LocalDate end = LocalDate.now(ZoneOffset.UTC).minusDays(lagDays);
+        Window window = new Window(end.minusDays(windowDays - 1L), end);
+        String token;
+        try {
+            token = tokenSupplier.get();
+        } catch (IOException | RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException(e.getMessage(), e);
+        }
+        URI uri = URI.create(String.format(SEARCH_ANALYTICS_API, URLEncoder.encode(siteUrl, StandardCharsets.UTF_8)));
+        Map<String, Long> clicks = new HashMap<>();
+        int rows = 0;
+        int requests = 0;
+        boolean truncated = false;
+        int count;
+        do {
+            Map<String, Object> body = new HashMap<>(baseBody(window.start(), window.end()));
+            body.put("dimensions", List.of("page"));
+            body.put("dimensionFilterGroups", List.of(Map.of("filters", List.of(Map.of("dimension", "page",
+                    "operator", "includingRegex", "expression", PRODUCT_PAGE_REGEX)))));
+            body.put("rowLimit", ROW_LIMIT);
+            body.put("startRow", requests * ROW_LIMIT);
+            JsonNode pageRows = objectMapper.readTree(post(uri, token, body)).path("rows");
+            requests++;
+            count = pageRows.isArray() ? pageRows.size() : 0;
+            rows += count;
+            for (int i = 0; i < count; i++) {
+                JsonNode row = pageRows.get(i);
+                JsonNode keys = row.path("keys");
+                if (keys.isArray() && !keys.isEmpty()) {
+                    clicks.merge(keys.get(0).asString(), row.path("clicks").asLong(0L), Long::sum);
+                }
+            }
+            if (count == ROW_LIMIT && requests == CLICKS_MAX_PAGES) {
+                truncated = true;
+                break;
+            }
+        } while (count == ROW_LIMIT);
+        return new PageClicks(clicks, rows, requests, window, truncated);
+    }
+
+    /**
      * The Search Console property this service queries.
      *
      * @return configured site URL
@@ -539,6 +614,19 @@ public class GoogleSearchConsoleService {
     public record SeoMetrics(Window current, Window previous, Outcome<Totals> currentTotals,
                              Outcome<Totals> previousTotals, Outcome<TopRows> topQueries, Outcome<TopRows> topPages,
                              Outcome<List<DailyRow>> daily) {
+    }
+
+    /**
+     * Clicks by page of {@link #fetchProductPageClicks()}.
+     *
+     * @param clicksByPage clicks by page URL, as Google returns it
+     * @param rows         rows read
+     * @param requests     Search Analytics queries sent
+     * @param window       the window read
+     * @param truncated    whether the read stopped at {@link #CLICKS_MAX_PAGES} pages of rows
+     */
+    public record PageClicks(Map<String, Long> clicksByPage, int rows, int requests, Window window,
+                             boolean truncated) {
     }
 
     /** Per-template report and whether the row read hit the pagination cap (totals may then be incomplete). */

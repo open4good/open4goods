@@ -7,11 +7,15 @@ import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.config.yml.SameProductSettings;
+import org.open4goods.api.services.metriks.GoogleSearchConsoleService;
+import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.ValueProvenance;
@@ -256,6 +260,53 @@ class BatchServiceDuplicateGroupsTest {
 		assertThat(other.getModelGroup().getTwins().get(Market.FR).offers()).singleElement()
 				.satisfies(offer -> assertThat(offer.getGtin()).isEqualTo(offered.gtin()));
 		assertThat(light.getModelGroup().getTwins()).isNull();
+	}
+
+	/**
+	 * GOU-5762: a batch reads the Google clicks once, at its first vertical with variants; the most clicked page heads
+	 * the line, and without clicks (no key, Google error) the master order elects it and the batch goes on.
+	 */
+	@Test
+	void theBatchReadsTheClicksOnceAndTheMostClickedPageHeadsTheLine() throws Exception {
+		VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+				.getConfigById("smartphones");
+		// Both offered: the master order elects the smallest GTIN, the light blue one
+		Product[] pages = s25();
+		BatchService batch = new BatchService(null, null, null, null, null, null, null, null, null);
+		AtomicInteger reads = new AtomicInteger();
+		batch.setPageClicks(new ProductPageClicks(null) {
+			@Override
+			public Map<Long, Long> read(org.slf4j.Logger log) {
+				reads.incrementAndGet();
+				return Map.of(pages[0].getId(), 12L);
+			}
+		});
+		BatchService.assignSameProductGroups(List.of(pages), smartphones, SameProductSettings.DEFAULT,
+				batch::clicksOfRun);
+		BatchService.assignSameProductGroups(List.of(pages), smartphones, SameProductSettings.DEFAULT,
+				batch::clicksOfRun);
+		assertThat(reads).hasValue(1);
+		assertThat(pages[1].getModelGroup().getLineHeadId()).isEqualTo(pages[0].getId());
+		assertThat(pages[0].getModelGroup().getClicks()).isEqualTo(12L);
+		assertThat(pages[1].getModelGroup().getClicks()).isZero();
+
+		Product[] failing = s25();
+		BatchService failingBatch = new BatchService(null, null, null, null, null, null, null, null, null);
+		failingBatch.setPageClicks(new ProductPageClicks(
+				new GoogleSearchConsoleService("{\"type\":\"not-a-key\"}", "", "sc-domain:nudger.fr", 28, 3)));
+		List<String> lines = timings(() -> BatchService.assignSameProductGroups(List.of(failing), smartphones,
+				SameProductSettings.DEFAULT, failingBatch::clicksOfRun));
+		assertThat(lines.getFirst()).startsWith("Search Console : clé présente, lecture en échec (")
+				.endsWith("), ordre MASTER_ORDER").doesNotContain("not-a-key");
+		assertThat(lines).hasSize(2);
+		assertThat(failing[0].getModelGroup().getLineHeadId()).as("master order").isEqualTo(failing[1].getId());
+		assertThat(failing[0].getModelGroup().getClicks()).isNull();
+	}
+
+	private static Product[] s25() {
+		return new Product[] { phone(8_806_095_852_393L, true, "Samsung Galaxy S25 128 Go Bleu nuit"),
+				phone(8_806_095_851_143L, true, "Samsung Galaxy S25 128 Go Bleu clair") };
 	}
 
 	private static Product phone(long id, boolean offered, String title) {
