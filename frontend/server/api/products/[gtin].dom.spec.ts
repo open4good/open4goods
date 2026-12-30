@@ -532,6 +532,23 @@ describe('server/api/products/[gtin]', () => {
       ).toBe('Long description of the score')
     })
 
+    it('keeps the offers of another barcode with their twinGtin (GOU-5504)', async () => {
+      const offers = {
+        offersCount: 2,
+        bestPrice: { price: 399, twinGtin: '4000000000002' },
+        headlineOffer: { price: 399, twinGtin: '4000000000002' },
+        offersByCondition: {
+          NEW: [{ price: 399, twinGtin: '4000000000002' }, { price: 449 }],
+        },
+      }
+      getProductByGtinMock.mockResolvedValue({ ...buildRichProduct(), offers })
+
+      const response = await handler(productEvent())
+
+      expect(getProductByGtinMock).toHaveBeenCalledWith(8806096732168, true)
+      expect(response.offers).toEqual(offers)
+    })
+
     it('serves every raw attribute on /api/products/{gtin}/attributes', async () => {
       getProductByGtinMock.mockResolvedValue(buildRichProduct())
       const attributesHandler = (await import('./[gtin]/attributes.get'))
