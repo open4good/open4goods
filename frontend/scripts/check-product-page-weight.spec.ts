@@ -33,6 +33,17 @@ describe('check-product-page-weight', () => {
     ])
   })
 
+  it('reads tags whatever their case, as a browser does', () => {
+    const page =
+      '<SCRIPT src="/_nuxt/entry.js"></SCRIPT><LINK rel="modulepreload" href="/_nuxt/page.js">' +
+      '<SCRIPT type="application/json" id="__NUXT_DATA__">[1]</SCRIPT >'
+    expect(findLinkedScripts(page)).toEqual([
+      '/_nuxt/entry.js',
+      '/_nuxt/page.js',
+    ])
+    expect(measureProductPage(page, readScript).payload).toBe(3 / 1024)
+  })
+
   it('measures the HTML and its data in bytes, and the scripts compressed', () => {
     const measures = measureProductPage(PAGE, readScript)
     expect(measures.html).toBe(Buffer.byteLength(PAGE) / 1024)

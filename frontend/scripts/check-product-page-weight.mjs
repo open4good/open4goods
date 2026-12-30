@@ -24,10 +24,10 @@ const attribute = (tag, name) =>
 export const findLinkedScripts = html =>
   [
     ...new Set([
-      ...[...html.matchAll(/<script\b[^>]*>/g)].map(([tag]) =>
+      ...[...html.matchAll(/<script\b[^>]*>/gi)].map(([tag]) =>
         attribute(tag, 'src')
       ),
-      ...[...html.matchAll(/<link\b[^>]*>/g)]
+      ...[...html.matchAll(/<link\b[^>]*>/gi)]
         .filter(([tag]) => attribute(tag, 'rel') === 'modulepreload')
         .map(([tag]) => attribute(tag, 'href')),
     ]),
@@ -36,7 +36,7 @@ export const findLinkedScripts = html =>
 /** Values of the page, in the units of the budgets. `readScript` returns the content of a linked script. */
 export const measureProductPage = (html, readScript) => {
   const payload = html.match(
-    /<script\b[^>]*\sid="__NUXT_DATA__"[^>]*>(.*?)<\/script>/s
+    /<script\b[^>]*\sid="__NUXT_DATA__"[^>]*>(.*?)<\/script\b[^>]*>/is
   )?.[1]
   const scripts = findLinkedScripts(html)
   // Without them, the budgets would pass while measuring nothing.
