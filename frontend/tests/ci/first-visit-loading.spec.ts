@@ -132,8 +132,12 @@ test('on-demand code and an internal navigation work without prefetch', async ({
   expect(errors).toEqual([])
 })
 
-/** A chunk whose whole code is SVG paths of `@mdi/js`: one per shared icon before GOU-5643. */
-const ICON_ONLY_CHUNK = /^var [\w$]+=`M[^`]*`(,[\w$]+=`M[^`]*`)*;export\{[^}]*\};?\s*$/
+/**
+ * A chunk whose whole code is SVG paths of `@mdi/js`, after its comment lines: one per shared icon, or
+ * the `mdi-icons` group of GOU-5637, before GOU-5643.
+ */
+const ICON_ONLY_CHUNK =
+  /^(\/\/[^\n]*\n)*var [\w$]+=`M[^`]*`(,[\w$]+=`M[^`]*`)*;export\{[^}]*\};?\s*$/
 
 test('phone: a product page loads at most 60 JavaScript files, none holding an icon only', async ({
   browser,
@@ -164,7 +168,7 @@ test('phone: a product page loads at most 60 JavaScript files, none holding an i
     }
   }
   expect(iconOnly).toEqual([])
-  // 83 files before GOU-5643, many of them a few shared icons; 57 after.
+  // 83 files before GOU-5637, 58 with its group of shared icons, 57 with the icons inlined (GOU-5643).
   expect(scripts.size).toBeLessThanOrEqual(60)
   await context.close()
 })
