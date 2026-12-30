@@ -131,19 +131,25 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   pages already joined. Letters and digits only are compared. Up to 3 last characters may be missing, with at least 5
   kept, when the title has no letter or digit right after: `WFQP90141` proves `WFQP901418VM`, `WFQP901414VM` does
   not. A base model under 5 characters is never proven by a title.
-- **Titles that disagree** (GOU-5550): a page is never proven, and stays `UNPROVEN` with the title as evidence, when
-  - one title cites **another model**: at least 4 characters of the base model at a word start, then another letter
-    where the model has a letter, or another digit where it has a digit, in a word holding a digit (`85P8L` for
-    `85P8K`, `OLED65C61LA` for `OLED55C61LA`). Past a word end, the next word counts only when glued by `-`, `/` or
-    `.`, holds a digit and differs by one character (`ELF814-3b` for `ELF8142B7158448000`); `OLED83G6 4K` still cites
-    `OLED83G64LW`. A word of letters as long as the rest of the model (`CI-54177 ST` for `CI54177NF`) cites nothing.
+- **Titles that disagree** (GOU-5550, GOU-5746): a page is never proven, and stays `UNPROVEN` with the title as
+  evidence, when
+  - one title cites **another model**: at least 4 characters of the base model at a word start, then any other
+    character, in a word holding a digit (`85P8L` for `85P8K`, `OLED65C61LA` for `OLED55C61LA`, `65P8K` for
+    `65P89KX1`). A letter where the model has a digit, or the reverse, is not another model past the shortened model
+    (a suffix: `HW90BP14357GTUFR`, `TQ55LST7D2025`) nor when the word goes on with the model after one or two added
+    or dropped characters (a typo: `100qnedd87b`, `Hcr38s18enpt`, `50qn70b`). Past a word end, the next word counts only when glued by `-`, `/` or `.`, holds a digit and has
+    letters and digits where the rest of the model has them (`ELF814-3b` for `ELF8142B7158448000`, `ELF1014-4b` for
+    `ELF10142N8009875`); `OLED83G6 4K` still cites `OLED83G64LW`. A word of letters as long as the rest of the model
+    (`CI-54177 ST` for `CI54177NF`) cites nothing. A word as long as the model, with letters and digits at the same
+    places and one character apart, is another model wherever it differs (`50qv01v` for `50UV01V`).
     Evidence `TITLE`, name `OTHER_MODEL`.
   - some titles sell a **lot** and others the appliance alone. Evidence `TITLE`, name `BUNDLE`.
   - two titles differ on inches, kilograms or place settings, and no title holds both values. Evidence `MEASURE` with
     the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg` and
     `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
 - **Lot**, in a vertical that lists `sameProduct.bundleTerms` (oven only: hood, hob): a title names one of these
-  appliances, or a `+` or `ET` right after the base model adds another model (`EH 6427 AD+KCT 97 FI`). A combined
+  appliances, or a `+` or `ET` right after the base model adds another model: a word holding a digit within the next 3, after
+  short words of letters only (`EH 6427 AD+KCT 97 FI`, `GCH E 610 BL+GCH S 482 60 IS`). A combined
   microwave oven is one appliance: `micro-ondes` is not a term. A title that names a range cooker (`cuisinière`,
   `piano de cuisson`, `range cooker`) describes its own top: `plaque induction`, `plaque de cuisson` and `table de cuisson` are not a lot there,
   a hood or a connected model still is. A page
