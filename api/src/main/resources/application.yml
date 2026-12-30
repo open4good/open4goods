@@ -330,8 +330,8 @@ embedding:
   async-loading: true
   predictor-pool-size: ${EMBEDDING_PREDICTOR_POOL_SIZE:2}
 
-# Text added around the product in the images, left out of the Google CSS additional images (GOU-4567). Off by default
-# and in prod (GOU-5525), on in beta (GOU-4718); the image-text backfill covers the existing images once it is on.
+# Text added around the product in the images, left out of the Google CSS additional images (GOU-4567). Off by default,
+# on in beta (GOU-4718) and in prod (GOU-5745); the image-text backfill covers the existing images once it is on.
 # The models (PP-OCRv4, Apache-2.0, 15 MB) are downloaded once from a fixed revision and refused when their SHA-256 differs.
 image-text:
   enabled: false

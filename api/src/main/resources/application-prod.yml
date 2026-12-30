@@ -82,7 +82,7 @@ feed:
         # 2026-12-30. Rollback: 0, then a release; the feeds are read again at the next pass.
         max-import-age: 30d
 
-# GOU-5525: image text detection (GOU-4567) off in prod until the batch leaves duplicate images out before the analysis,
-# otherwise it analyses the same images again every day.
+# GOU-5745: image text detection (GOU-4567) on in prod now that the batch leaves duplicate images out before the
+# analysis (GOU-5525, PR #4890). Rollback: false, then a release.
 image-text:
-  enabled: false
+  enabled: true
