@@ -230,6 +230,15 @@ public final class ImpactScoreMethodology {
 			errors.add("v2.excludedEprelCategories has a blank category");
 		}
 
+		if (v2.getExcludedModels() != null) {
+			v2.getExcludedModels().forEach((brand, models) -> {
+				if (StringUtils.isBlank(brand) || models == null || models.isEmpty()
+						|| models.stream().anyMatch(StringUtils::isBlank)) {
+					errors.add("v2.excludedModels has a blank brand, a brand without model or a blank model: " + brand);
+				}
+			});
+		}
+
 		Integer minRated = v2.getMinRatedForPositionLabel();
 		if (minRated != null && minRated < 1) {
 			errors.add("v2.minRatedForPositionLabel must be at least 1, got " + minRated);
