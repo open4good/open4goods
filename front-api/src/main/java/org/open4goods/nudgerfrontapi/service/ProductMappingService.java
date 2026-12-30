@@ -295,7 +295,7 @@ public class ProductMappingService {
                 ? mapOffers(product, edition, joined)
                 : null;
         ProductTimelineDto timeline = components.contains(ProductDtoComponent.timeline)
-                ? productTimelineService.mapTimeline(product, edition.market())
+                ? productTimelineService.mapTimeline(product, edition.market(), vConfig)
                 : null;
 
         // Slug and canonical path follow the single rule shared with the sitemap
