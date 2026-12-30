@@ -25,7 +25,10 @@ class SameProductCorrectionTableTest {
 	@Test
 	void shippedTableHasNoRefusedEntry() throws IOException {
 		try (var input = getClass().getResourceAsStream("/same-product/same-product-corrections.csv")) {
-			assertThat(SameProductCorrectionTable.read(input).rejections()).isEmpty();
+			SameProductCorrectionTable table = SameProductCorrectionTable.read(input);
+			assertThat(table.rejections()).isEmpty();
+			// The Frame of 2019 and the one of 2021 (GOU-5746)
+			assertThat(table.find(8806092150843L, 3665582647783L)).map(Correction::decision).contains(Decision.SEPARATE);
 		}
 	}
 
