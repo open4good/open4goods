@@ -4,15 +4,17 @@ import {
   mdiAlertCircleOutline,
   mdiAlertDecagramOutline,
   mdiAlertOutline,
+  mdiApproximatelyEqual,
   mdiDatabaseAlertOutline,
 } from '@mdi/js'
 import type { ProductDto } from '~~/shared/api-client'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
 import { hasConflictingAttributes } from '~/utils/_product-conflicts'
+import { resolveNearModelNotice } from '~/utils/_near-model'
 
 export interface VigilanceAlert {
-  key: 'eol' | 'conflicts' | 'quality' | 'competition'
+  key: 'eol' | 'conflicts' | 'quality' | 'competition' | 'nearModel'
   titleKey: string
   icon: string
   color: string
@@ -56,6 +58,10 @@ export function useProductVigilance(
     return count > 0 && count <= 2
   })
 
+  const hasNearModel = computed(
+    () => resolveNearModelNotice(productRef.value) !== null
+  )
+
   const alerts = computed<VigilanceAlert[]>(() => {
     const list: VigilanceAlert[] = []
     if (isEndOfLife.value) {
@@ -90,6 +96,14 @@ export function useProductVigilance(
         color: 'warning',
       })
     }
+    if (hasNearModel.value) {
+      list.push({
+        key: 'nearModel',
+        titleKey: 'product.vigilance.nearModel.title',
+        icon: mdiApproximatelyEqual,
+        color: 'info',
+      })
+    }
     return list
   })
 
@@ -100,6 +114,7 @@ export function useProductVigilance(
     hasConflictingAttributes: hasConflictingAttributesAlert,
     isLowDataQuality,
     isLowCompetition,
+    hasNearModel,
     alerts,
     hasAlerts,
   }

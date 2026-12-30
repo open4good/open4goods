@@ -183,6 +183,52 @@
           </v-card-text>
         </v-card>
       </v-col>
+
+      <!-- Similar Model Card: its own row, so that the width of the other cards does not change. -->
+      <v-col v-if="nearModel" cols="12">
+        <v-card
+          class="product-vigilance__card product-vigilance__card--near-model"
+          color="info"
+          variant="tonal"
+        >
+          <v-card-text class="product-vigilance__card-body">
+            <div class="product-vigilance__card-layout">
+              <v-icon
+                class="product-vigilance__card-icon"
+                size="40"
+                :icon="mdiApproximatelyEqual"
+              />
+              <div class="product-vigilance__card-content">
+                <p class="product-vigilance__card-title">
+                  {{ t('product.vigilance.nearModel.title') }}
+                </p>
+                <!-- Names and merchant titles: interpolated text only, never v-html. -->
+                <p
+                  v-for="(line, index) in nearModelLines"
+                  :key="index"
+                  class="product-vigilance__card-description"
+                >
+                  {{ line }}
+                </p>
+                <p class="product-vigilance__card-description">
+                  <template v-if="nearModel.name">
+                    {{ t('product.vigilance.nearModel.linkLabel') }}
+                  </template>
+                  <NuxtLink
+                    :to="nearModel.path"
+                    class="product-vigilance__near-model-link"
+                  >
+                    {{
+                      nearModel.name ??
+                      t('product.vigilance.nearModel.linkFallback')
+                    }}
+                  </NuxtLink>
+                </p>
+              </div>
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
     </v-row>
   </section>
 </template>
@@ -192,6 +238,7 @@ import {
   mdiAlertCircleOutline,
   mdiAlertDecagramOutline,
   mdiAlertOutline,
+  mdiApproximatelyEqual,
   mdiChevronDown,
   mdiChevronUp,
   mdiDatabaseAlertOutline,
@@ -205,6 +252,7 @@ import DOMPurify from 'isomorphic-dompurify'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { capitalizeFirstLetter } from '~/utils/_product-title'
 import { collectConflictingAttributes } from '~/utils/_product-conflicts'
+import { resolveNearModelNotice } from '~/utils/_near-model'
 import type {
   AttributeConfigDto,
   ProductAttributeDto,
@@ -417,6 +465,50 @@ const isLowCompetition = computed(() => {
 
 const competitionCount = computed(() => allOffers.value.length)
 
+// --- Similar Model Logic (GOU-5754) ---
+const nearModel = computed(() => resolveNearModelNotice(product.value))
+
+const nearModelLines = computed<string[]>(() => {
+  const statement = nearModel.value?.statement
+  switch (statement?.kind) {
+    case 'unproven':
+      return [t('product.vigilance.nearModel.unproven')]
+    case 'different':
+      return [t('product.vigilance.nearModel.different')]
+    case 'separate':
+      return [t('product.vigilance.nearModel.separate')]
+    case 'measure':
+    case 'label': {
+      const { name, value, otherValue } = statement
+      const values = { name, value, otherValue }
+      return [
+        t('product.vigilance.nearModel.different'),
+        statement.kind === 'measure'
+          ? t('product.vigilance.nearModel.measure', values)
+          : t('product.vigilance.nearModel.label', values),
+      ]
+    }
+    case 'bundle': {
+      const { titles } = statement
+      return [
+        t('product.vigilance.nearModel.bundle'),
+        ...(titles
+          ? [
+              t('product.vigilance.nearModel.titleHere', {
+                title: titles.here,
+              }),
+              t('product.vigilance.nearModel.titleOther', {
+                title: titles.other,
+              }),
+            ]
+          : []),
+      ]
+    }
+    default:
+      return []
+  }
+})
+
 // --- Active Cards & Layout Logic ---
 const activeCardCount = computed(() => {
   let count = 0
@@ -477,6 +569,23 @@ function sanitize(content: string | null | undefined): string {
 
 .product-vigilance__card--quality .product-vigilance__card-icon {
   color: rgb(var(--v-theme-state-warning-text));
+}
+
+.product-vigilance__card--near-model .product-vigilance__card-icon {
+  color: rgb(var(--v-theme-state-info-text));
+}
+
+/* A long reference wraps inside the card, which hides what overflows. */
+.product-vigilance__card--near-model .product-vigilance__card-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.product-vigilance__near-model-link {
+  display: inline-block;
+  min-height: 24px;
+  color: rgb(var(--v-theme-text-link));
+  text-decoration: underline;
 }
 
 .product-vigilance__card-content {
