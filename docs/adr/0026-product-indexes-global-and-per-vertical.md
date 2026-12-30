@@ -77,9 +77,10 @@ A single component, `ProductIndexWriter` (product-repository), turns a write int
   it as unknown (batch, `sanitizeVertical`, completions, reference projection), `ProductIndexWriter` reads `vertical`
   from the global index before the bulk (`mget`, `_source: vertical`, at most 200 ids, those ids only).
   `delete(Product)` is fixed to delete by `getId()`, not `gtin()`.
-  - Limit: when the batch moves a product from `u` to `v` between the read of the feed and its write, the feed write
-    puts `u` back in the global index and leaves the copy of `products-v-v`. The next reconciliation of `v` deletes it,
-    at the end of the next batch of `v` that indexes its products. The writer used to read `v` itself.
+  - Limit: when another write (batch, `sanitizeVertical`, completion, reference projection, direct save) moves a
+    product from `u` to `v` between the read of the feed and its write, the feed write puts `u` back in the global
+    index and leaves the copy of `products-v-v`. The next reconciliation of `v` deletes it, at the end of the next
+    batch of `v` that indexes its products. The writer used to read `v` itself.
 - **Partial updates (point 3).** `ProductPartialUpdateHolder` carries the product's vertical; its callers already
   hold the full product (`DataFragmentStoreService`). The price expiry sweep and the datasource purge (OFFERS)
   add `vertical` to the fields they read. The same painless script runs on both targets, in the same bulk. The
@@ -208,8 +209,8 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
 - The global mapping becomes fixed: ~1,550 fields after lot 5, a few hundred after lot 6, whatever the number of
   verticals. A vertical costs only its own index (a few hundred fields, 1 shard).
 - Every write of a product with a vertical costs a second bulk item. A page of full writes costs one `mget` of its
-  verticals at most, none when all its products come from the feeds (GOU-5711). The batch rewrites at most 234 k products per night; the cost is small next to the 134 M documents
-  of the global index.
+  verticals at most, none when all its products come from the feeds (GOU-5711). The batch rewrites at most 234 k
+  products per night; the cost is small next to the 134 M documents of the global index.
 - A vertical index can lag the global index by one failed item until the next nightly batch. Product pages read
   the global index and are never stale because of it.
 - Changing an attribute or score type rebuilds one vertical in minutes instead of reindexing 272 GB.
@@ -284,3 +285,5 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   a configured vertical is missing. The `api` keeps an empty list in its `dev` and `local` profiles.
   `ProductIndexMappingRunner` now runs before the vertical index manager: the first copies last tens of minutes in
   production and must not delay the mapping of a field added by the same release.
+- 2026-12-30 (GOU-5711): section 2, "Previous vertical": a full write of the feeds carries the vertical noted when the
+  product was read, and the writer no longer reads it again. The other full writes keep the second read.
