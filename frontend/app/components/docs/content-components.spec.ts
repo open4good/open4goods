@@ -37,6 +37,15 @@ describe('content components', () => {
     expect(link.attributes('rel')).toBe('noopener noreferrer')
   })
 
+  it('downloads a data file instead of routing to it (GOU-5654)', async () => {
+    const wrapper = await renderLink('/data/etude/tableau.csv.zip', 'le CSV')
+
+    const link = wrapper.get('a.docs-content-link')
+    expect(link.attributes('href')).toBe('/data/etude/tableau.csv.zip')
+    expect(link.attributes('download')).toBe('')
+    expect(link.attributes('target')).toBeUndefined()
+  })
+
   it('shares the safe link with the docs renderers', () => {
     expect(createContentComponents().a).toBe(SafeDocsContentLink)
   })

@@ -477,7 +477,7 @@ never on a build that is deployed.
   when the `__NUXT_DATA__` payload exceeds 80 000 bytes or carries `attributesConfig` or `offersByCondition`,
   when a widget hydrates with the page instead of on scroll, refetches its data on the client, or stops
   responding once hydrated, and when the mobile menu of the closed drawer does not hydrate at the first
-  opening (GOU-4321).
+  opening (GOU-4321), and when a click on a data file link of an article (`/data/**`, `.csv` or `.zip`) does not download it (GOU-5654).
 - Blog widgets and the mobile drawer menu (GOU-4321): `BlogArticleBody` renders `GuideProductGrid` and
   `TvSizeCalculator` through `defineLazyHydratedComponent` (hydrated on scroll), and the default layout
   hydrates the mobile menu when the drawer first opens or when the page leaves the theme of the server
