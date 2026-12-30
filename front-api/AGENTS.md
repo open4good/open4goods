@@ -200,6 +200,15 @@ and the alerts never send it.
 - `ProductController` passes `joinedOffers` through `SameProductViewService.applies`: where no joined offer can show, the
   one-hour caches of `SearchService` hold a single answer.
 
+`base.nearModel` (`ProductNearModelService`, GOU-5753) links a page that the batch left separate to another one of its
+model, on the product page only and when the caller sends `joinedOffers=true`. It has its own flag, whatever the joined
+view: `sameProduct.nearModel` in the vertical YAML or `same-product.near-model-verticals` (front-api only, empty by
+default), tested with `SameProductViewService.isNearModelEnabled`. Never compute the verdict again: read `modelGroup`.
+An `UNPROVEN` page never carries a `difference`; unknown or incomplete evidence gives none. The proof of a correction is
+never served. The other pages are read in one request limited to the useful fields (`ProductRepository.multiGetFields`),
+never when the flag is off, the parameter absent or the answer a list. A new measure of the model needs its
+`near-model.<KEY>` texts. Rules in `docs/architecture/duplicate-product-pages.md`, "Near model".
+
 The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
 products of the category page (current methodology only, `ProductRepository.currentImpactScoreQuery`), brand keys merged through `BrandService.resolve` (never string equality), threshold
 of 5 products, cache `front.brands.score-cache-ttl` (`BrandsProperties`). Never add a brand criterion, xmeta, agency

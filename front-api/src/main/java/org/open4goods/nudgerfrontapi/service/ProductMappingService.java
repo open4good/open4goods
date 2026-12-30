@@ -80,6 +80,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductImageDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductNearModelDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPdfDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPriceHistoryDto;
@@ -157,6 +158,7 @@ public class ProductMappingService {
     private final BrandPageService brandPageService;
     private final EditionIndexingService editionIndexingService;
     private final SameProductViewService sameProductViewService;
+    private final ProductNearModelService productNearModelService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -175,7 +177,8 @@ public class ProductMappingService {
             MerchantDomainsService merchantDomainsService,
             BrandPageService brandPageService,
             EditionIndexingService editionIndexingService,
-            SameProductViewService sameProductViewService) {
+            SameProductViewService sameProductViewService,
+            ProductNearModelService productNearModelService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -194,6 +197,7 @@ public class ProductMappingService {
         this.brandPageService = brandPageService;
         this.editionIndexingService = editionIndexingService;
         this.sameProductViewService = sameProductViewService;
+        this.productNearModelService = productNearModelService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -217,7 +221,8 @@ public class ProductMappingService {
     /**
      * {@link #getProduct(long, Set, Edition)}, with the joined view of the same product (ADR 0027, GOU-5504).
      *
-     * @param joinedOffers whether to add the offers of the other joined pages, in a vertical whose joined view is on
+     * @param joinedOffers whether to add the offers of the other joined pages, in a vertical whose joined view is on,
+     *                     and the near model of a page left separate, in a vertical that enables it (GOU-5753)
      */
     public ProductDto getProduct(long gtin, Set<String> includes, Edition edition, boolean joinedOffers)
             throws ResourceNotFoundException {
@@ -256,7 +261,9 @@ public class ProductMappingService {
         EnumSet<ProductDtoComponent> components = resolveComponents(includes);
 
         ProductBaseDto base = components.contains(ProductDtoComponent.base)
-                ? mapBase(product, vConfig, edition)
+                // Its own flag, not the one of the joined view; the lists never read the other page
+                ? mapBase(product, vConfig, edition, joinedOffers && resolveProductReferences
+                        ? productNearModelService.map(product, vConfig, edition) : null)
                 : null;
         ProductIdentityDto identity = components.contains(ProductDtoComponent.identity)
                 ? mapIdentity(product, edition)
@@ -501,8 +508,11 @@ public class ProductMappingService {
     /**
      * Map immutable product fields describing core metadata (creation timestamps,
      * vertical etc.).
+     *
+     * @param nearModel near model of the page, {@code null} when it has none or when the caller does not ask for it
      */
-    private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition) {
+    private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition,
+            ProductNearModelDto nearModel) {
         VerticalConfig methodologyVertical = methodologyVertical(product, vConfig);
         Score ecoscore = currentEcoscore(product, methodologyVertical);
         String preferredName = resolvePreferredName(product, edition);
@@ -522,7 +532,8 @@ public class ProductMappingService {
                 ecoscore == null ? null : ecoscore.getValue(),
                 editionIndexingService.isIndexable(product, vConfig, edition),
                 editionIndexingService.productAlternates(product, vConfig, edition),
-                productDuplicateGroupService.map(product, vConfig, edition));
+                productDuplicateGroupService.map(product, vConfig, edition),
+                nearModel);
     }
 
     /**

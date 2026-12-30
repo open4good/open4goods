@@ -92,6 +92,24 @@ public final class SameProductGroups {
 				|| (extraEnabledVerticals != null && extraEnabledVerticals.contains(vertical.getId()));
 	}
 
+	/**
+	 * Whether the pages of a vertical that stay separate link their near model (GOU-5753). Independent from
+	 * {@link #isEnabled}: the link changes neither offers nor lists.
+	 *
+	 * @param vertical              vertical, may be {@code null}
+	 * @param extraEnabledVerticals vertical ids enabled in one environment whatever their YAML flag (beta check), may
+	 *                              be {@code null}
+	 * @return {@code true} when the vertical is concerned and enabled by its flag or by the environment
+	 */
+	public static boolean isNearModelEnabled(VerticalConfig vertical, Set<String> extraEnabledVerticals) {
+		if (!isConcerned(vertical)) {
+			return false;
+		}
+		SameProductConfig config = vertical.getSameProduct();
+		return (config != null && config.isNearModel())
+				|| (extraEnabledVerticals != null && extraEnabledVerticals.contains(vertical.getId()));
+	}
+
 	private static boolean isConcerned(VerticalConfig vertical) {
 		return ProductDuplicateGroups.isConcerned(vertical) && !EXCLUDED_VERTICALS.contains(vertical.getId());
 	}

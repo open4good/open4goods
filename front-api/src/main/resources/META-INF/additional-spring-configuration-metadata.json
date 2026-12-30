@@ -344,6 +344,12 @@
       "defaultValue": []
     },
     {
+      "name": "same-product.near-model-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "ADR 0027, GOU-5753. Comma-separated vertical ids whose separate pages link their near model (base.nearModel) in this environment whatever their YAML flag sameProduct.nearModel, for the beta check. Read by front-api only; smartphones and laptop are never concerned. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "front.offers.max-age",
       "type": "java.time.Duration",
       "description": "Maximum age of a served offer, from its indexation timestamp. Older offers are hidden from the offer list, best prices, offer count, SEO price range, search suggestions and /contrib/ links. Defaults to the api rule (ProductRepository.VALID_UNTIL_DURATION).",

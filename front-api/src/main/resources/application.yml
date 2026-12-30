@@ -33,6 +33,9 @@ impactscore:
 # YAML (ADR 0027, GOU-5502). Must equal the value of the api, profile by profile (BrandCriteriaVerticalsParityTest).
 same-product:
   enabled-verticals: ""
+  # Verticals whose separate pages link their near model (base.nearModel, GOU-5753) in this environment, whatever
+  # sameProduct.nearModel of their YAML. front-api only.
+  near-model-verticals: ""
 
 # Verticals whose searches read their own products index products-v-<id> (ADR 0026, GOU-4937). Must equal the value of
 # the api, which creates the indexes, and hold every configured vertical (BrandCriteriaVerticalsParityTest). An index
