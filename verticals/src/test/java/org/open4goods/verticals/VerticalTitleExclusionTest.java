@@ -500,4 +500,89 @@ class VerticalTitleExclusionTest {
         assertThat(vertical(category, null, title)).isNull();
         assertThat(vertical(category, null, "Congélateur armoire 260 L")).isEqualTo("freezer");
     }
+
+    private static final Map<String, String> WASHING_MACHINE_CATEGORY = Map.of("RueDuCommerce FR",
+            "ELECTROMENAGER > LAVAGE & SECHAGE > LAVE-LINGE");
+
+    /** Tumble dryers filed as washing machines (GOU-5690): titles of the open dataset of 27/12/2026. */
+    @Test
+    void tumbleDryersLeaveTheWashingMachineVertical() {
+        // 4242005386093, 8059019037967, 8003437613036, 3666373791470, 8690842475788, 8690842217616, 7332543733385,
+        // 8436546188599, 7332543699421
+        assertAllLeave("washing-machine", WASHING_MACHINE_CATEGORY,
+                "Sèche-linge frontal BOSCH WQG135DMFR",
+                "Sèche-linge Frontal Candy Csec9dgs",
+                "Seche-Linge Pompe À Chaleur WHIRLPOOL FFTBM229X2BFR",
+                "Sechelinge a condensation CSoe C10TBGBS Smart Pro 10 kg Classe B Connecté Noir",
+                "beko secheuse a chargement frontal dh10413gao",
+                "Beko DCU 8230 N tumble dryer",
+                "Séchoir à condensation AEG T9DEB979 9 kg",
+                "Séchoir d'évacuation SD-7AV - 7 kg",
+                "Asciug. 9kg a++",
+                // 8059019023076, a dryer whose title gives the speed of its drum
+                "Sèche-Linge Candy RAPIDO ROE H8A2TCEX-S 8kg 1000RPM 230V 67dB Wi-Fi Acier Inoxydable Blanc",
+                // 8806090603709, 8698902518307: a slash in the model, a number after the capacity
+                "Samsung DV90T5240TW/S3 tumble dryer", "Daewoo Sèche-linge pompe à chaleur 8KG 15 programmes",
+                // Forms without a title in the dataset yet: a non-breaking hyphen, Spanish, German
+                "Sèche\u2011linge pompe à chaleur 8 kg", "Secadora con bomba de calor 8 kg",
+                "Wärmepumpentrockner 8 kg", "Wäschetrockner 8 kg", "Waeschetrockner 8 kg");
+        // 8690842714375 (Beko): two dryer titles against one bare model
+        assertThat(vertical(WASHING_MACHINE_CATEGORY, null,
+                "Sèche linge hublot pompe à chaleur blanc 59.8 cm BMGT4122SBI",
+                "BEKO BMGT4122SBI: Asciugatrice 12KG, Classe E, Motore Inverter", "BMGT4122SBI")).isNull();
+    }
+
+    /** Washer-dryers, sets, mini-machines, accessories and every product that EPREL confirms stay (GOU-5690). */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Lave-linge séchant Smeg LSF147E Blanc E",
+            "- Lave-linge Lavante-séchante 3, HCUW4106TWME1S, Blanc, L:60cm, H:85cm, P:54cm, Classe énergétique : D",
+            "Laveuse - Sécheuse Samsung WD11DG5B15BBEC 1400 rpm 6 Kg 11 Kg",
+            "Serie 9000 machine à laver avec sèche linge Autoportante Charge avant Blanc C",
+            "Beko HTV8736XS-IT washer dryer",
+            "Bolero Wash&Dry 10680 Inverter B",
+            "Bosch - Serie 6, Einbau-Waschtrockner, 7/4 kg, WKD28543",
+            "Samsung WD90DG5G34BEEC Lavasecadora blanc 9kg lavage 5kg séchage",
+            "Beko BMM5DFO5741WPB Lavadora secadora independiente de carga frontal color blanco",
+            "haier ll sechant - hwd80-bp14636nfr",
+            // 8059019022291, a built-in washer-dryer (44 L per wash) that two merchants call a dryer
+            "Sèche-Linge Candy CBD 485TWME/1-S 8kg 75dB Charge Frontale Télécommande 1400RPM Acier Inoxydable Blanc",
+            "PACK Lave-linge hublot 9kg 1400trs/min + Sèche-linge Pompe à chaleur 8kg",
+            "pack lavelinge frontal 9kg 1400trsmin sèchelinge 8kg pompe à chaleur",
+            "(violet) Machine À Laver De 4 Litres, Fonction Lumière Bleue, Laveuse Et Sécheuse Combinées Automatiques.",
+            "Soubassement avec compresseur pour seche-linge 136447141" })
+    void washerDryersAndSetsStayInTheWashingMachineVertical(String title) {
+        assertThat(vertical(WASHING_MACHINE_CATEGORY, null, title)).isEqualTo("washing-machine");
+    }
+
+    /**
+     * Washer-dryers and sets that only a spin speed, two capacities or an uncommon word tell from a dryer (GOU-5690):
+     * plausible titles, none in the dataset yet. The last ones hold a single sign each.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Samsung WD90T534DBW combiné sèche-linge intégré 1400 tours/min",
+            "Machine 9 kg avec sèche-linge 1 400 tr/min",
+            "Pack LL 9 kg + sèche-linge 8 kg",
+            "Lessiveuse-sécheuse 10 kg",
+            "Combinata asciugatrice 9+6 1400 giri",
+            "Frontlader mit Trockner 9/6kg 1400 U/min",
+            "Waschen & Trockner 9/6 kg",
+            "LG F4DV710 9/6 combo tumble dryer",
+            "Combinata asciugatrice 1400 giri", "Frontlader mit Trockner 1400 U/min", "Frontlader mit Trockner 9/6kg",
+            "Combinata asciugatrice 9 kg + 6 kg", "Combinata asciugatrice 10+7", "Waschen & Trockner 9 kg" })
+    void washerDryersWithoutAWashingWordStay(String title) {
+        assertThat(vertical(WASHING_MACHINE_CATEGORY, null, title)).isEqualTo("washing-machine");
+    }
+
+    /** GOU-5690: EPREL keeps a washer-dryer that merchants call a dryer, and half of the titles is not a majority. */
+    @Test
+    void aDryerTitleAloneDoesNotOutvoteEprelNorTheOtherTitles() {
+        String dryer = "Sèche-linge Pompe à Chaleur 9 kg";
+        for (String group : List.of("washingmachines", "washingmachines2019", "washerdriers", "washerdriers2019")) {
+            assertThat(vertical(WASHING_MACHINE_CATEGORY, group, dryer)).as(group).isEqualTo("washing-machine");
+        }
+        assertThat(vertical(WASHING_MACHINE_CATEGORY, null, dryer, "Lave-linge séchant 9 kg"))
+                .isEqualTo("washing-machine");
+    }
 }
