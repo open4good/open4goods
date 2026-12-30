@@ -51,6 +51,10 @@ excluded-brand-cleanup:
 # approval). Rollback: remove the vertical, then the next batch.
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
+  # GOU-5766: first places reserved to the products whose criteria are filled in enough (GOU-5744), in beta only: every
+  # vertical with a v2.reservedPlaces block, air-conditioner aside. front-api declares the same value. The ranks follow
+  # at the next batch. Prod stays the blank application.yml value (GOU-5767). Rollback: front-api first, then this one.
+  reserved-places-verticals: dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler
 
 # GOU-5504: joined view of the pages of one product (ADR 0027) in beta only. front-api declares the same value in its
 # application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value: its activation

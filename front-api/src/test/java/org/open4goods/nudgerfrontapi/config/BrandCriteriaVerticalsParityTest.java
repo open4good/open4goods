@@ -47,6 +47,10 @@ class BrandCriteriaVerticalsParityTest {
     /** Sources of the api module, read from the front-api module directory (Maven runs the tests there). */
     private static final Path API_APPLICATION_YML = Path.of("..", "api", "src", "main", "resources", "application.yml");
 
+    /** {@code impactscore.reserved-places-verticals} of both application-beta.yml (GOU-5766). */
+    private static final String RESERVED_PLACES_BETA =
+            "dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler";
+
     private static final Path UI_APPLICATION_YML = Path.of("..", "ui", "src", "main", "resources", "application.yml");
 
     @ParameterizedTest
@@ -64,8 +68,9 @@ class BrandCriteriaVerticalsParityTest {
     }
 
     /**
-     * GOU-5744: otherwise the api ranks with reserved places that front-api neither sorts nor explains. Off everywhere
-     * until the final simulation: turning a vertical on changes both files, and this test.
+     * GOU-5744: otherwise the api ranks with reserved places that front-api neither sorts nor explains. On in beta
+     * only (GOU-5766), for every vertical with a {@code v2.reservedPlaces} block: air-conditioner has none. Prod and
+     * the default stay off: turning a vertical on changes both files, and this test.
      */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
@@ -73,9 +78,26 @@ class BrandCriteriaVerticalsParityTest {
         String placeholder = "${" + VerticalsConfigService.RESERVED_PLACES_VERTICALS_PROPERTY + "}";
         String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
 
-        assertThat(api).as("api %s", profiles).isEmpty();
+        assertThat(api).as("api %s", profiles).isEqualTo(profiles.endsWith("beta") ? RESERVED_PLACES_BETA : "");
         assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
                 .isEqualTo(api);
+    }
+
+    /** The beta list is every vertical whose YAML reserves places, and front-api starts with it. */
+    @Test
+    void theBetaListHoldsEveryVerticalThatReservesPlaces() {
+        VerticalsConfigService frontApi = new AppConfig().verticalsConfigService(new PathMatchingResourcePatternResolver(),
+                new SerialisationService(), mock(GoogleTaxonomyService.class), "", "", RESERVED_PLACES_BETA);
+
+        List<String> reserving = frontApi.getConfigsWithoutDefault().stream()
+                .filter(vertical -> vertical.getImpactScoreConfig() != null
+                        && vertical.getImpactScoreConfig().getV2() != null
+                        && vertical.getImpactScoreConfig().getV2().getReservedPlaces() != null)
+                .map(VerticalConfig::getId).toList();
+        assertThat(reserving).doesNotContain("air-conditioner")
+                .containsExactlyInAnyOrder(RESERVED_PLACES_BETA.split(","));
+        assertThat(reserving).allSatisfy(id -> assertThat(frontApi.getConfigById(id).getImpactScoreConfig()
+                .reservedPlaces()).as(id).isNotNull());
     }
 
     /** The joined view is on in beta only (GOU-5504): a vertical of the list changes both files. */

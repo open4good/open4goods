@@ -40,19 +40,6 @@ describe('CategoryResultsNote', () => {
     )
   })
 
-  it('explains the reserved places only when the category has some (GOU-5744)', () => {
-    const selector = '[data-testid="results-note-reserved-places"]'
-    const wrapper = mount(CategoryResultsNote, {
-      props: { reservedPlaces: { places: 10, percent: 80 } },
-      global: { stubs: { NuxtLink: NuxtLinkStub } },
-    })
-
-    expect(wrapper.get(selector).text()).toBe(
-      'components.impactScore.v2.reservedPlaces'
-    )
-    expect(mountNote(true).find(selector).exists()).toBe(false)
-  })
-
   it('puts the not rated notice before the link when asked', () => {
     const text = mountNote(true).text()
 

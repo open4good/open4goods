@@ -298,6 +298,11 @@
             than the ones displayed in the toolbar (GOU-1940).
           -->
           <template v-else-if="!productError">
+            <!-- Between the bar and the first product (GOU-5766): it explains the order of the list before it. -->
+            <CategoryReservedPlacesNote
+              v-if="reservedPlaces && currentProducts.length"
+              v-bind="reservedPlaces"
+            />
             <v-fade-transition hide-on-leave>
               <component
                 :is="viewComponent"
@@ -355,7 +360,6 @@
             <CategoryResultsNote
               v-if="currentProducts.length"
               :show-not-rated-notice="showNotRatedAfterRatedNotice"
-              :reserved-places="reservedPlaces"
             />
           </template>
 
@@ -523,6 +527,7 @@ import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
 import CategoryResultsNote from '~/components/category/CategoryResultsNote.vue'
+import CategoryReservedPlacesNote from '~/components/category/CategoryReservedPlacesNote.vue'
 import {
   resolveReservedPlaces,
   shouldShowNotRatedAfterRatedNotice,
@@ -574,6 +579,8 @@ import {
 import { deduplicateSortItemsByTitle } from '~/utils/_sort-options-normalizer'
 import {
   CATEGORY_INITIAL_SORT,
+  CATEGORY_INITIAL_SORT_FIELD,
+  CATEGORY_INITIAL_SORT_ORDER,
   matchesCategoryInitialSort,
 } from '~/utils/_category-initial-sort'
 import { hasAdminAccess } from '~~/shared/utils/_roles'
@@ -1910,12 +1917,34 @@ const bannerSentence = computed(() => {
     : t('category.hero.comparisonWithoutCount', { criteria })
 })
 
+/**
+ * Sort of the list on screen. The page picks its sort in the browser only
+ * (`applyAddressState`): until then `sortField` is null and the list is the
+ * server one, sorted with `CATEGORY_INITIAL_SORT`. Server and hydration read
+ * the same value, so the notes are in the server HTML without a mismatch
+ * (GOU-5766). A list fetched without sort has the order of the API, not this one.
+ */
+const displayedSort = computed<{
+  field: string | null
+  order: 'asc' | 'desc'
+}>(() => {
+  if (sortField.value) {
+    return { field: sortField.value, order: sortOrder.value }
+  }
+  return toRaw(productsData.value) === toRaw(initialProductsData.value)
+    ? { field: CATEGORY_INITIAL_SORT_FIELD, order: CATEGORY_INITIAL_SORT_ORDER }
+    : { field: null, order: sortOrder.value }
+})
 const showNotRatedAfterRatedNotice = computed(() =>
-  shouldShowNotRatedAfterRatedNotice(sortField.value, currentProducts.value)
+  shouldShowNotRatedAfterRatedNotice(
+    displayedSort.value.field,
+    currentProducts.value
+  )
 )
 // The first places are reserved in the "best Impact Score first" order only.
 const reservedPlaces = computed(() =>
-  sortField.value === ECOSCORE_RELATIVE_FIELD && sortOrder.value === 'desc'
+  displayedSort.value.field === ECOSCORE_RELATIVE_FIELD &&
+  displayedSort.value.order === 'desc'
     ? resolveReservedPlaces(category.value?.impactScoreConfig)
     : null
 )
