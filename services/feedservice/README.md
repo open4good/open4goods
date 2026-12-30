@@ -195,7 +195,7 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   `feed.providers.awin.awin.max-import-age` (or `feed.awin.max-import-age` when `feed.providers.awin` is not defined),
   for example `30d`, leaves out the feeds imported before that age. The default `0` leaves out none. A feed left out is
   not read and not expected by the pass of its merchant. Its offers expire with the next complete pass of the merchant,
-  at the latest after 48 hours. A feed without a known date is always read. Beta sets `30d` (GOU-5376), prod keeps `0`.
+  at the latest after 48 hours. A feed without a known date is always read. Beta (GOU-5376) and prod (GOU-5695) set `30d`.
 - **Awin excluded feeds (GOU-5257).** `feed.providers.awin.awin.exclude-feed-ids` (or `feed.awin.exclude-feed-ids` when
   `feed.providers.awin` is not defined) lists the `Feed ID` of feeds that are never read; it is empty by default. The
   other feeds of the merchant are read, and the pass of the merchant does not expect the excluded one, as for a frozen

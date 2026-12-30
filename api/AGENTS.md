@@ -1110,7 +1110,7 @@ périmés (`PriceExpirySweepService`).
 - **Date d'import du flux (GOU-5190)** : `FeedRead.importedAt` et `AggregatedPrice.importedAt` disent quand le réseau (Awin,
   colonne `Last Imported`, UTC) a importé le fichier. Seconde date, pour l'affichage et le diagnostic : aucune règle
   d'expiration ne la lit, `timeStamp` reste la date de lecture. La liste Awin en mémoire date de son dernier chargement (01:43, ou un créneau de relecture, GOU-5439), donc cette
-  date peut être plus ancienne que celle du fichier lu. Un flux figé, écarté par `max-import-age` (`30d` en bêta, éteint en prod,
+  date peut être plus ancienne que celle du fichier lu. Un flux figé, écarté par `max-import-age` (`30d` en bêta et en prod,
   voir `services/feedservice/README.md`), ou un flux écarté par son `Feed ID` (`exclude-feed-ids`, GOU-5257), n'est
   pas attendu par la passe de son marchand, comme un fichier retiré.
 - **Groupe d'un seul fichier** : pas de déplacement possible. Règle par fichier de GOU-4803 : toute lecture valide depuis
