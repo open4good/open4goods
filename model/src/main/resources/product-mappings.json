@@ -335,6 +335,11 @@
                     "index": false,
                     "doc_values": false
                 },
+                "clicks": {
+                    "type": "long",
+                    "index": false,
+                    "doc_values": false
+                },
                 "twinAttributes": {
                     "type": "object",
                     "enabled": false

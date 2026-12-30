@@ -19,6 +19,8 @@ import org.open4goods.api.config.yml.SameProductSettings;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.BatchRunningMarker;
 import org.open4goods.api.services.BatchService;
+import org.open4goods.api.services.metriks.GoogleSearchConsoleService;
+import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
 import org.open4goods.api.services.CompletionFacadeService;
@@ -267,7 +269,7 @@ public class ApiConfig {
 	@Bean
 	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository,
 			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget, FeedReadJournalService feedReadJournalService,
-			SameProductSettings sameProductSettings) {
+			SameProductSettings sameProductSettings, GoogleSearchConsoleService googleSearchConsoleService) {
 		BatchService batchService = new BatchService(aggregationFacadeService, completionFacadeService, verticalsConfigService, productRepository,  feedIndexingService, feedService, serialisationService, resourceService, apiProperties);
 		batchService.setBatchRunningMarker(batchRunningMarker);
 		batchService.setFeedReadJournal(feedReadJournalService);
@@ -276,6 +278,7 @@ public class ApiConfig {
 		batchService.setImpactScoreSnapshotRepository(impactScoreSnapshotRepository);
 		batchService.setFrozenForReindex(!reindexTarget.isBlank());
 		batchService.setSameProduct(sameProductSettings);
+		batchService.setPageClicks(new ProductPageClicks(googleSearchConsoleService));
 		return batchService;
 	}
 

@@ -47,7 +47,8 @@ import org.open4goods.model.vertical.matrix.VariantAxis.Role;
  * <p>The candidate key is the vertical, the brand and the name read in the titles ({@link VariantTitles}). A page is
  * {@code CERTAIN} when its titles agree on the name and on the stored storage and memory; it then joins the line of its
  * name and capacities. Inside a line, pages of the same memory and of one known, equal shade are the same product.
- * Heads follow {@link ProductDuplicateGroups#MASTER_ORDER} and its stability rule. {@code duplicateGroup}, the offers
+ * Heads are the pages with the most Google clicks, then follow {@link ProductDuplicateGroups#MASTER_ORDER}, with its
+ * stability rule. {@code duplicateGroup}, the offers
  * and the scores are only read.</p>
  */
 public final class VariantLines {
@@ -177,6 +178,23 @@ public final class VariantLines {
 	 */
 	public static Report assign(Collection<Product> cohort, VerticalConfig vertical,
 			SameProductCorrections corrections, long nowMillis, Duration maxOfferAge) {
+		return assign(cohort, vertical, corrections, nowMillis, maxOfferAge, null);
+	}
+
+	/**
+	 * Same, the heads being the pages with the most Google clicks before the master order (ADR 0031 section 4).
+	 *
+	 * @param cohort      the pages of the vertical, not excluded, with the link stored by the previous batch
+	 * @param vertical    the vertical
+	 * @param corrections human corrections ({@code SAME}, {@code SEPARATE})
+	 * @param nowMillis   current instant, epoch milliseconds
+	 * @param maxOfferAge maximum age of an active offer
+	 * @param clicks      Google clicks by product id over the window, a page absent having none; {@code null} when
+	 *                    they could not be read: the master order alone then elects the heads
+	 * @return the figures of the computation
+	 */
+	public static Report assign(Collection<Product> cohort, VerticalConfig vertical,
+			SameProductCorrections corrections, long nowMillis, Duration maxOfferAge, Map<Long, Long> clicks) {
 		Map<Long, ProductModelGroup> previous = new HashMap<>();
 		for (Product product : cohort) {
 			if (product.getModelGroup() != null && product.getId() != null) {
@@ -214,7 +232,7 @@ public final class VariantLines {
 				pages.add(page);
 			}
 		}
-		return lines(pages, vertical, axes, corrections, previous, nowMillis, maxOfferAge);
+		return lines(pages, vertical, axes, corrections, previous, nowMillis, maxOfferAge, clicks);
 	}
 
 	/** Brand and name keys that come with two network words in the vertical (Redmi Note 14 4G and 5G). */
@@ -460,7 +478,7 @@ public final class VariantLines {
 	/** Group the pages in lines, then in same products, and store their link. */
 	private static Report lines(List<Page> pages, VerticalConfig vertical, Axes axes,
 			SameProductCorrections corrections, Map<Long, ProductModelGroup> previous, long nowMillis,
-			Duration maxOfferAge) {
+			Duration maxOfferAge, Map<Long, Long> clicks) {
 		// Several memories for one model and storage: memory joins the key, a page without one goes apart
 		Map<String, Set<Double>> memories = new HashMap<>();
 		for (Page page : pages) {
@@ -485,7 +503,7 @@ public final class VariantLines {
 		Report report = Report.EMPTY;
 		for (Map.Entry<String, List<Page>> line : lines.entrySet()) {
 			report = sum(report, line(line.getKey(), line.getValue(), vertical, corrections, previous, nowMillis,
-					maxOfferAge));
+					maxOfferAge, clicks));
 		}
 		return report;
 	}
@@ -496,12 +514,12 @@ public final class VariantLines {
 
 	private static Report line(String lineKey, List<Page> members, VerticalConfig vertical,
 			SameProductCorrections corrections, Map<Long, ProductModelGroup> previous, long nowMillis,
-			Duration maxOfferAge) {
+			Duration maxOfferAge, Map<Long, Long> clicks) {
 		String baseModel = StringUtils.substringAfterLast(members.getFirst().candidateKey(),
 				ProductDuplicateGroups.KEY_SEPARATOR);
 		Election lineElection = elect(members.stream().map(Page::product).toList(), baseModel, vertical, previous,
 				group -> lineKey.equals(group.getLineKey()), ProductModelGroup::getLineHeadId,
-				ProductModelGroup::getLineChallengerId, nowMillis, maxOfferAge);
+				ProductModelGroup::getLineChallengerId, nowMillis, maxOfferAge, clicks);
 
 		// Same products: the line head first, then by GTIN
 		List<Page> ordered = new ArrayList<>(members);
@@ -524,12 +542,12 @@ public final class VariantLines {
 			Election election = elect(products, baseModel, vertical, previous,
 					stored -> stored.getGtins() != null && stored.getGtins().size() > 1
 							&& ids.contains(stored.getHeadId()),
-					ProductModelGroup::getHeadId, ProductModelGroup::getChallengerId, nowMillis, maxOfferAge);
+					ProductModelGroup::getHeadId, ProductModelGroup::getChallengerId, nowMillis, maxOfferAge, clicks);
 			List<String> gtins = products.stream().map(Product::gtin).toList();
 			for (Page page : group) {
 				Relation relation = group.size() > 1 ? Relation.SAME_PRODUCT
 						: members.size() > 1 ? Relation.VARIANT : Relation.UNCERTAIN;
-				store(page, lineKey, relation, gtins, election, lineElection, group, corrections, vertical);
+				store(page, lineKey, relation, gtins, election, lineElection, group, corrections, vertical, clicks);
 				report = sum(report, new Report(1, page.confidence() == Confidence.CERTAIN ? 1 : 0,
 						page.confidence() == Confidence.UNPROVEN ? 1 : 0,
 						page.confidence() == Confidence.CONTRADICTED ? 1 : 0, 0, 0, group.size() > 1 ? 1 : 0));
@@ -562,13 +580,13 @@ public final class VariantLines {
 	}
 
 	/**
-	 * Head of some pages by the master order among the indexable ones (all of them when none is), with the stability
-	 * rule over the head and challenger the previous batch stored on them.
+	 * Head of some pages among the indexable ones (all of them when none is): the most clicks, then the master order,
+	 * with the stability rule over the head and challenger the previous batch stored on them.
 	 */
 	private static Election elect(List<Product> products, String baseModel, VerticalConfig vertical,
 			Map<Long, ProductModelGroup> previous, Predicate<ProductModelGroup> same,
 			Function<ProductModelGroup, Long> head, Function<ProductModelGroup, Long> challenger, long nowMillis,
-			Duration maxOfferAge) {
+			Duration maxOfferAge, Map<Long, Long> clicks) {
 		List<Product> eligible = products.stream()
 				.filter(product -> ProductIndexability.isIndexable(product, vertical, ProductIndexRule.OFFER_OR_SCORE,
 						MASTER_MARKET, nowMillis, maxOfferAge))
@@ -576,7 +594,8 @@ public final class VariantLines {
 		if (eligible.isEmpty()) {
 			eligible = products;
 		}
-		Product winner = ProductDuplicateGroups.electWinner(eligible, baseModel, vertical, nowMillis, maxOfferAge);
+		Product winner = ProductDuplicateGroups.electWinner(eligible, baseModel, vertical, nowMillis, maxOfferAge,
+				product -> clicks == null ? 0L : clicks.getOrDefault(product.getId(), 0L));
 		List<ProductModelGroup> stored = products.stream().map(product -> previous.get(product.getId()))
 				.filter(Objects::nonNull).filter(same).toList();
 		Long previousHead = mostFrequent(stored.stream().map(head).toList());
@@ -596,7 +615,8 @@ public final class VariantLines {
 	}
 
 	private static void store(Page page, String lineKey, Relation relation, List<String> gtins, Election election,
-			Election lineElection, List<Page> group, SameProductCorrections corrections, VerticalConfig vertical) {
+			Election lineElection, List<Page> group, SameProductCorrections corrections, VerticalConfig vertical,
+			Map<Long, Long> clicks) {
 		Product product = page.product();
 		List<Evidence> evidence = new ArrayList<>(page.evidence());
 		for (Page other : group) {
@@ -622,6 +642,7 @@ public final class VariantLines {
 		link.setLineChallengerId(lineElection.challengerId());
 		link.setLineHead(product.getId().equals(lineElection.masterId()));
 		link.setShade(page.shade());
+		link.setClicks(clicks == null ? null : clicks.getOrDefault(product.getId(), 0L));
 		product.setModelGroup(link);
 	}
 

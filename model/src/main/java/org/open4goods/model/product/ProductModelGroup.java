@@ -135,6 +135,13 @@ public class ProductModelGroup {
 	private String shade;
 
 	/**
+	 * Google clicks of this page over the Search Console window, read by the batch that elected the heads (ADR 0031
+	 * section 4); {@code null} when the batch could not read them (no key, error). Not indexed.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Long clicks;
+
+	/**
 	 * Offers of the other joined pages, by market (GOU-5504, {@link TwinOffers}). {@code null} when there is none and in
 	 * a vertical whose joined view is off.
 	 */
@@ -314,5 +321,13 @@ public class ProductModelGroup {
 
 	public void setVariants(VariantList variants) {
 		this.variants = variants;
+	}
+
+	public Long getClicks() {
+		return clicks;
+	}
+
+	public void setClicks(Long clicks) {
+		this.clicks = clicks;
 	}
 }
