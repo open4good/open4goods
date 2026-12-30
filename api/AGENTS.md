@@ -349,9 +349,11 @@ l'adresse telle quelle. `Resource.equals` compare toujours l'adresse entière.
 - **Où** : au début de la complétion, qui précède l'agrégation dans le batch, puis dans `MediaAggregationService` à chaque
   fragment et à chaque `onProduct`, le seul passage des fiches sans offre ou hors catégorie. Une mise à jour partielle
   n'écrit pas les images. Pas de rattrapage en masse.
-- **Couverture** : une complétion qui retire des copies garde la couverture en place, y compris entre deux fichiers
-  identiques, comme pour une source au plafond. Quand c'est le flux qui les a retirées, rien ne la garde : la complétion
-  suivante élit la couverture sur les groupes sans ces copies, y compris si la source est repassée sous le plafond.
+- **Couverture** : la complétion qui retire des copies garde la couverture en place, y compris entre deux fichiers
+  identiques. Cette garde vaut pour cette passe seulement. Sous le plafond, la complétion suivante élit la couverture sur
+  les groupes sans ces copies et peut en changer. Il en va de même quand le flux a retiré les copies, ou l'agrégation du
+  batch après une complétion sautée (`shouldProcess` faux : copies toutes analysées et groupées), et quand le retrait a
+  ramené la source sous le plafond.
 
 ## Lire, choisir, puis analyser les images (GOU-5526)
 

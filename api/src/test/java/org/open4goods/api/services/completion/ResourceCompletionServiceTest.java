@@ -699,6 +699,49 @@ class ResourceCompletionServiceTest {
     @Test
     void theCoverStaysWhenItsRemovedCopiesMadeItsGroupTheMainOne() throws Exception {
         MediaAggregationService ingestion = capImagesAt(50);
+        Product product = productWhoseCoverGroupIsMadeOfAwinCopies();
+        String cover = product.getCoverImagePath();
+
+        service.processProduct(vertical, product);
+        ingestion.onProduct(product, vertical);
+
+        assertThat(product.getResources()).hasSize(3).extracting(Resource::path).contains(cover);
+        assertThat(product.getCoverImagePath()).isEqualTo(cover);
+    }
+
+    /**
+     * Known limit of GOU-5712: the cover is kept by the completion that removes the copies only. Under the cap, the next
+     * one elects it among the groups left, whether the completion or the aggregation removed the copies.
+     */
+    @Test
+    void underTheCapTheCoverIsElectedAgainByTheCompletionAfterTheRemovalOfItsCopies() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(50);
+        for (boolean removedByCompletion : List.of(true, false)) {
+            Product product = productWhoseCoverGroupIsMadeOfAwinCopies();
+            String cover = product.getCoverImagePath();
+            // Copies all analysed and grouped: the batch skips the completion, and its aggregation removes them
+            assertThat(service.shouldProcess(vertical, product)).isFalse();
+            if (removedByCompletion) {
+                service.processProduct(vertical, product);
+            } else {
+                ingestion.onProduct(product, vertical);
+            }
+            assertThat(product.getResources()).hasSize(3);
+            assertThat(product.getCoverImagePath()).isEqualTo(cover);
+            // Nothing changes until another reason starts a completion
+            assertThat(service.process(vertical, product)).isFalse();
+
+            service.processProduct(vertical, product);
+
+            assertThat(product.getResources()).hasSize(3).extracting(Resource::path).contains(cover);
+            assertThat(product.getCoverImagePath()).isNotEqualTo(cover)
+                    .isIn(product.getResources().stream().filter(r -> r.getUrl().startsWith("https://shop.test/b"))
+                            .map(Resource::path).toList());
+        }
+    }
+
+    /** The cover and three copies, whose recorded files differ, against two images of another view. */
+    private Product productWhoseCoverGroupIsMadeOfAwinCopies() throws Exception {
         Product product = new Product(123L);
         Resource cover = analysedImage(awinUrl("a.jpg", "0", "k1"), "shop", 1, new float[] { 1.0f, 0.0f });
         product.getResources().add(cover);
@@ -711,12 +754,7 @@ class ResourceCompletionServiceTest {
             product.getResources().add(
                     analysedImage("https://shop.test/b" + i + ".png", "shop", 10 + i, new float[] { 0.0f, 1.0f }));
         }
-
-        service.processProduct(vertical, product);
-        ingestion.onProduct(product, vertical);
-
-        assertThat(product.getResources()).hasSize(3).contains(cover);
-        assertThat(product.getCoverImagePath()).isEqualTo(cover.path());
+        return product;
     }
 
     @Test
