@@ -391,7 +391,8 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/oven.yml", "1223e81ced622d9f2a3d5f2eb79d96b9d3bd182da1d21091c230b502c5db4da7"),
         Map.entry("verticals/impactscores/refrigerator.yml", "5b8e9d00bad89de8d9aa097d097b5d766ffcd33187a632181e6d6d0ae319ad63"),
         Map.entry("verticals/impactscores/smartphones.yml", "197e6d62203c690473e43ac25bbe89837fc201253c222d1b69fc5a421a043bee"),
-        Map.entry("verticals/impactscores/tv.yml", "26c15005e903bc1b88e5735ccca68ad14d6a2939ea53269a5a0af62adab55e5b"),
+        // GOU-5744 v2.excludedModels, the hotel televisions (decision of 30/12)
+        Map.entry("verticals/impactscores/tv.yml", "153a92886b32cdc619f18eba220163684b96ec26a5565e72c42fe9099b9423fa"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
         Map.entry("verticals/impactscores/washing-machine.yml", "70cbf7844505667a59deeb1c4e5ea6a4ac63e81c92ff199927d7d652f6b7ce44"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "c16dfe827f3b1bffd8974ba0304b9478f9f94d66b26eb94f7bd6c333383b9e73"),
@@ -1419,6 +1420,42 @@ class VerticalYamlValidationTest {
                 assertThat(excluded).containsExactly("MONITOR", "PROFESSIONAL_DISPLAY", "SIGNAGE", "OTHER");
             } else {
                 assertThat(excluded).as("excludedEprelCategories of %s", config.getId()).isEmpty();
+            }
+        });
+    }
+
+    @Test
+    void v2BlankExcludedModelIsRefused() {
+        assertV2Refused(v2 -> v2.setExcludedModels(Map.of("LG", Arrays.asList("55AM960H0LD", " "))), "excludedModels");
+        assertV2Refused(v2 -> v2.setExcludedModels(Map.of("LG", List.of())), "excludedModels");
+        assertV2Refused(v2 -> v2.setExcludedModels(Map.of(" ", List.of("55AM960H0LD"))), "excludedModels");
+    }
+
+    /** GOU-5744: only the tv vertical excludes models, the hotel televisions, by full reference and without double. */
+    @Test
+    void onlyTvExcludesModels() {
+        assertThat(scoredVerticals()).allSatisfy(config -> {
+            Map<String, List<String>> excluded = config.getImpactScoreConfig().excludedModels();
+            if ("tv".equals(config.getId())) {
+                assertThat(excluded).containsOnlyKeys("LG", "PHILIPS", "SAMSUNG");
+                assertThat(excluded.values()).allSatisfy(models -> assertThat(models).doesNotHaveDuplicates()
+                    .allMatch(model -> model.length() >= 8, "full reference"));
+            } else {
+                assertThat(excluded).as("excludedModels of %s", config.getId()).isEmpty();
+            }
+        });
+    }
+
+    /** GOU-5744: only the tv vertical leaves out a value not above the one of another attribute. */
+    @Test
+    void onlyTvIgnoresValuesNotAboveTheirReference() {
+        assertThat(verticalsConfigService.getConfigsWithoutDefault()).allSatisfy(config -> {
+            Map<String, String> ignored = config.getParsers().getIgnoredUnlessAbove();
+            if ("tv".equals(config.getId())) {
+                assertThat(ignored)
+                    .isEqualTo(Map.of("POWER_CONSUMPTION_STANDBY_NETWORKD", "POWER_CONSUMPTION_STANDBY"));
+            } else {
+                assertThat(ignored).as("ignoredUnlessAbove of %s", config.getId()).isEmpty();
             }
         });
     }

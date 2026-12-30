@@ -85,6 +85,18 @@ class ImpactScoreConfigTest {
     }
 
     @Test
+    void excludedModelsApplyInV1AndV2() {
+        ImpactScoreConfig config = config();
+        config.getV2().setExcludedModels(Map.of("LG", List.of("55AM960H0LD")));
+        assertThat(config.excludedModels()).as("scope rule, also in V1 (GOU-5744)").containsOnlyKeys("LG");
+        config.setMethodologyVersion(2);
+        assertThat(config.excludedModels()).containsOnlyKeys("LG");
+        config.getV2().setExcludedModels(null);
+        assertThat(config.excludedModels()).isEmpty();
+        assertThat(new ImpactScoreV2Config().getExcludedModels()).isEmpty();
+    }
+
+    @Test
     void environmentOverrideWinsOverTheFile() {
         ImpactScoreConfig config = config();
         config.setMethodologyVersion(2);

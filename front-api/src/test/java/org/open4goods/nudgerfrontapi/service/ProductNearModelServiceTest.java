@@ -81,10 +81,12 @@ class ProductNearModelServiceTest {
         vertical.setI18n(Map.of("fr", home("lave-linge"), "de", home("waschmaschinen")));
         vertical.setSameProduct(new SameProductConfig());
         vertical.getSameProduct().setNearModel(true);
-        vertical.getSameProduct().setLabelAttributes(List.of("SPIN", "CLASS", "TYPE"));
+        vertical.getSameProduct().setLabelAttributes(List.of("SPIN", "CLASS", "TYPE", "DIAGONALE_POUCES",
+                "NOISE"));
         vertical.setAttributesConfig(new AttributesConfig(List.of(
-                attribute("SPIN", "Vitesse d'essorage", "tr/min"), attribute("CLASS", "Classe énergétique", null),
-                coded(attribute("TYPE", "Type de pose", null)))));
+                attribute("SPIN", "Vitesse d'essorage", "tr/min"), attribute("CLASS", "Classe énergétique (SDR)", null),
+                coded(attribute("TYPE", "Type de pose", null)), sized(),
+                attribute("NOISE", "Niveau sonore (essorage)", "dB"))));
         VerticalsConfigService verticals = mock(VerticalsConfigService.class);
         when(verticals.getConfigById(VERTICAL)).thenReturn(vertical);
         properties = new SameProductProperties();
@@ -217,20 +219,33 @@ class ProductNearModelServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "SPIN, 1400.0, 1200, Vitesse d'essorage, 1400, 1200, tr/min", "CLASS, A, C, Classe énergétique, A, C,",
+    @CsvSource({ "SPIN, 1400.0, 1200, Vitesse d'essorage, 1400, 1200, tr/min", "CLASS, A, C, Classe énergétique (SDR), A, C,",
+            "NOISE, 72, 76, Niveau sonore (essorage), 72, 76, dB",
+            "DIAGONALE_POUCES, 54.6, 65, Diagonale, '54,6', 65, '\"'", "DIAGONALE_POUCES, 55 pouces, 65, Diagonale (en pouces), 55 pouces, 65,",
             "TYPE, FREE, BUILT_IN, Type de pose, Pose libre, BUILT_IN," })
     void aLabelValueTakesTheNameUnitAndLabelsOfTheMatrix(String key, String here, String there, String name,
             String value, String otherValue, String unit) {
-        Product page = page(PAGE, "Acme WFQP901418VM");
-        Product other = page(B, "Acme WFQP901418VM");
-        page.getAttributes().getIndexed().put(key, new IndexedAttribute(key, here));
-        other.getAttributes().getIndexed().put(key, new IndexedAttribute(key, there));
-        page.getExternalIds().setEprel("1");
-        other.getExternalIds().setEprel("2");
-        judge(SameProductCorrections.NONE, page, other);
-
-        assertThat(map(page).difference())
+        assertThat(map(labelled(key, here, there)).difference())
                 .isEqualTo(new ProductNearModelDifferenceDto("LABEL", key, name, value, otherValue, unit));
+    }
+
+    @Test
+    void theAustrianPageReadsTheDifferenceInGerman() {
+        Product page = judged(SameProductCorrections.NONE, "Acme WFQP901418VM 7,5 kg", "Acme WFQP901418VM 9 kg");
+        stored.get(B).getNames().getUrl().put("de", "acme-de");
+        assertThat(service.map(page, vertical, Edition.DE_AT)).isEqualTo(new ProductNearModelDto("CONTRADICTED", B,
+                "ACME X" + B, "/waschmaschinen/acme-de", new ProductNearModelDifferenceDto("MEASURE", "KILOGRAMS",
+                        "Fassungsvermögen", "7,5", "9", "kg")));
+
+        page = labelled("DIAGONALE_POUCES", "54.6", "65.0");
+        stored.get(B).getNames().getUrl().put("de", "acme-de");
+        assertThat(service.map(page, vertical, Edition.DE_AT).difference())
+                .isEqualTo(new ProductNearModelDifferenceDto("LABEL", "DIAGONALE_POUCES", "Diagonale", "54,6", "65", "Zoll"));
+
+        // No German name: the link alone, never the French name
+        page = labelled("SPIN", "1400", "1200");
+        stored.get(B).getNames().getUrl().put("de", "acme-de");
+        assertThat(service.map(page, vertical, Edition.DE_AT).difference()).isNull();
     }
 
     @Test
@@ -353,6 +368,18 @@ class ProductNearModelServiceTest {
         return page;
     }
 
+    /** The first page, separated from the second one by a value of the energy label. */
+    private Product labelled(String key, String here, String there) {
+        Product page = page(PAGE, "Acme WFQP901418VM");
+        Product other = page(B, "Acme WFQP901418VM");
+        page.getAttributes().getIndexed().put(key, new IndexedAttribute(key, here));
+        other.getAttributes().getIndexed().put(key, new IndexedAttribute(key, there));
+        page.getExternalIds().setEprel("1");
+        other.getExternalIds().setEprel("2");
+        judge(SameProductCorrections.NONE, page, other);
+        return page;
+    }
+
     private void judge(SameProductCorrections corrections, Product page, Product master) {
         for (Product product : List.of(page, master)) {
             ProductDuplicateGroup candidates = new ProductDuplicateGroup();
@@ -395,6 +422,14 @@ class ProductNearModelServiceTest {
         if (suffix != null) {
             config.setSuffix(french(suffix));
         }
+        return config;
+    }
+
+    /** Its name repeats its unit in brackets. */
+    private static AttributeConfig sized() {
+        AttributeConfig config = attribute("DIAGONALE_POUCES", "Diagonale (en pouces)", "\"");
+        config.getName().put("de", "Diagonale (in Zoll)");
+        config.getSuffix().put("de", "Zoll");
         return config;
     }
 

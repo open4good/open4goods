@@ -11,6 +11,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -1393,6 +1395,79 @@ class ProductMappingServiceTest {
         assertThat(productJson(gtin, "?joinedOffers=true")).contains(near);
         assertThat(productJson(gtin, "?joinedOffers=true").replace(near, "")).as("nothing else changes")
                 .isEqualTo(without);
+    }
+
+    /**
+     * GOU-5754: with the near models on, a master page only lists the GTINs that the batch joined with it. Another page of
+     * its group may link it as a different model, even when nothing contradicts the master page itself.
+     */
+    @Test
+    void aMasterPageListsOnlyTheGtinsProvenToBeTheSameProduct() throws Exception {
+        Product master = groupedProduct(777L, 778L, 779L);
+        master.getNames().getUrl().put("fr", "777-own-slug");
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+        when(verticalsConfigService.getConfigById("tv")).thenReturn(vertical);
+        when(repository.getByIdWithoutEmbedding(777L)).thenReturn(master);
+        Product other = new Product(778L);
+        other.setVertical("tv");
+        other.getNames().getUrl().put("fr", "778-other-slug");
+        when(repository.multiGetFields(anyCollection(), any(String[].class))).thenReturn(Map.of(778L, other));
+        String without = productJson(777L, "?joinedOffers=true");
+        assertThat(without).contains(ALL_GTINS);
+
+        ProductModelGroup contradicted = verdict(ProductModelGroup.Confidence.CONTRADICTED, "777");
+        contradicted.setEvidence(List.of(new ProductModelGroup.Evidence(ProductModelGroup.EvidenceKind.MEASURE,
+                "INCHES", "55.0", "65.0", "778")));
+        // Alone in its case, then a mixed group (779 is a real duplicate, 778 is not), then the master left separate
+        assertProvenGtins(master, verdict(ProductModelGroup.Confidence.CERTAIN, "777"), "", without);
+        assertProvenGtins(master, verdict(ProductModelGroup.Confidence.CERTAIN, "777", "779"), "\"779\"", without);
+        assertProvenGtins(master, verdict(ProductModelGroup.Confidence.UNPROVEN, "777"), "", without);
+        assertProvenGtins(master, contradicted, "", without);
+
+        // No verdict yet, or a stale one: the list of the group
+        master.setModelGroup(null);
+        assertThat(productJson(777L, "?joinedOffers=true")).as("no verdict").isEqualTo(without);
+        ProductModelGroup stale = verdict(ProductModelGroup.Confidence.UNPROVEN, "777");
+        stale.setVertical("oven");
+        master.setModelGroup(stale);
+        assertThat(productJson(777L, "?joinedOffers=true")).as("stale verdict").isEqualTo(without);
+    }
+
+    private static final String ALL_GTINS = "\"alternativeGtins\":[\"778\",\"779\"]";
+
+    /** The page lists {@code listed}, and nothing else changes but its near model; nothing at all when it is off. */
+    private void assertProvenGtins(Product master, ProductModelGroup verdict, String listed, String without)
+            throws Exception {
+        String name = verdict.getConfidence() + " " + verdict.getGtins();
+        boolean separate = verdict.getConfidence() != ProductModelGroup.Confidence.CERTAIN;
+        master.setModelGroup(verdict);
+        sameProductProperties.setNearModelVerticals(Set.of());
+        assertThat(productJson(777L, "?joinedOffers=true")).as(name + ", flag off").isEqualTo(without);
+
+        sameProductProperties.setNearModelVerticals(Set.of("tv"));
+        assertThat(productJson(777L, "")).as(name + ", not asked for").isEqualTo(without);
+        clearInvocations(repository);
+        String answer = productJson(777L, "?joinedOffers=true");
+        // No read for the list: only the near model of a separate page reads the other one, as before
+        verify(repository, times(separate ? 1 : 0)).multiGetFields(anyCollection(), any(String[].class));
+        String proven = "\"alternativeGtins\":[" + listed + "]";
+        assertThat(answer).as(name).contains(proven);
+        assertThat(answer.contains("\"nearModel\"")).as(name).isEqualTo(separate);
+        // The master page, the canonical and all the rest stay
+        assertThat(answer.replaceFirst(",\"nearModel\":\\{.*?\\}(?=\\},\"identity\")", "").replace(proven, ALL_GTINS))
+                .as(name).isEqualTo(without);
+    }
+
+    /** Verdict of the batch on the master page of {@link #groupedProduct}. */
+    private static ProductModelGroup verdict(ProductModelGroup.Confidence confidence, String... gtins) {
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("tv");
+        group.setRelation(gtins.length > 1 ? ProductModelGroup.Relation.SAME_PRODUCT
+                : ProductModelGroup.Relation.UNCERTAIN);
+        group.setConfidence(confidence);
+        group.setGtins(List.of(gtins));
+        return group;
     }
 
     /** The answer of the controller, with the real mapping. */

@@ -2105,6 +2105,11 @@ class AttributeRealtimeAggregationServiceTest {
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3|3",
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3.1|",
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|0|0",
+			// GOU-5744: 15 years stretched the scale of all the televisions, the next declared value is 11
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|15|", // Continental Edison 3701542105884
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|13|",
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|12|12",
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|11|11",
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|72|", // Gorenje 3838782628047
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3|3",
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3.1|",
@@ -2141,6 +2146,45 @@ class AttributeRealtimeAggregationServiceTest {
 
 		IndexedAttribute indexed = product.getAttributes().getIndexed().get(key);
 		assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-5744: in the TV vertical, a networked standby below or equal to the standby is not provided, whatever the
+	 * order of the raw attributes. The standby and the raw attribute stay.
+	 */
+	@ParameterizedTest(name = "{0}: networked {1} W, standby {2} W -> {3}")
+	@CsvSource({
+			"tv, 0, 0.5,", // Continental Edison 3701542105884
+			"tv, 0.5, 2,", // Hisense 85E7S
+			"tv, 0.3, 0.3,", // Smart Tech 24HN01V3CA, sold as not connected
+			"tv, 0.6, 0.5, 0.6",
+			"tv, 2, 0.5, 2",
+			"tv, 0, 0,",
+			"tv, 0, , 0" }) // no standby to compare with
+	void onProductLeavesOutANetworkedStandbyNotAboveTheStandby(String vertical, String networked, String standby,
+			Double expected) throws Exception {
+		for (boolean networkedFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (networkedFirst) {
+				addSourcedAttribute(product, "POWERSTANDBYNETWORKED", networked, "eprel");
+			}
+			if (standby != null) {
+				addSourcedAttribute(product, "POWERSTANDBY", standby, "eprel");
+			}
+			if (!networkedFirst) {
+				addSourcedAttribute(product, "POWERSTANDBYNETWORKED", networked, "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+			IndexedAttribute kept = indexed.get("POWER_CONSUMPTION_STANDBY_NETWORKD");
+			assertThat(kept == null ? null : kept.getNumericValue()).as("networked first: %s", networkedFirst)
+					.isEqualTo(expected);
+			assertThat(indexed.containsKey("POWER_CONSUMPTION_STANDBY")).isEqualTo(standby != null);
+			assertThat(product.getAttributes().getAll()).containsKey("POWERSTANDBYNETWORKED");
+		}
 	}
 
 	/**
@@ -2326,6 +2370,30 @@ class AttributeRealtimeAggregationServiceTest {
 
 			IndexedAttribute indexed = product.getAttributes().getIndexed().get("WARRANTY");
 			assertThat(indexed == null ? null : indexed.getValue()).as(label).isEqualTo(expected);
+		}
+	}
+
+	/**
+	 * GOU-5744 with GOU-5747: the TV rules on the networked standby and on the support, and the Icecat warranty, apply
+	 * together without changing each other. The support left out (15 years) gives back no EPREL warranty: the one equal
+	 * to the software updates (8) stays out, and Icecat fills the gap. Same result whatever the order.
+	 */
+	@Test
+	void onProductAppliesTheTvRulesAndTheIcecatWarrantyTogether() throws Exception {
+		List<String[]> attributes = new ArrayList<>(eprelDurations("8", "15", "8", "8", null));
+		attributes.add(new String[] { "PERIODE DE GARANTIE", "2", "icecat.biz" });
+		attributes.add(new String[] { "POWERSTANDBYNETWORKED", "0", "eprel" });
+		attributes.add(new String[] { "POWERSTANDBY", "0.5", "eprel" });
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById("tv"));
+
+			Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+			assertThat(indexed).doesNotContainKeys("POWER_CONSUMPTION_STANDBY_NETWORKD", "MINGUARANTEEDSUPPORTYEARS");
+			assertThat(indexed.get("WARRANTY").getValue()).isEqualTo("2");
+			assertThat(indexed.get("POWER_CONSUMPTION_STANDBY").getNumericValue()).isEqualTo(0.5);
+			assertThat(indexed.get("MINAVAILABILITYSOFTWAREUPDATESYEARS").getNumericValue()).isEqualTo(8);
 		}
 	}
 

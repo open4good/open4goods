@@ -51,6 +51,15 @@ parsers:
     POWER_CONSUMPTION_OFF:
       min: 0.0
       max: 3.0
+    # GOU-5744: guaranteed support (years). 12 televisions declare 15 years in EPREL, without any source confirming it,
+    # and stretched the scale of all the others; the next value is 11.
+    MINGUARANTEEDSUPPORTYEARS:
+      min: 0.0
+      max: 12.0
+  # GOU-5744: a networked standby below or equal to the standby is not provided (0 W, or the standby typed twice in
+  # EPREL).
+  ignoredUnlessAbove:
+    POWER_CONSUMPTION_STANDBY_NETWORKD: POWER_CONSUMPTION_STANDBY
 
 order: 1
 

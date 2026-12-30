@@ -108,6 +108,8 @@ v2:
   minRealCriteriaCount: 2      # optional, at least 2 real criteria (GOU-3467); absent = no minimum
   eprelRequired: true          # false only where GOU-1877 lifts the filter
   excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]  # tv only (GOU-2165), empty by default
+  excludedModels:              # tv only (GOU-5744), full references by brand, empty by default
+    LG: [55AM960H0LD]
   minRatedForPositionLabel: 100  # no label below this rated cohort (default 100)
   positionLabels:              # best first; values from GOU-1877
     - level: excellent
@@ -151,6 +153,7 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
   (`docs/ImpactScore_Computation.md`, section 6, GOU-4773);
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
   rule of the vertical (3, GOU-3490);
+- `excludedModels()`: `v2.excludedModels` in V1 and V2, a scope rule too (3, GOU-5744);
 - `minRatedForPositionLabel()` (`null` in V1) and `positionLevel(betterThan, ratedCount)`, the label rule of 2.4.
   `positionLevel` reads the `v2` block in V1 too (GOU-3883): the label only reads the rank.
 
@@ -169,7 +172,8 @@ Validation (`VerticalYamlValidationTest`, and at load time for the override):
   `0 < minRealWeightCoverage <= 1`; `1 <= minRealCriteriaCount <= criteria
   weighted above 0` when set; `minRatedForPositionLabel >= 1` when set;
   `positionLabels` thresholds strictly decreasing, the last one 0; no blank
-  `excludedEprelCategories` entry;
+  `excludedEprelCategories` entry; no blank brand, empty brand or blank model
+  in `excludedModels`;
 - `methodologyVersion: 2` requires a `v2` block.
 
 ### 1.3 Elasticsearch mapping
@@ -623,7 +627,16 @@ offers it for ovens (rule of 2.5).
   professional and interactive displays, mobile screens and monitors, no
   consumer television. A blank category or `TELEVISION` stays. No reclassification: there is no monitor vertical. Applied in V1
   too (GOU-3490): a scope rule, not a rating rule.
-- Both rules apply only when V2 is active (accessors of 1.2); V1 is unchanged.
+- **Hotel televisions** (GOU-5744): `v2.excludedModels`, a map from brand to
+  full references, empty by default, cause `excluded_model`. EPREL files these
+  sets as `TELEVISION`, so the category cannot tell them apart. A reference is
+  compared on its letters and digits, ignoring case, with the model of the
+  product and with the EPREL model identifier; never as a prefix or a pattern.
+  Applied in V1 too, as a scope rule. List: `verticals/impactscores/tv.yml`;
+  manufacturer page of each reference: PR #4975.
+- The EPREL filter and the coverage rule apply only when V2 is active (accessors
+  of 1.2): V1 is unchanged by them. The two scope rules above, EPREL categories
+  and hotel televisions, apply in V1 as in V2.
 - The rule moves into a pure function (`ExclusionRules.evaluate(product,
   vConf)`) called by `updateExcludeStatus` and by the simulation.
 - **Re-evaluation of excluded products:** automatic at the first 13:00 batch
