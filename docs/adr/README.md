@@ -71,6 +71,11 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   fingerprint of each feed line, outside the heap. A complete pass removes
   what it did not see, an incomplete one keeps it 48 h. Off by default,
   measured on beta; skipping a line comes with lots 3a and 3b.
+- [ADR 0031: Smartphone variants: commercial model, axes, proof and lines](0031-smartphone-variants.md).
+  A smartphone model is its brand and the commercial name read in its titles,
+  never `MODEL` alone. Storage (and memory when several) makes list lines,
+  colour and shade make swatches; each page joins its line on proof. The line
+  head carries the line price; `ProductGroup` groups the colours of a line.
 
 ### Search and public surfaces
 
