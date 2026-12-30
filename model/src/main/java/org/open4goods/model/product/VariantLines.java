@@ -28,6 +28,7 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
+import org.open4goods.model.product.SameProductCorrections.NameCorrection;
 import org.open4goods.model.product.VariantTitles.Reading;
 import org.open4goods.model.product.VariantTitles.Vocabulary;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -42,7 +43,8 @@ import org.open4goods.model.vertical.matrix.VariantAxis.Role;
  * ({@link ProductModelGroup}). Computed by the batch whatever {@code variants.enabled}, so that they are measured before
  * a vertical is turned on.
  *
- * <p>The candidate key is the vertical, the brand and the name read in the titles ({@link VariantTitles}). A page is
+ * <p>The candidate key is the vertical, the brand and the name read in the titles ({@link VariantTitles}), or set by
+ * the corrections table ({@link SameProductCorrections#findName}), which changes no other page's name. A page is
  * {@code CERTAIN} when its titles agree on the name and on the stored storage and memory; it then joins the line of its
  * name and capacities. Inside a line, pages of the same memory and of one known, equal shade are the same product.
  * Heads follow {@link ProductDuplicateGroups#MASTER_ORDER} and its stability rule. {@code duplicateGroup}, the offers
@@ -77,19 +79,28 @@ public final class VariantLines {
 	 * @param certain      pages proven, on their line
 	 * @param unproven     pages on a line of their own, not proven
 	 * @param contradicted pages on a line of their own, contradicted by a stored attribute
+	 * @param corrected    pages whose name or same product comes from the corrections table, also counted in their
+	 *                     confidence
 	 * @param lines        lines of at least two pages
 	 * @param linedPages   pages in those lines
 	 * @param samePages    pages joined as the same product as another one
 	 */
-	public record Report(int named, int certain, int unproven, int contradicted, int lines, int linedPages,
-			int samePages) {
+	public record Report(int named, int certain, int unproven, int contradicted, int corrected, int lines,
+			int linedPages, int samePages) {
 
 		/** Report of a vertical that is not concerned. */
-		public static final Report EMPTY = new Report(0, 0, 0, 0, 0, 0, 0);
+		public static final Report EMPTY = new Report(0, 0, 0, 0, 0, 0, 0, 0);
 	}
 
 	/** The axes of the vertical matrix: storage, memory when declared, colour with shades when declared. */
 	record Axes(String storage, String memory, boolean memoryWhenSeveral, String colour) {
+	}
+
+	/**
+	 * Name of a page, read in its titles or set by the corrections table; {@code disputed} when a title gives another
+	 * one.
+	 */
+	private record Named(String key, String name, boolean disputed, List<Evidence> evidence) {
 	}
 
 	/** One page read: its name and verdict before the lines are known. */
@@ -168,7 +179,7 @@ public final class VariantLines {
 	 *
 	 * @param cohort      the pages of the vertical, not excluded, with the link stored by the previous batch
 	 * @param vertical    the vertical
-	 * @param corrections human corrections ({@code SAME}, {@code SEPARATE})
+	 * @param corrections human corrections ({@code SAME}, {@code SEPARATE}, {@code NAME})
 	 * @param nowMillis   current instant, epoch milliseconds
 	 * @param maxOfferAge maximum age of an active offer
 	 * @return the figures of the computation
@@ -200,14 +211,20 @@ public final class VariantLines {
 					: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted()
 							.map(title -> VariantTitles.read(title, brand, vocabulary)).toList());
 		}
-		Set<String> splitByNetwork = splitByNetwork(brands, readings);
+		Map<String, Set<String>> networks = networks(brands, readings);
+		Set<String> splitByNetwork = networks.entrySet().stream().filter(entry -> entry.getValue().size() > 1)
+				.map(Map.Entry::getKey).collect(Collectors.toSet());
 		Map<String, String> codeNames = codeNames(brands, readings, splitByNetwork, vocabulary);
 
 		List<Page> pages = new ArrayList<>();
 		for (Map.Entry<Product, List<Reading>> entry : readings.entrySet()) {
 			Product product = entry.getKey();
-			Page page = read(product, brands.get(product), entry.getValue(), splitByNetwork, codeNames, vertical,
-					axes, vocabulary);
+			String brand = brands.get(product);
+			Named named = corrections.findName(vertical.getId(), product.getId())
+					.map(correction -> setName(correction, brand, networks, vocabulary))
+					.orElseGet(() -> readName(product, brand, entry.getValue(), splitByNetwork, codeNames));
+			Page page = named == null ? null
+					: read(product, brand, entry.getValue(), named, vertical, axes, vocabulary);
 			if (page != null) {
 				pages.add(page);
 			}
@@ -215,8 +232,9 @@ public final class VariantLines {
 		return lines(pages, vertical, axes, corrections, previous, nowMillis, maxOfferAge);
 	}
 
-	/** Brand and name keys that come with two network words in the vertical (Redmi Note 14 4G and 5G). */
-	private static Set<String> splitByNetwork(Map<Product, String> brands, Map<Product, List<Reading>> readings) {
+	/** Network words of the titles, by brand and name key: two of them split the name (Redmi Note 14 4G and 5G). */
+	private static Map<String, Set<String>> networks(Map<Product, String> brands,
+			Map<Product, List<Reading>> readings) {
 		Map<String, Set<String>> networks = new HashMap<>();
 		readings.forEach((product, titles) -> {
 			for (Reading title : titles) {
@@ -226,8 +244,7 @@ public final class VariantLines {
 				}
 			}
 		});
-		return networks.entrySet().stream().filter(entry -> entry.getValue().size() > 1).map(Map.Entry::getKey)
-				.collect(Collectors.toSet());
+		return networks;
 	}
 
 	/** The name key a title gives once the network rule applies, {@code null} without one. */
@@ -273,9 +290,26 @@ public final class VariantLines {
 		return unique;
 	}
 
-	/** Name and verdict of one page, {@code null} when no title gives a name. */
-	private static Page read(Product product, String brand, List<Reading> titles, Set<String> splitByNetwork,
-			Map<String, String> codeNames, VerticalConfig vertical, Axes axes, Vocabulary vocabulary) {
+	/**
+	 * Name set by the corrections table, whatever the titles say; {@code null} when it holds no word of a name. Its
+	 * network word counts as in a title, and also where the titles of that name only give the other network.
+	 */
+	private static Named setName(NameCorrection correction, String brand, Map<String, Set<String>> networks,
+			Vocabulary vocabulary) {
+		Reading set = VariantTitles.readSetName(correction.name(), brand, vocabulary);
+		if (set.key() == null) {
+			return null;
+		}
+		Set<String> others = networks.getOrDefault(brand + "|" + set.key(), Set.of());
+		boolean split = set.network() != null && others.stream().anyMatch(other -> !other.equals(set.network()));
+		return new Named(split ? set.key() + set.network() : set.key(),
+				split ? set.name() + " " + set.network() : set.name(), false, List.of(new Evidence(
+						EvidenceKind.CORRECTION, Decision.NAME.name(), correction.proof(), null, null)));
+	}
+
+	/** Name most titles give, {@code null} when none gives one. */
+	private static Named readName(Product product, String brand, List<Reading> titles, Set<String> splitByNetwork,
+			Map<String, String> codeNames) {
 		List<String> rawTitles = product.getOfferNames() == null ? List.of()
 				: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted().toList();
 		Map<String, Integer> counts = new TreeMap<>();
@@ -314,14 +348,22 @@ public final class VariantLines {
 		List<Evidence> evidence = new ArrayList<>();
 		evidence.add(new Evidence(EvidenceKind.TITLE, byCode && !written.containsKey(key) ? CODE : null,
 				citing.get(key), null, null));
-		boolean unproven = false;
+		boolean disputed = false;
 		for (String other : counts.keySet()) {
 			if (!other.equals(key)) {
 				evidence.add(new Evidence(EvidenceKind.TITLE, SameProductProof.OTHER_MODEL, citing.get(other), other,
 						null));
-				unproven = true;
+				disputed = true;
 			}
 		}
+		return new Named(key, written.getOrDefault(key, key), disputed, evidence);
+	}
+
+	/** Verdict of one page whose name is known, from the capacities of its titles. */
+	private static Page read(Product product, String brand, List<Reading> titles, Named named, VerticalConfig vertical,
+			Axes axes, Vocabulary vocabulary) {
+		List<Evidence> evidence = new ArrayList<>(named.evidence());
+		boolean unproven = named.disputed();
 		boolean contradicted = false;
 
 		Set<Double> storages = new TreeSet<>();
@@ -357,9 +399,8 @@ public final class VariantLines {
 		}
 		Confidence confidence = contradicted ? Confidence.CONTRADICTED
 				: unproven ? Confidence.UNPROVEN : Confidence.CERTAIN;
-		String name = written.getOrDefault(key, key);
 		return new Page(product, vertical.getId() + ProductDuplicateGroups.KEY_SEPARATOR + brand
-				+ ProductDuplicateGroups.KEY_SEPARATOR + key, name, confidence, evidence, storage, memory,
+				+ ProductDuplicateGroups.KEY_SEPARATOR + named.key(), named.name(), confidence, evidence, storage, memory,
 				axes.colour() == null ? null : shade(shades, vocabulary));
 	}
 
@@ -479,11 +520,12 @@ public final class VariantLines {
 				store(page, lineKey, relation, gtins, election, lineElection, group, corrections, vertical);
 				report = sum(report, new Report(1, page.confidence() == Confidence.CERTAIN ? 1 : 0,
 						page.confidence() == Confidence.UNPROVEN ? 1 : 0,
-						page.confidence() == Confidence.CONTRADICTED ? 1 : 0, 0, 0, group.size() > 1 ? 1 : 0));
+						page.confidence() == Confidence.CONTRADICTED ? 1 : 0, isCorrected(page) ? 1 : 0, 0, 0,
+						group.size() > 1 ? 1 : 0));
 			}
 		}
 		if (members.size() > 1) {
-			report = sum(report, new Report(0, 0, 0, 0, 1, members.size(), 0));
+			report = sum(report, new Report(0, 0, 0, 0, 0, 1, members.size(), 0));
 		}
 		return report;
 	}
@@ -574,7 +616,13 @@ public final class VariantLines {
 
 	private static Report sum(Report a, Report b) {
 		return new Report(a.named() + b.named(), a.certain() + b.certain(), a.unproven() + b.unproven(),
-				a.contradicted() + b.contradicted(), a.lines() + b.lines(), a.linedPages() + b.linedPages(),
-				a.samePages() + b.samePages());
+				a.contradicted() + b.contradicted(), a.corrected() + b.corrected(), a.lines() + b.lines(),
+				a.linedPages() + b.linedPages(), a.samePages() + b.samePages());
+	}
+
+	/** Whether the link stored on the page comes from the corrections table. */
+	private static boolean isCorrected(Page page) {
+		return page.product().getModelGroup().getEvidence().stream()
+				.anyMatch(item -> item.kind() == EvidenceKind.CORRECTION);
 	}
 }

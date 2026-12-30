@@ -376,7 +376,7 @@
     {
       "name": "same-product.corrections-location",
       "type": "java.lang.String",
-      "description": "ADR 0027. Spring resource location of the corrections table of the same product rule (pairs of GTINs, SAME or SEPARATE). Blank: no correction.",
+      "description": "ADR 0027. Spring resource location of the corrections table of the same product rule (pairs of GTINs, SAME or SEPARATE; commercial NAME of one GTIN, ADR 0031). Blank: no correction.",
       "defaultValue": "classpath:same-product/same-product-corrections.csv"
     },
     {
