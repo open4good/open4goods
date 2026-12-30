@@ -28,14 +28,15 @@
         />
         <p class="pwa-barcode-scanner__status">{{ loadingLabel }}</p>
       </div>
+      <p
+        v-else
+        class="pwa-barcode-scanner__status"
+        role="alert"
+        data-test="pwa-barcode-status"
+      >
+        {{ statusMessage }}
+      </p>
     </div>
-    <p
-      v-if="statusMessage"
-      class="pwa-barcode-scanner__status"
-      data-test="pwa-barcode-status"
-    >
-      {{ statusMessage }}
-    </p>
   </div>
 </template>
 
@@ -254,5 +255,6 @@ onBeforeUnmount(stop)
 .pwa-barcode-scanner__status
   text-align: center
   color: rgba(var(--v-theme-text-neutral-secondary), 0.9)
-  margin-top: 12px
+  margin: 0
+  padding: 12px 16px
 </style>
