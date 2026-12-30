@@ -141,6 +141,21 @@ class AttributeMatrixEquivalenceTest {
 				.containsOnlyKeys("air-conditioner", "oven");
 	}
 
+	/** GOU-5666: packaged weights on smartphones; no other vertical refuses the source, none exposes the map. */
+	@Test
+	void theBoulangerWeightIsExcludedInSmartphonesOnly() {
+		AttributeConfig weight = service.getCatalogAttributeConfig("WEIGHT");
+		assertThat(weight.getExcludedSourcesByVertical()).containsOnlyKeys("smartphones");
+		service.getConfigsWithoutDefault().forEach(vertical -> {
+			AttributeConfig compiled = vertical.getAttributesConfig().getAttributeConfigByKey("WEIGHT");
+			if (compiled != null) {
+				assertThat(compiled.isExcludedSource("Boulanger")).as(vertical.getId())
+						.isEqualTo("smartphones".equals(vertical.getId()));
+				assertThat(compiled.getExcludedSourcesByVertical()).as(vertical.getId()).isEmpty();
+			}
+		});
+	}
+
 	private static Map<String, JsonNode> byKey(JsonNode configs) {
 		Map<String, JsonNode> byKey = new LinkedHashMap<>();
 		configs.forEach(config -> byKey.put(config.path("key").asString(), config));

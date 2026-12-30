@@ -26,8 +26,9 @@ import org.slf4j.LoggerFactory;
  * Decimals are kept in the output ("18 mois" gives "1.5", at most 2 decimals).
  * <p>
  * Several sources: the longest warranty wins, unless {@code parsers.warranty.eprelOnlyWhenPresent} of the vertical
- * makes a readable EPREL value the only source. An EPREL warranty equal to a support duration is left out before
- * this parser, by the aggregation ({@code eprelIgnoredFromYearsWhenEqualToSupport}, GOU-5122).
+ * makes a readable EPREL value the only source. An EPREL warranty equal to a support duration
+ * ({@code eprelIgnoredFromYearsWhenEqualToSupport}, GOU-5122) or whose raw value is too low
+ * ({@code eprelIgnoredBelowRawValue}, GOU-5666) is left out before this parser, by the aggregation.
  * <p>
  * Configuration (bounds, EPREL rule) is managed via {@link VerticalConfig.WarrantyParserConfig}.
  */

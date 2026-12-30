@@ -1809,6 +1809,13 @@ public class VerticalConfig {
 		 */
 		private Double eprelIgnoredFromYearsWhenEqualToSupport;
 
+		/**
+		 * An EPREL warranty whose raw value is below this number is left out: the field is in months, and a value such
+		 * as 6 may have been typed in months or in years. Compared with the value as EPREL gives it, not with the
+		 * duration read from it. The other sources stay. {@code null}: rule off (GOU-5666).
+		 */
+		private Double eprelIgnoredBelowRawValue;
+
 		public Double getMinYears() {
 			return minYears;
 		}
@@ -1839,6 +1846,14 @@ public class VerticalConfig {
 
 		public void setEprelIgnoredFromYearsWhenEqualToSupport(Double eprelIgnoredFromYearsWhenEqualToSupport) {
 			this.eprelIgnoredFromYearsWhenEqualToSupport = eprelIgnoredFromYearsWhenEqualToSupport;
+		}
+
+		public Double getEprelIgnoredBelowRawValue() {
+			return eprelIgnoredBelowRawValue;
+		}
+
+		public void setEprelIgnoredBelowRawValue(Double eprelIgnoredBelowRawValue) {
+			this.eprelIgnoredBelowRawValue = eprelIgnoredBelowRawValue;
 		}
 	}
 }

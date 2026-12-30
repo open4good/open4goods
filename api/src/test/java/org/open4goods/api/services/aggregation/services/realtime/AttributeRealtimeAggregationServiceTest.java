@@ -2267,11 +2267,11 @@ class AttributeRealtimeAggregationServiceTest {
 		}
 	}
 
-	/** GOU-5122: the rule is off without the key: a 5-year smartphone warranty equal to the support is kept. */
+	/** GOU-5122: the rule is off without the key: a 5-year smartphone warranty (60 months) equal to the support is kept. */
 	@Test
 	void onProductKeepsASmartphoneEprelWarrantyEqualToTheSupport() throws Exception {
 		Product product = productWithAttributesInOrder(
-				eprelDurations("5", "5", "5", "5", null).toArray(String[][]::new));
+				eprelDurations("60", "5", "5", "5", null).toArray(String[][]::new));
 
 		service.onProduct(product, realVerticals.getConfigById("smartphones"));
 
@@ -2291,6 +2291,63 @@ class AttributeRealtimeAggregationServiceTest {
 		service.onProduct(product, tv);
 
 		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WARRANTY");
+	}
+
+	/**
+	 * GOU-5666: in smartphones, an EPREL warranty whose raw value is below 12 is left out, whatever the order of the
+	 * raw attributes: the field is in months, and 6 may be months or years. The other verticals still read it.
+	 */
+	@ParameterizedTest(name = "{0}: EPREL {1}, merchant {2} -> {3}")
+	@CsvSource(nullValues = "-", value = {
+			"smartphones,     3,       -,     -",
+			"smartphones,     5,       -,     -",
+			"smartphones,     6,       -,     -",
+			"smartphones,     11.5,    -,     -",
+			"smartphones,     12,      -,     1",
+			"smartphones,     24,      -,     2",
+			"smartphones,     6,       2 ans, 2",
+			"smartphones,     24,      5 ans, 2",
+			"smartphones,     2 years, -,     2",
+			"smartphones,     -,       2 ans, 2",
+			"washing-machine, 6,       -,     6",
+			"tv,              6,       -,     6" })
+	void onProductLeavesOutALowSmartphoneEprelWarranty(String vertical, String warranty, String merchant,
+			String expected) throws Exception {
+		List<String[]> attributes = eprelDurations(warranty, null, null, null, merchant);
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			IndexedAttribute indexed = product.getAttributes().getIndexed().get("WARRANTY");
+			assertThat(indexed == null ? null : indexed.getValue()).isEqualTo(expected);
+			// the raw declarations stay
+			assertThat(product.getAttributes().getAll()).hasSize(attributes.size());
+		}
+	}
+
+	/**
+	 * GOU-5666: Boulanger gives the packaged weight of a smartphone. It is left out there, whatever the order of the raw
+	 * attributes, and still read in the other verticals.
+	 */
+	@ParameterizedTest(name = "{0}: Boulanger {1}, Icecat {2} -> {3}")
+	@CsvSource(nullValues = "-", value = {
+			"smartphones, 0.38 kg, -,     -",
+			"smartphones, 0.38 kg, 190 g, 0.19",
+			"oven,        38 kg,   -,     38" })
+	void onProductLeavesOutTheBoulangerWeightOfASmartphone(String vertical, String boulanger, String icecat,
+			Double expected) throws Exception {
+		List<String[]> attributes = Stream.of(new String[] { "POIDS", boulanger, "Boulanger" },
+				new String[] { "WEIGHT", icecat, "icecat.biz" }).filter(attribute -> attribute[1] != null).toList();
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			IndexedAttribute indexed = product.getAttributes().getIndexed().get("WEIGHT");
+			assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+			assertThat(product.getAttributes().getAll()).containsKey("POIDS");
+		}
 	}
 
 	/** Raw attributes as EPREL and Fnac give them in production; a {@code null} value gives no attribute. */
