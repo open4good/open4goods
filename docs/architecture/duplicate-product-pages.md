@@ -212,6 +212,31 @@ stored only, not searchable. front-api gives them in `attributes.twinAttributes`
   - a page that gets its own value shows it at once, and a page that changes vertical shows no value of a twin.
 - **Flag off**: front-api ignores the stored values at once, and the next batch removes them.
 
+## Near model
+
+A page that the batch left separate (`relation` `UNCERTAIN`) can link another page of its model (GOU-5753). front-api
+gives it in `base.nearModel` (`ProductNearModelService`), on the product page only, when the caller sends
+`joinedOffers=true`. The stored verdict is read as it is: no score, list, canonical or offer changes.
+
+- **`CONTRADICTED`**: links the page of the first evidence that comes from another page (`otherGtin`), and tells the
+  difference in `difference`. The evidence of the page alone is stored before it and is skipped: the title that cites
+  the model, and the doubts, whose measures carry the page's own GTIN.
+  - `MEASURE`: name and unit from `texts/edition_<language>.properties` (`near-model.<KEY>`). `LABEL`: name, unit and
+    value labels from the attribute matrix. The numbers are in the format of the edition.
+  - `TITLE` / `BUNDLE`: the stored title of each page, in the French editions only. The batch does not store which page
+    sells the lot, sometimes both do, so nothing tells it.
+  - `CORRECTION` / `SEPARATE`: the fact only, never its proof.
+  - Unknown or incomplete evidence: the link without `difference`.
+- **`UNPROVEN`**: never a `difference`. Links, among the other `duplicateGroup.gtins`, the head of the joined pages,
+  else the master page, else the first one by GTIN.
+- **No link** to a page that is gone, that is now in another vertical or that has no path in the edition. Without a
+  valid page, or when the read fails, `nearModel` is absent.
+- **Cost**: one request for the other pages, limited to the useful fields, and none when the flag is off, when the caller
+  does not ask for it or when the verdict gives no link.
+- **Flags**: `sameProduct.nearModel` (vertical YAML, `false` everywhere) or `same-product.near-model-verticals`
+  (front-api only, empty everywhere), whatever `sameProduct.enabled`. `smartphones` and `laptop` are never concerned.
+  Rollback: turn the flag off.
+
 ## Follow-up after activation
 
 CTO follow-up over 4 weeks: indexed pages, URLs per reference query,
