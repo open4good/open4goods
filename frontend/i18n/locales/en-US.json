@@ -2637,8 +2637,6 @@
     "partners_link": "our partners",
     "attributes": {
       "title": "Technical specifications",
-      "subtitle": "Browse every specification and filter with keywords.",
-      "searchPlaceholder": "Search a specification",
       "report": {
         "label": "Report incorrect data",
         "subject": "Error on a product page: {gtin}",
@@ -2730,25 +2728,6 @@
         },
         "notes": {
           "eprelOnMarketEndFarFutureHidden": "Events with market end dates beyond {maxYears} years are hidden because manufacturers can adjust them later in EPREL."
-        }
-      },
-      "detailed": {
-        "title": "Detailed specifications",
-        "unknownLabel": "Specification",
-        "untitledGroup": "Additional details",
-        "empty": "No detailed specifications are available for this product yet.",
-        "noResults": "No specifications match your search.",
-        "viewTable": "Table view",
-        "viewCards": "Card view",
-        "showDetails": "Show category details",
-        "hideDetails": "Hide category details",
-        "tooltips": {
-          "viewTable": "Show specifications as a table",
-          "viewCards": "Show specifications as cards"
-        },
-        "columns": {
-          "group": "Category",
-          "count": "Count"
         }
       },
       "sourcing": {
@@ -3234,8 +3213,7 @@
         },
         "attributes": {
           "summary": "Summary",
-          "dates": "Dates",
-          "details": "Details"
+          "dates": "Dates"
         }
       }
     },

@@ -2637,8 +2637,6 @@
     "partners_link": "nos partenaires",
     "attributes": {
       "title": "Caractéristiques techniques",
-      "subtitle": "Explorez toutes les caractéristiques et filtrez par mots-clés.",
-      "searchPlaceholder": "Rechercher une caractéristique",
       "report": {
         "label": "Signaler une donnée fausse",
         "subject": "Erreur sur une fiche : {gtin}",
@@ -2730,25 +2728,6 @@
         },
         "notes": {
           "eprelOnMarketEndFarFutureHidden": "Les événements de fin de commercialisation au-delà de {maxYears} ans sont masqués car les fabricants peuvent ajuster cette date ensuite dans EPREL."
-        }
-      },
-      "detailed": {
-        "title": "Caractéristiques détaillées",
-        "unknownLabel": "Spécification",
-        "untitledGroup": "Détails complémentaires",
-        "empty": "Aucune caractéristique détaillée n'est disponible pour ce produit pour le moment.",
-        "noResults": "Aucune caractéristique ne correspond à votre recherche.",
-        "viewTable": "Vue tableau",
-        "viewCards": "Vue cartes",
-        "showDetails": "Afficher les détails de la catégorie",
-        "hideDetails": "Masquer les détails de la catégorie",
-        "tooltips": {
-          "viewTable": "Afficher les caractéristiques en tableau",
-          "viewCards": "Afficher les caractéristiques en cartes"
-        },
-        "columns": {
-          "group": "Catégorie",
-          "count": "Nombre"
         }
       },
       "sourcing": {
@@ -3226,8 +3205,7 @@
         },
         "attributes": {
           "summary": "Synthèse",
-          "dates": "Dates",
-          "details": "Détails"
+          "dates": "Dates"
         }
       }
     },

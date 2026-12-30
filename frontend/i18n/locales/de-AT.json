@@ -2637,8 +2637,6 @@
     "partners_link": "unsere Partner",
     "attributes": {
       "title": "Technische Merkmale",
-      "subtitle": "Entdecken Sie alle Merkmale und filtern Sie nach Stichwörtern.",
-      "searchPlaceholder": "Ein Merkmal suchen",
       "report": {
         "label": "Falsche Angabe melden",
         "subject": "Fehler auf einer Produktseite: {gtin}",
@@ -2730,25 +2728,6 @@
         },
         "notes": {
           "eprelOnMarketEndFarFutureHidden": "Ereignisse zum Vertriebsende, die mehr als {maxYears} Jahre in der Zukunft liegen, werden ausgeblendet, da die Hersteller dieses Datum später in EPREL anpassen können."
-        }
-      },
-      "detailed": {
-        "title": "Detaillierte Merkmale",
-        "unknownLabel": "Spezifikation",
-        "untitledGroup": "Weitere Details",
-        "empty": "Für dieses Produkt sind derzeit keine detaillierten Merkmale verfügbar.",
-        "noResults": "Kein Merkmal entspricht Ihrer Suche.",
-        "viewTable": "Tabellenansicht",
-        "viewCards": "Kartenansicht",
-        "showDetails": "Details der Kategorie anzeigen",
-        "hideDetails": "Details der Kategorie ausblenden",
-        "tooltips": {
-          "viewTable": "Merkmale als Tabelle anzeigen",
-          "viewCards": "Merkmale als Karten anzeigen"
-        },
-        "columns": {
-          "group": "Kategorie",
-          "count": "Anzahl"
         }
       },
       "sourcing": {
@@ -3226,8 +3205,7 @@
         },
         "attributes": {
           "summary": "Zusammenfassung",
-          "dates": "Zeitpunkte",
-          "details": "Details"
+          "dates": "Zeitpunkte"
         }
       }
     },
