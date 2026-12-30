@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
@@ -38,6 +39,8 @@ import org.springframework.scheduling.support.CronExpression;
  * disagree on the verticals whose joined view is on.
  * <p>
  * GOU-4937: same rule for {@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY}, read by the api, front-api and ui.
+ * <p>
+ * GOU-5759: same rule for {@value VariantLines#ENABLED_VERTICALS_PROPERTY} (ADR 0031, section 7).
  */
 class BrandCriteriaVerticalsParityTest {
 
@@ -71,6 +74,23 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(profiles.endsWith("beta") ? "washing-machine,dishwasher,tv,refrigerator" : "");
         assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
                 .isEqualTo(api);
+    }
+
+    /**
+     * ADR 0031 (GOU-5759): the variants are off in every environment, in both modules, until a lot turns them on in
+     * beta; the Google list is read by front-api only.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void bothModulesListTheSameVerticalsOfTheVariants(String profiles) {
+        String placeholder = "${" + VariantLines.ENABLED_VERTICALS_PROPERTY + "}";
+        String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
+
+        assertThat(api).as("api %s", profiles).isEmpty();
+        assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
+                .isEqualTo(api);
+        assertThat(resolve("classpath:/application.yml", profiles, "${" + VariantLines.GOOGLE_VERTICALS_PROPERTY + "}"))
+                .as("front-api %s", profiles).isEmpty();
     }
 
     /** GOU-5753: declared, and off in every environment until the site shows it. */

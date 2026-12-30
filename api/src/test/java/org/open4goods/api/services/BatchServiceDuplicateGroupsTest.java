@@ -3,6 +3,7 @@ package org.open4goods.api.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
@@ -28,7 +30,11 @@ import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -217,6 +223,49 @@ class BatchServiceDuplicateGroupsTest {
 	void anUnknownVerticalOfTheEnvironmentListStopsTheStart() {
 		assertThatThrownBy(() -> SameProductSettings.of(Set.of("dishwashers"), SameProductCorrections.NONE,
 				"dishwasher"::equals)).isInstanceOf(IllegalStateException.class).hasMessageContaining("dishwashers");
+		assertThatThrownBy(() -> SameProductSettings.of(Set.of(), SameProductCorrections.NONE, Set.of("smartphone"),
+				"smartphones"::equals)).isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("variants.enabled-verticals: smartphone");
+	}
+
+	/**
+	 * ADR 0031 (GOU-5759): the smartphones get their name, proof and line from the titles, whatever the flags; the
+	 * exact duplicates of a line get the offers of their twins only once the environment list turns the variants on.
+	 */
+	@Test
+	void theSmartphonesGetTheirLinesAndTheOffersOfTheirTwinsOnlyWhenTurnedOn() throws Exception {
+		VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+				.getConfigById("smartphones");
+		Product offered = phone(8_806_095_852_393L, true, "Samsung Galaxy S25 128 Go Bleu nuit");
+		Product other = phone(8_806_095_800_001L, false, "Samsung Galaxy S25 5G 128Go Bleu nuit");
+		Product light = phone(8_806_095_851_143L, false, "Samsung Galaxy S25 128 Go Bleu clair");
+		List<Product> products = List.of(offered, other, light);
+
+		assertThat(timings(() -> BatchService.assignSameProductGroups(products, smartphones,
+				SameProductSettings.DEFAULT))).containsExactly("Variant lines of vertical smartphones (variants "
+						+ "disabled) : 3 named pages, 3 certain, 0 unproven, 0 contradicted, 3 pages in 1 lines, "
+						+ "2 pages joined as the same product");
+		assertThat(other.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(other.getModelGroup().getLineKey()).isEqualTo("smartphones|SAMSUNG|S25|128");
+		assertThat(light.getModelGroup().getRelation()).isEqualTo(Relation.VARIANT);
+		assertThat(other.getModelGroup().getTwins()).isNull();
+
+		BatchService.assignSameProductGroups(products, smartphones,
+				SameProductSettings.of(Set.of(), SameProductCorrections.NONE, Set.of("smartphones"), id -> true));
+		assertThat(other.getModelGroup().getTwins().get(Market.FR).offers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getGtin()).isEqualTo(offered.gtin()));
+		assertThat(light.getModelGroup().getTwins()).isNull();
+	}
+
+	private static Product phone(long id, boolean offered, String title) {
+		Product product = page(id, "smartphones", offered);
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "SAMSUNG");
+		product.getAttributes().getReferentielAttributes().remove(ReferentielKey.MODEL);
+		product.getAttributes().getIndexed().put("STORAGE_CAPACITY", new IndexedAttribute("STORAGE_CAPACITY", "128"));
+		product.getAttributes().getIndexed().put("RAM_CAPACITY", new IndexedAttribute("RAM_CAPACITY", "12"));
+		product.setOfferNames(Set.of(title));
+		return product;
 	}
 
 	private static List<String> timings(Runnable step) {

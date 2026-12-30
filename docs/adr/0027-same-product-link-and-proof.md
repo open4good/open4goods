@@ -126,6 +126,8 @@ not see them. No ImpactScore changes.
 - The proof is computed in every concerned vertical whatever the flag, so that it can be measured before activation.
   `smartphones` stays out (true variants), and so does `laptop`: one model name covers several configurations
   (processor, memory, storage). Laptops keep their duplicate groups and their canonical.
+  [ADR 0031](0031-smartphone-variants.md) amends this point: `smartphones` gets its candidates from the commercial
+  name and uses `VARIANT` next to `SAME_PRODUCT`.
 
 ## What changes in ADR 0024
 

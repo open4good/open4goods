@@ -7,6 +7,7 @@ import org.open4goods.api.config.yml.TwinOffersSweepProperties;
 import org.open4goods.api.services.TwinOffersSweepService;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -36,7 +37,8 @@ public class TwinOffersSweepConfig {
 
 	private static List<String> enabledVerticals(VerticalsConfigService verticals, SameProductSettings settings) {
 		return verticals.getConfigsWithoutDefault().stream()
-				.filter(vertical -> SameProductGroups.isEnabled(vertical, settings.enabledVerticals()))
+				.filter(vertical -> SameProductGroups.isEnabled(vertical, settings.enabledVerticals())
+						|| VariantLines.isEnabled(vertical, settings.variantVerticals()))
 				.map(VerticalConfig::getId).toList();
 	}
 }

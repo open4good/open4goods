@@ -1,0 +1,580 @@
+package org.open4goods.model.product;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+
+import org.apache.commons.lang3.StringUtils;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.product.ProductDuplicateGroups.Election;
+import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.ProductModelGroup.Evidence;
+import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
+import org.open4goods.model.product.ProductModelGroup.Relation;
+import org.open4goods.model.product.SameProductCorrections.Correction;
+import org.open4goods.model.product.SameProductCorrections.Decision;
+import org.open4goods.model.product.VariantTitles.Reading;
+import org.open4goods.model.product.VariantTitles.Vocabulary;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.VariantsConfig;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.VariantAxis;
+import org.open4goods.model.vertical.matrix.VariantAxis.Role;
+
+/**
+ * Commercial names, proof and lines of a vertical with variants (ADR 0031, GOU-5759), stored on each page with a name
+ * ({@link ProductModelGroup}). Computed by the batch whatever {@code variants.enabled}, so that they are measured before
+ * a vertical is turned on.
+ *
+ * <p>The candidate key is the vertical, the brand and the name read in the titles ({@link VariantTitles}). A page is
+ * {@code CERTAIN} when its titles agree on the name and on the stored storage and memory; it then joins the line of its
+ * name and capacities. Inside a line, pages of the same memory and of one known, equal shade are the same product.
+ * Heads follow {@link ProductDuplicateGroups#MASTER_ORDER} and its stability rule. {@code duplicateGroup}, the offers
+ * and the scores are only read.</p>
+ */
+public final class VariantLines {
+
+	/**
+	 * Comma-separated vertical ids whose variants are enabled in one environment whatever their YAML flag. Read by the
+	 * api and front-api, which must receive the same value.
+	 */
+	public static final String ENABLED_VERTICALS_PROPERTY = "variants.enabled-verticals";
+
+	/** Same, for {@code variants.google}. */
+	public static final String GOOGLE_VERTICALS_PROPERTY = "variants.google-verticals";
+
+	/** Evidence name of a title that gives the name through the code table. */
+	static final String CODE = "CODE";
+
+	private static final Market MASTER_MARKET = Market.FR;
+
+	private static final Comparator<Product> BY_ID = Comparator.comparing(Product::getId,
+			Comparator.nullsLast(Comparator.naturalOrder()));
+
+	private VariantLines() {
+	}
+
+	/**
+	 * Figures of one vertical computation, logged by the batch.
+	 *
+	 * @param named        pages with a name
+	 * @param certain      pages proven, on their line
+	 * @param unproven     pages on a line of their own, not proven
+	 * @param contradicted pages on a line of their own, contradicted by a stored attribute
+	 * @param lines        lines of at least two pages
+	 * @param linedPages   pages in those lines
+	 * @param samePages    pages joined as the same product as another one
+	 */
+	public record Report(int named, int certain, int unproven, int contradicted, int lines, int linedPages,
+			int samePages) {
+
+		/** Report of a vertical that is not concerned. */
+		public static final Report EMPTY = new Report(0, 0, 0, 0, 0, 0, 0);
+	}
+
+	/** The axes of the vertical matrix: storage, memory when declared, colour with shades when declared. */
+	record Axes(String storage, String memory, boolean memoryWhenSeveral, String colour) {
+	}
+
+	/** One page read: its name and verdict before the lines are known. */
+	private record Page(Product product, String candidateKey, String name, Confidence confidence,
+			List<Evidence> evidence, Double storage, Double memory, String shade) {
+	}
+
+	/**
+	 * Whether the vertical has variants: its matrix declares a primary {@code variantAxis}.
+	 *
+	 * @param vertical vertical, may be {@code null}
+	 * @return {@code true} when lines are computed for the vertical
+	 */
+	public static boolean isConcerned(VerticalConfig vertical) {
+		return axes(vertical) != null;
+	}
+
+	/**
+	 * Whether the readers use the lines of a vertical (lists, swatches, grid) and join its exact duplicates.
+	 *
+	 * @param vertical              vertical, may be {@code null}
+	 * @param extraEnabledVerticals vertical ids enabled in one environment whatever their YAML flag, may be
+	 *                              {@code null}
+	 * @return {@code true} when the vertical has variants and is enabled by its flag or by the environment
+	 */
+	public static boolean isEnabled(VerticalConfig vertical, Set<String> extraEnabledVerticals) {
+		return isConcerned(vertical) && ((vertical.getVariants() != null && vertical.getVariants().isEnabled())
+				|| (extraEnabledVerticals != null && extraEnabledVerticals.contains(vertical.getId())));
+	}
+
+	/**
+	 * Whether the readers send the variants of a vertical to Google.
+	 *
+	 * @param vertical             vertical, may be {@code null}
+	 * @param extraGoogleVerticals vertical ids enabled in one environment whatever their YAML flag, may be {@code null}
+	 * @return {@code true} when the vertical has variants and is enabled by its flag or by the environment
+	 */
+	public static boolean isGoogleEnabled(VerticalConfig vertical, Set<String> extraGoogleVerticals) {
+		return isConcerned(vertical) && ((vertical.getVariants() != null && vertical.getVariants().isGoogle())
+				|| (extraGoogleVerticals != null && extraGoogleVerticals.contains(vertical.getId())));
+	}
+
+	/** The axes of the vertical, {@code null} without a primary axis. */
+	static Axes axes(VerticalConfig vertical) {
+		if (vertical == null || vertical.getAttributesConfig() == null) {
+			return null;
+		}
+		Map<Integer, String> primary = new TreeMap<>();
+		boolean memoryWhenSeveral = false;
+		String colour = null;
+		for (AttributeConfig attribute : vertical.getAttributesConfig().getConfigs()) {
+			AttributeGovernance governance = attribute.getGovernance();
+			VariantAxis axis = governance == null ? null : governance.variantAxis();
+			if (axis == null || axis.role() == null) {
+				continue;
+			}
+			if (axis.role() == Role.PRIMARY && axis.order() != null) {
+				primary.put(axis.order(), attribute.getKey());
+				if (axis.order() > 1) {
+					memoryWhenSeveral = axis.onlyWhenSeveral();
+				}
+			} else if (axis.role() == Role.SECONDARY && axis.shade()) {
+				colour = attribute.getKey();
+			}
+		}
+		if (primary.isEmpty()) {
+			return null;
+		}
+		List<String> keys = new ArrayList<>(primary.values());
+		return new Axes(keys.getFirst(), keys.size() > 1 ? keys.get(1) : null, memoryWhenSeveral, colour);
+	}
+
+	/**
+	 * Read the names, judge each page and store its line. Every page of the cohort loses its previous link first; a page
+	 * without name, and every page of a vertical without variants, keeps none.
+	 *
+	 * @param cohort      the pages of the vertical, not excluded, with the link stored by the previous batch
+	 * @param vertical    the vertical
+	 * @param corrections human corrections ({@code SAME}, {@code SEPARATE})
+	 * @param nowMillis   current instant, epoch milliseconds
+	 * @param maxOfferAge maximum age of an active offer
+	 * @return the figures of the computation
+	 */
+	public static Report assign(Collection<Product> cohort, VerticalConfig vertical,
+			SameProductCorrections corrections, long nowMillis, Duration maxOfferAge) {
+		Map<Long, ProductModelGroup> previous = new HashMap<>();
+		for (Product product : cohort) {
+			if (product.getModelGroup() != null && product.getId() != null) {
+				previous.put(product.getId(), product.getModelGroup());
+			}
+			product.setModelGroup(null);
+		}
+		Axes axes = axes(vertical);
+		if (axes == null) {
+			return Report.EMPTY;
+		}
+		VariantsConfig config = vertical.getVariants() == null ? new VariantsConfig() : vertical.getVariants();
+		Vocabulary vocabulary = Vocabulary.of(config);
+		Map<Product, String> brands = new LinkedHashMap<>();
+		Map<Product, List<Reading>> readings = new LinkedHashMap<>();
+		for (Product product : cohort.stream().sorted(BY_ID).toList()) {
+			String brand = ProductDuplicateGroups.normaliseBrand(product.brand(), vertical.getBrandsAlias());
+			if (brand.isEmpty() || product.getId() == null) {
+				continue;
+			}
+			brands.put(product, brand);
+			readings.put(product, product.getOfferNames() == null ? List.of()
+					: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted()
+							.map(title -> VariantTitles.read(title, brand, vocabulary)).toList());
+		}
+		Set<String> splitByNetwork = splitByNetwork(brands, readings);
+		Map<String, String> codeNames = codeNames(brands, readings, splitByNetwork, vocabulary);
+
+		List<Page> pages = new ArrayList<>();
+		for (Map.Entry<Product, List<Reading>> entry : readings.entrySet()) {
+			Product product = entry.getKey();
+			Page page = read(product, brands.get(product), entry.getValue(), splitByNetwork, codeNames, vertical,
+					axes, vocabulary);
+			if (page != null) {
+				pages.add(page);
+			}
+		}
+		return lines(pages, vertical, axes, corrections, previous, nowMillis, maxOfferAge);
+	}
+
+	/** Brand and name keys that come with two network words in the vertical (Redmi Note 14 4G and 5G). */
+	private static Set<String> splitByNetwork(Map<Product, String> brands, Map<Product, List<Reading>> readings) {
+		Map<String, Set<String>> networks = new HashMap<>();
+		readings.forEach((product, titles) -> {
+			for (Reading title : titles) {
+				if (title.key() != null && title.network() != null) {
+					networks.computeIfAbsent(brands.get(product) + "|" + title.key(), key -> new HashSet<>())
+							.add(title.network());
+				}
+			}
+		});
+		return networks.entrySet().stream().filter(entry -> entry.getValue().size() > 1).map(Map.Entry::getKey)
+				.collect(Collectors.toSet());
+	}
+
+	/** The name key a title gives once the network rule applies, {@code null} without one. */
+	private static String nameKey(Reading title, String brand, Set<String> splitByNetwork) {
+		if (title.key() == null || !splitByNetwork.contains(brand + "|" + title.key())) {
+			return title.key();
+		}
+		return title.network() == null ? null : title.key() + title.network();
+	}
+
+	/**
+	 * Clean codes linked to exactly one name, by brand and code, from the pages whose titles all agree on a name: the
+	 * code of their titles and of their stored model.
+	 */
+	private static Map<String, String> codeNames(Map<Product, String> brands, Map<Product, List<Reading>> readings,
+			Set<String> splitByNetwork, Vocabulary vocabulary) {
+		Map<String, Set<String>> names = new HashMap<>();
+		readings.forEach((product, titles) -> {
+			String brand = brands.get(product);
+			Set<String> keys = titles.stream().map(title -> nameKey(title, brand, splitByNetwork))
+					.filter(Objects::nonNull).collect(Collectors.toSet());
+			if (keys.size() != 1) {
+				return;
+			}
+			Set<String> codes = titles.stream().map(Reading::code).filter(Objects::nonNull)
+					.collect(Collectors.toCollection(HashSet::new));
+			if (StringUtils.isNotBlank(product.model())) {
+				String code = VariantTitles.read(product.model(), brand, vocabulary).code();
+				if (code != null) {
+					codes.add(code);
+				}
+			}
+			for (String code : codes) {
+				names.computeIfAbsent(brand + "|" + code, key -> new HashSet<>()).add(keys.iterator().next());
+			}
+		});
+		Map<String, String> unique = new HashMap<>();
+		names.forEach((code, keys) -> {
+			if (keys.size() == 1) {
+				unique.put(code, keys.iterator().next());
+			}
+		});
+		return unique;
+	}
+
+	/** Name and verdict of one page, {@code null} when no title gives a name. */
+	private static Page read(Product product, String brand, List<Reading> titles, Set<String> splitByNetwork,
+			Map<String, String> codeNames, VerticalConfig vertical, Axes axes, Vocabulary vocabulary) {
+		List<String> rawTitles = product.getOfferNames() == null ? List.of()
+				: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted().toList();
+		Map<String, Integer> counts = new TreeMap<>();
+		Map<String, String> written = new HashMap<>();
+		Map<String, String> citing = new HashMap<>();
+		boolean byCode = false;
+		for (int i = 0; i < titles.size(); i++) {
+			Reading title = titles.get(i);
+			String key = nameKey(title, brand, splitByNetwork);
+			boolean fromCode = false;
+			if (key == null && title.key() == null && title.code() != null) {
+				key = codeNames.get(brand + "|" + title.code());
+				fromCode = key != null;
+			}
+			if (key == null) {
+				continue;
+			}
+			counts.merge(key, 1, Integer::sum);
+			if (!fromCode) {
+				String name = title.name();
+				if (title.network() != null && !key.equals(title.key())) {
+					name = name + " " + title.network();
+				}
+				written.merge(key, name, (a, b) -> a.length() >= b.length() ? a : b);
+			}
+			citing.putIfAbsent(key, rawTitles.get(i));
+			byCode |= fromCode;
+		}
+		if (counts.isEmpty()) {
+			return null;
+		}
+		String key = counts.entrySet().stream()
+				.max(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue)
+						.thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
+				.map(Map.Entry::getKey).orElseThrow();
+		List<Evidence> evidence = new ArrayList<>();
+		evidence.add(new Evidence(EvidenceKind.TITLE, byCode && !written.containsKey(key) ? CODE : null,
+				citing.get(key), null, null));
+		boolean unproven = false;
+		for (String other : counts.keySet()) {
+			if (!other.equals(key)) {
+				evidence.add(new Evidence(EvidenceKind.TITLE, SameProductProof.OTHER_MODEL, citing.get(other), other,
+						null));
+				unproven = true;
+			}
+		}
+		boolean contradicted = false;
+
+		Set<Double> storages = new TreeSet<>();
+		Set<Double> memories = new TreeSet<>();
+		Set<String> shades = new TreeSet<>();
+		titles.forEach(title -> {
+			storages.addAll(title.storages());
+			memories.addAll(title.memories());
+			shades.addAll(title.shades());
+		});
+		Double storage = stored(product, axes.storage());
+		if (storage == null) {
+			unproven = true;
+			evidence.add(new Evidence(EvidenceKind.MEASURE, axes.storage(), null, null, product.gtin()));
+		} else if (!vocabulary.plausible().contains(storage)) {
+			contradicted = true;
+			evidence.add(new Evidence(EvidenceKind.MEASURE, axes.storage(), format(storage), null, product.gtin()));
+		}
+		contradicted |= differs(storages, storage, axes.storage(), evidence);
+		unproven |= storages.size() != 1;
+		Double memory = axes.memory() == null ? null : stored(product, axes.memory());
+		if (axes.memory() != null) {
+			contradicted |= differs(memories, memory, axes.memory(), evidence);
+			unproven |= memories.size() > 1;
+			if (memory == null && memories.size() == 1) {
+				memory = memories.iterator().next();
+			}
+		}
+		if (storages.size() > 1) {
+			List<String> values = storages.stream().map(VariantLines::format).toList();
+			evidence.add(new Evidence(EvidenceKind.MEASURE, axes.storage(), values.get(0), values.get(1),
+					product.gtin()));
+		}
+		Confidence confidence = contradicted ? Confidence.CONTRADICTED
+				: unproven ? Confidence.UNPROVEN : Confidence.CERTAIN;
+		String name = written.getOrDefault(key, key);
+		return new Page(product, vertical.getId() + ProductDuplicateGroups.KEY_SEPARATOR + brand
+				+ ProductDuplicateGroups.KEY_SEPARATOR + key, name, confidence, evidence, storage, memory,
+				axes.colour() == null ? null : shade(shades, vocabulary));
+	}
+
+	/** Whether a capacity read in the titles differs from the stored one, with the evidence of the first that does. */
+	private static boolean differs(Set<Double> read, Double stored, String attribute, List<Evidence> evidence) {
+		if (stored == null) {
+			return false;
+		}
+		Optional<Double> other = read.stream().filter(value -> !value.equals(stored)).findFirst();
+		other.ifPresent(value -> evidence.add(new Evidence(EvidenceKind.MEASURE, attribute, format(value),
+				format(stored), null)));
+		return other.isPresent();
+	}
+
+	/** The shade of a page: the longest phrase when every other one starts it and gives its colour. */
+	private static String shade(Set<String> phrases, Vocabulary vocabulary) {
+		if (phrases.isEmpty()) {
+			return null;
+		}
+		Map<String, String> colours = vocabulary.shades().stream()
+				.collect(Collectors.toMap(VariantTitles.Shade::phrase, VariantTitles.Shade::color, (a, b) -> a));
+		String longest = phrases.stream().max(Comparator.comparingInt(String::length)).orElseThrow();
+		for (String phrase : phrases) {
+			if (!(longest + " ").startsWith(phrase + " ") || !Objects.equals(colours.get(phrase), colours.get(longest))) {
+				return null;
+			}
+		}
+		return longest;
+	}
+
+	/** The stored value of a capacity axis, in the unit of the axis; {@code null} when absent. */
+	private static Double stored(Product product, String key) {
+		if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
+			return null;
+		}
+		IndexedAttribute attribute = product.getAttributes().getIndexed().get(key);
+		Double value = attribute == null ? null : attribute.getNumericValue();
+		return value == null ? null : VariantTitles.capacity(value);
+	}
+
+	private static String format(double value) {
+		return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+	}
+
+	/** Group the pages in lines, then in same products, and store their link. */
+	private static Report lines(List<Page> pages, VerticalConfig vertical, Axes axes,
+			SameProductCorrections corrections, Map<Long, ProductModelGroup> previous, long nowMillis,
+			Duration maxOfferAge) {
+		// Several memories for one model and storage: memory joins the key, a page without one goes apart
+		Map<String, Set<Double>> memories = new HashMap<>();
+		for (Page page : pages) {
+			if (page.confidence() == Confidence.CERTAIN && page.memory() != null) {
+				memories.computeIfAbsent(modelStorage(page), key -> new HashSet<>()).add(page.memory());
+			}
+		}
+		Map<String, List<Page>> lines = new TreeMap<>();
+		for (Page page : pages) {
+			String key = page.product().gtin();
+			if (page.confidence() == Confidence.CERTAIN) {
+				boolean several = !axes.memoryWhenSeveral()
+						|| memories.getOrDefault(modelStorage(page), Set.of()).size() > 1;
+				if (axes.memory() == null || !several) {
+					key = modelStorage(page);
+				} else if (page.memory() != null) {
+					key = modelStorage(page) + ProductDuplicateGroups.KEY_SEPARATOR + format(page.memory());
+				}
+			}
+			lines.computeIfAbsent(key, k -> new ArrayList<>()).add(page);
+		}
+		Report report = Report.EMPTY;
+		for (Map.Entry<String, List<Page>> line : lines.entrySet()) {
+			report = sum(report, line(line.getKey(), line.getValue(), vertical, corrections, previous, nowMillis,
+					maxOfferAge));
+		}
+		return report;
+	}
+
+	private static String modelStorage(Page page) {
+		return page.candidateKey() + ProductDuplicateGroups.KEY_SEPARATOR + format(page.storage());
+	}
+
+	private static Report line(String lineKey, List<Page> members, VerticalConfig vertical,
+			SameProductCorrections corrections, Map<Long, ProductModelGroup> previous, long nowMillis,
+			Duration maxOfferAge) {
+		String baseModel = StringUtils.substringAfterLast(members.getFirst().candidateKey(),
+				ProductDuplicateGroups.KEY_SEPARATOR);
+		Election lineElection = elect(members.stream().map(Page::product).toList(), baseModel, vertical, previous,
+				group -> lineKey.equals(group.getLineKey()), ProductModelGroup::getLineHeadId,
+				ProductModelGroup::getLineChallengerId, nowMillis, maxOfferAge);
+
+		// Same products: the line head first, then by GTIN
+		List<Page> ordered = new ArrayList<>(members);
+		ordered.sort(Comparator.comparing((Page page) -> !page.product().getId().equals(lineElection.masterId()))
+				.thenComparing(Page::product, BY_ID));
+		List<List<Page>> same = new ArrayList<>();
+		for (Page page : ordered) {
+			List<Page> joined = same.stream().filter(group -> joins(page, group, corrections)).findFirst().orElse(null);
+			if (joined == null) {
+				same.add(new ArrayList<>(List.of(page)));
+			} else {
+				joined.add(page);
+			}
+		}
+
+		Report report = Report.EMPTY;
+		for (List<Page> group : same) {
+			List<Product> products = group.stream().map(Page::product).sorted(BY_ID).toList();
+			Set<Long> ids = products.stream().map(Product::getId).collect(Collectors.toSet());
+			Election election = elect(products, baseModel, vertical, previous,
+					stored -> stored.getGtins() != null && stored.getGtins().size() > 1
+							&& ids.contains(stored.getHeadId()),
+					ProductModelGroup::getHeadId, ProductModelGroup::getChallengerId, nowMillis, maxOfferAge);
+			List<String> gtins = products.stream().map(Product::gtin).toList();
+			for (Page page : group) {
+				Relation relation = group.size() > 1 ? Relation.SAME_PRODUCT
+						: members.size() > 1 ? Relation.VARIANT : Relation.UNCERTAIN;
+				store(page, lineKey, relation, gtins, election, lineElection, group, corrections, vertical);
+				report = sum(report, new Report(1, page.confidence() == Confidence.CERTAIN ? 1 : 0,
+						page.confidence() == Confidence.UNPROVEN ? 1 : 0,
+						page.confidence() == Confidence.CONTRADICTED ? 1 : 0, 0, 0, group.size() > 1 ? 1 : 0));
+			}
+		}
+		if (members.size() > 1) {
+			report = sum(report, new Report(0, 0, 0, 0, 1, members.size(), 0));
+		}
+		return report;
+	}
+
+	/**
+	 * Whether a page of a line is the same product as a group of it: same memory and one known, equal shade, or the
+	 * table says {@code SAME} with one of them; never when the table says {@code SEPARATE} with one of them.
+	 */
+	private static boolean joins(Page page, List<Page> group, SameProductCorrections corrections) {
+		if (group.stream().anyMatch(other -> correction(page, other, corrections, Decision.SEPARATE) != null)) {
+			return false;
+		}
+		Page first = group.getFirst();
+		boolean equal = page.shade() != null && page.memory() != null && page.shade().equals(first.shade())
+				&& page.memory().equals(first.memory());
+		return equal || group.stream().anyMatch(other -> correction(page, other, corrections, Decision.SAME) != null);
+	}
+
+	private static Correction correction(Page page, Page other, SameProductCorrections corrections,
+			Decision decision) {
+		return corrections.find(page.product().getId(), other.product().getId())
+				.filter(found -> found.decision() == decision).orElse(null);
+	}
+
+	/**
+	 * Head of some pages by the master order among the indexable ones (all of them when none is), with the stability
+	 * rule over the head and challenger the previous batch stored on them.
+	 */
+	private static Election elect(List<Product> products, String baseModel, VerticalConfig vertical,
+			Map<Long, ProductModelGroup> previous, Predicate<ProductModelGroup> same,
+			Function<ProductModelGroup, Long> head, Function<ProductModelGroup, Long> challenger, long nowMillis,
+			Duration maxOfferAge) {
+		List<Product> eligible = products.stream()
+				.filter(product -> ProductIndexability.isIndexable(product, vertical, ProductIndexRule.OFFER_OR_SCORE,
+						MASTER_MARKET, nowMillis, maxOfferAge))
+				.toList();
+		if (eligible.isEmpty()) {
+			eligible = products;
+		}
+		Product winner = ProductDuplicateGroups.electWinner(eligible, baseModel, vertical, nowMillis, maxOfferAge);
+		List<ProductModelGroup> stored = products.stream().map(product -> previous.get(product.getId()))
+				.filter(Objects::nonNull).filter(same).toList();
+		Long previousHead = mostFrequent(stored.stream().map(head).toList());
+		Long previousChallenger = mostFrequent(stored.stream()
+				.filter(group -> Objects.equals(head.apply(group), previousHead)).map(challenger).toList());
+		return ProductDuplicateGroups.elect(previousHead, previousChallenger, winner.getId(),
+				eligible.stream().map(Product::getId).collect(Collectors.toSet()));
+	}
+
+	private static Long mostFrequent(List<Long> values) {
+		Map<Long, Long> counts = values.stream().filter(Objects::nonNull)
+				.collect(Collectors.groupingBy(value -> value, Collectors.counting()));
+		return counts.entrySet().stream()
+				.max(Comparator.<Map.Entry<Long, Long>>comparingLong(Map.Entry::getValue)
+						.thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
+				.map(Map.Entry::getKey).orElse(null);
+	}
+
+	private static void store(Page page, String lineKey, Relation relation, List<String> gtins, Election election,
+			Election lineElection, List<Page> group, SameProductCorrections corrections, VerticalConfig vertical) {
+		Product product = page.product();
+		List<Evidence> evidence = new ArrayList<>(page.evidence());
+		for (Page other : group) {
+			Correction same = other == page ? null : correction(page, other, corrections, Decision.SAME);
+			if (same != null) {
+				evidence.add(new Evidence(EvidenceKind.CORRECTION, Decision.SAME.name(), same.proof(), null,
+						other.product().gtin()));
+			}
+		}
+		ProductModelGroup link = new ProductModelGroup();
+		link.setCandidateKey(page.candidateKey());
+		link.setVertical(vertical.getId());
+		link.setRelation(relation);
+		link.setConfidence(page.confidence());
+		link.setEvidence(evidence);
+		link.setGtins(new ArrayList<>(gtins));
+		link.setHeadId(election.masterId());
+		link.setChallengerId(election.challengerId());
+		link.setHead(product.getId().equals(election.masterId()));
+		link.setName(page.name());
+		link.setLineKey(lineKey);
+		link.setLineHeadId(lineElection.masterId());
+		link.setLineChallengerId(lineElection.challengerId());
+		link.setLineHead(product.getId().equals(lineElection.masterId()));
+		link.setShade(page.shade());
+		product.setModelGroup(link);
+	}
+
+	private static Report sum(Report a, Report b) {
+		return new Report(a.named() + b.named(), a.certain() + b.certain(), a.unproven() + b.unproven(),
+				a.contradicted() + b.contradicted(), a.lines() + b.lines(), a.linedPages() + b.linedPages(),
+				a.samePages() + b.samePages());
+	}
+}

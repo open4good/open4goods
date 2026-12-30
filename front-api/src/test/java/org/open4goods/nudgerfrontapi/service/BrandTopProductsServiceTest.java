@@ -191,6 +191,19 @@ class BrandTopProductsServiceTest {
         assertThat(kept).extracting(TopProduct::gtin).containsExactly(20L, 60L, 10L);
     }
 
+    /** ADR 0031 (GOU-5759): the exact duplicates of a variant line stay apart until a later lot reads the lines. */
+    @Test
+    void keepsThePagesOfAVariantLineApart() {
+        Product head = joined(product(30L, 13.0), 30L);
+        Product twin = joined(product(20L, 14.0), 30L);
+        head.getModelGroup().setLineKey("dishwasher|VALBERG|975370|60");
+        twin.getModelGroup().setLineKey("dishwasher|VALBERG|975370|60");
+
+        List<TopProduct> kept = service.select(List.of(head, twin), vertical, Edition.FR_FR);
+
+        assertThat(kept).extracting(TopProduct::gtin).containsExactly(20L, 30L);
+    }
+
     @Test
     void keepsAtMostTwiceTheShownProducts() {
         List<Product> products = new ArrayList<>();

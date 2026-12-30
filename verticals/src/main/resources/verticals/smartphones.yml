@@ -48,6 +48,143 @@ eprelGroupNames:
 # Rule and limits: verticals/README.md, "Model of the attached EPREL record".
 eprelRecordModelAsIs: true
 
+# Variants of one phone model (ADR 0031, GOU-5759). The batch reads the commercial name, the capacities and the shade
+# in the offer titles with the words below and stores names, proof and lines in modelGroup, whatever the flags. A word
+# missing here gives no name: the page stays a line of its own. Words ignore case, accents and punctuation. Rule and
+# upkeep: verticals/README.md, "Variants of one model".
+variants:
+  enabled: false
+  google: false
+  # Words skipped before a name and never part of it (operators included).
+  genericWords:
+    - "smartphone"
+    - "téléphone mobile"
+    - "téléphone portable"
+    - "téléphone"
+    - "portable"
+    - "mobile"
+    - "android"
+    - "reconditionné"
+    - "neuf"
+    - "occasion"
+    - "débloqué"
+    - "double sim"
+    - "dual sim"
+    - "bundle"
+    - "pack"
+    - "wind tre"
+    - "tim"
+    - "vodafone"
+    - "sfr"
+    - "bouygues"
+  # By brand: optionalWords may be given or left out before the name, keptWords stay in it, codePattern is a clean
+  # manufacturer code (cut at its first "/").
+  brands:
+    samsung:
+      optionalWords: ["galaxy"]
+      codePattern: "SM-[A-Z][0-9]{3}[A-Z]?"
+    apple:
+      optionalWords: ["iphone"]
+    google:
+      optionalWords: ["pixel"]
+    motorola:
+      optionalWords: ["motorola", "moto"]
+      keptWords: ["edge", "razr"]
+    redmi:
+      optionalWords: ["xiaomi"]
+      keptWords: ["note"]
+    poco:
+      optionalWords: ["xiaomi"]
+    sony:
+      optionalWords: ["xperia"]
+    asus:
+      optionalWords: ["zenfone"]
+  # Words after the first word with a digit that are part of the name.
+  suffixes: ["pro", "plus", "+", "ultra", "fe", "mini", "edge", "lite", "max", "xl", "neo", "fold", "prime", "play",
+    "power", "stylus", "fusion"]
+  # Part of the name only where both follow the same name in the vertical (Redmi Note 14 4G and 5G).
+  networkWords: ["5g", "4g"]
+  # A number followed by one of these units is a measure, not a name.
+  measureUnits: ["mah", "mp", "mpx", "hz", "ghz", "w", "pouces", "pouce", "cm", "mm", "nits", "mo", "mb"]
+  capacityUnits:
+    go: 1
+    gb: 1
+    to: 1024
+    tb: 1024
+  # Storage steps, in GB: a stored storage outside them is contradicted (12 GB is a memory).
+  plausibleStorage: [8, 16, 32, 64, 128, 256, 512, 1024]
+  # Largest memory, in GB: the first value of "8 + 256 Go" or "8/256 Go" is a memory up to it.
+  maxMemory: 24
+  memoryWords: ["ram", "mémoire vive"]
+  # Capacity after these words: a memory card limit, not read ("jusqu'à 2 To", "microSD 1 To").
+  memoryCardWords: ["jusqu'à", "extensible", "microsd", "micro sd", "carte sd", "up to", "expandable"]
+  # Capacity before these words: a virtual memory, not read ("8 Go virtuelle").
+  virtualMemoryWords: ["virtuelle", "virtuels", "virtuel", "étendue", "extended", "extension"]
+  # Colour phrases of the titles and the COLOR value they give. The phrase is the shade: "bleu nuit" and "bleu clair"
+  # are two shades of BLUE; a bare "bleu" agrees with each of them.
+  shades:
+    "noir": "BLACK"
+    "noire": "BLACK"
+    "black": "BLACK"
+    "noir onyx": "BLACK"
+    "noir minuit": "BLACK"
+    "noir intense": "BLACK"
+    "noir graphite": "BLACK"
+    "noir sidéral": "BLACK"
+    "minuit": "BLACK"
+    "graphite": "BLACK"
+    "blanc": "WHITE"
+    "blanche": "WHITE"
+    "white": "WHITE"
+    "blanc argent": "WHITE"
+    "lumière stellaire": "WHITE"
+    "bleu": "BLUE"
+    "bleue": "BLUE"
+    "blue": "BLUE"
+    "bleu nuit": "BLUE"
+    "bleu clair": "BLUE"
+    "bleu ciel": "BLUE"
+    "bleu marine": "BLUE"
+    "bleu glacier": "BLUE"
+    "bleu océan": "BLUE"
+    "navy": "BLUE"
+    "vert": "GREEN"
+    "verte": "GREEN"
+    "green": "GREEN"
+    "vert menthe": "GREEN"
+    "vert sauge": "GREEN"
+    "vert olive": "GREEN"
+    "menthe": "GREEN"
+    "rouge": "RED"
+    "red": "RED"
+    "rose": "PINK"
+    "pink": "PINK"
+    "rose poudré": "PINK"
+    "violet": "PURPLE"
+    "violette": "PURPLE"
+    "purple": "PURPLE"
+    "lavande": "PURPLE"
+    "gris": "GREY"
+    "grise": "GREY"
+    "grey": "GREY"
+    "gray": "GREY"
+    "gris titane": "GREY"
+    "gris sidéral": "GREY"
+    "titane": "GREY"
+    "titane naturel": "GREY"
+    "titane noir": "BLACK"
+    "titane blanc": "WHITE"
+    "titane désert": "BEIGE"
+    "argent": "SILVER"
+    "silver": "SILVER"
+    "doré": "GOLD"
+    "gold": "GOLD"
+    "jaune": "YELLOW"
+    "yellow": "YELLOW"
+    "beige": "BEIGE"
+    "crème": "BEIGE"
+    "orange cosmique": "ORANGE"
+
 # Realistic physical bounds for a smartphone (vs. 0.001–2000 kg in _default.yml).
 # Smallest ~100 g (Palm/Jelly), largest ~400 g (gaming/rugged phablet);
 # 0.08–0.6 kg leaves headroom for packaging-included weights.

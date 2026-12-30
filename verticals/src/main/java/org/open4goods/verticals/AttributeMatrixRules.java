@@ -11,6 +11,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalConfig.NumericBoundsConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
+import org.open4goods.model.vertical.matrix.AttributeScope;
 import org.open4goods.model.vertical.matrix.AttributeUse;
 import org.open4goods.model.vertical.matrix.MatrixAttribute;
 import org.open4goods.model.vertical.matrix.MatrixRange;
@@ -20,6 +21,7 @@ import org.open4goods.model.vertical.matrix.MatrixValueType;
 import org.open4goods.model.vertical.matrix.SourceClass;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
 import org.open4goods.model.vertical.matrix.SourceKind;
+import org.open4goods.model.vertical.matrix.VariantAxis;
 
 /**
  * Rules of an attribute matrix (ADR 0024). The loader refuses a matrix that breaks one of them, and
@@ -88,6 +90,7 @@ public final class AttributeMatrixRules {
 				violations.add(key + ": allowedValues in the legacy matrix of " + matrix.getVertical()
 						+ ", admitted in a governed matrix only");
 			}
+			violations.addAll(variantAxisViolations(key, attribute));
 			violations.addAll(sourceViolations(key, attribute.getSources(), matrix.getStatus()));
 		}
 		return violations;
@@ -158,6 +161,27 @@ public final class AttributeMatrixRules {
 		if (vertical.isIcecatCategoryRequired() && (categoryId == null || categoryId < 0)) {
 			violations.add("icecatCategoryRequired without an icecatCategoryId in the matrix of the vertical "
 					+ vertical.getId());
+		}
+		return violations;
+	}
+
+	/**
+	 * A variant axis (ADR 0031, section 2) belongs to a {@code VARIANT} attribute and declares its role; a primary axis
+	 * declares its order, from 1.
+	 */
+	private static List<String> variantAxisViolations(String key, MatrixAttribute attribute) {
+		VariantAxis axis = attribute.getVariantAxis();
+		if (axis == null) {
+			return List.of();
+		}
+		List<String> violations = new ArrayList<>();
+		if (attribute.getScope() != AttributeScope.VARIANT) {
+			violations.add(key + ": variantAxis on an attribute of scope " + attribute.getScope() + ", VARIANT only");
+		}
+		if (axis.role() == null) {
+			violations.add(key + ": variantAxis without role");
+		} else if (axis.role() == VariantAxis.Role.PRIMARY && (axis.order() == null || axis.order() < 1)) {
+			violations.add(key + ": primary variantAxis without an order from 1");
 		}
 		return violations;
 	}

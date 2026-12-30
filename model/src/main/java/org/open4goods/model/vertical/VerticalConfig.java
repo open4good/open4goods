@@ -469,6 +469,13 @@ public class VerticalConfig {
 	private SameProductConfig sameProduct = new SameProductConfig();
 
 	/**
+	 * Variants of one model (ADR 0031): switches of the readers, off by default, and vocabulary of the titles. See
+	 * {@code VariantLines}.
+	 */
+	@JsonMerge
+	private VariantsConfig variants = new VariantsConfig();
+
+	/**
 	 * Thresholds of the aberrant offers (facade, high and low prices) dropped from the prices of a product of the
 	 * vertical (GOU-4683), set in {@code _default.yml}. Every step is off by default.
 	 */
@@ -986,6 +993,14 @@ public class VerticalConfig {
 
 	public void setMasterCanonical(MasterCanonicalConfig masterCanonical) {
 		this.masterCanonical = masterCanonical;
+	}
+
+	public VariantsConfig getVariants() {
+		return variants;
+	}
+
+	public void setVariants(VariantsConfig variants) {
+		this.variants = variants == null ? new VariantsConfig() : variants;
 	}
 
 	public SameProductConfig getSameProduct() {

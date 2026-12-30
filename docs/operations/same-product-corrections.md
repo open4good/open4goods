@@ -37,6 +37,9 @@ that cannot be read, gives an empty table (error log), and the batch runs with t
 ## Effect
 
 - The table is read at the api startup and applied at the next batch.
+- For `smartphones`, it acts between two pages of the same variant line (ADR 0031, GOU-5759): `SAME` joins two pages
+  whose shade or memory the titles leave unknown, `SEPARATE` keeps two shades apart. A `NAME` decision (the commercial
+  name of a GTIN) is planned by ADR 0031 and comes with a later PR, with its column.
 - It only acts between two pages of the same candidate group (same vertical, brand and base model,
   `modelGroup.candidateKey`). A `SAME` pair across two groups does nothing: fix the brand or the `MODEL` first.
 - `SAME` joins the page to every page already joined with the other one. `SEPARATE` with one joined page keeps the

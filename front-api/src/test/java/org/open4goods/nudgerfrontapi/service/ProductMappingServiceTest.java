@@ -1206,6 +1206,44 @@ class ProductMappingServiceTest {
                 .doesNotContain("twinGtin");
     }
 
+    /**
+     * ADR 0031 (GOU-5759): the name, proof and line that the batch stores on a smartphone change nothing on its page,
+     * joined view asked or not, even with smartphones in the environment lists of the same product rule.
+     */
+    @Test
+    void theLineOfASmartphoneChangesNothingOnItsPage() throws Exception {
+        long gtin = 8_806_095_800_001L;
+        VerticalConfig smartphones = new VerticalConfig();
+        smartphones.setId("smartphones");
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        sameProductProperties.setEnabledVerticals(Set.of("smartphones"));
+        sameProductProperties.setNearModelVerticals(Set.of("smartphones"));
+        Product product = productWithOffers(gtin, offer("darty.com", 799, ProductCondition.NEW));
+        product.setVertical("smartphones");
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        String without = mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR));
+
+        ProductModelGroup line = new ProductModelGroup();
+        line.setVertical("smartphones");
+        line.setCandidateKey("smartphones|SAMSUNG|S25");
+        line.setRelation(ProductModelGroup.Relation.SAME_PRODUCT);
+        line.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+        line.setGtins(List.of("8806095800001", "8806095852393"));
+        line.setHeadId(8_806_095_852_393L);
+        line.setHead(false);
+        line.setName("Galaxy S25");
+        line.setLineKey("smartphones|SAMSUNG|S25|128");
+        line.setLineHeadId(8_806_095_852_393L);
+        line.setLineHead(false);
+        line.setShade("BLEU NUIT");
+        product.setModelGroup(line);
+
+        assertThat(mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR))).isEqualTo(without);
+        assertThat(mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR, true))).isEqualTo(without)
+                .doesNotContain("8806095852393", "BLEU NUIT", "Galaxy S25");
+    }
+
     /** GOU-5504: price, count, range and description read every offer; histories and trends stay those of the page. */
     @Test
     void theJoinedPageShowsTheOffersOfItsTwins_withoutAnotherRead() throws Exception {

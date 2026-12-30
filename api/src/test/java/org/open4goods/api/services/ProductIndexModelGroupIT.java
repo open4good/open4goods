@@ -175,6 +175,70 @@ class ProductIndexModelGroupIT {
                 .isEqualTo(contradicted.getModelGroup().getEvidence());
     }
 
+    /**
+     * ADR 0031 (GOU-5759): the name, proof and line of a variant, added under {@code modelGroup} to the live indexes at
+     * the next api startup, without a new index. The line and its head are searchable, the rest is only stored.
+     */
+    @Test
+    void existingIndexesGetTheLinesAtStartupAndFindThem() throws IOException {
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutLines(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutLines(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        String verticalIndex = concreteIndex(VerticalIndexManager.alias(VERTICAL));
+        Product night = lined(page(8_806_095_852_393L, "Samsung Galaxy S25 128 Go Bleu nuit"), "BLEU NUIT", true);
+        Product light = lined(page(8_806_095_851_143L, "Samsung Galaxy S25 128 Go Bleu clair"), "BLEU CLAIR", false);
+        assertThatThrownBy(() -> operations.save(night)).hasMessageContaining("dynamic introduction of [");
+
+        assertThat(new ProductIndexMappingRunner(operations, client, Duration.ZERO).applyMapping())
+                .contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+        assertThat(concreteIndex(VerticalIndexManager.alias(VERTICAL))).isEqualTo(verticalIndex);
+
+        store(night, light);
+        for (String index : indexes()) {
+            assertThat(idsWith(index, "modelGroup.lineKey", "smartphones|SAMSUNG|S25|128")).as(index)
+                    .containsExactly(id(light.getId()), id(night.getId()));
+            assertThat(idsWith(index, "modelGroup.lineHead", "true")).as(index).containsExactly(id(night.getId()));
+            Map<String, Property> fields = client.indices().getMapping(m -> m.index(index)).mappings().values()
+                    .iterator().next().mappings().properties().get("modelGroup").object().properties();
+            for (String stored : List.of("name", "shade")) {
+                assertThat(fields.get(stored).keyword().index()).as("%s %s", index, stored).isFalse();
+            }
+            for (String stored : List.of("challengerId", "lineHeadId", "lineChallengerId")) {
+                assertThat(fields.get(stored).long_().index()).as("%s %s", index, stored).isFalse();
+            }
+            ProductModelGroup read = operations.get(id(light.getId()), Product.class, IndexCoordinates.of(index))
+                    .getModelGroup();
+            assertThat(read).usingRecursiveComparison().isEqualTo(light.getModelGroup());
+        }
+    }
+
+    private static Product lined(Product page, String shade, boolean lineHead) {
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setRelation(Relation.VARIANT);
+        group.setConfidence(Confidence.CERTAIN);
+        group.setGtins(List.of(page.gtin()));
+        group.setHeadId(page.getId());
+        group.setHead(true);
+        group.setName("Galaxy S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHeadId(8_806_095_852_393L);
+        group.setLineChallengerId(lineHead ? 8_806_095_851_143L : null);
+        group.setLineHead(lineHead);
+        group.setShade(shade);
+        page.setModelGroup(group);
+        return page;
+    }
+
     // Offers of the twins (GOU-5504)
 
     private static final long HEAD = 6_901_101_826_053L;
@@ -675,6 +739,17 @@ class ProductIndexModelGroupIT {
     @SuppressWarnings("unchecked")
     private static Document withoutModelGroup(Document mapping) {
         assertThat(((Map<String, Object>) mapping.get("properties")).remove("modelGroup")).isNotNull();
+        return mapping;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Document withoutLines(Document mapping) {
+        Map<String, Map<String, Object>> fields = (Map<String, Map<String, Object>>) mapping.get("properties");
+        Map<String, Object> group = (Map<String, Object>) fields.get("modelGroup").get("properties");
+        for (String field : List.of("challengerId", "name", "lineKey", "lineHeadId", "lineChallengerId", "lineHead",
+                "shade")) {
+            assertThat(group.remove(field)).as(field).isNotNull();
+        }
         return mapping;
     }
 

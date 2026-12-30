@@ -505,7 +505,8 @@ class VerticalYamlValidationTest {
 
     /**
      * GOU-5506: neither {@code matrixVersion} nor {@code scope} is read by the methodology or by the compiled attributes.
-     * With other values of both, every vertical keeps its revision, so no score becomes out of date.
+     * With other values of both, every vertical keeps its revision, so no score becomes out of date. The variant axes
+     * (GOU-5759), allowed on {@code VARIANT} attributes only, go with the scopes and change no revision either.
      */
     @Test
     void theMatrixVersionAndTheScopesMakeNoScoreOutOfDate() throws Exception {
@@ -520,7 +521,8 @@ class VerticalYamlValidationTest {
                         rewritten.add(name);
                         resources[i] = new ByteArrayResource(resources[i].getContentAsString(StandardCharsets.UTF_8)
                             .replaceFirst("(?m)^matrixVersion: \\d+", "matrixVersion: 999")
-                            .replaceAll("(?m)^ +scope: .*\\R", "").getBytes(StandardCharsets.UTF_8)) {
+                            .replaceAll("(?m)^ +scope: .*\\R", "")
+                            .replaceAll("(?m)^ +variantAxis: .*\\R", "").getBytes(StandardCharsets.UTF_8)) {
                             @Override
                             public String getFilename() {
                                 return name;

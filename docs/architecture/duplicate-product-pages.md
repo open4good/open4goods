@@ -68,7 +68,10 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   Turned on: `washing-machine` and `dishwasher` (GOU-2860, beta check of
   30/11/2026).
 - `smartphones` is never concerned (`ProductDuplicateGroups.EXCLUDED_VERTICALS`,
-  true variants of capacity and colour, option b), whatever its flag.
+  true variants of capacity and colour, option b), whatever its flag. Its pages
+  get their name, proof and line from the commercial name instead
+  ([ADR 0031](../adr/0031-smartphone-variants.md), `VariantLines`, see
+  "Variants of one model" in [verticals/README.md](../../verticals/README.md)).
 - front-api `front.master-canonical.enabled-verticals` (empty by default)
   turns the product pages on for more verticals in one environment (beta
   check). The sitemap follows the YAML flag only.
@@ -177,7 +180,10 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
 - **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
   front-api, same value) drive the offers of the twins and their readers. The list is empty in production and holds
   `washing-machine`, `dishwasher`, `tv` and `refrigerator` in beta. The proof is computed whatever the flag, except for
-  `smartphones` and `laptop`, never concerned.
+  `smartphones` and `laptop`, never concerned. Since GOU-5759, the batch fills `modelGroup` of `smartphones` from the
+  commercial name (ADR 0031): relation `VARIANT` or `SAME_PRODUCT`, `lineKey`, `lineHead`, log `Variant lines of
+  vertical ...`. Its twins are carried only when `variants.enabled` or `variants.enabled-verticals` turns it on; the
+  readers of this section still ignore it.
 - **Activation in production**: never before the site that sends `joinedOffers` is online, since the Google CSS feed
   reads the joined offers as soon as a vertical is on and would send a price that the page does not show. Before the site is
   rolled back, turn the verticals off.

@@ -78,6 +78,15 @@ sameProduct:
   enabled: false
   nearModel: false
 
+# Variants of one model (ADR 0031, GOU-5759): in a vertical whose matrix declares a variantAxis, the batch reads the
+# commercial name, proof and line of each page in its offer titles (modelGroup), whatever these flags. variants.enabled
+# turns on lines in the lists, swatches and grid on the page, and the exact duplicates; variants.google turns on
+# ProductGroup, their canonical and item_group_id. Off everywhere; the vocabulary sits in the vertical file. See model
+# VariantLines.
+variants:
+  enabled: false
+  google: false
+
 # These datasources will be excluded from categories matching (for generation assistance)
 generationExcludedFromCategoriesMatching:
   - "fnac.com"

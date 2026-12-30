@@ -179,6 +179,14 @@ same-product:
   enabled-verticals: ""
   corrections-location: classpath:same-product/same-product-corrections.csv
 
+# Variants of one model (ADR 0031, GOU-5759). The batch names the pages of a vertical whose matrix declares variant axes
+# (smartphones), proves them and stores their line under modelGroup, whatever the flags. enabled-verticals:
+# comma-separated verticals whose lines and exact duplicates are used in this environment whatever variants.enabled of
+# their YAML; front-api declares the same value, profile by profile (BrandCriteriaVerticalsParityTest of front-api), and
+# an unknown vertical stops the start. Empty: the stored lines change nothing.
+variants:
+  enabled-verticals: ""
+
 # Verticals with their own products index products-v-<id> (ADR 0026, GOU-4937): every configured vertical, enabled or
 # not, in every deployed environment. At startup the api creates each missing index, copies the vertical from the
 # global index, then writes it with every product of the vertical. The front-api and ui application.yml hold the same

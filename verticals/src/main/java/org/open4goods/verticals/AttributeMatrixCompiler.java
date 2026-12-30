@@ -154,7 +154,8 @@ final class AttributeMatrixCompiler {
 		compiled.getReferentials().setIcecat(icecatFeatures);
 		compiled.setGovernance(new AttributeGovernance(matrix.getStatus(), classes, attribute.getType(),
 				attribute.getRange(), new LinkedHashSet<>(attribute.getAllowedValues()), attribute.getUses(),
-				attribute.getScoreMinConfidence(), confidences, attribute.getScope()));
+				attribute.getScoreMinConfidence(), confidences, attribute.getScope(),
+				attribute.getVariantAxis()));
 		return compiled;
 	}
 }

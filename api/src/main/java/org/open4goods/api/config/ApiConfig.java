@@ -65,6 +65,7 @@ import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.exceptions.TechnicalException;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
@@ -510,9 +511,10 @@ public class ApiConfig {
 	SameProductSettings sameProductSettings(VerticalsConfigService configService,
 			@Value("${" + SameProductGroups.ENABLED_VERTICALS_PROPERTY + ":}") Set<String> enabledVerticals,
 			@Value("${" + SameProductSettings.CORRECTIONS_LOCATION_PROPERTY + ":"
-					+ SameProductCorrectionTable.DEFAULT_LOCATION + "}") String correctionsLocation) {
+					+ SameProductCorrectionTable.DEFAULT_LOCATION + "}") String correctionsLocation,
+			@Value("${" + VariantLines.ENABLED_VERTICALS_PROPERTY + ":}") Set<String> variantVerticals) {
 		return SameProductSettings.of(enabledVerticals, SameProductCorrectionTable.load(correctionsLocation),
-				id -> configService.getConfigById(id) != null);
+				variantVerticals, id -> configService.getConfigById(id) != null);
 	}
 
 	/**
