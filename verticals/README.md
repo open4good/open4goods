@@ -607,7 +607,7 @@ category could leave `tv`, on EPREL or on a tie of votes.
 - **Invariant**: a product that has a vertical without `monitor`, from its rows or kept by EPREL, is never taken by
   `monitor`. Proof:
   `CategoryVoteTest#monitorTakesNoProductFromAnotherVertical`, on every fixture of `category-vote`, in both rules and
-  every order of the categories, and
+  several orders of the categories (every one up to six rows, a sample beyond), and
   `TaxonomyRealTimeAggregationServiceCategoryVoteTest#aMonitorStaysAMonitorOnceItsEprelRecordIsFound`.
 - **Consequence**: a real monitor already in `tv` stays there, where the EPREL category rule leaves it unrated, as
   before.
