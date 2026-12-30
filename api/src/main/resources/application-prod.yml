@@ -86,3 +86,12 @@ feed:
 # analysis (GOU-5525, PR #4890). Rollback: false, then a release.
 image-text:
   enabled: true
+
+# GOU-5767: first places reserved to the products whose criteria are filled in enough (GOU-5744), step 1 of 2 of the
+# prod switch: the batch stores the reserved ranks. Same list as application-beta.yml (air-conditioner has no
+# v2.reservedPlaces block). front-api stays blank until a batch has run (step 2, GOU-5768): until then the product
+# pages follow the rule while the lists keep the order of the scores. Approved by the owner on 2026-12-30
+# (b4eb9aad, 28db919b). Rollback: front-api first if step 2 is out, then remove this block and release; the ranks
+# follow at the next batch.
+impactscore:
+  reserved-places-verticals: dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler

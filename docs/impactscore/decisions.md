@@ -487,11 +487,15 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Filtres** : les dix places sont celles de la catégorie entière. Une liste filtrée garde cet ordre et n'en réserve pas
   d'autres : le rang de la fiche reste celui de la liste.
 - **Clés** : `v2.reservedPlaces` (`places`, `minRealWeightCoverage`) dans `impactscores/<verticale>.yml` ;
-  `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut et en prod.
+  `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut.
 - **Bêta** (GOU-5766) : allumée dans les `application-beta.yml` de api et front-api, même valeur, pour les neuf
   verticales qui ont un bloc `v2.reservedPlaces` (toutes sauf `air-conditioner`). La phrase est au-dessus de la liste et
   dans le HTML du serveur. Les deux modules changent dans la même PR : en bêta, jusqu'au calcul suivant, la phrase
   précède la règle, et les listes gardent l'ordre des notes tant que le batch n'a pas rangé les places.
+- **Prod, étape 1** (GOU-5767) : allumée dans l'`application-prod.yml` de api seule, même liste qu'en bêta, accords
+  b4eb9aad et 28db919b du 30/12. Le batch range les places ; front-api reste vide jusqu'à l'étape 2 (GOU-5768), qui
+  l'allume une fois un calcul passé. `BrandCriteriaVerticalsParityTest` accepte cet écart en prod, entre les deux étapes
+  seulement.
 - **Limite** : les doublons que les listes masquent font partie du classement du batch et peuvent occuper une place.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Allumage** : api d'abord, puis front-api une fois un calcul passé. Dans l'autre ordre, la liste, la page de méthode et
