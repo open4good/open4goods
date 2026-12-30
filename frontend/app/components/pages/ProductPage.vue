@@ -2230,6 +2230,7 @@ const productJsonLdGraph = computed(() => {
       color: String(t('product.schema.properties.color')),
       energySdr: String(t('product.schema.properties.energySdr')),
       energyHdr: String(t('product.schema.properties.energyHdr')),
+      storageUnit: String(t('product.schema.properties.storageUnit')),
     },
   })
 })

@@ -358,7 +358,7 @@
     {
       "name": "variants.google-verticals",
       "type": "java.util.Set<java.lang.String>",
-      "description": "ADR 0031. Comma-separated vertical ids whose variants are sent to Google in this environment whatever their YAML flag variants.google, for the beta check. Read by front-api only. Empty by default.",
+      "description": "ADR 0031. Comma-separated vertical ids whose variants are sent to Google in this environment whatever their YAML flag variants.google, for the beta check: ProductGroup of the JSON-LD and canonical of the exact duplicates (GOU-5765); not read by the CSS feed. Same value in the ui, whose sitemap follows it. Empty by default.",
       "defaultValue": []
     },
     {

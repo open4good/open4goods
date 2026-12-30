@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductGroupDto } from './ProductGroupDto'
+import {
+  ProductGroupDtoFromJSON,
+  ProductGroupDtoFromJSONTyped,
+  ProductGroupDtoToJSON,
+  ProductGroupDtoToJSONTyped,
+} from './ProductGroupDto'
 import type { ProductNearModelDto } from './ProductNearModelDto'
 import {
   ProductNearModelDtoFromJSON,
@@ -112,6 +119,10 @@ export interface ProductBaseDto {
    * Another page of the same brand and base model that the last batch left separate from this one. Present on the page of a product only, with joinedOffers, in a category that enables it, when there is one. Absent otherwise.
    */
   nearModel?: ProductNearModelDto
+  /**
+   * The product group of the line of the page, for the ProductGroup of its JSON-LD. Present on the page of a product only, with joinedOffers, in a category whose variants go to Google, on a page whose model and capacity are proven, when its line has two colours at least. Absent otherwise.
+   */
+  productGroup?: ProductGroupDto
 }
 
 /**
@@ -183,6 +194,10 @@ export function ProductBaseDtoFromJSONTyped(
       json['nearModel'] == null
         ? undefined
         : ProductNearModelDtoFromJSON(json['nearModel']),
+    productGroup:
+      json['productGroup'] == null
+        ? undefined
+        : ProductGroupDtoFromJSON(json['productGroup']),
   }
 }
 
@@ -218,5 +233,6 @@ export function ProductBaseDtoToJSONTyped(
     alternates: value['alternates'],
     duplicateGroup: ProductDuplicateGroupDtoToJSON(value['duplicateGroup']),
     nearModel: ProductNearModelDtoToJSON(value['nearModel']),
+    productGroup: ProductGroupDtoToJSON(value['productGroup']),
   }
 }

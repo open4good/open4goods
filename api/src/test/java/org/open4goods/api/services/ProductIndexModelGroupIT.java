@@ -217,6 +217,12 @@ class ProductIndexModelGroupIT {
         assertThat(concreteIndex(VerticalIndexManager.alias(VERTICAL))).isEqualTo(verticalIndex);
 
         store(night, light);
+        // GOU-5765: the front-api reads the line of the other variants of a page in one projection
+        Product projected = new ProductRepository(operations, List.of(VERTICAL))
+                .multiGetFields(List.of(light.getId()), "id", "vertical", "modelGroup.lineKey").get(light.getId());
+        assertThat(projected.getVertical()).isEqualTo(VERTICAL);
+        assertThat(projected.getModelGroup().getLineKey()).isEqualTo("smartphones|SAMSUNG|S25|128");
+        assertThat(projected.getModelGroup().getVariants()).as("projected out").isNull();
         for (String index : indexes()) {
             assertThat(idsWith(index, "modelGroup.lineKey", "smartphones|SAMSUNG|S25|128")).as(index)
                     .containsExactly(id(light.getId()), id(night.getId()));

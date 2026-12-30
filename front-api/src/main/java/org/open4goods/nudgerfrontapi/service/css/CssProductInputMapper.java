@@ -14,6 +14,9 @@ import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductModelGroup;
+import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
@@ -47,8 +50,11 @@ import com.google.shopping.type.Price;
  * The title is the product type and the label of the page title, without capitals of emphasis
  * ({@link ProductSeoMetaService#channelTitle}). The product details are the governed attributes of the vertical under
  * their label ({@link ProductSeoMetaService#governedAttributeFacts}), never a raw attribute: no price, no promotion, no
- * stock, no URL. The {@code mpn} is sent only when it is plausible ({@link #plausibleMpn}). No {@code item_group_id}
- * is sent: the batch groups no variants (GOU-4566).
+ * stock, no URL. The {@code mpn} is sent only when it is plausible ({@link #plausibleMpn}). The {@code item_group_id}
+ * and the {@code color} are sent only for a page of a line proven by the batch, in a vertical whose YAML sends its
+ * variants to Google ({@code variants.google}; {@link VariantLines#productGroupId} of the line key and the shade of the
+ * titles, ADR 0031, § 6, GOU-5765). The environment list {@code variants.google-verticals} does not turn them on:
+ * the beta writes to the CSS domain of production.
  * </p>
  * <p>
  * The {@code cppLink} is the canonical URL of the page followed by {@code front.css.cpp-link-tracking-params}
@@ -168,6 +174,13 @@ public class CssProductInputMapper {
             attributes.addProductTypes(productType);
         }
         details(product, verticalConfig).forEach(attributes::addProductDetails);
+        ProductModelGroup line = googleLine(product, verticalConfig);
+        if (line != null) {
+            attributes.setItemGroupId(VariantLines.productGroupId(line.getLineKey()));
+            if (StringUtils.hasText(line.getShade())) {
+                attributes.setColor(shadeLabel(line.getShade()));
+            }
+        }
         String registrationNumber = eprelRegistrationNumber(product.getEprelDatas());
         if (registrationNumber != null) {
             attributes.addCertifications(Certification.newBuilder().setName(CERTIFICATION_NAME)
@@ -179,6 +192,24 @@ public class CssProductInputMapper {
                 .setFeedLabel(properties.getFeedLabel())
                 .setAttributes(attributes)
                 .build();
+    }
+
+    /**
+     * The line of a page whose variants go to Google by the YAML flag of its vertical, {@code null} otherwise: the page
+     * is proven to be its model and capacity, and its vertical is still that of the batch.
+     */
+    static ProductModelGroup googleLine(Product product, VerticalConfig verticalConfig) {
+        ProductModelGroup group = product.getModelGroup();
+        return group != null && group.getConfidence() == Confidence.CERTAIN && StringUtils.hasText(group.getLineKey())
+                && verticalConfig != null && verticalConfig.getId().equals(product.getVertical())
+                && verticalConfig.getId().equals(group.getVertical())
+                && VariantLines.isGoogleEnabled(verticalConfig, null) ? group : null;
+    }
+
+    /** The shade as a title writes it: {@code BLEU NUIT} is sent as {@code Bleu nuit}. */
+    static String shadeLabel(String shade) {
+        String lower = shade.strip().toLowerCase(Locale.FRENCH);
+        return lower.isEmpty() ? lower : Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
     }
 
     /**

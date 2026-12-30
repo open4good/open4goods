@@ -115,7 +115,7 @@ class BrandCriteriaVerticalsParityTest {
 
     /**
      * ADR 0031 (GOU-5759): the variants are off in every environment, in both modules, until a lot turns them on in
-     * beta; the Google list is read by front-api only.
+     * beta.
      */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
@@ -126,8 +126,21 @@ class BrandCriteriaVerticalsParityTest {
         assertThat(api).as("api %s", profiles).isEmpty();
         assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
                 .isEqualTo(api);
-        assertThat(resolve("classpath:/application.yml", profiles, "${" + VariantLines.GOOGLE_VERTICALS_PROPERTY + "}"))
-                .as("front-api %s", profiles).isEmpty();
+    }
+
+    /**
+     * GOU-5765: the Google list turns smartphones on in beta only; the ui leaves out of its sitemap the exact duplicates
+     * whose canonical the front-api points to their variant head, so both read the same list.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void bothModulesListTheSameVerticalsSentToGoogle(String profiles) {
+        String placeholder = "${" + VariantLines.GOOGLE_VERTICALS_PROPERTY + "}";
+        String frontApi = resolve("classpath:/application.yml", profiles, placeholder);
+
+        assertThat(frontApi).as("front-api %s", profiles).isEqualTo(profiles.endsWith("beta") ? "smartphones" : "");
+        assertThat(resolve("file:" + UI_APPLICATION_YML.toAbsolutePath(), profiles, placeholder)).as("ui %s", profiles)
+                .isEqualTo(frontApi);
     }
 
     /** GOU-5753: declared, and off in every environment until the site shows it. */

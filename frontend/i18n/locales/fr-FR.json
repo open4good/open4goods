@@ -3390,7 +3390,8 @@
         "releaseYear": "Annee de sortie",
         "color": "Couleur",
         "energySdr": "Etiquette energie (SDR)",
-        "energyHdr": "Etiquette energie (HDR)"
+        "energyHdr": "Etiquette energie (HDR)",
+        "storageUnit": "Go"
       }
     },
     "eprel": {
@@ -4289,7 +4290,8 @@
           "PLACEHOLDER_IMAGE": "Icône \"pas d'image\"",
           "COVER_SIZE_UNKNOWN": "Couverture de dimensions inconnues",
           "COVER_TOO_SMALL": "Couverture sous 500 x 500 px",
-          "NON_MASTER_DUPLICATE": "Doublon non maître"
+          "NON_MASTER_DUPLICATE": "Doublon non maître",
+          "NOT_VARIANT_HEAD": "Doublon exact d'une autre fiche de la ligne"
         }
       },
       "columns": {

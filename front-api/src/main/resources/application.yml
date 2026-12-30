@@ -40,7 +40,9 @@ same-product:
 # Variants of one model (ADR 0031, GOU-5759). enabled-verticals: verticals whose lines and exact duplicates are used in
 # this environment whatever variants.enabled of their YAML; must equal the value of the api, profile by profile
 # (BrandCriteriaVerticalsParityTest). google-verticals: verticals whose variants are sent to Google whatever
-# variants.google of their YAML, front-api only. Empty: the lines stored by the batch change no answer.
+# variants.google of their YAML (ProductGroup, canonical of the exact duplicates, GOU-5765); must equal the value of
+# the ui, whose sitemap follows it, and is not read by the CSS feed. Empty: the lines stored by the batch change no
+# answer.
 variants:
   enabled-verticals: ""
   google-verticals: ""

@@ -1,0 +1,7 @@
+# Beta profile of the ui: only what differs from application.yml.
+
+# GOU-5765: the exact duplicates of the smartphone lines leave the beta sitemap, as the front-api of beta points their
+# canonical to their variant head (ADR 0031, § 6). Must equal variants.google-verticals of the front-api
+# application-beta.yml. Prod stays the blank application.yml value.
+variants:
+  google-verticals: smartphones
