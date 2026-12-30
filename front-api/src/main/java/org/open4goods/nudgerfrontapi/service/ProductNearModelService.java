@@ -27,7 +27,6 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductNearModelDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -138,9 +137,10 @@ public class ProductNearModelService {
                     .filter(candidate -> product.getVertical().equals(candidate.getVertical())
                             && ProductCanonicalUrl.fullSlug(candidate, vConfig, edition) != null)
                     .toList();
-        } catch (DataAccessException e) {
+        } catch (RuntimeException e) {
+            // Also a candidate that cannot be read back (a relation written by a newer api): the page itself is sound
             LOGGER.warn("Near model of product {} not read, page served without it: {}", product.getId(),
-                    e.getMessage());
+                    e.toString());
             return List.of();
         }
     }

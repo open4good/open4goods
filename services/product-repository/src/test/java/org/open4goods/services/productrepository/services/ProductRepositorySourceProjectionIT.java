@@ -54,6 +54,10 @@ class ProductRepositorySourceProjectionIT {
             "attributes.referentielAttributes.BRAND", "price.offers", "offersCount", "vertical",
             "datasourceCategories" };
 
+    /** Fields of the near model read of front-api ({@code ProductNearModelService.CANDIDATE_FIELDS}). */
+    private static final String[] NEAR_MODEL_FIELDS = { "id", "vertical", "names", "offerNames",
+            "attributes.referentielAttributes", "modelGroup.vertical", "modelGroup.relation", "modelGroup.head" };
+
     static ElasticsearchOperations operations;
     static ProductRepository repository;
 
@@ -161,6 +165,7 @@ class ProductRepositorySourceProjectionIT {
         group.setHead(true);
         group.setGtins(List.of("0300000000009"));
         linked.setModelGroup(group);
+        linked.getNames().getUrl().put("fr", "acme-oled55");
         IndexCoordinates index = IndexCoordinates.of("products-multi-get-fields");
         IndexOperations created = operations.indexOps(index);
         created.create(created.createSettings(Product.class), created.createMapping(Product.class));
@@ -172,19 +177,22 @@ class ProductRepositorySourceProjectionIT {
         };
         operations.save(List.of(completeProduct(ID), linked), index);
 
-        Map<Long, Product> found = separate.multiGetFields(List.of(ID, upc, ID + 7, ID), "id", "vertical",
-                "attributes.referentielAttributes", "modelGroup.relation", "modelGroup.head");
+        Map<Long, Product> found = separate.multiGetFields(List.of(ID, upc, ID + 7, ID), NEAR_MODEL_FIELDS);
 
         assertThat(found).containsOnlyKeys(ID, upc).allSatisfy((id, product) -> {
             assertThat(product.getId()).isEqualTo(id);
             assertThat(product.getVertical()).isEqualTo("tv");
             assertThat(product.brand()).isEqualTo("ACME");
-            assertThat(product.getOfferNames()).isNullOrEmpty();
+            assertThat(product.model()).isEqualTo("OLED55");
+            assertThat(product.getOfferNames()).containsExactly("Téléviseur OLED 55 pouces " + id);
+            assertThat(product.getPrice().getOffers()).isEmpty();
             assertThat(product.getEmbedding()).isNull();
             assertThat(product.getResources()).isNullOrEmpty();
         });
+        assertThat(found.get(upc).getNames().getUrl()).containsEntry("fr", "acme-oled55");
         assertThat(found.get(ID).getModelGroup()).isNull();
         assertThat(found.get(upc).getModelGroup()).satisfies(read -> {
+            assertThat(read.getVertical()).isEqualTo("tv");
             assertThat(read.getRelation()).isEqualTo(ProductModelGroup.Relation.SAME_PRODUCT);
             assertThat(read.isHead()).isTrue();
             assertThat(read.getGtins()).isEmpty();

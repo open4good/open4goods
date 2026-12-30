@@ -193,9 +193,12 @@ class ProductNearModelServiceTest {
     void aFailedReadLeavesThePageWithoutNearModel() {
         Product page = unproven(B, B);
         when(repository.multiGetFields(anyCollection(), any(String[].class)))
-                .thenThrow(new DataAccessResourceFailureException("down"));
+                .thenThrow(new DataAccessResourceFailureException("down"))
+                .thenThrow(new IllegalArgumentException("No enum constant Relation.FAMILY"));
 
-        assertThat(map(page)).isNull();
+        assertThat(map(page)).as("Elasticsearch down").isNull();
+        assertThat(map(page)).as("a candidate that cannot be read back").isNull();
+        verify(repository, times(2)).multiGetFields(anyCollection(), any(String[].class));
     }
 
     // Differences, from the verdicts of the batch
