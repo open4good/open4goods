@@ -245,7 +245,7 @@ public class ApiConfig {
 	}
 
 	/**
-	 * Single marker shared by the batch and the open data pass (GOU-2298): it counts its holders, two instances on
+	 * Single marker shared by all its holders (GOU-2298), listed in {@link BatchRunningMarker}: it counts its holders, two instances on
 	 * the same file would delete each other's marker.
 	 */
 	@Bean

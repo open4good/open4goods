@@ -100,7 +100,7 @@ public class LocalDevConfig {
 	@Bean
 	@Primary
 	BackupService backupService(BackupConfig backupConfig) {
-		return new BackupService(null, backupConfig, null, null) {
+		return new BackupService(null, backupConfig, null, null, null) {
 			@Override
 			public void backupProducts() {
 				// no-op for local profile
