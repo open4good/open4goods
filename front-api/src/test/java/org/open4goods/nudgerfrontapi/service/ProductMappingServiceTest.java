@@ -14,6 +14,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
 import java.util.EnumSet;
@@ -74,6 +76,7 @@ import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.EditionWebConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
@@ -81,6 +84,7 @@ import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
+import org.open4goods.nudgerfrontapi.controller.api.ProductController;
 import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
 import org.open4goods.nudgerfrontapi.dto.product.ProductAggregatedPriceDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
@@ -100,8 +104,11 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
+import org.springframework.format.support.DefaultFormattingConversionService;
+import org.springframework.format.support.FormattingConversionService;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.RestClient;
 
 class ProductMappingServiceTest {
@@ -152,6 +159,7 @@ class ProductMappingServiceTest {
         ProductSeoMetaService seoMetaService = new ProductSeoMetaService(offerFreshnessService,
                 new ProductCommercialNameService(commercialNameProperties));
         ProductDuplicateGroupService duplicateGroupService = new ProductDuplicateGroupService(masterCanonicalProperties);
+        SameProductViewService viewService = new SameProductViewService(verticalsConfigService, sameProductProperties);
         return new ProductMappingService(repository, apiProperties,
                 verticalsConfigService, searchService, affiliationService, icecatService, cacheManager,
                 productTimelineService, seoMetaService, offerFreshnessService,
@@ -163,7 +171,7 @@ class ProductMappingServiceTest {
                         affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()),
                 brandPageService, new EditionIndexingService(apiProperties, offerFreshnessService, seoMetaService,
                         duplicateGroupService),
-                new SameProductViewService(verticalsConfigService, sameProductProperties));
+                viewService, new ProductNearModelService(repository, viewService));
     }
 
     @Test
@@ -1333,6 +1341,69 @@ class ProductMappingServiceTest {
         group.setVertical("oven");
         assertThat(json.writeValueAsString(service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR, true)))
                 .isEqualTo(alone);
+    }
+
+    /**
+     * GOU-5753: the answer of GET /products/{gtin} changes, and another page is read, only when the caller asks for it
+     * in a vertical whose near models are on. The joined view is another flag. The lists never read the other page.
+     */
+    @Test
+    void theNearModelIsServedOnlyWhenAskedForInAnEnabledVertical() throws Exception {
+        long gtin = 4_000_000_000_001L;
+        VerticalConfig hood = new VerticalConfig();
+        hood.setId("hood");
+        when(verticalsConfigService.getConfigById("hood")).thenReturn(hood);
+        Product product = productWithOffers(gtin, offer("darty.com", 500, ProductCondition.NEW));
+        product.setVertical("hood");
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        Product other = new Product(4_000_000_000_002L);
+        other.setVertical("hood");
+        other.getNames().getUrl().put("fr", "acme-x2");
+        other.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "ACME");
+        other.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "X2");
+        when(repository.multiGetFields(anyCollection(), any(String[].class))).thenReturn(Map.of(other.getId(), other));
+        String without = productJson(gtin, "");
+
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("hood");
+        group.setRelation(ProductModelGroup.Relation.UNCERTAIN);
+        group.setConfidence(ProductModelGroup.Confidence.CONTRADICTED);
+        group.setEvidence(List.of(new ProductModelGroup.Evidence(ProductModelGroup.EvidenceKind.MEASURE, "LITRES",
+                "50.0", "70.0", "4000000000002")));
+        product.setModelGroup(group);
+
+        assertThat(productJson(gtin, "?joinedOffers=true")).as("flag off").isEqualTo(without);
+        sameProductProperties.setEnabledVerticals(Set.of("hood"));
+        assertThat(productJson(gtin, "?joinedOffers=true")).as("the joined view is another flag").isEqualTo(without);
+        sameProductProperties.setEnabledVerticals(Set.of());
+        sameProductProperties.setNearModelVerticals(Set.of("hood"));
+        assertThat(productJson(gtin, "")).as("not asked for").isEqualTo(without).doesNotContain("nearModel");
+        assertThat(productJson(gtin, "?joinedOffers=true&include=offers")).doesNotContain("nearModel");
+        ObjectMapper json = new ObjectMapper();
+        assertThat(json.writeValueAsString(service.mapProduct(product, null, Edition.FR_FR, false, true)))
+                .as("a list").isEqualTo(json.writeValueAsString(
+                        service.mapProduct(product, null, Edition.FR_FR, false, false)));
+        verify(repository, never()).multiGetFields(anyCollection(), any(String[].class));
+
+        // Absent fields are not in the answer
+        String near = ",\"nearModel\":{\"confidence\":\"CONTRADICTED\",\"gtin\":4000000000002,\"bestName\":\"ACME X2\","
+                + "\"fullSlug\":\"/acme-x2\",\"difference\":{\"kind\":\"MEASURE\",\"key\":\"LITRES\",\"name\":\"Volume\","
+                + "\"value\":\"50\",\"otherValue\":\"70\",\"unit\":\"L\"}}";
+        assertThat(productJson(gtin, "?joinedOffers=true")).contains(near);
+        assertThat(productJson(gtin, "?joinedOffers=true").replace(near, "")).as("nothing else changes")
+                .isEqualTo(without);
+    }
+
+    /** The answer of the controller, with the real mapping. */
+    private String productJson(long gtin, String query) throws Exception {
+        ProductController controller = new ProductController(service, verticalsConfigService, searchService,
+                apiProperties, new ProductCardMappingService(verticalsConfigService),
+                new SameProductViewService(verticalsConfigService, sameProductProperties));
+        FormattingConversionService conversion = new DefaultFormattingConversionService();
+        new EditionWebConfig().addFormatters(conversion);
+        return MockMvcBuilders.standaloneSetup(controller).setConversionService(conversion).build()
+                .perform(get("/products/" + gtin + query)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
     }
 
     /** GOU-4375: each edition shows the offers, count and history of its market, never those of another one. */

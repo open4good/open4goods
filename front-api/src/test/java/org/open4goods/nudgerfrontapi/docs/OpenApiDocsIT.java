@@ -151,6 +151,12 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths['/products/counts'].post.responses['400']").exists())
                 .andExpect(jsonPath("$.components.schemas.ProductCountsRequestDto.properties.counts.maxItems").value(40))
                 .andExpect(jsonPath("$.components.schemas.FilterRequestDto.properties.clauses").doesNotExist())
+                // GOU-5753: the near model of a product page, additive
+                .andExpect(jsonPath("$.components.schemas.ProductBaseDto.properties.nearModel").exists())
+                .andExpect(jsonPath("$.components.schemas.ProductNearModelDto.properties.confidence.enum.length()").value(2))
+                .andExpect(jsonPath("$.components.schemas.ProductNearModelDto.properties.difference").exists())
+                .andExpect(jsonPath("$.components.schemas.ProductNearModelDifferenceDto.properties.kind.enum.length()")
+                        .value(4))
                 // GOU-4498: the Metriks machine endpoint exists in this context but stays out of the frontend contract
                 .andExpect(jsonPath("$.paths['/api/metriks/css']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.MetriksResponse").doesNotExist());

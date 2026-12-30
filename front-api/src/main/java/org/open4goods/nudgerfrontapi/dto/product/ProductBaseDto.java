@@ -50,6 +50,11 @@ public record ProductBaseDto(
                 + "to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a "
                 + "vertical without masterCanonical serves the same page as before.", nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        ProductDuplicateGroupDto duplicateGroup
+        ProductDuplicateGroupDto duplicateGroup,
+        @Schema(description = "Another page of the same brand and base model that the last batch left separate from this "
+                + "one. Present on the page of a product only, with joinedOffers, in a category that enables it, when "
+                + "there is one. Absent otherwise.", nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        ProductNearModelDto nearModel
 ) {
 }
