@@ -504,15 +504,24 @@ never on a build that is deployed.
   the table `app/utils/mdi-icons.ts` and writes the path of each icon it renders into the payload
   (`useState('nudger:svg-icon-paths')`); the client hydrates from those paths and loads the table from its own
   chunk once idle, or as soon as an icon the server did not render needs it (it renders empty until then).
-  Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into one
-  module per icon (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single chunk, so a whole `@mdi/js`
-  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (below) and
-  `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
-  when an icon of the server HTML changes its path, or on a hydration message.
+  Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into a constant
+  holding the path, in the module that imports it (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single
+  chunk, so a whole `@mdi/js` landed in the entry with the icons of every page (GOU-4343), and a module per icon gave
+  one file of a few hundred bytes per icon shared by two chunks, 83 JavaScript files on a product page (GOU-5643).
+  A shared path now costs a few dozen gzip bytes per module, and adding an icon renames only the chunks that use it
+  and their importers. Do not group the icons with a `codeSplitting` group: the `mdi-icons` group of GOU-5637 saved
+  one file more on a product page, but every chunk imports it by its hashed name, so a new shared icon renamed 48
+  files of 268 (category pages and guides included) instead of 14. Do not group the other small chunks either: a
+  group takes its modules away from the chunks Rolldown merges by itself, and every attempt cost from 2 % to 20 % more
+  JavaScript for fewer files.
+  `scripts/check-entry-chunk-size.mjs` (below) and `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back
+  in the entry, when a visible icon is empty, when an icon of the server HTML changes its path, or on a hydration
+  message; `tests/ci/first-visit-loading.spec.ts` fails when a phone loads more than 60 JavaScript files on a product
+  page, or a file that holds icons only.
 - JavaScript of every page (GOU-5266): `scripts/check-entry-chunk-size.mjs` weighs the entry with its static imports,
   recursively (265 KB gzip), and fails when one of them holds ECharts or the PDF reader. A `codeSplitting` group of
   `nuxt.config.ts` also takes the dependencies of its modules: a vendor group with a higher priority than `entry` takes
-  Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors, then `mdi-icons` (priority 0), which groups the icons shared by two chunks or more (GOU-5637: 20 scripts less before the hydration of a product page).
+  Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors.
   `tests/ci/charts-on-demand.spec.ts` checks that pages without a chart do not download ECharts and that the charts of
   the product page, the guides and /metriks are drawn.
 - Weight of a product page (GOU-5638): `scripts/check-product-page-weight.mjs` holds four budgets, applied by
