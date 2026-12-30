@@ -4,18 +4,21 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.open4goods.model.attribute.ProductAttribute;
+import org.open4goods.model.attribute.SourcableAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.exceptions.ParseException;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributeParser;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.verticals.SourceClassResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -174,7 +177,15 @@ public class WeightParser extends AttributeParser {
                 }
 
                 // Selecting best candidate by confidence, with a small tie-break on plausibility (already baked).
-                parsed.sort((a, b) -> Double.compare(b.confidence(), a.confidence()));
+                Comparator<ParsedWeight> order = Comparator.comparingDouble(ParsedWeight::confidence).reversed();
+                // The weight of the brand site takes the rank of its class first (ADR 0028, section 6): after EPREL, before
+                // Icecat and the merchants. Without it, the confidence alone elects, as before.
+                if (parsed.stream().anyMatch(w -> SourceClassResolver.MANUFACTURER_DATASOURCE.equals(w.datasource()))) {
+                        List<String> priority = attributeConfig == null ? null : attributeConfig.getPreferredSources();
+                        order = Comparator.<ParsedWeight>comparingInt(
+                                        w -> SourcableAttribute.trustedSourcePriority(w.datasource(), priority)).thenComparing(order);
+                }
+                parsed.sort(order);
                 ParsedWeight best = parsed.get(0);
 
                 // Conflict logging with other high-confidence candidates.

@@ -18,15 +18,15 @@
         data-testid="product-source"
       >
         <a
-          v-if="source.portalUrl"
-          :href="source.portalUrl"
+          v-if="source.href"
+          :href="source.href"
           target="_blank"
           rel="nofollow noopener noreferrer"
           class="product-sources__name"
         >
-          {{ source.name }}
+          {{ source.label }}
         </a>
-        <span v-else class="product-sources__name">{{ source.name }}</span>
+        <span v-else class="product-sources__name">{{ source.label }}</span>
 
         <p v-if="source.attribution" class="product-sources__attribution">
           {{ source.attribution }}
@@ -77,13 +77,15 @@ import { useI18n } from 'vue-i18n'
 import ProductSectionHeader from '~/components/product/ProductSectionHeader.vue'
 import {
   attributedProductSources,
+  displayedProductSource,
   formatSourceDate,
 } from '~/composables/useProductSources'
 import type { ProductSourceDto } from '~~/shared/api-client'
 
 type DisplayedSource = {
   name: string
-  portalUrl: string | null
+  label: string
+  href: string | null
   license: string | null
   licenseUrl: string | null
   attribution: string | null
@@ -135,15 +137,20 @@ const displayedSources = computed<DisplayedSource[]>(() =>
     if (!name) {
       return []
     }
+    const { label, href, isBrandSite } = displayedProductSource(name, source, t)
     return [
       {
         name,
-        portalUrl: text(source.portalUrl),
+        label,
+        href: text(href),
         license: text(source.license),
         licenseUrl: text(source.licenseUrl),
-        attribution: attributionOf(name, text(source.attribution)),
+        // The label of a brand site already names and links it (GOU-5535).
+        attribution: isBrandSite
+          ? null
+          : attributionOf(name, text(source.attribution)),
         // Record the product was enriched from (GOU-3302).
-        recordUrl: text(source.recordUrl),
+        recordUrl: isBrandSite ? null : text(source.recordUrl),
         updatedAt: formatSourceDate(source.sourceUpdatedAt, locale.value),
       },
     ]

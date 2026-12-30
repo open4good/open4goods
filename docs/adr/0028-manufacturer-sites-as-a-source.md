@@ -91,12 +91,13 @@ lifecycle for a few thousand records. The lot that matches by model adds it if i
 - **All brands write under one datasource name, `manufacturer`**, with a record id `<brand>:<reference>`. A class of the
   matrices keeps a single datasource, so its rank compiles as for EPREL and Icecat, and a new brand changes no matrix.
   Retraction selects the products by datasource, then by record id, so one brand is removed without touching the others.
-- `project` accepts `images` next to `attributes`, for these sources only. A price, stock, name, category or description
-  is never written. `ReferenceRecord` gets a list of image URLs, which enters the content hash only when it is not
-  empty, so that the existing sources are not projected again.
+- `project` accepts `resources`, the part that holds the images, next to `attributes`, for these sources only. A price,
+  stock, name, category or description is never written. `ReferenceRecord` gets a list of image URLs, which enters the
+  content hash only when it is not empty, so that the existing sources are not projected again.
 - **Disabling a brand removes its values.** The next pass of a disabled brand whose snapshot still holds projected
-  records retracts them: attributes, attribution and images. The store is kept, and enabling the brand again restores
-  them without a request to its site.
+  records retracts them: attributes, attribution and images. The store is kept and the records of the snapshot go back
+  to pending, so that enabling the brand again restores them without a request to its site. The snapshot is deleted once
+  the products, read again, no longer carry the brand; until then each pass tries again.
 
 ### 6. Rank and score (amends ADR 0024)
 
@@ -104,7 +105,9 @@ lifecycle for a few thousand records. The lot that matches by model adds it if i
   `REGISTRY` and `EPREL` and before `ICECAT`, `MERCHANT` and `ANY`. Without a brand value, every election is unchanged,
   and a test proves it. `laptop` is not concerned: no brand of this project covers it.
 - An attribute that listed only `ANY` gets the full order `EPREL`, `MANUFACTURER`, `ICECAT`, `ANY`: naming the brand
-  alone would move it ahead of EPREL.
+  alone would move it ahead of EPREL. The `DURABILITY_INDEX*` attributes of televisions and washing machines, which
+  listed `REGISTRY` then `ANY`, get `REGISTRY`, `MANUFACTURER`, `ANY`: naming `EPREL` there would change values elected
+  today.
 - The provenance (`ValueProvenance`) carries `MANUFACTURER` and the reading date of the attribution.
 - A numeric value outside the plausible range is left out, whoever published it: `range` of the matrix, or a range in the
   brand YAML while the matrix is `legacy` and has none.

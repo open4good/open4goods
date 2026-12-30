@@ -1672,7 +1672,9 @@ const showAttributesSection = computed(() => {
     hasCollectionValues(identity?.akaModels)
 
   const attributes = currentProduct.attributes
-  const hasIndexed = Object.keys(attributes?.indexedAttributes ?? {}).length > 0
+  const hasIndexed =
+    Object.keys(attributes?.indexedAttributes ?? {}).length > 0 ||
+    Object.keys(attributes?.twinAttributes ?? {}).length > 0
   const hasClassified = (attributes?.classifiedAttributes ?? []).some(group => {
     if (!group) {
       return false

@@ -269,6 +269,7 @@ brand-sites:
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
 # Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
+# Disabling a source keeps the values it projected (manual purge), but for the brand sites: the next pass removes them.
 reference-datasets:
   fr-indice-durabilite:
     enabled: false
@@ -302,6 +303,21 @@ reference-datasets:
     cron: "0 30 5 * * MON"
     projection: ENRICH_EXISTING
     match: FAMILY
+    project: [attributes]
+  # Pages of the brand sites read into <root-folder>/brand-sites/ (ADR 0028, GOU-5535): after their reading (08:00 and
+  # 09:00), before the batch of 13:00, half an hour apart since a product takes one brand only. Every brand writes under
+  # the datasource name "manufacturer".
+  brand-bosch:
+    enabled: false
+    cron: "0 0 11 * * *"
+    projection: ENRICH_EXISTING
+    match: GTIN_ONLY
+    project: [attributes]
+  brand-smeg:
+    enabled: false
+    cron: "0 30 11 * * *"
+    projection: ENRICH_EXISTING
+    match: GTIN_ONLY
     project: [attributes]
 
 remote-file-caching:

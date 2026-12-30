@@ -88,6 +88,9 @@ public class AggregationFacadeService {
 	/** Verticals where the scoring chain sets {@code BRAND_RELIABILITY} (GOU-4405), none by default. */
 	private final BrandReliabilityFlag brandReliabilityFlag;
 
+	/** Attribute service of {@link #standardAggregator}, also the parser of the brand site values (ADR 0028). */
+	private final AttributeRealtimeAggregationService attributeAggregation;
+
 	/** The full chain of the 7 realtime services, shared by every caller (GOU-2280). */
 	private final StandardAggregator standardAggregator;
 
@@ -155,7 +158,7 @@ public class AggregationFacadeService {
 		this.brandService = brandService;
 
 		Logger standardLog = aggregationLogger(STANDARD_LOG);
-		AttributeRealtimeAggregationService attributeAggregation = new AttributeRealtimeAggregationService(
+		this.attributeAggregation = new AttributeRealtimeAggregationService(
 				brandService, standardLog, icecatFeatureResolver, sourceClassResolver);
 		// Reads the offer titles as the attributes do, to drop an offer of another model (GOU-4045)
 		this.priceAggregation = new PriceAggregationService(standardLog, attributeAggregation, this.offerExpiry);
@@ -470,6 +473,13 @@ public class AggregationFacadeService {
 	 */
 	public void updatePrices(final DataFragment df, final Product data) throws AggregationSkipException {
 		priceAggregation.onDataFragment(df, data, verticalConfigService.getConfigByIdOrDefault(data.getVertical()));
+	}
+
+	/**
+	 * @return the attribute service of the standard chain, stateless for {@code parseValue}
+	 */
+	public AttributeRealtimeAggregationService getAttributeAggregation() {
+		return attributeAggregation;
 	}
 
 	/**

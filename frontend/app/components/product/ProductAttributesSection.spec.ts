@@ -3,7 +3,10 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import { defineComponent, h, ref } from 'vue'
+import { ProductDtoFromJSON } from '~~/shared/api-client'
 import type { ProductDto } from '~~/shared/api-client'
+import { projectProductForPage } from '~~/server/utils/product-page-projection'
+import { setsToArrays } from '~~/server/utils/sets-to-arrays'
 import deAT from '~~/i18n/locales/de-AT.json'
 import enUS from '~~/i18n/locales/en-US.json'
 import frFR from '~~/i18n/locales/fr-FR.json'
@@ -446,6 +449,7 @@ const i18n = createI18n<object, string>({
               empty: 'Indexed attributes will appear here when available.',
               outOfTen: '{value}\u00a0/10',
               unverified: 'not verified',
+              fromTwin: 'read under barcode {gtin}',
             },
           },
           sourcing: {
@@ -660,6 +664,110 @@ describe('ProductAttributesSection', () => {
     expect(enUS.product.attributes.main.attributes.unverified).toBe(
       'not verified'
     )
+  })
+
+  it('adds the values of the other barcodes after those of the page (GOU-5506)', async () => {
+    const product = buildProduct()
+    product.attributes = {
+      ...product.attributes,
+      indexedAttributes: {
+        WIDTH: { name: 'Width', value: '59.5', numericValue: 59.5 },
+      },
+    } as ProductDto['attributes']
+    const rowsOf = async () =>
+      (await mountComponent(product)).findAll('table.v-table-stub tbody tr')
+    const alone = await rowsOf()
+    expect(alone).toHaveLength(1)
+    expect(alone[0]?.find('.product-attributes__twin').exists()).toBe(false)
+
+    product.attributes!.twinAttributes = {
+      DEPTH: {
+        name: 'Depth',
+        value: '60',
+        numericValue: 60,
+        unverified: true,
+        sourcing: { bestValue: '60', conflicts: false },
+        twinGtin: '4000000000002',
+      },
+    }
+    const joined = await rowsOf()
+
+    expect(joined).toHaveLength(2)
+    expect(joined[0]?.html()).toBe(alone[0]?.html())
+    expect(joined[1]?.text()).toContain('Depth')
+    expect(joined[1]?.text()).toContain('60')
+    expect(joined[1]?.find('.product-attributes__unverified').text()).toBe(
+      'not verified'
+    )
+    expect(joined[1]?.find('.product-attributes__twin').text()).toBe(
+      'read under barcode 4000000000002'
+    )
+    // The record of the same source on this page is another one
+    expect(
+      joined.map(row =>
+        row
+          .findComponent({ name: 'ProductAttributeSourcingLabel' })
+          .props('fromTwin')
+      )
+    ).toEqual([false, true])
+    expect(frFR.product.attributes.main.attributes.fromTwin).toBe(
+      'relevée sous le code-barres {gtin}'
+    )
+    expect(enUS.product.attributes.main.attributes.fromTwin).toBe(
+      'read under barcode {gtin}'
+    )
+  })
+
+  it('receives the values of the other barcodes from the front-api answer (GOU-5506)', async () => {
+    // Same steps as `/api/products/{gtin}`: generated client, projection
+    // (GOU-5635), JSON of the page payload.
+    const fromApi = projectProductForPage(
+      ProductDtoFromJSON({
+        gtin: 4000000000001,
+        attributes: {
+          indexedAttributes: {},
+          allAttributes: { Depth: { name: 'Depth', value: '61' } },
+          twinAttributes: {
+            DEPTH: {
+              name: 'Depth',
+              value: '60',
+              numericValue: 60,
+              sourcing: {
+                bestValue: '60',
+                conflicts: false,
+                sources: [{ datasourceName: 'eprel', value: '60' }],
+              },
+              unverified: true,
+              twinGtin: '42420096072',
+            },
+          },
+        },
+      })
+    )
+    const product: ProductDto = JSON.parse(
+      JSON.stringify(setsToArrays(fromApi))
+    )
+    expect(product.attributes?.allAttributes).toEqual({})
+
+    const wrapper = await mountComponent(product, {
+      attributeConfigs: [{ key: 'DEPTH', unit: 'cm' }],
+    })
+
+    // Direct rows only: the sourcing tooltip holds a table of its own
+    const rows = wrapper.findAll(
+      '.product-attributes__table--main > tbody > tr'
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.text()).toContain('60\u00a0cm')
+    expect(rows[0]?.find('.product-attributes__unverified').exists()).toBe(true)
+    expect(rows[0]?.find('.product-attributes__twin').text()).toBe(
+      'read under barcode 0042420096072'
+    )
+    expect(
+      rows[0]
+        ?.findComponent({ name: 'ProductAttributeSourcingLabel' })
+        .props('sourcing')
+    ).toMatchObject({ sources: [{ datasourceName: 'eprel', value: '60' }] })
   })
 
   it('shows the label front-api gives to a value code (ADR 0025)', async () => {

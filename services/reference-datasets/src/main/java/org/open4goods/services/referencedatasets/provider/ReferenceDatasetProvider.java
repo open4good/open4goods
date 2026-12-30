@@ -22,9 +22,36 @@ public interface ReferenceDatasetProvider {
 
     /**
      * @return stable kebab-case identifier of the source, e.g. {@code fr-indice-durabilite};
-     *         it is the key of {@code reference-datasets.<id>.*} and the datasource name
+     *         it is the key of {@code reference-datasets.<id>.*} and, by default, the datasource name
      */
     String id();
+
+    /**
+     * Name the values of the source carry on a product: datasource of the attributes, key of the attribution and of
+     * {@code datasourceCodes}. Several sources share it when they are one source for a reader (the brand sites,
+     * ADR 0028, section 5): each then {@link #owns} its records.
+     *
+     * @return the datasource name, {@link #id()} by default
+     */
+    default String datasourceName() {
+        return id();
+    }
+
+    /**
+     * @param sourceRecordId identifier of a record attributed to {@link #datasourceName()} on a product
+     * @return whether the record comes from this source, always by default
+     */
+    default boolean owns(String sourceRecordId) {
+        return true;
+    }
+
+    /**
+     * @return whether the pass of the disabled source removes its values from the products (ADR 0028, section 5);
+     *         by default they stay until a manual purge
+     */
+    default boolean retractsWhenDisabled() {
+        return false;
+    }
 
     /**
      * Resolves the files to download for the current run, which the caller fetches through

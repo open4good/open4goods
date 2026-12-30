@@ -1,5 +1,7 @@
 # Smeg, French site (ADR 0028, GOU-5534).
 # Reading marks checked on 2026-12-29 on FAB32LRD6, STL233CLH, SF6100VB3, CVI040BE1 and C3170NE.
+# Dimensions checked on 2026-12-30 on 13 pages of the six categories: "Dimensions" and "Dimensions du produit (mm)" are
+# height x width x depth in mm, and only repeat the three separate rows, so they are not listed.
 brand: smeg
 sites:
   - id: fr
@@ -83,6 +85,7 @@ sites:
         key: FREEZER_NET_CAPACITY
       - label: Volume net total
         key: TOTAL_VOLUME
+      # Only the ovens have this row on the pages read; the projection leaves it out of a vertical without OVEN_CAPACITY
       - label: Volume net
         key: OVEN_CAPACITY
       - label: Nombre d'étoiles congélateur
@@ -93,7 +96,12 @@ sites:
         key: WIDTH
       - label: Hauteur du produit
         key: HEIGHT
+      # Refrigerators and wine coolers have these two rows instead
+      - label: Hauteur du produit avec pieds
+        key: HEIGHT
       - label: Profondeur du produit
+        key: DEPTH
+      - label: Profondeur du produit sans poignée
         key: DEPTH
       - label: Profondeur du produits avec la porte ouverte à 90°
         name: Profondeur porte ouverte à 90°
@@ -103,3 +111,16 @@ sites:
         name: Autonomie en cas de coupure de courant
       - label: Pays de fabrication
         name: Pays de fabrication
+    # Plausible ranges of the numeric keys that no vertical bounds (parsers.bounds): a value outside is not projected.
+    ranges:
+      NOISE_LEVEL: { min: 15, max: 90 }
+      ENERGY_CONSUMPTION_ANNUAL: { min: 30, max: 1000 }
+      ENERGY_CONSUMPTION_100_CYCLES: { min: 15, max: 300 }
+      ENERGY_EFFICIENCY_INDEX: { min: 15, max: 200 }
+      PLACE_SETTINGS: { min: 1, max: 20 }
+      PROGRAM_COUNT: { min: 1, max: 50 }
+      FRIDGE_NET_CAPACITY: { min: 10, max: 900 }
+      FREEZER_NET_CAPACITY: { min: 3, max: 600 }
+      TOTAL_VOLUME: { min: 10, max: 1200 }
+      OVEN_CAPACITY: { min: 10, max: 200 }
+      FREEZER_STARS: { min: 1, max: 4 }
