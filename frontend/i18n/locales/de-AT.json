@@ -2583,6 +2583,19 @@
         "description": "Zwischen den Datenquellen wurden Unterschiede festgestellt.",
         "showMore": "Alle Unterschiede ansehen",
         "showLess": "Weniger anzeigen"
+      },
+      "nearModel": {
+        "title": "Ähnliches Modell",
+        "unproven": "Kein Händler bestätigt das genaue Modell auf dieser Produktseite.",
+        "different": "Ähnliches, aber nicht dasselbe Modell.",
+        "bundle": "Ähnliches Modell, aber anders verkauft: Mindestens eine der beiden Produktseiten ist ein Set mit einem weiteren Gerät.",
+        "separate": "Von unserem Team geprüft: Es handelt sich um zwei verschiedene Modelle.",
+        "measure": "{name}: {value} hier, {otherValue} auf der anderen Produktseite (Händlertitel).",
+        "label": "{name}: {value} hier, {otherValue} auf der anderen Produktseite (Energielabel).",
+        "titleHere": "Händlertitel hier: {title}",
+        "titleOther": "Auf der anderen Produktseite: {title}",
+        "linkLabel": "Produktseite des ähnlichen Modells:",
+        "linkFallback": "Produktseite des ähnlichen Modells ansehen"
       }
     },
     "admin": {

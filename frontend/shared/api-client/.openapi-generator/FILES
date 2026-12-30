@@ -151,6 +151,8 @@ models/ProductImpactScoreBrandCriterionDto.ts
 models/ProductImpactScoreStatusDto.ts
 models/ProductIndexedAttributeDto.ts
 models/ProductNamesDto.ts
+models/ProductNearModelDifferenceDto.ts
+models/ProductNearModelDto.ts
 models/ProductOffersDto.ts
 models/ProductPdfDto.ts
 models/ProductPriceHistoryDto.ts

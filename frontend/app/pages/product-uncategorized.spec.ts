@@ -206,6 +206,30 @@ describe('Uncategorized Product Page', () => {
     ).toBe(true)
   })
 
+  it('shows the vigilance section when a similar model is its only content (GOU-5754)', async () => {
+    const vigilanceSection = async (nearModel?: Record<string, unknown>) => {
+      useAsyncDataMock.mockResolvedValue({
+        data: ref({ ...productMockData, base: { nearModel } }),
+        pending: ref(false),
+        error: ref(null),
+      })
+      const wrapper = await mountProductPage()
+      const exists = wrapper.find('#vigilance').exists()
+      wrapper.unmount()
+      return exists
+    }
+
+    expect(await vigilanceSection()).toBe(false)
+    expect(
+      await vigilanceSection({
+        confidence: 'UNPROVEN',
+        gtin: 4000000000002,
+        bestName: 'ACME B',
+        fullSlug: '/4000000000002-acme-b',
+      })
+    ).toBe(true)
+  })
+
   it('renders the same navigation layout markup whatever the viewport reported by useDisplay', async () => {
     // useDisplay reports a 0px width on the server: any layout class bound to it
     // differs between the server HTML and the hydrated desktop page (CLS).

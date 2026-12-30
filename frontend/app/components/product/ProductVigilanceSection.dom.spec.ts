@@ -4,8 +4,9 @@ import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
-import type { ProductDto } from '~~/shared/api-client'
+import { ProductDtoFromJSON, type ProductDto } from '~~/shared/api-client'
 import { projectProductForPage } from '~~/server/utils/product-page-projection'
+import { setsToArrays } from '~~/server/utils/sets-to-arrays'
 import tvFixture from '~~/tests/ci/fixtures/product-tv.json'
 import deAT from '~~/i18n/locales/de-AT.json'
 import enUS from '~~/i18n/locales/en-US.json'
@@ -356,6 +357,192 @@ describe('ProductVigilanceSection', () => {
         expect(text).toMatch(/2026/)
         expect(text.endsWith(sentence)).toBe(true)
       }
+    })
+  })
+
+  // Same steps as `/api/products/{gtin}`: front-api answer, generated client, projection, JSON of the page payload,
+  // then the card with the real messages.
+  describe('similar model (GOU-5754)', () => {
+    const OTHER_PAGE = {
+      gtin: 4000000000002,
+      bestName: 'Hisense WFQP801418VM',
+      fullSlug: '/lave-linge/4000000000002-hisense-wfqp801418vm',
+    }
+
+    const mountNearModel = (
+      nearModel: Record<string, unknown> | undefined,
+      locale = 'fr-FR'
+    ) => {
+      const product: ProductDto = JSON.parse(
+        JSON.stringify(
+          setsToArrays(
+            projectProductForPage(
+              ProductDtoFromJSON({
+                gtin: 4000000000001,
+                base: { gtin: 4000000000001, nearModel },
+              })
+            )
+          )
+        )
+      )
+      return mount(ProductVigilanceSection, {
+        props: { product },
+        global: {
+          plugins: [
+            vuetify,
+            createI18n<object, string>({
+              legacy: false,
+              locale: locale as 'fr-FR',
+              messages: { 'fr-FR': frFR, 'en-US': enUS, 'de-AT': deAT },
+            }),
+          ],
+          stubs: {
+            ProductAttributeSourcingLabel,
+            NuxtLink: {
+              props: ['to'],
+              template: '<a :href="to"><slot /></a>',
+            },
+          },
+        },
+      })
+    }
+
+    const CARD = '.product-vigilance__card--near-model'
+    /** Lines of the card under its title, the link last. */
+    const linesOf = (nearModel: Record<string, unknown>, locale?: string) =>
+      mountNearModel(nearModel, locale)
+        .findAll(`${CARD} .product-vigilance__card-description`)
+        .map(line => line.text())
+    const contradicted = (difference?: Record<string, unknown>) => ({
+      ...OTHER_PAGE,
+      confidence: 'CONTRADICTED',
+      difference,
+    })
+    const LINK_LINE = 'Fiche du modèle proche\u00a0: Hisense WFQP801418VM'
+    const CAPACITY = {
+      kind: 'MEASURE',
+      key: 'KILOGRAMS',
+      name: 'Capacité',
+      value: '7,5',
+      otherValue: '8',
+      unit: 'kg',
+    }
+
+    it.each([
+      [
+        'fr-FR',
+        "Capacité\u00a0: 7,5\u00a0kg ici, 8\u00a0kg sur l'autre fiche (titres des marchands).",
+      ],
+      [
+        'en-US',
+        'Capacité: 7,5\u00a0kg here, 8\u00a0kg on the other page (merchant titles).',
+      ],
+      [
+        'de-AT',
+        'Capacité: 7,5\u00a0kg hier, 8\u00a0kg auf der anderen Produktseite (Händlertitel).',
+      ],
+    ])('gives the measure of both pages in %s', (locale, sentence) => {
+      expect(linesOf(contradicted(CAPACITY), locale)[1]).toBe(sentence)
+    })
+
+    it('links the other page by its name', () => {
+      const link = mountNearModel(contradicted(CAPACITY)).find(`${CARD} a`)
+      expect(link.attributes('href')).toBe(OTHER_PAGE.fullSlug)
+      expect(link.text()).toBe(OTHER_PAGE.bestName)
+    })
+
+    it('gives the values of the energy label, with or without unit, as front-api writes them', () => {
+      const label = { kind: 'LABEL', key: 'X' }
+      expect(
+        linesOf(
+          contradicted({
+            ...label,
+            name: 'Classe énergétique',
+            value: 'A',
+            otherValue: 'C',
+          })
+        )
+      ).toEqual([
+        'Modèle proche, mais différent.',
+        "Classe énergétique\u00a0: A ici, C sur l'autre fiche (étiquette énergie).",
+        LINK_LINE,
+      ])
+      // "1.234" is a German thousand: it is never read as a number again.
+      expect(
+        linesOf(
+          contradicted({
+            ...label,
+            name: 'Energieverbrauch',
+            value: '1.234',
+            otherValue: '980',
+            unit: 'kWh',
+          }),
+          'de-AT'
+        )[1]
+      ).toContain('1.234\u00a0kWh hier, 980\u00a0kWh auf')
+    })
+
+    it('stays neutral on a bundle, with the merchant titles as plain text when they are there', () => {
+      const bundle = { kind: 'TITLE', key: 'BUNDLE' }
+      const [sentence, ...titles] = linesOf(
+        contradicted({
+          ...bundle,
+          value: 'Four ACME X1 + <b>hotte</b>',
+          otherValue: 'Four ACME X1',
+        })
+      )
+      expect(sentence).toContain(
+        'au moins une des deux fiches est un lot avec un autre appareil.'
+      )
+      expect(titles).toEqual([
+        "Titre d'un marchand ici\u00a0: Four ACME X1 + <b>hotte</b>",
+        "Sur l'autre fiche\u00a0: Four ACME X1",
+        LINK_LINE,
+      ])
+      expect(linesOf(contradicted(bundle))).toEqual([sentence, LINK_LINE])
+    })
+
+    it('says that the team checked a correction', () => {
+      expect(
+        linesOf(contradicted({ kind: 'CORRECTION', key: 'SEPARATE' }))
+      ).toEqual([
+        'Vérifié par notre équipe\u00a0: ce sont deux modèles différents.',
+        LINK_LINE,
+      ])
+    })
+
+    it.each([
+      ['no difference', undefined],
+      ['an unknown kind', { ...CAPACITY, kind: 'COLOUR' }],
+      ['an unknown correction', { kind: 'CORRECTION', key: 'OTHER' }],
+      ['a missing value', { ...CAPACITY, otherValue: undefined }],
+      ['a missing name', { ...CAPACITY, name: '' }],
+    ])('compares nothing with %s', (_case, difference) => {
+      expect(linesOf(contradicted(difference))).toEqual([
+        'Modèle proche, mais différent.',
+        LINK_LINE,
+      ])
+    })
+
+    it('never compares a page without proof, even when a difference comes with it', () => {
+      for (const difference of [undefined, CAPACITY]) {
+        expect(
+          linesOf({ ...OTHER_PAGE, confidence: 'UNPROVEN', difference })
+        ).toEqual([
+          'Aucun marchand ne confirme le modèle exact de cette fiche.',
+          LINK_LINE,
+        ])
+      }
+    })
+
+    it('keeps a readable link when the other page has no name', () => {
+      expect(
+        linesOf({ ...OTHER_PAGE, confidence: 'UNPROVEN', bestName: '' }).at(-1)
+      ).toBe('Voir la fiche du modèle proche')
+    })
+
+    it('shows no card without nearModel', () => {
+      expect(mountNearModel(undefined).find(CARD).exists()).toBe(false)
     })
   })
 })
