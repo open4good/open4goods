@@ -1,0 +1,9 @@
+# Production-only overrides (profile `prod`, set by jvm-launch.sh of open4goods-config: spring.profiles.active=nudger,prod).
+
+# GOU-5768: first places reserved to the products whose criteria are filled in enough (GOU-5744), step 2 of 2 of the
+# prod switch: the lists, the ranking page and the MCP follow the rule. Must equal impactscore.reserved-places-verticals
+# of the api application-prod.yml (BrandCriteriaVerticalsParityTest), turned on first (GOU-5767) so that a batch has
+# stored the ranks. Approved by the owner on 2026-12-30 (b4eb9aad, 28db919b). Rollback: remove this block first and
+# release, then the api block.
+impactscore:
+  reserved-places-verticals: dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler

@@ -102,16 +102,16 @@ public class NudgerTools {
      */
     @McpTool(generateOutputSchema = true, name = "search_products", title = "Chercher des produits",
             description = "Cherche des produits neufs, d'occasion ou reconditionnés. La recherche attend des "
-                    + "mots français. Avec categoryId : ses produits, par ImpactScore décroissant (notés "
-                    + "seulement) ou par prix. Sans categoryId : tout le site, par pertinence ; produits "
-                    + "sans catégorie dans notCovered (prix et marchand, ni ImpactScore ni lien). Donne "
+                    + "mots français. Avec categoryId : ses produits notés dans l'ordre ImpactScore du site "
+                    + "(rankedBy) ou par prix. Sans categoryId : tout le site, par pertinence ; produits "
+                    + "sans catégorie dans notCovered (prix et marchand seuls). Donne "
                     + "ImpactScore sur 20, rang, capacité (couverts, kg, litres, pouces, Go) et meilleure "
                     + "offre (meilleur prix parmi les marchands suivis, lien affilié), une ligne par modèle "
                     + "(autres GTIN dans variantGtins).\n"
                     + "Searches new, used or refurbished products. The search expects French words. With "
-                    + "categoryId: its products, by descending ImpactScore (rated only) or by price. "
+                    + "categoryId: its rated products in the site's ImpactScore order (rankedBy) or by price. "
                     + "Without it: whole site, by relevance; products without a category in notCovered "
-                    + "(price and merchant, no ImpactScore nor link). Gives ImpactScore out of 20, rank, "
+                    + "(price and merchant only). Gives ImpactScore out of 20, rank, "
                     + "capacity (place settings, kg, litres, inches, GB) and best offer (best price among "
                     + "tracked merchants, affiliate link), one line per model (other GTINs in "
                     + "variantGtins).",
@@ -297,14 +297,14 @@ public class NudgerTools {
                     + "est strictement plus élevé, de capacité voisine (couverts, kg, litres, pouces) ou de "
                     + "même stockage pour un smartphone (Go) quand elle est connue, avec une offre neuve à "
                     + "120 % au plus de celle du produit quand il en a une, ou à maxPrice au plus. "
-                    + "ImpactScore décroissant, une ligne par modèle (autres GTIN dans variantGtins), avec "
-                    + "gain en points, capacité et meilleure offre neuve. find_used_alternatives donne "
-                    + "l'occasion et le reconditionné.\n"
+                    + "Dans l'ordre ImpactScore du site (rankedBy), une ligne par modèle (autres GTIN dans "
+                    + "variantGtins), avec gain en points, capacité et meilleure offre neuve. "
+                    + "find_used_alternatives donne l'occasion et le reconditionné.\n"
                     + "For a rated product (GTIN), lists the products of its category with a strictly "
                     + "higher ImpactScore, of similar capacity (place settings, kg, litres, inches) or same "
                     + "smartphone storage (GB) when known, with a new offer at most 120 % of the product's "
-                    + "when it has one, or at most maxPrice. Highest ImpactScore first, one line per model "
-                    + "(other GTINs in variantGtins), with gain in points, capacity and best new offer. "
+                    + "when it has one, or at most maxPrice. Site's ImpactScore order (rankedBy), one line "
+                    + "per model (other GTINs in variantGtins), with gain in points, capacity and best new offer. "
                     + "find_used_alternatives gives used and refurbished.",
             annotations = @McpTool.McpAnnotations(title = "Alternatives mieux notées", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))

@@ -6,6 +6,7 @@ import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import enUS from '~~/i18n/locales/en-US.json'
+import deAT from '~~/i18n/locales/de-AT.json'
 import { vuetifyPalettes } from '~~/config/theme/palettes'
 
 const i18n = createI18n<object, string>({
@@ -60,7 +61,7 @@ describe('ImpactScoreNote', () => {
     })
 
     const label =
-      'ImpactScore 16,3 sur 20. Top 10 % : mieux que 97 % des lave-linge notés.'
+      'ImpactScore 16,3 sur 20. Top 10 % : mieux classé que 97 % des lave-linge notés.'
     expect(wrapper.attributes('role')).toBe('img')
     expect(wrapper.attributes('aria-label')).toBe(label)
     expect(wrapper.attributes('title')).toBe(label)
@@ -231,8 +232,34 @@ describe('ImpactScoreNote', () => {
 
     expect(wrapper.find('.impact-score-note__frame').exists()).toBe(false)
     expect(wrapper.attributes('aria-label')).toBe(
-      'ImpactScore 17 sur 20. Top 10 % : mieux que 100 % des téléviseurs notés.'
+      'ImpactScore 17 sur 20. Top 10 % : mieux classé que 100 % des téléviseurs notés.'
     )
+  })
+
+  // GOU-5768: the first places of a category can go to products with a lower score (GOU-5744), so the label says the
+  // rank, not the score.
+  it.each([
+    ['fr-FR', frFR, 'mieux classé que 97 % des'],
+    ['en-US', enUS, 'ranked better than 97% of'],
+    ['de-AT', deAT, 'besser gereiht als 97\u00a0% der'],
+  ])('says "ranked better than" in %s', (locale, messages, words) => {
+    const localeI18n = createI18n<object, string>({
+      legacy: false,
+      locale: locale as 'fr-FR',
+      messages: { [locale]: messages },
+    })
+    const wrapper = mount(ImpactScoreNote, {
+      props: {
+        score: 16.3,
+        level: 'excellent',
+        verticalId: 'washing-machine',
+        betterThanPercent: 97,
+        size: 'list',
+      },
+      global: { plugins: [localeI18n] },
+    })
+
+    expect(wrapper.attributes('aria-label')).toContain(words)
   })
 
   it('names every vertical of the YAML in both locales', () => {

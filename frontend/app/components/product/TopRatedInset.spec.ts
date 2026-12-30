@@ -112,7 +112,7 @@ describe('TopRatedInset', () => {
     expect(aside.findAll('[data-list-position]')).toHaveLength(2)
     // French groups thousands with a narrow no-break space (U+202F).
     expect(aside.find('.top-rated-inset__lead').text()).toBe(
-      'Au 1er décembre 2026, les 2 meilleures notes Impact Score sur 20 parmi les 2\u202f179 produits avec au moins une offre.'
+      'Au 1er décembre 2026, les 2 premiers du classement Impact Score parmi les 2\u202f179 produits avec au moins une offre.'
     )
     const seeAll = aside.find('[data-widget-target="see-all"]')
     expect(seeAll.text()).toBe('Voir le classement complet')
@@ -139,7 +139,7 @@ describe('TopRatedInset', () => {
     const wrapper = await mountInset('tv-one')
 
     expect(wrapper.find('.top-rated-inset__lead').text()).toBe(
-      'Au 1er décembre 2026, la meilleure note Impact Score sur 20 parmi les 12 produits avec au moins une offre.'
+      'Au 1er décembre 2026, le premier du classement Impact Score parmi les 12 produits avec au moins une offre.'
     )
   })
 

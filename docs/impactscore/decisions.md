@@ -487,7 +487,7 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Filtres** : les dix places sont celles de la catégorie entière. Une liste filtrée garde cet ordre et n'en réserve pas
   d'autres : le rang de la fiche reste celui de la liste.
 - **Clés** : `v2.reservedPlaces` (`places`, `minRealWeightCoverage`) dans `impactscores/<verticale>.yml` ;
-  `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut et en prod.
+  `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut.
 - **Bêta** (GOU-5766) : allumée dans les `application-beta.yml` de api et front-api, même valeur, pour les neuf
   verticales qui ont un bloc `v2.reservedPlaces` (toutes sauf `air-conditioner`). La phrase est au-dessus de la liste et
   dans le HTML du serveur. Les deux modules changent dans la même PR : en bêta, jusqu'au calcul suivant, la phrase
@@ -498,5 +498,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   le MCP annoncent la règle avant qu'elle soit appliquée. Entre les deux, les listes gardent l'ordre des notes, alors que
   la fiche (rang, pourcentage, niveau, couleur, phrase factuelle) suit déjà la règle, sans l'expliquer : enchaîner les
   deux étapes.
+- **Prod, étape 2** (GOU-5768) : allumée dans l'`application-prod.yml` de front-api, même liste que api, accords
+  b4eb9aad et 28db919b du 30/12. Mergée seulement après lecture en prod de rangs réservés écrits par un batch
+  (`ranking.reservedCount` renseigné). Elle change aussi la page "Classement et référencement", les textes "les mieux
+  notés" des listes qui suivent cet ordre, l'étiquette de la pastille ("mieux classé que") et la description des outils
+  MCP `search_products` et `find_better_alternatives`.
 - **Retour arrière** : l'ordre inverse. Vider la propriété de front-api (listes et phrases suivent au redémarrage), puis
   celle de api (les rangs suivent au calcul suivant).

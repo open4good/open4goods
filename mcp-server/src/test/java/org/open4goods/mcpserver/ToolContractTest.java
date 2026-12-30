@@ -162,6 +162,13 @@ class ToolContractTest {
                 .contains("attend des mots français", "expects French words");
         assertThat(tools.get("search_products").path("inputSchema").path("properties").path("query")
                 .path("description").asString()).contains("lave-linge silencieux 8 kg", "quiet washing machine 8 kg");
+        // GOU-5768: a category can reserve its first places (GOU-5744), so the order is no longer the score alone
+        for (String ranked : List.of("search_products", "find_better_alternatives")) {
+            assertThat(tools.get(ranked).path("description").asString()).as(ranked)
+                    .contains("ordre ImpactScore du site", "ImpactScore order", "rankedBy")
+                    .doesNotContainIgnoringCase("décroissant").doesNotContainIgnoringCase("descending")
+                    .doesNotContainIgnoringCase("highest ImpactScore first");
+        }
         JsonNode search = tools.get("search_products").path("outputSchema");
         JsonNode notCovered = property(search, property(search, search, "notCovered"), "items");
         assertThat(names(notCovered.path("required"))).containsExactly("gtin");

@@ -100,7 +100,7 @@ describe('ranking and listing page (GOU-1995)', () => {
 
     expect(
       wrapper.find('[data-testid="ranking-policy-updated"]').text()
-    ).toContain('29 décembre 2026')
+    ).toContain('30 décembre 2026')
 
     const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
     expect(hrefs).toContain('/impact-score')
@@ -130,6 +130,29 @@ describe('ranking and listing page (GOU-1995)', () => {
 
     expect(section.text()).toContain(
       frMessages['rankingPolicy.sections.defaultSort.hubTop']
+    )
+  })
+
+  it('describes the reserved first places of the default sort (GOU-5768)', async () => {
+    const wrapper = await mountPage()
+    const text = wrapper
+      .get('[data-testid="ranking-policy-section-defaultSort"]')
+      .text()
+
+    expect(text).toContain(
+      frMessages['rankingPolicy.sections.defaultSort.reservedPlaces']
+    )
+    // The rule of GOU-5744: 10 places, 80 % of the weight, no score changed, air conditioners aside.
+    expect(text).toContain('les 10 premières places sont réservées')
+    expect(text).toContain('au moins 80 % du poids total des critères')
+    expect(text).toContain('Elle ne change aucune note')
+    expect(text).toContain('sauf les climatiseurs')
+    expect(
+      enMessages['rankingPolicy.sections.defaultSort.reservedPlaces']
+    ).toContain('the first 10 places are reserved')
+    // A list "best rated first" no longer claims the order of the scores alone.
+    expect(frMessages['rankingPolicy.sections.alternatives.p2']).not.toContain(
+      'meilleur Impact Score'
     )
   })
 

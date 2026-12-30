@@ -145,7 +145,7 @@ describe('/marques/[slug] page', () => {
     const [tv, wineCooler] = wrapper.findAll('[data-test="brand-vertical"]')
 
     const block = tv!.get('[data-test="brand-top-products"]')
-    expect(block.get('h3').text()).toBe('Les mieux notés')
+    expect(block.get('h3').text()).toBe('Les mieux classés')
     const links = block.findAll('[data-test="brand-top-product-link"]')
     expect(links.map(link => link.element.tagName)).toEqual(['A', 'A'])
     expect(links.map(link => link.attributes('href'))).toEqual([
@@ -166,7 +166,7 @@ describe('/marques/[slug] page', () => {
     expect(wineCooler!.find('[data-test="brand-top-products"]').exists()).toBe(
       false
     )
-    expect(wineCooler!.text()).not.toContain('Les mieux notés')
+    expect(wineCooler!.text()).not.toContain('Les mieux classés')
   })
 
   it('falls back on the canonical name when the brand values are missing', async () => {

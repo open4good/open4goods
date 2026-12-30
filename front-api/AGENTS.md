@@ -76,6 +76,9 @@ The module exposes configurable security settings via
 stores the score and its `methodologyRevision`, front-api exposes the matrix. Never set it in one module only.
 Beta overrides live in `application-beta.yml` (profile `beta` of `jvm-launch.sh`, `spring.profiles.active=nudger,beta`);
 wave 1 (GOU-4442) lists `tv,smartphones,dishwasher` there, prod keeps the blank `application.yml` value.
+Prod overrides live in `application-prod.yml` (profile `prod`): today `impactscore.reserved-places-verticals`
+(GOU-5768), which must equal the api value in every profile too and is turned on after the api, once a batch has
+stored the reserved ranks (`docs/impactscore/decisions.md`, "Allumage").
 The brand part of the ImpactScore (`impactScore.brandCriteria`, `ImpactScoreConfigDto.brandCriteriaEnabled` and
 `brandCriteriasPonderation`, GOU-4437) is mapped only by `ImpactScoreBrandCriteriaMapping`, from the active matrix and
 the stored `BRAND_*` scores (metadata keys of `BrandReliabilityScore`): never derived from the ImpactScore, never

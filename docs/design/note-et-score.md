@@ -96,8 +96,9 @@ le chiffre et le mot restent lisibles sans elle.
   par Nudger." Le pourcentage est arrondi vers le bas : 100 veut dire "seul premier".
   Les mots s'accordent avec la catégorie ("La mieux classée des ... caves à vin notées").
 - Libellé accessible de l'en-tête : la note, le mot, puis la phrase visible.
-- Libellé accessible des autres tailles : "ImpactScore 16,3 sur 20, top 10 % : mieux que 97 % des
-  lave-linge notés".
+- Libellé accessible des autres tailles : "ImpactScore 16,3 sur 20, top 10 % : mieux classé que 97 % des
+  lave-linge notés". "Classé", pas "mieux que" seul : les premières places réservées (GOU-5744) font passer
+  le rang avant la note (GOU-5768).
 - Rendu serveur, CSS seul, largeur fixe par taille : pas de décalage (CLS).
 
 Forme (maquette `01-composant.html`) : **pastille ronde, choix 14 A de Goulven

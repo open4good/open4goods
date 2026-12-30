@@ -56,7 +56,7 @@
       "empty": "Le contenu de cet article sera disponible bientôt.",
       "featuredImageAlt": "Image mise en avant pour {title}",
       "productWidget": {
-        "title": "Les produits les mieux notés"
+        "title": "Les produits les mieux classés"
       },
       "progressAria": "Progression de lecture de l'article",
       "readingTimeShort": "{minutes} min",
@@ -1138,7 +1138,7 @@
       "frameTiedFirst": "{tiedFirst} sur {count} {category} {rated} par Nudger.",
       "framePoor": "Parmi les 10 % les moins bien classés des {category} {rated}.",
       "notRated": "Non noté",
-      "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux que {percent} % des {category} {rated}.",
+      "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux classé que {percent} % des {category} {rated}.",
       "ariaFramed": "ImpactScore {score} sur 20. {level}. {frame}",
       "ariaLevel": "ImpactScore {score} sur 20. {level} dans les {category} {rated}.",
       "ariaNeutral": "ImpactScore {score} sur 20.",
@@ -4436,7 +4436,7 @@
     "summary": {
       "title": "En bref",
       "items": {
-        "defaultSort": "Par défaut, les produits d'une catégorie sont classés selon leur Impact Score, du plus élevé au plus bas.",
+        "defaultSort": "Par défaut, les produits d'une catégorie sont classés selon leur Impact Score, du plus élevé au plus bas. Dans les catégories qui l'indiquent au-dessus de leur liste, les 10 premières places sont réservées aux produits dont assez de critères sont renseignés.",
         "offers": "Les offres d'un produit sont classées par prix croissant.",
         "remuneration": "Nudger peut percevoir une commission des marchands, mais aucun classement n'en tient compte.",
         "noPaidPlacement": "Aucun emplacement n'est payant ou sponsorisé."
@@ -4457,7 +4457,8 @@
       },
       "defaultSort": {
         "title": "Classement par défaut des produits",
-        "p1": "Dans une catégorie, les produits sont classés par défaut selon leur Impact Score, du plus élevé au plus bas. C'est le tri marqué (par défaut) dans la liste des tris. Les sélections de produits mises en avant sur les pages de catégories suivent le même critère.",
+        "p1": "Dans une catégorie, les produits sont classés par défaut selon leur Impact Score, du plus élevé au plus bas, après les premières places réservées décrites ci-dessous. C'est le tri marqué (par défaut) dans la liste des tris. Les sélections de produits mises en avant sur les pages de catégories suivent le même ordre.",
+        "reservedPlaces": "Dans toutes les catégories notées sauf les climatiseurs, les 10 premières places sont réservées aux produits dont les critères renseignés représentent au moins 80 % du poids total des critères : elles vont aux mieux notés de ces produits. Le classement reprend ensuite l'ordre de l'Impact Score, avec tous les autres produits. Cette règle évite qu'un produit dont peu de critères sont connus prenne la tête sur ce peu. Elle ne change aucune note : un produit classé plus loin peut donc avoir une meilleure note que le premier, et une phrase au-dessus de la liste le rappelle. Ces places sont celles de la catégorie entière : une liste filtrée garde cet ordre.",
         "p2": "L'Impact Score est calculé à partir des caractéristiques du produit, de données sur sa marque et de la complétude des informations disponibles. Il n'utilise ni le prix, ni le marchand, ni une commission.",
         "p3": "Les produits qui n'ont pas encore d'Impact Score sont placés après les produits notés. À Impact Score égal, l'ordre est départagé par le code-barres (GTIN) du produit, pour rester le même d'une page à l'autre.",
         "hubTop": "Sur la page d'une catégorie, l'encart \"Top 5\" reprend les premiers produits notés de ce classement, avec une ligne par modèle : même marque et même modèle, quels que soient le coloris ou le stockage. La ligne montre la variante la mieux classée et l'ordre du classement ne change pas.",
@@ -4467,7 +4468,7 @@
         "title": "Classement des marques",
         "p1": "Sur la page Impact Score d'une catégorie, la liste \"Marques notées dans cette catégorie\" classe les marques selon leur score, du plus élevé au plus bas. Le score d'une marque est la moyenne de l'Impact Score de ses produits notés dans la catégorie et proposés par au moins un marchand référencé, arrondie à deux décimales. Une marque y figure à partir de 5 de ces produits.",
         "p2": "Deux marques au même score partagent le même rang et sont présentées par ordre alphabétique. Aucune commission, aucun programme d'affiliation ni aucun marchand n'intervient dans ce classement.",
-        "p3": "Sur la page d'une marque, chaque catégorie présente au plus 5 produits de la marque, les mieux notés : ses produits notés dans la catégorie, classés selon leur Impact Score du plus élevé au plus bas, puis par code-barres (GTIN) à score égal. Seuls y figurent les produits proposés par au moins un marchand référencé, avec une seule fiche par modèle : même marque et même modèle, ou fiches que nous rattachons au même modèle. Aucune commission, aucun programme d'affiliation ni aucun marchand n'intervient dans ce choix."
+        "p3": "Sur la page d'une marque, chaque catégorie présente au plus 5 produits de la marque, les mieux classés : ses produits notés dans la catégorie, dans l'ordre du classement par défaut de la catégorie, premières places réservées comprises, puis par code-barres (GTIN) à score égal. Seuls y figurent les produits proposés par au moins un marchand référencé, avec une seule fiche par modèle : même marque et même modèle, ou fiches que nous rattachons au même modèle. Aucune commission, aucun programme d'affiliation ni aucun marchand n'intervient dans ce choix."
       },
       "otherSorts": {
         "title": "Autres tris",
@@ -4487,13 +4488,13 @@
       },
       "alternatives": {
         "title": "Alternatives et assistant de choix",
-        "p1": "Les alternatives proposées sur une fiche sont des produits de la même catégorie, classés par Impact Score du plus élevé au plus bas, dont le prix ne dépasse pas le prix neuf du produit consulté et dont l'Impact Score est supérieur ou égal au sien. Si moins de trois produits remplissent ces conditions, les filtres sont assouplis dans cet ordre : caractéristiques, prix, puis Impact Score ; le titre de la section et les filtres affichés décrivent alors les conditions réellement appliquées. Dans l'encadré du haut de la fiche qui propose un produit mieux noté et moins cher, l'écart de prix compare la meilleure offre neuve de chaque produit, même quand la fiche met en avant une offre d'occasion.",
-        "p2": "L'assistant de choix propose les trois produits qui ont le meilleur Impact Score parmi ceux qui correspondent à vos réponses."
+        "p1": "Les alternatives proposées sur une fiche sont des produits de la même catégorie, classés dans l'ordre du classement par défaut (Impact Score du plus élevé au plus bas, après les premières places réservées), dont le prix ne dépasse pas le prix neuf du produit consulté et dont l'Impact Score est supérieur ou égal au sien. Si moins de trois produits remplissent ces conditions, les filtres sont assouplis dans cet ordre : caractéristiques, prix, puis Impact Score ; le titre de la section et les filtres affichés décrivent alors les conditions réellement appliquées. Dans l'encadré du haut de la fiche qui propose un produit mieux noté et moins cher, l'écart de prix compare la meilleure offre neuve de chaque produit, même quand la fiche met en avant une offre d'occasion.",
+        "p2": "L'assistant de choix propose les trois premiers produits du classement par défaut, premières places réservées comprises, parmi ceux qui correspondent à vos réponses."
       },
       "aiAssistants": {
         "title": "Assistants IA (serveur MCP)",
-        "p1": "Nudger met à disposition un serveur MCP (Model Context Protocol) qui permet à un assistant IA, par exemple Claude, ChatGPT ou Le Chat, de consulter les produits, les Impact Score et les offres du site. Dans une catégorie, ce serveur classe les produits par défaut selon leur Impact Score, du plus élevé au plus bas, ou par prix croissant si l'assistant le demande.",
-        "p2": "Dans un classement par Impact Score, les produits qui n'ont pas d'Impact Score sont écartés, alors que le site les place après les produits notés. Hors des catégories notées par Nudger, le serveur l'indique au lieu de donner une note. Quand deux ou trois produits d'une même catégorie sont comparés, le serveur désigne celui qui a le meilleur Impact Score. Pour un produit noté, il peut aussi proposer des produits de la même catégorie dont l'Impact Score est strictement plus élevé, de capacité voisine quand elle est connue et dont la meilleure offre neuve ne dépasse pas, par défaut, 120 % de celle de ce produit quand ce produit a une offre neuve : ils sont classés par Impact Score, du plus élevé au plus bas. Une recherche texte sur tout le site est classée par pertinence, comme décrit dans la section Recherche. Dans ces listes, les variantes d'un même modèle (même marque, même modèle et même capacité, par exemple deux couleurs) forment une seule ligne, à la place de la première d'entre elles dans le classement : ce regroupement ne change pas l'ordre.",
+        "p1": "Nudger met à disposition un serveur MCP (Model Context Protocol) qui permet à un assistant IA, par exemple Claude, ChatGPT ou Le Chat, de consulter les produits, les Impact Score et les offres du site. Dans une catégorie, ce serveur classe les produits par défaut dans l'ordre du site, Impact Score du plus élevé au plus bas après les premières places réservées, ou par prix croissant si l'assistant le demande.",
+        "p2": "Dans un classement par Impact Score, les produits qui n'ont pas d'Impact Score sont écartés, alors que le site les place après les produits notés. Hors des catégories notées par Nudger, le serveur l'indique au lieu de donner une note. Quand deux ou trois produits d'une même catégorie sont comparés, le serveur désigne celui qui a le meilleur Impact Score. Pour un produit noté, il peut aussi proposer des produits de la même catégorie dont l'Impact Score est strictement plus élevé, de capacité voisine quand elle est connue et dont la meilleure offre neuve ne dépasse pas, par défaut, 120 % de celle de ce produit quand ce produit a une offre neuve : ils sont classés dans l'ordre du site, premières places réservées comprises. Une recherche texte sur tout le site est classée par pertinence, comme décrit dans la section Recherche. Dans ces listes, les variantes d'un même modèle (même marque, même modèle et même capacité, par exemple deux couleurs) forment une seule ligne, à la place de la première d'entre elles dans le classement : ce regroupement ne change pas l'ordre.",
         "p3": "Les liens vers les marchands donnés par le serveur sont les liens d'affiliation du site, et chaque réponse du serveur qui en contient comporte une mention de l'affiliation. Le serveur n'utilise pas le montant des commissions : aucune commission, aucun programme d'affiliation ni aucun marchand ne modifie l'ordre des produits.",
         "pageLink": "Ajouter Nudger à votre assistant IA"
       },
@@ -4536,7 +4537,7 @@
       "assistantLabel": "Votre assistant IA, avec Nudger",
       "question": "Quel lave-linge choisir à moins de 600 € pour limiter mon impact sur l'environnement ?",
       "answer": {
-        "intro": "D'après Nudger, voici les lave-linge les mieux notés à l'Impact Score à moins de 600 € :",
+        "intro": "D'après Nudger, voici les lave-linge les mieux classés à l'Impact Score à moins de 600 € :",
         "picks": {
           "first": "Lave-linge A, 8 kg : Impact Score 15,4/20, 3e sur 212 lave-linge notés, classe énergie A. Meilleure offre neuve : 549 €.",
           "second": "Lave-linge B, 9 kg : Impact Score 14,1/20, 9e sur 212. Meilleure offre neuve : 489 €."
@@ -4668,8 +4669,8 @@
           "text": "Savoir quelles catégories de produits Nudger note avec l'Impact Score. Pour les autres, le serveur indique à l'assistant que Nudger ne les note pas."
         },
         "searchProducts": {
-          "title": "Trouver les produits les mieux notés",
-          "text": "Classer les produits d'une catégorie par Impact Score, ou par prix si vous le demandez, avec un budget maximum et un état : neuf ou occasion."
+          "title": "Trouver les produits les mieux classés",
+          "text": "Classer les produits d'une catégorie comme le site, par Impact Score après les premières places réservées, ou par prix si vous le demandez, avec un budget maximum et un état : neuf ou occasion."
         },
         "getProduct": {
           "title": "Lire la fiche d'un produit",
@@ -4699,7 +4700,7 @@
         "affiliation": {
           "title": "Liens affiliés, classement indépendant",
           "p1": "Les liens vers les marchands sont des liens d'affiliation : si vous achetez après un clic, le marchand peut verser une commission à Nudger, sans surcoût pour vous. Chaque réponse du serveur qui contient un lien marchand indique qu'il s'agit d'un lien affilié.",
-          "p2": "Aucune commission, aucun programme d'affiliation ni aucun marchand ne change l'ordre des produits : il suit l'Impact Score, ou le prix si vous le demandez. Une recherche libre sur tout le site est classée par pertinence.",
+          "p2": "Aucune commission, aucun programme d'affiliation ni aucun marchand ne change l'ordre des produits : il suit le classement Impact Score du site, ou le prix si vous le demandez. Une recherche libre sur tout le site est classée par pertinence.",
           "link": "Classement et référencement"
         },
         "notRated": {
@@ -4914,7 +4915,7 @@
       "products": "Produits notés",
       "productsLink": "Voir les {count} produits {brand} | Voir le produit {brand} | Voir les {count} produits {brand}",
       "topProducts": {
-        "title": "Les mieux notés",
+        "title": "Les mieux classés",
         "scoreLabel": "Impact Score {score} sur 20"
       },
       "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie, en ne comptant que ceux proposés par au moins un marchand référencé. Aucun critère propre à la marque n'entre dans ce calcul.",
@@ -5028,8 +5029,8 @@
   "topRatedInset": {
     "title": "{category} : le haut du classement Impact Score",
     "titleNoCategory": "Le haut du classement Impact Score",
-    "lead": "Au {day}, la meilleure note Impact Score sur 20 parmi les {total} produits avec au moins une offre. | Au {day}, les {shown} meilleures notes Impact Score sur 20 parmi les {total} produits avec au moins une offre.",
-    "leadNoTotal": "Classés par leur note Impact Score sur 20, parmi les produits avec au moins une offre.",
+    "lead": "Au {day}, le premier du classement Impact Score parmi les {total} produits avec au moins une offre. | Au {day}, les {shown} premiers du classement Impact Score parmi les {total} produits avec au moins une offre.",
+    "leadNoTotal": "Dans l'ordre du classement Impact Score, parmi les produits avec au moins une offre.",
     "seeAll": "Voir le classement complet",
     "disclosure": "Liens affiliés : Nudger peut percevoir une commission si vous achetez, sans surcoût pour vous et sans effet sur le classement.",
     "rankingPolicy": "Classement et référencement"

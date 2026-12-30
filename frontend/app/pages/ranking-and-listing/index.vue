@@ -110,7 +110,7 @@ definePageMeta({
   name: 'ranking-and-listing',
 })
 
-const RANKING_POLICY_UPDATED_AT = '2026-12-29'
+const RANKING_POLICY_UPDATED_AT = '2026-12-30'
 
 const SUMMARY_ITEM_KEYS = [
   'defaultSort',
@@ -133,7 +133,8 @@ const SECTIONS = [
   {
     key: 'defaultSort',
     id: 'default-sort',
-    paragraphs: ['p1', 'p2', 'p3', 'hubTop'],
+    // reservedPlaces: first places of the default sort (GOU-5744, GOU-5768)
+    paragraphs: ['p1', 'reservedPlaces', 'p2', 'p3', 'hubTop'],
   },
   { key: 'brands', id: 'brands', paragraphs: ['p1', 'p2', 'p3'] },
   {

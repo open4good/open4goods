@@ -56,7 +56,7 @@
       "empty": "The content of this article will be available soon.",
       "featuredImageAlt": "Featured image for {title}",
       "productWidget": {
-        "title": "Top-rated products"
+        "title": "Best ranked products"
       },
       "progressAria": "Article reading progress",
       "readingTimeShort": "{minutes} min",
@@ -1138,7 +1138,7 @@
       "frameTiedFirst": "{tiedFirst} among the {count} {category} {rated} by Nudger.",
       "framePoor": "Among the 10% lowest ranked {category} {rated}.",
       "notRated": "Not rated",
-      "ariaRanked": "ImpactScore {score} out of 20. {level}: better than {percent}% of {rated} {category}.",
+      "ariaRanked": "ImpactScore {score} out of 20. {level}: ranked better than {percent}% of {rated} {category}.",
       "ariaFramed": "ImpactScore {score} out of 20. {level}. {frame}",
       "ariaLevel": "ImpactScore {score} out of 20. {level} among {rated} {category}.",
       "ariaNeutral": "ImpactScore {score} out of 20.",
@@ -4436,7 +4436,7 @@
     "summary": {
       "title": "In short",
       "items": {
-        "defaultSort": "By default, the products of a category are ranked by their Impact Score, from highest to lowest.",
+        "defaultSort": "By default, the products of a category are ranked by their Impact Score, from highest to lowest. In the categories that say so above their list, the first 10 places are reserved to products with enough criteria filled in.",
         "offers": "The offers of a product are ranked by ascending price.",
         "remuneration": "Nudger can earn a commission from merchants, but no ranking takes it into account.",
         "noPaidPlacement": "No placement is paid or sponsored."
@@ -4457,7 +4457,8 @@
       },
       "defaultSort": {
         "title": "Default product ranking",
-        "p1": "In a category, products are ranked by default by their Impact Score, from highest to lowest. This is the sort marked as default in the sort list. The product selections highlighted on category pages follow the same criterion.",
+        "p1": "In a category, products are ranked by default by their Impact Score, from highest to lowest, after the reserved first places described below. This is the sort marked as default in the sort list. The product selections highlighted on category pages follow the same order.",
+        "reservedPlaces": "In every rated category except air conditioners, the first 10 places are reserved to products whose filled-in criteria make up at least 80% of the total weight of the criteria: they go to the best rated of these products. The ranking then resumes the Impact Score order, with all the other products. This rule keeps a product with few known criteria from taking the lead on those few. It changes no score: a product ranked further down can therefore have a better score than the first one, and a sentence above the list says so. These places are those of the whole category: a filtered list keeps this order.",
         "p2": "The Impact Score is calculated from the characteristics of the product, data about its brand and how complete the available information is. It uses neither the price, nor the merchant, nor any commission.",
         "p3": "Products that do not have an Impact Score yet come after rated products. When two products have the same Impact Score, their barcode (GTIN) breaks the tie, so the order stays the same from one page to the next.",
         "hubTop": "On a category page, the \"Top 5\" block takes the first rated products of this ranking, with one line per model: same brand and same model, whatever the colour or the storage. The line shows the best ranked variant and the order of the ranking does not change.",
@@ -4467,7 +4468,7 @@
         "title": "Brand ranking",
         "p1": "On the Impact Score page of a category, the \"Brands rated in this category\" list ranks the brands by their score, from highest to lowest. A brand's score is the mean Impact Score of its products rated in the category and sold by at least one listed merchant, rounded to two decimals. A brand is listed from 5 of these products.",
         "p2": "Two brands with the same score share the same rank and are listed in alphabetical order. No commission, affiliate programme or merchant takes part in this ranking.",
-        "p3": "On a brand page, each category shows at most 5 of the brand's best rated products: its rated products in the category, ranked by Impact Score from highest to lowest, then by barcode (GTIN) when scores are equal. Only products offered by at least one listed merchant appear, with a single page per model: same brand and same model, or pages that we attach to the same model. No commission, affiliate programme or merchant takes part in this choice."
+        "p3": "On a brand page, each category shows at most 5 of the brand's best ranked products: its rated products in the category, in the default order of the category, reserved first places included, then by barcode (GTIN) when scores are equal. Only products offered by at least one listed merchant appear, with a single page per model: same brand and same model, or pages that we attach to the same model. No commission, affiliate programme or merchant takes part in this choice."
       },
       "otherSorts": {
         "title": "Other sorts",
@@ -4487,13 +4488,13 @@
       },
       "alternatives": {
         "title": "Alternatives and choice assistant",
-        "p1": "The alternatives suggested on a product page are products of the same category, ranked by Impact Score from highest to lowest, whose price is lower or equal and whose Impact Score is higher or equal to those of the product you are viewing. If fewer than three products meet these conditions, the filters are relaxed in this order: characteristics, price, then Impact Score.",
-        "p2": "The choice assistant suggests the three products with the best Impact Score among those that match your answers."
+        "p1": "The alternatives suggested on a product page are products of the same category, in the default order (Impact Score from highest to lowest, after the reserved first places), whose price is lower or equal and whose Impact Score is higher or equal to those of the product you are viewing. If fewer than three products meet these conditions, the filters are relaxed in this order: characteristics, price, then Impact Score.",
+        "p2": "The choice assistant suggests the first three products of the default order, reserved first places included, among those that match your answers."
       },
       "aiAssistants": {
         "title": "AI assistants (MCP server)",
-        "p1": "Nudger provides an MCP (Model Context Protocol) server that lets an AI assistant, for example Claude, ChatGPT or Le Chat, look up the products, Impact Scores and offers of the site. Within a category, this server ranks products by default by Impact Score, from highest to lowest, or by ascending price when the assistant asks for it.",
-        "p2": "In an Impact Score ranking, products without an Impact Score are left out, whereas the site lists them after rated products. Outside the categories rated by Nudger, the server says so instead of giving a score. When two or three products of the same category are compared, the server points out the one with the best Impact Score. For a rated product, it can also suggest products of the same category with a strictly higher Impact Score, of similar capacity when known and with a best new offer no higher, by default, than 120% of that product's when the product has a new offer: they are ranked by Impact Score, from highest to lowest. A site-wide text search is ordered by relevance, as described in the Search section. In these lists, the variants of one model (same brand, model and capacity, for example two colours) make a single line, in the place of the first of them in the ranking: this grouping does not change the order.",
+        "p1": "Nudger provides an MCP (Model Context Protocol) server that lets an AI assistant, for example Claude, ChatGPT or Le Chat, look up the products, Impact Scores and offers of the site. Within a category, this server ranks products by default in the order of the site, Impact Score from highest to lowest after the reserved first places, or by ascending price when the assistant asks for it.",
+        "p2": "In an Impact Score ranking, products without an Impact Score are left out, whereas the site lists them after rated products. Outside the categories rated by Nudger, the server says so instead of giving a score. When two or three products of the same category are compared, the server points out the one with the best Impact Score. For a rated product, it can also suggest products of the same category with a strictly higher Impact Score, of similar capacity when known and with a best new offer no higher, by default, than 120% of that product's when the product has a new offer: they are ranked in the order of the site, reserved first places included. A site-wide text search is ordered by relevance, as described in the Search section. In these lists, the variants of one model (same brand, model and capacity, for example two colours) make a single line, in the place of the first of them in the ranking: this grouping does not change the order.",
         "p3": "Merchant links returned by the server are the site's affiliate links, and every server answer that contains them carries an affiliate disclosure. The server does not use commission amounts: no commission, affiliate programme or merchant changes the order of products.",
         "pageLink": "Add Nudger to your AI assistant"
       },
@@ -4536,7 +4537,7 @@
       "assistantLabel": "Your AI assistant, with Nudger",
       "question": "Which washing machine should I choose under €600 to limit my environmental impact?",
       "answer": {
-        "intro": "According to Nudger, here are the washing machines with the best Impact Score under €600:",
+        "intro": "According to Nudger, here are the best ranked washing machines by Impact Score under €600:",
         "picks": {
           "first": "Washing machine A, 8 kg: Impact Score 15.4/20, 3rd of 212 rated washing machines, energy class A. Best new offer: €549.",
           "second": "Washing machine B, 9 kg: Impact Score 14.1/20, 9th of 212. Best new offer: €489."
@@ -4668,8 +4669,8 @@
           "text": "Find out which product categories Nudger rates with the Impact Score. For the others, the server tells the assistant that Nudger does not rate them."
         },
         "searchProducts": {
-          "title": "Find the best rated products",
-          "text": "Rank the products of a category by Impact Score, or by price if you ask for it, with a maximum budget and a condition: new or used."
+          "title": "Find the best ranked products",
+          "text": "Rank the products of a category as the site does, by Impact Score after the reserved first places, or by price if you ask for it, with a maximum budget and a condition: new or used."
         },
         "getProduct": {
           "title": "Read a product page",
@@ -4699,7 +4700,7 @@
         "affiliation": {
           "title": "Affiliate links, independent ranking",
           "p1": "Links to merchants are affiliate links: if you buy after a click, the merchant may pay Nudger a commission, at no extra cost to you. Each answer of the server that contains a merchant link says that it is an affiliate link.",
-          "p2": "No commission, affiliate programme or merchant changes the order of the products: it follows the Impact Score, or the price if you ask for it. A free search over the whole site is ranked by relevance.",
+          "p2": "No commission, affiliate programme or merchant changes the order of the products: it follows the Impact Score ranking of the site, or the price if you ask for it. A free search over the whole site is ranked by relevance.",
           "link": "Ranking and listing"
         },
         "notRated": {
@@ -4914,7 +4915,7 @@
       "products": "Rated products",
       "productsLink": "See the {count} {brand} products | See the {brand} product | See the {count} {brand} products",
       "topProducts": {
-        "title": "Best rated",
+        "title": "Best ranked",
         "scoreLabel": "Impact Score {score} out of 20"
       },
       "method": "The brand score is the mean ImpactScore of its rated products in the category, counting only those offered by at least one listed merchant. No brand-specific criterion enters this calculation.",
@@ -5028,8 +5029,8 @@
   "topRatedInset": {
     "title": "{category}: top of the Impact Score ranking",
     "titleNoCategory": "Top of the Impact Score ranking",
-    "lead": "On {day}, the best Impact Score out of 20 among the {total} products with at least one offer. | On {day}, the {shown} best Impact Scores out of 20 among the {total} products with at least one offer.",
-    "leadNoTotal": "Ranked by their Impact Score out of 20, among the products with at least one offer.",
+    "lead": "On {day}, the first of the Impact Score ranking among the {total} products with at least one offer. | On {day}, the first {shown} of the Impact Score ranking among the {total} products with at least one offer.",
+    "leadNoTotal": "In the order of the Impact Score ranking, among the products with at least one offer.",
     "seeAll": "See the full ranking",
     "disclosure": "Affiliate links: Nudger may earn a commission if you buy, at no extra cost to you and with no effect on the ranking.",
     "rankingPolicy": "Ranking and listing"

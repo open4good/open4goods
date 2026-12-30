@@ -47,7 +47,10 @@ class BrandCriteriaVerticalsParityTest {
     /** Sources of the api module, read from the front-api module directory (Maven runs the tests there). */
     private static final Path API_APPLICATION_YML = Path.of("..", "api", "src", "main", "resources", "application.yml");
 
-    /** {@code impactscore.reserved-places-verticals} of both application-beta.yml (GOU-5766). */
+    /**
+     * {@code impactscore.reserved-places-verticals} of both application-beta.yml (GOU-5766) and both
+     * application-prod.yml (GOU-5767, GOU-5768).
+     */
     private static final String RESERVED_PLACES_BETA =
             "dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler";
 
@@ -69,8 +72,9 @@ class BrandCriteriaVerticalsParityTest {
 
     /**
      * GOU-5744: otherwise the api ranks with reserved places that front-api neither sorts nor explains. On in beta
-     * only (GOU-5766), for every vertical with a {@code v2.reservedPlaces} block: air-conditioner has none. Prod and
-     * the default stay off: turning a vertical on changes both files, and this test.
+     * (GOU-5766) and in prod (GOU-5767 for the api, then GOU-5768 for front-api), for every vertical with a
+     * {@code v2.reservedPlaces} block: air-conditioner has none. The default stays off: turning a vertical on or off
+     * changes both files, and this test.
      */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
@@ -78,7 +82,7 @@ class BrandCriteriaVerticalsParityTest {
         String placeholder = "${" + VerticalsConfigService.RESERVED_PLACES_VERTICALS_PROPERTY + "}";
         String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
 
-        assertThat(api).as("api %s", profiles).isEqualTo(profiles.endsWith("beta") ? RESERVED_PLACES_BETA : "");
+        assertThat(api).as("api %s", profiles).isEqualTo(profiles.equals("nudger") ? "" : RESERVED_PLACES_BETA);
         assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
                 .isEqualTo(api);
     }
