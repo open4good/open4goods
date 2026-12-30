@@ -2672,7 +2672,8 @@
         "attributes": {
           "empty": "Die indexierten Attribute erscheinen hier, sobald sie verfügbar sind.",
           "outOfTen": "{value} /10",
-          "unverified": "nicht überprüft"
+          "unverified": "nicht überprüft",
+          "fromTwin": "unter dem Strichcode {gtin} erfasst"
         }
       },
       "timeline": {

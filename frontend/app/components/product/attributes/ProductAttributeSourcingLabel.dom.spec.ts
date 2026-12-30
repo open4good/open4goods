@@ -404,6 +404,39 @@ describe('ProductAttributeSourcingLabel', () => {
       expect(rows[1]!.find('a').exists()).toBe(false)
     })
 
+    it('leaves out the record of this page for a value of another barcode (GOU-5506)', () => {
+      const sources: ProductSourceDto[] = [
+        {
+          name: 'fr-indice-durabilite',
+          portalUrl: 'https://www.data.gouv.fr/fr/datasets/indice/',
+          license: 'Licence Ouverte 2.0',
+          recordUrl: 'https://www.data.gouv.fr/fr/datasets/indice/#3600',
+          sourceUpdatedAt: Date.UTC(2025, 10, 30),
+        },
+      ]
+      const recordOf = (props: Record<string, unknown>) =>
+        mountComponent(sourcing, '7.9', props, sources).find(
+          '.product-attribute-sourcing__source-record'
+        )
+      expect(recordOf({}).exists()).toBe(true)
+      expect(recordOf({ fromTwin: true }).exists()).toBe(false)
+
+      // The credit of the source stays
+      const wrapper = mountComponent(
+        sourcing,
+        '7.9',
+        { fromTwin: true },
+        sources
+      )
+      expect(wrapper.html()).not.toContain('#3600')
+      expect(wrapper.text()).toContain('License: Licence Ouverte 2.0')
+      expect(
+        wrapper
+          .find('a.product-attribute-sourcing__source-link')
+          .attributes('href')
+      ).toBe('https://www.data.gouv.fr/fr/datasets/indice/')
+    })
+
     it('shows the date and the link of the record of a credited source (GOU-3302)', () => {
       const wrapper = mountComponent(sourcing, '7.9', {}, [
         {
