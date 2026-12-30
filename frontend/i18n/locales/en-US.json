@@ -2672,7 +2672,8 @@
         "attributes": {
           "empty": "Indexed attributes will appear here when available.",
           "outOfTen": "{value}/10",
-          "unverified": "not verified"
+          "unverified": "not verified",
+          "fromTwin": "read under barcode {gtin}"
         }
       },
       "timeline": {
@@ -3261,6 +3262,7 @@
         "label": "Merchant based in another country",
         "hint": "This merchant is based in another country. Delivery cost and time are not shown: they are given on the merchant's site before you order."
       },
+      "bestPriceUnderOtherBarcode": "Best price under another barcode",
       "checkedAt": "Price checked on {date} at {time}",
       "availability": {
         "unknown": "Check availability with the merchant"

@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import type { ProductAggregatedPriceDto } from '~~/shared/api-client'
 import {
   formatOfferCheckedAt,
+  isBestPriceUnderOtherBarcode,
   resolveOfferAvailability,
 } from '~/utils/_offer-mentions'
 import { resolveOfferShippingLabels } from '~/utils/_offer-shipping'
@@ -20,12 +21,14 @@ import { resolveOfferShippingLabels } from '~/utils/_offer-shipping'
 const props = withDefaults(
   defineProps<{
     offer: ProductAggregatedPriceDto
+    /** Where the offer is shown as the best price: the offers of the same state. */
+    bestAmong?: ProductAggregatedPriceDto[]
     /** Off where the delivery is already written (offers table). */
     showDelivery?: boolean
     /** Off where the out-of-stock label is already written (hero). */
     showOutOfStock?: boolean
   }>(),
-  { showDelivery: true, showOutOfStock: true }
+  { bestAmong: undefined, showDelivery: true, showOutOfStock: true }
 )
 
 const { t, n, locale } = useI18n()
@@ -37,6 +40,14 @@ const mentions = computed(() => {
     formatOfferCheckedAt(props.offer.importedAt, locale.value) ??
     formatOfferCheckedAt(props.offer.timeStamp, locale.value)
   const entries = [
+    {
+      key: 'other-barcode',
+      label:
+        props.bestAmong &&
+        isBestPriceUnderOtherBarcode(props.offer, props.bestAmong)
+          ? t('product.price.bestPriceUnderOtherBarcode')
+          : null,
+    },
     {
       key: 'availability',
       label:

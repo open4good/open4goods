@@ -214,12 +214,23 @@
                     :sourcing="attribute.sourcing"
                     :value="attribute.value"
                     :name="attribute.label"
+                    :from-twin="Boolean(attribute.twinGtin)"
                   />
                   <span
                     v-if="attribute.unverified"
                     class="product-attributes__unverified"
                   >
                     {{ $t('product.attributes.main.attributes.unverified') }}
+                  </span>
+                  <span
+                    v-if="attribute.twinGtin"
+                    class="product-attributes__twin"
+                  >
+                    {{
+                      $t('product.attributes.main.attributes.fromTwin', {
+                        gtin: attribute.twinGtin,
+                      })
+                    }}
                   </span>
                 </td>
               </tr>
@@ -656,6 +667,8 @@ interface MainAttributeRow {
   sourcing?: ProductAttributeSourceDto | null
   /** Confidence below the matrix threshold, computed by the front-api (GOU-3942). */
   unverified: boolean
+  /** Barcode of the same product the value was read under; null for a value of the page */
+  twinGtin: string | null
 }
 
 const resolveDisplayValue = (
@@ -743,44 +756,46 @@ const attributeUnitsByKey = computed(() =>
 )
 
 const mainAttributes = computed<MainAttributeRow[]>(() => {
-  const entries =
-    (resolvedAttributes.value?.indexedAttributes as Record<
-      string,
-      ProductIndexedAttributeDto
-    >) ?? {}
+  // The values of the other barcodes come last: front-api only gives those the page lacks (GOU-5506)
+  const entries = [
+    ...Object.entries(resolvedAttributes.value?.indexedAttributes ?? {}),
+    ...Object.entries(resolvedAttributes.value?.twinAttributes ?? {}),
+  ]
 
-  return Object.entries(entries).reduce<MainAttributeRow[]>(
-    (accumulator, [key, attribute]) => {
-      const fallbackValue = formatMainAttributeValue(attribute)
-      const rawDisplayValue = resolveDisplayValue(attribute, fallbackValue)
+  return entries.reduce<MainAttributeRow[]>((accumulator, [key, attribute]) => {
+    const fallbackValue = formatMainAttributeValue(attribute)
+    const rawDisplayValue = resolveDisplayValue(attribute, fallbackValue)
 
-      if (!rawDisplayValue) {
-        return accumulator
-      }
-
-      const normalizedKey = normalizeAttributeKey(key) ?? ''
-      const unit = attributeUnitsByKey.value.get(normalizedKey)
-      const displayValue =
-        (OUT_OF_TEN_ATTRIBUTE_KEYS.has(normalizedKey)
-          ? formatOutOfTenValue(rawDisplayValue)
-          : null) ?? appendAttributeUnit(rawDisplayValue, unit, n, locale.value)
-
-      const label =
-        typeof attribute?.name === 'string' && attribute.name.trim().length
-          ? attribute.name.trim()
-          : key
-
-      accumulator.push({
-        key,
-        label,
-        value: displayValue,
-        sourcing: attribute?.sourcing ?? null,
-        unverified: attribute?.unverified === true,
-      })
+    if (!rawDisplayValue) {
       return accumulator
-    },
-    []
-  )
+    }
+
+    const normalizedKey = normalizeAttributeKey(key) ?? ''
+    const unit = attributeUnitsByKey.value.get(normalizedKey)
+    const displayValue =
+      (OUT_OF_TEN_ATTRIBUTE_KEYS.has(normalizedKey)
+        ? formatOutOfTenValue(rawDisplayValue)
+        : null) ?? appendAttributeUnit(rawDisplayValue, unit, n, locale.value)
+
+    const label =
+      typeof attribute?.name === 'string' && attribute.name.trim().length
+        ? attribute.name.trim()
+        : key
+
+    accumulator.push({
+      key,
+      label,
+      value: displayValue,
+      sourcing: attribute?.sourcing ?? null,
+      unverified: attribute?.unverified === true,
+      // Leading zeros restored, as for the barcode of the page (GOU-4131)
+      twinGtin:
+        normalizeGtin(attribute?.twinGtin)?.digits ??
+        attribute?.twinGtin ??
+        null,
+    })
+    return accumulator
+  }, [])
 })
 
 interface AuditAttributeRow {
@@ -1241,7 +1256,8 @@ const auditRowClass = (item: AuditAttributeRow) => {
   overflow: auto;
 }
 
-.product-attributes__unverified {
+.product-attributes__unverified,
+.product-attributes__twin {
   margin-left: 0.5rem;
   font-size: 0.8125rem;
   font-style: italic;

@@ -49,17 +49,32 @@ const fnacDrop: ProductPriceTrendDto = {
 
 describe('resolveShownTrend', () => {
   it('keeps the trend of the shown merchant', () => {
-    expect(resolveShownTrend(fnacDrop, 'fnac.com')).toBe(fnacDrop)
+    expect(resolveShownTrend(fnacDrop, { datasourceName: 'fnac.com' })).toBe(
+      fnacDrop
+    )
   })
 
   it('hides a trend compared with another merchant', () => {
-    expect(resolveShownTrend(fnacDrop, 'darty.com')).toBeUndefined()
+    expect(
+      resolveShownTrend(fnacDrop, { datasourceName: 'darty.com' })
+    ).toBeUndefined()
   })
 
   it('hides a trend whose merchant is unknown', () => {
     const { lastPriceDatasourceName: _, ...withoutMerchant } = fnacDrop
-    expect(resolveShownTrend(withoutMerchant, 'fnac.com')).toBeUndefined()
+    expect(
+      resolveShownTrend(withoutMerchant, { datasourceName: 'fnac.com' })
+    ).toBeUndefined()
     expect(resolveShownTrend(fnacDrop, undefined)).toBeUndefined()
+  })
+
+  it('hides the trend of the page when the offer is under another barcode, even at the same merchant (GOU-5504)', () => {
+    expect(
+      resolveShownTrend(fnacDrop, {
+        datasourceName: 'fnac.com',
+        twinGtin: '4000000000002',
+      })
+    ).toBeUndefined()
   })
 })
 
