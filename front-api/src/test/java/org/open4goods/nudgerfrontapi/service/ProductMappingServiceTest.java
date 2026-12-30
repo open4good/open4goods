@@ -73,6 +73,7 @@ import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
@@ -2197,6 +2198,32 @@ class ProductMappingServiceTest {
         assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(after.scores()))
                 .as("flag empty: the same JSON as a vertical without brand criterion")
                 .isEqualTo(ProductDtoFixtures.MAPPER.writeValueAsString(before.scores()));
+    }
+
+    @Test
+    void placementSaysHowTheReservedPlacesMoveTheProduct() throws Exception {
+        // GOU-5744: position 2 of 5; the brand part test above holds the JSON of a product the rule does not move
+        assertThat(placement(null, null, true)).isNull();
+        assertThat(placement(2L, 3L, true)).as("same place by the score").isNull();
+        assertThat(placement(4L, 1L, true)).isEqualTo("RESERVED");
+        assertThat(placement(1L, 4L, true)).isEqualTo("HELD_BACK");
+        assertThat(placement(1L, 3L, true)).as("behind a holder of the same score, no lower score before it").isNull();
+        assertThat(placement(4L, 1L, false)).as("rule off, ranks of the previous batch").isNull();
+    }
+
+    private String placement(Long scorePosition, Long scoreWorse, boolean enabled) throws Exception {
+        Product product = scoredProduct(2);
+        product.getRanking().setScorePosition(scorePosition);
+        product.getRanking().setScoreWorse(scoreWorse);
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getImpactScoreConfig().getV2().setReservedPlaces(new ImpactScoreReservedPlaces());
+        vertical.getImpactScoreConfig().setReservedPlacesEnabled(enabled);
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(product, vertical).scores().impactScore();
+        // The position, the percent and the label speak of the place, as the "top X %" filters
+        assertThat(impactScore.position()).isEqualTo(2L);
+        assertThat(impactScore.betterThanPercent()).isEqualTo(75);
+        assertThat(impactScore.level()).isEqualTo("good");
+        return impactScore.placement();
     }
 
     @Test

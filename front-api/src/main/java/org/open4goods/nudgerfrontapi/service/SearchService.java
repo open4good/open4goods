@@ -8,7 +8,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -845,6 +847,10 @@ public class SearchService {
 			// Native sort options come before the pageable sort in the request: a product without a score of its
 			// vertical's current methodology goes after all the others, whatever the direction (GOU-4588)
 			nativeQueryBuilder.withSort(ProductRepository.currentImpactScoreSort(impactScoreConfigs()));
+			if (pageable.getSort().iterator().next().isDescending()) {
+				reservedPlacesSort(percentileVertical(normalizedVerticalId, normalizedFilters))
+						.ifPresent(nativeQueryBuilder::withSort);
+			}
 		}
 		if (namedCategory != null && pageable.getSort().isUnsorted()) {
 			nativeQueryBuilder.withSort(NAMED_CATEGORY_SORT);
@@ -1096,6 +1102,13 @@ public class SearchService {
 	 */
 	private static boolean isImpactScoreField(String fieldPath) {
 		return fieldPath != null && fieldPath.trim().startsWith(IMPACT_SCORE_FIELD_PREFIX);
+	}
+
+	/** Reserved places of the single vertical of a list (GOU-5744); empty over several verticals. */
+	private Optional<SortOptions> reservedPlacesSort(String verticalId) {
+		return StringUtils.hasText(verticalId)
+				? ReservedPlaces.sort(repository, verticalsConfigService.getConfigById(verticalId))
+				: Optional.empty();
 	}
 
 	/** Whether the first sort criterion of the request is the ImpactScore. */
@@ -2624,7 +2637,28 @@ public class SearchService {
 			return List.of();
 		}
 		Comparator<SearchHit<Product>> comparator = buildGlobalSortComparator(sort, market, joinedOffers);
-		return hits.stream().sorted(comparator).toList();
+		List<SearchHit<Product>> sorted = hits.stream().sorted(comparator).toList();
+		return impactScoreLeadsSort(sort) && sort.iterator().next().isDescending() ? withReservedPlaces(sorted) : sorted;
+	}
+
+	/**
+	 * Puts the reserved places first among the hits of each vertical that has some (GOU-5744). The hits of a vertical
+	 * share the positions they held together, so the order between verticals stays the one of the scores.
+	 */
+	private List<SearchHit<Product>> withReservedPlaces(List<SearchHit<Product>> sorted) {
+		Map<String, Iterator<SearchHit<Product>>> ordered = new HashMap<>();
+		sorted.stream().filter(hit -> hit.getContent().getVertical() != null)
+				.collect(Collectors.groupingBy(hit -> hit.getContent().getVertical()))
+				.forEach((vertical, hits) -> {
+					if (ReservedPlaces.isActive(verticalsConfigService.getConfigById(vertical))) {
+						ordered.put(vertical, hits.stream()
+								.sorted(Comparator.comparing(SearchHit::getContent, ReservedPlaces.FIRST)).iterator());
+					}
+				});
+		return ordered.isEmpty() ? sorted : sorted.stream().map(hit -> {
+			Iterator<SearchHit<Product>> hits = ordered.get(hit.getContent().getVertical());
+			return hits == null ? hit : hits.next();
+		}).toList();
 	}
 
 	/**

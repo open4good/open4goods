@@ -677,6 +677,38 @@ class ProductFactualSummaryServiceTest {
         assertThat(ranking.variables().getOrDefault("percent", "50")).isNotIn("0\u00A0%", "100\u00A0%");
     }
 
+    /** Reserved places (GOU-5744): the place gives "first" or "third", the score what the others do. */
+    @ParameterizedTest
+    @CsvSource({
+            // position, placed after, position by the score, lower scores, reserved places: situation, percent
+            "1, 999, 40, 960, 10, FIRST,", "3, 997, 900, 90, 10, PODIUM,", "7, 993, 100, 900, 10, HIGH, 90",
+            // Held back: never "better than 100 %"
+            "11, 989, 1, 999, 10, HIGH, 98", "705, 295, 700, 300, 10, LOW, 69" })
+    void rankingSituationWithReservedPlaces(long position, int after, long scorePosition, long scoreWorse, long reserved,
+            RankingSituation expected, String percent) {
+        Product product = ranked(fullTv(8806097120667L), position, after, 1000);
+        product.getRanking().setScorePosition(scorePosition);
+        product.getRanking().setScoreWorse(scoreWorse);
+        product.getRanking().setReservedCount(reserved);
+
+        ProductFactualSummaryService.Ranking ranking = service.ranking(product, tv,
+                new ProductFactualSummaryService.Formats(Edition.FR_FR));
+
+        assertThat(ranking.situation()).isEqualTo(expected);
+        assertThat(ranking.variables().get("percent")).isEqualTo(percent == null ? null : percent + "\u00A0%");
+    }
+
+    /** Seventh with a middling score: neither the top nor the middle of the ranking is true of it. */
+    @Test
+    void aReservedPlaceWithAMiddlingScoreHasNoRankingSentence() {
+        Product product = ranked(fullTv(8806097120667L), 7, 993, 1000);
+        product.getRanking().setScorePosition(700L);
+        product.getRanking().setScoreWorse(300L);
+        product.getRanking().setReservedCount(10L);
+
+        assertThat(service.ranking(product, tv, new ProductFactualSummaryService.Formats(Edition.FR_FR))).isNull();
+    }
+
     @Test
     void sharedScoreGivesTheNumberOfOthers() {
         String text = text(build(ranked(fullTv(8806097120667L), 37, 49, 257), tv, Edition.FR_FR));

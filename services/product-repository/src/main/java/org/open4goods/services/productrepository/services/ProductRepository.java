@@ -1036,6 +1036,63 @@ public class ProductRepository implements DisposableBean {
 	        .order(SortOrder.Asc)));
 	}
 
+	/** Index path of the number of products placed after a product by its ImpactScore rank. */
+	private static final String IMPACT_SCORE_RANKING_FIELD = "scores.ECOSCORE.ranking";
+
+	/** Sort key of {@link #reservedPlacesSort}: the rank of a product holding a reserved place, -1 for any other. */
+	private static final String RESERVED_PLACES_SCRIPT = """
+	    if (!doc.containsKey('scores.ECOSCORE.ranking') || doc['scores.ECOSCORE.ranking'].size() == 0) { return -1; }
+	    return doc['scores.ECOSCORE.ranking'].value >= params.first ? doc['scores.ECOSCORE.ranking'].value : -1;
+	    """;
+
+	/**
+	 * First value of {@code scores.ECOSCORE.ranking} that is a reserved place of a vertical (GOU-5744), as its last batch
+	 * ranked it, read on the best ranked product of {@link #verticalSearchIndex(String)}. Cached one hour, as the lists.
+	 *
+	 * @param vertical            vertical id
+	 * @param methodologyVersion  the vertical's effective ImpactScore methodology version
+	 * @param methodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()}
+	 * @param cohortMarkets       markets of the ImpactScore cohort ({@code ImpactScoreConfig.getCohortMarkets()})
+	 * @return the value, {@code null} when the last batch reserved no place
+	 */
+	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
+	public Long firstReservedRanking(String vertical, int methodologyVersion, String methodologyRevision,
+	        Collection<Market> cohortMarkets) {
+	    var ranked = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+	        .filter(f -> f.term(t -> t.field("vertical").value(vertical)))
+	        .filter(f -> f.exists(e -> e.field(IMPACT_SCORE_RANKING_FIELD)))
+	        .filter(currentImpactScoreQuery(methodologyVersion, methodologyRevision, cohortMarkets))));
+	    SearchHits<Product> hits = searchVertical(new NativeQueryBuilder()
+	        .withQuery(ranked)
+	        .withSort(Sort.by(Sort.Order.desc(IMPACT_SCORE_RANKING_FIELD)))
+	        .withSourceFilter(customSourceFilter(new String[] { "ranking" }, null))
+	        .withPageable(PageRequest.of(0, 1))
+	        .build(), vertical);
+	    if (hits == null || !hits.hasSearchHits()) {
+	        return null;
+	    }
+	    var ranking = hits.getSearchHit(0).getContent().getRanking();
+	    return ranking == null || ranking.getReservedCount() == null || ranking.getReservedCount() <= 0 ? null
+	        : ranking.getGlobalCount() - ranking.getReservedCount();
+	}
+
+	/**
+	 * Key of an ImpactScore sort, best first, of a single vertical with reserved places (GOU-5744), to put after
+	 * {@link #currentImpactScoreSort} and before the score order of the request: the products holding a reserved place
+	 * come first, in the order of their rank. Every other product, ranked or not, is left to the score order.
+	 *
+	 * @param firstReservedRanking {@link #firstReservedRanking}
+	 * @return a native sort option
+	 */
+	public static SortOptions reservedPlacesSort(long firstReservedRanking) {
+	    return SortOptions.of(o -> o.script(ss -> ss
+	        .script(s -> s
+	            .source(src -> src.scriptString(RESERVED_PLACES_SCRIPT))
+	            .params("first", co.elastic.clients.json.JsonData.of(firstReservedRanking)))
+	        .type(co.elastic.clients.elasticsearch._types.ScriptSortType.Number)
+	        .order(SortOrder.Desc)));
+	}
+
 	/** Width, on the 0 to 20 scale, of a band of the ImpactScore histogram. */
 	private static final int SCORE_BAND_WIDTH = 2;
 

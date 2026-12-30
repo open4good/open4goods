@@ -20,6 +20,13 @@ import {
   ImpactScorePositionLabelDtoToJSON,
   ImpactScorePositionLabelDtoToJSONTyped,
 } from './ImpactScorePositionLabelDto'
+import type { ImpactScoreReservedPlacesDto } from './ImpactScoreReservedPlacesDto'
+import {
+  ImpactScoreReservedPlacesDtoFromJSON,
+  ImpactScoreReservedPlacesDtoFromJSONTyped,
+  ImpactScoreReservedPlacesDtoToJSON,
+  ImpactScoreReservedPlacesDtoToJSONTyped,
+} from './ImpactScoreReservedPlacesDto'
 import type { ImpactScoreAuditDto } from './ImpactScoreAuditDto'
 import {
   ImpactScoreAuditDtoFromJSON,
@@ -81,6 +88,10 @@ export interface ImpactScoreConfigDto {
    * Source and weight of each active brand criterion (GOU-4438), in the order of brandCriteriasPonderation. Absent when brandCriteriaEnabled is absent
    */
   brandCriteria?: Array<ImpactScoreBrandSourceDto> | null
+  /**
+   * First places reserved to the products whose criteria are filled in enough: the ranking and the lists sorted by descending ImpactScore start with them, then resume the order of the scores. Absent when the vertical reserves none (impactscore.reserved-places-verticals), so that the JSON is unchanged
+   */
+  reservedPlaces?: ImpactScoreReservedPlacesDto
 }
 
 /**
@@ -160,6 +171,10 @@ export function ImpactScoreConfigDtoFromJSONTyped(
           : (json['brandCriteria'] as Array<any>).map(
               ImpactScoreBrandSourceDtoFromJSON
             ),
+    reservedPlaces:
+      json['reservedPlaces'] == null
+        ? undefined
+        : ImpactScoreReservedPlacesDtoFromJSON(json['reservedPlaces']),
   }
 }
 
@@ -196,5 +211,6 @@ export function ImpactScoreConfigDtoToJSONTyped(
         : (value['brandCriteria'] as Array<any>).map(
             ImpactScoreBrandSourceDtoToJSON
           ),
+    reservedPlaces: ImpactScoreReservedPlacesDtoToJSON(value['reservedPlaces']),
   }
 }

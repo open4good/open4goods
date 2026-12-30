@@ -166,10 +166,11 @@ public class BetterAlternativesService {
                 .map(summary -> new BetterAlternative(summary, gains.get(summary.gtin())))
                 .toList();
         boolean partial = !exhausted && alternatives.size() < size;
-        String note = joined(alternativesNote(alternatives, reference, partial, read), comparison.note(),
+        String note = joined(alternativesNote(alternatives, reference, partial, read,
+                category.reservedPlaces() != null), comparison.note(),
                 EcoProductService.limitNote(limit, size));
         return new BetterAlternativesResult(reference, category.id(), comparison.applied(), alternatives,
-                "ImpactScore décroissant (" + linkService.methodologyUrl() + ")", note,
+                EcoProductService.impactOrder(category.reservedPlaces(), linkService), note,
                 disclosure(links, reference, alternatives));
     }
 
@@ -257,10 +258,12 @@ public class BetterAlternativesService {
     /**
      * @param partial whether pages ran out while the last one read was full
      * @param read    candidates read
+     * @param reserved whether the category reserves its first places (GOU-5744): the first product may then not have the
+     *                 best ImpactScore, nor the list go from the highest to the lowest
      * @return what the list means: how many alternatives, or why there is none
      */
     private static String alternativesNote(List<BetterAlternative> alternatives, ProductSummary reference,
-            boolean partial, int read) {
+            boolean partial, int read, boolean reserved) {
         ImpactScoreView score = reference.impactScore();
         boolean first = Integer.valueOf(1).equals(score.position());
         boolean top = first || TOP_LEVEL.equals(score.positionLevel());
@@ -271,7 +274,7 @@ public class BetterAlternativesService {
         String rank = where.isEmpty() ? "" : " (" + where + ")";
         String widen = "Un maxPrice plus élevé, ou search_products sur la catégorie, élargit la recherche.";
         if (alternatives.isEmpty()) {
-            if (first) {
+            if (first && !reserved) {
                 return "Aucune alternative : la référence a le meilleur ImpactScore de sa catégorie" + rank + ".";
             }
             if (partial) {
@@ -286,7 +289,7 @@ public class BetterAlternativesService {
             }
             return "Aucun produit comparable n'a un meilleur ImpactScore avec ces filtres. " + widen;
         }
-        String found = alternatives.size() + " alternative(s) au meilleur ImpactScore, du plus élevé au plus bas ; "
+        String found = alternatives.size() + " alternative(s) au meilleur ImpactScore" + (reserved ? "" : ", du plus élevé au plus bas") + " ; "
                 + "bestOffer est la meilleure offre neuve, hasUsedOffers signale de l'occasion (find_used_alternatives).";
         if (partial) {
             found += " Liste partielle : " + read + " produits mieux notés lus, d'autres produits comparables peuvent "

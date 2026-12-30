@@ -70,6 +70,13 @@ public class ImpactScoreConfig {
 	private boolean brandCriteriaEnabled;
 
 	/**
+	 * Whether the {@code v2.reservedPlaces} block applies: the vertical is listed by
+	 * {@code impactscore.reserved-places-verticals} (GOU-5744), set at load time. Never read from the file.
+	 */
+	@JsonIgnore
+	private boolean reservedPlacesEnabled;
+
+	/**
 	 * Markets whose offers bring a product into the cohort, from {@link VerticalConfig#getImpactScoreCohortMarkets()},
 	 * set at load time. Never read from the file, and not part of {@link #getMethodologyRevision()}: a market entering
 	 * the cohort changes neither the criteria nor their weights (ADR 0025, section 9).
@@ -379,6 +386,16 @@ public class ImpactScoreConfig {
 	}
 
 	/**
+	 * The first places reserved to the products whose criteria are filled in enough (GOU-5744). Not part of
+	 * {@link #getMethodologyRevision()}: the order changes, no score does.
+	 *
+	 * @return {@code v2.reservedPlaces} in V2 when the environment lists the vertical, {@code null} otherwise
+	 */
+	public ImpactScoreReservedPlaces reservedPlaces() {
+		return reservedPlacesEnabled && isV2Active() && v2 != null ? v2.getReservedPlaces() : null;
+	}
+
+	/**
 	 * The scoring override of a criterion in the effective version.
 	 *
 	 * @param key the criterion
@@ -481,6 +498,12 @@ public class ImpactScoreConfig {
 	public void setBrandCriteriaEnabled(boolean brandCriteriaEnabled) {
 		this.brandCriteriaEnabled = brandCriteriaEnabled;
 		this.methodologyRevision = null;
+	}
+	/**
+	 * @param reservedPlacesEnabled true when {@code impactscore.reserved-places-verticals} lists the vertical
+	 */
+	public void setReservedPlacesEnabled(boolean reservedPlacesEnabled) {
+		this.reservedPlacesEnabled = reservedPlacesEnabled;
 	}
 	public Integer getMethodologyVersionOverride() {
 		return methodologyVersionOverride;

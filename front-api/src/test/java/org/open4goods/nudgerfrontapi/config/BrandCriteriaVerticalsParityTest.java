@@ -60,6 +60,21 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(ImpactScoreMethodology.parseBrandCriteriaVerticals(api));
     }
 
+    /**
+     * GOU-5744: otherwise the api ranks with reserved places that front-api neither sorts nor explains. Off everywhere
+     * until the final simulation: turning a vertical on changes both files, and this test.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void bothModulesReserveTheFirstPlacesOfTheSameVerticals(String profiles) {
+        String placeholder = "${" + VerticalsConfigService.RESERVED_PLACES_VERTICALS_PROPERTY + "}";
+        String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
+
+        assertThat(api).as("api %s", profiles).isEmpty();
+        assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
+                .isEqualTo(api);
+    }
+
     /** The joined view is on in beta only (GOU-5504): a vertical of the list changes both files. */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
@@ -142,7 +157,7 @@ class BrandCriteriaVerticalsParityTest {
 
     private static VerticalsConfigService frontApiService(String brandCriteriaVerticals) {
         return new AppConfig().verticalsConfigService(new PathMatchingResourcePatternResolver(),
-                new SerialisationService(), mock(GoogleTaxonomyService.class), "", brandCriteriaVerticals);
+                new SerialisationService(), mock(GoogleTaxonomyService.class), "", brandCriteriaVerticals, "");
     }
 
     private static String flag(String configLocation, String profiles) {

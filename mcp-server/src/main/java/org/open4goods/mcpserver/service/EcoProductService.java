@@ -30,6 +30,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.Offers;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchResponse;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.ReservedPlaces;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortOption;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.VerticalGroup;
@@ -433,7 +434,9 @@ public class EcoProductService {
                         .map(label -> new PositionLevelView(label.level(),
                                 label.minBetterThan() == null ? null : ProductViewMapper.round(label.minBetterThan() * 100)))
                         .toList(),
-                PRINCIPLES,
+                category.reservedPlaces() == null ? PRINCIPLES
+                        : PRINCIPLES + " Un classement par ImpactScore donne d'abord "
+                                + reservedPlacesText(category.reservedPlaces()) + ".",
                 linkService.categoryUrl(category.verticalHomeUrl()),
                 linkService.methodologyUrl());
     }
@@ -529,9 +532,22 @@ public class EcoProductService {
         }
         String note = notes.isEmpty() ? null : String.join(" ", notes);
         return new SearchResult(categoryId, subcategory == null ? null : subcategory.id(),
-                byPrice ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
+                byPrice ? "prix croissant" : impactOrder(category.reservedPlaces(), linkService),
                 products, null, withOffersNote(note, activeOffersOnly),
                 products.isEmpty() || !includeLinks ? null : DISCLOSURE);
+    }
+
+    /** Label of front-api's ImpactScore order: the places the category reserves, if any (GOU-5744), then the scores. */
+    static String impactOrder(ReservedPlaces reserved, LinkService linkService) {
+        String order = "ImpactScore décroissant (" + linkService.methodologyUrl() + ")";
+        return reserved == null ? order
+                : order + ", après " + reservedPlacesText(reserved);
+    }
+
+    private static String reservedPlacesText(ReservedPlaces reserved) {
+        return "les " + reserved.places() + " premières places de la catégorie, réservées aux produits dont au moins "
+                + (int) Math.floor((reserved.minRealWeightCoverage() + 1e-9) * 100)
+                + " % du poids des critères est renseigné : un produit mieux noté peut suivre";
     }
 
     /**

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   haveDifferentCriteriaSets,
   shouldShowNotRatedAfterRatedNotice,
+  resolveCoveragePercent,
   resolveCriteriaCount,
   resolveImpactScoreV2,
   resolveNotRatedReasonKey,
+  resolveReservedPlaces,
 } from './_impact-score-v2'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
 
@@ -64,6 +66,30 @@ describe('shouldShowNotRatedAfterRatedNotice', () => {
     expect(
       shouldShowNotRatedAfterRatedNotice('scores.ECOSCORE.value', [v1])
     ).toBe(false)
+  })
+})
+
+describe('resolveCoveragePercent', () => {
+  it('never rounds up to the threshold (GOU-5744)', () => {
+    expect(resolveCoveragePercent(0.795)).toBe(79)
+    expect(resolveCoveragePercent(0.7999)).toBe(79)
+    expect(resolveCoveragePercent(0.8)).toBe(80)
+    // 0.29 * 100 is 28.999999999999996
+    expect(resolveCoveragePercent(0.29)).toBe(29)
+    expect(resolveCoveragePercent(1)).toBe(100)
+    expect(resolveCoveragePercent(null)).toBeNull()
+  })
+})
+
+describe('resolveReservedPlaces', () => {
+  it('gives the values of the sentence, or null when no place is reserved', () => {
+    expect(
+      resolveReservedPlaces({
+        reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
+      })
+    ).toEqual({ places: 10, percent: 80 })
+    expect(resolveReservedPlaces({})).toBeNull()
+    expect(resolveReservedPlaces(null)).toBeNull()
   })
 })
 

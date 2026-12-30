@@ -247,8 +247,8 @@ class McpUsageRecorderTest {
 
         // FrontApiClient.categories() takes no argument: Spring caches it under SimpleKey.EMPTY.
         cacheManager.getCache(McpUsageRecorder.CATEGORIES_CACHE).put(SimpleKey.EMPTY, List.of(
-                new Category("washing-machine", true, 1, null, null, null, null),
-                new Category("dark-launch", false, 2, null, null, null, null)));
+                new Category("washing-machine", true, 1, null, null, null, null, null),
+                new Category("dark-launch", false, 2, null, null, null, null, null)));
 
         assertThat(McpUsageRecorder.cachedCoveredCategories(cacheManager)).containsExactly("washing-machine");
         com.github.benmanes.caffeine.cache.Cache<?, ?> nativeCache = (com.github.benmanes.caffeine.cache.Cache<?, ?>)

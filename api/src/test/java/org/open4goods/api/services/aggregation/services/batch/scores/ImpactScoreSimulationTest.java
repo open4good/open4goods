@@ -56,6 +56,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.ImpactScoreMethodology;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,6 +89,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Optional {@code -Dimpactscore.simulation.params=<file.yml>}: per vertical id, fields replacing those of the
  * {@code v2} block (for example {@code dishwasher: {minRealWeightCoverage: 0.5}}), to compare candidate values.
  * Optional {@code -Dimpactscore.simulation.verticals=tv,oven} restricts the run.
+ * Optional {@code -Dimpactscore.simulation.reserved-places-verticals=tv,oven} reserves the first places of these
+ * verticals ({@code v2.reservedPlaces}, GOU-5744), as {@code impactscore.reserved-places-verticals} does: V2 positions
+ * then follow the rule, {@code v2_score_position} keeps the position by the score alone.
  * Optional {@code -Dimpactscore.simulation.reparse=WARRANTY}: the indexed value of these attributes is elected again
  * from its stored sources by the parser of the attribute, with the vertical configuration of the working tree (a
  * parser change, GOU-3097; an excluded source or a warranty threshold, GOU-5666), in every copy. An attribute without
@@ -288,7 +292,7 @@ class ImpactScoreSimulationTest {
 				"stored_excluded", "stored_causes", "stored_value", "stored_version", "stored_scored_at", "stored_ranked",
 				"v2_excluded", "v2_causes", "v1_excluded", "v1_causes", "v1_batch_value", "v1_value", "v1_ranking", "v1_position", "v1_count", "v2_status",
 				"v2_reason", "v2_coverage", "v2_real", "v2_total", "v2_value", "v2_ranking", "v2_position", "v2_count",
-				"v2_level"));
+				"v2_level", "v2_score_position", "v2_reserved_place"));
 		for (String key : keys) {
 			header.add("raw:" + key);
 			header.add("v1:" + key);
@@ -324,6 +328,8 @@ class ImpactScoreSimulationTest {
 				row.add(v2Score == null ? "" : v2.getRanking().getGlobalPosition());
 				row.add(v2Score == null ? "" : v2.getRanking().getGlobalCount());
 				row.add(csv(level(v2Score, v2, v2Conf)));
+				row.add(v2Score == null ? "" : str(v2.getRanking().getScorePosition()));
+				row.add(v2Score == null ? "" : v2.getRanking().holdsReservedPlace());
 				for (String key : keys) {
 					row.add(csv(s.raw.get(key)));
 					Score c1 = v1 == null ? null : v1.getScores().get(key);
@@ -587,7 +593,9 @@ class ImpactScoreSimulationTest {
 
 	private List<VerticalConfig> configs(String overrides) throws Exception {
 		VerticalsConfigService service = new VerticalsConfigService(serialisation, mock(GoogleTaxonomyService.class),
-				new PathMatchingResourcePatternResolver(), overrides);
+				new PathMatchingResourcePatternResolver(), overrides, Set.of(),
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(
+						System.getProperty("impactscore.simulation.reserved-places-verticals")));
 		return new ArrayList<>(service.getConfigsWithoutDefault());
 	}
 

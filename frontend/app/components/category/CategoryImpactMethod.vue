@@ -84,6 +84,13 @@
       <p class="impact-method__text">
         {{ t('category.ecoscorePage.method.method.redistribution') }}
       </p>
+      <p
+        v-if="reservedPlaces"
+        class="impact-method__text"
+        data-test="reserved-places"
+      >
+        {{ t('components.impactScore.v2.reservedPlaces', reservedPlaces) }}
+      </p>
       <div class="impact-method__table-wrap">
         <!-- On a phone the rows are grids: explicit roles keep the table readable. -->
         <table
@@ -346,6 +353,7 @@ import type {
   ImpactScoreConfigDto,
   ImpactScoreStatsDto,
 } from '~~/shared/api-client'
+import { resolveReservedPlaces } from '~/utils/_impact-score-v2'
 import { resolveImpactScoreSource } from '~/utils/_impact-score-sources'
 import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
@@ -398,6 +406,8 @@ const minCoveragePercent = computed(() => {
   const value = props.config?.minRealWeightCoverage
   return value == null ? null : Math.round(value * 100)
 })
+
+const reservedPlaces = computed(() => resolveReservedPlaces(props.config))
 
 const lastScoredLabel = computed(() => {
   const at = props.stats?.lastScoredAt

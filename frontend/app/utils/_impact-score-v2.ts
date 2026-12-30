@@ -1,5 +1,6 @@
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import type {
+  ImpactScoreConfigDto,
   ProductCardDto,
   ProductImpactScoreStatusDto,
   ProductScoresDto,
@@ -116,6 +117,31 @@ export const haveDifferentCriteriaSets = (
   }
   const [firstSet, ...otherSets] = criteria.filter(set => set !== null)
   return otherSets.some(set => !isSameSet(firstSet!, set))
+}
+
+/**
+ * Whole percent of the weight of the criteria filled in, rounded down: 79.5 %
+ * never reads "80 %" next to a rule that asks for 80 % (GOU-5744).
+ */
+export const resolveCoveragePercent = (
+  coverage: number | null | undefined
+): number | null =>
+  typeof coverage === 'number' && Number.isFinite(coverage)
+    ? Math.floor((coverage + 1e-9) * 100)
+    : null
+
+/**
+ * Values of the sentence on the first places a category reserves to well
+ * documented products (GOU-5744), or null when it reserves none.
+ */
+export const resolveReservedPlaces = (
+  config: ImpactScoreConfigDto | null | undefined
+): { places: number; percent: number } | null => {
+  const places = config?.reservedPlaces?.places
+  const percent = resolveCoveragePercent(
+    config?.reservedPlaces?.minRealWeightCoverage
+  )
+  return places && percent ? { places, percent } : null
 }
 
 /**

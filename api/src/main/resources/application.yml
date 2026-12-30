@@ -169,6 +169,10 @@ excluded-brand-cleanup:
 impactscore:
   brand-reliability-verticals: ""
   brand-reliability-excluded-brands: PROLINE
+  # Verticals whose first places go to the products whose criteria are filled in enough (v2.reservedPlaces of
+  # impactscores/<vertical>.yml, GOU-5744): the order changes, no score does. Blank: none. A vertical without that block
+  # (air-conditioner) stops the start. front-api declares the same value, profile by profile (BrandCriteriaVerticalsParityTest).
+  reserved-places-verticals: ""
 
 # Same product under several GTINs (ADR 0027, GOU-5502). The batch judges the duplicate pages in every vertical and
 # stores the verdict (modelGroup). enabled-verticals: comma-separated verticals whose joined pages are used in this

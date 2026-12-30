@@ -35,7 +35,8 @@ import org.springframework.data.elasticsearch.annotations.FieldType;
  * @param criteriaCoverage      per criterion, share (0 to 1) of the assessed products having it filled in
  * @param eprelMatched          cohort products matched with an EPREL record
  * @param eprelMatchedShare     {@code eprelMatched / cohort} ({@code null} for an empty cohort)
- * @param top                   best rated products, best first
+ * @param top                   first products of the ranking of the vertical: the reserved places first (GOU-5744), then
+ *                              by decreasing score
  */
 @Document(indexName = ImpactScoreSnapshot.INDEX_NAME, createIndex = true)
 public record ImpactScoreSnapshot(

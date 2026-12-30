@@ -1148,9 +1148,13 @@ public class ProductMappingService {
         Long ratedCount = null;
         Integer betterThanPercent = null;
         String level = null;
+        String placement = null;
         if (rated && ranking != null && ranking.getGlobalCount() > 0) {
             position = ranking.getGlobalPosition();
             ratedCount = ranking.getGlobalCount();
+            // Rule turned off: the lists are back to the order of the scores before the next batch ranks again
+            placement = impactScoreConfig.reservedPlaces() == null || ecoscore.getRanking() == null ? null
+                    : ReservedPlaces.placement(ranking, ecoscore.getRanking());
             if (ranking.getGlobalCount() > 1 && ecoscore.getRanking() != null) {
                 // Percent rounded down, so that it agrees with the label computed on the exact share
                 betterThanPercent = ImpactScorePosition.betterThanPercent(ecoscore.getRanking(), ratedCount);
@@ -1173,7 +1177,8 @@ public class ProductMappingService {
                 ratedCount,
                 betterThanPercent,
                 level,
-                ImpactScoreBrandCriteriaMapping.productBrandCriteria(product, impactScoreConfig, rated));
+                ImpactScoreBrandCriteriaMapping.productBrandCriteria(product, impactScoreConfig, rated),
+                placement);
     }
 
     /**

@@ -1,5 +1,12 @@
 <template>
   <p class="category-results-note text-body-medium" role="note">
+    <span
+      v-if="reservedPlaces"
+      class="category-results-note__notice"
+      data-testid="results-note-reserved-places"
+    >
+      {{ t('components.impactScore.v2.reservedPlaces', reservedPlaces) }}
+    </span>
     <span v-if="showNotRatedNotice" class="category-results-note__notice">
       {{ t('components.impactScore.v2.notRatedAfterRated') }}
     </span>
@@ -23,12 +30,20 @@ import {
 
 /**
  * Note under the product list of a page with `CategoryResultsToolbar`
- * (GOU-4708): the "not rated" notice, when the page asks for it, then the
- * ranking criteria link (art. D111-6 C. conso) the bar does not show.
+ * (GOU-4708): the first places reserved to well documented products (GOU-5744)
+ * and the "not rated" notice, when the page asks for them, then the ranking
+ * criteria link (art. D111-6 C. conso) the bar does not show.
  */
-withDefaults(defineProps<{ showNotRatedNotice?: boolean }>(), {
-  showNotRatedNotice: false,
-})
+withDefaults(
+  defineProps<{
+    showNotRatedNotice?: boolean
+    reservedPlaces?: { places: number; percent: number } | null
+  }>(),
+  {
+    showNotRatedNotice: false,
+    reservedPlaces: null,
+  }
+)
 
 const { t, locale } = useI18n()
 

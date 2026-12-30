@@ -272,6 +272,31 @@ ECOSCORE):
   (`docs/design/note-et-score.md`, section 3). In V1 ties do not share a rank,
   so two tied products may get different labels.
 
+Reserved places (GOU-5744), off until `impactscore.reserved-places-verticals`
+lists the vertical (same value in api and front-api): the first
+`v2.reservedPlaces.places` positions go to the best scores among the products
+whose exact `realWeightCoverage` reaches `v2.reservedPlaces.minRealWeightCoverage`,
+then the order of the scores resumes, the products left out included. No score
+and no `methodologyRevision` changes, and no index mapping.
+
+- Products tied with the last holder share its rank and hold a place; with
+  fewer eligible products than places, they all hold one, without a hole.
+- `ranking` and `globalPosition` then count the products placed after and
+  before. `ranking.reservedCount`, `scorePosition` and `scoreWorse` are written
+  only when the rule applies.
+- The places are those of the whole vertical: a filtered list keeps this order
+  and reserves no other place. A list over several verticals stays in the order
+  of the scores, as the ascending order does.
+- Turning it on takes two steps: api, then front-api once a batch has run;
+  turning it off takes them in the reverse order (`docs/impactscore/decisions.md`).
+- Lists sort in Elasticsearch by the rank for the holders only, then by the
+  score (`ReservedPlaces` of front-api): a rated product without rank keeps its
+  place by the score. Any new list "best ImpactScore first" uses that class.
+- The percentage and the label follow the place, as the "top X %" filters do.
+  A displayed coverage is rounded down (79.5 % reads 79 %).
+- The air conditioners have no block: EPREL does not give the hourly
+  consumption of a split, so few of them can reach 80 %.
+
 ### 2.5 Composites and out-of-batch recomputation
 
 - `ParticipatingScoresAggregationService` (DURABILITY, REPARABILITY...) in
@@ -644,6 +669,7 @@ set for a product of a vertical:
 | `position`, `ratedCount`, `betterThanPercent` | `EcoScoreRanking` and `scores.ECOSCORE` |
 | `level` | label computed from the position (2.4), in V1 too with the thresholds of the `v2` block (GOU-3883); null below `minRatedForPositionLabel` rated products |
 | `brandCriteria` | brand part (2.11, GOU-4437), one entry per active brand criterion; absent while none is active |
+| `placement` | reserved places (2.4, GOU-5744): `RESERVED` when a product with a strictly better score comes after this one, `HELD_BACK` when one with a strictly lower score comes before it; absent otherwise, ties included |
 
 `ImpactScoreConfigDto` (category) gains `methodologyVersion`,
 `minRealWeightCoverage` and `positionLabels`; its `criteriasPonderation`

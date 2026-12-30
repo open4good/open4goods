@@ -70,6 +70,13 @@ public class ImpactScoreV2Config {
 	/** Position labels, best first, thresholds strictly decreasing, the last one at 0. */
 	private List<ImpactScorePositionLabel> positionLabels = new ArrayList<>();
 
+	/**
+	 * First places reserved to the products whose criteria are filled in enough (GOU-5744); {@code null} for none.
+	 * Applied only in the verticals of {@code impactscore.reserved-places-verticals}
+	 * ({@link ImpactScoreConfig#reservedPlaces()}).
+	 */
+	private ImpactScoreReservedPlaces reservedPlaces;
+
 	/** Per-criterion overrides of the attribute's {@code scoring} block, keyed by criterion. */
 	private Map<String, ScoreScoringConfig> criteriaScoring = new HashMap<>();
 
@@ -155,6 +162,14 @@ public class ImpactScoreV2Config {
 
 	public void setPositionLabels(List<ImpactScorePositionLabel> positionLabels) {
 		this.positionLabels = positionLabels;
+	}
+
+	public ImpactScoreReservedPlaces getReservedPlaces() {
+		return reservedPlaces;
+	}
+
+	public void setReservedPlaces(ImpactScoreReservedPlaces reservedPlaces) {
+		this.reservedPlaces = reservedPlaces;
 	}
 
 	public Map<String, ScoreScoringConfig> getCriteriaScoring() {
