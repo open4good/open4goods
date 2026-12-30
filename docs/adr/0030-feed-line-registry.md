@@ -100,7 +100,10 @@ confirms the Elasticsearch writes, off everywhere; removing the absent offers is
 - `OfferExpiryByFeedRead.isExpired`: in `on`, a skipped offer is older than the pass. For a group followed here, the
   registry tells what is absent. `FeedReadSweepService` applies the same rule.
 - Lost registry: after a state is lost, the offers older than the start of the first complete pass are removed.
-- Back to `off`: the sweep of the api ignores `expiresAt` again (`honourExpiresAt`, false today).
+- `honour-expires-at` of the price expiry sweep, `false` today, must be `true` with `on`: otherwise
+  `PriceExpirySweepService` removes every skipped offer 2 days after its last read, whatever its `expiresAt`. Back to
+  `off`, it must be `false` again, or offers withdrawn since stay up to 8 days. The two settings must not be able to
+  disagree.
 - Then only, `FeedLineRegistryService.requireAvailable` accepts `on`.
 
 ## Consequences
