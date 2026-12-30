@@ -1,9 +1,9 @@
-import { mdiClose } from '@mdi/js'
+import { mdiArrowRight, mdiClose } from '@mdi/js'
 import { describe, expect, it } from 'vitest'
-import { mdiIconModulesPlugin, rewriteMdiImports } from './mdi-icon-modules'
+import { rewriteMdiImports } from './mdi-icon-modules'
 
 describe('rewriteMdiImports', () => {
-  it('imports each icon from its own module and keeps the line count', () => {
+  it('inlines the path of each icon and keeps the line count', () => {
     const code = [
       'import { h } from "vue"',
       'import {',
@@ -18,7 +18,7 @@ describe('rewriteMdiImports', () => {
     expect(rewritten).toBe(
       [
         'import { h } from "vue"',
-        "import mdiArrowRight from 'virtual:nudger-mdi/mdiArrowRight'; import closeIcon from 'virtual:nudger-mdi/mdiClose';",
+        `const mdiArrowRight = ${JSON.stringify(mdiArrowRight)}; const closeIcon = ${JSON.stringify(mdiClose)};`,
         '',
         '',
         '',
@@ -36,17 +36,5 @@ describe('rewriteMdiImports', () => {
     expect(() =>
       rewriteMdiImports("import { mdiNoSuchIcon } from '@mdi/js'")
     ).toThrow('Unknown @mdi/js import: mdiNoSuchIcon')
-  })
-})
-
-describe('mdiIconModulesPlugin', () => {
-  it('loads the path of the icon of a virtual module', () => {
-    const id = mdiIconModulesPlugin.resolveId('virtual:nudger-mdi/mdiClose')
-
-    expect(id).toBe('\0virtual:nudger-mdi/mdiClose')
-    expect(mdiIconModulesPlugin.load(id!)).toBe(
-      `export default ${JSON.stringify(mdiClose)}`
-    )
-    expect(mdiIconModulesPlugin.resolveId('@mdi/js')).toBeNull()
   })
 })

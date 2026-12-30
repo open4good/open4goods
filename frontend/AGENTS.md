@@ -504,11 +504,17 @@ never on a build that is deployed.
   the table `app/utils/mdi-icons.ts` and writes the path of each icon it renders into the payload
   (`useState('nudger:svg-icon-paths')`); the client hydrates from those paths and loads the table from its own
   chunk once idle, or as soon as an icon the server did not render needs it (it renders empty until then).
-  Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into one
-  module per icon (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single chunk, so a whole `@mdi/js`
-  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (below) and
-  `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
-  when an icon of the server HTML changes its path, or on a hydration message.
+  Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into a constant
+  holding the path, in the module that imports it (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single
+  chunk, so a whole `@mdi/js` landed in the entry with the icons of every page (GOU-4343), and a module per icon gave
+  one file of a few hundred bytes per icon shared by two chunks, 83 JavaScript files on a product page instead of 57
+  (GOU-5643). A shared path now costs a few dozen gzip bytes per module, and adding an icon changes only the modules
+  that use it. Do not group the small chunks with a `codeSplitting` group: a group takes its modules away from the
+  chunks Rolldown merges by itself, and every attempt cost from 2 % to 20 % more JavaScript for fewer files.
+  `scripts/check-entry-chunk-size.mjs` (below) and `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back
+  in the entry, when a visible icon is empty, when an icon of the server HTML changes its path, or on a hydration
+  message; `tests/ci/first-visit-loading.spec.ts` fails when a phone loads more than 60 JavaScript files on a product
+  page, or a file that holds icons only.
 - JavaScript of every page (GOU-5266): `scripts/check-entry-chunk-size.mjs` weighs the entry with its static imports,
   recursively (265 KB gzip), and fails when one of them holds ECharts or the PDF reader. A `codeSplitting` group of
   `nuxt.config.ts` also takes the dependencies of its modules: a vendor group with a higher priority than `entry` takes
