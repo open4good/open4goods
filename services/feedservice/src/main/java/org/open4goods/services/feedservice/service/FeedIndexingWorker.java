@@ -643,6 +643,7 @@ public class FeedIndexingWorker implements Runnable {
 			long lineSeed = lineRead == null ? 0 : FeedLineFingerprint.seed(dsProperties, stockProvesNothing);
 			FeedLineColumns lineColumns = lineRead == null ? null : FeedLineColumns.of(config);
 			long fingerprintNanos = 0;
+			long skippedLines = 0;
 			StockValueCounter stockValues = new StockValueCounter();
 			long presumedOffers = 0;
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
@@ -741,6 +742,13 @@ public class FeedIndexingWorker implements Runnable {
 							long fingerprintStart = System.nanoTime();
 							fingerprint = FeedLineFingerprint.of(lineSeed, line, lineColumns);
 							fingerprintNanos += System.nanoTime() - fingerprintStart;
+							if (lineRead.skips(fingerprint, dsProperties.getMarket())) {
+								// Unchanged, its offer is in the index (GOU-5707): it counts as read, or the feed would seem to lose offers
+								offersIndexed++;
+								okItems++;
+								skippedLines++;
+								continue;
+							}
 						}
 						DataFragment df = parseCsvLine(dsProperties, line, dsConfName, dedicatedLogger, feedLabel);
 						// Read outside a pass (GOU-5438): its offers correct those of the feed, without opening a run
@@ -753,6 +761,10 @@ public class FeedIndexingWorker implements Runnable {
 						// Store the feed label (never the URL, which can carry an API key) as an attribute (for debug)
 						df.addAttribute("feed_url", feedLabel, languageCode(dsProperties), null);
 
+						if (lineRead != null) {
+							// Before the queue: a worker may aggregate the fragment at once
+							lineRead.sending(df, fingerprint);
+						}
 						dataFragmentIndexer.index(df, dsConfName);
 						offersIndexed++;
 						okItems++;
@@ -834,6 +846,9 @@ public class FeedIndexingWorker implements Runnable {
 			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, skipped_unknown_condition: {}, skipped_foreign_currency: {}, refurbished_from_name: {}, refurbished_over_new_state: {}, occasion_from_utm_campaign: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
 					dsConfName, okItems, errorItems, validationFailedItems, unknownConditionItems, foreignCurrencyItems, refurbishedFromNameItems, refurbishedOverNewStateItems, occasionFromUtmItems,
 					trackingRewrittenItems, untrackedRejectedItems, feedLabel);
+			if (skippedLines > 0) {
+				dedicatedLogger.warn("{} lines unchanged, not sent again - {}", skippedLines, feedLabel);
+			}
 			if (unknownConditionItems > 0) {
 				logger.warn("{} offers skipped in {} ({}): condition present but not recognised, e.g. {}", unknownConditionItems, dsConfName,
 						feedLabel, unknownConditionSamples);

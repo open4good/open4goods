@@ -658,16 +658,19 @@ public class ApiConfig {
 
 	/**
 	 * Registry of the feed lines read (GOU-5704, ADR 0030). Always present, for its reports and its resets; told the
-	 * lines only in {@code feed.indexation.line-registry: measure}. Refuses {@code on} until GOU-5707.
+	 * lines only in {@code feed.indexation.line-registry: measure}. Refuses {@code on} until lot 3b of GOU-5542; the rest of
+	 * its wiring is ready (GOU-5707).
 	 */
 	@Bean
 	FeedLineRegistryService feedLineRegistryService(FeedIndexingProperties feedIndexingProperties,
 			FeedReadJournalService feedReadJournalService, BarcodeValidationService barcodeValidationService,
-			ProductRepository productRepository, VerticalsConfigService verticalsConfigService) {
+			ProductRepository productRepository, VerticalsConfigService verticalsConfigService,
+			DataFragmentStoreService dataFragmentStoreService, DatasourceOfferActivityService datasourceOfferActivityService) {
 		FeedLineRegistryService.requireAvailable(feedIndexingProperties.getLineRegistry());
 		return new FeedLineRegistryService(Path.of(apiProperties.getFeedLineRegistryFolder()), feedReadJournalService,
 				barcodeValidationService, () -> categoryProductIds(productRepository, verticalsConfigService),
-				Clock.systemUTC());
+				Clock.systemUTC(), feedIndexingProperties.getLineRegistry() == FeedIndexingProperties.LineRegistry.ON
+						? new FeedLineRegistryService.Skipping(dataFragmentStoreService, datasourceOfferActivityService) : null);
 	}
 
 	/** Sorted ids of the products in one of our categories, enabled or not: those the registry never skips. */
@@ -785,7 +788,7 @@ public class ApiConfig {
 		// reads cut by the shutdown are written as INTERRUPTED
 		feedIndexingService.setReadListener(feedReadJournalService);
 		// Registry of the feed lines (GOU-5704): off writes nothing and computes no fingerprint
-		if (feedIndexingProperties.getLineRegistry() == FeedIndexingProperties.LineRegistry.MEASURE) {
+		if (feedIndexingProperties.getLineRegistry() != FeedIndexingProperties.LineRegistry.OFF) {
 			feedIndexingService.setLineRegistry(feedLineRegistryService);
 		}
 		return feedIndexingService;

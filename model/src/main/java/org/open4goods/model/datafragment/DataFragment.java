@@ -121,6 +121,19 @@ public class DataFragment implements Standardisable, Validable {
 	private Long offPassReadStartedAt;
 
 	/**
+	 * End of validity of the offer (epoch ms, GOU-5707), {@code null} for the 2-day rule: given to a feed line the
+	 * registry of the api may skip while it does not change (ADR 0030). See {@code AggregatedPrice#getExpiresAt()}.
+	 */
+	private Long expiresAt;
+
+	/**
+	 * What to run once the product holding this fragment is written to the index (GOU-5707), {@code null} for nothing.
+	 * Never run when the fragment is skipped, lost or refused. In memory only.
+	 */
+	@JsonIgnore
+	private transient Runnable onWritten;
+
+	/**
 	 * Market of the source of the fragment (ADR 0025): never guessed from the offer itself.
 	 */
 	private Market market = Market.FR;
@@ -1249,6 +1262,25 @@ public class DataFragment implements Standardisable, Validable {
 
 	public void setOffPassReadStartedAt(final Long offPassReadStartedAt) {
 		this.offPassReadStartedAt = offPassReadStartedAt;
+	}
+
+	/** @return the end of validity of the offer (epoch ms), {@code null} for the 2-day rule (see {@link #expiresAt}) */
+	public Long getExpiresAt() {
+		return expiresAt;
+	}
+
+	public void setExpiresAt(final Long expiresAt) {
+		this.expiresAt = expiresAt;
+	}
+
+	/** @return what to run once the product is written, {@code null} for nothing (see {@link #onWritten}) */
+	@JsonIgnore
+	public Runnable getOnWritten() {
+		return onWritten;
+	}
+
+	public void setOnWritten(final Runnable onWritten) {
+		this.onWritten = onWritten;
 	}
 
 	/**

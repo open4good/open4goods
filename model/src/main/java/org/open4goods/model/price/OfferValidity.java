@@ -5,8 +5,8 @@ package org.open4goods.model.price;
  * Elasticsearch queries.
  *
  * <p>An offer is valid when it was seen less than {@link #VALID_FOR_MILLIS} ago, <b>or</b> when its
- * {@link AggregatedPrice#getExpiresAt()} is in the future. Without {@code expiresAt}, which nothing writes before the
- * skip of unchanged feed rows (GOU-5542, lot 3), the rule is the former one: seen less than 2 days ago.
+ * {@link AggregatedPrice#getExpiresAt()} is in the future. Without {@code expiresAt}, which only the skip of unchanged
+ * feed rows writes (GOU-5707, off everywhere), the rule is the former one: seen less than 2 days ago.
  *
  * <p>Not to be confused with {@link Price#validUntil()}, the date of the microdata.
  */
@@ -17,6 +17,12 @@ public final class OfferValidity {
 	 * {@code ProductRepository.VALID_UNTIL_DURATION}.
 	 */
 	public static final long VALID_FOR_MILLIS = 1000L * 3600 * 24 * 2;
+
+	/**
+	 * Duration in ms an offer stays valid after its read when its unchanged feed line may be skipped (GOU-5707): the line
+	 * is sent again within 7 days, plus one day of margin.
+	 */
+	public static final long SKIPPABLE_FOR_MILLIS = 1000L * 3600 * 24 * 8;
 
 	/** Name of the field, next to {@code timeStamp} in an offer and in a best price. */
 	public static final String EXPIRES_AT = "expiresAt";

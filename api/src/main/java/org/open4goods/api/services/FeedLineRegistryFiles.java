@@ -15,7 +15,7 @@ import java.util.zip.CRC32C;
 
 /**
  * Files of the feed line registry (GOU-5704, ADR 0030), outside the Java heap: fixed-size records of 24 bytes (GTIN,
- * fingerprint, date seen), read and written through small buffers.
+ * fingerprint, {@link FeedLineStamp}), read and written through small buffers.
  *
  * <p>Both kinds of files start with a header of {@link #HEADER} bytes: magic, version, two longs, group and datasource
  * name. The state of a group ({@code .reg}) holds its records sorted by GTIN then fingerprint, then the CRC32C of the
@@ -26,11 +26,17 @@ final class FeedLineRegistryFiles {
 	/** Size of the header of each file. */
 	static final int HEADER = 512;
 
-	/** Size of a record: GTIN, fingerprint, date seen. */
+	/** Size of a record: GTIN, fingerprint, {@link FeedLineStamp}. */
 	static final int RECORD = 24;
 
 	/** Version of the format: a file of another version is not read. */
 	static final int VERSION = 1;
+
+	/**
+	 * Version written in mode {@code on} (GOU-5707), whose entries tell the confirmed writes. Neither mode reads the files
+	 * of the other: nothing proves the writes of a state of {@code measure}, nor those of a state of {@code on} left aside.
+	 */
+	static final int CONFIRMED_VERSION = 2;
 
 	/** Magic of the state of a group. */
 	static final int STATE_MAGIC = 0x4f344752;
@@ -127,9 +133,10 @@ final class FeedLineRegistryFiles {
 	/**
 	 * Checks the state of a group before it is read.
 	 *
+	 * @param version version expected
 	 * @return {@code null} when the file is a valid state of the group, else why it is not read
 	 */
-	static String invalidState(Path file, String group) {
+	static String invalidState(Path file, String group, int version) {
 		if (!Files.isRegularFile(file)) {
 			return "missing";
 		}
@@ -138,7 +145,7 @@ final class FeedLineRegistryFiles {
 			if (header == null || header.magic() != STATE_MAGIC) {
 				return "unreadable";
 			}
-			if (header.version() != VERSION) {
+			if (header.version() != version) {
 				return "version " + header.version();
 			}
 			if (!Header.sameName(header.group(), group)) {
@@ -173,13 +180,18 @@ final class FeedLineRegistryFiles {
 	 * Header of the state of a group, {@code null} when the file is missing or of another format. Not checked: see
 	 * {@link #invalidState}.
 	 */
-	static Header stateHeader(Path file) {
+	static Header stateHeader(Path file, int version) {
+		return header(file, STATE_MAGIC, version);
+	}
+
+	/** Header of a file, {@code null} when it is missing, of another kind or of another version. */
+	static Header header(Path file, int magic, int version) {
 		if (!Files.isRegularFile(file)) {
 			return null;
 		}
 		try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ)) {
 			Header header = Header.read(channel);
-			return header != null && header.magic() == STATE_MAGIC && header.version() == VERSION ? header : null;
+			return header != null && header.magic() == magic && header.version() == version ? header : null;
 		} catch (IOException e) {
 			return null;
 		}
@@ -201,7 +213,7 @@ final class FeedLineRegistryFiles {
 
 		long fingerprint;
 
-		long seenAt;
+		long stamp;
 
 		/**
 		 * @param file     the file
@@ -238,7 +250,7 @@ final class FeedLineRegistryFiles {
 			}
 			gtin = buffer.getLong();
 			fingerprint = buffer.getLong();
-			seenAt = buffer.getLong();
+			stamp = buffer.getLong();
 			return true;
 		}
 
@@ -266,11 +278,11 @@ final class FeedLineRegistryFiles {
 			writeFully(channel, header.bytes(), 0);
 		}
 
-		void write(long gtin, long fingerprint, long seenAt) throws IOException {
+		void write(long gtin, long fingerprint, long stamp) throws IOException {
 			if (!buffer.hasRemaining()) {
 				flush();
 			}
-			buffer.putLong(gtin).putLong(fingerprint).putLong(seenAt);
+			buffer.putLong(gtin).putLong(fingerprint).putLong(stamp);
 			records++;
 		}
 

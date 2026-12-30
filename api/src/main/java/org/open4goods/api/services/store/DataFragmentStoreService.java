@@ -3,6 +3,7 @@ package org.open4goods.api.services.store;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -10,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.services.AggregationFacadeService;
@@ -46,7 +49,7 @@ import jakarta.annotation.PreDestroy;
  *
  */
 
-public class DataFragmentStoreService implements FragmentProgress {
+public class DataFragmentStoreService implements FragmentProgress, WriteProgress {
 
 	private static final Logger logger = LoggerFactory.getLogger(DataFragmentStoreService.class);
 
@@ -249,6 +252,22 @@ public class DataFragmentStoreService implements FragmentProgress {
 		return queue.settledThrough();
 	}
 
+	/** The products of a fragment are queued before its batch ends: their writes are known once the fragments are aggregated. */
+	@Override
+	public BooleanSupplier writesEnded() {
+		long fragments = queue.queued();
+		AtomicReference<BooleanSupplier> products = new AtomicReference<>();
+		return () -> {
+			if (products.get() == null) {
+				if (queue.settledThrough() < fragments) {
+					return false;
+				}
+				products.set(aggregatedDataRepository.writesEnded());
+			}
+			return products.get().getAsBoolean();
+		};
+	}
+
 	/**
 	 * Stops the aggregation (GOU-5092): the queue refuses any further fragment, then the workers aggregate what it holds
 	 * into the product queues and stop.
@@ -352,6 +371,8 @@ public class DataFragmentStoreService implements FragmentProgress {
 			Set<Product> fullItemsResults = new HashSet<Product>();
 			// Products to update partially, written once with their final state
 			Map<Long, Product> partialItems = new LinkedHashMap<>();
+			// Told once the product carrying the fragment is written (GOU-5707); a fragment skipped below never is
+			Map<Long, List<Runnable>> onWritten = new HashMap<>();
 
 			for (Map.Entry<DataFragment, Long> entry : ids.entrySet()) {
 				DataFragment df = entry.getKey();
@@ -388,6 +409,7 @@ public class DataFragmentStoreService implements FragmentProgress {
 					// Updating lastChange
 					data.setLastChange(System.currentTimeMillis());
 					partialItems.put(id, data);
+					addOnWritten(onWritten, id, df);
 					recordOfferActivity(df);
 
 				} else {
@@ -400,6 +422,7 @@ public class DataFragmentStoreService implements FragmentProgress {
 						Product newP = generationService.updateOne(df,data);
 
 						fullItemsResults.add(newP);
+						addOnWritten(onWritten, id, df);
 						recordOfferActivity(df);
 					} catch (AggregationSkipException e1) {
 						logger.warn("Aggregation skipped for {} : {}",df,e1.getMessage());
@@ -425,14 +448,14 @@ public class DataFragmentStoreService implements FragmentProgress {
 
 			if (fullItemsResults.size() > 0) {
 				logger.info("Will submit {} full products for indexation (datafragment queue size is now {})",  fullItemsResults.size(),queue.size());
-				aggregatedDataRepository.addToFullindexationQueue(fullItemsResults);
+				aggregatedDataRepository.addToFullindexationQueue(fullItemsResults, product -> all(onWritten.get(product.getId())));
 				logger.info("Submitted {} full products for indexation (datafragment queue size is now {})",  fullItemsResults.size(),queue.size());
 			}
 
 
 			if (partialItemsResults.size() > 0) {
 				logger.info("Will submit {} partial products for indexation (datafragment queue size is now {})", partialItemsResults.size(), queue.size());
-				aggregatedDataRepository.addToPartialIndexationQueue(partialItemsResults);
+				aggregatedDataRepository.addToPartialIndexationQueue(partialItemsResults, partial -> all(onWritten.get(partial.getProductId())));
 				logger.info("Submitted {} partial products for indexation (datafragment queue size is now {})", partialItemsResults.size(), queue.size());
 			}
 			return true;
@@ -443,6 +466,16 @@ public class DataFragmentStoreService implements FragmentProgress {
 		}
 	}
 
+
+	private static void addOnWritten(Map<Long, List<Runnable>> onWritten, Long id, DataFragment df) {
+		if (df.getOnWritten() != null) {
+			onWritten.computeIfAbsent(id, key -> new ArrayList<>(1)).add(df.getOnWritten());
+		}
+	}
+
+	private static Runnable all(List<Runnable> onWritten) {
+		return onWritten == null ? null : () -> onWritten.forEach(Runnable::run);
+	}
 
 	/**
 	 * Dates the datasource's last offer once the fragment's offer has been aggregated into its product.
