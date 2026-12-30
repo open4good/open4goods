@@ -350,7 +350,8 @@ l'adresse telle quelle. `Resource.equals` compare toujours l'adresse entière.
   fragment et à chaque `onProduct`, le seul passage des fiches sans offre ou hors catégorie. Une mise à jour partielle
   n'écrit pas les images. Pas de rattrapage en masse.
 - **Couverture** : une complétion qui retire des copies garde la couverture en place, y compris entre deux fichiers
-  identiques, comme pour une source au plafond. Une élection ultérieure compte les groupes sans ces copies.
+  identiques, comme pour une source au plafond. Quand c'est le flux qui les a retirées, rien ne la garde : la complétion
+  suivante élit la couverture sur les groupes sans ces copies, y compris si la source est repassée sous le plafond.
 
 ## Lire, choisir, puis analyser les images (GOU-5526)
 

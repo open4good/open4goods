@@ -610,6 +610,7 @@ class ResourceCompletionServiceTest {
         ImageInfo analysis = image.getImageInfo();
         String cover = product.getCoverImagePath();
         DataFragment again = primaryFragment("shop", List.of(awinUrl("a.jpg", "2", "k1")));
+        again.getResources().iterator().next().getTags().add("gallery");
 
         ingestion.onDataFragment(again, product, vertical);
 
@@ -620,7 +621,8 @@ class ResourceCompletionServiceTest {
         assertThat(image.getCacheKey()).isEqualTo(cacheKey);
         assertThat(image.getMd5()).isEqualTo(md5);
         assertThat(image.getImageInfo()).isSameAs(analysis);
-        assertThat(image.getTags()).containsExactly(ResourceTag.PRIMARY.toString());
+        // The other tag tells an update from the PRIMARY mark that a copy removed leaves
+        assertThat(image.getTags()).containsExactlyInAnyOrder(ResourceTag.PRIMARY.toString(), "gallery");
         assertThat(service.process(vertical, product)).isFalse();
         assertThat(product.getCoverImagePath()).isEqualTo(cover).isEqualTo(image.path());
     }
