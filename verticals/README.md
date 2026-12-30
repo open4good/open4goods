@@ -741,7 +741,8 @@ and their `COLOR`. A word missing here gives no name: the page stays a line of i
 
 **What the batch stores, page by page:**
 
-- `name`: brand and commercial name the titles agree on; `candidateKey`: vertical, brand and name.
+- `name`: the commercial name the titles agree on, without the brand (it is in `brand`), cased as a title writes it
+  ("Galaxy S25", not "GALAXY S25"); `candidateKey`: vertical, brand and name.
 - `confidence`: `CONTRADICTED` when a title gives another storage or memory than the stored one, or when the stored
   storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when storage is
   missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
@@ -765,16 +766,36 @@ and their `COLOR`. A word missing here gives no name: the page stays a line of i
 - The lot 1 readers (lists, near model, Google CSS feed, page) stay off for `smartphones`, which
   `SameProductGroups` never concerns; the brand top keeps the pages of a line apart.
 
+**Line summary and variants (GOU-5760, `VariantSummaries`, model).** The batch also stores, from the pages of the
+named model:
+
+- `line`, on the line head only: per market, the lowest fresh price and the offer count, new and used apart
+  (`newPrice`, `usedPrice`; refurbished counts as used, an offer without a condition counts in neither), and the
+  sorted colours (`COLOR`) of the line.
+- `variants`, on every page of the model: `count` and at most 60 `pages` (GTIN, storage, memory, colour, shade, URL,
+  best fresh price per market and condition). A `CERTAIN` product is one entry, whatever its joined pages; a page
+  that is not `CERTAIN` sees the certain variants and itself. Above 60, the page keeps itself, then the variants
+  with an offer. About 18 KB for the 57 pages of the largest model.
+
+A fresh offer is valid now and seen in the last `maxOfferAge`, as for the twins. The twin pass
+(`TwinOffersSweepService`, every 10 minutes) recomputes both for the verticals that `variants.enabled` or
+`variants.enabled-verticals` turns on, and writes a page only when a value changed or an expiry is near; its
+script does nothing when the line of the page changed since the read. In front-api, `ProductVariantsService` reads
+them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. No page calls it yet.
+
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
 unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product`.
 
 **Mapping.** `modelGroup.lineKey` (keyword) and `modelGroup.lineHead` (boolean) are searchable; `name`, `shade`,
-`challengerId`, `lineHeadId` and `lineChallengerId` are stored only. Additive, put at the api startup, no reindex
+`challengerId`, `lineHeadId` and `lineChallengerId` are stored only. `line.colors` and `line.prices.<market>.<newPrice|usedPrice>` are
+searchable (GOU-5760); `variants` is stored only (`enabled: false`). Additive, put at the api startup, no reindex
 ([deploy order](../docs/operations/product-index-mapping.md)).
 
-**Tests.** `SmartphoneVariantsTest` (verticals: ADR fixtures on the real vocabulary), `BatchServiceDuplicateGroupsTest`
+**Tests.** `SmartphoneVariantsTest` (verticals: ADR fixtures on the real vocabulary), `SmartphoneVariantSummariesTest`
+(verticals: line summary, variants, pass difference, 60 limit and size), `VariantNameCaseTest` (model: name casing),
+`ProductVariantsServiceTest` (front-api: reader), `BatchServiceDuplicateGroupsTest`
 (api: lines always, twins only when turned on), `ProductIndexModelGroupIT` (api, real Elasticsearch: fields put on an
-existing index), `ProductMappingServiceTest`, `SameProductViewServiceTest` and `BrandTopProductsServiceTest`
+existing index, the pass writes only what changed), `ProductMappingServiceTest`, `SameProductViewServiceTest` and `BrandTopProductsServiceTest`
 (front-api: no visible change while off).
 
 **Upkeep.** A model without a name in the log: read its titles, add the missing generic, optional or kept word. A

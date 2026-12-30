@@ -107,7 +107,7 @@ class SmartphoneVariantsTest {
 		ProductModelGroup night = nightBlue.getModelGroup();
 		assertThat(night.getConfidence()).isEqualTo(Confidence.CERTAIN);
 		assertThat(night.getCandidateKey()).isEqualTo("smartphones|SAMSUNG|S25");
-		assertThat(night.getName()).isEqualTo("GALAXY S25");
+		assertThat(night.getName()).as("as a title writes it").isEqualTo("Galaxy S25");
 		assertThat(night.getLineKey()).isEqualTo("smartphones|SAMSUNG|S25|128");
 		assertThat(night.getShade()).isEqualTo("BLEU NUIT");
 		assertThat(night.getRelation()).isEqualTo(Relation.SAME_PRODUCT);
@@ -240,7 +240,7 @@ class SmartphoneVariantsTest {
 
 		ProductModelGroup link = misread.getModelGroup();
 		assertThat(link.getCandidateKey()).isEqualTo("smartphones|MOTOROLA|G35TURBO");
-		assertThat(link.getName()).isEqualTo("MOTO G35 TURBO");
+		assertThat(link.getName()).isEqualTo("Moto G35 Turbo");
 		assertThat(link.getConfidence()).isEqualTo(Confidence.CERTAIN);
 		assertThat(link.getLineKey()).isEqualTo("smartphones|MOTOROLA|G35TURBO|128");
 		assertThat(link.getEvidence()).containsExactly(

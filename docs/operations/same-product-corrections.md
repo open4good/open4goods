@@ -26,7 +26,7 @@ gtin,otherGtin,decision,name,vertical,proofUrl,date,proposer,verifier,comment
 |---|---|
 | `gtin`, `otherGtin` | 8 to 14 digits, leading zeros allowed (compared as numbers), two different GTINs. The order does not matter. `otherGtin` is empty for `NAME`. |
 | `decision` | `SAME`, `SEPARATE` or `NAME`. |
-| `name` | `NAME` only, empty for a pair: the commercial name, such as `Redmi Note 14 Pro 5G`. No capacity, no colour. |
+| `name` | `NAME` only, empty for a pair: the commercial name, such as `Redmi Note 14 Pro 5G`. The page shows it in the case written here. No capacity, no colour. |
 | `vertical` | `NAME` only, empty for a pair: the vertical id of the page. Its matrix must declare a variant axis (`smartphones` only today), else the line is refused. |
 | `proofUrl` | An `http(s)` URL that proves the decision: manufacturer sheet, EPREL record. |
 | `date` | Verification date, `yyyy-MM-dd`. |

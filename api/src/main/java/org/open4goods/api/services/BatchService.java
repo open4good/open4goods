@@ -37,6 +37,7 @@ import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.product.TwinAttributes;
 import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.product.VariantLines;
+import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -1209,6 +1210,7 @@ public class BatchService {
 			long now, Duration maxOfferAge) {
 		boolean enabled = VariantLines.isEnabled(vertical, settings.variantVerticals());
 		VariantLines.Report report = VariantLines.assign(cohort, vertical, settings.corrections(), now, maxOfferAge);
+		VariantSummaries.assign(cohort, vertical, now, maxOfferAge);
 		if (enabled) {
 			joinTwins(cohort, vertical, now, maxOfferAge);
 		}
