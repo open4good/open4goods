@@ -308,6 +308,38 @@ class ReferenceProjectionServiceTest {
 		assertThat(product.getCoverImagePath()).isNull();
 	}
 
+	/**
+	 * GOU-5536: without {@code resources} a page that gave images only gives no record any more. Many of them stop the
+	 * pass on the row guard, which writes nothing; a disabled brand does not go through the guard.
+	 */
+	@Test
+	void theImagesOfPagesWithoutValueLeaveWithTheBrandWhateverTheRowGuard() throws Exception {
+		String second = "3760123456791";
+		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
+		index.put(Long.valueOf(second), product(second, "tv"));
+		TestBrandProvider bosch = new TestBrandProvider("bosch");
+		ReferenceRecord withValue = brandRecord("bosch", Map.of("WEIGHT", "12 kg"), List.of());
+		bosch.records = List.of(withValue, new ReferenceRecord("bosch:REF2", Set.of(second), "bosch", Set.of("REF2"), "tv",
+				Map.of(), Map.of(), "https://example.org/REF2", null, RecordState.ACTIVE, null,
+				List.of("https://media.example/1.webp")));
+		ReferenceSourceProperties settings = source();
+		settings.setProject(List.of(ProjectionPart.ATTRIBUTES, ProjectionPart.RESOURCES));
+		service(realAggregator(), Map.of("brand-bosch", settings), bosch).project("brand-bosch", false);
+		assertThat(brandImages(index.get(Long.valueOf(second)))).hasSize(1);
+
+		bosch.records = List.of(withValue);
+		ReferenceProjectionReport stopped = service(realAggregator(), Map.of("brand-bosch", source()), bosch)
+				.project("brand-bosch", false);
+		assertThat(stopped.getImport().getAbortReason()).isNotBlank();
+		assertThat(brandImages(index.get(Long.valueOf(second)))).hasSize(1);
+
+		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
+				.thenAnswer(invocation -> index.values().stream());
+		service(realAggregator(), Map.of("brand-bosch", disabled()), bosch).project("brand-bosch", false);
+		assertThat(brandImages(index.get(Long.valueOf(second)))).isEmpty();
+		assertThat(index.get(Long.valueOf(second)).getSourceAttributions()).isEmpty();
+	}
+
 	/** ADR 0028, section 5: the images are for the brand sites only. */
 	@Test
 	void imagesAreRefusedForAnyOtherSource() {

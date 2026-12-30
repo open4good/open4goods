@@ -622,7 +622,8 @@ Réglages `reference-datasets.brand-<marque>.*`, `enabled: false` par défaut et
 ### Images des marques (GOU-5536)
 
 `reference-datasets.brand-<marque>.project: [attributes, resources]`, en bêta seulement, ajoute à une fiche jusqu'à six
-images de la page de la marque. Retirer `resources`, ou désactiver la marque, les retire au passage suivant.
+images de la page de la marque. Désactiver la marque les retire au passage suivant. Retirer `resources` aussi, sauf si plus de 20 % des
+pages retenues ne donnaient que des images : `min-rows-ratio` arrête alors le passage, et le rapport le dit.
 
 - **Téléchargement** : par la session de lecture, jamais par le batch, sur les `image-hosts` du fichier de la marque.
   `BrandImageCache` donne au lecteur les pages voulues (rattachées à un produit dans l'instantané de la source, ou
