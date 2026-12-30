@@ -406,8 +406,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 
 ## Moniteurs : note (30/12/2026)
 
-- **Décision** : Goulven, 29/12/2026 (GOU-5572). Mesures : GOU-5576. Mise en œuvre : GOU-5623. Verticale `monitor`
-  masquée (`enabled: false`) ; l'ouverture est une décision à part. Aucune autre verticale ne change de note.
+- **Décision** : CTO, 29/12/2026, sur les mesures de GOU-5576 : poids, seuils, catégories EPREL et lancement masqué. La
+  règle TCO Certified vient de Goulven (GOU-5572). Mise en œuvre : GOU-5623. L'ouverture de `monitor`
+  (`enabled: false`) est une décision à part ; les poids sont à revoir après le premier batch. Aucune autre verticale ne
+  change de note.
 - **Critères et poids** : classe énergie SDR 0,20 ; consommation SDR 0,15 ; consommation par surface d'écran 0,10 ;
   durée de support garantie 0,15 ; garantie 0,15 ; TCO Certified 0,25. L'énergie pèse 0,45 : seule, elle ne note jamais
   un écran.
@@ -423,5 +425,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   `VerticalYamlValidationTest` ; la verticale démarre en V2 et ne lit pas cette matrice.
 - **Périmètre** : `monitor` ne prend que des produits sans verticale (`unclassifiedProductsOnly`,
   `verticals/README.md`). Aucun produit de `tv` ne change.
-- **Retour arrière** : revert de la PR ; les fiches de `monitor` perdent leur verticale au calcul suivant. L'index
-  `products-v-monitor` reste à supprimer à la main.
+- **Effet sur les fiches prises** : elles étaient sans verticale, donc déjà en `noindex`. Elles sortent de la recherche
+  du site et des suggestions tant que `monitor` est masquée, et leur URL peut changer (slug régénéré avec la verticale).
+- **Retour arrière** : revert de la PR. Aucun batch ne lit plus ces fiches : chacune perd sa verticale à sa prochaine
+  agrégation complète, pas à une simple mise à jour d'offre. Le nettoyage des notes hors verticale retire leur note.
+  L'index `products-v-monitor` reste à supprimer à la main.

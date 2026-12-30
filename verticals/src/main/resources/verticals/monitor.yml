@@ -1,6 +1,5 @@
 # Computer monitors (écrans d'ordinateur). Hidden vertical (GOU-5623, qualification GOU-5576), governed attribute matrix
-# (ADR 0024). Inherits _default.yml. ImpactScore: impactscores/monitor.yml. Owner decisions of 29/12/2026 (GOU-5572):
-# docs/impactscore/decisions.md.
+# (ADR 0024). Inherits _default.yml. ImpactScore: impactscores/monitor.yml. Decisions: docs/impactscore/decisions.md.
 id: monitor
 
 # Hidden (enabled: false): out of the menu, the sitemap, the suggestions, the brand pages, the open data, Google CSS and
