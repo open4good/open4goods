@@ -27,7 +27,7 @@ parsers:
     fallbackDatasources:
       - "icecat.biz"
     fallbackMaxYears: 5.0
-  # ignoredWhenBelow (attribute: reference attribute, absent: rule off): a value strictly below the one of its
+  # ignoredUnlessAbove (attribute: reference attribute, absent: rule off): a value below or equal to the one of its
   # reference attribute is left out; without a reference value, it stays (GOU-5744). On in tv only.
 
 # If true, product titles and meta are regenerated on each batch. The URL slug is frozen once

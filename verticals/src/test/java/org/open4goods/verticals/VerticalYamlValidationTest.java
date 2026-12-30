@@ -1418,16 +1418,16 @@ class VerticalYamlValidationTest {
         });
     }
 
-    /** GOU-5744: only the tv vertical leaves out a value below the one of another attribute. */
+    /** GOU-5744: only the tv vertical leaves out a value not above the one of another attribute. */
     @Test
-    void onlyTvIgnoresValuesBelowTheirReference() {
+    void onlyTvIgnoresValuesNotAboveTheirReference() {
         assertThat(verticalsConfigService.getConfigsWithoutDefault()).allSatisfy(config -> {
-            Map<String, String> ignored = config.getParsers().getIgnoredWhenBelow();
+            Map<String, String> ignored = config.getParsers().getIgnoredUnlessAbove();
             if ("tv".equals(config.getId())) {
                 assertThat(ignored)
                     .isEqualTo(Map.of("POWER_CONSUMPTION_STANDBY_NETWORKD", "POWER_CONSUMPTION_STANDBY"));
             } else {
-                assertThat(ignored).as("ignoredWhenBelow of %s", config.getId()).isEmpty();
+                assertThat(ignored).as("ignoredUnlessAbove of %s", config.getId()).isEmpty();
             }
         });
     }

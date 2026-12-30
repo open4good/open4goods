@@ -93,7 +93,7 @@ import tools.jackson.databind.json.JsonMapper;
  * parser change, GOU-3097; an excluded source or a warranty threshold, GOU-5666), in every copy. An attribute without
  * parser class, or any attribute of a product exported with its raw attributes, goes through the real aggregation, over
  * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390, GOU-5747),
- * and so is the attribute a value is compared with ({@code parsers.ignoredWhenBelow}, GOU-5744). The stored
+ * and so is the attribute a value is compared with ({@code parsers.ignoredUnlessAbove}, GOU-5744). The stored
  * V1 can then no longer be reproduced: waive the fidelity check of the verticals concerned.
  *
  * <p>Outputs in {@code -Dimpactscore.simulation.output} (default {@code target/impactscore-simulation}), read by
@@ -516,7 +516,7 @@ class ImpactScoreSimulationTest {
 	/**
 	 * The indexed attribute the aggregation elects from the raw attributes of the export and from the sources already
 	 * indexed for this attribute: an export may hold only some of the raw attributes, and an old source has no name.
-	 * The attribute it is compared with ({@code parsers.ignoredWhenBelow}, GOU-5744) comes with it: without its value,
+	 * The attribute it is compared with ({@code parsers.ignoredUnlessAbove}, GOU-5744) comes with it: without its value,
 	 * the rule would silently not apply.
 	 */
 	private static IndexedAttribute aggregated(Product product, AttributeConfig attributeConfig, VerticalConfig conf)
@@ -525,7 +525,7 @@ class ImpactScoreSimulationTest {
 		Map<String, ProductAttribute> all = scratch.getAttributes().getAll();
 		all.putAll(product.getAttributes().getAll());
 		addIndexedSources(product, attributeConfig, all);
-		String referenceKey = conf.getParsers().getIgnoredWhenBelow().get(attributeConfig.getKey());
+		String referenceKey = conf.getParsers().getIgnoredUnlessAbove().get(attributeConfig.getKey());
 		if (referenceKey != null) {
 			addIndexedSources(product, conf.getAttributesConfig().getAttributeConfigByKey(referenceKey), all);
 		}

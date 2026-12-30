@@ -2149,18 +2149,19 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
-	 * GOU-5744: in the TV vertical, a networked standby strictly below the standby is not provided, whatever the order
-	 * of the raw attributes. The standby and the raw attribute stay.
+	 * GOU-5744: in the TV vertical, a networked standby below or equal to the standby is not provided, whatever the
+	 * order of the raw attributes. The standby and the raw attribute stay.
 	 */
 	@ParameterizedTest(name = "{0}: networked {1} W, standby {2} W -> {3}")
 	@CsvSource({
 			"tv, 0, 0.5,", // Continental Edison 3701542105884
 			"tv, 0.5, 2,", // Hisense 85E7S
-			"tv, 0.5, 0.5, 0.5",
+			"tv, 0.3, 0.3,", // Smart Tech 24HN01V3CA, sold as not connected
+			"tv, 0.6, 0.5, 0.6",
 			"tv, 2, 0.5, 2",
-			"tv, 0, 0, 0",
+			"tv, 0, 0,",
 			"tv, 0, , 0" }) // no standby to compare with
-	void onProductLeavesOutANetworkedStandbyBelowTheStandby(String vertical, String networked, String standby,
+	void onProductLeavesOutANetworkedStandbyNotAboveTheStandby(String vertical, String networked, String standby,
 			Double expected) throws Exception {
 		for (boolean networkedFirst : new boolean[] { true, false }) {
 			Product product = new Product(123L);

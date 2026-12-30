@@ -438,8 +438,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   critères, poids et formule ne changent pas. La règle des premières places, du même accord, est traitée à part.
 - **Motif** : le premier du classement devait ses deux 20/20 à une veille réseau de 0 W, sous sa veille simple de 0,5 W,
   et à un support garanti de 15 ans. Le deuxième était un téléviseur d'hôtel, vendu aux professionnels.
-- **Règle, veille réseau** : une veille réseau strictement inférieure à la veille simple est écartée. Égale, elle est
-  gardée. Sans veille simple, elle est gardée aussi. La comparaison porte sur les deux valeurs retenues.
+- **Règle, veille réseau** : une veille réseau inférieure ou égale à la veille simple est écartée. Sans veille simple,
+  elle est gardée. La comparaison porte sur les deux valeurs retenues. L'égalité est un second accord de Goulven du
+  30/12/2026 : le Smart Tech 24HN01V3CA, vendu comme non connecté, restait 8e avec 0,3 W pour les deux veilles.
 - **Règle, support** : un support garanti de plus de 12 ans est écarté ; 12 est gardé. Le seuil tombe entre les deux
   plus hautes valeurs mesurées, 11 et 15 ans.
 - **Règle, hôtel** : les téléviseurs d'hôtel sortent du classement, comme les écrans professionnels. EPREL les classe
@@ -447,12 +448,11 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   série, a une page du fabricant sous "Hotel TV", "Hospitality TV" ou "Professional TV", relevée le 30/12/2026 (liste
   des pages dans la PR #4975). Ni préfixe ni finale : un H dans une référence LG ne prouve rien (43UH610V est un modèle
   grand public).
-- **Clés** : `parsers.ignoredWhenBelow` et `parsers.bounds.MINGUARANTEEDSUPPORTYEARS` dans `verticals/tv.yml` ;
+- **Clés** : `parsers.ignoredUnlessAbove` et `parsers.bounds.MINGUARANTEEDSUPPORTYEARS` dans `verticals/tv.yml` ;
   `v2.excludedModels` dans `verticals/impactscores/tv.yml`, cause `excluded_model`.
 - **Affichage** : une valeur écartée n'est plus un critère de la note ni une ligne de la fiche technique. La valeur
-  brute reste dans le détail des sources. Deux endroits lisent encore le support brut dans EPREL : le tableau EPREL de
-  la fiche et la frise de vie du produit (`ProductTimelineService`). La frise placerait ainsi la fin du support en 2041
-  pour trois téléviseurs Dahua. Rien n'est changé là, le CTO tranchera.
+  brute reste dans le détail des sources, et le tableau EPREL de la fiche garde la déclaration EPREL. La frise de vie du
+  produit suit la durée retenue par la note (GOU-5757).
 - **Téléviseurs d'hôtel** : ils gardent leur page, sans note ni rang. Ils sortent des listes et aussi du flux Google
   CSS, qui écarte les fiches exclues (`CssEligibilityService`).
 - **Téléviseurs sans offre** : le calcul ne les renote pas. Les règles de la veille réseau et du support
@@ -461,12 +461,15 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Effets** (mesure du CTO, export prod du 30/12, valeurs retirées de l'export) : les deux premières règles corrigent 27
   des 2 117 téléviseurs notés. 1 986 notes bougent de plus de 0,05 point, parce que 15 ans servait de maximum à toute la
   catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
-  bougent alors de 0,02 point au plus. Mesure faite sans la garantie d'Icecat (GOU-5747, entrée précédente). Simulation
-  finale à refaire avant la prod, avec elle et avec la règle des premières places.
+  bougent alors de 0,02 point au plus. Mesure faite sans l'égalité ni la garantie d'Icecat (GOU-5747, entrée
+  précédente).
+- **Effet de l'égalité** (simulation finale du 30/12, export prod) : 25 téléviseurs de plus, 25 notes en baisse, de 0,72
+  point au plus. Aucune note perdue.
 - **Avec la garantie (GOU-5747)** : les règles ne se gênent pas. Un support écarté reste lu dans EPREL quand la règle de
   GOU-5122 cherche une garantie égale à une durée de support.
 - **Limites** : la règle ne dit pas laquelle des deux veilles est fausse. Pour le Hisense 85E7S (0,5 W en réseau, 2 W en
-  veille simple), c'est peut-être la veille simple ; la veille réseau est écartée quand même. Un nouveau
-  téléviseur d'hôtel entre au classement tant que sa référence n'est pas dans la liste.
+  veille simple), c'est peut-être la veille simple ; la veille réseau est écartée quand même. Des téléviseurs connectés
+  déclarent la même valeur pour les deux veilles (Haier H65S900UX) : ils perdent ce critère sans preuve que leur valeur
+  est fausse. Un nouveau téléviseur d'hôtel entre au classement tant que sa référence n'est pas dans la liste.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Retour arrière** : retirer les clés des deux YAML, chacune seule, puis le calcul suivant.

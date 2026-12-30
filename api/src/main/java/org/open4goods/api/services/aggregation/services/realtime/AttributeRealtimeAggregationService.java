@@ -476,7 +476,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			}
 		}
 
-		removeValuesBelowTheirReference(indexed, vConf, data.getId());
+		removeValuesNotAboveTheirReference(indexed, vConf, data.getId());
 
 		// Replacing all previously indexed
 		data.getAttributes().setIndexed(indexed);
@@ -490,23 +490,24 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	}
 
 	/**
-	 * Leaves out the values below the one of their reference attribute ({@code parsers.ignoredWhenBelow}, GOU-5744).
+	 * Leaves out the values below or equal to the one of their reference attribute
+	 * ({@code parsers.ignoredUnlessAbove}, GOU-5744).
 	 * Runs once every attribute is elected, so that the result does not depend on the order they are read in. The raw
 	 * attributes are not modified.
 	 */
-	private void removeValuesBelowTheirReference(Map<String, IndexedAttribute> indexed, VerticalConfig vConf,
+	private void removeValuesNotAboveTheirReference(Map<String, IndexedAttribute> indexed, VerticalConfig vConf,
 			Long productId) {
 		if (vConf.getParsers() == null) {
 			return;
 		}
-		vConf.getParsers().getIgnoredWhenBelow().forEach((key, referenceKey) -> {
+		vConf.getParsers().getIgnoredUnlessAbove().forEach((key, referenceKey) -> {
 			IndexedAttribute attribute = indexed.get(key);
 			IndexedAttribute reference = indexed.get(referenceKey);
 			if (attribute != null && attribute.getNumericValue() != null && reference != null
 					&& reference.getNumericValue() != null
-					&& attribute.getNumericValue() < reference.getNumericValue()) {
+					&& attribute.getNumericValue() <= reference.getNumericValue()) {
 				indexed.remove(key);
-				dedicatedLogger.info("{} of {} left out: {} is below {} {}", key, productId, attribute.getValue(),
+				dedicatedLogger.info("{} of {} left out: {} is not above {} {}", key, productId, attribute.getValue(),
 						referenceKey, reference.getValue());
 			}
 		});
