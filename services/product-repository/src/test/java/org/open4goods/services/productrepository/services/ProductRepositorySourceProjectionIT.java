@@ -13,6 +13,7 @@ import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.resource.ImageInfo;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceType;
@@ -147,6 +148,48 @@ class ProductRepositorySourceProjectionIT {
             assertThat(product.brand()).isEqualTo("ACME");
             assertThat(product.getPrice().getOffers()).hasSize(1);
         }
+    }
+
+    /** GOU-5753: a stored link is read by parts, without the offers it carries; an UPC-12 is found by its id. */
+    @Test
+    void multiGetFieldsReadsTheFieldsOfTheProductsThatExist() throws Exception {
+        long upc = 300_000_000_009L;
+        Product linked = completeProduct(upc);
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("tv");
+        group.setRelation(ProductModelGroup.Relation.SAME_PRODUCT);
+        group.setHead(true);
+        group.setGtins(List.of("0300000000009"));
+        linked.setModelGroup(group);
+        IndexCoordinates index = IndexCoordinates.of("products-multi-get-fields");
+        IndexOperations created = operations.indexOps(index);
+        created.create(created.createSettings(Product.class), created.createMapping(Product.class));
+        ProductRepository separate = new ProductRepository(operations) {
+            @Override
+            public IndexCoordinates currentIndex() {
+                return index;
+            }
+        };
+        operations.save(List.of(completeProduct(ID), linked), index);
+
+        Map<Long, Product> found = separate.multiGetFields(List.of(ID, upc, ID + 7, ID), "id", "vertical",
+                "attributes.referentielAttributes", "modelGroup.relation", "modelGroup.head");
+
+        assertThat(found).containsOnlyKeys(ID, upc).allSatisfy((id, product) -> {
+            assertThat(product.getId()).isEqualTo(id);
+            assertThat(product.getVertical()).isEqualTo("tv");
+            assertThat(product.brand()).isEqualTo("ACME");
+            assertThat(product.getOfferNames()).isNullOrEmpty();
+            assertThat(product.getEmbedding()).isNull();
+            assertThat(product.getResources()).isNullOrEmpty();
+        });
+        assertThat(found.get(ID).getModelGroup()).isNull();
+        assertThat(found.get(upc).getModelGroup()).satisfies(read -> {
+            assertThat(read.getRelation()).isEqualTo(ProductModelGroup.Relation.SAME_PRODUCT);
+            assertThat(read.isHead()).isTrue();
+            assertThat(read.getGtins()).isEmpty();
+        });
+        assertThat(separate.multiGetFields(List.of(), "id")).isEmpty();
     }
 
     @Test
