@@ -86,7 +86,8 @@ edition rule (`ServiceBarometerEdition.inForce`): never a second rule in front-a
 
 `impactscore.reserved-places-verticals` (GOU-5744) lists the verticals whose first places go to the products whose
 criteria are filled in enough (`docs/impactscore/v2-design.md`, 2.4). It must equal the api value in every profile
-(`BrandCriteriaVerticalsParityTest`): the api ranks, front-api sorts and explains. A list "best ImpactScore first" of one
+(`BrandCriteriaVerticalsParityTest`), except between the two steps of a switch (`docs/impactscore/decisions.md`): the api
+ranks, front-api sorts and explains. A list "best ImpactScore first" of one
 vertical goes through `ReservedPlaces`, in Elasticsearch or in memory. `reservedPlaces` and `placement` are absent from
 the JSON while the rule does not apply.
 

@@ -3,6 +3,7 @@ package org.open4goods.api.services.aggregation.services.batch.scores;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -193,6 +194,30 @@ class EcoScoreAggregationServiceV2Test {
         assertRanking(holder, 1, 1, null);
         assertRanking(leftOut, 0, 2, holder.getId());
         assertThat(leftOut.getRanking().getScorePosition()).isEqualTo(1);
+        assertThat(heldBack(leftOut)).as("no lower score comes before it").isFalse();
+        assertThat(holder.getRanking().passesBetterScores()).isFalse();
+
+        // Ten holders, the tenth tied with the one left out: still nobody with a lower score before it
+        List<Product> tied = new ArrayList<>(List.of(leftOut, holder));
+        for (long id = 3; id <= 11; id++) {
+            tied.add(product(id, Map.of("A", 5.0, "B", 6.0)));
+        }
+        score(tied, reserving(10, 0.8));
+        assertThat(holder.getRanking().getGlobalPosition()).isEqualTo(10);
+        assertThat(leftOut.getRanking().getGlobalPosition()).isEqualTo(11);
+        assertThat(heldBack(leftOut)).isFalse();
+
+        // A holder with a lower score: the one left out is held back, that holder comes before a better score
+        Product lower = product(12L, Map.of("A", 1.0, "B", 1.0));
+        score(List.of(leftOut, holder, lower), reserving(10, 0.8));
+        assertThat(leftOut.getRanking().getGlobalPosition()).isEqualTo(3);
+        assertThat(heldBack(leftOut)).isTrue();
+        assertThat(lower.getRanking().passesBetterScores()).isTrue();
+        assertThat(heldBack(lower)).isFalse();
+    }
+
+    private static boolean heldBack(Product product) {
+        return product.getRanking().passedByLowerScores(product.ecoscore().getRanking());
     }
 
     @Test

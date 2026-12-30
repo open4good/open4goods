@@ -283,6 +283,8 @@ and no `methodologyRevision` changes, and no index mapping.
 - The places are those of the whole vertical: a filtered list keeps this order
   and reserves no other place. A list over several verticals stays in the order
   of the scores, as the ascending order does.
+- Turning it on takes two steps: api, then front-api once a batch has run;
+  turning it off takes them in the reverse order (`docs/impactscore/decisions.md`).
 - Lists sort in Elasticsearch by the rank for the holders only, then by the
   score (`ReservedPlaces` of front-api): a rated product without rank keeps its
   place by the score. Any new list "best ImpactScore first" uses that class.
@@ -654,7 +656,7 @@ set for a product of a vertical:
 | `position`, `ratedCount`, `betterThanPercent` | `EcoScoreRanking` and `scores.ECOSCORE` |
 | `level` | label computed from the position (2.4), in V1 too with the thresholds of the `v2` block (GOU-3883); null below `minRatedForPositionLabel` rated products |
 | `brandCriteria` | brand part (2.11, GOU-4437), one entry per active brand criterion; absent while none is active |
-| `placement` | `RESERVED` or `HELD_BACK` when the reserved places (2.4, GOU-5744) move the product from the order of the scores; absent otherwise |
+| `placement` | reserved places (2.4, GOU-5744): `RESERVED` when a product with a strictly better score comes after this one, `HELD_BACK` when one with a strictly lower score comes before it; absent otherwise, ties included |
 
 `ImpactScoreConfigDto` (category) gains `methodologyVersion`,
 `minRealWeightCoverage` and `positionLabels`; its `criteriasPonderation`

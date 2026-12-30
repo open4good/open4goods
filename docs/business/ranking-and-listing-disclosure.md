@@ -40,7 +40,10 @@ and `rankingPolicy.summary.items.defaultSort`, and updates
 scores on lists in that order: `rankingPolicy` (brand page `p3`, alternatives
 `p1`, choice assistant `p2`, MCP server), `topRatedInset.lead`,
 `brands.page.topProducts.title`, `blog.article.productWidget.title` and the MCP
-page.
+page. Two texts change with it, because they would not be exact once the rank no
+longer follows the score alone: `components.impactScoreNote.ariaRanked` (better
+ranked than, no longer better than) and the static descriptions of the MCP tools
+`search_products` and `find_better_alternatives` (`NudgerTools`).
 
 ## Top 5 of the category hubs
 

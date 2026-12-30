@@ -50,14 +50,15 @@ final class ReservedPlaces {
     /**
      * How the rule moves a product from the order of the scores.
      *
-     * @return {@code RESERVED}, {@code HELD_BACK}, or {@code null} when it does not move it
+     * @param placedAfter number of products placed after it ({@code scores.ECOSCORE.ranking})
+     * @return {@code RESERVED} when it comes before a better score, {@code HELD_BACK} when a lower score comes before
+     *         it, {@code null} otherwise, a product placed behind holders of the same score only included
      */
-    static String placement(EcoScoreRanking ranking) {
-        Long byScore = ranking.getScorePosition();
-        if (byScore == null || ranking.getGlobalPosition() == byScore) {
-            return null;
+    static String placement(EcoScoreRanking ranking, long placedAfter) {
+        if (ranking.passesBetterScores()) {
+            return "RESERVED";
         }
-        return ranking.getGlobalPosition() < byScore ? "RESERVED" : "HELD_BACK";
+        return ranking.passedByLowerScores(placedAfter) ? "HELD_BACK" : null;
     }
 
     private static long place(Product product) {

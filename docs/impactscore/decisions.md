@@ -419,5 +419,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide partout.
 - **Limite** : les doublons que les listes masquent font partie du classement du batch et peuvent occuper une place.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
-- **Retour arrière** : vider la propriété dans les deux modules. Les listes suivent au redémarrage, les rangs au calcul
-  suivant.
+- **Allumage** : api d'abord, puis front-api une fois un calcul passé. Dans l'autre ordre, la liste, la page de méthode et
+  le MCP annoncent la règle avant qu'elle soit appliquée. Entre les deux, les rangs suivent déjà la règle et les listes
+  l'ordre des notes : enchaîner les deux étapes.
+- **Retour arrière** : l'ordre inverse. Vider la propriété de front-api (listes et phrases suivent au redémarrage), puis
+  celle de api (les rangs suivent au calcul suivant).

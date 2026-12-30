@@ -195,7 +195,7 @@ describe('CategoryPage (GOU-4714)', () => {
     await sortByImpactScore(wrapper)
     ;(wrapper.vm as unknown as { sortOrder: string }).sortOrder = 'desc'
     await flushPromises()
-    expect(wrapper.get(reserved).text()).toMatch(/10 premières places.*80 %/)
+    expect(wrapper.get(reserved).text()).toMatch(/10 premières places de la catégorie.*80 %/)
     ;(wrapper.vm as unknown as { sortOrder: string }).sortOrder = 'asc'
     await flushPromises()
     expect(wrapper.find(reserved).exists()).toBe(false)

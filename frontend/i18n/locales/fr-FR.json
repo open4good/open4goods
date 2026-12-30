@@ -1039,7 +1039,7 @@
         "howCalculated": "Comment est calculée cette note ?",
         "disclaimer": "L'Impact Score est une notation comparative de Nudger. Ce n'est ni un label, ni une certification, ni une mesure de l'empreinte absolue.",
         "notRatedAfterRated": "Les produits non notés sont affichés après les produits notés.",
-        "reservedPlaces": "Les {places} premières places sont réservées aux produits dont les critères renseignés représentent au moins {percent} % du poids total des critères. Un produit classé plus loin peut donc avoir une meilleure note que le premier.",
+        "reservedPlaces": "Les {places} premières places de la catégorie sont réservées aux produits dont les critères renseignés représentent au moins {percent} % du poids total des critères. Un produit classé plus loin peut donc avoir une meilleure note que le premier.",
         "placementReserved": "Ce produit passe devant des produits mieux notés : ses critères renseignés représentent {percent} % du poids total, et les premières places sont réservées aux produits bien renseignés.",
         "placementHeldBack": "Des produits moins bien notés passent devant celui-ci : ses critères renseignés représentent {percent} % du poids total, et les premières places sont réservées aux produits mieux renseignés.",
         "differentCriteria": "Ces notes ne reposent pas sur les mêmes critères",

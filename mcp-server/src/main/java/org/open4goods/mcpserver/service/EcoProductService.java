@@ -434,7 +434,9 @@ public class EcoProductService {
                         .map(label -> new PositionLevelView(label.level(),
                                 label.minBetterThan() == null ? null : ProductViewMapper.round(label.minBetterThan() * 100)))
                         .toList(),
-                PRINCIPLES,
+                category.reservedPlaces() == null ? PRINCIPLES
+                        : PRINCIPLES + " Un classement par ImpactScore donne d'abord "
+                                + reservedPlacesText(category.reservedPlaces()) + ".",
                 linkService.categoryUrl(category.verticalHomeUrl()),
                 linkService.methodologyUrl());
     }
@@ -539,9 +541,13 @@ public class EcoProductService {
     static String impactOrder(ReservedPlaces reserved, LinkService linkService) {
         String order = "ImpactScore décroissant (" + linkService.methodologyUrl() + ")";
         return reserved == null ? order
-                : order + ", après les " + reserved.places() + " premières places de la catégorie, réservées aux produits "
-                        + "dont au moins " + (int) Math.floor((reserved.minRealWeightCoverage() + 1e-9) * 100)
-                        + " % du poids des critères est renseigné : un produit mieux noté peut suivre";
+                : order + ", après " + reservedPlacesText(reserved);
+    }
+
+    private static String reservedPlacesText(ReservedPlaces reserved) {
+        return "les " + reserved.places() + " premières places de la catégorie, réservées aux produits dont au moins "
+                + (int) Math.floor((reserved.minRealWeightCoverage() + 1e-9) * 100)
+                + " % du poids des critères est renseigné : un produit mieux noté peut suivre";
     }
 
     /**

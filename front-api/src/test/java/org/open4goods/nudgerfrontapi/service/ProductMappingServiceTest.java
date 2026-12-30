@@ -2132,6 +2132,7 @@ class ProductMappingServiceTest {
         assertThat(placement(2L, 3L, true)).as("same place by the score").isNull();
         assertThat(placement(4L, 1L, true)).isEqualTo("RESERVED");
         assertThat(placement(1L, 4L, true)).isEqualTo("HELD_BACK");
+        assertThat(placement(1L, 3L, true)).as("behind a holder of the same score, no lower score before it").isNull();
         assertThat(placement(4L, 1L, false)).as("rule off, ranks of the previous batch").isNull();
     }
 

@@ -42,6 +42,26 @@ public class EcoScoreRanking {
 	}
 
 	/**
+	 * Whether the reserved places (GOU-5744) put this product before at least one with a strictly better score.
+	 *
+	 * @return {@code false} as well when the vertical reserves no place
+	 */
+	public boolean passesBetterScores() {
+		return scorePosition != null && globalPosition < scorePosition;
+	}
+
+	/**
+	 * Whether the reserved places (GOU-5744) put at least one product with a strictly lower score before this one. A
+	 * product placed behind holders of the same score only is not concerned.
+	 *
+	 * @param placedAfter number of products placed after it ({@code scores.ECOSCORE.ranking})
+	 * @return {@code false} as well when the vertical reserves no place
+	 */
+	public boolean passedByLowerScores(long placedAfter) {
+		return scoreWorse != null && placedAfter < scoreWorse;
+	}
+
+	/**
 	 * Rated products this one can be said to do better than: with reserved places (GOU-5744), those it beats on both the
 	 * score and the place, so that the figure is true for a product moved up as for a product held back.
 	 *

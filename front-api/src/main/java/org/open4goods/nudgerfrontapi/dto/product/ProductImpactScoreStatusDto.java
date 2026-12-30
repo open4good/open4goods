@@ -51,7 +51,7 @@ public record ProductImpactScoreStatusDto(
                 nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
         List<ProductImpactScoreBrandCriterionDto> brandCriteria,
-        @Schema(description = "How the reserved places of the vertical (reservedPlaces of its impact score configuration, GOU-5744) move this product from the order of the scores: RESERVED when it holds one ahead of better scores, HELD_BACK when products with a lower score come before it. Absent when the rule does not move it, so that the JSON is unchanged",
+        @Schema(description = "How the reserved places of the vertical (reservedPlaces of its impact score configuration, GOU-5744) move this product from the order of the scores: RESERVED when it comes before at least one product with a strictly better score, HELD_BACK when at least one product with a strictly lower score comes before it. Absent otherwise, for a product placed behind others of the same score only too, so that the JSON is unchanged",
                 example = "HELD_BACK", allowableValues = {"RESERVED", "HELD_BACK"}, nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
         String placement
