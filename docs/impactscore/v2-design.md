@@ -609,7 +609,9 @@ offers it for ovens (rule of 2.5).
   product and with the EPREL model identifier; never as a prefix or a pattern.
   Applied in V1 too, as a scope rule. List: `verticals/impactscores/tv.yml`;
   manufacturer page of each reference: PR #4975.
-- Both rules apply only when V2 is active (accessors of 1.2); V1 is unchanged.
+- The EPREL filter and the coverage rule apply only when V2 is active (accessors
+  of 1.2): V1 is unchanged by them. The two scope rules above, EPREL categories
+  and hotel televisions, apply in V1 as in V2.
 - The rule moves into a pure function (`ExclusionRules.evaluate(product,
   vConf)`) called by `updateExcludeStatus` and by the simulation.
 - **Re-evaluation of excluded products:** automatic at the first 13:00 batch

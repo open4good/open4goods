@@ -415,21 +415,28 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Règle, support** : un support garanti de plus de 12 ans est écarté ; 12 est gardé. Le seuil tombe entre les deux
   plus hautes valeurs mesurées, 11 et 15 ans.
 - **Règle, hôtel** : les téléviseurs d'hôtel sortent du classement, comme les écrans professionnels. EPREL les classe
-  `TELEVISION` : la liste donne donc 142 références complètes (LG 60, Samsung 56, Philips 26). Chaque référence, ou sa
+  `TELEVISION` : la liste donne donc 185 références complètes (LG 73, Samsung 78, Philips 34). Chaque référence, ou sa
   série, a une page du fabricant sous "Hotel TV", "Hospitality TV" ou "Professional TV", relevée le 30/12/2026 (liste
   des pages dans la PR #4975). Ni préfixe ni finale : un H dans une référence LG ne prouve rien (43UH610V est un modèle
   grand public).
 - **Clés** : `parsers.ignoredWhenBelow` et `parsers.bounds.MINGUARANTEEDSUPPORTYEARS` dans `verticals/tv.yml` ;
   `v2.excludedModels` dans `verticals/impactscores/tv.yml`, cause `excluded_model`.
 - **Affichage** : une valeur écartée n'est plus un critère de la note ni une ligne de la fiche technique. La valeur
-  brute reste dans le détail des sources, et le tableau EPREL affiche toujours l'année de fin du support déclaré. Un
-  téléviseur d'hôtel garde sa page, sans note ni rang.
+  brute reste dans le détail des sources. Deux endroits lisent encore le support brut dans EPREL : le tableau EPREL de
+  la fiche et la frise de vie du produit (`ProductTimelineService`). La frise placerait ainsi la fin du support en 2041
+  pour trois téléviseurs Dahua. Rien n'est changé là, le CTO tranchera.
+- **Téléviseurs d'hôtel** : ils gardent leur page, sans note ni rang. Ils sortent des listes et aussi du flux Google
+  CSS, qui écarte les fiches exclues (`CssEligibilityService`).
+- **Téléviseurs sans offre** : le calcul ne les renote pas. Les règles de la veille réseau et du support
+  corrigent leur fiche technique, mais ils gardent leur ancienne note jusqu'au retour d'une offre. Un téléviseur d'hôtel
+  sans offre perd la sienne, comme toute fiche exclue.
 - **Effets** (mesure du CTO, export prod du 30/12, valeurs retirées de l'export) : les deux premières règles corrigent 27
   des 2 117 téléviseurs notés. 1 986 notes bougent de plus de 0,05 point, parce que 15 ans servait de maximum à toute la
   catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
   bougent alors de 0,02 point au plus. Simulation finale à refaire avant la prod, avec la règle des premières places et
   GOU-5747.
 - **Limites** : la règle ne dit pas laquelle des deux veilles est fausse. Pour le Hisense 85E7S (0,5 W en réseau, 2 W en
-  veille simple), c'est peut-être la veille simple ; la veille réseau est écartée quand même. Un nouveau téléviseur d'hôtel entre au classement tant que sa référence n'est pas dans la liste.
+  veille simple), c'est peut-être la veille simple ; la veille réseau est écartée quand même. Un nouveau
+  téléviseur d'hôtel entre au classement tant que sa référence n'est pas dans la liste.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Retour arrière** : retirer les clés des deux YAML, chacune seule, puis le calcul suivant.
