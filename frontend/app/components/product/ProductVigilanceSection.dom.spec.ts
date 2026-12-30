@@ -4,6 +4,12 @@ import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
+import type { ProductDto } from '~~/shared/api-client'
+import { projectProductForPage } from '~~/server/utils/product-page-projection'
+import tvFixture from '~~/tests/ci/fixtures/product-tv.json'
+import deAT from '~~/i18n/locales/de-AT.json'
+import enUS from '~~/i18n/locales/en-US.json'
+import frFR from '~~/i18n/locales/fr-FR.json'
 import ProductVigilanceSection from './ProductVigilanceSection.vue'
 
 // Mock the child component to avoid import issues and simplify testing
@@ -17,8 +23,8 @@ const i18nMessages = {
     product: {
       impact: {
         endOfLifeTitle: 'Produit plus commercialisé',
-        endOfLifeDescription:
-          "Le produit n'est plus officiellement commercialisé par {brand}. La durée de support légal a démarré le {onMarketEndDate}.",
+        endOfLifeDescriptionWithoutSupport:
+          "Le produit n'est plus officiellement commercialisé par {brand} depuis le {onMarketEndDate}.",
         endOfLifeDescriptionFallback:
           "Le produit n'est plus officiellement commercialisé par {brand}.",
       },
@@ -282,5 +288,74 @@ describe('ProductVigilanceSection', () => {
     expect(card.exists()).toBe(true)
     expect(card.text()).toContain('Indice de réparabilité')
     expect(card.text()).not.toContain('REPAIRABILITY INDEX')
+  })
+
+  // From what front-api answers to the text on the page: the TV of the CI fixtures, through the projection of
+  // `/api/products/{gtin}`, with the real messages (GOU-5651).
+  describe('support duration of a product no longer sold', () => {
+    const soldUntil = Date.UTC(2026, 1, 28)
+
+    const endOfLifeText = (locale: string, support: string | null) => {
+      const body = structuredClone(tvFixture.body) as unknown as ProductDto
+      const { indexedAttributes, allAttributes } = body.attributes!
+      const key = 'MINGUARANTEEDSUPPORTYEARS'
+      expect(Object.keys(indexedAttributes!)).toContain(key)
+      expect(Object.keys(allAttributes!)).toContain(key)
+      if (support === null) {
+        Reflect.deleteProperty(indexedAttributes!, key)
+        Reflect.deleteProperty(allAttributes!, key)
+      } else {
+        // Neither the duration of the spare parts (7) nor the one of the updates (8).
+        Object.assign(indexedAttributes![key]!, {
+          value: support,
+          numericValue: Number(support),
+        })
+      }
+
+      const wrapper = mount(ProductVigilanceSection, {
+        props: {
+          product: projectProductForPage(body),
+          onMarketEndDate: soldUntil,
+        },
+        global: {
+          plugins: [
+            vuetify,
+            createI18n<object, string>({
+              legacy: false,
+              locale: locale as 'fr-FR',
+              messages: { 'fr-FR': frFR, 'en-US': enUS, 'de-AT': deAT },
+            }),
+          ],
+          stubs: { ProductAttributeSourcingLabel },
+        },
+      })
+      return wrapper
+        .find('.product-vigilance__card--eol .product-vigilance__card-content')
+        .text()
+    }
+
+    it.each([
+      ['fr-FR', 'La durée de support légal est de 10 ans et a démarré le '],
+      ['en-US', 'The legal support period is 10 years and started on '],
+      ['de-AT', 'Die gesetzliche Supportdauer beträgt 10 Jahre und begann am '],
+    ])('gives the guaranteed support in %s', (locale, sentence) => {
+      expect(endOfLifeText(locale, '10')).toContain(sentence)
+    })
+
+    it('gives one year in the singular', () => {
+      expect(endOfLifeText('fr-FR', '1')).toContain('est de 1 an et a')
+    })
+
+    it.each([
+      ['fr-FR', "La durée de support légal n'est pas précisée."],
+      ['en-US', 'The legal support period is not specified.'],
+      ['de-AT', 'Die gesetzliche Supportdauer ist nicht angegeben.'],
+    ])('says in %s that the duration is not known', (locale, sentence) => {
+      for (const support of [null, '0']) {
+        const text = endOfLifeText(locale, support)
+        expect(text).toMatch(/2026/)
+        expect(text.endsWith(sentence)).toBe(true)
+      }
+    })
   })
 })

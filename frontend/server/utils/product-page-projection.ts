@@ -1,5 +1,4 @@
 import type {
-  ProductAttributeDto,
   ProductAttributesDto,
   ProductDto,
   ProductReferenceDto,
@@ -20,10 +19,10 @@ import type {
  *   `resolveScoreNumericValue`);
  * - ranking references (`globalBest`, `globalBetter`): name, brand, model,
  *   link, no scores (no reader);
- * - `allAttributes`: the `MIN_*` entries (`ProductVigilanceSection.vue`) and the
- *   entries whose sources disagree (`_product-conflicts.ts`). The audit table
- *   of signed-in visitors loads the full map from
- *   `/api/products/{gtin}/attributes`.
+ * - `allAttributes`: the entries whose sources disagree
+ *   (`_product-conflicts.ts`). The audit table of signed-in visitors loads the
+ *   full map from `/api/products/{gtin}/attributes`. `indexedAttributes` stays
+ *   whole.
  *
  * `scores.ecoscore` stays, although it repeats `scores.scores.ECOSCORE`:
  * `ProductAlternatives.vue` and the compare page read it.
@@ -135,17 +134,6 @@ const projectScores = (scores: ProductScoresDto): ProductScoresDto => {
   return projected
 }
 
-/**
- * Whether the product page reads this entry of `allAttributes`: a `MIN_*`
- * attribute (vigilance) or an attribute whose sources disagree (conflicts).
- */
-export const isPageReadRawAttribute = (
-  key: string,
-  attribute: ProductAttributeDto | null | undefined
-): boolean =>
-  key.toUpperCase().startsWith('MIN_') ||
-  attribute?.sourcing?.conflicts === true
-
 const projectAttributes = (
   attributes: ProductAttributesDto
 ): ProductAttributesDto => {
@@ -156,8 +144,8 @@ const projectAttributes = (
   return {
     ...attributes,
     allAttributes: Object.fromEntries(
-      Object.entries(attributes.allAttributes).filter(([key, attribute]) =>
-        isPageReadRawAttribute(key, attribute)
+      Object.entries(attributes.allAttributes).filter(
+        ([, attribute]) => attribute?.sourcing?.conflicts === true
       )
     ),
   }

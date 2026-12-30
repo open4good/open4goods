@@ -2964,6 +2964,7 @@
       "subtitleWithoutModel": "Understand the impact of this product to make a better choice.",
       "endOfLifeTitle": "Product no longer marketed",
       "endOfLifeDescription": "This product is no longer officially marketed by {brand} since {onMarketEndDate}. The legal support period is {legalSupportDuration} and started on {onMarketEndDate}.",
+      "endOfLifeDescriptionWithoutSupport": "This product is no longer officially marketed by {brand} since {onMarketEndDate}. The legal support period is not specified.",
       "endOfLifeDescriptionFallback": "This product is no longer officially marketed by {brand}.",
       "endOfLifeSupportEnd": "Legal support ends",
       "endOfLifeSupportDuration": "Legal support duration",
@@ -3199,8 +3200,7 @@
         "DURABILITY": "Durability",
         "ESG": "ESG performance"
       },
-      "hideDetails": "Hide detailed indicators",
-      "legalSupportDurationUnknown": "Unspecified"
+      "hideDetails": "Hide detailed indicators"
     },
     "navigation": {
       "admin": "Administration",
