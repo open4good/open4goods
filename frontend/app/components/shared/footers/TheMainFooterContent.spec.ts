@@ -46,6 +46,36 @@ describe('TheMainFooterContent', () => {
     expect(hrefs[openData + 1]).toBe('/relayer-nudger')
   })
 
+  it.each([
+    {
+      edition: 'fr-FR',
+      paths: ['/politique-confidentialite', '/mentions-legales'],
+    },
+    {
+      edition: 'fr-BE',
+      paths: ['/politique-confidentialite', '/mentions-legales'],
+    },
+    { edition: 'de-AT', paths: ['/datenschutz', '/impressum'] },
+  ] as const)(
+    'links the legal pages of $edition (GOU-5304)',
+    async ({ edition, paths }) => {
+      const { locale } = useNuxtApp().$i18n
+      const initialLocale = locale.value
+      locale.value = edition
+
+      const wrapper = await mountSuspended(TheMainFooterContent, {
+        global: { stubs: { LatestReleaseBadge: true } },
+      })
+      await flushPromises()
+
+      const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
+      expect(hrefs).toEqual(expect.arrayContaining([...paths]))
+
+      wrapper.unmount()
+      locale.value = initialLocale
+    }
+  )
+
   // GOU-5346: neither page exists in the other editions.
   it.each([
     { edition: 'fr-FR', shown: true },

@@ -1,13 +1,17 @@
 import type { Edition } from '~~/shared/utils/editions'
 import type { CmsFullPage } from '~~/shared/utils/cms-full-page'
 
-interface StaticFullPageEntry {
+interface StaticFullPageText {
   pageTitle: string
   metaTitle: string
   metaDescription: string
+  html: string
+}
+
+interface StaticFullPageEntry {
   width: 'container' | 'container-fluid' | 'container-semi-fluid'
   /** By edition, not by language: a legal text names its site and the law of its market. */
-  html: Partial<Record<Edition, string>>
+  texts: Partial<Record<Edition, StaticFullPageText>>
 }
 
 /**
@@ -18,17 +22,18 @@ interface StaticFullPageEntry {
  * `xwiki.username`/`xwiki.password` service account (application-devsec.yml) redirects to a
  * login page too, confirming the lockdown is not merely an anonymous-access restriction.
  *
- * An edition has no page until its own text is written (ADR 0025, section 3). `fr-BE` is a text of its own, validated by
- * the owner: a change to one French text does not reach the other by itself.
+ * An edition has no page until its own text is written (ADR 0025, section 3). Each edition has a text of its own, which the
+ * owner approves before it is online: a change to one of them does not reach the others by itself.
  */
 const STATIC_FULL_PAGES: Record<string, StaticFullPageEntry> = {
   'webpages:default:legal-notice:WebHome': {
-    pageTitle: 'Les mentions légales et les CGU de Nudger',
-    metaTitle: 'Mentions légales | Nudger',
-    metaDescription: 'Les mentions légales de Nudger',
     width: 'container-semi-fluid',
-    html: {
-      'fr-FR': `<h2>1. Présentation du site et de l’éditeur</h2>
+    texts: {
+      'fr-FR': {
+        pageTitle: 'Les mentions légales et les CGU de Nudger',
+        metaTitle: 'Mentions légales | Nudger',
+        metaDescription: 'Les mentions légales de Nudger',
+        html: `<h2>1. Présentation du site et de l’éditeur</h2>
 <p><strong>Nom du site :</strong> <a href="https://nudger.fr">https://nudger.fr</a><br>
 <strong>Activité :</strong> Comparateur de prix et d’Impact Score (B2C).</p>
 <p><strong>Éditeur (ci-après « Nudger ») :</strong><br>
@@ -91,7 +96,12 @@ Nudger peut être amené à interrompre l’accès au Site pour effectuer des op
 </ul>
 <hr>
 <p><em>« Dernière mise à jour : 29 décembre 2026 »</em></p>`,
-      'fr-BE': `<h2>1. Présentation du site et de l’éditeur</h2>
+      },
+      'fr-BE': {
+        pageTitle: 'Les mentions légales et les CGU de Nudger',
+        metaTitle: 'Mentions légales | Nudger',
+        metaDescription: 'Les mentions légales de Nudger',
+        html: `<h2>1. Présentation du site et de l’éditeur</h2>
 <p><strong>Nom du site :</strong> <a href="https://nudger.be">https://nudger.be</a><br>
 <strong>Activité :</strong> Comparateur de prix et d’Impact Score (B2C).</p>
 <p><strong>Éditeur (ci-après « Nudger ») :</strong><br>
@@ -157,15 +167,88 @@ Nudger peut être amené à interrompre l’accès au Site pour effectuer des op
 </ul>
 <hr>
 <p><em>« Dernière mise à jour : 29 décembre 2026 »</em></p>`,
+      },
+      'de-AT': {
+        pageTitle: 'Impressum und Nutzungsbedingungen',
+        metaTitle: 'Impressum | Nudger',
+        metaDescription: 'Das Impressum von Nudger',
+        html: `<h2>1. Angaben zur Website und zum Herausgeber</h2>
+<p><strong>Name der Website:</strong> <a href="https://nudger.at">https://nudger.at</a><br>
+<strong>Tätigkeit:</strong> Vergleich von Preisen und ImpactScore (B2C).</p>
+<p><strong>Herausgeber (im Folgenden „Nudger“):</strong><br>
+Goulven FURET, Einzelunternehmer (Kleinstunternehmen nach französischem Recht, „micro-entreprise“), betreibt die Website unter dem Namen „Nudger“<br>
+Adresse: 8 Venelle de Keralloche, 29200 Brest, Frankreich<br>
+Französische Unternehmensnummer (SIRET): 945 307 593 00018, Tätigkeitscode (APE): 6202A<br>
+Umsatzsteuer: von der Umsatzsteuer befreit, es wird keine Umsatzsteuer ausgewiesen (Art. 293 B des französischen Steuergesetzbuchs, Code général des impôts)<br>
+Kontakt: <a href="https://nudger.at/kontakt">Kontaktformular</a><br>
+Für den Inhalt verantwortlich: Goulven FURET</p>
+<p><strong>Hosting:</strong><br>
+Hetzner Online GmbH,<br>
+Industriestr. 25<br>
+91710 Gunzenhausen, Deutschland</p>
+<h2>2. Gegenstand und Annahme dieser Bedingungen</h2>
+<p>Dieses Dokument legt die allgemeinen Nutzungsbedingungen der Website <a href="https://nudger.at">https://nudger.at</a> fest (im Folgenden „die Website“). Mit dem Zugriff auf die Website und ihrer Nutzung nehmen Sie diese Nutzungsbedingungen vollständig an.</p>
+<p>Der Herausgeber (Nudger) behält sich das Recht vor, diese Nutzungsbedingungen jederzeit zu ändern. Wir laden Sie ein, sie regelmäßig zu lesen.</p>
+<h2>3. Angebotene Dienste: Vergleich von Preisen und ImpactScore</h2>
+<p>Nudger bietet einen Produktvergleich, der Folgendes ermöglicht:</p>
+<ul>
+<li>den Vergleich der Preise verschiedener Händler (B2C);</li>
+<li>die Anzeige eines indikativen <strong>ImpactScore</strong> zum möglichen Umweltfußabdruck eines Produkts.</li>
+</ul>
+<h3>Hinweis zum ImpactScore</h3>
+<p>Der von Nudger angegebene ImpactScore dient nur der Orientierung. Er kann Ungenauigkeiten oder Fehler enthalten, die mit der Qualität oder der Verfügbarkeit der Daten zusammenhängen (zum Beispiel unvollständige Angaben zur Produktionskette, Strichcodes usw.). Sie erkennen an, dass der ImpactScore eine vollständige Analyse des Produkts nicht ersetzen kann und dass Nudger für die Richtigkeit oder Vollständigkeit dieser Angaben nicht verantwortlich ist.</p>
+<h3>Kostenloser Dienst</h3>
+<p>Die Website ist für Sie vollständig kostenlos. Nudger verkauft selbst keine Produkte und ist nicht verantwortlich für mögliche Preisänderungen bei dritten Händlern.</p>
+<h3>Händler mit Sitz in einem anderen Land</h3>
+<p>Manche Angebote stammen von Händlern mit Sitz in einem anderen Land als Österreich, zum Beispiel in Deutschland. Sie tragen den Hinweis „Händler in einem anderen Land“. Versandkosten und Lieferzeit stehen vor der Bestellung auf der Website des Händlers.</p>
+<h3>Affiliate-Links</h3>
+<p>Die Links zu den Händlern sind Affiliate-Links: Nudger kann eine Provision für Käufe erhalten, die nach einem Klick getätigt werden, ohne Mehrkosten für Sie. Als Amazon-Partner verdiene ich an qualifizierten Verkäufen. Diese Vergütung beeinflusst keine Rangfolge: Die Kriterien für die Reihung der Produkte und Angebote und die Bedingungen für die Listung der Händler sind auf der Seite <a href="https://nudger.at/ranking-und-listung">Rangfolge und Listung</a> beschrieben.</p>
+<h2>4. Nutzerinhalte und Kommentare</h2>
+<p>Sie können Kommentare oder andere Inhalte veröffentlichen (Nutzerinhalte). Nudger behält sich dafür das Recht vor, Inhalte ohne vorherige Ankündigung zu moderieren oder zu löschen, insbesondere wenn sie rechtswidrig, verleumderisch oder beleidigend sind oder gegen diese Nutzungsbedingungen verstoßen.</p>
+<h2>5. Haftungsbeschränkung</h2>
+<ol>
+<li><strong>Verfügbarkeit der Produkte und Preise</strong><br>
+Nudger handelt als reiner Vergleichsdienst. Die Händler können Angebote, Preise und Verfügbarkeiten ohne Vorankündigung ändern. Nudger haftet nicht, wenn der Preis oder die Verfügbarkeit eines Produkts von den Angaben auf der Website abweicht.</li>
+<li><strong>Materielle oder immaterielle Schäden</strong><br>
+Sie verpflichten sich, mit einem aktuellen und sicheren Gerät auf die Website zuzugreifen. Nudger haftet nicht für direkte oder indirekte Schäden (entgangene Aufträge, entgangener Gewinn usw.), die aus der Nutzung der Website oder aus der Unmöglichkeit ihrer Nutzung entstehen.</li>
+<li><strong>Unterbrechung wegen Wartung</strong><br>
+Nudger kann den Zugang zur Website für Wartungsarbeiten unterbrechen. Wir bemühen uns, Datum und Uhrzeit vorab bekannt zu geben, ohne dies zu garantieren.</li>
+</ol>
+<h2>6. Geistiges Eigentum</h2>
+<h3>6.1 Quellcode und offene Daten (Open Source / Open Data)</h3>
+<ul>
+<li>Der Quellcode des Projekts ist unter der <strong>GNU Affero General Public License</strong> verfügbar (mit Ausnahmen für den Verkauf). Siehe das GitHub-Repository: <a href="https://github.com/open4good/open4goods">https://github.com/open4good/open4goods</a>.</li>
+<li>Bestimmte Daten, insbesondere die Auszüge der ISBN- und GTIN-Strichcodes, werden als <strong>Open Data</strong> unter der Lizenz <strong>ODbL</strong> (Open Database License) angeboten. Sie sind unter <a href="https://nudger.at/opendata">https://nudger.at/opendata</a> abrufbar.</li>
+</ul>
+<h3>6.2 Grafische Elemente und Texte</h3>
+<ul>
+<li>Die Logos, das Erscheinungsbild und die visuellen Elemente von Nudger bleiben ausschließliches Eigentum des Herausgebers.</li>
+<li>Die Texte und redaktionellen Inhalte der Website dürfen ohne vorherige schriftliche Genehmigung des Herausgebers <strong>nicht</strong> wiederverwendet oder verändert werden.</li>
+</ul>
+<p>Jede nicht genehmigte Vervielfältigung, Wiedergabe, Bearbeitung oder Verwertung begründet die Haftung der verantwortlichen Person und kann eine Verletzung von Schutzrechten darstellen.</p>
+<h2>7. Personenbezogene Daten</h2>
+<p>Nudger verarbeitet personenbezogene Daten gemäß der Datenschutz-Grundverordnung (DSGVO), Verordnung (EU) 2016/679. Einzelheiten zur Erhebung und Verarbeitung der Daten und zu Ihren Rechten (Auskunft, Berichtigung, Löschung usw.) finden Sie in unserer <a href="https://nudger.at/datenschutz">Datenschutzerklärung</a>.</p>
+<h2>8. Anwendbares Recht und Gerichtsstand</h2>
+<p>Dieses Impressum und diese Nutzungsbedingungen unterliegen französischem Recht. Im Streitfall sind, sofern keine zwingenden gesetzlichen Bestimmungen entgegenstehen, ausdrücklich die Gerichte in BREST (Frankreich) zuständig.</p>
+<p>Wenn Sie als Verbraucherin oder Verbraucher in Österreich wohnen, behalten Sie den Schutz der zwingenden Bestimmungen des österreichischen Rechts und können die österreichischen Gerichte anrufen.</p>
+<h2>9. Nützliche Links</h2>
+<ul>
+<li><a href="https://nudger.at/kontakt">Kontakt</a></li>
+<li><a href="https://nudger.at/datenschutz">Datenschutzerklärung</a></li>
+</ul>
+<hr>
+<p><em>Letzte Aktualisierung: [Datum der Veröffentlichung]</em></p>`,
+      },
     },
   },
   'webpages:default:data-privacy:WebHome': {
-    pageTitle: 'Politique de confidentialité',
-    metaTitle: 'Politique de confidentialité | Nudger',
-    metaDescription: 'La Politique de confidentialité de Nudger',
     width: 'container-fluid',
-    html: {
-      'fr-FR': `<h2>1. Introduction</h2>
+    texts: {
+      'fr-FR': {
+        pageTitle: 'Politique de confidentialité',
+        metaTitle: 'Politique de confidentialité | Nudger',
+        metaDescription: 'La Politique de confidentialité de Nudger',
+        html: `<h2>1. Introduction</h2>
 <p>La présente Politique de Confidentialité décrit les modalités de collecte, d’utilisation et de protection des données personnelles lors de votre navigation sur le site <a href="https://nudger.fr">https://nudger.fr</a> (ci-après « le Site »). Nous respectons le Règlement Général sur la Protection des Données (RGPD) (UE 2016/679) et la loi Informatique et Libertés.</p>
 <h2>2. Identité du responsable de traitement</h2>
 <p><strong>Responsable du traitement :</strong><br>
@@ -246,7 +329,12 @@ Nudger – Goulven FURET</p>
 <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de l’autorité de contrôle compétente (CNIL en France : <a href="https://www.cnil.fr/fr/plaintes">https://www.cnil.fr/fr/plaintes</a>).</p>
 <hr>
 <p><em>« Dernière mise à jour : 29 décembre 2026 »</em></p>`,
-      'fr-BE': `<h2>1. Introduction</h2>
+      },
+      'fr-BE': {
+        pageTitle: 'Politique de confidentialité',
+        metaTitle: 'Politique de confidentialité | Nudger',
+        metaDescription: 'La Politique de confidentialité de Nudger',
+        html: `<h2>1. Introduction</h2>
 <p>La présente Politique de Confidentialité décrit les modalités de collecte, d’utilisation et de protection des données personnelles lors de votre navigation sur le site <a href="https://nudger.be">https://nudger.be</a> (ci-après « le Site »). Nous respectons le Règlement Général sur la Protection des Données (RGPD) (UE 2016/679).</p>
 <h2>2. Identité du responsable de traitement</h2>
 <p><strong>Responsable du traitement :</strong><br>
@@ -327,6 +415,93 @@ Nudger – Goulven FURET</p>
 <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de l’Autorité de protection des données belge (<a href="https://www.autoriteprotectiondonnees.be/citoyen">https://www.autoriteprotectiondonnees.be/citoyen</a>). L’éditeur étant établi en France, vous pouvez aussi vous adresser à la CNIL (<a href="https://www.cnil.fr/fr/plaintes">https://www.cnil.fr/fr/plaintes</a>).</p>
 <hr>
 <p><em>« Dernière mise à jour : 29 décembre 2026 »</em></p>`,
+      },
+      'de-AT': {
+        pageTitle: 'Datenschutzerklärung',
+        metaTitle: 'Datenschutzerklärung | Nudger',
+        metaDescription: 'Die Datenschutzerklärung von Nudger',
+        html: `<h2>1. Einleitung</h2>
+<p>Diese Datenschutzerklärung beschreibt, wie personenbezogene Daten beim Besuch der Website <a href="https://nudger.at">https://nudger.at</a> (im Folgenden „die Website“) erhoben, verwendet und geschützt werden. Wir halten die Datenschutz-Grundverordnung (DSGVO) ein (Verordnung (EU) 2016/679).</p>
+<h2>2. Verantwortlicher</h2>
+<p><strong>Verantwortlicher für die Verarbeitung:</strong><br>
+<a href="https://www.linkedin.com/in/goulven-furet-b448b582/">Goulven FURET</a><br>
+8 Venelle de Keralloche, 29200 Brest, Frankreich<br>
+Französische Unternehmensnummer (SIRET): 945 307 593 00018<br>
+Kontakt: <a href="https://nudger.at/kontakt">Kontaktformular</a></p>
+<p><strong>Datenschutzbeauftragter:</strong><br>
+Goulven FURET (gleicher Kontakt)</p>
+<h2>3. Erhobene Daten und Zwecke</h2>
+<h3>3.1 Automatisch erhobene Daten</h3>
+<ul>
+<li>
+<strong>IP-Adresse</strong> und <strong>User-Agent</strong>: werden aus Sicherheitsgründen erhoben (Betrug vorbeugen, Wartung der Website sicherstellen) sowie für die Zähler, nach denen die Spende an Vereine berechnet wird.
+<ul><li><strong>Rechtsgrundlage</strong>: berechtigtes Interesse (die Website absichern, Zugriffsstatistiken erstellen).</li></ul>
+</li>
+</ul>
+<h3>3.2 Kontaktformular und Preisalarme (in Vorbereitung)</h3>
+<ul>
+<li>
+<strong>E-Mail-Adresse</strong> (wenn Sie das Kontaktformular ausfüllen oder einen Preisalarm anfordern).
+<ul><li><strong>Rechtsgrundlage</strong>: berechtigtes Interesse (Anfragen beantworten) oder ausdrückliche Einwilligung (bei der Anmeldung zu Preisalarmen).</li></ul>
+</li>
+</ul>
+<h3>3.3 Cookies: kein Tracking</h3>
+<p>Nudger verwendet <strong>keine</strong> Cookies, um Sie zu verfolgen oder Ihr Verhalten aufzuzeichnen. Zur Reichweitenmessung verwenden wir <strong>Plausible</strong>, ein Werkzeug ohne Cookies, das der DSGVO entspricht. Die Website verwendet Cookies, die für ihren Betrieb notwendig sind oder Ihre Anzeigeeinstellungen speichern. Das Cookie <code>open4goods-preferred-theme</code> speichert zum Beispiel ein Jahr lang das helle oder dunkle Design; es enthält nur „light“ oder „dark“, keine Kennung. Sie können diese Cookies jederzeit in Ihrem Browser löschen.</p>
+<h3>3.4 KI-Assistent (MCP-Server)</h3>
+<p>Nudger bietet unter der Adresse <strong>mcp.nudger.fr</strong> einen MCP-Server, den Ihr KI-Assistent (Claude, ChatGPT, Le Chat usw.) abfragen kann: siehe <a href="https://nudger.at/ki-assistent">Nudger in Ihrem KI-Assistenten</a>. Er funktioniert ohne Konto und ohne Cookies.</p>
+<ul>
+<li><strong>Was Nudger erhält</strong>: nur die Parameter, die Ihr Assistent an das aufgerufene Werkzeug übergibt (Kategorie, Filter, Produktcode, Suchtext), nie Ihre Unterhaltung. Diese Parameter dienen nur dazu, die Antwort zu erstellen.</li>
+<li><strong>Protokolle des MCP-Servers</strong>: der Name des aufgerufenen Werkzeugs und die betroffene Kategorie oder der betroffene Produktcode (GTIN). Der Text, den Sie eingeben, und Ihre IP-Adresse stehen nie darin.</li>
+<li>
+<strong>IP-Adresse</strong>: Die Adresse des Aufrufers steht im Zugriffsprotokoll des Webservers, wie bei der Website. Sie dient auch dazu, die Anzahl der Anfragen je Aufrufer zu begrenzen: Dafür bleibt sie nur im Arbeitsspeicher, bis zwei Minuten nach der letzten Anfrage. Ist Ihr Assistent ein Onlinedienst, handelt es sich um die Adresse seiner Server, nicht um Ihre.
+<ul><li><strong>Rechtsgrundlage</strong>: berechtigtes Interesse (den Dienst absichern und Missbrauch begrenzen).</li></ul>
+</li>
+<li><strong>Nutzungsmessung</strong>: Zusammengefasste Statistiken (aufgerufenes Werkzeug, Art des Assistenten, Ergebnis) werden an unser Werkzeug Plausible gesendet, ohne IP-Adresse, ohne Browserkennung und ohne den eingegebenen Text.</li>
+<li><strong>Links zu den Händlern</strong>: Ein Händlerlink, den Sie aus Ihrem Assistenten öffnen, führt über die Website; er wird wie ein Besuch der Website behandelt (Abschnitt 3.1).</li>
+<li><strong>Übertragung</strong>: Die Anfragen an mcp.nudger.fr laufen über Cloudflare, das den Datenverkehr schützt und weiterleitet.</li>
+<li><strong>Ihr KI-Assistent</strong>: Sein Anbieter (Anthropic, OpenAI, Mistral AI usw.) verarbeitet Ihre Unterhaltung nach seiner eigenen Datenschutzerklärung.</li>
+</ul>
+<h3>3.5 Messung wiederkehrender Besuche</h3>
+<p>Um zusammengefasst zu erfahren, welcher Anteil der Besucherinnen und Besucher zu Nudger zurückkehrt, speichert Ihr Browser in seinem lokalen Speicher (localStorage) eine einzige Information: das Datum Ihres letzten Besuchs (Schlüssel <code>nudger_derniere_visite</code>, zum Beispiel <code>2026-11-30</code>). Es wird keine Kennung gespeichert oder übertragen. Beim ersten Seitenaufruf des Tages erhält unser Werkzeug zur Reichweitenmessung Plausible nur die Angabe „Rückkehr innerhalb von 28 Tagen: ja / nein“. Dieses Datum wird bei jedem Besuch ersetzt und bleibt in Ihrem Browser bis zu Ihrem nächsten Besuch oder bis Sie es löschen, indem Sie die Websitedaten in Ihrem Browser entfernen. Um dieser Messung zu widersprechen, aktivieren Sie „Do Not Track“ in Ihrem Browser: Die Information wird dann weder gelesen noch geschrieben.</p>
+<h2>4. Speicherdauer</h2>
+<ul>
+<li><strong>IP-Adressen</strong> und Zugriffsprotokolle: höchstens <strong>1 Jahr</strong> gespeichert, danach gelöscht.</li>
+<li><strong>E-Mail-Adressen</strong> (über das Kontaktformular oder Preisalarme): so lange gespeichert, wie es für die Bearbeitung der Anfrage oder den Versand der Alarme nötig ist, danach gelöscht oder bei Inaktivität anonymisiert.</li>
+</ul>
+<h2>5. Empfänger und Auftragsverarbeiter</h2>
+<p>Wir geben keine personenbezogenen Daten an Dritte weiter, außer bei gesetzlicher Verpflichtung.<br>
+Wir setzen folgende Dienstleister ein:</p>
+<ul>
+<li><strong>Hosting</strong>: Hetzner (in der Europäischen Union).</li>
+<li><strong>Cloudflare</strong>: schützt den Datenverkehr der Website und leitet ihn weiter.</li>
+<li><strong>hCaptcha</strong>: schützt unsere Formulare vor Bots, wenn Sie eines verwenden.</li>
+</ul>
+<h2>6. Ihre Rechte</h2>
+<p>Nach der DSGVO haben Sie folgende Rechte:</p>
+<ul>
+<li><strong>Recht auf Auskunft</strong>: eine Kopie Ihrer personenbezogenen Daten erhalten.</li>
+<li><strong>Recht auf Berichtigung</strong>: unrichtige oder unvollständige Daten berichtigen lassen.</li>
+<li><strong>Recht auf Löschung</strong>: die Löschung Ihrer Daten verlangen (außer bei gesetzlicher Aufbewahrungspflicht).</li>
+<li><strong>Widerspruchsrecht</strong>: bestimmten Verarbeitungen widersprechen, die auf dem berechtigten Interesse beruhen.</li>
+<li><strong>Recht auf Einschränkung</strong>: in bestimmten Fällen die Verarbeitung Ihrer Daten einschränken lassen.</li>
+<li><strong>Recht auf Datenübertragbarkeit</strong>: die Daten, die Sie uns bereitgestellt haben, in einem strukturierten Format erhalten.</li>
+</ul>
+<p>Um Ihre Rechte auszuüben, schreiben Sie uns an die oben genannte Postadresse oder über das <a href="https://nudger.at/kontakt">Kontaktformular</a>.<br>
+Bitte legen Sie bei einer sensiblen Anfrage einen Identitätsnachweis bei.</p>
+<h2>7. Datensicherheit</h2>
+<p>Wir setzen technische und organisatorische Maßnahmen ein, um Ihre Daten vor Verlust, Offenlegung oder unbefugtem Zugriff zu schützen (Verschlüsselung, Firewall usw.). Kein System ist jedoch unfehlbar, und wir können keine absolute Sicherheit garantieren.</p>
+<h2>8. Übermittlung außerhalb der Europäischen Union</h2>
+<p>Unsere Server stehen in Deutschland (EU), bei Hetzner. Cloudflare und hCaptcha, in Abschnitt 5 genannt, sind Dienste amerikanischer Unternehmen: Technische Daten wie Ihre IP-Adresse können außerhalb der Europäischen Union verarbeitet werden.</p>
+<h2>9. Änderung dieser Datenschutzerklärung</h2>
+<p>Wir behalten uns das Recht vor, diese Datenschutzerklärung jederzeit zu ändern, um sie an rechtliche oder technische Entwicklungen anzupassen. Jede neue Fassung wird auf dieser Seite veröffentlicht.</p>
+<h2>10. Kontakt und Beschwerden</h2>
+<p>Bei Fragen oder Beschwerden zu Ihren Daten können Sie uns schreiben:<br>
+<strong>Adresse:</strong><br>
+Nudger, Goulven FURET</p>
+<p>Wenn Sie der Ansicht sind, dass Ihre Rechte nicht gewahrt werden, können Sie eine Beschwerde bei der Österreichischen Datenschutzbehörde einreichen (<a href="https://www.dsb.gv.at/eingabe-an-die-dsb/beschwerde">https://www.dsb.gv.at/eingabe-an-die-dsb/beschwerde</a>). Da der Herausgeber seinen Sitz in Frankreich hat, können Sie sich auch an die französische Behörde CNIL wenden (<a href="https://www.cnil.fr/fr/plaintes">https://www.cnil.fr/fr/plaintes</a>).</p>
+<hr>
+<p><em>Letzte Aktualisierung: [Datum der Veröffentlichung]</em></p>`,
+      },
     },
   },
 }
@@ -343,15 +518,10 @@ export function getStaticFullPage(
   if (!entry) {
     return null
   }
-  const htmlContent = entry.html[edition]
-  if (!htmlContent) {
+  const text = entry.texts[edition]
+  if (!text) {
     return null
   }
-  return {
-    htmlContent,
-    pageTitle: entry.pageTitle,
-    metaTitle: entry.metaTitle,
-    metaDescription: entry.metaDescription,
-    width: entry.width,
-  }
+  const { html, ...metadata } = text
+  return { ...metadata, htmlContent: html, width: entry.width }
 }

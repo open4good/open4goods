@@ -4403,14 +4403,14 @@
   "rankingPolicy": {
     "seo": {
       "title": "Rangfolge und Listung von Produkten und Angeboten {'|'} Nudger",
-      "description": "Wie Nudger Produkte und Angebote reiht, welche Händler gelistet sind und wie Nudger vergütet wird (Artikel D111-6 des französischen Verbrauchergesetzbuchs)."
+      "description": "Wie Nudger Produkte und Angebote reiht, welche Händler gelistet sind und wie Nudger vergütet wird (europäische Regeln zur Transparenz von Rankings)."
     },
     "hero": {
       "eyebrow": "Transparenz",
       "title": "Rangfolge und Listung",
       "subtitle": "Wie Nudger Produkte und Angebote ordnet, welche Händler darin vorkommen und wie Nudger vergütet wird."
     },
-    "intro": "Dieser Abschnitt entspricht Artikel D111-6 des französischen Verbrauchergesetzbuchs. Er beschreibt die Funktionsweise der Website zum unten angegebenen Aktualisierungsdatum.",
+    "intro": "Dieser Abschnitt erklärt, wie Nudger Produkte und Angebote reiht und wie Nudger vergütet wird, gemäß den europäischen Regeln zur Transparenz von Rankings (Richtlinie (EU) 2019/2161). Er beschreibt die Funktionsweise der Website zum unten angegebenen Aktualisierungsdatum.",
     "updatedAt": "Zuletzt aktualisiert: {date}",
     "summary": {
       "title": "Kurz gefasst",
