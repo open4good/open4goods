@@ -5,7 +5,8 @@ corrections table overrides it for a pair of GTINs, both ways: `SAME` joins two 
 `SEPARATE` separates two pages that the rule joins.
 
 - Table: [`api/src/main/resources/same-product/same-product-corrections.csv`](../../api/src/main/resources/same-product/same-product-corrections.csv).
-  Shipped with its header only: no pair is verified yet.
+  First pair (GOU-5746): Samsung The Frame `QE55LS03` of 2019 (`QE55LS03RAU`) against `QE55LS03AAU` of 2021,
+  that the rule cannot separate, since a title may leave out the last 3 characters of the model.
 - Loader and validation: `SameProductCorrectionTable` (api). Location: `same-product.corrections-location`; blank, no
   correction is applied.
 - Rule: [duplicate product pages](../architecture/duplicate-product-pages.md#same-product-proof),

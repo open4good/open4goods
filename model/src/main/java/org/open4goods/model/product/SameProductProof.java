@@ -28,8 +28,8 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
  * offer title, the measures read in the titles, and the energy label values between two different EPREL numbers. A
  * shared EPREL number proves nothing, since it is often found through the model name.
  *
- * <p>A page whose own titles disagree is never proven (GOU-5550): a title that cites another model of the range, a
- * title that sells a bundle, or two titles whose measures differ.</p>
+ * <p>A page whose own titles disagree is never proven (GOU-5550, GOU-5746): a title that cites another model of the
+ * range, a title that sells a bundle, or two titles whose measures differ.</p>
  */
 final class SameProductProof {
 
@@ -51,8 +51,17 @@ final class SameProductProof {
 	 */
 	private static final int RANGE_CHARACTERS = 4;
 
-	/** Words after a connector of which one must hold a digit for the connector to add a model. */
-	private static final int CONNECTED_MODEL_WORDS = 2;
+	/**
+	 * Words after a connector of which one must hold a digit for the connector to add a model, the ones before it being
+	 * short words of letters: {@code KCT 97}, {@code GCH S 482} (GOU-5746).
+	 */
+	private static final int CONNECTED_MODEL_WORDS = 3;
+
+	/** Characters a title may add or drop inside the model, as the second {@code D} of {@code 100QNEDD87B}. */
+	private static final int TYPO_CHARACTERS = 2;
+
+	/** Characters of the model that must follow such a typo, as {@code 87B} in {@code 100QNEDD87B}. */
+	private static final int TYPO_CHECK = 2;
 
 	/** Longest word without a digit that starts a connected model, as {@code KCT} in {@code KCT 97 FI}. */
 	private static final int CONNECTED_MODEL_PREFIX = 4;
@@ -332,13 +341,16 @@ final class SameProductProof {
 	 * shortened model only counts when its word ends there, so that the next model of the range does not prove this
 	 * one.</li>
 	 * <li><b>Another model</b>: a word starts with at least {@value #RANGE_CHARACTERS} characters of the base model,
-	 * then goes on with another letter where the model has a letter, or another digit where it has a digit
-	 * ({@code 85P8L} for {@code 85P8K}), in a word that holds a digit. Past a word end, the next word is another model
-	 * only if it is glued by a hyphen, slash or dot, holds a digit and differs by one character from those it replaces
-	 * ({@code ELF814-3b} for {@code ELF8142B7158448000}), so that {@code OLED83G6 4K} still cites
-	 * {@code OLED83G64LW}; a word of letters as long as the rest of the model ({@code CI-54177 ST} for
-	 * {@code CI54177NF}) is ambiguous and cites nothing. A title that cites another model does not cite the base
-	 * model.</li>
+	 * then goes on with another character ({@code 85P8L} for {@code 85P8K}, {@code 65P8K} for {@code 65P89KX1}), in a
+	 * word that holds a digit. A letter where the model has a digit, or the reverse, is only a suffix past the
+	 * shortened model ({@code HW90BP14357GTUFR}, {@code TQ55LST7D2025}) and only a typo when the word goes on with
+	 * the model after one or two added or dropped characters ({@code 100QNEDD87B}, {@code 50QN70B}). Past a word end, the next word is another model only if it is glued by a hyphen, slash
+	 * or dot, holds a digit and has letters and digits where the rest of the model has them ({@code ELF814-3b} for
+	 * {@code ELF8142B7158448000}, {@code ELF1014-4b} for {@code ELF10142N8009875}), so that {@code OLED83G6 4K} still
+	 * cites {@code OLED83G64LW}; a word of letters as long as the rest of the model ({@code CI-54177 ST} for
+	 * {@code CI54177NF}) is ambiguous and cites nothing. A word as long as the model, of the same shape and one
+	 * character apart, is another model wherever it differs ({@code 50QV01V} for {@code 50UV01V}). A title that cites
+	 * another model does not cite the base model (GOU-5550, GOU-5746).</li>
 	 * <li><b>Bundle</b>, in a vertical that declares {@code bundleTerms}: the title names another appliance of the
 	 * vertical, or a {@code +} or {@code ET} right after the base model adds another model
 	 * ({@code EH 6427 AD+KCT 97 FI}). A title that names a range cooker describes its own top: a term that starts with
@@ -365,7 +377,7 @@ final class SameProductProof {
 		String kept = words.kept();
 		int shortest = Math.max(KEPT_CHARACTERS, baseModel.length() - MISSING_CHARACTERS);
 		boolean cited = false;
-		boolean otherModel = false;
+		boolean otherModel = words.words().stream().anyMatch(word -> isNeighbour(word, baseModel));
 		// A citation may start anywhere, as before GOU-5550; another model starts a word
 		for (int at = 0; at < kept.length(); at++) {
 			int shared = sharedLength(kept, at, baseModel);
@@ -416,11 +428,12 @@ final class SameProductProof {
 	 * What the title holds where it leaves the base model. A model holds a digit and is written in one piece: the word
 	 * where the title leaves the model must hold a digit and, when it is not the word where the citation starts, be
 	 * glued to the previous one by a hyphen, a slash or a dot ({@code ELF814-3b}), not by a space ({@code OLED83G6 4K}).
-	 * Inside a word, another letter where the model has a letter, or another digit where it has a digit, is another
-	 * model ({@code 85P8L} for {@code 85P8K}); {@code OCEANIC} does not rival {@code OCEACCF97W4}. Past a word end, the
-	 * next word is another model when it differs by one character, of the same kind, from those it replaces
-	 * ({@code ELF814-3b} for {@code ELF8142B…}); a word of letters that replaces all of them ({@code CI-54177 ST} for
-	 * {@code CI54177NF}) is ambiguous and neither proves nor contradicts.
+	 * Inside a word, any other character is another model ({@code 85P8L} for {@code 85P8K}, {@code 65P8K} for
+	 * {@code 65P89KX1}), except a character of the other kind past the shortened model ({@code HW90BP14357GTUFR}) or
+	 * one that a typo explains ({@code 100QNEDD87B}); {@code OCEANIC} does not rival {@code OCEACCF97W4}. Past a word end, the next word is another
+	 * model when it has letters and digits where the rest of the model has them ({@code ELF814-3b} for
+	 * {@code ELF8142B…}, {@code ELF1014-4b} for {@code ELF10142N…}); a word of letters that replaces all of them
+	 * ({@code CI-54177 ST} for {@code CI54177NF}) is ambiguous and neither proves nor contradicts.
 	 *
 	 * @param words title words
 	 * @param at    position in {@code kept} where the model starts
@@ -434,23 +447,69 @@ final class SameProductProof {
 		boolean glued = index == words.wordAt(at) || !words.separators().get(index - 1).isEmpty()
 				&& words.separators().get(index - 1).chars().noneMatch(Character::isWhitespace);
 		if (!words.ends().contains(end)) {
+			if (!glued || word.chars().noneMatch(Character::isDigit)) {
+				return Departure.NONE;
+			}
 			boolean sameKind = Character.isDigit(words.kept().charAt(end)) == Character.isDigit(rest.charAt(0));
-			return sameKind && glued && word.chars().anyMatch(Character::isDigit) ? Departure.OTHER_MODEL : Departure.NONE;
+			// A letter where the model has a digit is another model too, 65P8K for 65P89KX1, unless it only changes
+			// the suffix (HW90BP14357GTUFR, TQ55LST7D2025) or adds or drops a character (100QNEDD87B, 50QN70B) (GOU-5746)
+			return sameKind || end - at < Math.max(KEPT_CHARACTERS, base.length() - MISSING_CHARACTERS)
+					&& !isTypo(words.kept(), end, words.start(index) + word.length(), rest)
+							? Departure.OTHER_MODEL
+							: Departure.NONE;
 		}
 		if (word.length() > rest.length()) {
 			return Departure.NONE;
 		}
-		int differences = 0;
 		for (int i = 0; i < word.length(); i++) {
 			if (Character.isDigit(word.charAt(i)) != Character.isDigit(rest.charAt(i))) {
 				return Departure.NONE;
 			}
-			differences += word.charAt(i) == rest.charAt(i) ? 0 : 1;
 		}
+		// Its first character differs from the model: ELF1014-4b for ELF10142N8009875 (GOU-5746)
 		if (word.chars().anyMatch(Character::isDigit)) {
-			return glued && word.length() > 1 && differences == 1 ? Departure.OTHER_MODEL : Departure.NONE;
+			return glued && word.length() > 1 ? Departure.OTHER_MODEL : Departure.NONE;
 		}
 		return word.length() == rest.length() ? Departure.AMBIGUOUS : Departure.NONE;
+	}
+
+	/**
+	 * Whether the title only adds or drops up to {@value #TYPO_CHARACTERS} characters at {@code end}: past them, the
+	 * word goes on with at least {@value #TYPO_CHECK} characters of the rest of the model ({@code 100QNEDD87B} for
+	 * {@code 100QNED87B6}, {@code 50QN70B} for {@code 50QNED70B6C}).
+	 */
+	private static boolean isTypo(String kept, int end, int wordEnd, String rest) {
+		for (int skipped = 1; skipped <= TYPO_CHARACTERS; skipped++) {
+			int added = wordEnd - end - skipped;
+			if (added >= TYPO_CHECK && added <= rest.length() && kept.regionMatches(end + skipped, rest, 0, added)) {
+				return true;
+			}
+			int dropped = Math.min(wordEnd - end, rest.length() - skipped);
+			if (dropped >= TYPO_CHECK && kept.regionMatches(end, rest, skipped, dropped)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a word is a neighbour of the base model: as long, with letters and digits at the same places, one
+	 * character apart, wherever it is ({@code 50QV01V} for {@code 50UV01V}, GOU-5746). Such a word is another model of
+	 * the range, even when it differs before {@value #RANGE_CHARACTERS} characters.
+	 */
+	private static boolean isNeighbour(String word, String baseModel) {
+		if (word.length() != baseModel.length() || word.chars().noneMatch(Character::isDigit)
+				|| word.chars().noneMatch(Character::isLetter)) {
+			return false;
+		}
+		int differences = 0;
+		for (int i = 0; i < word.length(); i++) {
+			if (Character.isDigit(word.charAt(i)) != Character.isDigit(baseModel.charAt(i))) {
+				return false;
+			}
+			differences += word.charAt(i) == baseModel.charAt(i) ? 0 : 1;
+		}
+		return differences == 1;
 	}
 
 	/** Last word end from which a shortened base model is cited, {@code -1} when none. */
@@ -465,8 +524,8 @@ final class SameProductProof {
 	}
 
 	/**
-	 * Whether a {@code +} or {@code ET} right after the base model adds another model: a word that holds a digit, or a
-	 * short word followed by one that does ({@code KCT 97}).
+	 * Whether a {@code +} or {@code ET} right after the base model adds another model: a word that holds a digit, or up
+	 * to two short words of letters followed by one that does ({@code KCT 97}, {@code GCH S 482}).
 	 *
 	 * @param words     title words
 	 * @param end       position in {@code kept} where the citation ends
@@ -489,12 +548,15 @@ final class SameProductProof {
 				|| words.kept().startsWith(baseModel, words.start(next))) {
 			return false;
 		}
-		String first = words.words().get(next);
-		if (first.chars().anyMatch(Character::isDigit)) {
-			return true;
+		for (String word : words.words().subList(next, Math.min(words.words().size(), next + CONNECTED_MODEL_WORDS))) {
+			if (word.chars().anyMatch(Character::isDigit)) {
+				return true;
+			}
+			if (word.length() > CONNECTED_MODEL_PREFIX) {
+				return false;
+			}
 		}
-		return first.length() <= CONNECTED_MODEL_PREFIX && words.words().stream().skip(next + 1L)
-				.limit(CONNECTED_MODEL_WORDS - 1L).anyMatch(word -> word.chars().anyMatch(Character::isDigit));
+		return false;
 	}
 
 	private static boolean hasTerm(List<String> words, List<List<String>> terms) {

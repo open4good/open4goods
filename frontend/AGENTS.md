@@ -13,7 +13,7 @@
 
 - **Framework**: Nuxt 4 with Vue 3 `<script setup lang="ts">`.
 - **UI**: Vuetify 3 (via `vuetify-nuxt-module`) plus Nuxt modules for i18n, image, fonts, icons, Pinia, VueUse, MCP, etc.
-- **Node**: >= 20.x, **Package manager**: `pnpm@10.12.1`.
+- **Node**: >= 20.x, **Package manager**: `pnpm`, at the version of the `packageManager` field of `frontend/package.json`.
 - Generated OpenAPI client lives under `shared/api-client/` and must stay in sync with `front-api`.
   - `pnpm generate:api` reads the production spec (`https://front-api.nudger.fr/v3/api-docs/front`): a new
     front-api contract is consumed after the release train that ships it. The script formats the

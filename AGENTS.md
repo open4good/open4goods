@@ -261,4 +261,4 @@ By embedding this instruction, the AI agent relies on compiler-level accuracy ra
 ---
 
 > **Questions?**
-> Open a GitHub Discussion or justify any deviation in your PR description.
+> Open a GitHub issue or justify any deviation in your PR description.
