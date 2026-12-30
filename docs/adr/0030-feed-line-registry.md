@@ -118,8 +118,10 @@ confirms the Elasticsearch writes, off everywhere; removing the absent offers is
 - **Lines not recorded.** `recordLost` (observations not written, registry abandoned by a read) does not make the pass
   incomplete: its lines would pass for absent.
 - **Line that changes and leaves its former offer.** The GTIN is still seen, so nothing says that the offer is gone, and
-  its `expiresAt` keeps it up to 8 days instead of 2. Two cases: the line goes out of stock with a new URL
-  (`dropOfferOutOfStock` compares the URL), or it changes condition (one offer is kept per condition).
+  its `expiresAt` keeps it up to 8 days instead of 2. Three cases: the line goes out of stock with a new URL
+  (`dropOfferOutOfStock` compares the URL); it changes condition (one offer is kept per condition); on a market with
+  several languages, the line in the main language goes, and its offer hides the one of the other language whatever its
+  date (`currentOffer`). The removal must thus work by line, not only by GTIN.
 - **Group out of the configuration.** It is never read again, so never merged: its absent offers are never removed. Its
   state also stays among the other groups of its datasource, whose shared GTINs are then never skipped.
 - **Margin of `expiresAt`.** A line can wait 7 days for its weekly reread. If the pass of that day is missed, the next one
@@ -130,6 +132,10 @@ confirms the Elasticsearch writes, off everywhere; removing the absent offers is
   other lines of the GTIN, and the replacement of an entry (`replaced`) supposes a single line. If the noise is the
   `feedId` of the Awin images, build the fingerprint from the column hash without `feedId`, already computed
   (`awinImageHashes`), rather than ignore the whole image column with `IGNORED_COLUMNS`.
+- **The gain must be visible.** `LineRegistryPassReport` counts neither the lines skipped nor the identical lines sent for
+  want of a confirmation, and the total of a run is logged in `INFO`, which beta and production do not keep.
+  Confirmations that no longer work would only show as a gain of zero that nobody reads. Add both counters to
+  `GET /feeds/line-registry` before `on`.
 - Then only, `FeedLineRegistryService.requireAvailable` accepts `on`.
 
 ## Consequences
