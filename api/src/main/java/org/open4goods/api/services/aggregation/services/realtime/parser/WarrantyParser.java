@@ -30,6 +30,10 @@ import org.slf4j.LoggerFactory;
  * ({@code eprelIgnoredFromYearsWhenEqualToSupport}, GOU-5122) or whose raw value is too low
  * ({@code eprelIgnoredBelowRawValue}, GOU-5666) is left out before this parser, by the aggregation.
  * <p>
+ * A source of {@code parsers.warranty.fallbackDatasources} (Icecat) counts only when no other source gives a
+ * readable warranty, and only up to {@code fallbackMaxYears}: its field can give the warranty of one part, such as
+ * 10 years on a motor (GOU-5747).
+ * <p>
  * Configuration (bounds, EPREL rule) is managed via {@link VerticalConfig.WarrantyParserConfig}.
  */
 public class WarrantyParser extends AttributeParser {
@@ -61,6 +65,7 @@ public class WarrantyParser extends AttributeParser {
 
         List<Double> candidates = new ArrayList<>();
         List<Double> eprelCandidates = new ArrayList<>();
+        List<Double> fallbackCandidates = new ArrayList<>();
 
         for (SourcedAttribute src : attribute.getSource()) {
             String raw = src.getValue();
@@ -69,12 +74,21 @@ public class WarrantyParser extends AttributeParser {
             }
 
             Double val = parseInternal(raw, verticalConfig);
-            if (val != null) {
+            if (val != null && isFallbackSource(src, verticalConfig)) {
+                if (val <= fallbackMaxYears(verticalConfig)) {
+                    fallbackCandidates.add(val);
+                }
+            } else if (val != null) {
                 candidates.add(val);
                 if (EPREL_DATASOURCE.equalsIgnoreCase(src.getDataSourcename())) {
                     eprelCandidates.add(val);
                 }
             }
+        }
+
+        // A fallback source (Icecat) only fills a missing warranty: it never changes the one the other sources give.
+        if (candidates.isEmpty()) {
+            candidates = fallbackCandidates;
         }
 
         if (candidates.isEmpty()) {
@@ -92,6 +106,23 @@ public class WarrantyParser extends AttributeParser {
         double best = candidates.stream().mapToDouble(d -> d).max().orElse(0.0);
 
         return formatYears(best);
+    }
+
+    private static boolean isFallbackSource(SourcedAttribute src, VerticalConfig vc) {
+        if (src.getDataSourcename() == null || vc == null || vc.getParsers() == null
+                || vc.getParsers().getWarranty() == null || vc.getParsers().getWarranty().getFallbackDatasources() == null) {
+            return false;
+        }
+        return vc.getParsers().getWarranty().getFallbackDatasources().stream()
+                .anyMatch(src.getDataSourcename()::equalsIgnoreCase);
+    }
+
+    private static double fallbackMaxYears(VerticalConfig vc) {
+        if (vc == null || vc.getParsers() == null || vc.getParsers().getWarranty() == null
+                || vc.getParsers().getWarranty().getFallbackMaxYears() == null) {
+            return Double.MAX_VALUE;
+        }
+        return vc.getParsers().getWarranty().getFallbackMaxYears();
     }
 
     private static boolean eprelOnlyWhenPresent(VerticalConfig vc) {

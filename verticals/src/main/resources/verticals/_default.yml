@@ -21,6 +21,12 @@ parsers:
     # stay (GOU-5122). On in tv only.
     # eprelIgnoredBelowRawValue (value as EPREL gives it, in months; absent: rule off): an EPREL warranty below it is
     # left out; the other sources stay (GOU-5666). On in smartphones only.
+    # Icecat counts only when no other source gives a readable warranty: it fills a missing warranty and never changes
+    # the one of EPREL or the merchants. Above fallbackMaxYears its value is left out: it can be the warranty of one
+    # part (10 years on a Beko motor, GOU-5747).
+    fallbackDatasources:
+      - "icecat.biz"
+    fallbackMaxYears: 5.0
 
 # If true, product titles and meta are regenerated on each batch. The URL slug is frozen once
 # generated and only changes with the product vertical (GOU-1708).

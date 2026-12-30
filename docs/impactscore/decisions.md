@@ -403,3 +403,31 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
 - **Retour arrière** : retirer la ligne `smartphones` de `WEIGHT.yml` ou la clé de `smartphones.yml`, chacune seule,
   puis le calcul suivant.
+
+## Garantie : "Période de garantie" d'Icecat, en dernier recours (30/12/2026)
+
+- **Décision** : carte GOU-5747 (mesure GOU-5744). Toutes les catégories ; poids des critères, bornes et formule ne
+  changent pas.
+- **Motif** : Icecat donne la garantie dans le champ "Période de garantie", qui n'était pas lu. 20 produits notés avec
+  offres n'avaient aucune garantie alors qu'Icecat en donne une, dont trois téléviseurs Haier M92 dans les 10 premiers.
+- **Règle** : la valeur d'Icecat compte seulement quand aucune autre source (EPREL, marchands) ne donne une garantie
+  lisible. Elle ne change jamais la garantie des autres sources, plus courte ou plus longue. Au-dessus de 5 ans, elle est
+  écartée : sur le lave-linge Beko BMWEU10147DA, les 10 ans d'Icecat sont la garantie du moteur.
+- **Pourquoi pas la plus longue des sources** : Icecat donne aussi ce champ sur des produits déjà garantis. Mesuré sur
+  les téléviseurs, il en aurait changé 80 (EPREL à 1 an, Icecat à 2 ; 5 ans sur des LG OLED, sans doute la dalle seule)
+  et 77 notes de plus de 0,5 point, jusqu'à +2,03 (LG OLED48C51LA) ; 18 garanties de réfrigérateurs.
+- **Clés** : synonyme `icecat.biz` `PERIODE DE GARANTIE` dans `attributes/WARRANTY.yml` ;
+  `parsers.warranty.fallbackDatasources` (`icecat.biz`) et `parsers.warranty.fallbackMaxYears` (`5.0`) dans
+  `_default.yml`. Une garantie EPREL écartée (GOU-5122, GOU-5666) ne compte pas comme une autre source.
+- **Effets** (export prod du 30/12 des produits avec offres ou notés, `ImpactScoreSimulationTest` avec
+  `-Dimpactscore.simulation.reparse=WARRANTY` avant et après ; fours, smartphones et portables non simulés : la mesure
+  GOU-5744 n'y trouvait aucun produit noté sans garantie avec ce champ) : 21 garanties ajoutées, toutes à 2 ans (téléviseurs 3,
+  réfrigérateurs 7, congélateurs 5, lave-linge 3, lave-vaisselle 2, climatiseurs 1). Aucune garantie existante ne change,
+  aucune note perdue. 20 notes bougent de plus de 0,05 point, 5 de plus de 0,5, de -0,78 (Beko BMX7126DB, de 14,75 à
+  13,97) à +0,23. Téléviseurs : 3 notes, H65M92FUX de 13,55 à 13,31, H75M92FUX de 13,27 à 13,07, H85M92FUX de 13,05 à
+  12,87 et sort des 10 premiers. Aucun nouveau premier.
+- **Limite** : une valeur d'Icecat de 5 ans ou moins qui ne couvre qu'une pièce n'est pas reconnue. La durée ajoutée est
+  presque toujours 2 ans, sous la moyenne : la note de ces produits baisse en général.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
+- **Retour arrière** : retirer le synonyme de `WARRANTY.yml`, puis le calcul suivant. Retirer seulement
+  `fallbackDatasources` ferait compter Icecat comme les autres sources (la plus longue l'emporte).

@@ -214,6 +214,10 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - `parsers.warranty.eprelIgnoredBelowRawValue` (value as EPREL gives it, 12 in `smartphones` only, GOU-5666) leaves out
   an EPREL warranty whose raw value is lower: the field is in months, and 3, 5 or 6 may be months or years. Compared
   with the raw value, not with the duration read from it. The other sources stay. No key, no rule.
+- `parsers.warranty.fallbackDatasources` (`icecat.biz` in `_default.yml`, GOU-5747) names the sources of WARRANTY that
+  count only when no other source gives a readable warranty: Icecat fills a missing warranty and never changes the one
+  of EPREL or the merchants, shorter or longer. `fallbackMaxYears` (5 in `_default.yml`) leaves out a value of these
+  sources above it: Icecat can give the warranty of one part (10 years on the motor of a washing machine).
 - A category or subset threshold on such an attribute is written in the stored unit
   (`dishwasher_45.yml`: WIDTH from 43 to 47, in cm).
 - `titleExtraction` in `attributes/{KEY}.yml` reads a numeric attribute from the offer titles when no
