@@ -218,6 +218,17 @@ describe('getStaticFullPage', () => {
     it('names the Austrian data protection authority', () => {
       expect(html('data-privacy')).toContain('https://www.dsb.gv.at/')
     })
+
+    it('does not announce the visit date, which this edition never stores', () => {
+      expect(html('data-privacy')).not.toContain('nudger_derniere_visite')
+    })
+
+    it.each(['legal-notice', 'data-privacy'])(
+      'leaves no passage to fill in on %s',
+      page => {
+        expect(html(page)).not.toMatch(/\[[^\]]+\]/)
+      }
+    )
   })
 
   it.each(['fr-FR', 'fr-BE', 'de-AT'] as const)(
