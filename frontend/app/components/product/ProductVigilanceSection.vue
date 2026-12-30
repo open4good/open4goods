@@ -212,7 +212,7 @@
                 </p>
                 <p class="product-vigilance__card-description">
                   <template v-if="nearModel.name">
-                    {{ t('product.vigilance.nearModel.linkLabel') }}
+                    {{ t('product.vigilance.nearModel.linkLabel') + ' ' }}
                   </template>
                   <NuxtLink
                     :to="nearModel.path"

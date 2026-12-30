@@ -110,8 +110,7 @@
 /api/products/counts`) are asked by the browser while the column is on screen and the choices never wait for them. The
   collapsed state is in the cookie `refine-category-page-filters-collapsed`: keep this name, the Cloudflare rule looks
   for `category-page-filters-collapsed=true` in it (`docs/operations/html-edge-cache.md`).
-  `tests/ci/category-refine-column.spec.ts` runs the column on the main server; the second one (`CI_FORMER_APP_PORT`,
-  4103) keeps the other editions closed, for `edition-guides.spec.ts` and `edition-indexing.spec.ts`.
+  `tests/ci/category-refine-column.spec.ts` runs the column on the main server; the second one (`CI_FORMER_APP_PORT`, 4103) keeps the other editions closed, for `edition-guides.spec.ts` and `edition-indexing.spec.ts`.
   The banner of a category (GOU-5129) is reduced to its trail, its title and one plain sentence
   (`category.hero.comparison`): the server total of the category, which the filters never change, and the
   `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
@@ -806,6 +805,15 @@ Every downstream call should be wrapped in a thin service that:
 `attributes.twinAttributes` holds the values read under another barcode of the same product (`twinGtin`). Only the table of
 `ProductAttributesSection` shows them, with a mention. Never merge them into `indexedAttributes`: the structured data, the
 hero and the comparison read it.
+
+## Similar model (GOU-5754)
+
+`base.nearModel` (front-api, GOU-5753) is the page of the same brand and base model that the batch left separate. It is
+one more card of `ProductVigilanceSection`, counted by `ProductVigilanceTeaser`; `resolveNearModelNotice`
+(`app/utils/_near-model.ts`) is the only reader, for them and for the condition of the section in `ProductPage.vue`.
+`UNPROVEN` never shows a compared value. A `kind` it does not know, or an incomplete difference, gives the general
+sentence. The values come formatted for the edition: add the unit, never parse them. Names and merchant titles are
+interpolated, never `v-html`.
 
 ## Relay page (GOU-4791)
 

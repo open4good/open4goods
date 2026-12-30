@@ -103,4 +103,25 @@ describe('useProductVigilance', () => {
     expect(isLowCompetition.value).toBe(true)
     expect(alerts.value.some(a => a.key === 'competition')).toBe(true)
   })
+
+  it('adds one alert for a similar model, whatever the verdict (GOU-5754)', () => {
+    const alertKeys = (nearModel: object | undefined) =>
+      useProductVigilance(
+        ref({ base: { nearModel } } as ProductDto)
+      ).alerts.value.map(({ key }) => key)
+    const other = { gtin: 2, bestName: 'ACME B', fullSlug: '/lave-linge/2-b' }
+
+    expect(alertKeys({ ...other, confidence: 'CONTRADICTED' })).toEqual([
+      'nearModel',
+    ])
+    expect(alertKeys({ ...other, confidence: 'UNPROVEN' })).toEqual([
+      'nearModel',
+    ])
+    expect(alertKeys(undefined)).toEqual([])
+    // No page to link, or a verdict added later to the contract.
+    expect(
+      alertKeys({ ...other, confidence: 'UNPROVEN', fullSlug: ' ' })
+    ).toEqual([])
+    expect(alertKeys({ ...other, confidence: 'OTHER' })).toEqual([])
+  })
 })

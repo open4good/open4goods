@@ -214,6 +214,62 @@ test('a direct link to a section and the section bar land on it, and its buttons
   expect(await watched.cls()).toBeLessThan(0.1)
 })
 
+// `base.nearModel` of the stub, the only content of the section on this page. A production build does not report every
+// mismatch: the text of the card is compared before and after the hydration.
+for (const width of [360, 1280]) {
+  test(`the similar model card is in the server HTML and opens the other page at ${width} px (GOU-5754)`, async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const path =
+      '/lave-vaisselles/7333394156125-lave-vaisselle-electrolux-e62lc100s911572168'
+    const viewport = { width, height: 800 }
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled: false,
+      viewport,
+    })
+    const serverPage = await context.newPage()
+    await serverPage.goto(path)
+    const serverCard = serverPage.locator(
+      '#vigilance .product-vigilance__card--near-model'
+    )
+    await expect(serverCard).toContainText(
+      /Capacité\s: 14\scouverts ici, 13\scouverts sur l'autre fiche \(titres des marchands\)\./
+    )
+    await expect(serverPage.locator('.product-vigilance__card')).toHaveCount(1)
+    await expect(serverPage.locator('.product-vigilance-teaser')).toContainText(
+      '1 point de vigilance identifié'
+    )
+    const serverText = await serverCard.innerText()
+    await context.close()
+
+    await page.setViewportSize(viewport)
+    const watched = await watchPage(page)
+    await page.goto(path)
+    await waitForHydration(page)
+    const card = page.locator('.product-vigilance__card--near-model')
+    await card.scrollIntoViewIfNeeded()
+    await page.waitForLoadState('networkidle')
+    expect(await card.innerText()).toBe(serverText)
+    // The card hides what overflows.
+    expect(
+      await card.evaluate(element => element.scrollWidth - element.clientWidth)
+    ).toBeLessThanOrEqual(0)
+    const link = card.getByRole('link', {
+      name: 'ELECTROLUX E62LB200S 911572124',
+    })
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+    expect(watched.hydrationMessages).toEqual([])
+    expect(await watched.cls()).toBeLessThan(0.1)
+
+    await link.click()
+    await page.waitForURL(/7333394145372-lave-vaisselle-electrolux-e62lb200s$/)
+    await expect(page.locator('h1')).toContainText('E62LB200S')
+  })
+}
+
 // The radar and the price charts load their code once their section has hydrated, often while the page scrolls to
 // a section further down: their height must not depend on it (GOU-5661).
 for (const { width, height, id } of [
