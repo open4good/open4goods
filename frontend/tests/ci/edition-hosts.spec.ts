@@ -55,15 +55,13 @@ for (const [host, edition] of [
   })
 }
 
-test('a legal text is the one of its edition, and absent without one', async ({
-  request,
-}) => {
+test('a legal text is the one of its edition', async ({ request }) => {
   const path = '/api/pages/webpages:default:legal-notice:WebHome'
   const text = async (host: string) => (await get(request, host, path)).text()
 
   expect(await text('nudger.fr')).toContain('https://nudger.fr/contact')
   expect(await text('nudger.be')).toContain('https://nudger.be/contact')
-  expect(await text('nudger.at')).not.toContain('Présentation du site')
+  expect(await text('nudger.at')).toContain('https://nudger.at/kontakt')
 })
 
 /** Slugs of the pages, translated per edition (ADR 0025, D16): each host answers on its own ones only. */
@@ -73,6 +71,7 @@ const SLUGS: [french: string, german: string][] = [
   ['/categories', '/kategorien'],
   ['/classement-et-referencement', '/ranking-und-listung'],
   ['/mentions-legales', '/impressum'],
+  ['/politique-confidentialite', '/datenschutz'],
   ['/televiseurs/ecoscore', '/televiseurs/umweltbewertung'],
 ]
 
@@ -259,6 +258,7 @@ for (const path of [
   '/vergleich',
   '/ranking-und-listung',
   '/impressum',
+  '/datenschutz',
   '/kontakt',
   '/auth/login',
 ]) {

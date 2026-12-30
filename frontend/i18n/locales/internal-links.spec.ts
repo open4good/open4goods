@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { getStaticFullPage } from '../../server/utils/static-full-pages'
 import { isRouteInEdition } from '../../shared/utils/edition-indexing'
 import {
   isParameterizedRoute,
@@ -51,6 +52,15 @@ const unknownLinks = (messages: unknown) =>
     link => !PATHS.has(link.replace(/[?#].*$/, '').replace(/(.)\/$/, '$1'))
   )
 
+/** A legal text writes its links with the domain of the edition, `https://nudger.at/kontakt`. */
+const legalText = (page: string) =>
+  (
+    getStaticFullPage(`webpages:default:${page}:WebHome`, 'de-AT')
+      ?.htmlContent ?? ''
+  )
+    .replaceAll('href="https://nudger.at"', 'href="/"')
+    .replaceAll('href="https://nudger.at/', 'href="/')
+
 describe('internal links of the de-AT catalogue', () => {
   it('finds a link to a page that the edition does not have', () => {
     expect(
@@ -67,4 +77,12 @@ describe('internal links of the de-AT catalogue', () => {
     expect(internalLinks(deAT).length).toBeGreaterThan(0)
     expect(unknownLinks(deAT)).toEqual([])
   })
+
+  it.each(['legal-notice', 'data-privacy'])(
+    'all lead to a page of the edition in its %s text (GOU-5304)',
+    page => {
+      expect(internalLinks(legalText(page))).toContain('/kontakt')
+      expect(unknownLinks(legalText(page))).toEqual([])
+    }
+  )
 })

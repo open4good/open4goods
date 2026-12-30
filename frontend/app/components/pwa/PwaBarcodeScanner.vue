@@ -1,24 +1,22 @@
 <template>
   <div class="pwa-barcode-scanner" data-test="pwa-barcode-scanner">
-    <div class="pwa-barcode-scanner__viewport" :data-mode="modeLabel">
+    <div class="pwa-barcode-scanner__viewport">
       <video
-        v-if="isUsingNativeScanner"
         ref="videoRef"
         class="pwa-barcode-scanner__video"
+        :class="{ 'pwa-barcode-scanner__video--reading': isReading }"
+        data-test="pwa-barcode-video"
         autoplay
         playsinline
         muted
       />
-      <component
-        :is="fallbackComponent"
-        v-else-if="fallbackComponent"
-        class="pwa-barcode-scanner__fallback"
-        data-test="pwa-barcode-fallback"
-        :paused="!active"
-        @decode="handleFallbackDecode"
+      <div
+        v-if="isReading"
+        class="pwa-barcode-scanner__frame"
+        aria-hidden="true"
       />
       <div
-        v-else
+        v-else-if="!statusMessage"
         class="pwa-barcode-scanner__placeholder"
         data-test="pwa-barcode-placeholder"
       >
@@ -30,20 +28,20 @@
         />
         <p class="pwa-barcode-scanner__status">{{ loadingLabel }}</p>
       </div>
+      <p
+        v-else
+        class="pwa-barcode-scanner__status"
+        role="alert"
+        data-test="pwa-barcode-status"
+      >
+        {{ statusMessage }}
+      </p>
     </div>
-    <p
-      v-if="statusMessage"
-      class="pwa-barcode-scanner__status"
-      data-test="pwa-barcode-status"
-    >
-      {{ statusMessage }}
-    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import type { Component } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 interface Props {
   active: boolean
@@ -54,187 +52,166 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{ (event: 'decode' | 'error', value: string): void }>()
 
+/** The barcode in the current frame of the video, or null. */
+type ReadFrame = (video: HTMLVideoElement) => Promise<string | null>
+
+// Barcode Detection API, not yet in TypeScript's DOM lib: only what is used here.
+interface NativeBarcodeDetector {
+  detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]>
+}
+interface NativeBarcodeDetectorConstructor {
+  new (options: { formats: string[] }): NativeBarcodeDetector
+  getSupportedFormats(): Promise<string[]>
+}
+
+const NATIVE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'code_128']
+const FRAME_INTERVAL_MS = 100
+
 const videoRef = ref<HTMLVideoElement | null>(null)
-const fallbackComponent = shallowRef<Component | null>(null)
-const isUsingNativeScanner = ref(false)
+const isReading = ref(false)
 const statusMessage = ref('')
-const device = useDevice()
 
 let mediaStream: MediaStream | null = null
-// Barcode Detection API, not yet in TypeScript's DOM lib: only what is used here.
-type DetectedBarcode = { rawValue: string }
-type NativeBarcodeDetector = {
-  detect(source: HTMLVideoElement): Promise<DetectedBarcode[]>
-}
-type NativeBarcodeDetectorConstructor = new (options: {
-  formats: string[]
-}) => NativeBarcodeDetector
+let nextFrame: ReturnType<typeof setTimeout> | undefined
+// Changes at each start and stop: what an older start still awaits is then dropped.
+let session = 0
 
-let detector: NativeBarcodeDetector | null = null
-let detectionFrame: number | null = null
-let fallbackLoader: Promise<void> | null = null
-
-const modeLabel = computed(() =>
-  isUsingNativeScanner.value ? 'native' : 'fallback'
-)
-
-const stopNativeScanner = () => {
-  if (detectionFrame !== null) {
-    cancelAnimationFrame(detectionFrame)
-    detectionFrame = null
-  }
-
-  if (mediaStream) {
-    mediaStream.getTracks().forEach(track => track.stop())
-    mediaStream = null
-  }
-
-  detector = null
-  isUsingNativeScanner.value = false
-}
-
-const emitDecode = (value: string | null) => {
-  const normalized = (value ?? '').trim()
-
-  if (!normalized) {
-    return
-  }
-
-  emit('decode', normalized)
-}
-
-const runNativeDetection = async () => {
-  if (!detector || !videoRef.value) {
-    return
-  }
+/** The browser's own reader. Null without one, or when the device has no EAN-13 support behind the API. */
+const nativeReader = async (): Promise<ReadFrame | null> => {
+  const Detector = (
+    window as typeof window & {
+      BarcodeDetector?: NativeBarcodeDetectorConstructor
+    }
+  ).BarcodeDetector
 
   try {
-    const results = await detector.detect(videoRef.value)
+    const supported = (await Detector?.getSupportedFormats()) ?? []
+    if (!Detector || !supported.includes('ean_13')) {
+      return null
+    }
+    const detector = new Detector({
+      formats: NATIVE_FORMATS.filter(format => supported.includes(format)),
+    })
+    return async video => (await detector.detect(video))[0]?.rawValue ?? null
+  } catch (error) {
+    console.warn('Native barcode reader unavailable', error)
+    return null
+  }
+}
 
-    if (results.length > 0) {
-      emitDecode(results[0]?.rawValue ?? '')
-      stopNativeScanner()
+/** ZXing, loaded only by the browsers without a native reader. */
+const zxingReader = async (): Promise<ReadFrame> => {
+  const {
+    BarcodeFormat,
+    BrowserCodeReader,
+    ChecksumException,
+    DecodeHintType,
+    FormatException,
+    MultiFormatOneDReader,
+    NotFoundException,
+  } = await import('@zxing/library')
+  const hints = new Map([
+    [
+      DecodeHintType.POSSIBLE_FORMATS,
+      [
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.CODE_128,
+      ],
+    ],
+  ])
+  // Not MultiFormatReader: it logs a stack trace per frame without a barcode.
+  const reader = new BrowserCodeReader(
+    new MultiFormatOneDReader(hints),
+    FRAME_INTERVAL_MS,
+    hints
+  )
+  return async video => {
+    try {
+      return reader.decode(video).getText()
+    } catch (error) {
+      if (
+        error instanceof NotFoundException ||
+        error instanceof ChecksumException ||
+        error instanceof FormatException
+      ) {
+        return null
+      }
+      throw error
+    }
+  }
+}
+
+const stop = () => {
+  session++
+  clearTimeout(nextFrame)
+  mediaStream?.getTracks().forEach(track => track.stop())
+  mediaStream = null
+  isReading.value = false
+}
+
+const start = async () => {
+  stop()
+  statusMessage.value = ''
+  const current = session
+  const isStale = () => current !== session
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' } },
+    })
+    const video = videoRef.value
+    if (isStale() || !video) {
+      stream.getTracks().forEach(track => track.stop())
       return
     }
-  } catch (error) {
-    console.warn('Barcode detection failed', error)
-  }
+    mediaStream = stream
+    video.srcObject = stream
+    await video.play()
 
-  detectionFrame = requestAnimationFrame(runNativeDetection)
-}
+    const readFrame = (await nativeReader()) ?? (await zxingReader())
+    if (isStale()) {
+      return
+    }
+    isReading.value = true
 
-const startNativeScanner = async () => {
-  if (!import.meta.client) {
-    return false
-  }
-
-  const hasBarcodeDetector = 'BarcodeDetector' in window
-  const canAccessCamera =
-    typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
-
-  if (!hasBarcodeDetector || !canAccessCamera || props.active === false) {
-    return false
-  }
-
-  statusMessage.value = ''
-
-  try {
-    const detectorCtor = (
-      window as typeof window & {
-        BarcodeDetector: NativeBarcodeDetectorConstructor
+    const readNext = async () => {
+      let code: string | undefined
+      try {
+        code = (await readFrame(video))?.trim()
+      } catch (error) {
+        console.warn('Barcode detection failed', error)
       }
-    ).BarcodeDetector
-    detector = new detectorCtor({
-      formats: ['ean_13', 'ean_8', 'code_128', 'upc_a'],
-    })
-    mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: device.isMobileOrTablet
-          ? { ideal: 'environment' }
-          : 'environment',
-      },
-    })
-
-    if (!videoRef.value) {
-      return false
+      if (isStale()) {
+        return
+      }
+      if (code) {
+        stop()
+        emit('decode', code)
+        return
+      }
+      nextFrame = setTimeout(readNext, FRAME_INTERVAL_MS)
     }
-
-    videoRef.value.srcObject = mediaStream
-    await videoRef.value.play()
-    isUsingNativeScanner.value = true
-    runNativeDetection()
-    return true
+    await readNext()
   } catch (error) {
-    console.error('Native barcode scanner failed to start', error)
-    statusMessage.value = props.errorLabel
-    stopNativeScanner()
-    return false
-  }
-}
-
-// A function, not an inline check: TypeScript would otherwise keep
-// `fallbackComponent.value` narrowed to null inside the import callback below.
-const isFallbackLoaded = () => fallbackComponent.value !== null
-
-const loadFallbackScanner = async () => {
-  // Keeps `vue-barcode-reader`, a browser library, out of the server bundle.
-  if (!import.meta.client) {
-    return
-  }
-
-  if (isFallbackLoaded() || fallbackLoader) {
-    return fallbackLoader
-  }
-
-  fallbackLoader = import('vue-barcode-reader')
-    .then(module => {
-      fallbackComponent.value = module.StreamBarcodeReader
-      statusMessage.value = ''
-    })
-    .catch(error => {
-      console.error('Fallback scanner failed to load', error)
-      statusMessage.value = props.errorLabel
-      emit('error', props.errorLabel)
-    })
-    .finally(() => {
-      fallbackLoader = null
-    })
-
-  return fallbackLoader
-}
-
-const initialiseScanner = async () => {
-  if (!props.active || !import.meta.client) {
-    return
-  }
-
-  const nativeStarted = await startNativeScanner()
-
-  if (!nativeStarted) {
-    await loadFallbackScanner()
-  }
-}
-
-const handleFallbackDecode = (value: string | null) => {
-  emitDecode(value)
-}
-
-watch(
-  () => props.active,
-  async isActive => {
-    if (isActive) {
-      await initialiseScanner()
-    } else {
-      stopNativeScanner()
+    if (isStale()) {
+      return
     }
-  },
-  { immediate: true }
-)
+    console.error('Barcode scanner failed to start', error)
+    stop()
+    statusMessage.value = props.errorLabel
+    emit('error', props.errorLabel)
+  }
+}
 
-onBeforeUnmount(() => {
-  stopNativeScanner()
-})
+const toggle = (isActive: boolean) => (isActive ? start() : stop())
+
+// Mounted first: the stream needs the <video> element.
+onMounted(() => toggle(props.active))
+watch(() => props.active, toggle)
+onBeforeUnmount(stop)
 </script>
 
 <style scoped lang="sass">
@@ -248,11 +225,25 @@ onBeforeUnmount(() => {
   align-items: center
   justify-content: center
 
-.pwa-barcode-scanner__video,
-.pwa-barcode-scanner__fallback
+.pwa-barcode-scanner__video
+  position: absolute
+  inset: 0
   width: 100%
   height: 100%
   object-fit: cover
+  background: #000
+  // Not `display: none`: Safari on iOS may not play a video that has no box.
+  opacity: 0
+
+.pwa-barcode-scanner__video--reading
+  opacity: 1
+
+.pwa-barcode-scanner__frame
+  position: absolute
+  inset: 20%
+  border: 2px solid #fff
+  border-radius: 12px
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45)
 
 .pwa-barcode-scanner__placeholder
   display: flex
@@ -264,8 +255,6 @@ onBeforeUnmount(() => {
 .pwa-barcode-scanner__status
   text-align: center
   color: rgba(var(--v-theme-text-neutral-secondary), 0.9)
-  margin-top: 12px
-
-.pwa-barcode-scanner__video
-  background: #000
+  margin: 0
+  padding: 12px 16px
 </style>

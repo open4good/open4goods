@@ -423,14 +423,30 @@ class SameProductGroupsTest {
 				tuple(300.0, second.gtin()), tuple(479.0, second.gtin()), tuple(479.0, third.gtin()),
 				tuple(520.0, second.gtin()));
 		assertThat(french.offersCount()).isEqualTo(4);
-		assertThat(french.minPrice()).isEqualTo(new TwinPrices.MinPrice(300.0, NOW - hours(5), OCCASION));
+		assertThat(french.minPrice()).isEqualTo(new TwinPrices.MinPrice(300.0, NOW - hours(5), OCCASION, null));
 		assertThat(french.conditions()).containsExactlyInAnyOrder(NEW, OCCASION);
-		assertThat(twins.get(Market.BE).minPrice()).isEqualTo(new TwinPrices.MinPrice(450.0, NOW - hours(2), NEW));
+		assertThat(twins.get(Market.BE).minPrice()).isEqualTo(new TwinPrices.MinPrice(450.0, NOW - hours(2), NEW, null));
 
 		assertThat(TwinOffers.of(third, List.of(third), NOW, MAX_AGE)).isNull();
 		// The same page read twice is not its own twin
 		assertThat(TwinOffers.of(page, List.of(joinedPage(A, offer(499, NEW, Market.FR, 1))), NOW, MAX_AGE)).isNull();
 		assertThat(TwinOffers.of(page, List.of(page, joinedPage(B)), NOW, MAX_AGE)).isNull();
+	}
+
+	@Test
+	void aTwinOfferSeenLongAgoIsCopiedWhileItsExpiresAtIsBeyondTheMargin() {
+		Product page = joinedPage(A, offer(500, NEW, Market.FR, 1));
+		AggregatedPrice kept = offer(470, NEW, Market.FR, 120);
+		kept.setExpiresAt(NOW + hours(24));
+		// Expires within the margin: left out, as an offer read 2 days ago
+		AggregatedPrice expiring = offer(400, NEW, Market.FR, 120);
+		expiring.setExpiresAt(NOW + hours(0.1));
+		Product second = joinedPage(B, kept, expiring, offer(450, NEW, Market.FR, 120));
+
+		TwinPrices french = TwinOffers.of(page, List.of(page, second), NOW, MAX_AGE).get(Market.FR);
+
+		assertThat(french.offers()).extracting(AggregatedPrice::getPrice).containsExactly(470.0);
+		assertThat(french.minPrice()).isEqualTo(new TwinPrices.MinPrice(470.0, NOW - hours(120), NEW, NOW + hours(24)));
 	}
 
 	@Test

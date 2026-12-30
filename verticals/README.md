@@ -571,6 +571,15 @@ refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) 
   equipment types, the GN and baker sizes, "professionnel", "commercial" and the CHR brands; `refrigerator` also excludes
   ice cream, display and supermarket freezers, blast chillers, keg and bottle coolers; `wine-cooler` excludes
   refrigerated display cabinets and dry-ageing cabinets. Counts: [replay above](#two-category-formats-of-the-manomano-fr-feed-gou-4935).
+- `washing-machine` also excludes the tumble dryers that merchants file as washing machines (GOU-5690): "seche-linge",
+  "secheuse", "tumble dryer", "sechoir a condensation", and the Italian, Spanish and German names. A title that names a
+  washing function does not count (washer-dryer, "pack lave-linge + seche-linge", mini-machines), nor one with a spin
+  speed of 1200 to 1600 rpm or two capacities (`9/6 kg`): some merchants sell a washer-dryer as a dryer. The guard is in
+  the expression, because a `keepingPatternsFromTitles` would also cancel the professional patterns. Replay of 2026-12-30
+  on the 10,249 products of the open dataset `impact-washing-machine` of 2026-12-27, with the titles public in production
+  and the category given: 293 products leave (13 with offers), none registered in EPREL, none rated. Not detected: a bare
+  model name without another title, a tie between a dryer title and a neutral one, accessories (socles, stacking kits,
+  covers).
 
 Replay of 2026-12-01 on the `products-moustik` products of both verticals whose offer names hold one of these words
 (1,820 products; the others cannot match a pattern): 175 of 334 air conditioners and 975 of 1,358 refrigerators (vertical

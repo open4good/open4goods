@@ -28,6 +28,9 @@ const SECTIONS = [
   },
 ] as const
 
+/** Where the section bar brings the top of a section: site header, bar and room (`scrollToSection`). */
+const SECTION_TOP = 132
+
 const isHydrated = (page: Page) =>
   page.evaluate(() => {
     const root = document.querySelector('#__nuxt') as
@@ -201,8 +204,7 @@ test('a direct link to a section and the section bar land on it, and its buttons
     await expect(page.locator(`#${id}`)).toBeInViewport()
     // The bar scrolls smoothly: read the place of the section once the scroll has stopped.
     const top = await settledTop(page, id)
-    expect(top).toBeGreaterThanOrEqual(0)
-    expect(top).toBeLessThan(300)
+    expect(Math.abs(top - SECTION_TOP)).toBeLessThanOrEqual(2)
     // Once its code is there, the section keeps its place.
     await page.waitForLoadState('networkidle')
     expect(Math.abs((await settledTop(page, id)) - top)).toBeLessThan(2)
@@ -211,3 +213,52 @@ test('a direct link to a section and the section bar land on it, and its buttons
   expect(watched.hydrationMessages).toEqual([])
   expect(await watched.cls()).toBeLessThan(0.1)
 })
+
+// The radar and the price charts load their code once their section has hydrated, often while the page scrolls to
+// a section further down: their height must not depend on it (GOU-5661).
+for (const { width, height, id } of [
+  { width: 1366, height: 900, id: 'prix' },
+  { width: 390, height: 844, id: 'alternatives' },
+]) {
+  test(`the section bar lands on #${id} at ${width} px while the code of the charts loads (GOU-5661)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    const watched = await watchPage(page)
+    let release!: () => void
+    const released = new Promise<void>(done => (release = done))
+    let held = 0
+    await page.route('**/_nuxt/*.js', async route => {
+      const response = await route.fetch()
+      const body = await response.text()
+      if (body.includes('zrender')) {
+        held += 1
+        await released
+      }
+      await route.fulfill({ response, body })
+    })
+    const sectionHeights = () =>
+      page
+        .locator('main section[id]')
+        .evaluateAll(sections =>
+          sections.map(section => [section.id, section.clientHeight])
+        )
+
+    await page.goto(PRODUCT_PATH, { waitUntil: 'domcontentloaded' })
+    await waitForHydration(page)
+    const before = await sectionHeights()
+    await page.locator(`.product-section-bar a[href="#${id}"]`).click()
+
+    const top = await settledTop(page, id)
+    await expect.poll(() => held).toBeGreaterThan(0)
+    expect(Math.abs(top - SECTION_TOP)).toBeLessThanOrEqual(2)
+    expect(await sectionHeights()).toEqual(before)
+
+    release()
+    await expect(page.locator('.impact-radar__chart canvas')).toBeAttached()
+    expect(Math.abs((await settledTop(page, id)) - top)).toBeLessThan(2)
+    expect(await sectionHeights()).toEqual(before)
+    expect(watched.hydrationMessages).toEqual([])
+    expect(await watched.cls()).toBeLessThan(0.1)
+  })
+}

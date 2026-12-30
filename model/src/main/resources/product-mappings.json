@@ -327,6 +327,10 @@
                                         "timeStamp": {
                                             "type": "date",
                                             "format": "epoch_millis"
+                                        },
+                                        "expiresAt": {
+                                            "type": "date",
+                                            "format": "epoch_millis"
                                         }
                                     }
                                 },
@@ -355,6 +359,10 @@
                                         "timeStamp": {
                                             "type": "date",
                                             "format": "epoch_millis"
+                                        },
+                                        "expiresAt": {
+                                            "type": "date",
+                                            "format": "epoch_millis"
                                         }
                                     }
                                 },
@@ -381,6 +389,10 @@
                                             "type": "keyword"
                                         },
                                         "timeStamp": {
+                                            "type": "date",
+                                            "format": "epoch_millis"
+                                        },
+                                        "expiresAt": {
                                             "type": "date",
                                             "format": "epoch_millis"
                                         }
@@ -473,6 +485,10 @@
                                         "timeStamp": {
                                             "type": "date",
                                             "format": "epoch_millis"
+                                        },
+                                        "expiresAt": {
+                                            "type": "date",
+                                            "format": "epoch_millis"
                                         }
                                     }
                                 },
@@ -495,6 +511,10 @@
                                             "type": "keyword"
                                         },
                                         "timeStamp": {
+                                            "type": "date",
+                                            "format": "epoch_millis"
+                                        },
+                                        "expiresAt": {
                                             "type": "date",
                                             "format": "epoch_millis"
                                         }
@@ -568,6 +588,10 @@
                             "doc_values": false
                         },
                         "timeStamp": {
+                            "type": "date",
+                            "format": "epoch_millis"
+                        },
+                        "expiresAt": {
                             "type": "date",
                             "format": "epoch_millis"
                         },

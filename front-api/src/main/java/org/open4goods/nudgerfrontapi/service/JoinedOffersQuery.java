@@ -8,6 +8,7 @@ import java.util.function.Function;
 
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.MarketPriceFields;
+import org.open4goods.services.productrepository.services.ProductRepository;
 import org.springframework.data.elasticsearch.core.query.RuntimeField;
 
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
@@ -29,10 +30,11 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  *
  * @param market     market of the edition
  * @param freshSince oldest timestamp of a fresh offer
+ * @param now        current instant: a best offer whose {@code expiresAt} is after it is fresh too (GOU-5705)
  * @param verticals  verticals whose joined view is on
  * @param scoped     whether the query already holds one of these verticals; otherwise each clause checks the vertical
  */
-record JoinedOffersQuery(Market market, long freshSince, List<String> verticals, boolean scoped) {
+record JoinedOffersQuery(Market market, long freshSince, long now, List<String> verticals, boolean scoped) {
 
     /** Runtime fields, under the name of the field they replace. */
     private static final Map<String, String> RUNTIME_NAMES = Map.of(
@@ -48,10 +50,14 @@ record JoinedOffersQuery(Market market, long freshSince, List<String> verticals,
     /** Opens the scripts: {@code t}, the offers of the twins count; {@code u}, the values of the page count. */
     private static final String USABLE_SCRIPT = """
             boolean t = doc[params.group].size() > 0 && doc[params.group].value == params.vertical
-                && doc.containsKey(params.twinsSeen) && doc[params.twinsSeen].size() > 0
-                && doc[params.twinsSeen].value.toInstant().toEpochMilli() >= params.since;
+                && ((doc.containsKey(params.twinsSeen) && doc[params.twinsSeen].size() > 0
+                    && doc[params.twinsSeen].value.toInstant().toEpochMilli() >= params.since)
+                || (doc.containsKey(params.twinsExpires) && doc[params.twinsExpires].size() > 0
+                    && doc[params.twinsExpires].value.toInstant().toEpochMilli() > params.now));
             boolean u = !t || (doc.containsKey(params.ownSeen) && doc[params.ownSeen].size() > 0
-                && doc[params.ownSeen].value.toInstant().toEpochMilli() >= params.since);
+                && doc[params.ownSeen].value.toInstant().toEpochMilli() >= params.since)
+                || (doc.containsKey(params.ownExpires) && doc[params.ownExpires].size() > 0
+                    && doc[params.ownExpires].value.toInstant().toEpochMilli() > params.now);
             boolean own = u && doc.containsKey(params.own) && doc[params.own].size() > 0;
             boolean twins = t && doc.containsKey(params.twins) && doc[params.twins].size() > 0;
             """;
@@ -196,8 +202,9 @@ record JoinedOffersQuery(Market market, long freshSince, List<String> verticals,
                 .minimumShouldMatch("1")));
     }
 
+    /** Fresh best offer on a {@code timeStamp} path: seen since {@link #freshSince} or expiring after {@link #now}. */
     private Query since(String path) {
-        return Query.of(q -> q.range(r -> r.date(d -> d.field(path).gte(String.valueOf(freshSince)))));
+        return ProductRepository.validOfferQuery(path, freshSince, now);
     }
 
     private static Query exists(String path) {
@@ -227,10 +234,13 @@ record JoinedOffersQuery(Market market, long freshSince, List<String> verticals,
             RuntimeScript script = RUNTIME_SCRIPTS.get(entry.getKey());
             return new RuntimeField(entry.getValue(), script.type(), USABLE_SCRIPT + script.source(), Map.of(
                     "since", freshSince,
+                    "now", now,
                     "group", GROUP_VERTICAL,
                     "vertical", verticals.getFirst(),
                     "ownSeen", MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_TIMESTAMP),
                     "twinsSeen", MarketPriceFields.twinsPath(market, MarketPriceFields.MIN_PRICE_TIMESTAMP),
+                    "ownExpires", MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_EXPIRES_AT),
+                    "twinsExpires", MarketPriceFields.twinsPath(market, MarketPriceFields.MIN_PRICE_EXPIRES_AT),
                     "own", MarketPriceFields.path(market, entry.getKey()),
                     "twins", MarketPriceFields.twinsPath(market, entry.getKey())));
         }).toList();

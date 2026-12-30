@@ -30,26 +30,6 @@
                   v-html="sanitize(endOfLifeDescription)"
                 />
                 <!-- eslint-enable vue/no-v-html -->
-
-                <div
-                  v-if="minAttributes.length"
-                  class="product-vigilance__min-attributes"
-                >
-                  <div
-                    v-for="attr in minAttributes"
-                    :key="attr.name"
-                    class="product-vigilance__min-attribute-item"
-                  >
-                    <span class="product-vigilance__min-attribute-label">
-                      {{ attr.name }}
-                    </span>
-                    <ProductAttributeSourcingLabel
-                      :sourcing="attr.sourcing"
-                      :value="attr.sourcing?.bestValue ?? attr.value ?? ''"
-                      :enable-tooltip="true"
-                    />
-                  </div>
-                </div>
               </div>
             </div>
           </v-card-text>
@@ -293,53 +273,36 @@ const formattedSupportStartDate = computed(() => {
 
 const productBrand = computed(() => product.value.identity?.brand ?? '')
 
+/**
+ * Support the brand guarantees once the product is no longer sold, in years (EPREL). The timeline of front-api
+ * counts it from the same date (`EPREL_SUPPORT_END`). Spare parts and software updates have their own attributes.
+ */
+const GUARANTEED_SUPPORT_KEY = 'MINGUARANTEEDSUPPORTYEARS'
+
+const legalSupportDuration = computed(() => {
+  const attribute =
+    product.value.attributes?.indexedAttributes?.[GUARANTEED_SUPPORT_KEY]
+  const years = Number(attribute?.numericValue ?? attribute?.value)
+  return years > 0 ? t('common.count.years', { count: years }, years) : null
+})
+
 const endOfLifeDescription = computed(() => {
-  if (!formattedSupportStartDate.value) {
-    return t('product.impact.endOfLifeDescriptionFallback', {
-      brand: productBrand.value,
+  const brand = productBrand.value
+  const onMarketEndDate = formattedSupportStartDate.value
+  if (!onMarketEndDate) {
+    return t('product.impact.endOfLifeDescriptionFallback', { brand })
+  }
+  if (!legalSupportDuration.value) {
+    return t('product.impact.endOfLifeDescriptionWithoutSupport', {
+      brand,
+      onMarketEndDate,
     })
   }
   return t('product.impact.endOfLifeDescription', {
-    brand: productBrand.value,
-    onMarketEndDate: formattedSupportStartDate.value,
+    brand,
+    onMarketEndDate,
     legalSupportDuration: legalSupportDuration.value,
   })
-})
-
-const minAttributes = computed(() => {
-  const allAttributes = product.value.attributes?.allAttributes ?? {}
-  return Object.entries(allAttributes)
-    .filter(([key]) => key.toUpperCase().startsWith('MIN_'))
-    .map(([, attr]) => attr)
-    .filter(attr => !!attr && attr.name)
-})
-
-const legalSupportDuration = computed(() => {
-  const allAttributes = product.value.attributes?.allAttributes ?? {}
-  // Heuristic: search for MIN_GUARANTEED_...SPARE_PARTS or similar that implies support duration
-  // We prefer attributes that mention spare parts or support
-  const attrEntry = Object.entries(allAttributes).find(
-    ([key]) =>
-      key.toUpperCase().startsWith('MIN_') &&
-      (key.toUpperCase().includes('SPARE') ||
-        key.toUpperCase().includes('SUPPORT'))
-  )
-
-  if (attrEntry) {
-    const val = attrEntry[1].sourcing?.bestValue
-    if (val) {
-      // A plain number is a count of years in EPREL.
-      const numeric = Number(val)
-      if (!isNaN(numeric)) {
-        return t('common.count.years', { count: numeric }, numeric)
-      }
-      return val
-    }
-  }
-
-  // Fallback: check timeline duration between onMarketEndDate and EPREL_SUPPORT_END
-  // Not implemented to avoid complexity, defaulting to generic fallback if attribute not found
-  return t('product.impact.legalSupportDurationUnknown')
 })
 
 // --- Conflicting Attributes Logic ---
@@ -546,27 +509,5 @@ function sanitize(content: string | null | undefined): string {
 .product-vigilance__conflict-item {
   font-size: 0.95rem;
   color: rgba(var(--v-theme-text-primary), 0.95);
-}
-
-.product-vigilance__min-attributes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(var(--v-theme-on-warning), 0.15);
-}
-
-.product-vigilance__min-attribute-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  font-size: 0.9rem;
-}
-
-.product-vigilance__min-attribute-label {
-  color: rgba(var(--v-theme-text-primary), 0.9);
-  font-weight: 600;
 }
 </style>

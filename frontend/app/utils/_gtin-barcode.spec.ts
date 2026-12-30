@@ -2,7 +2,7 @@ import {
   BarcodeFormat,
   BinaryBitmap,
   HybridBinarizer,
-  MultiFormatReader,
+  MultiFormatOneDReader,
   RGBLuminanceSource,
 } from '@zxing/library'
 import { describe, expect, it } from 'vitest'
@@ -24,7 +24,7 @@ const scan = (value: unknown) => {
     }
   }
   const source = new RGBLuminanceSource(pixels, width * scale, height * scale)
-  const result = new MultiFormatReader().decode(
+  const result = new MultiFormatOneDReader(new Map()).decode(
     new BinaryBitmap(new HybridBinarizer(source))
   )
   const format = BarcodeFormat[result.getBarcodeFormat()]

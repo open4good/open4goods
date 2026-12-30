@@ -7,6 +7,7 @@ import java.util.Objects;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.OfferValidity;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 
@@ -62,13 +63,12 @@ public final class ProductIndexability {
 	 * @param offer       offer to check, may be {@code null}
 	 * @param nowMillis   current instant, epoch milliseconds
 	 * @param maxOfferAge maximum age of an active offer
-	 * @return {@code true} when the offer has a timestamp no older than {@code maxOfferAge}
+	 * @return {@code true} when the offer has a timestamp no older than {@code maxOfferAge}, or an
+	 *         {@link AggregatedPrice#getExpiresAt()} after {@code nowMillis} ({@link OfferValidity})
 	 */
 	public static boolean isActiveOffer(AggregatedPrice offer, long nowMillis, Duration maxOfferAge) {
-		if (offer == null || offer.getTimeStamp() == null) {
-			return false;
-		}
-		return nowMillis - offer.getTimeStamp() <= Objects.requireNonNull(maxOfferAge, "maxOfferAge").toMillis();
+		return OfferValidity.isValid(offer,
+				nowMillis - Objects.requireNonNull(maxOfferAge, "maxOfferAge").toMillis(), nowMillis);
 	}
 
 	/**

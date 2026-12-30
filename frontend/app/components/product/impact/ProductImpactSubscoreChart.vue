@@ -3,17 +3,20 @@
     <p class="impact-subscore-chart__title">
       {{ t('product.impact.subscoreChart.title') }}
     </p>
-    <ClientOnly>
-      <VueECharts
-        v-if="chartOption"
-        :option="chartOption"
-        :autoresize="true"
-        class="impact-subscore-chart__echart"
-      />
-      <template #fallback>
-        <div class="impact-subscore-chart__placeholder" />
-      </template>
-    </ClientOnly>
+    <!-- Holds the height while the code of the chart loads (GOU-5661). -->
+    <div class="impact-subscore-chart__frame">
+      <ClientOnly>
+        <VueECharts
+          v-if="chartOption"
+          :option="chartOption"
+          :autoresize="true"
+          class="impact-subscore-chart__echart"
+        />
+        <template #fallback>
+          <div class="impact-subscore-chart__placeholder" />
+        </template>
+      </ClientOnly>
+    </div>
   </div>
 </template>
 
@@ -512,15 +515,18 @@ const buildAbsoluteDistribution = () => {
   color: rgb(var(--v-theme-text-primary));
 }
 
-.impact-subscore-chart__echart {
+.impact-subscore-chart__frame {
   height: 220px;
+}
+
+.impact-subscore-chart__echart {
   /* The canvas has a fixed width in px: without this, it keeps the table cell
      around the card from shrinking with the window (GOU-5302). */
   contain: inline-size;
 }
 
 .impact-subscore-chart__placeholder {
-  height: 220px;
+  height: 100%;
   border-radius: 18px;
   background: rgba(148, 163, 184, 0.15);
 }

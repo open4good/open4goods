@@ -14,9 +14,9 @@ import { NOINDEX_ROBOTS, resolveNoindexRobots } from './sitemap-config'
 const PAGE_EDITIONS: Readonly<Record<string, readonly Edition[]>> = {
   blog: ['fr-FR'],
   'blog-slug': ['fr-FR'],
-  'data-privacy': ['fr-FR', 'fr-BE'],
+  'data-privacy': ['fr-FR', 'de-AT', 'fr-BE'],
   'guides-slug': ['fr-FR'],
-  'legal-notice': ['fr-FR', 'fr-BE'],
+  'legal-notice': ['fr-FR', 'de-AT', 'fr-BE'],
   'marques-slug': ['fr-FR'],
   'question-page': ['fr-FR'],
   questions: ['fr-FR'],
