@@ -324,14 +324,16 @@ Constraints known on 2026-11-28:
   - An offer whose merchant is in another country says so (`homeMarket` of front-api, ADR 0025, section 4).
   - Every cache of front-api data or of a computed result has the edition in its key.
   - Lists, filters and counts of products for sale hold the products with an offer on the market of the edition.
-    front-api also lists there the products offered in France only: the server filters them out, in
-    `get_category_stats` and `list_category_filters` too. `ratedCount` of a category stays that of the single cohort.
+    Unlike the site (ADR 0025, amendment of 2026-12-26 on GOU-4375), which also lists the products offered in France
+    only, the server filters them out, in `get_category_stats` and `list_category_filters` too. `ratedCount` of a
+    category stays that of the single cohort.
   - "French market" in the amendment of 2026-12-29 reads "market of the edition". The search still expects French words
     in `fr-FR` and `fr-BE`. For `de-AT` it is to be checked first: inside a category, front-api searches with its
     French rules whatever the edition.
   - Usage events carry the edition applied, from the closed list of the open editions, or `uncovered` for a refused
     tag. Never the tag sent by the client. The rule that no argument is collected stands for all the others.
   - The internal listener (ADR 0023) keeps the default: the question pages exist in `fr-FR` only.
-  - Not decided: German texts of the server, and whether the argument ships before the first opening. A new argument is
-    a change of the tool contract: before the ChatGPT listing (GOU-2904) it costs nothing, after it a new review. The
-    state of that listing was not checked here.
+  - The new argument and the new result fields change the tool contract: they ship together, once, since the
+    directories that list the server and review such changes (Claude, ChatGPT) review it again. The state of these
+    listings was not checked here (GOU-2904 for ChatGPT).
+  - Not decided: the German texts of the server, and whether the argument ships before the first opening.
