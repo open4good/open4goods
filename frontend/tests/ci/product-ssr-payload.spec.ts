@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test'
 
 /**
  * The product page keeps out of its `__NUXT_DATA__` what it never reads back (GOU-3610): the
- * vertical config (`categories-current`, about 80 kB) and the latest release note beyond its name
- * (about 11 kB). Its SEO content stays server-rendered: H1, canonical, Product JSON-LD.
+ * vertical config beyond the fields it reads (`categories-current`, about 80 kB) and the latest
+ * release note beyond its name (about 11 kB). Its SEO content stays server-rendered: H1, canonical, Product JSON-LD.
  * The product is served by the stub from tests/ci/fixtures/product-tv.json.
  */
 const PRODUCT_PATH =
@@ -78,8 +78,25 @@ test('the product page payload keeps the vertical config and the release body ou
   expect(payload.data['latest-release']).toEqual({
     name: expect.stringMatching(/^v\d/),
   })
-  // The vertical config fields never reach the payload (`attributesConfig` is its largest part).
-  expect(rawPayload).not.toContain('"attributesConfig"')
+  // Only the fields of the vertical config the page reads reach the payload (GOU-5637): the browser
+  // does not fetch it again to hydrate, and the whole config (about 80 kB) stays out.
+  expect(payload.data['product-category-televiseurs']).toMatchObject({
+    id: 'tv',
+    verticalHomeUrl: expect.any(String),
+    attributesConfig: {
+      configs: expect.arrayContaining([
+        expect.objectContaining({ key: expect.any(String) }),
+      ]),
+    },
+  })
+  for (const field of [
+    '"parser"',
+    '"nudgeToolConfig"',
+    '"matchingCategories"',
+    '"referentials"',
+  ]) {
+    expect(rawPayload).not.toContain(field)
+  }
 })
 
 test('the product payload keeps only the reference and raw attribute fields the page reads (GOU-5635)', async ({

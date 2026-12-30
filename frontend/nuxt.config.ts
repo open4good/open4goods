@@ -33,7 +33,10 @@ import {
   stripHeavyChunkPreloads,
 } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
-import { mdiIconModulesPlugin } from './config/mdi-icon-modules'
+import {
+  isMdiIconModule,
+  mdiIconModulesPlugin,
+} from './config/mdi-icon-modules'
 import { preloadCssHashPlugin } from './config/preload-css-hash'
 import { addImageDimensions } from './config/content-image-dimensions'
 import { applyBlogHeadingAnchors } from './shared/utils/blog-heading-anchors'
@@ -563,6 +566,15 @@ export default defineNuxtConfig({
                       pattern.test(id)
                     )?.chunkName,
                   priority: 1,
+                },
+                // The icons several chunks share, in one file: Rolldown gave each set of importers its own, and a
+                // product page loaded 29 files of 80 to 900 bytes before hydration (GOU-5637). The icons of the
+                // entry stay in it (higher priority), those of a single chunk stay in that chunk.
+                {
+                  name: 'mdi-icons',
+                  test: isMdiIconModule,
+                  minShareCount: 2,
+                  priority: 0,
                 },
               ],
             },

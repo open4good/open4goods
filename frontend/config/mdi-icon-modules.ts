@@ -44,6 +44,10 @@ export const rewriteMdiImports = (code: string): string | null => {
   return changed ? rewritten : null
 }
 
+/** Whether a module id is the module of one icon, as `mdiIconModulesPlugin` resolves it. */
+export const isMdiIconModule = (id: string): boolean =>
+  id.startsWith(RESOLVED_PREFIX)
+
 /** Vite plugin of `rewriteMdiImports`, build only. */
 export const mdiIconModulesPlugin = {
   name: 'nudger:mdi-icon-modules',
