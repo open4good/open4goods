@@ -636,7 +636,7 @@ images de la page de la marque. Retirer `resources`, ou désactiver la marque, l
   pas `true`, reste (sauf arrivée d'une image `PRIMARY`) ; sinon elle est élue sans les images de marque. La première
   image de marque dont `addedText` vaut `false` ne la remplace que si elle manque ou si son `addedText` vaut `true`.
   Un verdict inconnu ne change rien.
-- **Site** : l'adresse d'origine n'est jamais donnée (`Product.unprocessedimages`), la légende est « Site de <marque> ».
+- **Site** : l'adresse d'origine n'est jamais donnée (`Product.unprocessedimages`), la légende est "Site de <marque>".
 - **Disque** : au plus six fichiers par fiche rattachée, 0,2 à 0,3 Mo chacun chez Bosch. Les fichiers des images retirées
   restent jusqu'au nettoyage du cache (`POST /batch/clean-resources`) ; un fichier nettoyé est repris une fois.
 
