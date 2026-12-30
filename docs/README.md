@@ -45,7 +45,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Beta deployment workflows (auto deploy on merge, BETA_DEPLOY_FREEZE, product pages smoke)](operations/ci-workflows-status.md)
 - [Open data generation in the api: schedule, manual run, monitoring (GOU-2248)](operations/opendata-generation.md)
 - [Open data mirrors: data.gouv.fr sync from the public manifest (GOU-2241)](operations/opendata-mirrors.md)
-- [Reference datasets snapshot: GET /reference-datasets as an artifact, beta (GOU-3356)](operations/reference-datasets-snapshot.md)
+- [Reference datasets snapshot: GET /reference-datasets or GET /feeds/line-registry as an artifact, beta or prod (GOU-3356, GOU-5715)](operations/reference-datasets-snapshot.md)
 - [GitHub issues opened by a human: signed webhook to the Growth routine (GOU-5399)](operations/github-issue-intake.md)
 - [Offer expiry by feed read: read the measure, decide on `on` (GOU-4803)](operations/offer-expiry-by-feed-read.md)
 - [ADR index](adr/README.md)
