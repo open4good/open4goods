@@ -72,12 +72,14 @@ USER_AGENT = "open4goods-opendata-mirrors/1.0 (+https://nudger.fr/opendata)"
 VERTICAL_LABELS = {
     "air-conditioner": "climatiseurs",
     "dishwasher": "lave-vaisselle",
+    "freezer": "congélateurs",
     "laptop": "ordinateurs portables",
     "oven": "fours",
     "refrigerator": "réfrigérateurs",
     "smartphones": "smartphones",
     "tv": "téléviseurs",
     "washing-machine": "lave-linge",
+    "wine-cooler": "caves à vin",
 }
 
 DATAGOUV_DESCRIPTION = """Ce jeu de données de [Nudger](https://nudger.fr) est mis à jour chaque semaine. Les fichiers \
