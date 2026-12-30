@@ -263,6 +263,17 @@ class FeedLineSkippingTest {
 		assertThat(told).hasValue(1);
 	}
 
+	/** The same price read again is another read: the shipping cost or the stock can differ. */
+	@Test
+	void anOfferOfTheSamePriceButOfAnotherReadIsNotTheOneOfTheLine() {
+		DataFragment fragment = fragment(GROUP_1, row("a", 20));
+		store.aggregateAndstore(List.of(fragment));
+		Product product = products.get(Long.valueOf(GTIN));
+		assertThat(PriceAggregationService.showsFragment(fragment, product)).isTrue();
+		now.addAndGet(1000);
+		assertThat(PriceAggregationService.showsFragment(fragment(GROUP_1, row("a", 20)), product)).isFalse();
+	}
+
 	private static DataFragment told(DataFragment fragment, AtomicInteger counter) {
 		fragment.setOnWritten(counter::incrementAndGet);
 		return fragment;
