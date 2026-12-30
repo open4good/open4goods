@@ -26,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
@@ -154,7 +155,8 @@ public class ResourceController {
 
 		VerticalConfig vConf = verticalsConfigService.getConfigById(verticalId);
 		//		NOTE(security,p2) : Resolution acts as sanitisation
-		if (null == vConf) {
+		// A vertical can be open without an image yet (GOU-5683)
+		if (null == vConf || !StringUtils.hasText(vConf.getVerticalImage())) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Image not found");
 		}
 
