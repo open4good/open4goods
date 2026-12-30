@@ -2,7 +2,7 @@
 # reference dataset (TcoCertifiedProvider). Catalogue entry added with the monitor vertical (GOU-5623). Displayed, never
 # rated: alone, without TCO_CERTIFIED, it says that the certificate has expired ("certified until ...", GOU-5621).
 key: "TCO_CERTIFIED_VALID_UNTIL"
-faIcon: "mdi-calendar-check"
+faIcon: "mdi-calendar-clock"
 name:
   default: "TCO Certified until"
   fr: "Certifié TCO Certified jusqu'au"
