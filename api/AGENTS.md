@@ -337,7 +337,7 @@ disque, mais ceux des images retirées ne sont plus référencés : le nettoyage
 2. **Choisir** (`filterRetainedResources`, règles inchangées) : exclusions MD5, doublons MD5, images trop petites.
    Entre deux fichiers identiques, le gagnant reste le même qu'avant : la couverture en place puis l'image déclarée
    principale quand une source est au plafond, sinon le premier dans l'ordre du `HashSet`, souvent l'URL que le flux
-   vient de rajouter.
+   vient de rajouter. Une image de marque passe toujours après les autres (GOU-5536).
 3. **Analyser** (`analyseImage` : empreinte visuelle, texte ajouté, embedding) seulement les images lues dans la passe
    et choisies. Si une image identique (même MD5) de la fiche a déjà une analyse exploitable (dimensions et embedding),
    le gagnant en reçoit une copie séparée (`ImageInfo` neuf, embedding recopié, `consistencyScore` recalculé ensuite) ;
@@ -369,7 +369,9 @@ fichier référencé comme orphelin. Si le tas ne suffit pas, le run s'abandonne
   (`ProductRepository#bulkUpdateDocument`, champs `price` et `offersCount`) : ni les embeddings ni les autres champs
   ne sont relus ou réécrits.
 - `ALL` (comportement GOU-1592) : les offres, puis `Product.removeDatasourceData` (clé de `datasourceCodes`, alias de
-  marque, catégorie, description, sources d'attributs ; une catégorie encore portée par une autre datasource reste).
+  marque, catégorie, description, sources d'attributs, images et documents depuis GOU-5536 ; une fiche dont la
+  couverture part en reçoit une autre à la prochaine complétion ; une catégorie encore portée par une autre datasource
+  reste).
   Lecture et écriture (`store`) du produit complet, embeddings compris.
 
 Dans les deux cas, meilleure offre (`price.minPrice`), `offersCount` et `price.conditions` sont recalculés sur les
@@ -447,7 +449,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
 - retire du produit la contribution précédente de la source (`removeDatasourceData`), pour qu'un attribut que
   l'enregistrement n'émet plus ne garde pas sa valeur périmée face à une autre source (GOU-4166), puis construit un
   `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
-  attributs de l'enregistrement, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
+  attributs de l'enregistrement, images pour une marque, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
   écrit `sourceAttributions.<id>` et la clé `<id>` de `datasourceCodes` (donc `sources`) ;
 - retire, pour un enregistrement disparu ou `ENDED`, les données de la source du produit qui le porte
   (`exportAllWithSource`, puis `removeDatasourceData` et `onProduct`) ;
@@ -463,7 +465,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   lecture (règle de `BatchOfferMerger` sans offre de batch, GOU-1709). Même fenêtre restante que le batch : à lancer
   hors du batch de 13 h (crons 04:30 et 04:45).
 
-Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes` et passage avec écriture
+Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes`, `resources` hors des sites de marques et passage avec écriture
 d'une source non activée arrêtent le passage avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
 passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN, par marque/modèle et par
 famille, devancés par un autre enregistrement de la famille (`OUTRANKED`), rattachés par modèle EPREL (`MATCHED_EPREL_MODEL`), non certifiés (`notCertified`), modèles proches sans valeur (`nearModels`), conflits de famille, ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
@@ -616,6 +618,27 @@ Réglages `reference-datasets.brand-<marque>.*`, `enabled: false` par défaut et
   cours), `POST /brand-sites/{marque}/enable` (lève la suspension après vérification par une personne) et
   `GET /brand-sites` (réglages, état, dernier rapport). Rôle `ADMIN`.
 - Chaque session écrit `_report.json` et la ligne `Brand site session: ...` dans le journal de l'api.
+
+### Images des marques (GOU-5536)
+
+`reference-datasets.brand-<marque>.project: [attributes, resources]`, en bêta seulement, ajoute à une fiche jusqu'à six
+images de la page de la marque. Retirer `resources`, ou désactiver la marque, les retire au passage suivant.
+
+- **Téléchargement** : par la session de lecture, jamais par le batch, sur les `image-hosts` du fichier de la marque.
+  `BrandImageCache` donne au lecteur les pages voulues (rattachées à un produit dans l'instantané de la source, ou
+  absentes de lui) et le fichier du cache des ressources. Il faut donc un premier passage de projection : les images
+  arrivent sur les fiches le lendemain de la première lecture.
+- **Projection** : `ReferenceRecord.images` ne porte que les images dont le fichier est en cache. Une image encore listée garde
+  son analyse et reste couverture (`Product.removeDatasourceData` avec les adresses gardées). Une adresse déjà
+  apportée par une autre source reste à elle. Jamais `PRIMARY` ; le rang dans la page est le tag `brand-image-<rang>`.
+- **Complétion** (`ResourceCompletionService`) : une image de marque sans fichier est écartée sans requête. Entre deux
+  fichiers identiques, celui de l'autre source reste. La couverture en place, si son `addedText` ne vaut
+  pas `true`, reste (sauf arrivée d'une image `PRIMARY`) ; sinon elle est élue sans les images de marque. La première
+  image de marque dont `addedText` vaut `false` ne la remplace que si elle manque ou si son `addedText` vaut `true`.
+  Un verdict inconnu ne change rien.
+- **Site** : l'adresse d'origine n'est jamais donnée (`Product.unprocessedimages`), la légende est « Site de <marque> ».
+- **Disque** : au plus six fichiers par fiche rattachée, 0,2 à 0,3 Mo chacun chez Bosch. Les fichiers des images retirées
+  restent jusqu'au nettoyage du cache (`POST /batch/clean-resources`) ; un fichier nettoyé est repris une fois.
 
 ## Reprises de l'index produits par lots (backfill)
 

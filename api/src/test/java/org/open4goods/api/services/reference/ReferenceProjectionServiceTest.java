@@ -22,8 +22,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.function.UnaryOperator;
 
+import org.open4goods.model.resource.Resource;
+import org.open4goods.model.resource.ResourceType;
+import org.open4goods.model.resource.ImageInfo;
+import org.open4goods.api.services.aggregation.services.realtime.MediaAggregationService;
+import org.open4goods.api.services.resource.SourceImageCap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -253,11 +260,82 @@ class ReferenceProjectionServiceTest {
 		assertThat(provenance.date()).isEqualTo(readAt.toEpochMilli());
 	}
 
+	/**
+	 * GOU-5536: an image still listed keeps its analysis and stays the cover when the page is written again, an image no
+	 * longer listed leaves, and an address a merchant gave first stays to the merchant. Without {@code resources}, the
+	 * next pass removes them.
+	 */
+	@Test
+	void aRecordWrittenAgainKeepsTheAnalysisOfItsImages() throws Exception {
+		String merchantUrl = "https://media.example/shared.webp";
+		Product product = product(GTIN, "tv");
+		Resource merchant = new Resource(merchantUrl);
+		merchant.setDatasourceName("shop.example");
+		merchant.setTags(Set.of("merchant"));
+		product.getResources().add(merchant);
+		index.put(Long.valueOf(GTIN), product);
+		TestBrandProvider bosch = new TestBrandProvider("bosch");
+		ReferenceSourceProperties settings = source();
+		settings.setProject(List.of(ProjectionPart.ATTRIBUTES, ProjectionPart.RESOURCES));
+		ReferenceProjectionService service = service(realAggregator(), Map.of("brand-bosch", settings), bosch);
+		List<String> images = List.of("https://media.example/1.webp", "https://media.example/2.webp", merchantUrl);
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), images));
+		service.project("brand-bosch", false);
+		Resource first = brandImages(product).get("https://media.example/1.webp");
+		assertThat(brandImages(product)).containsOnlyKeys(images.get(0), images.get(1));
+		assertThat(first.getTags()).containsExactly(ReferenceProjectionService.BRAND_IMAGE_RANK_TAG + "0");
+		assertThat(first.getHardTags()).isEmpty();
+		assertThat(merchant.getTags()).containsExactly("merchant");
+		first.setProcessed(true);
+		first.setResourceType(ResourceType.IMAGE);
+		first.setImageInfo(new ImageInfo());
+		first.getImageInfo().setAddedText(false);
+		product.setCoverImagePath(first.path());
+
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "13 kg"), images.subList(0, 1)));
+		service.project("brand-bosch", false);
+
+		assertThat(product.getAttributes().getIndexed().get("WEIGHT").getValue()).isEqualTo("13");
+		assertThat(brandImages(product)).containsOnlyKeys(images.get(0));
+		assertThat(brandImages(product).get(images.get(0)).getImageInfo().getAddedText()).isFalse();
+		assertThat(brandImages(product).get(images.get(0)).isProcessed()).isTrue();
+		assertThat(product.getCoverImagePath()).isEqualTo(first.path());
+
+		// The images are no longer projected: the provider lists none
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "13 kg"), List.of()));
+		service.project("brand-bosch", false);
+		assertThat(product.getResources()).containsExactly(merchant);
+		assertThat(product.getCoverImagePath()).isNull();
+	}
+
+	/** ADR 0028, section 5: the images are for the brand sites only. */
+	@Test
+	void imagesAreRefusedForAnyOtherSource() {
+		ReferenceSourceProperties settings = source();
+		settings.setProject(List.of(ProjectionPart.ATTRIBUTES, ProjectionPart.RESOURCES));
+
+		ReferenceProjectionReport report = service(settings).project(TestReferenceProvider.ID, false);
+
+		assertThat(report.getImport().getAbortReason()).contains("brand sites only");
+		assertThat(provider.reads).isZero();
+		verifyNoInteractions(repository);
+	}
+
+	private static Map<String, Resource> brandImages(Product product) {
+		return product.getResources().stream().filter(r -> "manufacturer".equals(r.getDatasourceName()))
+				.collect(Collectors.toMap(Resource::getUrl, Function.identity()));
+	}
+
+	private static ReferenceRecord brandRecord(String brand, Map<String, String> attributes, List<String> images) {
+		return new ReferenceRecord(brand + ":REF1", Set.of(GTIN), brand, Set.of("REF1"), "tv", attributes, Map.of(),
+				"https://example.org/REF1", null, RecordState.ACTIVE, null, images);
+	}
+
 	/** GOU-5535: a brand that never projected anything costs no product read and no write while it is disabled. */
 	@Test
 	void aDisabledBrandWithoutProjectedValueReadsNothing() {
 		TestBrandProvider bosch = new TestBrandProvider("bosch");
-		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), (Instant) null));
 		ReferenceProjectionService service = service(aggregator, Map.of("brand-bosch", disabled()), bosch);
 
 		ReferenceProjectionReport report = service.project("brand-bosch", false);
@@ -276,7 +354,7 @@ class ReferenceProjectionServiceTest {
 		StandardAggregator realAggregator = realAggregator();
 		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
 		TestBrandProvider bosch = new TestBrandProvider("bosch");
-		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), (Instant) null));
 		service(realAggregator, Map.of("brand-bosch", source()), bosch).project("brand-bosch", false);
 		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
 				.thenAnswer(invocation -> index.values().stream());
@@ -307,7 +385,7 @@ class ReferenceProjectionServiceTest {
 		StandardAggregator realAggregator = realAggregator();
 		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
 		TestBrandProvider bosch = new TestBrandProvider("bosch");
-		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), (Instant) null));
 		service(realAggregator, Map.of("brand-bosch", source()), bosch).project("brand-bosch", false);
 		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
 				.thenAnswer(invocation -> index.values().stream());
@@ -336,7 +414,7 @@ class ReferenceProjectionServiceTest {
 		StandardAggregator realAggregator = realAggregator();
 		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
 		TestBrandProvider bosch = new TestBrandProvider("bosch");
-		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), (Instant) null));
 		ReferenceProjectionService enabled = service(realAggregator, Map.of("brand-bosch", source()), bosch);
 		enabled.project("brand-bosch", false);
 		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
@@ -358,7 +436,7 @@ class ReferenceProjectionServiceTest {
 		StandardAggregator realAggregator = realAggregator();
 		index.put(Long.valueOf(GTIN), product(GTIN, "tv"));
 		TestBrandProvider bosch = new TestBrandProvider("bosch");
-		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), null));
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), (Instant) null));
 		doThrow(new IllegalStateException("cut")).doNothing().when(repository).addToFullindexationQueue(anyCollection());
 		assertThat(service(realAggregator, Map.of("brand-bosch", source()), bosch).project("brand-bosch", false).getError())
 				.contains("cut");
@@ -433,6 +511,11 @@ class ReferenceProjectionServiceTest {
 		public boolean retractsWhenDisabled() {
 			return true;
 		}
+
+		@Override
+		public boolean emitsImages() {
+			return true;
+		}
 	}
 
 	private static ReferenceRecord tvRecord(Map<String, String> attributes) {
@@ -453,7 +536,8 @@ class ReferenceProjectionServiceTest {
 				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
 		return new StandardAggregator(List.of(new AttributeRealtimeAggregationService(brandService,
 				LoggerFactory.getLogger(ReferenceProjectionServiceTest.class), Mockito.mock(IcecatFeatureResolver.class),
-				ShippedSourceClasses.RESOLVER)), verticals);
+				ShippedSourceClasses.RESOLVER), new MediaAggregationService(
+						LoggerFactory.getLogger(ReferenceProjectionServiceTest.class), new SourceImageCap(50))), verticals);
 	}
 
 	/** P0-10: whatever the record holds, the fragment carries its attributes and the GTIN only. */

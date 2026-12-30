@@ -265,7 +265,8 @@ brand-sites:
     cron: "0 0 9 * * *"
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
-# Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
+# Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only,
+# and resources, the images, for the brand sites (ADR 0028, GOU-5536): off here and in prod.
 # Disabling a source keeps the values it projected (manual purge), but for the brand sites: the next pass removes them.
 reference-datasets:
   fr-indice-durabilite:

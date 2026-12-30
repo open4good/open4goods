@@ -142,6 +142,13 @@ A brand value read for one GTIN reaches its twins only as a twin value. It is ne
   only if it has none itself (`AddedTextDetector`).
 - `Product.removeDatasourceData` also removes the resources of the source. A projection that writes a record again keeps
   the analysis of the images still listed, so that a pass does not download them again.
+- **`image-hosts` of the brand file is a list of its own**, apart from the hosts of the pages (GOU-5536). The images are
+  downloaded at the end of the session, for the stored pages attached to a product. The refusal of an image host stops
+  the images and counts for them alone: the pages of the brand are still read. Bosch declares one host; Smeg none, since
+  its images redirect to a host whose `robots.txt` answers 403 (2026-12-30).
+- Only an image whose file is in the cache is projected. A brand image without file is dropped by the image completion,
+  which never downloads it, and its address is never given to a visitor.
+- Of two identical files, the one of another source stays, so that disabling a brand takes no image from it.
 
 ### 9. Two limits, each held by a test
 

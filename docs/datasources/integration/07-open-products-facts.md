@@ -204,7 +204,7 @@ Champs `Product` : `sourceAttributions` (P0-4). Attribution par image : nouveau 
 4. **Retrait et remplacement** : `Product.removeDatasourceData` ne retire ni les `resources` ni
    les `offerNames` (lecture du code, `Product.java:381`). `MediaAggregationService` déduplique
    par URL seulement : quand OPF change d'image de face (nouvel `imgid`), l'ancienne image reste.
-   Proposition S1 : retirer les ressources dont `datasourceName` vaut l'identifiant de la
+   Fait par GOU-5536 pour les `resources` (retrait, et remplacement à la projection). Proposition S1 : retirer les ressources dont `datasourceName` vaut l'identifiant de la
    source, et remplacer, à la projection, les ressources de la source au lieu de les ajouter.
    `offerNames` est un `Set<String>` sans source : un nom OPF disparu ne peut pas être retiré
    (accepté, ou proposition de noms par source, hors périmètre).

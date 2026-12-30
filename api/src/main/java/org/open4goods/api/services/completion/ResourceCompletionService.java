@@ -34,6 +34,7 @@ import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ResourceCompletionConfig;
 import org.open4goods.api.config.yml.ResourceCompletionUrlTemplate;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
+import org.open4goods.api.services.reference.ReferenceProjectionService;
 import org.open4goods.api.services.resource.SourceImageCap;
 import org.open4goods.commons.services.AbstractCompletionService;
 import org.open4goods.commons.services.ResourceService;
@@ -50,6 +51,7 @@ import org.open4goods.model.vertical.ResourcesAggregationConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.SourceClassResolver;
 import org.open4goods.verticals.VerticalsConfigService;
 
 import dev.brachtendorf.jimagehash.hash.Hash;
@@ -282,6 +284,12 @@ public class ResourceCompletionService extends AbstractCompletionService
                 .filter(r -> r.getResourceType() == ResourceType.IMAGE)
                 .filter(r -> r.getImageInfo() != null)
                 .toList();
+        List<Resource> brandImages = imageResources.stream().filter(ResourceCompletionService::isBrandImage).toList();
+        if (!brandImages.isEmpty())
+        {
+            // The cover is elected among the other images only (GOU-5536)
+            imageResources = imageResources.stream().filter(r -> !isBrandImage(r)).toList();
+        }
         List<List<Resource>> clusters = classifyWithEmbeddings(imageResources);
         // Only here are the size and the group of every image known (GOU-5019)
         int trimmed = imageCap.trim(data, coverInPlace, templateUrls(data));
@@ -297,10 +305,61 @@ public class ResourceCompletionService extends AbstractCompletionService
         logger.info("{} - {} retained resources, {} processed, {} images analysed, {} left out by the image cap, {} clusters",
                 data.gtin(), data.getResources().size(), resourcesToProcess.size(), analysed, trimmed, clusters.size());
 
-        if (!keepCoverInPlace(data, coverInPlace, representativeImages))
+        if (!keepCoverInPlace(data, isBrandImage(coverInPlace) ? null : coverInPlace, representativeImages,
+                !brandImages.isEmpty()))
         {
             setCoverImage(data, representativeImages);
         }
+        if (!brandImages.isEmpty())
+        {
+            useBrandCoverIfNeeded(data, brandImages);
+            // The groups of the gallery hold the brand images too
+            classifyWithEmbeddings(data.getResources().stream()
+                    .filter(r -> r.getResourceType() == ResourceType.IMAGE && r.getImageInfo() != null).toList());
+        }
+    }
+
+    /**
+     * Tells whether a resource comes from the site of its brand (ADR 0028, section 8). Its file is downloaded by the
+     * reading session of that site, never here.
+     *
+     * @param resource resource to inspect, may be null
+     * @return true for an image of a brand site
+     */
+    private static boolean isBrandImage(Resource resource)
+    {
+        return resource != null && SourceClassResolver.MANUFACTURER_DATASOURCE.equals(resource.getDatasourceName());
+    }
+
+    /**
+     * Uses an image of the brand as cover when the elected one is missing or carries added text, and only an image known
+     * to carry none: the first of the page. An unknown verdict changes nothing.
+     *
+     * @param data product whose cover was just elected among the other images
+     * @param brandImages images of the brand retained on the product
+     */
+    private void useBrandCoverIfNeeded(Product data, List<Resource> brandImages)
+    {
+        boolean usable = coverResource(data)
+                .filter(cover -> cover.getImageInfo() == null || !Boolean.TRUE.equals(cover.getImageInfo().getAddedText()))
+                .isPresent();
+        if (usable)
+        {
+            return;
+        }
+        brandImages.stream().filter(r -> Boolean.FALSE.equals(r.getImageInfo().getAddedText()))
+                .min(Comparator.comparing(ResourceCompletionService::brandImageRank).thenComparing(Resource::getUrl))
+                .ifPresent(cover -> data.setCoverImagePath(cover.path()));
+    }
+
+    /**
+     * @param image image of a brand
+     * @return its rank on the page, as tagged by the projection
+     */
+    private static String brandImageRank(Resource image)
+    {
+        return image.getTags().stream().filter(tag -> tag.startsWith(ReferenceProjectionService.BRAND_IMAGE_RANK_TAG))
+                .findFirst().orElse("~");
     }
 
     /**
@@ -421,16 +480,27 @@ public class ResourceCompletionService extends AbstractCompletionService
      * Keeps the cover of a product with a source at its maximum of images: the images left out change the weight of
      * the groups, which must not change the cover (GOU-5019). A {@code PRIMARY} image still replaces a cover that is
      * not one: only the hard tag counts here, as in {@link #setCoverImage}, otherwise the election would run and could
-     * pick a third image. The election is unchanged for any other product.
+     * pick a third image. A cover without added text is kept the same way on a product with images of its brand
+     * (GOU-5536). The election is unchanged for any other product.
      *
      * @param data product to update
      * @param coverInPlace image used as cover before this completion, may be null
      * @param representativeImages one image per image cluster
+     * @param withBrandImages whether the product holds images of the site of its brand
      * @return true when the cover was kept
      */
-    private boolean keepCoverInPlace(Product data, Resource coverInPlace, List<Resource> representativeImages)
+    private boolean keepCoverInPlace(Product data, Resource coverInPlace, List<Resource> representativeImages,
+            boolean withBrandImages)
     {
-        if (coverInPlace == null || !data.getResources().contains(coverInPlace) || !imageCap.isReached(data))
+        if (coverInPlace == null || !data.getResources().contains(coverInPlace))
+        {
+            return false;
+        }
+        // The election depends on the order of a set, which any image added changes: with images of the brand, a cover
+        // without added text is not elected again (GOU-5536)
+        boolean correct = coverInPlace.getImageInfo() != null
+                && !Boolean.TRUE.equals(coverInPlace.getImageInfo().getAddedText());
+        if (!imageCap.isReached(data) && !(withBrandImages && correct))
         {
             return false;
         }
@@ -536,6 +606,14 @@ public class ResourceCompletionService extends AbstractCompletionService
         resource.setTimeStamp(System.currentTimeMillis());
 
         File target = resourceService.getCacheFile(resource);
+        if (!target.exists() && isBrandImage(resource))
+        {
+            // The batch asks nothing to a brand site: the next reading session brings the file back
+            logger.warn("Brand image without cached file, left out: {}", safeLogUrl(resource.getUrl()));
+            resource.setStatus(ResourceStatus.IO_EXCEPTION);
+            resource.setEvicted(true);
+            return false;
+        }
         if (!target.exists())
         {
             downloadResource(resource, target);
@@ -797,6 +875,8 @@ public class ResourceCompletionService extends AbstractCompletionService
             candidates.sort(Comparator.comparing((Resource resource) -> resource != coverInPlace)
                     .thenComparing(resource -> !SourceImageCap.isDeclaredPrimary(resource)));
         }
+        // Of two identical files, the one of another source stays: it must not leave with the brand (GOU-5536)
+        candidates.sort(Comparator.comparing(ResourceCompletionService::isBrandImage));
         for (Resource resource : candidates)
         {
             if (resource.isEvicted())

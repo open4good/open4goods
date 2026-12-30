@@ -558,15 +558,15 @@ Ce que chaque source a le droit d'écrire sur `Product` se déclare dans
 
 Limites connexes, à traiter avec les plans à médias (07, 10) :
 
-- `Product.removeDatasourceData` ne retire ni les `resources` ni les `offerNames`.
+- `Product.removeDatasourceData` retire les `resources` de la source (GOU-5536), pas les `offerNames`.
 - `MediaAggregationService` déduplique par URL seulement : une image remplacée par la source
   reste sur le produit, dans la limite de 50 images par source par défaut
   (`resource-completion-config.max-images-per-source`, GOU-5019). À ce plafond, la complétion trie et la
   source n'apporte plus d'image nouvelle : l'image de remplacement n'entre donc pas, sauf si elle est
   marquée `PRIMARY` et que la source n'en a pas encore.
-- Aucune attribution par image n'existe (`Resource` n'a ni auteur ni licence), et
-  `ReferenceRecord` n'a pas de champ média. Il faut ajouter `media` au record et des champs
-  `author` et `license` à `Resource`.
+- Aucune attribution par image n'existe (`Resource` n'a ni auteur ni licence) : il faut des champs `author` et
+  `license` à `Resource`. `ReferenceRecord.images` porte les adresses des images, pour les sites de marques seulement
+  (`resources`, ADR 0028, GOU-5536).
 - Le contrat de `ReferenceDatasetProvider` doit aussi couvrir :
   - un répertoire de travail plutôt qu'un fichier (Open Prices joint quatre fichiers) ;
   - un provider sans téléchargement, qui moissonne une API (SPARQL et SRU de la BnF) ;
