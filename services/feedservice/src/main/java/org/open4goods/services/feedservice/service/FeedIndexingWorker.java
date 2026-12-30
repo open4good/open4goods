@@ -112,7 +112,7 @@ public class FeedIndexingWorker implements Runnable {
 	private static final String CLASSPATH_PREFIX = "classpath:";
 
 	// Default columns; a source can declare its own
-	private static final List<String> DEFAULT_URL_COLUMNS = List.of(
+	static final List<String> DEFAULT_URL_COLUMNS = List.of(
 	        "product_url",
 	        "product URL",
 	        "product page URL",
@@ -129,7 +129,7 @@ public class FeedIndexingWorker implements Runnable {
 	        "URLproduit",
 	        "urlficheproduit");
 
-	private static final List<String> DEFAULT_AFFILIATED_URL_COLUMNS = List.of(
+	static final List<String> DEFAULT_AFFILIATED_URL_COLUMNS = List.of(
 	        "tracking_url",
 	        "tracked_url",
 	        "tracking link",
@@ -158,7 +158,7 @@ public class FeedIndexingWorker implements Runnable {
 	        // Shopify export without a usual name column: SEO title of the product, empty on some rows (GOU-5020)
 	        "Metafield: title_tag [string]");
 
-	private static final List<String> DEFAULT_PRICE_COLUMNS = List.of(
+	static final List<String> DEFAULT_PRICE_COLUMNS = List.of(
 	        "price",
 	        "Price",
 	        "current price",
@@ -198,7 +198,7 @@ public class FeedIndexingWorker implements Runnable {
 	        "product short description",
 	        "descriptif");
 
-	private static final List<String> DEFAULT_IMAGE_COLUMNS = List.of(
+	static final List<String> DEFAULT_IMAGE_COLUMNS = List.of(
 	        "image",
 	        "Image",
 	        "image_url",
@@ -232,7 +232,7 @@ public class FeedIndexingWorker implements Runnable {
 	        "etat produit",
 	        "état produit");
 
-	private static final List<String> DEFAULT_IN_STOCK_COLUMNS = List.of(
+	static final List<String> DEFAULT_IN_STOCK_COLUMNS = List.of(
 	        "availability",
 	        "Availability",
 	        "product availability",
@@ -249,10 +249,10 @@ public class FeedIndexingWorker implements Runnable {
 	        "stock");
 
 	/** Also read as "Pre Order" or "preorder", see {@link #comparableCsvHeader}. */
-	private static final String PRE_ORDER_COLUMN = "pre_order";
+	static final String PRE_ORDER_COLUMN = "pre_order";
 	private static final Set<String> PRE_ORDER_VALUES = Set.of("1", "true", "yes");
 
-	private static final List<String> DEFAULT_QUANTITY_IN_STOCK_COLUMNS = List.of(
+	static final List<String> DEFAULT_QUANTITY_IN_STOCK_COLUMNS = List.of(
 	        "quantity",
 	        "quantity_in_stock",
 	        "stock quantity",
@@ -641,6 +641,7 @@ public class FeedIndexingWorker implements Runnable {
 			FeedLineRegistry.FeedLineRead lineRead = csvService.feedLineReadStarted(read.feedKey(), dsConfName,
 					dsProperties.getName(), read.startedAt(), passStartedAt, dsProperties.getImportedAt());
 			long lineSeed = lineRead == null ? 0 : FeedLineFingerprint.seed(dsProperties, stockProvesNothing);
+			FeedLineColumns lineColumns = lineRead == null ? null : FeedLineColumns.of(config);
 			long fingerprintNanos = 0;
 			StockValueCounter stockValues = new StockValueCounter();
 			long presumedOffers = 0;
@@ -738,7 +739,7 @@ public class FeedIndexingWorker implements Runnable {
 						FeedLineFingerprint.Line fingerprint = null;
 						if (lineRead != null) {
 							long fingerprintStart = System.nanoTime();
-							fingerprint = FeedLineFingerprint.of(lineSeed, line);
+							fingerprint = FeedLineFingerprint.of(lineSeed, line, lineColumns);
 							fingerprintNanos += System.nanoTime() - fingerprintStart;
 						}
 						DataFragment df = parseCsvLine(dsProperties, line, dsConfName, dedicatedLogger, feedLabel);

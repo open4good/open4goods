@@ -12,6 +12,7 @@ import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -35,6 +36,7 @@ import org.open4goods.api.services.FeedLineRegistryMerge.Kind;
 import org.open4goods.commons.services.BarcodeValidationService;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.service.FeedLineColumns;
 import org.open4goods.services.feedservice.service.FeedLineFingerprint;
 import org.open4goods.services.feedservice.service.FeedLineRegistry;
 import org.slf4j.Logger;
@@ -110,7 +112,30 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 	record SampleGtin(long gtin, List<SampleLine> lines) {
 	}
 
-	record SampleLine(long fingerprint, Map<String, Long> columns) {
+	/**
+	 * A sampled line.
+	 *
+	 * @param fingerprint fingerprint of the line
+	 * @param columns     hash of each column, by name
+	 * @param kinds       kind of the columns that are not {@code OTHER}, by name; {@code null} in a sample written
+	 *                    before GOU-5714
+	 * @param awinImages  hash of the image columns holding an Awin address without its {@code feedId}, by name;
+	 *                    {@code null} when none
+	 */
+	record SampleLine(long fingerprint, Map<String, Long> columns, Map<String, FeedLineColumns.Kind> kinds,
+			Map<String, Long> awinImages) {
+	}
+
+	/** Comparison of the sample of a run to the previous one (GOU-5714), the counts in a category apart. */
+	static final class SampleComparison {
+		/** Per column, the changed lines where it differs. */
+		final Map<String, Long> columns = new HashMap<>();
+		long changed;
+		long changedInCategory;
+		long volatileOnly;
+		long volatileOnlyInCategory;
+		long awinImageFeedIdOnly;
+		long awinImageFeedIdOnlyInCategory;
 	}
 
 	/**
@@ -235,10 +260,22 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 				return;
 			}
 			Map<String, Long> columns = new TreeMap<>();
+			Map<String, FeedLineColumns.Kind> kinds = new TreeMap<>();
+			Map<String, Long> awinImages = null;
 			for (int i = 0; i < line.columns().length; i++) {
 				columns.put(line.columns()[i], line.columnHashes()[i]);
+				FeedLineColumns.Kind kind = line.kinds() == null ? null : line.kinds()[i];
+				if (kind != null && kind != FeedLineColumns.Kind.OTHER) {
+					kinds.put(line.columns()[i], kind);
+				}
+				if (line.awinImageHashes() != null && line.awinImageHashes()[i] != 0) {
+					if (awinImages == null) {
+						awinImages = new TreeMap<>();
+					}
+					awinImages.put(line.columns()[i], line.awinImageHashes()[i]);
+				}
 			}
-			sampled.lines().add(new SampleLine(line.fingerprint(), columns));
+			sampled.lines().add(new SampleLine(line.fingerprint(), columns, kinds, awinImages));
 		}
 
 		private synchronized void readEnded(long refusedLines, long linesWithoutGtin, long fingerprint, long observation) {
@@ -516,11 +553,9 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 					.run(observations, invalid == null ? state : null, otherStates(group, datasourceName), target, header,
 							folder.resolve(group.safeName));
 			Files.move(target, state, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-			long[] columns = new long[1];
-			Map<String, Long> changedColumns = compareSample(group, run, kind, columns);
+			SampleComparison sample = compareSample(group, run, kind, categoryIds);
 			LineRegistryPassReport report = report(group, runId, kind, now, datasourceName, run, invalid,
-					categoryIds != null, counts,
-					changedColumns, columns[0], TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start),
+					categoryIds != null, counts, sample, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start),
 					Files.size(state));
 			logger.info("Feed line registry of {}: {}", group.name, report);
 			synchronized (reports) {
@@ -570,15 +605,16 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 
 	/**
 	 * Compares the sample of a run to the previous sample of its group: for each GTIN with one line in both, the
-	 * columns that differ. The sample of a pass replaces the previous one.
+	 * columns that differ, and whether only volatile columns or only the {@code feedId} of Awin images differ
+	 * (GOU-5714). The sample of a pass replaces the previous one.
 	 *
-	 * @param sampled receives the number of changed sampled lines
-	 * @return per column, the changed lines where it differs
+	 * @param categories sorted ids of the products in a category, {@code null} when unknown
+	 * @return the comparison
 	 */
-	private Map<String, Long> compareSample(Group group, Run run, Kind kind, long[] sampled) {
-		Map<String, Long> columns = new HashMap<>();
+	private SampleComparison compareSample(Group group, Run run, Kind kind, long[] categories) {
+		SampleComparison comparison = new SampleComparison();
 		if (run == null) {
-			return columns;
+			return comparison;
 		}
 		List<SampleGtin> current;
 		synchronized (run) {
@@ -596,24 +632,87 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 					|| gtin.lines().getFirst().fingerprint() == before.lines().getFirst().fingerprint()) {
 				continue;
 			}
-			sampled[0]++;
-			Map<String, Long> now = gtin.lines().getFirst().columns();
-			Map<String, Long> then = before.lines().getFirst().columns();
-			Set<String> names = new LinkedHashSet<>(now.keySet());
-			names.addAll(then.keySet());
-			names.stream().filter(name -> !Objects.equals(now.get(name), then.get(name)))
-					.forEach(name -> columns.merge(name, 1L, Long::sum));
+			boolean inCategory = categories != null && Arrays.binarySearch(categories, gtin.gtin()) >= 0;
+			comparison.changed++;
+			SampleLine now = gtin.lines().getFirst();
+			SampleLine then = before.lines().getFirst();
+			Set<String> names = new LinkedHashSet<>(now.columns().keySet());
+			names.addAll(then.columns().keySet());
+			List<String> differing = names.stream()
+					.filter(name -> !Objects.equals(now.columns().get(name), then.columns().get(name))).toList();
+			differing.forEach(name -> comparison.columns.merge(name, 1L, Long::sum));
+			switch (changeOf(now, then, differing)) {
+			case VOLATILE_ONLY -> {
+				comparison.volatileOnly++;
+				comparison.volatileOnlyInCategory += inCategory ? 1 : 0;
+			}
+			case AWIN_IMAGE_FEED_ID_ONLY -> {
+				comparison.awinImageFeedIdOnly++;
+				comparison.awinImageFeedIdOnlyInCategory += inCategory ? 1 : 0;
+			}
+			case OTHER -> {
+				// Counted in the changed lines only
+			}
+			}
+			if (inCategory) {
+				comparison.changedInCategory++;
+			}
 		}
 		if (kind != Kind.OFF_PASS) {
 			file.write(new SampleFile(current));
 		}
-		return columns;
+		return comparison;
+	}
+
+	/** What changed in a sampled line between two runs. */
+	enum Change {
+		/** Only price, stock, URL or date columns, the {@code feedId} of an Awin image aside. */
+		VOLATILE_ONLY,
+		/** Only the {@code feedId} of Awin image addresses. */
+		AWIN_IMAGE_FEED_ID_ONLY,
+		/** Any other column. */
+		OTHER
+	}
+
+	/**
+	 * Tells what changed between two reads of a sampled line. An image column that differs by the {@code feedId} of
+	 * its Awin addresses alone does not count as changed. A column takes its kind in the newer read, else in the older.
+	 *
+	 * @param differing columns whose hash differs
+	 */
+	static Change changeOf(SampleLine now, SampleLine then, List<String> differing) {
+		boolean feedIdOnly = false;
+		boolean volatileOnly = true;
+		boolean real = false;
+		for (String name : differing) {
+			Long nowImage = now.awinImages() == null ? null : now.awinImages().get(name);
+			if (nowImage != null && then.awinImages() != null && nowImage.equals(then.awinImages().get(name))) {
+				feedIdOnly = true;
+				continue;
+			}
+			real = true;
+			FeedLineColumns.Kind kind = kindOf(now, name);
+			if (kind == null) {
+				kind = kindOf(then, name);
+			}
+			if (kind == null || !kind.volatileOnly()) {
+				volatileOnly = false;
+			}
+		}
+		if (!real) {
+			return feedIdOnly ? Change.AWIN_IMAGE_FEED_ID_ONLY : Change.OTHER;
+		}
+		return volatileOnly ? Change.VOLATILE_ONLY : Change.OTHER;
+	}
+
+	private static FeedLineColumns.Kind kindOf(SampleLine line, String column) {
+		return line.kinds() == null ? null : line.kinds().get(column);
 	}
 
 	private LineRegistryPassReport report(Group group, long runId, Kind kind, long now, String datasourceName, Run run,
-			String invalid, boolean categoriesKnown, Counts counts, Map<String, Long> columns, long sampledChanged,
-			long commitMs, long stateBytes) {
-		List<ColumnChange> top = columns.entrySet().stream()
+			String invalid, boolean categoriesKnown, Counts counts, SampleComparison sample, long commitMs,
+			long stateBytes) {
+		List<ColumnChange> top = sample.columns.entrySet().stream()
 				.sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
 				.limit(TOP_COLUMNS).map(entry -> new ColumnChange(entry.getKey(), entry.getValue())).toList();
 		long files = 0;
@@ -642,8 +741,36 @@ public class FeedLineRegistryService implements FeedLineRegistry {
 				counts.keptAbsent, counts.entries, categoriesKnown ? counts.linesInCategory : null,
 				categoriesKnown ? counts.identicalInCategory : null, counts.multiLineGtins, counts.multiLineLines,
 				counts.multiLinePartlyChanged, counts.otherGroupGtins, counts.otherGroupLines, counts.otherGroupChanged,
-				sampledGtins, sampledChanged, top, TimeUnit.NANOSECONDS.toMillis(fingerprintNanos),
-				TimeUnit.NANOSECONDS.toMillis(observationNanos), commitMs, stateBytes);
+				sampledGtins, sample.changed, top, categoriesKnown ? sample.changedInCategory : null, sample.volatileOnly,
+				categoriesKnown ? sample.volatileOnlyInCategory : null, sample.awinImageFeedIdOnly,
+				categoriesKnown ? sample.awinImageFeedIdOnlyInCategory : null, counts.singleLineChanged,
+				categoriesKnown ? counts.singleLineChangedInCategory : null, counts.multiLineChangedLines,
+				categoriesKnown ? counts.multiLineChangedInCategory : null,
+				categoriesKnown ? volatileShare(counts.multiLineChangedInCategory, sample.volatileOnlyInCategory,
+						sample.changedInCategory, counts.singleLineChangedInCategory) : null,
+				categoriesKnown ? volatileShare(counts.multiLineChangedLines - counts.multiLineChangedInCategory,
+						sample.volatileOnly - sample.volatileOnlyInCategory, sample.changed - sample.changedInCategory,
+						counts.singleLineChanged - counts.singleLineChangedInCategory) : null,
+				TimeUnit.NANOSECONDS.toMillis(fingerprintNanos), TimeUnit.NANOSECONDS.toMillis(observationNanos),
+				commitMs, stateBytes);
+	}
+
+	/**
+	 * Estimated share of the changed lines where only volatile columns changed (GOU-5714):
+	 * {@code (multiLine + volatileOnly / sampledChanged × singleLine) / (multiLine + singleLine)}, to 4 decimals.
+	 *
+	 * @param multiLine      changed or new lines of the known GTINs with several lines
+	 * @param volatileOnly   sampled changed lines where only volatile columns changed
+	 * @param sampledChanged sampled changed lines
+	 * @param singleLine     changed lines of the GTINs with one line
+	 * @return the share, {@code null} when no line changed, or when single-line GTINs changed and none was sampled
+	 */
+	static Double volatileShare(long multiLine, long volatileOnly, long sampledChanged, long singleLine) {
+		if (multiLine + singleLine == 0 || singleLine > 0 && sampledChanged == 0) {
+			return null;
+		}
+		double single = singleLine == 0 ? 0 : (double) volatileOnly / sampledChanged * singleLine;
+		return Math.round((multiLine + single) / (multiLine + singleLine) * 10_000) / 10_000.0;
 	}
 
 	/**

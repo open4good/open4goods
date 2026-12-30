@@ -1092,6 +1092,18 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   `LineRegistryPassReport`) et `DELETE /feeds/line-registry/{datasourceConfigName}` (remise à zéro d'un groupe).
   `DatasourcePurgeService` remet à zéro les groupes de la source purgée. Chaque fusion est aussi journalisée
   (`Feed line registry of <groupe>: ...`).
+- **Changements volatils (GOU-5714)** : `feedservice` donne à chaque colonne un type (`FeedLineColumns` : prix,
+  stock, URL, date, image, autre), d'après la configuration CSV du flux puis les colonnes par défaut du parsing ; une
+  image `images2.productserve.com` garde un second hash sans `feedId`. L'empreinte ne change pas. Dans l'échantillon,
+  parmi les lignes changées d'un GTIN à une ligne : `volatileOnly` (seuls prix, stock, URL ou date diffèrent, le
+  `feedId` d'une image mis à part) et `awinImageFeedIdOnly` (seul ce `feedId` diffère). Sur toutes les lignes :
+  `singleLineChanged` et `multiLineChangedLines` (lignes changées ou nouvelles d'un GTIN connu à plusieurs lignes).
+  Chaque compteur a sa version `...InCategory`, `null` si les catégories sont inconnues. Part estimée
+  `volatileShareInCategory` et `volatileShareOutOfCategory` : `(multi + volatileOnly / sampledChanged × single) /
+  (multi + single)`, les lignes des GTIN à plusieurs lignes comptées comme volatiles (borne haute pour elles). Seuil
+  de décision : 30 % (rang 11 du backlog 1.1.1, mesure GOU-5706). Un échantillon écrit avant GOU-5714 n'a pas le hash
+  sans `feedId` : à la première passe après le déploiement, une image Awin changée par son seul `feedId` compte comme
+  un vrai changement (le type d'une colonne se lit dans la lecture la plus récente).
 - **Mémoire** : le tas ne grandit pas avec le nombre de lignes (tri par morceaux de 262 144 enregistrements puis
   fusion). Mesure : `mvn -q --offline -pl api test -Dtest='FeedLineRegistryServiceTest#theHeapDoesNotGrowWithTheEntries'
   -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx48m`. Le 30/12/2026, pour 5 M de lignes : tas de 30 Mo après GC

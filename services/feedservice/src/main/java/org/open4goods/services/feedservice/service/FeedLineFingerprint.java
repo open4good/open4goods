@@ -45,13 +45,18 @@ public final class FeedLineFingerprint {
 	}
 
 	/**
-	 * Fingerprint of a line and of each of its columns. The column hashes let a sample tell which columns changed.
+	 * Fingerprint of a line and of each of its columns. The column hashes let a sample tell which columns changed, their
+	 * kinds whether only the price, the stock, the URL or a date changed (GOU-5714).
 	 *
 	 * @param fingerprint  fingerprint of the whole line
 	 * @param columns      names of the columns, in the order of the line
 	 * @param columnHashes hash of the name and value of each column, in the same order
+	 * @param kinds        kind of each column, in the same order
+	 * @param awinImageHashes for each image column holding an Awin address, the hash of its value without the values of
+	 *                     {@code feedId}, else 0; {@code null} when the line has no such column
 	 */
-	public record Line(long fingerprint, String[] columns, long[] columnHashes) {
+	public record Line(long fingerprint, String[] columns, long[] columnHashes, FeedLineColumns.Kind[] kinds,
+			long[] awinImageHashes) {
 	}
 
 	/**
@@ -89,28 +94,52 @@ public final class FeedLineFingerprint {
 	}
 
 	/**
-	 * Fingerprints a normalised line, never changed.
+	 * Fingerprints a normalised line, never changed, every column of kind {@link FeedLineColumns.Kind#OTHER}.
 	 *
 	 * @param seed seed of the read ({@link #seed})
 	 * @param line the line, after the normalisation of its values and before its parsing
 	 * @return the fingerprint
 	 */
 	public static Line of(long seed, Map<String, String> line) {
-		String[] columns = new String[line.size()];
+		return of(seed, line, FeedLineColumns.NONE);
+	}
+
+	/**
+	 * Fingerprints a normalised line, never changed. The kinds of its columns do not change the fingerprint.
+	 *
+	 * @param seed    seed of the read ({@link #seed})
+	 * @param line    the line, after the normalisation of its values and before its parsing
+	 * @param columns kinds of the columns of the feed
+	 * @return the fingerprint
+	 */
+	public static Line of(long seed, Map<String, String> line, FeedLineColumns columns) {
+		String[] names = new String[line.size()];
 		long[] hashes = new long[line.size()];
+		FeedLineColumns.Kind[] kinds = new FeedLineColumns.Kind[line.size()];
+		long[] awinImageHashes = null;
 		long sum = 0;
 		int i = 0;
 		for (Map.Entry<String, String> column : line.entrySet()) {
-			long hash = fnv(FNV_OFFSET, column.getKey());
-			hash = fnv(hash * FNV_PRIME, column.getValue() == null ? "" : column.getValue());
-			hash = mix(hash ^ seed);
-			columns[i] = column.getKey();
+			String value = column.getValue() == null ? "" : column.getValue();
+			long name = fnv(FNV_OFFSET, column.getKey()) * FNV_PRIME;
+			long hash = mix(fnv(name, value) ^ seed);
+			names[i] = column.getKey();
 			hashes[i] = hash;
+			kinds[i] = columns.kind(column.getKey());
+			if (kinds[i] == FeedLineColumns.Kind.IMAGE) {
+				String withoutFeedId = FeedLineColumns.withoutAwinFeedId(value);
+				if (withoutFeedId != null) {
+					if (awinImageHashes == null) {
+						awinImageHashes = new long[line.size()];
+					}
+					awinImageHashes[i] = mix(fnv(name, withoutFeedId) ^ seed);
+				}
+			}
 			// A sum does not depend on the order of the columns
 			sum += hash;
 			i++;
 		}
-		return new Line(mix(sum ^ mix(seed + columns.length)), columns, hashes);
+		return new Line(mix(sum ^ mix(seed + names.length)), names, hashes, kinds, awinImageHashes);
 	}
 
 	/** FNV-1a over the UTF-16 characters of a text, from a given state. */

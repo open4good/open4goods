@@ -91,8 +91,8 @@ class FeedControllerExpiryTest {
 	void servesTheLastRunsOfTheLineRegistry() throws Exception {
 		when(feedLineRegistryService.reports()).thenReturn(Map.of("darty.com.yml", List.of(new LineRegistryPassReport(
 				"darty.com.yml", "darty.com", 1_000L, "PASS_COMPLETE", 2_000L, false, null, 7, 2, 3, 1, 90, 80, 70, 15,
-				5, 4, 4, 0, 81, 60L, 55L, 6, 13, 2, 3, 6, 1, 40, 9, List.of(new ColumnChange("price", 8)), 12, 3, 40,
-				1_968L))));
+				5, 4, 4, 0, 81, 60L, 55L, 6, 13, 2, 3, 6, 1, 40, 9, List.of(new ColumnChange("price", 8)), 4L, 5, 2L, 1,
+				0L, 14, 3L, 1, 0L, 0.5, 0.4286, 12, 3, 40, 1_968L))));
 
 		mockMvc.perform(get("/feeds/line-registry"))
 				.andExpect(status().isOk())
@@ -103,6 +103,11 @@ class FeedControllerExpiryTest {
 				.andExpect(jsonPath("$['darty.com.yml'][0].identicalInCategory").value(55))
 				.andExpect(jsonPath("$['darty.com.yml'][0].multiLinePartlyChanged").value(2))
 				.andExpect(jsonPath("$['darty.com.yml'][0].changedColumns[0].column").value("price"))
+				.andExpect(jsonPath("$['darty.com.yml'][0].volatileOnly").value(5))
+				.andExpect(jsonPath("$['darty.com.yml'][0].awinImageFeedIdOnly").value(1))
+				.andExpect(jsonPath("$['darty.com.yml'][0].multiLineChangedLines").value(1))
+				.andExpect(jsonPath("$['darty.com.yml'][0].volatileShareInCategory").value(0.5))
+				.andExpect(jsonPath("$['darty.com.yml'][0].volatileShareOutOfCategory").value(0.4286))
 				.andExpect(jsonPath("$['darty.com.yml'][0].stateBytes").value(1_968));
 	}
 
