@@ -16,7 +16,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.localization.Market;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
@@ -215,12 +214,11 @@ class FeedProvidersConfigBindingTest {
     /**
      * GOU-5257, GOU-5258: no feed excluded by its id by default; application-beta.yml and application-prod.yml add theirs
      * to the {@code feed.providers.awin} of the deployed configuration, without replacing it.
-     * GOU-5376: the feeds imported more than 30 days ago are left out in beta only.
+     * GOU-5376, GOU-5695: both also leave out the feeds imported more than 30 days ago.
      */
     @ParameterizedTest
-    @CsvSource({"application-beta.yml, 30", "application-prod.yml, 0"})
-    void awinFeedsAreLeftOutByIdInBetaAndProdAndByImportAgeInBetaOnly(String profileFile, long maxImportAgeDays)
-            throws IOException {
+    @ValueSource(strings = {"application-beta.yml", "application-prod.yml"})
+    void awinFeedsAreLeftOutByIdAndByImportAgeInBetaAndProd(String profileFile) throws IOException {
         StandardEnvironment environment = loadApplicationYml();
         environment.getPropertySources().addFirst(new MapPropertySource("deployed",
                 Map.of("feed.providers.awin.datasource-key-attribute", "Advertiser Name")));
@@ -232,7 +230,7 @@ class FeedProvidersConfigBindingTest {
         FeedConfiguration awin = Binder.get(environment).bind("feed", FeedConfiguration.class).get().provider("awin");
 
         assertThat(awin.getAwin().getExcludeFeedIds()).containsExactly("88329");
-        assertThat(awin.getAwin().getMaxImportAge()).isEqualTo(Duration.ofDays(maxImportAgeDays));
+        assertThat(awin.getAwin().getMaxImportAge()).isEqualTo(Duration.ofDays(30));
         assertThat(awin.getDatasourceKeyAttribute()).isEqualTo("Advertiser Name");
     }
 

@@ -72,6 +72,10 @@ feed:
       awin:
         exclude-feed-ids:
           - "88329"
+        # GOU-5695: feeds that Awin has not imported for more than 30 days are not read, as in beta (GOU-5376): read
+        # every day, their old prices look recent. A feed imported again is read again. Approved by the owner on
+        # 2026-12-30. Rollback: 0, then a release; the feeds are read again at the next pass.
+        max-import-age: 30d
 
 # GOU-5525: image text detection (GOU-4567) off in prod until the batch leaves duplicate images out before the analysis,
 # otherwise it analyses the same images again every day.
