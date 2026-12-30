@@ -413,11 +413,15 @@ describe('server/api/products/[gtin]', () => {
           },
         },
         attributes: {
-          indexedAttributes: { WEIGHT: { name: 'Weight', value: '14 kg' } },
+          indexedAttributes: {
+            WEIGHT: { name: 'Weight', value: '14 kg' },
+            MINGUARANTEEDSUPPORTYEARS: { name: 'Support', value: '7' },
+          },
           allAttributes: {
-            MIN_GUARANTEED_SPARE_PARTS: {
-              name: 'MIN_GUARANTEED_SPARE_PARTS',
+            MINGUARANTEEDSUPPORTYEARS: {
+              name: 'MINGUARANTEEDSUPPORTYEARS',
               value: '7',
+              sourcing: { conflicts: false },
             },
             ECOTAXE: {
               name: 'ECOTAXE',
@@ -509,18 +513,18 @@ describe('server/api/products/[gtin]', () => {
       })
     })
 
-    it('keeps only the MIN_ and conflicting raw attributes', async () => {
+    it('keeps only the conflicting raw attributes and every indexed one', async () => {
       const product = buildRichProduct()
       getProductByGtinMock.mockResolvedValue(product)
 
       const response = await handler(productEvent())
 
       expect(Object.keys(response.attributes?.allAttributes ?? {})).toEqual([
-        'MIN_GUARANTEED_SPARE_PARTS',
         'ECOTAXE',
       ])
       expect(response.attributes?.indexedAttributes).toEqual({
         WEIGHT: { name: 'Weight', value: '14 kg' },
+        MINGUARANTEEDSUPPORTYEARS: { name: 'Support', value: '7' },
       })
       // The backend product is copied, not trimmed in place.
       expect(Object.keys(product.attributes?.allAttributes ?? {})).toHaveLength(
@@ -542,7 +546,7 @@ describe('server/api/products/[gtin]', () => {
       }
 
       expect(Object.keys(response.allAttributes)).toEqual([
-        'MIN_GUARANTEED_SPARE_PARTS',
+        'MINGUARANTEEDSUPPORTYEARS',
         'ECOTAXE',
         'Panel type',
         'COLOR',
