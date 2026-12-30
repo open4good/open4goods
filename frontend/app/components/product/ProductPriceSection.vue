@@ -155,6 +155,11 @@
                 </v-btn>
               </template>
             </v-data-table>
+            <!-- A single offer has no table: its price is in the history block below. -->
+            <PriceTaxNotice
+              v-if="!showNoOffersBanner"
+              class="product-price__tax-notice mt-3 mb-0"
+            />
           </v-col>
 
           <v-col cols="12" md="4">
@@ -698,6 +703,7 @@ import ProductPriceVerdict from '~/components/product/ProductPriceVerdict.vue'
 import ProductOfferMentions from '~/components/product/ProductOfferMentions.vue'
 import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
+import PriceTaxNotice from '~/components/shared/ui/PriceTaxNotice.vue'
 
 let echartsRegistered = false
 
@@ -1761,6 +1767,10 @@ onBeforeUnmount(() => {
 
 .product-price__amazon-search {
   margin-top: 0.75rem;
+}
+
+.product-price__tax-notice {
+  color: rgb(var(--v-theme-text-secondary));
 }
 
 .product-price__competition-card {

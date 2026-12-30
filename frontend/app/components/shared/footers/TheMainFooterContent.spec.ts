@@ -103,4 +103,30 @@ describe('TheMainFooterContent', () => {
       locale.value = initialLocale
     }
   )
+
+  it.each([
+    { edition: 'fr-FR', notices: [] },
+    { edition: 'fr-BE', notices: [] },
+    { edition: 'de-AT', notices: ['Preise inkl. USt., ohne Versandkosten.'] },
+  ] as const)(
+    'says what the prices include in $edition: $notices (GOU-5304)',
+    async ({ edition, notices }) => {
+      const { locale, loadLocaleMessages } = useNuxtApp().$i18n
+      const initialLocale = locale.value
+      await loadLocaleMessages(edition)
+      locale.value = edition
+
+      const wrapper = await mountSuspended(TheMainFooterContent, {
+        global: { stubs: { LatestReleaseBadge: true } },
+      })
+      await flushPromises()
+
+      expect(
+        wrapper.findAll('.price-tax-notice').map(notice => notice.text())
+      ).toEqual(notices)
+
+      wrapper.unmount()
+      locale.value = initialLocale
+    }
+  )
 })
