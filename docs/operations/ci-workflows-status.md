@@ -130,7 +130,7 @@ Un déploiement bêta ou une release prod ne coupe plus un batch de l'api, compl
   disparition du marqueur sur le serveur, puis redémarre l'api sur le dernier
   JAR (`journalctl -u nudger-api-deferred-restart.service`). Un déploiement suivant (merge ou release) la
   trouve en attente et n'en lance pas une seconde ;
-- garde-fous : processus mort, marqueur de plus de 20 h ou 20 h d'attente →
+- garde-fous : processus mort, marqueur de plus de 36 h ou 36 h d'attente →
   redémarrage quand même, avec une ligne `WARNING`. L'âge se lit sur le mtime :
   l'api réécrit le marqueur (`started=` compris) à chaque entrée d'un détenteur
   et à chaque sortie qui en laisse un autre actif, donc un lot qui rejoint le
