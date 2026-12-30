@@ -197,7 +197,8 @@ Déclenchement : `checkProductsBackup()` (`@Scheduled`, `api.backup.products-bac
 `api.backup.products-backup-check-interval` défaut `PT1H`) lance `backupProducts()` si aucun export ne tourne et si
 `products-backup-manifest.json` est absent, illisible ou plus ancien que `api.backup.products-backup-interval-hours`
 (défaut 168). Un redémarrage de l'api ne repousse donc plus la sauvegarde. La décision est loguée en `info`.
-`POST /backup/products/export` force toujours la sauvegarde. Le profil local ne lance rien (stub `LocalDevConfig`).
+`POST /backup/products/export` force toujours la sauvegarde. Elle tient `BatchRunningMarker` jusqu'à sa fin : un
+déploiement diffère le redémarrage de l'api (GOU-5700). Le profil local ne lance rien (stub `LocalDevConfig`).
 À la première vérification, si aucun export ne tourne, `.tmp/` est vidé (volume libéré logué) ; les fichiers publiés,
 le manifest et le `.sha256` ne sont jamais touchés. Pas de reprise d'une sauvegarde interrompue.
 
@@ -352,7 +353,7 @@ images trop petites écartées avant l'analyse, pour la verticale seule (différ
 ## Nettoyage des ressources orphelines
 
 `POST /batch/clean-resources?mode=DRY_RUN|MOVE|DELETE` répond `202` immédiatement et exécute le balayage en tâche de
-fond (un seul à la fois ; un second appel pendant un run renvoie l'état courant). `GET /batch/clean-resources` donne
+fond (un seul à la fois ; un second appel pendant un run renvoie l'état courant), en tenant `BatchRunningMarker` (GOU-5700). `GET /batch/clean-resources` donne
 l'état (`IDLE`, `RUNNING`, `COMPLETED` avec le rapport, `FAILED`). Les clés actives sont stockées par empreinte 64 bits
 dans un `long[]` trié (`ActiveKeySet`, ~8 o/clé) : une collision ne peut que conserver un fichier, jamais classer un
 fichier référencé comme orphelin. Si le tas ne suffit pas, le run s'abandonne (`aborted`, aucun fichier touché).
