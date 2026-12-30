@@ -1138,7 +1138,7 @@
       "frameTiedFirst": "{tiedFirst} sur {count} {category} {rated} par Nudger.",
       "framePoor": "Parmi les 10 % les moins bien classés des {category} {rated}.",
       "notRated": "Non noté",
-      "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux que {percent} % des {category} {rated}.",
+      "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux classé que {percent} % des {category} {rated}.",
       "ariaFramed": "ImpactScore {score} sur 20. {level}. {frame}",
       "ariaLevel": "ImpactScore {score} sur 20. {level} dans les {category} {rated}.",
       "ariaNeutral": "ImpactScore {score} sur 20.",
