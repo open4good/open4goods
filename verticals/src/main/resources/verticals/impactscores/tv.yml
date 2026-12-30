@@ -53,7 +53,8 @@ v2:
   # Téléviseurs d'hôtel (GOU-5744) : EPREL les classe TELEVISION, d'où une liste de références, une ligne par série.
   # Chaque référence, ou sa série, a une page du fabricant sous « Hotel TV », « Hospitality TV » ou « Professional
   # TV » (relevé du 30/12/2026). Références complètes seulement, jamais un préfixe ni une finale : LG vend aussi des
-  # modèles grand public et des écrans d'affichage dont la référence porte un H. Règle de périmètre, comme ci-dessus.
+  # modèles grand public et des écrans d'affichage dont la référence porte un H. Quand le catalogue raccourcit une
+  # référence (28HFL3010T pour 28HFL3010T/12), les deux formes y sont. Règle de périmètre, comme ci-dessus.
   excludedModels:
     LG: [
       48AM960H0LD, 55AM960H0LD, 65AM960H0LD,
@@ -69,8 +70,8 @@ v2:
       43UM767H0LJ, 50UM767H0LJ, 55UM767H0LJ, 65UM767H0LJ,
       43UR762H9ZC, 50UR762H3ZC, 50UR762H9ZC, 55UR762H3ZC, 55UR762H9ZC, 65UR762H3ZC, 75UR762H0ZC, 75UR762H3ZC,
       50UR767H3ZC, 55UR767H3ZC, 65UR767H, 65UR767H3ZC,
-      43US662H0ZC, 43US662H9ZC, 50US662H9ZC, 55US662H0ZC, 55US662H3ZC, 55US662H9ZC, 65US662H0ZC, 65US662H3ZC,
-      65US662H9ZC,
+      43US662H0ZC, 43US662H9ZC, 50US662H9ZC, 55US662H, 55US662H0ZC, 55US662H3ZC, 55US662H9ZC,
+      65US662H, 65US662H0ZC, 65US662H3ZC, 65US662H9ZC,
       75US760H0ZD,
       43UT782H0ZA, 43UT782H9ZA,
       49UV761H,
@@ -79,16 +80,16 @@ v2:
       55WN960H0LD,
       65WS960H2ZD]
     PHILIPS: [
-      32HFL2869T/12,
-      28HFL3010T/12,
+      32HFL2869T, 32HFL2869T/12,
+      28HFL3010T, 28HFL3010T/12,
       24HFL3014/12, 24HFL3014P/12, 32HFL3014/12, 43HFL3014/12,
       32HFL4014/12, 43HFL4014/12, 50HFL4014/12,
       24HFL4518/12, 32HFL4518/12, 43HFL4518U/12, 50HFL4518U/12, 55HFL4518U/12, 65HFL4518U/12,
-      40HFL5008D/12,
-      40HFL5009D/12,
-      32HFL5010T/12,
+      40HFL5008D, 40HFL5008D/12,
+      40HFL5009D, 40HFL5009D/12,
+      32HFL5010T, 32HFL5010T/12,
       32HFL5014/12, 50HFL5014/12,
-      32HFL5114/12, 43HFL5114/12, 50HFL5114U/12,
+      32HFL5114, 32HFL5114/12, 43HFL5114/12, 50HFL5114U, 50HFL5114U/12,
       19HFL5214W/12, 43HFL5214U/12, 50HFL5214U/12, 55HFL5214U/12,
       50HFL6014U/12,
       43HFL6114U/12,

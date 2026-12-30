@@ -389,7 +389,7 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/refrigerator.yml", "5e601cf07b8950a5e6d2ff4df875bb2accb0fd3301e456f18daee64a9a5a9816"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
         // GOU-5744 v2.excludedModels, the hotel televisions (decision of 30/12)
-        Map.entry("verticals/impactscores/tv.yml", "60020e7d0db79d661c3400f9eeb2c94d77ac5999c40464476a9887fcab61d355"),
+        Map.entry("verticals/impactscores/tv.yml", "fb7633d99fb1a21c77a1b536762227fa0b7a3453d94633f5829784b769d1ba1d"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
         Map.entry("verticals/impactscores/washing-machine.yml", "66640c90e5bac8b9c0b1dc9c411e30e85adc00657436ae538693dda4c2a5c05f"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),

@@ -2373,6 +2373,30 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-5744 with GOU-5747: the TV rules on the networked standby and on the support, and the Icecat warranty, apply
+	 * together without changing each other. The support left out (15 years) gives back no EPREL warranty: the one equal
+	 * to the software updates (8) stays out, and Icecat fills the gap. Same result whatever the order.
+	 */
+	@Test
+	void onProductAppliesTheTvRulesAndTheIcecatWarrantyTogether() throws Exception {
+		List<String[]> attributes = new ArrayList<>(eprelDurations("8", "15", "8", "8", null));
+		attributes.add(new String[] { "PERIODE DE GARANTIE", "2", "icecat.biz" });
+		attributes.add(new String[] { "POWERSTANDBYNETWORKED", "0", "eprel" });
+		attributes.add(new String[] { "POWERSTANDBY", "0.5", "eprel" });
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById("tv"));
+
+			Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+			assertThat(indexed).doesNotContainKeys("POWER_CONSUMPTION_STANDBY_NETWORKD", "MINGUARANTEEDSUPPORTYEARS");
+			assertThat(indexed.get("WARRANTY").getValue()).isEqualTo("2");
+			assertThat(indexed.get("POWER_CONSUMPTION_STANDBY").getNumericValue()).isEqualTo(0.5);
+			assertThat(indexed.get("MINAVAILABILITYSOFTWAREUPDATESYEARS").getNumericValue()).isEqualTo(8);
+		}
+	}
+
+	/**
 	 * ADR 0028, section 6 (GOU-5535): EPREL, then the brand site, then Icecat, then the merchants, whichever order the raw
 	 * attributes come in; on the weight, whose parser elects by itself, and on two generic values. The key of the brand
 	 * is not one of the synonyms of NOISE_LEVEL and PLACE_SETTINGS.

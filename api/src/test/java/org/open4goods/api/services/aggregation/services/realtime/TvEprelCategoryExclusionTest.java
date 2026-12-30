@@ -65,6 +65,8 @@ class TvEprelCategoryExclusionTest {
 	@CsvSource({
 			"PHILIPS, 43HFL3014/12", // second of the ranking before the rule
 			"PHILIPS, 43hfl3014-12",
+			"PHILIPS, 28HFL3010T", // the catalogue drops the regional suffix
+			"LG, 55US662H",
 			"LG, 55AM960H0LD",
 			"SAMSUNG, HG65HL03HEU" })
 	void batchChainExcludesTheHotelTelevisions(String brand, String model) throws Exception {
@@ -83,8 +85,8 @@ class TvEprelCategoryExclusionTest {
 	/** Consumer televisions and references close to a hotel one: an H in the reference proves nothing. */
 	@ParameterizedTest
 	@CsvSource({
-			"LG, 43UH610V-ZB", "LG, 43UH650V-ZB", "LG, 49LH5100-ZE", "LG, 55UM767", "LG, 55AM960H",
-			"SAMSUNG, UE43HU6900", "SAMSUNG, HG43BU800", "PHILIPS, 43PFS5525/12", "PHILIPS, 43HFL3014/27",
+			"LG, 43UH610V-ZB", "LG, 43UH650V-ZB", "LG, 49LH5100-ZE", "LG, 55UM767", "LG, 55AM960H", "LG, 55UM7660",
+			"SAMSUNG, UE43HU6900", "SAMSUNG, HG43BU800", "PHILIPS, 43PFS5525/12", "PHILIPS, 43HFL3014/27", "PHILIPS, 32PHS5114",
 			"TCL, 55AM960H0LD" }) // the reference of another brand
 	void batchChainKeepsTheOtherTelevisions(String brand, String model) throws Exception {
 		Product product = tvProduct("TELEVISION", brand, model);

@@ -443,7 +443,7 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Règle, support** : un support garanti de plus de 12 ans est écarté ; 12 est gardé. Le seuil tombe entre les deux
   plus hautes valeurs mesurées, 11 et 15 ans.
 - **Règle, hôtel** : les téléviseurs d'hôtel sortent du classement, comme les écrans professionnels. EPREL les classe
-  `TELEVISION` : la liste donne donc 185 références complètes (LG 73, Samsung 78, Philips 34). Chaque référence, ou sa
+  `TELEVISION` : la liste donne donc 194 références (LG 75, Samsung 78, Philips 41). Chaque référence, ou sa
   série, a une page du fabricant sous "Hotel TV", "Hospitality TV" ou "Professional TV", relevée le 30/12/2026 (liste
   des pages dans la PR #4975). Ni préfixe ni finale : un H dans une référence LG ne prouve rien (43UH610V est un modèle
   grand public).
@@ -461,8 +461,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Effets** (mesure du CTO, export prod du 30/12, valeurs retirées de l'export) : les deux premières règles corrigent 27
   des 2 117 téléviseurs notés. 1 986 notes bougent de plus de 0,05 point, parce que 15 ans servait de maximum à toute la
   catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
-  bougent alors de 0,02 point au plus. Simulation finale à refaire avant la prod, avec la règle des premières places et
-  GOU-5747.
+  bougent alors de 0,02 point au plus. Mesure faite sans la garantie d'Icecat (GOU-5747, entrée précédente). Simulation
+  finale à refaire avant la prod, avec elle et avec la règle des premières places.
+- **Avec la garantie (GOU-5747)** : les règles ne se gênent pas. Un support écarté reste lu dans EPREL quand la règle de
+  GOU-5122 cherche une garantie égale à une durée de support.
 - **Limites** : la règle ne dit pas laquelle des deux veilles est fausse. Pour le Hisense 85E7S (0,5 W en réseau, 2 W en
   veille simple), c'est peut-être la veille simple ; la veille réseau est écartée quand même. Un nouveau
   téléviseur d'hôtel entre au classement tant que sa référence n'est pas dans la liste.
