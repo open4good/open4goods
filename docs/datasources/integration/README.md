@@ -558,7 +558,8 @@ Ce que chaque source a le droit d'écrire sur `Product` se déclare dans
 
 Limites connexes, à traiter avec les plans à médias (07, 10) :
 
-- `Product.removeDatasourceData` retire les `resources` de la source (GOU-5536), pas les `offerNames`.
+- `Product.removeDatasourceData` ne retire ni les `resources` ni les `offerNames`, sauf les `resources` des sites de
+  marques (`manufacturer`, GOU-5536).
 - `MediaAggregationService` déduplique par URL seulement : une image remplacée par la source
   reste sur le produit, dans la limite de 50 images par source par défaut
   (`resource-completion-config.max-images-per-source`, GOU-5019). À ce plafond, la complétion trie et la

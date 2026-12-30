@@ -107,9 +107,9 @@ class ProductTest
                 assertFalse(product.removeDatasourceData("fr-indice-durabilite"));
         }
 
-        /** GOU-5536: the images leave with their source, the cover too when it was one of them, and no other image does. */
+        /** GOU-5536: the images of a brand leave with it, the cover too when it was one of them, and no other image does. */
         @Test
-        void removeDatasourceDataRemovesTheImagesOfTheSourceOnly() throws Exception
+        void removeDatasourceDataRemovesTheImagesOfABrandOnly() throws Exception
         {
                 Product product = new Product(4L);
                 Resource kept = image("kept", 0, 100);
@@ -127,6 +127,9 @@ class ProductTest
                 assertTrue(product.unprocessedimages().stream().noneMatch(r -> "manufacturer".equals(r.getDatasourceName())));
 
                 assertFalse(product.removeDatasourceData("eprel"));
+                // Any other source keeps its images, also those another merchant sells with
+                assertFalse(product.removeDatasourceData("fnac.com"));
+                assertEquals(Set.of(kept, cover, merchant, unnamed, waiting), product.getResources());
                 assertEquals(cover.path(), product.getCoverImagePath());
                 assertTrue(product.removeDatasourceData("manufacturer", List.of(kept.getUrl(), cover.getUrl())));
                 assertEquals(Set.of(kept, cover, merchant, unnamed), product.getResources());

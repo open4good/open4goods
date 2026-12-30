@@ -340,6 +340,51 @@ class ReferenceProjectionServiceTest {
 		assertThat(index.get(Long.valueOf(second)).getSourceAttributions()).isEmpty();
 	}
 
+	/**
+	 * GOU-5536: an address a merchant sends after the brand becomes the one of the merchant, with its analysis. The next
+	 * projection does not take it back, and disabling the brand leaves it, cover included.
+	 */
+	@Test
+	void anImageAMerchantSendsAfterTheBrandBelongsToTheMerchant() throws Exception {
+		String url = "https://media.example/1.webp";
+		StandardAggregator realAggregator = realAggregator();
+		Product product = product(GTIN, "tv");
+		index.put(Long.valueOf(GTIN), product);
+		TestBrandProvider bosch = new TestBrandProvider("bosch");
+		ReferenceSourceProperties settings = source();
+		settings.setProject(List.of(ProjectionPart.ATTRIBUTES, ProjectionPart.RESOURCES));
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "12 kg"), List.of(url)));
+		service(realAggregator, Map.of("brand-bosch", settings), bosch).project("brand-bosch", false);
+		Resource image = brandImages(product).get(url);
+		image.setProcessed(true);
+		image.setResourceType(ResourceType.IMAGE);
+		product.setCoverImagePath(image.path());
+		DataFragment offer = new DataFragment();
+		offer.setDatasourceName("shop.example");
+		offer.setDatasourceConfigName("shop.example");
+		offer.addReferentielAttribute(ReferentielKey.GTIN, GTIN);
+		offer.addResource(url, Set.of("merchant"));
+
+		realAggregator.onDatafragment(offer, product);
+		assertThat(product.getResources()).extracting(Resource::getDatasourceName).containsExactly("shop.example");
+		assertThat(product.getResources()).singleElement().satisfies(r -> {
+			assertThat(r.getTags()).containsExactly("merchant");
+			assertThat(r.isProcessed()).isTrue();
+		});
+
+		bosch.records = List.of(brandRecord("bosch", Map.of("WEIGHT", "13 kg"), List.of(url)));
+		service(realAggregator, Map.of("brand-bosch", settings), bosch).project("brand-bosch", false);
+		assertThat(product.getAttributes().getIndexed().get("WEIGHT").getValue()).isEqualTo("13");
+		assertThat(product.getResources()).extracting(Resource::getDatasourceName).containsExactly("shop.example");
+
+		when(repository.exportAllWithSource(eq("manufacturer"), any(), anyInt()))
+				.thenAnswer(invocation -> index.values().stream());
+		service(realAggregator, Map.of("brand-bosch", disabled()), bosch).project("brand-bosch", false);
+		assertThat(product.getSourceAttributions()).isEmpty();
+		assertThat(product.getResources()).extracting(Resource::getDatasourceName).containsExactly("shop.example");
+		assertThat(product.getCoverImagePath()).isEqualTo(image.path());
+	}
+
 	/** ADR 0028, section 5: the images are for the brand sites only. */
 	@Test
 	void imagesAreRefusedForAnyOtherSource() {

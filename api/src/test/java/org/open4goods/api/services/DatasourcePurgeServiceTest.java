@@ -45,9 +45,9 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.Product;
-import org.open4goods.model.resource.Resource;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
+import org.open4goods.model.resource.Resource;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.BulkFailureException;
@@ -137,8 +137,9 @@ class DatasourcePurgeServiceTest {
 		assertThat(mixed.getDatasourceCategories()).containsExactlyInAnyOrder("LIVRES", "SHARED");
 		assertThat(mixed.getDescriptionsByDatasource()).containsOnlyKeys(OTHER);
 		assertThat(mixed.getAkaBrands()).containsOnlyKeys(OTHER);
-		// GOU-5536: its images too, and those of no other datasource
-		assertThat(mixed.getResources()).extracting(Resource::getDatasourceName).containsExactlyInAnyOrder(OTHER, RAKUTEN_FR);
+		// The images stay: another merchant may sell with one of them, kept under the first that sent it (GOU-5536)
+		assertThat(mixed.getResources()).extracting(Resource::getDatasourceName)
+				.containsExactlyInAnyOrder(OTHER, RAKUTEN, RAKUTEN_FR);
 		assertThat(mixed.getAttributes().getAll()).containsOnlyKeys("AUTHOR");
 		assertThat(mixed.getAttributes().getAll().get("AUTHOR").getSource())
 				.extracting(SourcedAttribute::getDataSourcename).containsExactly(OTHER);

@@ -7,15 +7,21 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.zip.GZIPInputStream;
 
 import org.open4goods.services.brandsites.service.SessionStopException.Kind;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import crawlercommons.robots.BaseRobotRules;
 import crawlercommons.robots.SimpleRobotRulesParser;
@@ -27,8 +33,9 @@ import crawlercommons.robots.SimpleRobotRulesParser;
  * every request (robots.txt, sitemaps, pages);</li>
  * <li>robots.txt read at the start of the session (crawler-commons); a forbidden address is never requested;</li>
  * <li>only the hosts of the YAML are contacted, redirects included: the redirects are followed one by one;</li>
- * <li>401, 403, 429, 503 or a cut connection stops the session ({@link Kind#REFUSED}); an interruption of the thread,
- * even while a body is read, is an {@link InterruptedException}, not a refusal.</li>
+ * <li>401, 403, 429, 503, a cut connection or an answer longer than {@link #ANSWER_TIMEOUT} stops the session
+ * ({@link Kind#REFUSED}); an interruption of the thread, even while a body is read, is an {@link InterruptedException},
+ * not a refusal.</li>
  * </ul>
  * No cookie and no session state is kept.
  */
@@ -50,7 +57,13 @@ public class BrandHttpClient {
     /** The formats the image completion reads: without this list, a host may answer in AVIF. */
     private static final String ACCEPT_IMAGES = "image/webp,image/png,image/jpeg,image/gif";
     private static final int MAX_REDIRECTS = 5;
+    private static final Logger LOGGER = LoggerFactory.getLogger(BrandHttpClient.class);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
+    /**
+     * Longest answer, from the request to the last byte: the timeout of the JDK request ends with the headers, and a body
+     * that goes silent would hold the only thread of the readers.
+     */
+    static final Duration ANSWER_TIMEOUT = Duration.ofSeconds(60);
 
     private final BrandSite site;
     private final HttpClient http;
@@ -59,21 +72,25 @@ public class BrandHttpClient {
     private final HostThrottle throttle;
     private final String accept;
     private final int maxBodyBytes;
+    private final Duration answerTimeout;
     private int requests;
 
     /**
      * @param site the site read
      * @param http the JDK client; it must not follow redirects
      * @param throttle the request times of the hosts, shared by the sessions
+     * @param answerTimeout the longest answer accepted, its body included ({@link #ANSWER_TIMEOUT})
      */
-    public BrandHttpClient(BrandSite site, HttpClient http, HostThrottle throttle) {
-        this(site, http, throttle, ACCEPT_PAGES, MAX_BODY_BYTES);
+    BrandHttpClient(BrandSite site, HttpClient http, HostThrottle throttle, Duration answerTimeout) {
+        this(site, http, throttle, answerTimeout, ACCEPT_PAGES, MAX_BODY_BYTES);
     }
 
-    private BrandHttpClient(BrandSite site, HttpClient http, HostThrottle throttle, String accept, int maxBodyBytes) {
+    private BrandHttpClient(BrandSite site, HttpClient http, HostThrottle throttle, Duration answerTimeout, String accept,
+            int maxBodyBytes) {
         this.site = site;
         this.http = http;
         this.throttle = throttle;
+        this.answerTimeout = answerTimeout;
         this.accept = accept;
         this.maxBodyBytes = maxBodyBytes;
     }
@@ -85,10 +102,11 @@ public class BrandHttpClient {
      * @param site the site read
      * @param http the JDK client; it must not follow redirects
      * @param throttle the request times of the hosts, shared with the pages
+     * @param answerTimeout the longest answer accepted, its body included
      * @return the client
      */
-    static BrandHttpClient forImages(BrandSite site, HttpClient http, HostThrottle throttle) {
-        return new BrandHttpClient(site.imageSite(), http, throttle, ACCEPT_IMAGES, MAX_IMAGE_BYTES + 1);
+    static BrandHttpClient forImages(BrandSite site, HttpClient http, HostThrottle throttle, Duration answerTimeout) {
+        return new BrandHttpClient(site.imageSite(), http, throttle, answerTimeout, ACCEPT_IMAGES, MAX_IMAGE_BYTES + 1);
     }
 
     /**
@@ -190,13 +208,11 @@ public class BrandHttpClient {
                 .header("Accept-Encoding", "gzip")
                 .build();
         requests++;
+        long deadline = System.nanoTime() + answerTimeout.toNanos();
         try {
             HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
             int status = response.statusCode();
-            byte[] body;
-            try (InputStream in = response.body()) {
-                body = read(response.headers().firstValue("Content-Encoding").orElse(""), in, maxBodyBytes);
-            }
+            byte[] body = readBefore(deadline, response);
             if (status == 401 || status == 403 || status == 429 || status == 503) {
                 throw new SessionStopException(Kind.REFUSED, "HTTP " + status + " on " + uri);
             }
@@ -212,6 +228,30 @@ public class BrandHttpClient {
             throw new SessionStopException(Kind.REFUSED, "connection cut on " + uri + ": " + e.getClass().getSimpleName());
         } finally {
             throttle.done(origin, delays.getOrDefault(origin, site.delay()));
+        }
+    }
+
+    /** Reads the body, closed from outside at the deadline: a read of a silent body has no timeout of its own. */
+    private byte[] readBefore(long deadline, HttpResponse<InputStream> response) throws IOException {
+        AtomicBoolean expired = new AtomicBoolean();
+        try (InputStream in = response.body()) {
+            CompletableFuture<Void> cut = CompletableFuture.runAsync(() -> {
+                expired.set(true);
+                try {
+                    in.close();
+                } catch (IOException e) {
+                    LOGGER.debug("Body of {} already closed", response.uri(), e);
+                }
+            }, CompletableFuture.delayedExecutor(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS));
+            try {
+                byte[] body = read(response.headers().firstValue("Content-Encoding").orElse(""), in, maxBodyBytes);
+                if (expired.get()) {
+                    throw new HttpTimeoutException("no end of the body after " + answerTimeout);
+                }
+                return body;
+            } finally {
+                cut.cancel(false);
+            }
         }
     }
 

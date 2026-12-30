@@ -1,6 +1,7 @@
 package org.open4goods.services.brandsites.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -31,6 +34,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.commons.services.BarcodeValidationService;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition;
 import org.open4goods.services.brandsites.config.yml.BrandSiteDefinition.CategoryRule;
@@ -407,7 +412,8 @@ class BrandSiteReaderTest {
     void theRealRobotsFilesAllowTheProductPagesOnly() throws Exception {
         BrandSite site = catalog.sites(BRAND).getFirst();
         routes.put("/robots.txt", exchange -> send(exchange, 200, "text/plain", fixture("bosch-robots.txt")));
-        BrandHttpClient bosch = new BrandHttpClient(site, BrandHttpClient.defaultHttpClient(), new HostThrottle());
+        BrandHttpClient bosch = new BrandHttpClient(site, BrandHttpClient.defaultHttpClient(), new HostThrottle(),
+                BrandHttpClient.ANSWER_TIMEOUT);
         bosch.loadRobots();
         assertThat(bosch.isAllowed(URI.create(origin + "/fr/product/lave-vaisselle/lave-vaisselle-pose-libre/" + FIXTURE_REF)))
                 .isTrue();
@@ -415,7 +421,8 @@ class BrandSiteReaderTest {
         assertThat(bosch.isAllowed(URI.create(origin + "/fr/manual/" + FIXTURE_REF))).isFalse();
 
         routes.put("/robots.txt", exchange -> send(exchange, 200, "text/plain", fixture("smeg-robots.txt")));
-        BrandHttpClient smeg = new BrandHttpClient(site, BrandHttpClient.defaultHttpClient(), new HostThrottle());
+        BrandHttpClient smeg = new BrandHttpClient(site, BrandHttpClient.defaultHttpClient(), new HostThrottle(),
+                BrandHttpClient.ANSWER_TIMEOUT);
         smeg.loadRobots();
         assertThat(smeg.isAllowed(URI.create(origin + "/fr/produits/FAB32LRD6"))).isTrue();
         assertThat(smeg.isAllowed(URI.create(origin + "/fr/promotions/soldes-hiver"))).isFalse();
@@ -506,7 +513,9 @@ class BrandSiteReaderTest {
         imageHits.clear();
         imageRoutes.put("/1.webp", exchange -> send(exchange, 200, "text/html", "<script src=\"/challenge-platform/x\">"));
         assertThat(reader.read(BRAND).getImageStopReason()).contains("control page");
-        assertThat(paths(imageHits)).containsExactly("/robots.txt", "/1.webp");
+        // The refused image comes last; as for the pages, the others of the session do not reset the count
+        assertThat(paths(imageHits)).containsExactly("/robots.txt", "/2.webp", "/1.webp");
+        assertThat(store.state(BRAND).getRefusedImageSessions()).isEqualTo(2);
 
         imageRoutes.put("/robots.txt", exchange -> send(exchange, 403, "text/plain", "forbidden"));
         reader.read(BRAND);
@@ -519,11 +528,71 @@ class BrandSiteReaderTest {
         imageRoutes.remove("/robots.txt");
         image("/1.webp");
         reader.enableAgain(BRAND);
-        assertThat(reader.read(BRAND).getImagesDownloaded()).isEqualTo(2);
+        assertThat(reader.read(BRAND).getImagesDownloaded()).isEqualTo(1);
         assertThat(store.state(BRAND).getRefusedImageSessions()).isZero();
     }
 
+    /** GOU-5536: a 500, 502 or 504 is a passing error, as for a page: the image is asked again in the next session. */
+    @Test
+    void anImageAnsweredByAServerErrorIsAskedAgainInTheNextSession() throws Exception {
+        sitemap("/p/A1");
+        stored("A1", Stream.of(500, 502, 504).map(status -> imageOrigin + "/" + status + ".webp").toList());
+        for (int status : List.of(500, 502, 504)) {
+            imageRoutes.put("/" + status + ".webp", exchange -> send(exchange, status, "text/html", "error"));
+        }
+        BrandSiteReader reader = imageReader(reference -> true);
+
+        BrandReadReport first = reader.read(BRAND);
+        assertThat(first.getImageStopReason()).isNull();
+
+        image("/500.webp");
+        image("/502.webp");
+        image("/504.webp");
+        assertThat(reader.read(BRAND).getImagesDownloaded()).isEqualTo(3);
+        assertThat(first.getImageServerErrors()).isEqualTo(3);
+        assertThat(first.getImagesFailed()).isZero();
+    }
+
+    /** A body that goes silent ends the session of the pages, or the images, and never holds the only thread. */
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void aBodyThatGoesSilentIsCutAtTheAnswerTimeout(boolean image) throws Exception {
+        CountDownLatch end = new CountDownLatch(1);
+        Responder silent = exchange -> {
+            exchange.getResponseHeaders().add("Content-Type", image ? "image/webp" : "text/html");
+            exchange.sendResponseHeaders(200, 1000);
+            exchange.getResponseBody().write(new byte[10]);
+            exchange.getResponseBody().flush();
+            try {
+                end.await(60, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+        sitemap("/p/A1");
+        if (image) {
+            stored("A1", List.of(imageOrigin + "/1.webp"));
+            imageRoutes.put("/1.webp", silent);
+        } else {
+            routes.put("/p/A1", silent);
+        }
+        BrandSiteReader reader = imageReader(reference -> true, Duration.ofSeconds(1));
+        try {
+            BrandReadReport report = assertTimeoutPreemptively(Duration.ofSeconds(15), () -> reader.read(BRAND));
+
+            assertThat(report.isRefused()).isEqualTo(!image);
+            assertThat(image ? report.getImageStopReason() : report.getStopReason()).contains("connection cut");
+            assertThat(imageFile(imageOrigin + "/1.webp")).doesNotExist();
+        } finally {
+            end.countDown();
+        }
+    }
+
     private BrandSiteReader imageReader(Predicate<String> wanted) {
+        return imageReader(wanted, BrandHttpClient.ANSWER_TIMEOUT);
+    }
+
+    private BrandSiteReader imageReader(Predicate<String> wanted, Duration answerTimeout) {
         return new BrandSiteReader(catalog, store, new BarcodeValidationService(), clock,
                 BrandHttpClient.defaultHttpClient(), brand -> Set.of(), new BrandImageTarget() {
                     @Override
@@ -535,7 +604,7 @@ class BrandSiteReaderTest {
                     public Path file(String url) {
                         return imageFile(url);
                     }
-                });
+                }, answerTimeout);
     }
 
     private Path imageFile(String url) {

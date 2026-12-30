@@ -479,8 +479,10 @@ public class Product implements Standardisable {
 	/**
 	 * Removes all data coming from the given datasource. This includes datasource
 	 * bookkeeping, the record attribution ({@link #sourceAttributions}), brand
-	 * aliases, category markers, descriptions, attribute sources and resources.
-	 * When the cover was one of these resources, the product has no cover until the next image completion.
+	 * aliases, category markers, descriptions and attribute sources. The resources of
+	 * {@link #MANUFACTURER_DATASOURCE} leave too, and the cover when it was one of them: the product then has none
+	 * until an image completion takes it, which never comes without an offer. Any other source keeps its resources:
+	 * an address is held by the first source that sent it, others may sell with it (GOU-5536).
 	 * Datasource-specific payloads (such as EPREL external ids and cached
 	 * product data) are also cleared when the datasource matches. Offers are not
 	 * touched: see {@code DatasourcePurgeService} in the api module.
@@ -497,11 +499,11 @@ public class Product implements Standardisable {
 	}
 
 	/**
-	 * As {@link #removeDatasourceData(String)}, for a source written again at once: the resources it still lists stay as
+	 * As {@link #removeDatasourceData(String)}, for a brand written again at once: the resources it still lists stay as
 	 * they are, with their analysis, and the cover with them (GOU-5536).
 	 *
 	 * @param datasourceName the datasource identifier
-	 * @param keptUrls       URLs of the resources of this source to keep
+	 * @param keptUrls       URLs of the resources of the brand to keep
 	 * @return true when at least one piece of data was removed
 	 */
 	public boolean removeDatasourceData(String datasourceName, Collection<String> keptUrls) {
@@ -536,7 +538,9 @@ public class Product implements Standardisable {
 		}
 		changed |= datasourceCategories.remove(datasourceName);
 
-		changed |= removeResources(datasourceName, keptUrls);
+		if (MANUFACTURER_DATASOURCE.equals(datasourceName)) {
+			changed |= removeBrandResources(keptUrls);
+		}
 
 		if (EPREL_DATASOURCE.equalsIgnoreCase(datasourceName)) {
 			changed |= externalIds.getEprel() != null || eprelDatas != null;
@@ -554,12 +558,12 @@ public class Product implements Standardisable {
 		return changed;
 	}
 
-	private boolean removeResources(String datasourceName, Collection<String> keptUrls) {
+	private boolean removeBrandResources(Collection<String> keptUrls) {
 		if (resources == null) {
 			return false;
 		}
 		List<Resource> removed = resources.stream()
-				.filter(r -> datasourceName.equals(r.getDatasourceName()) && !keptUrls.contains(r.getUrl())).toList();
+				.filter(r -> MANUFACTURER_DATASOURCE.equals(r.getDatasourceName()) && !keptUrls.contains(r.getUrl())).toList();
 		if (removed.isEmpty()) {
 			return false;
 		}

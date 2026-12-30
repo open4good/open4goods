@@ -11,8 +11,10 @@ import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -37,8 +39,10 @@ import org.slf4j.LoggerFactory;
  * at the first refusal. The files go where the application reads its images, which then never asks a brand host.
  * <p>
  * It goes through the store, not through the pages read in the session: a page stored earlier gets its images too. An
- * image whose file exists is not asked again, one that failed is asked again after {@link #RETRY_DELAY}. A refusal of an
- * image host stops the images alone; after three sessions in a row, a person enables them again.
+ * image whose file exists is not asked again, one that failed is asked again after {@link #RETRY_DELAY}, one answered by
+ * a 5xx in the next session, as a page is. A refusal of an image host stops the images alone, and the image refused is
+ * asked last from then on; after three refused sessions in a row, a person enables the images again. As for the pages,
+ * only a session without refusal resets that count.
  */
 class BrandImageDownloader {
 
@@ -58,9 +62,11 @@ class BrandImageDownloader {
     private final HttpClient http;
     private final HostThrottle throttle;
     private final BrandImageTarget target;
+    private final Duration answerTimeout;
 
     BrandImageDownloader(BrandSiteStore store, Clock clock, HttpClient http, HostThrottle throttle,
-            BrandImageTarget target) {
+            BrandImageTarget target, Duration answerTimeout) {
+        this.answerTimeout = answerTimeout;
         this.store = store;
         this.clock = clock;
         this.http = http;
@@ -82,13 +88,16 @@ class BrandImageDownloader {
         }
         String brand = report.getBrand();
         Instant now = clock.instant();
-        Map<String, Instant> failures = new HashMap<>(store.imageFailures(brand).failedAt());
+        BrandImageFailures stored = store.imageFailures(brand);
+        Map<String, Instant> failures = new HashMap<>(stored.failedAt());
+        Set<String> refused = new HashSet<>(stored.refused());
         failures.values().removeIf(failedAt -> !failedAt.plus(RETRY_DELAY).isAfter(now));
         try {
             for (BrandSite site : sites) {
-                Set<String> missing = missing(site, failures);
+                List<String> missing = new ArrayList<>(missing(site, failures));
+                missing.sort(Comparator.comparing(refused::contains));
                 if (!missing.isEmpty()) {
-                    download(site, missing, failures, state, report);
+                    download(site, missing, failures, refused, state, report);
                 }
             }
         } catch (SessionStopException e) {
@@ -99,7 +108,7 @@ class BrandImageDownloader {
             report.setImageStopReason(e.getMessage());
             LOGGER.warn("Brand site {}: images stopped, {}", brand, e.getMessage());
         } finally {
-            store.save(brand, new BrandImageFailures(failures));
+            store.save(brand, new BrandImageFailures(failures, refused));
         }
     }
 
@@ -120,11 +129,11 @@ class BrandImageDownloader {
         return missing;
     }
 
-    private void download(BrandSite site, Set<String> missing, Map<String, Instant> failures, BrandSiteState state,
-            BrandReadReport report) throws SessionStopException, InterruptedException {
+    private void download(BrandSite site, List<String> missing, Map<String, Instant> failures, Set<String> refused,
+            BrandSiteState state, BrandReadReport report) throws SessionStopException, InterruptedException {
         int left = report.getImagesLeft() + missing.size();
         report.setImagesLeft(left);
-        BrandHttpClient client = BrandHttpClient.forImages(site, http, throttle);
+        BrandHttpClient client = BrandHttpClient.forImages(site, http, throttle, answerTimeout);
         client.loadRobots();
         if (state.isImageProbePending()) {
             // as for the pages: after a refusal, one session of robots.txt alone
@@ -133,14 +142,22 @@ class BrandImageDownloader {
             return;
         }
         for (String url : missing) {
-            if (report.getImagesDownloaded() + report.getImagesFailed() >= MAX_PER_SESSION) {
+            if (report.getImagesDownloaded() + report.getImagesFailed() + report.getImageServerErrors() >= MAX_PER_SESSION) {
                 report.setImageStopReason("limit of " + MAX_PER_SESSION + " images per session");
                 break;
             }
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException();
             }
-            download(site, client, url, failures, report);
+            try {
+                download(site, client, url, failures, report);
+                refused.remove(url);
+            } catch (SessionStopException e) {
+                if (e.getKind() == Kind.REFUSED) {
+                    refused.add(url);
+                }
+                throw e;
+            }
             report.setImagesLeft(--left);
         }
         state.setRefusedImageSessions(0);
@@ -161,6 +178,10 @@ class BrandImageDownloader {
             throw new SessionStopException(Kind.REFUSED, "control page on " + url);
         }
         LOGGER.info("Brand site {}: image {} left out, {}", site.brand(), url, failure);
+        if (fetch.response() != null && fetch.response().status() >= 500) {
+            report.setImageServerErrors(report.getImageServerErrors() + 1);
+            return;
+        }
         failures.put(url, clock.instant());
         report.setImagesFailed(report.getImagesFailed() + 1);
     }

@@ -27,8 +27,8 @@ category and the raw rows of the characteristics table
 | `service.BrandSiteReader` | one session of a brand: robots.txt, sitemap (read again after 30 days), then the pages due, priority references first |
 | `service.BrandImageDownloader` | at the end of a session without refusal, the images of the stored pages (ADR 0028 section 8): first six of each page on an image host, only for the references wanted by the application, only when their file is missing, 3,000 per session at most |
 | `service.BrandImageTarget` | implemented by `api` (`BrandImageCache`): the references whose images are wanted, and the file of an image |
-| `service.BrandSiteStore` | `<root-folder>/brand-sites/<brand>/<REF>.json`, `_state.json`, `_sitemap-<site>.json`, `_images.json` (images that failed), `_report.json`, atomic writes; an unreadable file is logged (`WARN`) and named to the reader of `pages`, never taken for a page gone |
-| `model.BrandReadReport` | per session: pages of the sitemap, fresh, requested, proven, gone, out of scope (by category), unproven, kept, forbidden by robots.txt, redirects refused, server errors, left, refusal, images downloaded, failed, left, bytes and why they stopped, attributes found and unlisted labels |
+| `service.BrandSiteStore` | `<root-folder>/brand-sites/<brand>/<REF>.json`, `_state.json`, `_sitemap-<site>.json`, `_images.json` (images that failed or were refused), `_report.json`, atomic writes; an unreadable file is logged (`WARN`) and named to the reader of `pages`, never taken for a page gone |
+| `model.BrandReadReport` | per session: pages of the sitemap, fresh, requested, proven, gone, out of scope (by category), unproven, kept, forbidden by robots.txt, redirects refused, server errors, left, refusal, images downloaded, failed, answered by a 5xx, left, bytes and why they stopped, attributes found and unlisted labels |
 | `config.yml.BrandSitesProperties` | `brand-sites.<brand>.enabled` (default `false`) and `.cron` (default `0 0 8 * * *`), validated at start; an enabled brand needs a file |
 
 ## Reading rules
@@ -46,7 +46,12 @@ category and the raw rows of the characteristics table
 - **Images**: same rules on the image hosts, with their own robots.txt. A refusal (401, 403, 429, 503, cut, control page)
   stops the images alone; the next session reads their robots.txt only, and after three refused sessions in a row no
   image is asked until `POST /brand-sites/{brand}/enable`. An image that gave no usable file (404, not WebP, PNG, JPEG or
-  GIF, above 10 MB, forbidden by robots.txt) is asked again after 30 days. No image is analysed here.
+  GIF, above 10 MB, forbidden by robots.txt) is asked again after 30 days; one answered by another 5xx, in the next
+  session, as a page is. An image refused is asked after the others from then on. As for the pages, an image downloaded
+  before the refusal does not reset the count of refused sessions: a session without refusal does. No image is analysed
+  here.
+- **Length of an answer**: 60 seconds from the request to the last byte, pages and images; a longer one is a cut
+  connection, so a refusal.
 - **Broken reader**: more than 10 poor pages out of the last 50 suspend the brand. A person enables it again with
   `POST /brand-sites/{brand}/enable` (api), after checking the site and the YAML.
 

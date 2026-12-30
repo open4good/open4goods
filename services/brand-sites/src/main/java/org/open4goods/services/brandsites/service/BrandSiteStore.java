@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -134,7 +135,7 @@ public class BrandSiteStore {
      */
     public BrandImageFailures imageFailures(String brand) {
         return read(folder.resolve(safe(brand)).resolve("_images.json"), BrandImageFailures.class)
-                .orElseGet(() -> new BrandImageFailures(Map.of()));
+                .orElseGet(() -> new BrandImageFailures(Map.of(), Set.of()));
     }
 
     /**

@@ -42,6 +42,7 @@ public class BrandReadReport {
     private boolean suspended;
     private int imagesDownloaded;
     private int imagesFailed;
+    private int imageServerErrors;
     private int imagesLeft;
     private long imageBytes;
     private String imageStopReason;
@@ -67,7 +68,8 @@ public class BrandReadReport {
                 + kept + " robotsForbidden=" + robotsForbidden + " redirectsRefused=" + redirectsRefused
                 + " serverErrors=" + serverErrors + " left=" + left + " refused=" + refused + " stop=" + stopReason
                 + " suspended=" + suspended + " images=" + imagesDownloaded + " imageMB="
-                + imageBytes / (1024 * 1024) + " imagesFailed=" + imagesFailed + " imagesLeft=" + imagesLeft + " imageStop="
+                + imageBytes / (1024 * 1024) + " imagesFailed=" + imagesFailed + " imageServerErrors="
+                + imageServerErrors + " imagesLeft=" + imagesLeft + " imageStop="
                 + imageStopReason + " attributes=" + attributes;
     }
 
@@ -254,6 +256,15 @@ public class BrandReadReport {
 
     public void setImagesFailed(int imagesFailed) {
         this.imagesFailed = imagesFailed;
+    }
+
+    /** @return the images answered by a 5xx in this session, asked again in the next one */
+    public int getImageServerErrors() {
+        return imageServerErrors;
+    }
+
+    public void setImageServerErrors(int imageServerErrors) {
+        this.imageServerErrors = imageServerErrors;
     }
 
     /** @return the images missing and not asked when the session ended */

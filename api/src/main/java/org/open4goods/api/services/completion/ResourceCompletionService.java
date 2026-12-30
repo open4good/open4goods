@@ -253,6 +253,8 @@ public class ResourceCompletionService extends AbstractCompletionService
     public void processProduct(VerticalConfig vertical, Product data)
     {
         Resource coverInPlace = coverResource(data).orElse(null);
+        // Before the choice: an image of the brand left out changes the order of the set too
+        boolean withBrandImages = data.getResources().stream().anyMatch(ResourceCompletionService::isBrandImage);
         addTemplateResources(data);
         data.getResources().forEach(r -> r.setGroup(null));
 
@@ -306,7 +308,7 @@ public class ResourceCompletionService extends AbstractCompletionService
                 data.gtin(), data.getResources().size(), resourcesToProcess.size(), analysed, trimmed, clusters.size());
 
         if (!keepCoverInPlace(data, isBrandImage(coverInPlace) ? null : coverInPlace, representativeImages,
-                !brandImages.isEmpty()))
+                withBrandImages))
         {
             setCoverImage(data, representativeImages);
         }
@@ -486,7 +488,7 @@ public class ResourceCompletionService extends AbstractCompletionService
      * @param data product to update
      * @param coverInPlace image used as cover before this completion, may be null
      * @param representativeImages one image per image cluster
-     * @param withBrandImages whether the product holds images of the site of its brand
+     * @param withBrandImages whether the product held images of the site of its brand before this completion
      * @return true when the cover was kept
      */
     private boolean keepCoverInPlace(Product data, Resource coverInPlace, List<Resource> representativeImages,
@@ -608,7 +610,8 @@ public class ResourceCompletionService extends AbstractCompletionService
         File target = resourceService.getCacheFile(resource);
         if (!target.exists() && isBrandImage(resource))
         {
-            // The batch asks nothing to a brand site: the next reading session brings the file back
+            // The batch asks nothing to a brand site. The next session downloads the file again, and the image comes back
+            // on the product only when its record changes
             logger.warn("Brand image without cached file, left out: {}", safeLogUrl(resource.getUrl()));
             resource.setStatus(ResourceStatus.IO_EXCEPTION);
             resource.setEvicted(true);

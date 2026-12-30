@@ -27,6 +27,8 @@ import javax.imageio.ImageIO;
 
 import org.apache.commons.codec.digest.DigestUtils;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.api.services.reference.ReferenceProjectionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -864,6 +866,37 @@ class ResourceCompletionServiceTest {
             assertThat(product.getCoverImagePath()).as("run " + run).isEqualTo(cover);
             assertThat(imagesOf(product, "manufacturer")).hasSize(6).allMatch(image -> image.getGroup() != null);
             assertThat(service.shouldProcess(vertical, product)).as("nothing left for a second pass").isFalse();
+        }
+    }
+
+    /** GOU-5536: the same when no image of the brand is retained, lost from the cache or identical to one of ours. */
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void theImagesOfTheBrandLeftOutChangeNoCorrectCover(boolean identical) throws Exception {
+        for (int run = 0; run < 40; run++) {
+            Product product = new Product(123L);
+            for (int i = 0; i < 9; i++) {
+                float[] view = i % 3 == 0 ? new float[] { 1.0f, 0.0f, 0.1f * i } : i % 3 == 1
+                        ? new float[] { 0.0f, 1.0f, 0.1f * i } : new float[] { 0.1f * i, 0.0f, -1.0f };
+                product.getResources().add(groupedImage("shop", identical + "-" + run + "-" + i, 200, view));
+            }
+            service.processProduct(vertical, product);
+            String cover = product.getCoverImagePath();
+            for (int i = 0; i < 6; i++) {
+                String name = identical + "-" + run + "-brand-" + i;
+                Resource left = identical ? brandImage(name, i, false, new float[] { 0.0f, 0.9f, 0.4f })
+                        : new Resource("https://brand.example/" + name + ".webp");
+                left.setDatasourceName("manufacturer");
+                if (identical) {
+                    left.setMd5(identical + "-" + run + "-" + i);
+                }
+                product.getResources().add(left);
+            }
+
+            service.processProduct(vertical, product);
+
+            assertThat(imagesOf(product, "manufacturer")).isEmpty();
+            assertThat(product.getCoverImagePath()).as("run " + run).isEqualTo(cover);
         }
     }
 

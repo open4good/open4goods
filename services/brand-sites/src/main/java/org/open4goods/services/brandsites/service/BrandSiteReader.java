@@ -78,6 +78,7 @@ public class BrandSiteReader {
     private final HostThrottle throttle = new HostThrottle();
     private final Function<String, Set<String>> priorityReferences;
     private final BrandImageDownloader images;
+    private final Duration answerTimeout;
     private final PageExtractor extractor = new PageExtractor();
 
     /**
@@ -104,13 +105,21 @@ public class BrandSiteReader {
      */
     public BrandSiteReader(BrandSiteCatalog catalog, BrandSiteStore store, BarcodeValidationService barcodes, Clock clock,
             HttpClient http, Function<String, Set<String>> priorityReferences, BrandImageTarget imageTarget) {
+        this(catalog, store, barcodes, clock, http, priorityReferences, imageTarget, BrandHttpClient.ANSWER_TIMEOUT);
+    }
+
+    /** For the tests: the longest answer accepted is given. */
+    BrandSiteReader(BrandSiteCatalog catalog, BrandSiteStore store, BarcodeValidationService barcodes, Clock clock,
+            HttpClient http, Function<String, Set<String>> priorityReferences, BrandImageTarget imageTarget,
+            Duration answerTimeout) {
         this.catalog = catalog;
         this.store = store;
         this.barcodes = barcodes;
         this.clock = clock;
         this.http = http;
         this.priorityReferences = priorityReferences;
-        this.images = new BrandImageDownloader(store, clock, http, throttle, imageTarget);
+        this.images = new BrandImageDownloader(store, clock, http, throttle, imageTarget, answerTimeout);
+        this.answerTimeout = answerTimeout;
     }
 
     /**
@@ -139,7 +148,7 @@ public class BrandSiteReader {
         report.setMode(probe ? BrandReadReport.Mode.PROBE : BrandReadReport.Mode.FULL);
         try {
             for (BrandSite site : sites) {
-                BrandHttpClient client = new BrandHttpClient(site, http, throttle);
+                BrandHttpClient client = new BrandHttpClient(site, http, throttle, answerTimeout);
                 client.loadRobots();
                 if (!probe) {
                     readSite(site, client, state, report);
