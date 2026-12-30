@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import org.apache.commons.lang3.math.NumberUtils;
 import org.open4goods.model.localization.Edition;
@@ -44,6 +45,12 @@ public class ProductNearModelService {
 
     /** {@link Evidence#name()} of a title that sells the appliance with another one. */
     private static final String BUNDLE = "BUNDLE";
+
+    /**
+     * Attributes whose name repeats their unit in brackets ("Diagonale (en pouces)"). Elsewhere the brackets carry a
+     * meaning, with or without a unit: "Consommation électrique (SDR)", "Niveau sonore (essorage)".
+     */
+    private static final Set<String> UNIT_IN_NAME = Set.of("DIAGONALE_POUCES");
 
     private static final int MAX_DECIMALS = 2;
 
@@ -195,9 +202,11 @@ public class ProductNearModelService {
         if (!StringUtils.hasText(name) || value == null || otherValue == null || value.equals(otherValue)) {
             return null;
         }
-        boolean measured = number(evidence.value()) != null && number(evidence.otherValue()) != null;
-        return new ProductNearModelDifferenceDto(evidence.kind().name(), evidence.name(), name, value, otherValue,
-                measured && StringUtils.hasText(unit) ? unit : null);
+        boolean measured = StringUtils.hasText(unit) && number(evidence.value()) != null
+                && number(evidence.otherValue()) != null;
+        return new ProductNearModelDifferenceDto(evidence.kind().name(), evidence.name(),
+                measured && UNIT_IN_NAME.contains(evidence.name()) ? ProductSeoMetaService.withoutBrackets(name) : name,
+                value, otherValue, measured ? unit : null);
     }
 
     /**
