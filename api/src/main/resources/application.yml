@@ -69,6 +69,9 @@ api:
     initial-delay: PT10M
     page-size: 500
     max-products-per-pass: 20000
+    # GOU-5705: off ignores the expiresAt of the offers, 2 days apply to every offer (current value, and the way back
+    # while the expiry by feed read is off). On: an offer whose expiresAt is in the future has not expired.
+    honour-expires-at: false
   # GOU-5504: refreshes, between two batches, the offers that the pages of one product carry for each other (ADR 0027).
   # Reads and writes nothing while no vertical has the joined view (same-product.enabled-verticals, sameProduct.enabled).
   # The interval must stay well below TwinOffers.EXPIRY_MARGIN (30 min).

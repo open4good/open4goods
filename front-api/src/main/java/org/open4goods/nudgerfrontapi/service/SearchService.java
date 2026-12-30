@@ -1031,7 +1031,8 @@ public class SearchService {
 	 */
 	private JoinedOffersQuery joinedList(String verticalId, String index, Market market) {
 		return index == null || !sameProductViewService.isEnabled(verticalId) ? null
-				: new JoinedOffersQuery(market, offerFreshnessService.freshSince(), List.of(verticalId), true);
+				: new JoinedOffersQuery(market, offerFreshnessService.freshSince(),
+						offerFreshnessService.now(), List.of(verticalId), true);
 	}
 
 	/**
@@ -1043,7 +1044,8 @@ public class SearchService {
 	private JoinedOffersQuery joinedSearch(boolean joinedOffers, Market market) {
 		List<String> verticals = joinedOffers ? sameProductViewService.enabledVerticals() : List.of();
 		return verticals.isEmpty() ? null
-				: new JoinedOffersQuery(market, offerFreshnessService.freshSince(), verticals, false);
+				: new JoinedOffersQuery(market, offerFreshnessService.freshSince(),
+						offerFreshnessService.now(), verticals, false);
 	}
 
 	/** Fresh offers that the global search or a suggestion shows for a product. */
@@ -1150,7 +1152,7 @@ public class SearchService {
 
 	/**
 	 * Query of the products listed on the French category page of a vertical, without text or filter: recent offers,
-	 * {@link #singleStaleOfferQuery(Market, long)}, {@code excluded=false} and canonicalised duplicates left out. Used by
+	 * {@link #singleStaleOfferQuery(Market, long, long)}, {@code excluded=false} and canonicalised duplicates left out. Used by
 	 * aggregations that must count the same products as the category page ({@link BrandScoreService}).
 	 *
 	 * @param verticalId vertical identifier
@@ -1173,7 +1175,7 @@ public class SearchService {
 	}
 
 	/**
-	 * Builds the product query: freshness and offer filters (including {@link #singleStaleOfferQuery(Market, long)}),
+	 * Builds the product query: freshness and offer filters (including {@link #singleStaleOfferQuery(Market, long, long)}),
 	 * vertical scope, text clause and request filters.
 	 *
 	 * @param fuzzy    whether the text clause tolerates typos ({@code fuzziness: AUTO}, first letter exact); only the
@@ -1190,12 +1192,12 @@ public class SearchService {
 		List<String> textFields = Stream.concat(language.textFields().stream(),
 				Stream.of("attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword"))
 				.toList();
-		Long expiration = repository.expirationClause();
-		Query listed = listedQuery(market, offerFreshnessService.freshSince());
+		Query recent = recentQuery(market);
+		Query listed = listedQuery(market, offerFreshnessService.freshSince(), offerFreshnessService.now());
 		String rankedVertical = percentileVertical(verticalId, filters);
 
 		return Query.of(q -> q.bool(b -> {
-			keepListed(b, expiration, listed, joined);
+			keepListed(b, recent, listed, joined);
 			if (applyDefaultExclusion) {
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 			}
@@ -1255,18 +1257,19 @@ public class SearchService {
 	/**
 	 * Products listed in an edition for their offers: on one of its listing markets
 	 * ({@link OfferFreshnessService#listingMarkets}), at least one indexed offer and not a single stale one
-	 * ({@link #singleStaleOfferQuery(Market, long)}). Java applies the same rule to the full offers
+	 * ({@link #singleStaleOfferQuery(Market, long, long)}). Java applies the same rule to the full offers
 	 * ({@link OfferFreshnessService#isListedIn}).
 	 *
 	 * @param market     market of the edition
 	 * @param freshSince oldest timestamp of a fresh offer
+	 * @param now        current instant: an offer whose {@code expiresAt} is after it is fresh (GOU-5705)
 	 * @return the query of the listed products
 	 */
-	static Query listedQuery(Market market, long freshSince) {
+	static Query listedQuery(Market market, long freshSince, long now) {
 		List<Query> living = OfferFreshnessService.listingMarkets(market).stream().map(listing -> Query.of(q -> q.bool(b -> b
 				.filter(f -> f.range(r -> r.number(n -> n
 						.field(MarketPriceFields.path(listing, MarketPriceFields.OFFERS_COUNT)).gt(0.0))))
-				.mustNot(singleStaleOfferQuery(listing, freshSince))))).toList();
+				.mustNot(singleStaleOfferQuery(listing, freshSince, now))))).toList();
 		return living.size() == 1 ? living.getFirst()
 				: Query.of(q -> q.bool(b -> b.should(living).minimumShouldMatch("1")));
 	}
@@ -1284,14 +1287,20 @@ public class SearchService {
 	 * A product without offer on the market matches too: a market absent from the index means no offer.</p>
 	 *
 	 * @param market     market of the offers
+	 * <p>An offer whose {@code expiresAt} is after {@code now} is not stale, whatever its timestamp (GOU-5705,
+	 * {@link org.open4goods.model.price.OfferValidity}).</p>
+	 *
 	 * @param freshSince oldest timestamp of a fresh offer, {@link OfferFreshnessService#freshSince()}
+	 * @param now        current instant, {@link OfferFreshnessService#now()}
 	 * @return the query matching the products to exclude
 	 */
-	static Query singleStaleOfferQuery(Market market, long freshSince) {
+	static Query singleStaleOfferQuery(Market market, long freshSince, long now) {
 		String offersCount = MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT);
 		String seen = MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_TIMESTAMP);
+		String expiresAt = MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_EXPIRES_AT);
 		return Query.of(q -> q.bool(b -> b
 				.mustNot(m -> m.range(r -> r.number(n -> n.field(offersCount).gt(1.0))))
+				.mustNot(m -> m.range(r -> r.date(d -> d.field(expiresAt).gt(String.valueOf(now)))))
 				.should(s -> s.range(r -> r.date(d -> d.field(seen).lt(String.valueOf(freshSince)))))
 				.should(s -> s.bool(missing -> missing.mustNot(m -> m.exists(e -> e.field(seen)))))
 				.minimumShouldMatch("1")));
@@ -1531,14 +1540,14 @@ public class SearchService {
 
 	private Query buildSuggestProductQuery(String sanitizedQuery, List<String> tokens, Market market,
 			JoinedOffersQuery joined) {
-		Long expiration = repository.expirationClause();
-		Query listed = listedQuery(market, offerFreshnessService.freshSince());
+		Query recent = recentQuery(market);
+		Query listed = listedQuery(market, offerFreshnessService.freshSince(), offerFreshnessService.now());
 
 		return Query.of(q -> q.functionScore(fs -> {
 			fs.scoreMode(FunctionScoreMode.Multiply);
 			fs.boostMode(FunctionBoostMode.Multiply);
 			fs.query(inner -> inner.bool(b -> {
-				keepListed(b, expiration, listed, joined);
+				keepListed(b, recent, listed, joined);
 				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
 				b.filter(f -> f.exists(e -> e.field("vertical")));
 				excludeDisabledVerticals(b);
@@ -2241,9 +2250,18 @@ public class SearchService {
 				verticalIds, gtinId);
 	}
 
+	/**
+	 * Products still alive in an edition ({@link ProductRepository#aliveQuery}): changed since
+	 * {@link ProductRepository#expirationClause()}, or with a best offer on a listing market whose {@code expiresAt} is
+	 * in the future (GOU-5705). A product whose feed rows are skipped is not written again.
+	 */
+	private Query recentQuery(Market market) {
+		return ProductRepository.aliveQuery(repository.expirationClause(), offerFreshnessService.now(),
+				OfferFreshnessService.listingMarkets(market));
+	}
+
 	/** Keeps the recent products listed for their offers or, in the joined view, for those of their twins. */
-	private static void keepListed(BoolQuery.Builder b, Long expiration, Query listed, JoinedOffersQuery joined) {
-		Query recent = Query.of(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(expiration.toString()))));
+	private static void keepListed(BoolQuery.Builder b, Query recent, Query listed, JoinedOffersQuery joined) {
 		if (joined == null) {
 			b.filter(recent);
 			b.filter(listed);

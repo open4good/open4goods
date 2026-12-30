@@ -25,6 +25,7 @@ import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.MarketPriceFields;
+import org.open4goods.model.price.OfferValidity;
 import org.open4goods.model.product.BarcodeType;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductPartialUpdateField;
@@ -288,9 +289,54 @@ public class ProductRepository implements DisposableBean {
 
 	/**
 	 * !!!MAJOR CONST !!! Duration in ms where a price is considered to be valid. Only data with a
-	 * price greater than this one will be returned to the user. Also defines the caching TTL of redis
+	 * price greater than this one will be returned to the user. Also defines the caching TTL of redis.
+	 *
+	 * <p>An offer also stays valid while its {@code expiresAt} is in the future (GOU-5705): the shared rule is
+	 * {@link OfferValidity#isValid(Long, Long, long, long)} in Java and {@link #validOfferQuery(String, long, long)} or
+	 * {@link #aliveQuery(long, long, Collection)} in Elasticsearch.
 	 **/
-	public final static long VALID_UNTIL_DURATION = 1000 * 3600 * 24 * 2;
+	public final static long VALID_UNTIL_DURATION = OfferValidity.VALID_FOR_MILLIS;
+
+	/**
+	 * Offers valid on a best price field (GOU-5705, {@link OfferValidity}): seen at or after {@code seenSince}, or with
+	 * an {@code expiresAt} after {@code now}.
+	 *
+	 * @param timeStampPath index path of the seen date, for instance {@link MarketPriceFields#MIN_PRICE_TIMESTAMP}; the
+	 *                      {@code expiresAt} next to it is read with it ({@link OfferValidity#expiresAtPath})
+	 * @param seenSince     oldest date of a valid seen offer, epoch ms
+	 * @param now           current instant, epoch ms
+	 * @return the native query
+	 */
+	public static co.elastic.clients.elasticsearch._types.query_dsl.Query validOfferQuery(String timeStampPath,
+			long seenSince, long now) {
+		String expiresAt = OfferValidity.expiresAtPath(timeStampPath);
+		return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+				.should(s -> s.range(r -> r.date(d -> d.field(timeStampPath).gte(String.valueOf(seenSince)))))
+				.should(s -> s.range(r -> r.date(d -> d.field(expiresAt).gt(String.valueOf(now)))))
+				.minimumShouldMatch("1")));
+	}
+
+	/**
+	 * Products still alive (GOU-5705): {@code lastChange} after {@code expiration}, or a best offer on one of the
+	 * markets whose {@code expiresAt} is after {@code now}. A product whose feed rows are skipped because unchanged is not
+	 * written again, so its {@code lastChange} stops moving while its offers stay valid.
+	 *
+	 * @param expiration oldest {@code lastChange} of a live product, exclusive, usually {@link #expirationClause()}
+	 * @param now        current instant, epoch ms
+	 * @param markets    markets whose best offer can keep the product alive
+	 * @return the native query
+	 */
+	public static co.elastic.clients.elasticsearch._types.query_dsl.Query aliveQuery(long expiration, long now,
+			Collection<Market> markets) {
+		return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> {
+			b.should(s -> s.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expiration)))));
+			for (Market market : markets) {
+				String expiresAt = MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_EXPIRES_AT);
+				b.should(s -> s.range(r -> r.date(d -> d.field(expiresAt).gt(String.valueOf(now)))));
+			}
+			return b.minimumShouldMatch("1");
+		}));
+	}
 
 
 	private ElasticsearchOperations elasticsearchOperations;
@@ -943,7 +989,7 @@ public class ProductRepository implements DisposableBean {
 	 */
 	private co.elastic.clients.elasticsearch._types.query_dsl.Query recentOfferQuery(Collection<Market> markets) {
 	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
-	        .filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
+	        .filter(aliveQuery(expirationClause(), System.currentTimeMillis(), markets))
 	        .filter(offeredQuery(markets))));
 	}
 
@@ -2586,11 +2632,15 @@ public class ProductRepository implements DisposableBean {
         }
 
 	/**
+	 * Recent products, as {@link #aliveQuery(long, long, Collection)} for France: {@code lastChange} after
+	 * {@link #expirationClause()}, or a French best offer whose {@code expiresAt} is in the future (GOU-5705).
 	 *
 	 * @return Criteria representing recent updated products
 	 */
 	public Criteria getRecentProducts() {
-		return new Criteria("lastChange").greaterThan(expirationClause());
+		return new Criteria().subCriteria(new Criteria()
+				.or("lastChange").greaterThan(expirationClause())
+				.or(MarketPriceFields.MIN_PRICE_EXPIRES_AT).greaterThan(System.currentTimeMillis()));
 	}
 
 	/**

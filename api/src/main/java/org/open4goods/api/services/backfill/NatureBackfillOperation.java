@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 
+import org.open4goods.model.price.MarketPriceFields;
 import org.open4goods.model.product.ProductNature;
 import org.open4goods.verticals.VerticalsConfigService;
 
@@ -23,7 +24,8 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * the verticals: without this backfill, the products without vertical never get the {@code nature} computed by
  * {@code TaxonomyRealTimeAggregationService} (GOU-2233). The scope is the live products without vertical: no
  * {@code vertical}, {@code lastChange} within {@code lastChangeDays} of the moment the operation is built (one fixed
- * window for the whole run), {@code offersCount} above 0, and {@code datasourceCategories} present.
+ * window for the whole run) or a best offer whose {@code expiresAt} is after that moment (GOU-5705), {@code offersCount}
+ * above 0, and {@code datasourceCategories} present.
  *
  * <p>The nature comes from the same computation as the aggregation,
  * {@link VerticalsConfigService#getNatureForCategories(Collection, double)}, with the threshold
@@ -67,6 +69,9 @@ public class NatureBackfillOperation implements BackfillOperation {
 	/** Lower bound of {@code lastChange}, fixed when the operation is built so that every page uses the same window. */
 	private final long lastChangeFrom;
 
+	/** Start of the operation: a product whose best offer expires after it is live too (GOU-5705). */
+	private final long startedAt;
+
 	/** Marked products per report threshold, then per nature value. */
 	private final Map<Double, Map<String, Long>> markedByThreshold = new TreeMap<>();
 	private final List<Map<String, Object>> examples = new ArrayList<>();
@@ -91,7 +96,8 @@ public class NatureBackfillOperation implements BackfillOperation {
 		this.threshold = threshold;
 		this.reportThresholds = thresholds;
 		this.lastChangeDays = lastChangeDays;
-		this.lastChangeFrom = System.currentTimeMillis() - java.time.Duration.ofDays(lastChangeDays).toMillis();
+		this.startedAt = System.currentTimeMillis();
+		this.lastChangeFrom = startedAt - java.time.Duration.ofDays(lastChangeDays).toMillis();
 		thresholds.forEach(t -> markedByThreshold.put(t, new TreeMap<>()));
 	}
 
@@ -103,7 +109,12 @@ public class NatureBackfillOperation implements BackfillOperation {
 	@Override
 	public Query query() {
 		return Query.of(q -> q.bool(b -> b
-				.filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gte(String.valueOf(lastChangeFrom)))))
+				// Live: changed in the window, or a best offer whose expiresAt is in the future (GOU-5705)
+				.filter(f -> f.bool(live -> live
+						.should(s -> s.range(r -> r.date(d -> d.field("lastChange").gte(String.valueOf(lastChangeFrom)))))
+						.should(s -> s.range(r -> r.date(d -> d.field(MarketPriceFields.MIN_PRICE_EXPIRES_AT)
+								.gt(String.valueOf(startedAt)))))
+						.minimumShouldMatch("1")))
 				.filter(f -> f.range(r -> r.number(n -> n.field("offersCount").gt(0d))))
 				.filter(f -> f.exists(e -> e.field("datasourceCategories")))
 				.mustNot(m -> m.exists(e -> e.field("vertical")))));
