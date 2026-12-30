@@ -2,7 +2,9 @@ package org.open4goods.commons.helper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.commons.helper.ProductConditionParser.Kind;
@@ -189,6 +191,25 @@ class ProductConditionParserTest {
                 "iPhone 12 non reconditioné", "iPhone 12 neuf ou reconditioné", "iPhone 12 non recondit.",
                 "iPhone 12 neuf ou recondit.", "iPhone 12 recondit. ou neuf", "Chargeur de batterie recondit...")) {
             assertThat(ProductConditionParser.announcesRefurbished(name)).as(name).isFalse();
+        }
+    }
+
+    /** GOU-5664: every indicator gets past the list of fragments read before the expressions, however it is written. */
+    @Test
+    void everyIndicatorOfANameIsReadInAnySpelling() {
+        for (String name : List.of("iPhone 12 reconditionné", "iPhone 12 reconditionnée", "iPhone 12 reconditionnés",
+                "iPhone 12 reconditionnées", "iPhone 12 reconditioné", "iPhone 12 recondit.", "iPhone 12 refurbished",
+                "iPhone 12 generalüberholt", "iPhone 12 generalueberholt", "iPhone 12 generalüberholtes",
+                "iPhone 12 ricondizionato", "iPhone 12 ricondizionata", "iPhone 12 ricondizionati",
+                "iPhone 12 ricondizionate", "iPhone 12 reacondicionado", "iPhone 12 reacondicionadas",
+                "iPhone 12 (renewed)", "iPhone 12 (renewed premium)", "iPhone 12 [reconditioned]",
+                "iPhone 12 remis à neuf", "iPhone 12 remise à neuf", "iPhone 12 remises à neuf", "iPhone 12 reborn")) {
+            for (String spelling : List.of(name, name.toUpperCase(Locale.ROOT), name.replace(' ', '-'),
+                    name.replace(' ', '_'), name.replace(" ", " \u00a0"),
+                    Normalizer.normalize(name, Normalizer.Form.NFD),
+                    Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("\\p{M}", ""))) {
+                assertThat(ProductConditionParser.announcesRefurbished(spelling)).as(spelling).isTrue();
+            }
         }
     }
 

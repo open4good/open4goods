@@ -1,6 +1,7 @@
 package org.open4goods.commons.helper;
 
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -106,6 +107,14 @@ public class ProductConditionParser {
 
 	/** Reborn, a brand of refurbished phones, but also of dolls and books: only read with {@link #REBORN_PHONE}. */
 	private static final Pattern REBORN_NAME = Pattern.compile(NAME_INDICATOR_START + "REBORN" + NAME_INDICATOR_END);
+
+	/**
+	 * Fragments of a normalized offer name, one of which is in every match of {@link #REFURBISHED_NAME},
+	 * {@link #RESTORED_NAME} and {@link #REBORN_NAME}: a name with none of them skips these slow expressions (GOU-5664).
+	 * A new indicator in one of the three expressions must also be covered here, or it never matches.
+	 */
+	private static final List<String> NAME_INDICATOR_FRAGMENTS = List.of("RECONDIT", "REFURBISHED", "BERHOLT",
+			"RICONDIZIONAT", "REACONDICIONAD", "RENEWED", "A NEUF", "REBORN");
 
 	/** Phone words. "Galaxy" needs its model: alone, it is also a word of book titles. */
 	private static final String PHONE_WORDS = "SMARTPHONES?|IPHONES?|GALAXY (?:NOTE|TAB|BOOK|FOLD|FLIP|XCOVER|Z|[ASMFJ] ?\\d+)";
@@ -288,6 +297,9 @@ public class ProductConditionParser {
 		String plain = DIACRITICS.matcher(Normalizer.normalize(name, Normalizer.Form.NFKD)).replaceAll("")
 				.toUpperCase(Locale.ROOT);
 		String text = NAME_SEPARATORS.matcher(plain).replaceAll(" ").trim();
+		if (NAME_INDICATOR_FRAGMENTS.stream().noneMatch(text::contains)) {
+			return false;
+		}
 		if (REFURBISHED_NAME.matcher(text).find()) {
 			return true;
 		}
