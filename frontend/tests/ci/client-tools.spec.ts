@@ -4,8 +4,11 @@ import type { AddressInfo } from 'node:net'
 
 import { devices, expect, test, type Page } from '@playwright/test'
 
+import { buildGtinBarcode } from '../../app/utils/_gtin-barcode'
 import { EDITIONS, type Edition } from '../../shared/utils/editions'
 import { buildOfflinePage } from '../../shared/utils/offline-page'
+
+const SCANNED_GTIN = '8718863041000'
 
 /**
  * What only a browser on the production build shows, first checked with Nuxt 4.7 (GOU-4843): the client
@@ -272,16 +275,56 @@ test.describe('on a phone', () => {
   const { viewport, userAgent, isMobile, hasTouch } = devices['Pixel 7']
   test.use({ viewport, userAgent, isMobile, hasTouch })
 
-  test('the barcode scanner opens', async ({ page }) => {
+  test('the barcode scanner says when there is no camera', async ({ page }) => {
     await page.goto('/', { waitUntil: 'load' })
     await waitForHydration(page)
     await page.locator('[data-test="search-scanner-button"]').first().click()
 
-    // No BarcodeDetector in this Chromium: the scanner of `vue-barcode-reader`.
     await expect(
-      page.locator('[data-test="pwa-barcode-fallback"] video')
-    ).toBeAttached()
-    await expect(page.locator('[data-test="pwa-barcode-status"]')).toHaveCount(
+      page.locator('[data-test="pwa-barcode-status"]')
+    ).not.toBeEmpty()
+  })
+
+  test('the barcode scanner reads an EAN next to something dark', async ({
+    page,
+  }) => {
+    const { width, height, path } = buildGtinBarcode(SCANNED_GTIN)!
+    // The camera films the barcode with a dark band on its left. No BarcodeDetector in this Chromium: ZXing reads it.
+    await page.addInitScript(
+      ({ width, height, path }) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 640
+        canvas.height = 480
+        const context = canvas.getContext('2d')!
+        const scale = 4
+        const draw = () => {
+          context.resetTransform()
+          context.fillStyle = '#fff'
+          context.fillRect(0, 0, canvas.width, canvas.height)
+          context.fillStyle = '#000'
+          context.fillRect(0, 0, 60, canvas.height)
+          context.translate(
+            (canvas.width - width * scale) / 2 + 20,
+            (canvas.height - height * scale) / 2
+          )
+          context.scale(scale, scale)
+          context.fill(new Path2D(path))
+        }
+        draw()
+        // A captured canvas only sends the frames that are drawn.
+        setInterval(draw, 50)
+        Object.defineProperty(navigator, 'mediaDevices', {
+          value: { getUserMedia: async () => canvas.captureStream() },
+        })
+      },
+      { width, height, path }
+    )
+    await page.goto('/', { waitUntil: 'load' })
+    await waitForHydration(page)
+    await page.locator('[data-test="search-scanner-button"]').first().click()
+
+    await expect(page).toHaveURL(new RegExp(SCANNED_GTIN))
+    await expect(page.locator('[data-test="pwa-barcode-scanner"]')).toHaveCount(
       0
     )
   })

@@ -34,6 +34,9 @@ importers:
       '@vueuse/core':
         specifier: ^14.3.0
         version: 14.4.0(vue@3.5.48(typescript@6.0.3))
+      '@zxing/library':
+        specifier: 0.23.0
+        version: 0.23.0
       better-sqlite3:
         specifier: ^12.11.1
         version: 12.11.1
@@ -79,9 +82,6 @@ importers:
       vue:
         specifier: 3.5.48
         version: 3.5.48(typescript@6.0.3)
-      vue-barcode-reader:
-        specifier: ^1.0.3
-        version: 1.0.3
       vue-echarts:
         specifier: ^8.0.1
         version: 8.4.0(echarts@6.1.0)(vue@3.5.48(typescript@6.0.3))
@@ -152,9 +152,6 @@ importers:
       '@vueuse/nuxt':
         specifier: 14.4.0
         version: 14.4.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(nuxt@4.7.1(f54aaebd6f2c407ef6df588a0c6784f7))(oxc-parser@0.154.0)(rolldown@1.6.0)(unplugin@3.8.0(esbuild@0.25.12)(rolldown@1.6.0)(rollup@4.71.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(vue@3.5.48(typescript@6.0.3))
-      '@zxing/library':
-        specifier: 0.19.3
-        version: 0.19.3
       eslint:
         specifier: 10.17.0
         version: 10.17.0(jiti@2.7.0)
@@ -3982,9 +3979,9 @@ packages:
   '@webcontainer/env@1.1.1':
     resolution: {integrity: sha512-6aN99yL695Hi9SuIk1oC88l9o0gmxL1nGWWQ/kNy81HigJ0FoaoTXpytCj6ItzgyCEwA9kF1wixsTuv5cjsgng==}
 
-  '@zxing/library@0.19.3':
-    resolution: {integrity: sha512-RUv5svewpDoD0ymXleOP8yVTO5BLkR0zn5coGC/Vs1671u0OBJ4xdtR8WVWf08OcvrieEMHdSfQY3ZKtqII/hg==}
-    engines: {node: '>= 10.4.0'}
+  '@zxing/library@0.23.0':
+    resolution: {integrity: sha512-6fkkoFwP8CHxl6ugnPsj74PLJgX2iRv5zczGAyt5OBzQgxFhuhF0NCEc4t4OvSr8xAv2MRLlI0Iu9ZGDZQ2urA==}
+    engines: {node: '>= 24.0.0'}
 
   '@zxing/text-encoding@0.9.0':
     resolution: {integrity: sha512-U/4aVJ2mxI0aDNI8Uq0wEhMgY+u4CNtEb0om3+y3+niDAsoTCOB33UF0sxpzqzdqXLqmvc+vZyAt4O8pPdfkwA==}
@@ -8489,9 +8486,6 @@ packages:
 
   vscode-uri@3.2.0:
     resolution: {integrity: sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==}
-
-  vue-barcode-reader@1.0.3:
-    resolution: {integrity: sha512-z4mv7+ai/8vECppBTb00tHnyFMMx6W1rAaQe+v214ihoaWK9iGrn8ZZsmgSxf3lwnrtGaibLdkonTtMrGsO+dA==}
 
   vue-bundle-renderer@2.5.1:
     resolution: {integrity: sha512-rQWz9mq4OGb6CFOa+omANjEdzjLBMOoNmOoP3+j+5D8ZTbAAE5m9kbWQAYs5dSxG1kFGknO9bxZD29IR/rISIQ==}
@@ -13082,7 +13076,7 @@ snapshots:
 
   '@webcontainer/env@1.1.1': {}
 
-  '@zxing/library@0.19.3':
+  '@zxing/library@0.23.0':
     dependencies:
       ts-custom-error: 3.3.1
     optionalDependencies:
@@ -18831,10 +18825,6 @@ snapshots:
   vscode-languageserver-types@3.18.6: {}
 
   vscode-uri@3.2.0: {}
-
-  vue-barcode-reader@1.0.3:
-    dependencies:
-      '@zxing/library': 0.19.3
 
   vue-bundle-renderer@2.5.1:
     dependencies:
