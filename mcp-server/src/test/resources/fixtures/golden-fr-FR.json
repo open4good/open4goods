@@ -1,0 +1,1146 @@
+[ {
+  "tool" : "list_categories",
+  "arguments" : { },
+  "result" : {
+    "categories" : [ {
+      "id" : "washing-machine",
+      "name" : "Lave-linge",
+      "url" : "https://nudger.fr/lave-linge?utm_source=mcp&utm_medium=mcp",
+      "subcategories" : [ {
+        "id" : "washing_machine_front_9kg",
+        "name" : "Lave-linge hublot 9 kg et plus",
+        "url" : "https://nudger.fr/lave-linge/lave-linge-hublot-9-kg?utm_source=mcp&utm_medium=mcp"
+      } ]
+    }, {
+      "id" : "tv",
+      "name" : "Téléviseurs",
+      "url" : "https://nudger.fr/televiseurs?utm_source=mcp&utm_medium=mcp"
+    } ],
+    "note" : "Seules ces catégories ont un ImpactScore : Nudger ne note pas les autres types de produits."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true" ]
+}, {
+  "tool" : "search_products",
+  "arguments" : {
+    "categoryId" : "washing-machine"
+  },
+  "result" : {
+    "categoryId" : "washing-machine",
+    "rankedBy" : "ImpactScore décroissant (https://nudger.fr/impact-score)",
+    "products" : [ {
+      "gtin" : "4242005321452",
+      "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+      "brand" : "BOSCH",
+      "model" : "WGG244A9FR",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "9 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 16.2,
+        "position" : 3,
+        "rankedAmong" : 120,
+        "betterThanPercent" : 97,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 3,
+      "hasUsedOffers" : true,
+      "bestOffer" : {
+        "merchant" : "backmarket.fr",
+        "condition" : "occasion",
+        "price" : 389.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+    }, {
+      "gtin" : "4242005000004",
+      "name" : "Lave-linge sans rang",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 12.5,
+        "noPositionReason" : "NOT_IN_LAST_RANKING",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 1,
+      "hasUsedOffers" : false,
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-v2-sans-rang?utm_source=mcp&utm_medium=mcp"
+    } ],
+    "note" : "1 produit(s) sans ImpactScore écarté(s) du classement.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true", "POST /products/cards?verticalId=washing-machine&pageNumber=0&pageSize=10 {\"sort\":{\"sorts\":[{\"field\":\"scores.ECOSCORE.value\",\"order\":\"desc\"}]},\"filters\":{\"filters\":[{\"field\":\"offersCount\",\"operator\":\"range\",\"min\":1.0}]}}" ]
+}, {
+  "tool" : "search_products",
+  "arguments" : {
+    "sortBy" : "price",
+    "categoryId" : "washing-machine",
+    "limit" : 1
+  },
+  "result" : {
+    "categoryId" : "washing-machine",
+    "rankedBy" : "prix croissant",
+    "products" : [ ],
+    "note" : "1 produit(s) écarté(s) : plus d'offre active ou pas d'offre affichée. Liste partielle : aucun produit conforme parmi les 3 premiers lus n'a un rang sûr par prix (aucun produit non lu n'a d'offre sous 4 €), d'autres produits conformes peuvent suivre."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true", "POST /products/cards?verticalId=washing-machine&pageNumber=0&pageSize=2 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"filters\":{\"filters\":[{\"field\":\"offersCount\",\"operator\":\"range\",\"min\":1.0}]}}", "POST /products?verticalId=washing-machine&include=base&pageNumber=0&pageSize=1 {\"aggs\":{\"aggs\":[{\"name\":\"indexedPrice\",\"field\":\"price.minPrice.price\",\"type\":\"range\",\"step\":2.99}]},\"filters\":{\"filters\":[{\"field\":\"offersCount\",\"operator\":\"range\",\"min\":1.0},{\"field\":\"price.minPrice.price\",\"operator\":\"range\",\"max\":299.0,\"maxExclusive\":true}]}}" ]
+}, {
+  "tool" : "search_products",
+  "arguments" : {
+    "activeOffersOnly" : false,
+    "condition" : "used",
+    "maxPrice" : 400,
+    "includeLinks" : false,
+    "categoryId" : "washing-machine"
+  },
+  "result" : {
+    "categoryId" : "washing-machine",
+    "rankedBy" : "ImpactScore décroissant (https://nudger.fr/impact-score)",
+    "products" : [ {
+      "gtin" : "4242005321452",
+      "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+      "brand" : "BOSCH",
+      "model" : "WGG244A9FR",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "9 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 16.2,
+        "position" : 3,
+        "rankedAmong" : 120,
+        "betterThanPercent" : 97,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 3,
+      "hasUsedOffers" : true,
+      "bestOffer" : {
+        "merchant" : "backmarket.fr",
+        "condition" : "occasion",
+        "price" : 389.0
+      },
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+    } ],
+    "note" : "1 produit(s) sans ImpactScore écarté(s) du classement. 1 produit(s) écarté(s) : plus d'offre active, pas d'offre d'occasion affichée ou offre affichée au-dessus de maxPrice. La recherche Nudger ne liste que des produits ayant une offre active, même avec activeOffersOnly=false."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true", "POST /products/cards?verticalId=washing-machine&pageNumber=0&pageSize=10 {\"sort\":{\"sorts\":[{\"field\":\"scores.ECOSCORE.value\",\"order\":\"desc\"}]},\"filters\":{\"filters\":[{\"field\":\"price.minPrice.price\",\"operator\":\"range\",\"max\":400.0},{\"field\":\"price.conditions\",\"operator\":\"term\",\"terms\":[\"OCCASION\",\"REFURBISHED\"]}]}}" ]
+}, {
+  "tool" : "search_products",
+  "arguments" : {
+    "categoryId" : "washing-machine",
+    "filters" : [ {
+      "values" : [ "Bosch" ],
+      "key" : "BRAND"
+    } ]
+  },
+  "result" : {
+    "categoryId" : "washing-machine",
+    "rankedBy" : "ImpactScore décroissant (https://nudger.fr/impact-score)",
+    "products" : [ {
+      "gtin" : "4242005321452",
+      "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+      "brand" : "BOSCH",
+      "model" : "WGG244A9FR",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "9 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 16.2,
+        "position" : 3,
+        "rankedAmong" : 120,
+        "betterThanPercent" : 97,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 3,
+      "hasUsedOffers" : true,
+      "bestOffer" : {
+        "merchant" : "backmarket.fr",
+        "condition" : "occasion",
+        "price" : 389.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+    }, {
+      "gtin" : "4242005000004",
+      "name" : "Lave-linge sans rang",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 12.5,
+        "noPositionReason" : "NOT_IN_LAST_RANKING",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 1,
+      "hasUsedOffers" : false,
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-v2-sans-rang?utm_source=mcp&utm_medium=mcp"
+    } ],
+    "note" : "1 produit(s) sans ImpactScore écarté(s) du classement.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true", "GET /products/fields/filters/washing-machine?", "GET /category/washing-machine?", "POST /products?verticalId=washing-machine&include=base&pageNumber=0&pageSize=1 {\"aggs\":{\"aggs\":[{\"name\":\"USAGE_COST_YEAR\",\"field\":\"attributes.indexed.USAGE_COST_YEAR.numericValue\",\"type\":\"range\",\"step\":1.0E9},{\"name\":\"CLASSE_ENERGY\",\"field\":\"attributes.indexed.CLASSE_ENERGY.value\",\"type\":\"terms\",\"buckets\":25},{\"name\":\"WIDTH\",\"field\":\"attributes.indexed.WIDTH.numericValue\",\"type\":\"range\",\"step\":1.0E9},{\"name\":\"WASHING_CAPACITY\",\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"type\":\"range\",\"step\":1.0E9},{\"name\":\"INSTALLATION_TYPE\",\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"type\":\"terms\",\"buckets\":25},{\"name\":\"HAS_WIFI\",\"field\":\"attributes.indexed.HAS_WIFI.value\",\"type\":\"terms\",\"buckets\":25},{\"name\":\"SPIN_SPEED\",\"field\":\"attributes.indexed.SPIN_SPEED.numericValue\",\"type\":\"range\",\"step\":1.0E9},{\"name\":\"BRAND\",\"field\":\"attributes.referentielAttributes.BRAND\",\"type\":\"terms\",\"buckets\":25}]}}", "POST /products/cards?verticalId=washing-machine&pageNumber=0&pageSize=10 {\"sort\":{\"sorts\":[{\"field\":\"scores.ECOSCORE.value\",\"order\":\"desc\"}]},\"filters\":{\"filters\":[{\"field\":\"offersCount\",\"operator\":\"range\",\"min\":1.0},{\"field\":\"attributes.referentielAttributes.BRAND\",\"operator\":\"term\",\"terms\":[\"BOSCH\"]}]}}" ]
+}, {
+  "tool" : "search_products",
+  "arguments" : {
+    "categoryId" : "lave-linge"
+  },
+  "result" : {
+    "products" : [ ],
+    "note" : "Identifiant de catégorie inconnu : « lave-linge ». Utilise un identifiant de list_categories : washing-machine, tv. Le plus proche : washing-machine."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true" ]
+}, {
+  "tool" : "search_products",
+  "arguments" : {
+    "query" : "lave-linge bosch"
+  },
+  "result" : {
+    "rankedBy" : "pertinence",
+    "products" : [ {
+      "gtin" : "4242005321452",
+      "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+      "brand" : "BOSCH",
+      "model" : "WGG244A9FR",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "9 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 16.2,
+        "position" : 3,
+        "rankedAmong" : 120,
+        "betterThanPercent" : 97,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 6,
+      "hasUsedOffers" : true,
+      "bestOffer" : {
+        "merchant" : "backmarket.fr",
+        "condition" : "occasion",
+        "price" : 389.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+    }, {
+      "gtin" : "4242005321469",
+      "name" : "TV X 55",
+      "categoryId" : "tv",
+      "categoryCovered" : true,
+      "capacity" : "55 pouces",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 12.0,
+        "position" : 40,
+        "rankedAmong" : 900,
+        "betterThanPercent" : 95,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 1,
+      "hasUsedOffers" : false,
+      "bestOffer" : {
+        "merchant" : "darty.com",
+        "condition" : "neuf",
+        "price" : 499.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Btv%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/televiseurs/tv-x?utm_source=mcp&utm_medium=mcp"
+    } ],
+    "notCovered" : [ {
+      "gtin" : "3016661234567",
+      "name" : "Grille-pain X",
+      "offersCount" : 1,
+      "bestOffer" : {
+        "merchant" : "amazon.fr",
+        "condition" : "neuf",
+        "price" : 29.0
+      }
+    } ],
+    "note" : "Résultats par pertinence. Pour classer par ImpactScore, relance avec categoryId (voir list_categories). Les produits de notCovered ne sont classés dans aucune catégorie notée (pas encore classés, ou accessoires) : pas d'ImpactScore, ne les présente pas comme des choix écologiques. Leur bestOffer est le meilleur prix parmi les marchands suivis, pour l'état demandé si condition est donné ; get_product donne les liens de leurs offres.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "POST /products/search? {\"query\":\"lave-linge bosch\",\"filters\":{\"filters\":[{\"field\":\"offersCount\",\"operator\":\"range\",\"min\":1.0}]},\"pageNumber\":0,\"pageSize\":5}", "GET /category?onlyEnabled=true" ]
+}, {
+  "tool" : "search_products",
+  "arguments" : {
+    "activeOffersOnly" : false,
+    "query" : "lave-linge bosch"
+  },
+  "result" : {
+    "rankedBy" : "pertinence",
+    "products" : [ {
+      "gtin" : "4242005321452",
+      "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+      "brand" : "BOSCH",
+      "model" : "WGG244A9FR",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "9 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 16.2,
+        "position" : 3,
+        "rankedAmong" : 120,
+        "betterThanPercent" : 97,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 6,
+      "hasUsedOffers" : true,
+      "bestOffer" : {
+        "merchant" : "backmarket.fr",
+        "condition" : "occasion",
+        "price" : 389.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+    }, {
+      "gtin" : "4242005321469",
+      "name" : "TV X 55",
+      "categoryId" : "tv",
+      "categoryCovered" : true,
+      "capacity" : "55 pouces",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 12.0,
+        "position" : 40,
+        "rankedAmong" : 900,
+        "betterThanPercent" : 95,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 1,
+      "hasUsedOffers" : false,
+      "bestOffer" : {
+        "merchant" : "darty.com",
+        "condition" : "neuf",
+        "price" : 499.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Btv%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/televiseurs/tv-x?utm_source=mcp&utm_medium=mcp"
+    } ],
+    "notCovered" : [ {
+      "gtin" : "3016661234567",
+      "name" : "Grille-pain X",
+      "offersCount" : 1,
+      "bestOffer" : {
+        "merchant" : "amazon.fr",
+        "condition" : "neuf",
+        "price" : 29.0
+      }
+    } ],
+    "note" : "Résultats par pertinence. Pour classer par ImpactScore, relance avec categoryId (voir list_categories). Les produits de notCovered ne sont classés dans aucune catégorie notée (pas encore classés, ou accessoires) : pas d'ImpactScore, ne les présente pas comme des choix écologiques. Leur bestOffer est le meilleur prix parmi les marchands suivis, pour l'état demandé si condition est donné ; get_product donne les liens de leurs offres. La recherche Nudger ne liste que des produits ayant une offre active, même avec activeOffersOnly=false.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "POST /products/search? {\"query\":\"lave-linge bosch\",\"pageNumber\":0,\"pageSize\":5}", "GET /category?onlyEnabled=true" ]
+}, {
+  "tool" : "search_products",
+  "arguments" : {
+    "query" : "vide lave linge pour deux"
+  },
+  "result" : {
+    "rankedBy" : "pertinence",
+    "products" : [ ],
+    "note" : "Aucun produit trouvé. L'index de Nudger est en français : reformule la requête en français (type de produit, marque, modèle). Pour un code-barres, appelle get_product avec le GTIN. Pour parcourir une catégorie notée, passe categoryId (voir list_categories), sans query."
+  },
+  "requests" : [ "POST /products/search? {\"query\":\"vide lave linge pour deux\",\"filters\":{\"filters\":[{\"field\":\"offersCount\",\"operator\":\"range\",\"min\":1.0}]},\"pageNumber\":0,\"pageSize\":5}" ]
+}, {
+  "tool" : "get_category_stats",
+  "arguments" : {
+    "categoryId" : "washing-machine"
+  },
+  "result" : {
+    "categoryId" : "washing-machine",
+    "asOf" : "2026-12-30",
+    "productsCount" : 1840,
+    "withActiveOffersCount" : 40,
+    "ratedCount" : 540,
+    "newPrice" : {
+      "min" : 4.0,
+      "p25" : 549.0,
+      "median" : 549.0,
+      "p75" : 549.0,
+      "max" : 16.5,
+      "approximate" : false,
+      "productsCount" : 40,
+      "newOfferProductsCount" : 31
+    },
+    "impactScore" : {
+      "median" : 12.4,
+      "buckets" : [ {
+        "from" : 0,
+        "to" : 2,
+        "count" : 3
+      }, {
+        "from" : 2,
+        "to" : 4,
+        "count" : 10
+      }, {
+        "from" : 4,
+        "to" : 6,
+        "count" : 25
+      }, {
+        "from" : 6,
+        "to" : 8,
+        "count" : 60
+      }, {
+        "from" : 8,
+        "to" : 10,
+        "count" : 110
+      }, {
+        "from" : 10,
+        "to" : 12,
+        "count" : 150
+      }, {
+        "from" : 12,
+        "to" : 14,
+        "count" : 100
+      }, {
+        "from" : 14,
+        "to" : 16,
+        "count" : 55
+      }, {
+        "from" : 16,
+        "to" : 18,
+        "count" : 22
+      }, {
+        "from" : 18,
+        "to" : 20,
+        "count" : 5
+      } ]
+    },
+    "categoryUrl" : "https://nudger.fr/lave-linge?utm_source=mcp&utm_medium=mcp",
+    "note" : "newPrice : meilleure offre neuve active, une valeur par produit, sur les produits dont l'offre la moins chère est neuve (newPrice.productsCount sur newPrice.newOfferProductsCount ayant une offre neuve) ; médiane et quartiles au rang le plus proche."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true", "POST /products?verticalId=washing-machine&include=base&pageNumber=0&pageSize=1 {\"aggs\":{\"aggs\":[{\"name\":\"conditions\",\"field\":\"price.conditions\",\"type\":\"terms\",\"buckets\":5}]}}", "GET /stats/categories?", "GET /category/washing-machine/impact-score-stats?", "POST /products?verticalId=washing-machine&include=base,offers&pageNumber=0&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"aggs\":{\"aggs\":[{\"name\":\"newPrice\",\"field\":\"price.minPrice.price\",\"type\":\"range\",\"step\":1.0E9}]},\"filters\":{\"filters\":[{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}}", "POST /products?verticalId=washing-machine&include=base,offers&pageNumber=9&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"filters\":{\"filters\":[{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}}", "POST /products?verticalId=washing-machine&include=base,offers&pageNumber=19&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"filters\":{\"filters\":[{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}}", "POST /products?verticalId=washing-machine&include=base,offers&pageNumber=29&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"filters\":{\"filters\":[{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}}" ]
+}, {
+  "tool" : "get_category_stats",
+  "arguments" : {
+    "subcategoryId" : "washing_machine_front_9kg",
+    "categoryId" : "washing-machine"
+  },
+  "result" : {
+    "categoryId" : "washing-machine",
+    "subcategoryId" : "washing_machine_front_9kg",
+    "asOf" : "2026-12-30",
+    "withActiveOffersCount" : 40,
+    "ratedCount" : 40,
+    "newPrice" : {
+      "min" : 4.0,
+      "p25" : 549.0,
+      "median" : 549.0,
+      "p75" : 549.0,
+      "max" : 16.5,
+      "approximate" : false,
+      "productsCount" : 40,
+      "newOfferProductsCount" : 31
+    },
+    "impactScore" : {
+      "median" : 16.2,
+      "buckets" : [ {
+        "from" : 0,
+        "to" : 2,
+        "count" : 0
+      }, {
+        "from" : 2,
+        "to" : 4,
+        "count" : 0
+      }, {
+        "from" : 4,
+        "to" : 6,
+        "count" : 12
+      }, {
+        "from" : 6,
+        "to" : 8,
+        "count" : 0
+      }, {
+        "from" : 8,
+        "to" : 10,
+        "count" : 0
+      }, {
+        "from" : 10,
+        "to" : 12,
+        "count" : 0
+      }, {
+        "from" : 12,
+        "to" : 14,
+        "count" : 0
+      }, {
+        "from" : 14,
+        "to" : 16,
+        "count" : 0
+      }, {
+        "from" : 16,
+        "to" : 18,
+        "count" : 28
+      }, {
+        "from" : 18,
+        "to" : 20,
+        "count" : 0
+      } ]
+    },
+    "categoryUrl" : "https://nudger.fr/lave-linge?utm_source=mcp&utm_medium=mcp",
+    "subcategoryUrl" : "https://nudger.fr/lave-linge/lave-linge-hublot-9-kg?utm_source=mcp&utm_medium=mcp",
+    "note" : "newPrice : meilleure offre neuve active, une valeur par produit, sur les produits dont l'offre la moins chère est neuve (newPrice.productsCount sur newPrice.newOfferProductsCount ayant une offre neuve) ; médiane et quartiles au rang le plus proche. Sous-catégorie : filtres de sa page appliqués, productsCount non disponible."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true", "POST /products?verticalId=washing-machine&include=base&pageNumber=0&pageSize=1 {\"aggs\":{\"aggs\":[{\"name\":\"conditions\",\"field\":\"price.conditions\",\"type\":\"terms\",\"buckets\":5}]},\"filters\":{\"filters\":[{\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"operator\":\"term\",\"terms\":[\"HUBLOT\"]},{\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"operator\":\"range\",\"min\":9.0},{\"field\":\"attributes.indexed.WIDTH.numericValue\",\"operator\":\"range\",\"max\":61.0,\"maxExclusive\":true}]}}", "GET /category/washing-machine?", "POST /products?verticalId=washing-machine&include=base&pageNumber=0&pageSize=1 {\"aggs\":{\"aggs\":[{\"name\":\"impactScore\",\"field\":\"scores.ECOSCORE.value\",\"type\":\"range\",\"min\":0.0,\"max\":20.0,\"step\":2.0}]},\"filters\":{\"filters\":[{\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"operator\":\"term\",\"terms\":[\"HUBLOT\"]},{\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"operator\":\"range\",\"min\":9.0},{\"field\":\"attributes.indexed.WIDTH.numericValue\",\"operator\":\"range\",\"max\":61.0,\"maxExclusive\":true},{\"field\":\"impactScoreMeta.status\",\"operator\":\"term\",\"terms\":[\"RATED\"]},{\"field\":\"impactScoreMeta.methodologyVersion\",\"operator\":\"term\",\"terms\":[\"2\"]}]}}", "POST /products?verticalId=washing-machine&include=base,scores&pageNumber=19&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"scores.ECOSCORE.value\",\"order\":\"asc\"}]},\"filters\":{\"filters\":[{\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"operator\":\"term\",\"terms\":[\"HUBLOT\"]},{\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"operator\":\"range\",\"min\":9.0},{\"field\":\"attributes.indexed.WIDTH.numericValue\",\"operator\":\"range\",\"max\":61.0,\"maxExclusive\":true},{\"field\":\"impactScoreMeta.status\",\"operator\":\"term\",\"terms\":[\"RATED\"]},{\"field\":\"impactScoreMeta.methodologyVersion\",\"operator\":\"term\",\"terms\":[\"2\"]}]}}", "POST /products?verticalId=washing-machine&include=base,offers&pageNumber=0&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"aggs\":{\"aggs\":[{\"name\":\"newPrice\",\"field\":\"price.minPrice.price\",\"type\":\"range\",\"step\":1.0E9}]},\"filters\":{\"filters\":[{\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"operator\":\"term\",\"terms\":[\"HUBLOT\"]},{\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"operator\":\"range\",\"min\":9.0},{\"field\":\"attributes.indexed.WIDTH.numericValue\",\"operator\":\"range\",\"max\":61.0,\"maxExclusive\":true},{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}}", "POST /products?verticalId=washing-machine&include=base,offers&pageNumber=9&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"filters\":{\"filters\":[{\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"operator\":\"term\",\"terms\":[\"HUBLOT\"]},{\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"operator\":\"range\",\"min\":9.0},{\"field\":\"attributes.indexed.WIDTH.numericValue\",\"operator\":\"range\",\"max\":61.0,\"maxExclusive\":true},{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}}", "POST /products?verticalId=washing-machine&include=base,offers&pageNumber=19&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"filters\":{\"filters\":[{\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"operator\":\"term\",\"terms\":[\"HUBLOT\"]},{\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"operator\":\"range\",\"min\":9.0},{\"field\":\"attributes.indexed.WIDTH.numericValue\",\"operator\":\"range\",\"max\":61.0,\"maxExclusive\":true},{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}}", "POST /products?verticalId=washing-machine&include=base,offers&pageNumber=29&pageSize=1 {\"sort\":{\"sorts\":[{\"field\":\"price.minPrice.price\",\"order\":\"asc\"}]},\"filters\":{\"filters\":[{\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"operator\":\"term\",\"terms\":[\"HUBLOT\"]},{\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"operator\":\"range\",\"min\":9.0},{\"field\":\"attributes.indexed.WIDTH.numericValue\",\"operator\":\"range\",\"max\":61.0,\"maxExclusive\":true},{\"field\":\"price.minPrice.productState\",\"operator\":\"term\",\"terms\":[\"NEW\"]}]}}" ]
+}, {
+  "tool" : "list_category_filters",
+  "arguments" : {
+    "categoryId" : "washing-machine"
+  },
+  "result" : {
+    "categoryId" : "washing-machine",
+    "filters" : [ {
+      "key" : "USAGE_COST_YEAR",
+      "name" : "Coût d'usage annuel",
+      "type" : "numeric",
+      "min" : 4.0,
+      "max" : 16.5
+    }, {
+      "key" : "CLASSE_ENERGY",
+      "name" : "Classe énergétique",
+      "type" : "keyword",
+      "values" : [ "NEW", "OCCASION" ]
+    }, {
+      "key" : "WIDTH",
+      "name" : "Largeur",
+      "type" : "numeric",
+      "unit" : "cm",
+      "min" : 4.0,
+      "max" : 16.5
+    }, {
+      "key" : "WASHING_CAPACITY",
+      "name" : "Capacité de lavage",
+      "type" : "numeric",
+      "unit" : "kg",
+      "min" : 4.0,
+      "max" : 16.5
+    }, {
+      "key" : "INSTALLATION_TYPE",
+      "name" : "Type d'installation",
+      "type" : "keyword",
+      "values" : [ "NEW", "OCCASION" ]
+    }, {
+      "key" : "HAS_WIFI",
+      "name" : "Wi-Fi",
+      "type" : "keyword",
+      "values" : [ "NEW", "OCCASION" ]
+    }, {
+      "key" : "SPIN_SPEED",
+      "name" : "Vitesse d'essorage",
+      "type" : "numeric",
+      "unit" : "tr/min",
+      "min" : 4.0,
+      "max" : 16.5
+    }, {
+      "key" : "BRAND",
+      "name" : "Marque",
+      "type" : "keyword",
+      "values" : [ "NEW", "OCCASION" ]
+    } ],
+    "note" : "Utilise ces clés dans search_products.filters : min et/ou max pour un filtre numeric, values pour un filtre keyword. Bornes et valeurs observées sur les produits ayant une offre active."
+  },
+  "requests" : [ "GET /category?onlyEnabled=true", "GET /products/fields/filters/washing-machine?", "GET /category/washing-machine?", "POST /products?verticalId=washing-machine&include=base&pageNumber=0&pageSize=1 {\"aggs\":{\"aggs\":[{\"name\":\"USAGE_COST_YEAR\",\"field\":\"attributes.indexed.USAGE_COST_YEAR.numericValue\",\"type\":\"range\",\"step\":1.0E9},{\"name\":\"CLASSE_ENERGY\",\"field\":\"attributes.indexed.CLASSE_ENERGY.value\",\"type\":\"terms\",\"buckets\":25},{\"name\":\"WIDTH\",\"field\":\"attributes.indexed.WIDTH.numericValue\",\"type\":\"range\",\"step\":1.0E9},{\"name\":\"WASHING_CAPACITY\",\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\",\"type\":\"range\",\"step\":1.0E9},{\"name\":\"INSTALLATION_TYPE\",\"field\":\"attributes.indexed.INSTALLATION_TYPE.value\",\"type\":\"terms\",\"buckets\":25},{\"name\":\"HAS_WIFI\",\"field\":\"attributes.indexed.HAS_WIFI.value\",\"type\":\"terms\",\"buckets\":25},{\"name\":\"SPIN_SPEED\",\"field\":\"attributes.indexed.SPIN_SPEED.numericValue\",\"type\":\"range\",\"step\":1.0E9},{\"name\":\"BRAND\",\"field\":\"attributes.referentielAttributes.BRAND\",\"type\":\"terms\",\"buckets\":25}]}}" ]
+}, {
+  "tool" : "get_product",
+  "arguments" : {
+    "gtin" : "4242005321452"
+  },
+  "result" : {
+    "product" : {
+      "gtin" : "4242005321452",
+      "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+      "brand" : "BOSCH",
+      "model" : "WGG244A9FR",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "9 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 16.2,
+        "position" : 3,
+        "rankedAmong" : 120,
+        "betterThanPercent" : 97,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 6,
+      "hasUsedOffers" : true,
+      "bestOffer" : {
+        "merchant" : "backmarket.fr",
+        "condition" : "occasion",
+        "price" : 389.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+    },
+    "energyClass" : "A",
+    "criteria" : [ {
+      "id" : "ENERGY_CONSUMPTION_100_CYCLES",
+      "name" : "Consommation d'énergie (100 cycles)",
+      "scoreOn20" : 17.2,
+      "weightPercent" : 55.0
+    }, {
+      "id" : "CLASSE_ENERGY",
+      "name" : "Classe énergétique",
+      "scoreOn20" : 20.0,
+      "weightPercent" : 45.0
+    }, {
+      "id" : "WATER_CONSUMPTION",
+      "name" : "Consommation d'eau"
+    }, {
+      "id" : "REPAIRABILITY_OR_DURABILITY_INDEX",
+      "name" : "Indice de réparabilité ou de durabilité"
+    }, {
+      "id" : "WARRANTY",
+      "name" : "Garantie"
+    }, {
+      "id" : "NOISE_LEVEL",
+      "name" : "NOISE_LEVEL"
+    }, {
+      "id" : "WEIGHT",
+      "name" : "Poids de l'objet"
+    }, {
+      "id" : "POWER_CONSUMPTION_OFF",
+      "name" : "Consommation électrique (arrêt)"
+    } ],
+    "attributes" : [ {
+      "key" : "WASHING_CAPACITY",
+      "name" : "Capacité de lavage",
+      "value" : "9",
+      "unit" : "kg"
+    }, {
+      "key" : "WIDTH",
+      "name" : "Largeur",
+      "value" : "59.8",
+      "unit" : "cm"
+    }, {
+      "key" : "INSTALLATION_TYPE",
+      "name" : "Type d'installation",
+      "value" : "HUBLOT"
+    } ],
+    "newOffers" : [ {
+      "merchant" : "darty.com",
+      "condition" : "neuf",
+      "price" : 549.0,
+      "link" : "https://nudger.fr/contrib/H4sI%2Bnew1%3D?from=/mcp/claude"
+    }, {
+      "merchant" : "fnac.com",
+      "condition" : "neuf",
+      "price" : 549.0,
+      "link" : "https://nudger.fr/contrib/H4sI%2Bnew5%3D?from=/mcp/claude"
+    }, {
+      "merchant" : "boulanger.com",
+      "condition" : "neuf",
+      "price" : 579.0,
+      "link" : "https://nudger.fr/contrib/H4sI%2Bnew2%3D?from=/mcp/claude"
+    } ],
+    "usedOffers" : [ ],
+    "newPrices" : {
+      "currentPrice" : 549.0,
+      "trend" : "baisse",
+      "lastVariation" : -50.0,
+      "lowestPrice" : 529.0,
+      "lowestPriceDate" : "2025-11-29",
+      "highestPrice" : 1299.0,
+      "historySince" : "2025-12-01"
+    },
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /products/4242005321452?include=base,identity,names,scores,eprel,offers,attributes", "GET /category?onlyEnabled=true", "GET /category/washing-machine?" ]
+}, {
+  "tool" : "get_product",
+  "arguments" : {
+    "gtin" : "6901101830371"
+  },
+  "result" : {
+    "product" : {
+      "gtin" : "6901101830371",
+      "name" : "HISENSE WF3S8043BB3",
+      "brand" : "HISENSE",
+      "model" : "WF3S8043BB3",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "8 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 17.5,
+        "position" : 1,
+        "rankedAmong" : 1271,
+        "betterThanPercent" : 100,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 2,
+      "hasUsedOffers" : false,
+      "bestOffer" : {
+        "merchant" : "e.leclerc",
+        "condition" : "neuf",
+        "price" : 339.99,
+        "link" : "https://nudger.fr/contrib/fake-token-leclerc?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linges/6901101830371-machine-a-laver-hisense-wf3s8043bb3?utm_source=mcp&utm_medium=mcp"
+    },
+    "energyClass" : "A",
+    "criteria" : [ {
+      "id" : "ENERGY_CONSUMPTION_100_CYCLES",
+      "name" : "Consommation d'énergie (100 cycles)",
+      "scoreOn20" : 19.25,
+      "weightPercent" : 28.95
+    }, {
+      "id" : "CLASSE_ENERGY",
+      "name" : "Classe énergétique",
+      "scoreOn20" : 20.0,
+      "weightPercent" : 23.68
+    }, {
+      "id" : "WATER_CONSUMPTION",
+      "name" : "Consommation d'eau",
+      "scoreOn20" : 19.89,
+      "weightPercent" : 23.68
+    }, {
+      "id" : "WARRANTY",
+      "name" : "Garantie",
+      "scoreOn20" : 10.0,
+      "weightPercent" : 13.16
+    }, {
+      "id" : "NOISE_LEVEL",
+      "name" : "Niveau sonore",
+      "scoreOn20" : 7.34,
+      "weightPercent" : 3.95
+    }, {
+      "id" : "WEIGHT",
+      "name" : "Poids de l'objet",
+      "scoreOn20" : 16.75,
+      "weightPercent" : 3.95
+    }, {
+      "id" : "POWER_CONSUMPTION_OFF",
+      "name" : "Consommation électrique (arrêt)",
+      "scoreOn20" : 9.76,
+      "weightPercent" : 2.63
+    }, {
+      "id" : "REPAIRABILITY_OR_DURABILITY_INDEX",
+      "name" : "Indice de réparabilité ou de durabilité"
+    } ],
+    "attributes" : [ {
+      "key" : "WASHING_CAPACITY",
+      "name" : "Capacité de lavage",
+      "value" : "8",
+      "unit" : "kg"
+    }, {
+      "key" : "CLASSE_ENERGY",
+      "name" : "Classe énergétique",
+      "value" : "A"
+    } ],
+    "newOffers" : [ {
+      "merchant" : "rueducommerce.fr",
+      "condition" : "neuf",
+      "price" : 1031.34,
+      "link" : "https://nudger.fr/contrib/fake-token-rdc?from=/mcp/claude"
+    } ],
+    "usedOffers" : [ ],
+    "newPrices" : {
+      "currentPrice" : 339.99,
+      "trend" : "baisse",
+      "lastVariation" : -60.0,
+      "lowestPrice" : 339.99,
+      "lowestPriceDate" : "2026-11-20",
+      "highestPrice" : 1278.99,
+      "historySince" : "2025-12-05"
+    },
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /products/6901101830371?include=base,identity,names,scores,eprel,offers,attributes", "GET /category?onlyEnabled=true", "GET /category/washing-machine?" ]
+}, {
+  "tool" : "get_product",
+  "arguments" : {
+    "gtin" : "3016661234567"
+  },
+  "result" : {
+    "product" : {
+      "gtin" : "3016661234567",
+      "name" : "Grille-pain X",
+      "categoryCovered" : false,
+      "impactScore" : {
+        "rated" : false,
+        "notRatedReason" : "UNCLASSIFIED"
+      },
+      "offersCount" : 1,
+      "hasUsedOffers" : false,
+      "bestOffer" : {
+        "merchant" : "amazon.fr",
+        "condition" : "neuf",
+        "price" : 29.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Bgp%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/produits/grille-pain-x?utm_source=mcp&utm_medium=mcp"
+    },
+    "criteria" : [ ],
+    "newOffers" : [ ],
+    "usedOffers" : [ ],
+    "note" : "Nudger n'a pas encore classé ce produit dans une catégorie : il n'a pas d'ImpactScore pour l'instant, ce qui ne veut pas dire que Nudger ne note pas ce type de produit. Ne le présente pas comme un choix écologique. Pour un modèle noté équivalent, cherche dans la catégorie (search_products avec categoryId, voir list_categories).",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /products/3016661234567?include=base,identity,names,scores,eprel,offers,attributes" ]
+}, {
+  "tool" : "compare_products",
+  "arguments" : {
+    "gtins" : [ "4242005321452", "3016661234567", "4242005000002" ]
+  },
+  "result" : {
+    "products" : [ {
+      "product" : {
+        "gtin" : "4242005321452",
+        "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+        "brand" : "BOSCH",
+        "model" : "WGG244A9FR",
+        "categoryId" : "washing-machine",
+        "categoryCovered" : true,
+        "capacity" : "9 kg",
+        "impactScore" : {
+          "rated" : true,
+          "scoreOn20" : 16.2,
+          "position" : 3,
+          "rankedAmong" : 120,
+          "betterThanPercent" : 97,
+          "positionLevel" : "excellent",
+          "methodologyVersion" : 2
+        },
+        "offersCount" : 6,
+        "hasUsedOffers" : true,
+        "bestOffer" : {
+          "merchant" : "backmarket.fr",
+          "condition" : "occasion",
+          "price" : 389.0,
+          "link" : "https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude"
+        },
+        "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+      },
+      "energyClass" : "A",
+      "criteria" : [ {
+        "id" : "ENERGY_CONSUMPTION_100_CYCLES",
+        "name" : "Consommation d'énergie (100 cycles)",
+        "scoreOn20" : 17.2,
+        "weightPercent" : 55.0
+      }, {
+        "id" : "CLASSE_ENERGY",
+        "name" : "Classe énergétique",
+        "scoreOn20" : 20.0,
+        "weightPercent" : 45.0
+      }, {
+        "id" : "WATER_CONSUMPTION",
+        "name" : "Consommation d'eau"
+      }, {
+        "id" : "REPAIRABILITY_OR_DURABILITY_INDEX",
+        "name" : "Indice de réparabilité ou de durabilité"
+      }, {
+        "id" : "WARRANTY",
+        "name" : "Garantie"
+      }, {
+        "id" : "NOISE_LEVEL",
+        "name" : "NOISE_LEVEL"
+      }, {
+        "id" : "WEIGHT",
+        "name" : "Poids de l'objet"
+      }, {
+        "id" : "POWER_CONSUMPTION_OFF",
+        "name" : "Consommation électrique (arrêt)"
+      } ]
+    }, {
+      "product" : {
+        "gtin" : "3016661234567",
+        "name" : "Grille-pain X",
+        "categoryCovered" : false,
+        "impactScore" : {
+          "rated" : false,
+          "notRatedReason" : "UNCLASSIFIED"
+        },
+        "offersCount" : 1,
+        "hasUsedOffers" : false,
+        "bestOffer" : {
+          "merchant" : "amazon.fr",
+          "condition" : "neuf",
+          "price" : 29.0,
+          "link" : "https://nudger.fr/contrib/H4sI%2Bgp%3D?from=/mcp/claude"
+        },
+        "productUrl" : "https://nudger.fr/produits/grille-pain-x?utm_source=mcp&utm_medium=mcp"
+      }
+    } ],
+    "notFound" : [ "4242005000002" ],
+    "bestImpactGtin" : "4242005321452",
+    "note" : "Seuls les produits notés (impactScore.rated) peuvent être départagés sur l'écologie.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /products/4242005321452?include=base,identity,names,scores,eprel,offers,attributes", "GET /category?onlyEnabled=true", "GET /category/washing-machine?", "GET /products/3016661234567?include=base,identity,names,scores,eprel,offers,attributes", "GET /products/4242005000002?include=base,identity,names,scores,eprel,offers,attributes" ]
+}, {
+  "tool" : "find_used_alternatives",
+  "arguments" : {
+    "gtin" : "4242005321452"
+  },
+  "result" : {
+    "product" : {
+      "gtin" : "4242005321452",
+      "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+      "brand" : "BOSCH",
+      "model" : "WGG244A9FR",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "9 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 16.2,
+        "position" : 3,
+        "rankedAmong" : 120,
+        "betterThanPercent" : 97,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 6,
+      "hasUsedOffers" : true,
+      "bestOffer" : {
+        "merchant" : "backmarket.fr",
+        "condition" : "occasion",
+        "price" : 389.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Bused1%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+    },
+    "bestNewPrice" : 549.0,
+    "usedOffers" : [ ],
+    "savingPercent" : 29.1,
+    "usedPrices" : {
+      "currentPrice" : 389.0,
+      "trend" : "stable",
+      "lastVariation" : 0.0
+    },
+    "note" : "Acheter d'occasion ou reconditionné évite l'impact de fabrication d'un produit neuf. Vérifie la garantie proposée par le vendeur.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /products/4242005321452?include=base,identity,names,scores,eprel,offers,attributes", "GET /category?onlyEnabled=true" ]
+}, {
+  "tool" : "price_advice",
+  "arguments" : {
+    "gtin" : "6901101830371"
+  },
+  "result" : {
+    "product" : {
+      "gtin" : "6901101830371",
+      "name" : "HISENSE WF3S8043BB3",
+      "brand" : "HISENSE",
+      "model" : "WF3S8043BB3",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "capacity" : "8 kg",
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 17.5,
+        "position" : 1,
+        "rankedAmong" : 1271,
+        "betterThanPercent" : 100,
+        "positionLevel" : "excellent",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 2,
+      "hasUsedOffers" : false,
+      "bestOffer" : {
+        "merchant" : "e.leclerc",
+        "condition" : "neuf",
+        "price" : 339.99,
+        "link" : "https://nudger.fr/contrib/fake-token-leclerc?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linges/6901101830371-machine-a-laver-hisense-wf3s8043bb3?utm_source=mcp&utm_medium=mcp"
+    },
+    "newPrices" : {
+      "currentPrice" : 339.99,
+      "trend" : "baisse",
+      "lastVariation" : -60.0,
+      "lowestPrice" : 339.99,
+      "lowestPriceDate" : "2026-11-20",
+      "highestPrice" : 1278.99,
+      "historySince" : "2025-12-05"
+    },
+    "signal" : "PRIX_BAS",
+    "signalRule" : "Historique suivi par Nudger depuis historySince. PRIX_BAS : prix actuel à moins de 5 % du plus bas historique, tous marchands confondus. PRIX_ELEVE : au moins 10 % au-dessus du prix habituel (medianPrice : médiane des prix de medianMerchant, le marchand de la meilleure offre, quand il a au moins 3 relevés, plafonnée par la médiane de tous les relevés ; chaque changement de prix compte une fois). PRIX_HABITUEL : entre les deux. DONNEES_INSUFFISANTES : pas de prix habituel (marchand de la meilleure offre sans 3 relevés) et prix actuel loin du plus bas historique.",
+    "note" : "Le signal décrit le prix actuel par rapport à l'historique suivi par Nudger, ce n'est pas une prévision.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /products/6901101830371?include=base,identity,names,scores,eprel,offers,attributes", "GET /category?onlyEnabled=true" ]
+}, {
+  "tool" : "explain_impact_score",
+  "arguments" : { },
+  "result" : {
+    "principles" : "L'ImpactScore note sur 20 l'impact environnemental d'un produit par rapport aux autres produits de sa catégorie. Il combine plusieurs critères pondérés (consommation d'énergie, réparabilité, durabilité, etc., selon la catégorie), à partir de données ouvertes (EPREL, fabricants, indices officiels). La méthodologie est publique et ne dépend d'aucun partenariat commercial. Un produit sans assez de données réelles n'est pas noté. En méthodologie 2, l'ImpactScore est la moyenne des notes sur 20 des critères que le produit renseigne, pondérée par leurs poids : le poids d'un critère absent est réparti sur les autres (voir criteria de get_product). Les consommations sont comptées par cycle ou par an, sans rapport à la capacité : compare des produits de taille voisine (capacity).",
+    "methodologyUrl" : "https://nudger.fr/impact-score"
+  },
+  "requests" : [ ]
+}, {
+  "tool" : "explain_impact_score",
+  "arguments" : {
+    "categoryId" : "washing-machine"
+  },
+  "result" : {
+    "categoryId" : "washing-machine",
+    "categoryName" : "Lave-linge",
+    "methodologyVersion" : 2,
+    "methodologyRevision" : "2026-11-16",
+    "criteria" : [ {
+      "id" : "ENERGY_CONSUMPTION_100_CYCLES",
+      "name" : "Consommation d'énergie (100 cycles)",
+      "weightPercent" : 25.0
+    }, {
+      "id" : "CLASSE_ENERGY",
+      "name" : "Classe énergétique",
+      "weightPercent" : 20.5
+    }, {
+      "id" : "WATER_CONSUMPTION",
+      "name" : "Consommation d'eau",
+      "weightPercent" : 20.5
+    }, {
+      "id" : "REPAIRABILITY_OR_DURABILITY_INDEX",
+      "name" : "Indice de réparabilité ou de durabilité",
+      "weightPercent" : 13.6
+    }, {
+      "id" : "WARRANTY",
+      "name" : "Garantie",
+      "weightPercent" : 11.4
+    }, {
+      "id" : "NOISE_LEVEL",
+      "name" : "NOISE_LEVEL",
+      "weightPercent" : 3.4
+    }, {
+      "id" : "WEIGHT",
+      "name" : "Poids de l'objet",
+      "weightPercent" : 3.4
+    }, {
+      "id" : "POWER_CONSUMPTION_OFF",
+      "name" : "Consommation électrique (arrêt)",
+      "weightPercent" : 2.3
+    } ],
+    "positionLevels" : [ {
+      "level" : "excellent",
+      "minBetterThanPercent" : 90.0
+    }, {
+      "level" : "good",
+      "minBetterThanPercent" : 50.0
+    } ],
+    "principles" : "L'ImpactScore note sur 20 l'impact environnemental d'un produit par rapport aux autres produits de sa catégorie. Il combine plusieurs critères pondérés (consommation d'énergie, réparabilité, durabilité, etc., selon la catégorie), à partir de données ouvertes (EPREL, fabricants, indices officiels). La méthodologie est publique et ne dépend d'aucun partenariat commercial. Un produit sans assez de données réelles n'est pas noté. En méthodologie 2, l'ImpactScore est la moyenne des notes sur 20 des critères que le produit renseigne, pondérée par leurs poids : le poids d'un critère absent est réparti sur les autres (voir criteria de get_product). Les consommations sont comptées par cycle ou par an, sans rapport à la capacité : compare des produits de taille voisine (capacity).",
+    "categoryUrl" : "https://nudger.fr/lave-linge?utm_source=mcp&utm_medium=mcp",
+    "methodologyUrl" : "https://nudger.fr/impact-score"
+  },
+  "requests" : [ "GET /category?onlyEnabled=true", "GET /category/washing-machine?" ]
+}, {
+  "tool" : "find_better_alternatives",
+  "arguments" : {
+    "gtin" : "4242005000001"
+  },
+  "result" : {
+    "reference" : {
+      "gtin" : "4242005000001",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "impactScore" : {
+        "rated" : true,
+        "scoreOn20" : 12.0,
+        "noPositionReason" : "NOT_IN_LAST_RANKING",
+        "methodologyVersion" : 2
+      },
+      "hasUsedOffers" : false
+    },
+    "categoryId" : "washing-machine",
+    "appliedFilters" : {
+      "impactScoreAbove" : 12.0,
+      "priceRule" : "Prix non comparé : la référence n'a pas d'offre neuve suivie."
+    },
+    "alternatives" : [ {
+      "product" : {
+        "gtin" : "4242005321452",
+        "name" : "Lave-linge Bosch Série 6 WGG244A9FR",
+        "brand" : "BOSCH",
+        "model" : "WGG244A9FR",
+        "categoryId" : "washing-machine",
+        "categoryCovered" : true,
+        "capacity" : "9 kg",
+        "impactScore" : {
+          "rated" : true,
+          "scoreOn20" : 16.2,
+          "position" : 3,
+          "rankedAmong" : 120,
+          "betterThanPercent" : 97,
+          "positionLevel" : "excellent",
+          "methodologyVersion" : 2
+        },
+        "offersCount" : 3,
+        "hasUsedOffers" : true,
+        "bestOffer" : {
+          "merchant" : "darty.com",
+          "condition" : "neuf",
+          "price" : 549.0,
+          "link" : "https://nudger.fr/contrib/H4sI%2Bnew1%3D?from=/mcp/claude"
+        },
+        "productUrl" : "https://nudger.fr/lave-linge/lave-linge-bosch-wgg244a9fr?utm_source=mcp&utm_medium=mcp"
+      },
+      "impactScoreGain" : 4.2
+    }, {
+      "product" : {
+        "gtin" : "4242005000004",
+        "name" : "Lave-linge sans rang",
+        "categoryId" : "washing-machine",
+        "categoryCovered" : true,
+        "impactScore" : {
+          "rated" : true,
+          "scoreOn20" : 12.5,
+          "noPositionReason" : "NOT_IN_LAST_RANKING",
+          "methodologyVersion" : 2
+        },
+        "offersCount" : 1,
+        "hasUsedOffers" : false,
+        "productUrl" : "https://nudger.fr/lave-linge/lave-linge-v2-sans-rang?utm_source=mcp&utm_medium=mcp"
+      },
+      "impactScoreGain" : 0.5
+    } ],
+    "rankedBy" : "ImpactScore décroissant (https://nudger.fr/impact-score)",
+    "note" : "2 alternative(s) au meilleur ImpactScore, du plus élevé au plus bas ; bestOffer est la meilleure offre neuve, hasUsedOffers signale de l'occasion (find_used_alternatives). Capacité non comparée (capacité de la référence non renseignée ou invalide) : alternatives prises dans toute la catégorie.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /products/4242005000001?include=base,identity,names,scores,eprel,offers,attributes", "GET /category?onlyEnabled=true", "POST /products/cards?verticalId=washing-machine&pageNumber=0&pageSize=15 {\"sort\":{\"sorts\":[{\"field\":\"scores.ECOSCORE.value\",\"order\":\"desc\"}]},\"filters\":{\"filters\":[{\"field\":\"offersCount\",\"operator\":\"range\",\"min\":1.0},{\"field\":\"scores.ECOSCORE.value\",\"operator\":\"range\",\"min\":12.0,\"minExclusive\":true}]}}" ]
+}, {
+  "tool" : "find_better_alternatives",
+  "arguments" : {
+    "gtin" : "4242005999999"
+  },
+  "result" : {
+    "reference" : {
+      "gtin" : "4242005999999",
+      "name" : "Lave-linge NoBrand X1",
+      "brand" : "NOBRAND",
+      "model" : "X1",
+      "categoryId" : "washing-machine",
+      "categoryCovered" : true,
+      "impactScore" : {
+        "rated" : false,
+        "notRatedReason" : "LOW_COVERAGE",
+        "methodologyVersion" : 2
+      },
+      "offersCount" : 1,
+      "hasUsedOffers" : false,
+      "bestOffer" : {
+        "merchant" : "darty.com",
+        "condition" : "neuf",
+        "price" : 299.0,
+        "link" : "https://nudger.fr/contrib/H4sI%2Bnr%3D?from=/mcp/claude"
+      },
+      "productUrl" : "https://nudger.fr/lave-linge/lave-linge-inconnu?utm_source=mcp&utm_medium=mcp"
+    },
+    "categoryId" : "washing-machine",
+    "alternatives" : [ ],
+    "note" : "Aucune alternative : sans ImpactScore de référence, aucun produit ne peut être dit mieux noté. Nudger n'a pas assez de données fiables pour noter ce produit : ne le présente pas comme un choix écologique.",
+    "disclosure" : "Les liens marchands sont des liens affiliés : Nudger peut percevoir une commission, sans effet sur le classement."
+  },
+  "requests" : [ "GET /products/4242005999999?include=base,identity,names,scores,eprel,offers,attributes", "GET /category?onlyEnabled=true" ]
+} ]

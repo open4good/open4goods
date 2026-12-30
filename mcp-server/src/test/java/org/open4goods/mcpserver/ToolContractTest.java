@@ -1,15 +1,23 @@
 package org.open4goods.mcpserver;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.open4goods.mcpserver.FrontApiStub.HISENSE;
+import static org.open4goods.mcpserver.FrontApiStub.NOT_RATED;
+import static org.open4goods.mcpserver.FrontApiStub.NO_OFFER;
+import static org.open4goods.mcpserver.FrontApiStub.RATED;
+import static org.open4goods.mcpserver.FrontApiStub.UNCLASSIFIED;
+import static org.open4goods.mcpserver.FrontApiStub.UNCOVERED_CATEGORY;
+import static org.open4goods.mcpserver.FrontApiStub.UNKNOWN;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,19 +28,22 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.open4goods.mcpserver.service.EcoProductService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.cache.CacheManager;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The tool contract as an MCP client sees it: the server boots against a stub of front-api serving the fixtures, and
@@ -47,36 +58,70 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(OutputCaptureExtension.class)
 class ToolContractTest {
 
-    private static final String RATED = "4242005321452";
-    private static final String NOT_RATED = "4242005999999";
-    private static final String UNCLASSIFIED = "3016661234567";
-    private static final String UNCOVERED_CATEGORY = "4242005777777";
-    private static final String HISENSE = "6901101830371";
-    private static final String NO_OFFER = "4242005000001";
-    private static final String UNKNOWN = "4242005000002";
     private static final List<String> TOOLS = List.of("list_categories", "search_products", "get_category_stats",
             "list_category_filters", "get_product", "compare_products", "find_used_alternatives", "price_advice",
             "explain_impact_score", "find_better_alternatives");
 
-    private static final String EMPTY_SEARCH = "{\"verticalGroups\":[],\"missingVerticalResults\":[],"
-            + "\"accessoryResults\":[]}";
-    private static final HttpServer FRONT_API = frontApiStub();
+    /** Answers of the tools for France before the {@code edition} argument, with the requests front-api got (GOU-5699). */
+    private static final String GOLDEN = "golden-fr-FR.json";
+    /** Every tool, with and without its optional arguments, on the products and pages of {@link FrontApiStub}. */
+    private static final List<Map.Entry<String, Map<String, Object>>> FRENCH_CALLS = List.of(
+            Map.entry("list_categories", Map.of()),
+            Map.entry("search_products", Map.of("categoryId", "washing-machine")),
+            Map.entry("search_products", Map.of("categoryId", "washing-machine", "sortBy", "price", "limit", 1)),
+            Map.entry("search_products", Map.of("categoryId", "washing-machine", "activeOffersOnly", false,
+                    "includeLinks", false, "condition", "used", "maxPrice", 400)),
+            Map.entry("search_products", Map.of("categoryId", "washing-machine", "filters",
+                    List.of(Map.of("key", "BRAND", "values", List.of("Bosch"))))),
+            Map.entry("search_products", Map.of("categoryId", "lave-linge")),
+            Map.entry("search_products", Map.of("query", "lave-linge bosch")),
+            Map.entry("search_products", Map.of("query", "lave-linge bosch", "activeOffersOnly", false)),
+            Map.entry("search_products", Map.of("query", "vide lave linge pour deux")),
+            Map.entry("get_category_stats", Map.of("categoryId", "washing-machine")),
+            Map.entry("get_category_stats", Map.of("categoryId", "washing-machine", "subcategoryId",
+                    "washing_machine_front_9kg")),
+            Map.entry("list_category_filters", Map.of("categoryId", "washing-machine")),
+            Map.entry("get_product", Map.of("gtin", RATED)),
+            Map.entry("get_product", Map.of("gtin", HISENSE)),
+            Map.entry("get_product", Map.of("gtin", UNCLASSIFIED)),
+            Map.entry("compare_products", Map.of("gtins", List.of(RATED, UNCLASSIFIED, UNKNOWN))),
+            Map.entry("find_used_alternatives", Map.of("gtin", RATED)),
+            Map.entry("price_advice", Map.of("gtin", HISENSE)),
+            Map.entry("explain_impact_score", Map.of()),
+            Map.entry("explain_impact_score", Map.of("categoryId", "washing-machine")),
+            Map.entry("find_better_alternatives", Map.of("gtin", NO_OFFER)),
+            Map.entry("find_better_alternatives", Map.of("gtin", NOT_RATED)));
+    private static final FrontApiStub FRONT_API = FrontApiStub.start();
     private static final AtomicInteger IDS = new AtomicInteger();
 
     @LocalServerPort
     private int port;
 
+    @Autowired
+    private CacheManager caches;
+
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
+    /** {@code asOf} is the day of the golden file. */
+    @TestConfiguration
+    static class FixedClock {
+
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(Instant.parse("2026-12-30T12:00:00Z"), ZoneId.of("Europe/Paris"));
+        }
+    }
+
     @DynamicPropertySource
     static void frontApi(DynamicPropertyRegistry registry) {
-        registry.add("mcp.front-api-url", () -> "http://127.0.0.1:" + FRONT_API.getAddress().getPort());
+        registry.add("mcp.front-api-url", () -> FRONT_API.url());
     }
 
     @AfterAll
     static void stopFrontApi() {
-        FRONT_API.stop(0);
+        FRONT_API.close();
     }
 
     @Test
@@ -322,6 +367,51 @@ class ToolContractTest {
         answers.forEach(this::assertStructured);
     }
 
+    /**
+     * GOU-5699: without {@code edition}, each tool gives the answer it gave before the argument, from the same front-api
+     * requests. The golden file was written by the code before the argument; {@code -Dmcp.golden.write=true} writes it
+     * again after a wanted change of the French answers.
+     */
+    @Test
+    void withoutEditionTheFrenchAnswersAndTheirRequestsAreTheOnesFromBefore() throws Exception {
+        FRONT_API.measured(true);
+        try {
+            ArrayNode observed = jsonMapper.createArrayNode();
+            for (Map.Entry<String, Map<String, Object>> call : FRENCH_CALLS) {
+                // Cold caches: the requests do not depend on the calls before.
+                caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
+                FRONT_API.takeRequests();
+                ObjectNode entry = observed.addObject().put("tool", call.getKey());
+                entry.set("arguments", jsonMapper.valueToTree(call.getValue()));
+                entry.set("result", assertStructured(call(call.getKey(), call.getValue())));
+                ArrayNode requests = entry.putArray("requests");
+                FRONT_API.takeRequests().forEach(request -> requests.add(request.method() + " " + request.path() + "?"
+                        + withoutEdition(request.query()) + (request.body().isEmpty() ? "" : " " + request.body())));
+            }
+            if (Boolean.getBoolean("mcp.golden.write")) {
+                Files.writeString(Path.of("src/test/resources/fixtures", GOLDEN),
+                        observed.toPrettyString() + System.lineSeparator());
+                return;
+            }
+            JsonNode golden = jsonMapper.readTree(FrontApiStub.fixture(GOLDEN));
+            assertThat(observed).hasSameSizeAs(golden);
+            for (int index = 0; index < golden.size(); index++) {
+                assertThat(observed.get(index)).as("call %s", golden.get(index).path("tool")).isEqualTo(golden.get(index));
+            }
+        }
+        finally {
+            FRONT_API.measured(false);
+            caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
+        }
+    }
+
+    /** @return the query string without the parameter that names the audience, which every request must carry */
+    private static String withoutEdition(String query) {
+        List<String> parameters = new ArrayList<>(List.of(query.split("&")));
+        assertThat(parameters.remove("domainLanguage=fr")).as("audience of %s", query).isTrue();
+        return String.join("&", parameters);
+    }
+
     @Test
     void theTextContentCarriesTheSameJsonForClientsWithoutStructuredContent() throws Exception {
         JsonNode result = call("get_product", Map.of("gtin", UNCLASSIFIED));
@@ -422,85 +512,5 @@ class ToolContractTest {
         List<String> names = new ArrayList<>();
         array.forEach(node -> names.add(node.asString()));
         return names;
-    }
-
-    /**
-     * A front-api answering from the fixtures: the products by GTIN (404 otherwise), the washing-machine category,
-     * two cards for its searches, and empty pages for the searches read for their counts and aggregations.
-     */
-    private static HttpServer frontApiStub() {
-        try {
-            HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            server.createContext("/", ToolContractTest::answer);
-            server.start();
-            return server;
-        }
-        catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
-    }
-
-    private static void answer(HttpExchange exchange) throws IOException {
-        String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        String path = exchange.getRequestURI().getPath();
-        String body = switch (path) {
-            case "/category" -> fixture("categories.json");
-            case "/category/washing-machine" -> fixture("category-washing-machine.json");
-            case "/category/washing-machine/impact-score-stats" -> fixture("impact-score-stats-washing-machine.json");
-            case "/stats/categories" -> fixture("stats-categories.json");
-            case "/products/fields/filters/washing-machine" -> fixture("fields-washing-machine.json");
-            case "/products/cards" -> fixture("cards-washing-machine.json");
-            case "/products" -> "{\"products\":{\"page\":{\"totalElements\":0},\"data\":[]},\"aggregations\":[]}";
-            case "/products/search" -> request.contains("\"query\":\"vide") ? EMPTY_SEARCH : siteWideSearch();
-            default -> product(path);
-        };
-        byte[] bytes = body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
-        exchange.getResponseHeaders().add("Content-Type", "application/json");
-        exchange.sendResponseHeaders(body == null ? 404 : 200, body == null ? -1 : bytes.length);
-        if (body != null) {
-            exchange.getResponseBody().write(bytes);
-        }
-        exchange.close();
-    }
-
-    /**
-     * A site-wide search across two rated categories, with a product without category apart.
-     */
-    private static String siteWideSearch() {
-        String tv = "{\"gtin\":4242005321469,\"fullSlug\":\"/televiseurs/tv-x\",\"base\":{\"vertical\":\"tv\"},"
-                + "\"names\":{\"displayName\":\"TV X 55\"},\"attributes\":{\"indexedAttributes\":{\"DIAGONALE_POUCES\":"
-                + "{\"name\":\"Diagonale\",\"value\":\"55\",\"numericValue\":55.0}}},\"scores\":{\"scores\":{\"ECOSCORE\":"
-                + "{\"value\":12.0}},\"impactScore\":{\"status\":\"RATED\",\"currentMethodologyVersion\":2,"
-                + "\"position\":40,\"ratedCount\":900,\"betterThanPercent\":95,\"level\":\"excellent\"}},"
-                + "\"offers\":{\"offersCount\":1,\"bestPrice\":{\"datasourceName\":\"darty.com\",\"condition\":\"NEW\","
-                + "\"price\":499.0,\"affiliationToken\":\"H4sI%2Btv%3D\"}}}";
-        return "{\"verticalGroups\":[{\"verticalId\":\"washing-machine\",\"results\":[{\"product\":"
-                + fixture("product-rated.json") + ",\"score\":3.2}]},{\"verticalId\":\"tv\",\"results\":[{\"product\":"
-                + tv + ",\"score\":2.1}]}],\"missingVerticalResults\":[{\"product\":" + fixture("product-not-covered.json")
-                + ",\"score\":1.0}],\"accessoryResults\":[]}";
-    }
-
-    private static String product(String path) {
-        return switch (path.replace("/products/", "")) {
-            case RATED -> fixture("product-rated.json");
-            case NOT_RATED -> fixture("product-not-rated.json");
-            case UNCLASSIFIED -> fixture("product-not-covered.json");
-            case UNCOVERED_CATEGORY -> fixture("product-uncovered-category.json");
-            case HISENSE -> fixture("product-hisense.json");
-            // Rated, without any offer nor history.
-            case NO_OFFER -> "{\"gtin\":" + NO_OFFER + ",\"base\":{\"vertical\":\"washing-machine\"},"
-                    + "\"scores\":{\"scores\":{\"ECOSCORE\":{\"value\":12.0}},\"impactScore\":{\"status\":\"RATED\","
-                    + "\"currentMethodologyVersion\":2,\"methodologyVersion\":2}}}";
-            default -> null;
-        };
-    }
-
-    private static String fixture(String name) {
-        try {
-            return new ClassPathResource("fixtures/" + name).getContentAsString(StandardCharsets.UTF_8);
-        }
-        catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
     }
 }
