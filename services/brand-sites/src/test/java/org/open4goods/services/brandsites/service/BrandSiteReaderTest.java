@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -58,17 +59,34 @@ class BrandSiteReaderTest {
     @TempDir
     Path folder;
 
+    @TempDir
+    Path imageFolder;
+
     private HttpServer server;
+    private HttpServer imageServer;
     private String origin;
+    private String imageOrigin;
     private final MutableClock clock = new MutableClock(START);
     private final List<Hit> hits = Collections.synchronizedList(new ArrayList<>());
     private final Map<String, Responder> routes = new ConcurrentHashMap<>();
+    private final List<Hit> imageHits = Collections.synchronizedList(new ArrayList<>());
+    private final Map<String, Responder> imageRoutes = new ConcurrentHashMap<>();
     private BrandSiteStore store;
     private BrandSiteCatalog catalog;
 
     @BeforeEach
     void startServer() throws IOException {
-        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server = serve(hits, routes);
+        imageServer = serve(imageHits, imageRoutes);
+        origin = "http://127.0.0.1:" + server.getAddress().getPort();
+        imageOrigin = "http://127.0.0.1:" + imageServer.getAddress().getPort();
+        store = new BrandSiteStore(folder);
+        catalog = testCatalog();
+        robots("User-agent: *\nDisallow: /p/FORBID1\n");
+    }
+
+    private static HttpServer serve(List<Hit> hits, Map<String, Responder> routes) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", exchange -> {
             String path = exchange.getRequestURI().getPath();
             hits.add(new Hit(path, System.nanoTime(), exchange.getRequestHeaders().getFirst("User-Agent")));
@@ -86,15 +104,13 @@ class BrandSiteReaderTest {
             }
         });
         server.start();
-        origin = "http://127.0.0.1:" + server.getAddress().getPort();
-        store = new BrandSiteStore(folder);
-        catalog = testCatalog();
-        robots("User-agent: *\nDisallow: /p/FORBID1\n");
+        return server;
     }
 
     @AfterEach
     void stopServer() {
         server.stop(0);
+        imageServer.stop(0);
     }
 
     @Test
@@ -418,6 +434,124 @@ class BrandSiteReaderTest {
         assertThat(BrandSiteReader.isDue(page, due)).isTrue();
     }
 
+    /** ADR 0028, section 8: the first six images of a stored page that is wanted, once each, on the image hosts only. */
+    @Test
+    void theImagesOfTheWantedPagesAreDownloadedOnceUnderTheReadingRules() throws Exception {
+        sitemap("/p/A1", "/p/B1", "/p/GONE1");
+        List<String> images = new ArrayList<>(List.of("https://elsewhere.example/0.webp"));
+        for (int i = 1; i <= 8; i++) {
+            images.add(imageOrigin + "/" + i + ".webp");
+            image("/" + i + ".webp");
+        }
+        stored("A1", images);
+        stored("B1", List.of(imageOrigin + "/other.webp"));
+        imageRoutes.put("/robots.txt", exchange -> send(exchange, 200, "text/plain", "User-agent: *\nDisallow: /2.webp\n"));
+        imageRoutes.remove("/3.webp");
+        imageRoutes.put("/4.webp", exchange -> send(exchange, 200, "text/html", "<html>sorry</html>"));
+        BrandSiteReader reader = imageReader("A1"::equals);
+
+        BrandReadReport first = reader.read(BRAND);
+
+        assertThat(paths()).containsExactly("/robots.txt", "/sitemap.xml", "/p/GONE1");
+        assertThat(paths(imageHits)).containsExactly("/robots.txt", "/1.webp", "/3.webp", "/4.webp", "/5.webp", "/6.webp");
+        assertThat(gapsMillis(imageHits)).allSatisfy(gap -> assertThat(gap).isGreaterThanOrEqualTo(990));
+        assertThat(imageHits).allSatisfy(hit -> assertThat(hit.userAgent()).isEqualTo(BrandHttpClient.USER_AGENT));
+        assertThat(first.getImagesDownloaded()).isEqualTo(3);
+        assertThat(first.getImagesFailed()).isEqualTo(3);
+        assertThat(first.getImagesLeft()).isZero();
+        assertThat(first.getImageStopReason()).isNull();
+        try (Stream<Path> files = Files.list(imageFolder)) {
+            assertThat(files).containsExactlyInAnyOrder(imageFile(imageOrigin + "/1.webp"),
+                    imageFile(imageOrigin + "/5.webp"), imageFile(imageOrigin + "/6.webp"));
+        }
+
+        imageHits.clear();
+        clock.advance(Duration.ofDays(1));
+        BrandReadReport second = reader.read(BRAND);
+        assertThat(imageHits).isEmpty();
+        assertThat(second.getImagesDownloaded()).isZero();
+
+        // An image lost from the cache comes back; one that failed is asked again after a month
+        Files.delete(imageFile(imageOrigin + "/1.webp"));
+        image("/3.webp");
+        reader.read(BRAND);
+        assertThat(paths(imageHits)).containsExactly("/robots.txt", "/1.webp");
+        imageHits.clear();
+        clock.advance(BrandImageDownloader.RETRY_DELAY);
+        reader.read(BRAND);
+        assertThat(paths(imageHits)).containsExactly("/robots.txt", "/3.webp", "/4.webp");
+        assertThat(imageFile(imageOrigin + "/3.webp")).exists();
+    }
+
+    /** ADR 0028, section 3: a refusal of the image host stops the images, never the reading of the pages. */
+    @Test
+    void aRefusalOfTheImageHostStopsTheImagesAlone() throws Exception {
+        sitemap("/p/A1");
+        stored("A1", List.of(imageOrigin + "/1.webp", imageOrigin + "/2.webp"));
+        imageRoutes.put("/1.webp", exchange -> send(exchange, 403, "text/html", "forbidden"));
+        image("/2.webp");
+        BrandSiteReader reader = imageReader(reference -> true);
+
+        BrandReadReport first = reader.read(BRAND);
+        assertThat(paths(imageHits)).containsExactly("/robots.txt", "/1.webp");
+        assertThat(first.getImageStopReason()).contains("HTTP 403");
+        assertThat(first.isRefused()).isFalse();
+        assertThat(store.state(BRAND).getRefusedSessions()).isZero();
+        assertThat(store.state(BRAND).isProbePending()).isFalse();
+
+        imageHits.clear();
+        reader.read(BRAND);
+        assertThat(paths(imageHits)).containsExactly("/robots.txt");
+
+        imageHits.clear();
+        imageRoutes.put("/1.webp", exchange -> send(exchange, 200, "text/html", "<script src=\"/challenge-platform/x\">"));
+        assertThat(reader.read(BRAND).getImageStopReason()).contains("control page");
+        assertThat(paths(imageHits)).containsExactly("/robots.txt", "/1.webp");
+
+        imageRoutes.put("/robots.txt", exchange -> send(exchange, 403, "text/plain", "forbidden"));
+        reader.read(BRAND);
+        imageHits.clear();
+        BrandReadReport suspended = reader.read(BRAND);
+        assertThat(imageHits).isEmpty();
+        assertThat(suspended.getImageStopReason()).contains("suspended");
+        assertThat(suspended.isRefused()).isFalse();
+
+        imageRoutes.remove("/robots.txt");
+        image("/1.webp");
+        reader.enableAgain(BRAND);
+        assertThat(reader.read(BRAND).getImagesDownloaded()).isEqualTo(2);
+        assertThat(store.state(BRAND).getRefusedImageSessions()).isZero();
+    }
+
+    private BrandSiteReader imageReader(Predicate<String> wanted) {
+        return new BrandSiteReader(catalog, store, new BarcodeValidationService(), clock,
+                BrandHttpClient.defaultHttpClient(), brand -> Set.of(), new BrandImageTarget() {
+                    @Override
+                    public Predicate<String> wanted(String brand) {
+                        return wanted;
+                    }
+
+                    @Override
+                    public Path file(String url) {
+                        return imageFile(url);
+                    }
+                });
+    }
+
+    private Path imageFile(String url) {
+        return imageFolder.resolve(url.substring(url.lastIndexOf('/') + 1));
+    }
+
+    private void image(String path) {
+        imageRoutes.put(path, exchange -> send(exchange, 200, "image/webp", "RIFF " + path));
+    }
+
+    /** A product page read at an earlier session, still fresh. */
+    private void stored(String reference, List<String> images) {
+        store.save(BRAND, new BrandPageRecord(origin + "/p/" + reference, origin + "/p/" + reference, reference,
+                FIXTURE_GTIN, null, "dishwasher", List.of(), images, START, START, "hash", PageOutcome.PRODUCT, 200));
+    }
+
     private BrandSiteReader reader() {
         return new BrandSiteReader(catalog, store, new BarcodeValidationService(), clock,
                 BrandHttpClient.defaultHttpClient(), brand -> Set.of());
@@ -426,7 +560,7 @@ class BrandSiteReaderTest {
     /** The real Bosch rules on the local server: products under /p/ (dishwasher) and /q/ (not read). */
     private BrandSiteCatalog testCatalog() {
         Site real = BrandSiteCatalog.load().sites(BRAND).getFirst().definition();
-        Site local = new Site(real.id(), List.of(origin), List.of(origin + "/sitemap.xml"),
+        Site local = new Site(real.id(), List.of(origin), List.of(imageOrigin), List.of(origin + "/sitemap.xml"),
                 "http://127\\.0\\.0\\.1:\\d+/[pq]/(?<ref>[A-Z0-9][A-Z0-9-]*)", 1000L,
                 new FieldSpec(null, null, null, null, true), List.of(new CategoryRule("/p/", "dishwasher")),
                 real.extraction(), real.controlPageMarkers(), real.labels(), real.ranges());
@@ -436,7 +570,7 @@ class BrandSiteReaderTest {
     /** The real Smeg rules on the local server: the category is the "Famille" row of the page. */
     private BrandSiteCatalog smegCatalog() {
         Site real = BrandSiteCatalog.load().sites("smeg").getFirst().definition();
-        Site local = new Site(real.id(), List.of(origin), List.of(origin + "/sitemap.xml"),
+        Site local = new Site(real.id(), List.of(origin), List.of(imageOrigin), List.of(origin + "/sitemap.xml"),
                 "http://127\\.0\\.0\\.1:\\d+/p/(?<ref>[A-Z0-9][A-Za-z0-9-]*)", 1000L, real.category(),
                 real.categories(), real.extraction(), real.controlPageMarkers(), real.labels(), real.ranges());
         return new BrandSiteCatalog(List.of(new BrandSiteDefinition("smeg", List.of(local))));
@@ -476,12 +610,20 @@ class BrandSiteReaderTest {
     }
 
     private List<String> paths() {
+        return paths(hits);
+    }
+
+    private static List<String> paths(List<Hit> hits) {
         synchronized (hits) {
             return hits.stream().map(Hit::path).toList();
         }
     }
 
     private List<Long> gapsMillis() {
+        return gapsMillis(hits);
+    }
+
+    private static List<Long> gapsMillis(List<Hit> hits) {
         List<Long> gaps = new ArrayList<>();
         synchronized (hits) {
             for (int i = 1; i < hits.size(); i++) {

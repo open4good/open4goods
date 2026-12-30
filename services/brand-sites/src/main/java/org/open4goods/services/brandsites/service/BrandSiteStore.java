@@ -6,11 +6,13 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.open4goods.services.brandsites.model.BrandImageFailures;
 import org.open4goods.services.brandsites.model.BrandPageRecord;
 import org.open4goods.services.brandsites.model.BrandReadReport;
 import org.open4goods.services.brandsites.model.BrandSiteState;
@@ -25,7 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The store of the brand readers on disk (ADR 0028, section 4): {@code <folder>/<brand>/<reference>.json} for
- * each product page, plus {@code _state.json}, {@code _sitemap-<site>.json} and {@code _report.json}. Every
+ * each product page, plus {@code _state.json}, {@code _sitemap-<site>.json}, {@code _images.json} and
+ * {@code _report.json}. Every
  * file is written atomically: a stop of the api never leaves a half-written file.
  */
 public class BrandSiteStore {
@@ -123,6 +126,23 @@ public class BrandSiteStore {
      */
     public void save(String brand, String site, BrandSitemap sitemap) {
         write(folder.resolve(safe(brand)).resolve("_sitemap-" + safe(site) + ".json"), sitemap);
+    }
+
+    /**
+     * @param brand a brand
+     * @return the images that gave no usable file, none when there is no file
+     */
+    public BrandImageFailures imageFailures(String brand) {
+        return read(folder.resolve(safe(brand)).resolve("_images.json"), BrandImageFailures.class)
+                .orElseGet(() -> new BrandImageFailures(Map.of()));
+    }
+
+    /**
+     * @param brand a brand
+     * @param failures the images that gave no usable file, stored as {@code <brand>/_images.json}
+     */
+    public void save(String brand, BrandImageFailures failures) {
+        write(folder.resolve(safe(brand)).resolve("_images.json"), failures);
     }
 
     /**

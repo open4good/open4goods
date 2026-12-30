@@ -43,6 +43,12 @@ public class BrandHttpClient {
     /** Largest body read; a larger page is cut. */
     static final int MAX_BODY_BYTES = 32 * 1024 * 1024;
 
+    /** Largest image downloaded, the size above which the image completion of the api drops a file. */
+    static final int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+    private static final String ACCEPT_PAGES = "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8";
+    /** The formats the image completion reads: without this list, a host may answer in AVIF. */
+    private static final String ACCEPT_IMAGES = "image/webp,image/png,image/jpeg,image/gif";
     private static final int MAX_REDIRECTS = 5;
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
 
@@ -51,6 +57,8 @@ public class BrandHttpClient {
     private final Map<String, BaseRobotRules> robots = new HashMap<>();
     private final Map<String, Duration> delays = new HashMap<>();
     private final HostThrottle throttle;
+    private final String accept;
+    private final int maxBodyBytes;
     private int requests;
 
     /**
@@ -59,9 +67,28 @@ public class BrandHttpClient {
      * @param throttle the request times of the hosts, shared by the sessions
      */
     public BrandHttpClient(BrandSite site, HttpClient http, HostThrottle throttle) {
+        this(site, http, throttle, ACCEPT_PAGES, MAX_BODY_BYTES);
+    }
+
+    private BrandHttpClient(BrandSite site, HttpClient http, HostThrottle throttle, String accept, int maxBodyBytes) {
         this.site = site;
         this.http = http;
         this.throttle = throttle;
+        this.accept = accept;
+        this.maxBodyBytes = maxBodyBytes;
+    }
+
+    /**
+     * The client that downloads the images of a site, under the same rules on its image hosts alone. A body cut at one
+     * byte above {@link #MAX_IMAGE_BYTES} is an image too large.
+     *
+     * @param site the site read
+     * @param http the JDK client; it must not follow redirects
+     * @param throttle the request times of the hosts, shared with the pages
+     * @return the client
+     */
+    static BrandHttpClient forImages(BrandSite site, HttpClient http, HostThrottle throttle) {
+        return new BrandHttpClient(site.imageSite(), http, throttle, ACCEPT_IMAGES, MAX_IMAGE_BYTES + 1);
     }
 
     /**
@@ -158,7 +185,7 @@ public class BrandHttpClient {
         throttle.await(origin);
         HttpRequest request = HttpRequest.newBuilder(uri).timeout(REQUEST_TIMEOUT).GET()
                 .header("User-Agent", USER_AGENT)
-                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8")
+                .header("Accept", accept)
                 .header("Accept-Language", "fr-FR,fr;q=0.9")
                 .header("Accept-Encoding", "gzip")
                 .build();
@@ -168,7 +195,7 @@ public class BrandHttpClient {
             int status = response.statusCode();
             byte[] body;
             try (InputStream in = response.body()) {
-                body = read(response.headers().firstValue("Content-Encoding").orElse(""), in);
+                body = read(response.headers().firstValue("Content-Encoding").orElse(""), in, maxBodyBytes);
             }
             if (status == 401 || status == 403 || status == 429 || status == 503) {
                 throw new SessionStopException(Kind.REFUSED, "HTTP " + status + " on " + uri);
@@ -188,13 +215,13 @@ public class BrandHttpClient {
         }
     }
 
-    private static byte[] read(String encoding, InputStream raw) throws IOException {
+    private static byte[] read(String encoding, InputStream raw, int maxBytes) throws IOException {
         InputStream in = "gzip".equalsIgnoreCase(encoding.strip()) ? new GZIPInputStream(raw) : raw;
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[16 * 1024];
         int read;
-        while ((read = in.read(buffer)) >= 0 && out.size() < MAX_BODY_BYTES) {
-            out.write(buffer, 0, Math.min(read, MAX_BODY_BYTES - out.size()));
+        while ((read = in.read(buffer)) >= 0 && out.size() < maxBytes) {
+            out.write(buffer, 0, Math.min(read, maxBytes - out.size()));
         }
         return out.toByteArray();
     }
