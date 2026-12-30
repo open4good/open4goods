@@ -1,0 +1,626 @@
+package org.open4goods.api.services;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.dto.LineRegistryPassReport;
+import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.services.feedservice.config.FeedIndexingProperties.LineRegistry;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.service.FeedKeys;
+import org.open4goods.services.feedservice.service.FeedLineFingerprint;
+import org.open4goods.services.feedservice.service.FeedLineRegistry.FeedLineRead;
+import org.open4goods.commons.services.BarcodeValidationService;
+
+/**
+ * Tests the registry of the feed lines (GOU-5704, ADR 0030) on its files, with a real feed read journal: what a pass
+ * counts, what it keeps and removes, and what survives a stop of the api, a corrupted state and concurrent reads.
+ */
+class FeedLineRegistryServiceTest {
+
+	private static final long T0 = Instant.parse("2026-12-20T23:13:00Z").toEpochMilli();
+
+	private static final long DAY = Duration.ofDays(1).toMillis();
+
+	private static final long SEED = 42;
+
+	@TempDir
+	Path dir;
+
+	private final AtomicLong now = new AtomicLong(T0);
+
+	private final Clock clock = new Clock() {
+		@Override
+		public ZoneId getZone() {
+			return ZoneOffset.UTC;
+		}
+
+		@Override
+		public Clock withZone(ZoneId zone) {
+			return this;
+		}
+
+		@Override
+		public Instant instant() {
+			return Instant.ofEpochMilli(now.get());
+		}
+	};
+
+	private final BarcodeValidationService barcodes = new BarcodeValidationService();
+
+	private Supplier<long[]> categories = () -> new long[0];
+
+	private FeedReadJournalService journal;
+
+	private FeedLineRegistryService registry;
+
+	private final DataSourceProperties shop = datasource("shop.yml", "shop", "https://shop.example/a.csv",
+			"https://shop.example/b.csv");
+
+	@BeforeEach
+	void setUp() {
+		journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
+		registry = newRegistry();
+	}
+
+	@Test
+	void onIsRefusedAtStartup() {
+		assertThatThrownBy(() -> FeedLineRegistryService.requireAvailable(LineRegistry.ON))
+				.isInstanceOf(IllegalStateException.class).hasMessageContaining("line-registry: on is not available yet")
+				.hasMessageContaining("off or measure");
+		assertThatCode(() -> FeedLineRegistryService.requireAvailable(LineRegistry.OFF)).doesNotThrowAnyException();
+		assertThatCode(() -> FeedLineRegistryService.requireAvailable(LineRegistry.MEASURE)).doesNotThrowAnyException();
+	}
+
+	/** In off the registry is never told a read: its folder is not even created. */
+	@Test
+	void aRegistryNeverToldAReadWritesNothing() {
+		assertThat(registry.reports()).isEmpty();
+		assertThat(registry.reset("shop.yml")).isFalse();
+		assertThat(registry.resetDatasource("shop")).isEmpty();
+		assertThat(dir.resolve("registry")).doesNotExist();
+	}
+
+	@Test
+	void aCompletePassComparesEachLineToThePreviousPass() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1),
+				List.of(line(3, "price", "30"))));
+
+		LineRegistryPassReport first = lastReport();
+		assertThat(first.kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(first.startedFrom()).isEqualTo("missing");
+		assertThat(first.files()).isEqualTo(2);
+		assertThat(first.lines()).isEqualTo(3);
+		assertThat(first.added()).isEqualTo(3);
+		assertThat(first.entries()).isEqualTo(3);
+
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "21"), Line.REFUSED, line(-1, "price", "5")),
+				url(1), List.of(line(4, "price", "40"))));
+
+		LineRegistryPassReport second = lastReport();
+		assertThat(second.kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(second.startedFrom()).isEqualTo("state");
+		assertThat(second.afterRestart()).isFalse();
+		assertThat(second.lines()).isEqualTo(3);
+		assertThat(second.gtins()).isEqualTo(3);
+		assertThat(second.identical()).isEqualTo(1);
+		assertThat(second.changed()).isEqualTo(1);
+		assertThat(second.added()).isEqualTo(1);
+		assertThat(second.absent()).isEqualTo(1);
+		// A complete pass removes what it did not see
+		assertThat(second.removed()).isEqualTo(2);
+		assertThat(second.keptAbsent()).isZero();
+		assertThat(second.entries()).isEqualTo(3);
+		assertThat(second.linesRefused()).isEqualTo(1);
+		assertThat(second.linesWithoutGtin()).isEqualTo(1);
+		assertThat(second.sampledChanged()).isEqualTo(1);
+		assertThat(second.changedColumns()).containsExactly(new LineRegistryPassReport.ColumnChange("price", 1));
+		assertThat(second.stateBytes()).isEqualTo(FeedLineRegistryFiles.HEADER + 3L * FeedLineRegistryFiles.RECORD + 8);
+		assertThat(registry.reports().get("shop.yml")).extracting(LineRegistryPassReport::runId).containsExactly(T0 + DAY,
+				T0);
+	}
+
+	@Test
+	void aProductMovedFromOneFileToTheOtherIsIdentical() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10")), url(1), List.of(line(2, "price", "20"))));
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(2, "price", "20")), url(1), List.of(line(1, "price", "10"))));
+
+		assertThat(lastReport().identical()).isEqualTo(2);
+		assertThat(lastReport().changed() + lastReport().added() + lastReport().absent()).isZero();
+	}
+
+	/** GOU-5704: a GTIN with two lines; one of them changes. Never skipped in V1, it is only counted. */
+	@Test
+	void aGtinWithTwoLinesIsCountedPartlyChanged() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(1, "price", "11"), line(2, "price", "20")), url(1),
+				List.of()));
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1),
+				List.of(line(1, "price", "12"))));
+
+		LineRegistryPassReport report = lastReport();
+		assertThat(report.multiLineGtins()).isEqualTo(1);
+		assertThat(report.multiLineLines()).isEqualTo(2);
+		assertThat(report.multiLinePartlyChanged()).isEqualTo(1);
+		assertThat(report.identical()).isEqualTo(2);
+		assertThat(report.changed()).isEqualTo(1);
+		assertThat(report.entries()).isEqualTo(3);
+		// Only GTINs with one line are compared column by column
+		assertThat(report.sampledChanged()).isZero();
+	}
+
+	@Test
+	void aChangedHeaderChangesEveryLine() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1), List.of()));
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "prix", "10"), line(2, "prix", "20")), url(1), List.of()));
+
+		LineRegistryPassReport report = lastReport();
+		assertThat(report.identical()).isZero();
+		assertThat(report.changed()).isEqualTo(2);
+		assertThat(report.sampledChanged()).isEqualTo(2);
+		assertThat(report.changedColumns()).containsExactly(new LineRegistryPassReport.ColumnChange("price", 2),
+				new LineRegistryPassReport.ColumnChange("prix", 2));
+	}
+
+	/** A pass cut (a failed feed): what it did not see stays 48 hours after it was last seen. */
+	@Test
+	void anIncompletePassKeepsTheUnseenEntriesFor48Hours() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1), List.of()));
+
+		now.addAndGet(DAY);
+		long second = pass(Map.of(url(0), List.of(line(1, "price", "10"))), url(1), FeedReadOutcome.FAILED);
+		assertThat(journal.passes("shop.yml")).filteredOn(pass -> pass.startedAt() == second).singleElement()
+				.satisfies(pass -> assertThat(pass.incompleteBy()).isNotNull());
+		LineRegistryPassReport cut = lastReport();
+		assertThat(cut.kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(cut.absent()).isEqualTo(1);
+		assertThat(cut.keptAbsent()).isEqualTo(1);
+		assertThat(cut.removed()).isZero();
+		assertThat(cut.entries()).isEqualTo(2);
+
+		// Last seen 3 days ago
+		now.addAndGet(2 * DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "10"))), url(1), FeedReadOutcome.FAILED);
+		assertThat(lastReport().removed()).isEqualTo(1);
+		assertThat(lastReport().entries()).isEqualTo(1);
+	}
+
+	/** A read outside a pass updates the fingerprints of its file and removes nothing. */
+	@Test
+	void aReadOutsideAPassRemovesNothing() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1),
+				List.of(line(3, "price", "30"))));
+
+		now.addAndGet(DAY);
+		read(url(0), now.get(), null, List.of(line(1, "price", "10"), line(2, "price", "21")), FeedReadOutcome.OK);
+
+		LineRegistryPassReport report = lastReport();
+		assertThat(report.kind()).isEqualTo("OFF_PASS");
+		assertThat(report.identical()).isEqualTo(1);
+		assertThat(report.changed()).isEqualTo(1);
+		assertThat(report.absent() + report.removed()).isZero();
+		// The new line of 2 joins its old one until a pass removes it
+		assertThat(report.entries()).isEqualTo(4);
+	}
+
+	/**
+	 * A stop of the api in the middle of a file, with a record cut by the stop: the resumed pass goes on with the lines
+	 * already recorded, and counts each line once.
+	 */
+	@Test
+	void aPassResumedAfterAStopInTheMiddleOfAFileCountsEachLineOnce() throws IOException {
+		List<Line> lines = Stream.iterate(1L, i -> i + 1).limit(5_000).map(i -> line(i, "price", "10")).toList();
+		pass(Map.of(url(0), lines, url(1), List.of(line(9_999, "price", "1"))));
+
+		now.addAndGet(DAY);
+		long second = journal.startPass(List.of(shop), List.of(shop));
+		FeedLineRead cut = start(url(0), now.get(), second);
+		// More than one buffer is written, the rest is lost with the stop
+		lines.subList(0, 3_000).forEach(line -> line.tell(cut));
+		Path observations;
+		try (Stream<Path> files = Files.list(dir.resolve("registry"))) {
+			observations = files.filter(file -> file.toString().endsWith(".obs")).findFirst().orElseThrow();
+		}
+		long recorded = Files.size(observations);
+		assertThat(recorded).isGreaterThan(FeedLineRegistryFiles.HEADER);
+		try (FileChannel channel = FileChannel.open(observations, StandardOpenOption.WRITE, StandardOpenOption.APPEND)) {
+			channel.write(ByteBuffer.wrap(new byte[] { 1, 2, 3, 4, 5 }));
+		}
+
+		// Restart: new journal and registry on the same files
+		journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
+		registry = newRegistry();
+		now.addAndGet(60_000);
+		read(url(0), now.get(), second, lines, FeedReadOutcome.OK);
+		read(url(1), now.get(), second, List.of(line(9_999, "price", "1")), FeedReadOutcome.OK);
+
+		LineRegistryPassReport report = lastReport();
+		// The journal counts a pass cut by a restart as incomplete: nothing unseen would be removed
+		assertThat(report.kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(report.afterRestart()).isTrue();
+		assertThat(report.lines()).isEqualTo(5_001);
+		assertThat(report.identical()).isEqualTo(5_001);
+		assertThat(report.changed() + report.added() + report.absent() + report.removed()).isZero();
+		assertThat(report.entries()).isEqualTo(5_001);
+	}
+
+	/** A stop of the api, then a new pass: the cut run is committed incomplete at its start, then the pass runs. */
+	@Test
+	void theRunCutByAStopIsCommittedIncompleteByTheNextPass() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1), List.of()));
+
+		now.addAndGet(DAY);
+		long second = journal.startPass(List.of(shop), List.of(shop));
+		FeedLineRead cut = start(url(0), now.get(), second);
+		line(1, "price", "11").tell(cut);
+		cut.ended(FeedReadOutcome.INTERRUPTED, 0);
+
+		registry = newRegistry();
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "11"), line(2, "price", "20")), url(1), List.of()));
+
+		List<LineRegistryPassReport> reports = registry.reports().get("shop.yml");
+		assertThat(reports).extracting(LineRegistryPassReport::kind).containsExactly("PASS_COMPLETE", "PASS_INCOMPLETE",
+				"PASS_COMPLETE");
+		LineRegistryPassReport incomplete = reports.get(1);
+		assertThat(incomplete.runId()).isEqualTo(second);
+		assertThat(incomplete.afterRestart()).isTrue();
+		assertThat(incomplete.changed()).isEqualTo(1);
+		// The old line of 1 too: a pass cut keeps what it did not see for 48 hours
+		assertThat(incomplete.keptAbsent()).isEqualTo(2);
+		assertThat(reports.getFirst().identical()).isEqualTo(2);
+	}
+
+	@Test
+	void aCorruptedStateIsStartedAgainFromNothing() throws IOException {
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1), List.of()));
+		Path state = dir.resolve("registry").resolve(FeedLineRegistryFiles.safeName("shop.yml") + ".reg");
+		try (FileChannel channel = FileChannel.open(state, StandardOpenOption.WRITE)) {
+			channel.write(ByteBuffer.wrap(new byte[] { 7 }), FeedLineRegistryFiles.HEADER + 9);
+		}
+
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1), List.of()));
+
+		LineRegistryPassReport report = lastReport();
+		assertThat(report.startedFrom()).isEqualTo("checksum");
+		assertThat(report.identical()).isZero();
+		assertThat(report.added()).isEqualTo(2);
+		assertThat(report.entries()).isEqualTo(2);
+
+		// A state of another version, or cut, is not read either
+		try (FileChannel channel = FileChannel.open(state, StandardOpenOption.WRITE)) {
+			channel.truncate(FeedLineRegistryFiles.HEADER + 5);
+		}
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "10")), url(1), List.of()));
+		assertThat(lastReport().startedFrom()).isEqualTo("truncated");
+		assertThat(lastReport().added()).isEqualTo(1);
+	}
+
+	/** GOU-5686: two files of a group read at the same time, each by its worker. */
+	@Test
+	void twoFilesOfAGroupReadAtTheSameTimeAreCommittedOnce() throws Exception {
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		CountDownLatch go = new CountDownLatch(1);
+		ExecutorService workers = Executors.newFixedThreadPool(2);
+		try {
+			List<Future<?>> reads = new ArrayList<>();
+			for (int file = 0; file < 2; file++) {
+				long first = 1 + file * 10_000L;
+				String url = url(file);
+				long startedAt = now.get() + file;
+				reads.add(workers.submit(() -> {
+					go.await();
+					List<Line> lines = Stream.iterate(first, i -> i + 1).limit(10_000).map(i -> line(i, "price", "1"))
+							.toList();
+					read(url, startedAt, pass, lines, FeedReadOutcome.OK);
+					return null;
+				}));
+			}
+			go.countDown();
+			for (Future<?> read : reads) {
+				read.get(30, TimeUnit.SECONDS);
+			}
+		} finally {
+			workers.shutdownNow();
+		}
+
+		assertThat(registry.reports().get("shop.yml")).singleElement().satisfies(report -> {
+			assertThat(report.kind()).isEqualTo("PASS_COMPLETE");
+			assertThat(report.files()).isEqualTo(2);
+			assertThat(report.lines()).isEqualTo(20_000);
+			assertThat(report.entries()).isEqualTo(20_000);
+		});
+	}
+
+	/** The observations are sorted by chunks outside the heap: a run larger than a chunk is merged as one. */
+	@Test
+	void aRunLargerThanASortChunkIsMergedWhole() {
+		int size = FeedLineRegistryMerge.CHUNK + 50_000;
+		// Out of order, so that each chunk holds GTINs of every range
+		List<Line> lines = Stream.iterate(0L, i -> i + 1).limit(size).map(i -> line(1 + (i * 7_919) % size, "p", "1"))
+				.toList();
+		pass(Map.of(url(0), lines, url(1), List.of()));
+		assertThat(lastReport().added()).isEqualTo(size);
+
+		now.addAndGet(DAY);
+		List<Line> changed = Stream.iterate(0L, i -> i + 1).limit(size)
+				.map(i -> line(1 + (i * 7_919) % size, "p", i % 1_000 == 0 ? "2" : "1")).toList();
+		pass(Map.of(url(0), changed, url(1), List.of()));
+
+		LineRegistryPassReport report = lastReport();
+		assertThat(report.lines()).isEqualTo(size);
+		assertThat(report.changed()).isEqualTo((size + 999) / 1_000);
+		assertThat(report.identical()).isEqualTo(size - report.changed());
+		assertThat(report.entries()).isEqualTo(size);
+		try (Stream<Path> files = Files.list(dir.resolve("registry"))) {
+			assertThat(files.map(file -> file.getFileName().toString()))
+					.noneMatch(name -> name.contains(".sort-") || name.endsWith(".obs") || name.endsWith(".tmp"));
+		} catch (IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	@Test
+	void theLinesOfOurCategoriesAndOfTheOtherGroupsOfTheDatasourceAreCounted() {
+		long inCategory = barcodes.toProductId(ean(1));
+		categories = () -> new long[] { inCategory };
+		registry = newRegistry();
+		DataSourceProperties bis = datasource("shop-bis.yml", "shop", "https://shop.example/bis.csv");
+		long bisPass = journal.startPass(List.of(bis), List.of(bis));
+		read("https://shop.example/bis.csv", "shop-bis.yml", now.get(), bisPass, List.of(line(1, "price", "9")),
+				FeedReadOutcome.OK);
+
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "20")), url(1), List.of()));
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "10"), line(2, "price", "21")), url(1), List.of()));
+
+		LineRegistryPassReport report = lastReport();
+		assertThat(report.linesInCategory()).isEqualTo(1);
+		assertThat(report.identicalInCategory()).isEqualTo(1);
+		assertThat(report.otherGroupGtins()).isEqualTo(1);
+		assertThat(report.otherGroupLines()).isEqualTo(1);
+		assertThat(report.otherGroupChanged()).isZero();
+
+		categories = () -> {
+			throw new IllegalStateException("Elasticsearch down");
+		};
+		registry = newRegistry();
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "10")), url(1), List.of()));
+		assertThat(lastReport().linesInCategory()).isNull();
+		assertThat(lastReport().identicalInCategory()).isNull();
+	}
+
+	/** A file that the network did not import again since its previous OK read. */
+	@Test
+	void aFileNotImportedAgainIsCounted() {
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		readImported(url(0), now.get(), pass, 1_000L);
+		readImported(url(1), now.get(), pass, 1_000L);
+		now.addAndGet(DAY);
+		pass = journal.startPass(List.of(shop), List.of(shop));
+		readImported(url(0), now.get(), pass, 1_000L);
+		readImported(url(1), now.get(), pass, 2_000L);
+
+		assertThat(lastReport().files()).isEqualTo(2);
+		assertThat(lastReport().filesNotReimported()).isEqualTo(1);
+	}
+
+	@Test
+	void theReportsAreKeptAcrossRestarts() {
+		pass(Map.of(url(0), List.of(line(1, "price", "10")), url(1), List.of()));
+
+		registry = newRegistry();
+
+		assertThat(registry.reports()).containsOnlyKeys("shop.yml");
+		assertThat(registry.reports().get("shop.yml")).singleElement()
+				.satisfies(report -> assertThat(report.added()).isEqualTo(1));
+	}
+
+	@Test
+	void aResetForgetsTheGroupAndAPurgeEveryGroupOfItsDatasource() throws IOException {
+		DataSourceProperties bis = datasource("shop-bis.yml", "shop", "https://shop.example/bis.csv");
+		DataSourceProperties other = datasource("other.yml", "other", "https://other.example/a.csv");
+		pass(Map.of(url(0), List.of(line(1, "price", "10")), url(1), List.of()));
+		long bisPass = journal.startPass(List.of(bis, other), List.of(bis, other));
+		read("https://shop.example/bis.csv", "shop-bis.yml", now.get(), bisPass, List.of(line(1, "p", "1")),
+				FeedReadOutcome.OK);
+		read("https://other.example/a.csv", "other.yml", now.get(), bisPass, List.of(line(1, "p", "1")),
+				FeedReadOutcome.OK);
+		// A run left open by a read still running
+		start(url(0), now.get() + 1, null);
+
+		assertThat(registry.resetDatasource("shop")).containsExactly("shop-bis.yml", "shop.yml");
+
+		assertThat(registry.reports()).containsOnlyKeys("other.yml");
+		try (Stream<Path> files = Files.list(dir.resolve("registry"))) {
+			assertThat(files.map(file -> file.getFileName().toString())).filteredOn(name -> name.startsWith("shop"))
+					.isEmpty();
+		}
+		assertThat(registry.reset("shop.yml")).isFalse();
+		assertThat(registry.reset("other.yml")).isTrue();
+		assertThat(registry.reports()).isEmpty();
+
+		// The next pass is compared to nothing
+		now.addAndGet(DAY);
+		pass(Map.of(url(0), List.of(line(1, "price", "10")), url(1), List.of()));
+		assertThat(lastReport().startedFrom()).isEqualTo("missing");
+		assertThat(lastReport().added()).isEqualTo(1);
+	}
+
+	/**
+	 * Heap of a registry of many entries, run by hand with a small heap (pull request of GOU-5704):
+	 * {@code mvn -pl api test -Dtest=FeedLineRegistryServiceTest#theHeapDoesNotGrowWithTheEntries
+	 * -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx32m}. Two passes of distinct GTINs, the second one with a line in
+	 * a hundred changed. Prints the peak of the heap used after each pass.
+	 */
+	@Test
+	@EnabledIfSystemProperty(named = "feed.line.registry.entries", matches = "\\d+")
+	void theHeapDoesNotGrowWithTheEntries() {
+		long entries = Long.parseLong(System.getProperty("feed.line.registry.entries"));
+		java.lang.management.MemoryMXBean memory = java.lang.management.ManagementFactory.getMemoryMXBean();
+		for (int pass = 0; pass < 2; pass++) {
+			long passStartedAt = journal.startPass(List.of(shop), List.of(shop));
+			for (int file = 0; file < 2; file++) {
+				String key = FeedKeys.of("shop.yml", url(file));
+				long startedAt = now.get() + file;
+				journal.readStarted(key, "shop.yml", startedAt, passStartedAt, null);
+				FeedLineRead read = registry.readStarted(key, "shop.yml", "shop", startedAt, passStartedAt, null);
+				for (long i = 1 + file; i <= entries; i += 2) {
+					line(i, "price", pass == 1 && i % 100 == 0 ? "2" : "1", "name", "Product " + i).tell(read);
+				}
+				journal.readEnded(key, startedAt, FeedReadOutcome.OK, entries / 2, entries / 2, null);
+				read.ended(FeedReadOutcome.OK, 0);
+			}
+			System.gc();
+			LineRegistryPassReport report = lastReport();
+			System.out.printf("Feed line registry, %d entries, max heap %d MB: pass %d, %d identical, %d changed, commit %d ms,"
+					+ " state %d MB, heap used after GC %d MB%n", report.entries(),
+					Runtime.getRuntime().maxMemory() >> 20, pass + 1, report.identical(), report.changed(),
+					report.commitMs(), report.stateBytes() >> 20, memory.getHeapMemoryUsage().getUsed() >> 20);
+			assertThat(report.entries()).isEqualTo(entries);
+			now.addAndGet(DAY);
+		}
+	}
+
+	/** A line of a feed: its GTIN (none below 1) and its columns; or a refused line. */
+	private record Line(String gtin, FeedLineFingerprint.Line fingerprint) {
+
+		static final Line REFUSED = new Line(null, null);
+
+		void tell(FeedLineRead read) {
+			if (fingerprint == null) {
+				read.refused();
+			} else {
+				read.accepted(gtin, fingerprint);
+			}
+		}
+	}
+
+	private static Line line(long gtin, String... columns) {
+		Map<String, String> values = new LinkedHashMap<>();
+		values.put("ean", gtin < 1 ? "" : ean(gtin));
+		for (int i = 0; i < columns.length; i += 2) {
+			values.put(columns[i], columns[i + 1]);
+		}
+		return new Line(gtin < 1 ? null : ean(gtin), FeedLineFingerprint.of(SEED, values));
+	}
+
+	/** A valid EAN-13 of a French prefix, its check digit computed. */
+	private static String ean(long n) {
+		String base = String.format("376%09d", n);
+		int sum = 0;
+		for (int i = 0; i < 12; i++) {
+			sum += (base.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+		}
+		return base + (10 - sum % 10) % 10;
+	}
+
+	/** A pass of shop.yml where every file is read OK. */
+	private long pass(Map<String, List<Line>> files) {
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		for (int file = 0; file < 2; file++) {
+			read(url(file), now.get() + file, pass, files.getOrDefault(url(file), List.of()), FeedReadOutcome.OK);
+		}
+		return pass;
+	}
+
+	/** A pass of shop.yml where a file ends with the given outcome. */
+	private long pass(Map<String, List<Line>> files, String endingUrl, FeedReadOutcome ending) {
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		for (int file = 0; file < 2; file++) {
+			String url = url(file);
+			read(url, now.get() + file, pass, files.getOrDefault(url, List.of()),
+					url.equals(endingUrl) ? ending : FeedReadOutcome.OK);
+		}
+		return pass;
+	}
+
+	private void read(String url, long startedAt, Long pass, List<Line> lines, FeedReadOutcome outcome) {
+		read(url, "shop.yml", startedAt, pass, lines, outcome);
+	}
+
+	/** A read as the worker makes it: journal first, then the registry. */
+	private void read(String url, String group, long startedAt, Long pass, List<Line> lines, FeedReadOutcome outcome) {
+		String key = FeedKeys.of(group, url);
+		journal.readStarted(key, group, startedAt, pass, null);
+		FeedLineRead read = registry.readStarted(key, group, group.startsWith("other") ? "other" : "shop", startedAt,
+				pass, null);
+		lines.forEach(line -> line.tell(read));
+		journal.readEnded(key, startedAt, outcome, lines.size(), lines.size(), null);
+		read.ended(outcome, 0);
+	}
+
+	private void readImported(String url, long startedAt, long pass, long importedAt) {
+		String key = FeedKeys.of("shop.yml", url);
+		journal.readStarted(key, "shop.yml", startedAt, pass, importedAt);
+		FeedLineRead read = registry.readStarted(key, "shop.yml", "shop", startedAt, pass, importedAt);
+		line(1 + Math.abs(url.hashCode() % 100), "price", "1").tell(read);
+		journal.readEnded(key, startedAt, FeedReadOutcome.OK, 1, 1, null);
+		read.ended(FeedReadOutcome.OK, 0);
+	}
+
+	private FeedLineRead start(String url, long startedAt, Long pass) {
+		String key = FeedKeys.of("shop.yml", url);
+		journal.readStarted(key, "shop.yml", startedAt, pass, null);
+		return registry.readStarted(key, "shop.yml", "shop", startedAt, pass, null);
+	}
+
+	private LineRegistryPassReport lastReport() {
+		return registry.reports().get("shop.yml").getFirst();
+	}
+
+	private FeedLineRegistryService newRegistry() {
+		return new FeedLineRegistryService(dir.resolve("registry"), journal, barcodes, () -> categories.get(), clock);
+	}
+
+	private static String url(int file) {
+		return file == 0 ? "https://shop.example/a.csv" : "https://shop.example/b.csv";
+	}
+
+	private static DataSourceProperties datasource(String configName, String name, String... urls) {
+		DataSourceProperties ds = new DataSourceProperties();
+		ds.setName(name);
+		ds.setDatasourceConfigName(configName);
+		CsvDataSourceProperties csv = new CsvDataSourceProperties();
+		csv.setDatasourceUrls(new LinkedHashSet<>(List.of(urls)));
+		ds.setCsvDatasource(csv);
+		return ds;
+	}
+}

@@ -147,6 +147,9 @@ or a provider/feed name; see the
 - Index CSV and XML product feeds into data fragments (XML: StAX, DTD and
   entities refused, see the [module README](feedservice/README.md#xml-product-feeds))
 - Expose programs, promotions, transactions and tracking links per provider
+- Tell the line registry of the api (`FeedLineRegistry`, ADR 0030) the
+  fingerprint of each line read; see the
+  [module README](feedservice/README.md#feed-line-registry-gou-5704-adr-0030)
 
 ---
 

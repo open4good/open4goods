@@ -1,10 +1,13 @@
 package org.open4goods.api.controller.api;
 
 import java.util.List;
+import java.util.Map;
 
 import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.dto.GroupExpiryReport;
+import org.open4goods.api.dto.LineRegistryPassReport;
 import org.open4goods.api.services.BatchService;
+import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedReadSweepService;
 import org.open4goods.commons.model.dto.api.IndexationResponse;
@@ -14,7 +17,9 @@ import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,14 +46,18 @@ public class FeedController {
     private final FeedReadJournalService feedReadJournalService;
     /** Sweep of the offers by feed read (GOU-4803), absent in off. */
     private final ObjectProvider<FeedReadSweepService> feedReadSweepService;
+    /** Registry of the feed lines read (GOU-5704). */
+    private final FeedLineRegistryService feedLineRegistryService;
 
     public FeedController(BatchService batchService, FeedIndexingService feedIndexingService, FeedService feedService,
-            FeedReadJournalService feedReadJournalService, ObjectProvider<FeedReadSweepService> feedReadSweepService) {
+            FeedReadJournalService feedReadJournalService, ObjectProvider<FeedReadSweepService> feedReadSweepService,
+            FeedLineRegistryService feedLineRegistryService) {
         this.batchService = batchService;
         this.feedIndexingService = feedIndexingService;
         this.feedService = feedService;
         this.feedReadJournalService = feedReadJournalService;
         this.feedReadSweepService = feedReadSweepService;
+        this.feedLineRegistryService = feedLineRegistryService;
     }
 
     @PostMapping("/feeds")
@@ -114,6 +123,33 @@ public class FeedController {
     public List<GroupExpiryReport> feedExpiry() {
         FeedReadSweepService sweep = feedReadSweepService.getIfAvailable();
         return sweep == null ? List.of() : sweep.report();
+    }
+
+    @GetMapping("/feeds/line-registry")
+    @Operation(
+            summary = "Read the measures of the feed line registry",
+            description = "GOU-5704, ADR 0030. Per datasource configuration, its last runs (a feed pass, or a read outside "
+                    + "a pass), newest first, kept across restarts (feed.indexation.line-registry measure): lines identical "
+                    + "to the previous read, changed, added, absent and refused; identical lines in one of our categories; "
+                    + "GTINs with several lines, in the group and in another group of the same datasource, and those of "
+                    + "them partly changed; files the network did not import again since their previous read; columns "
+                    + "that differ most on a bounded sample; time spent and size of the state file. Lines are counted by "
+                    + "distinct fingerprint of a GTIN. Empty in off. The offers sent to indexation never depend on it.")
+    @ApiResponse(responseCode = "200", description = "Last runs of each datasource configuration, sorted by name")
+    public Map<String, List<LineRegistryPassReport>> feedLineRegistry() {
+        return feedLineRegistryService.reports();
+    }
+
+    @DeleteMapping("/feeds/line-registry/{datasourceConfigName}")
+    @Operation(
+            summary = "Reset the feed line registry of a datasource configuration",
+            description = "GOU-5704. Removes the state, the runs not committed, the sample and the reports of the group: its "
+                    + "next read is compared to nothing. A purge of a datasource does the same for each of its groups.")
+    @ApiResponse(responseCode = "200", description = "True when something was removed, false when the group held nothing")
+    public boolean resetFeedLineRegistry(
+            @Parameter(description = "Datasource configuration, e.g. darty.com.yml", required = true)
+            @PathVariable @NotBlank final String datasourceConfigName) {
+        return feedLineRegistryService.reset(datasourceConfigName);
     }
 
     @PostMapping("/feeds/by-key")
