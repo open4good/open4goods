@@ -363,21 +363,27 @@
                 </div>
               </v-col>
               <v-col cols="12" md="8">
-                <ClientOnly v-if="!isTestEnvironment && hasNewHistory">
-                  <template #default>
-                    <VueECharts
-                      v-if="newChartOption && chartVisibility.new"
-                      :option="newChartOption"
-                      :autoresize="true"
-                      class="product-price__chart"
-                      @click="handleNewChartClick"
-                    />
-                    <div v-else class="product-price__chart-placeholder" />
-                  </template>
-                  <template #fallback>
-                    <div class="product-price__chart-placeholder" />
-                  </template>
-                </ClientOnly>
+                <!-- Holds the height of the chart from the server HTML until its code is loaded (GOU-5661). -->
+                <div
+                  v-if="!isTestEnvironment && hasNewHistory"
+                  class="product-price__chart-frame"
+                >
+                  <ClientOnly>
+                    <template #default>
+                      <VueECharts
+                        v-if="newChartOption && chartVisibility.new"
+                        :option="newChartOption"
+                        :autoresize="true"
+                        class="product-price__chart"
+                        @click="handleNewChartClick"
+                      />
+                      <div v-else class="product-price__chart-placeholder" />
+                    </template>
+                    <template #fallback>
+                      <div class="product-price__chart-placeholder" />
+                    </template>
+                  </ClientOnly>
+                </div>
                 <p
                   v-else-if="!hasNewHistory"
                   class="product-price__charts-empty-message product-price__charts-empty-message--inline"
@@ -580,20 +586,25 @@
                 </div>
               </v-col>
               <v-col cols="12" md="8">
-                <ClientOnly v-if="!isTestEnvironment && hasOccasionHistory">
-                  <template #default>
-                    <VueECharts
-                      v-if="occasionChartOption && chartVisibility.occasion"
-                      :option="occasionChartOption"
-                      :autoresize="true"
-                      class="product-price__chart"
-                    />
-                    <div v-else class="product-price__chart-placeholder" />
-                  </template>
-                  <template #fallback>
-                    <div class="product-price__chart-placeholder" />
-                  </template>
-                </ClientOnly>
+                <div
+                  v-if="!isTestEnvironment && hasOccasionHistory"
+                  class="product-price__chart-frame"
+                >
+                  <ClientOnly>
+                    <template #default>
+                      <VueECharts
+                        v-if="occasionChartOption && chartVisibility.occasion"
+                        :option="occasionChartOption"
+                        :autoresize="true"
+                        class="product-price__chart"
+                      />
+                      <div v-else class="product-price__chart-placeholder" />
+                    </template>
+                    <template #fallback>
+                      <div class="product-price__chart-placeholder" />
+                    </template>
+                  </ClientOnly>
+                </div>
                 <p
                   v-else-if="!hasOccasionHistory"
                   class="product-price__charts-empty-message product-price__charts-empty-message--inline"
@@ -1909,7 +1920,7 @@ onBeforeUnmount(() => {
   color: rgba(var(--v-theme-text-accent), 0.9);
 }
 
-.product-price__chart {
+.product-price__chart-frame {
   height: 310px;
 }
 
