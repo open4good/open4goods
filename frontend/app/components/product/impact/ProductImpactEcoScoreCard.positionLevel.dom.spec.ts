@@ -125,9 +125,13 @@ describe('ProductImpactEcoScoreCard reserved places (GOU-5744)', () => {
   }
 
   it('says why the rank is not the one of the score, the weight rounded down', () => {
-    expect(sentence('HELD_BACK', 0.795)).toContain('weigh 79% of the score')
+    expect(sentence('HELD_BACK', 0.795)).toContain(
+      'make up 79% of the total weight'
+    )
     expect(sentence('HELD_BACK', 0.795)).toMatch(/^Products with a lower score/)
-    expect(sentence('RESERVED', 0.8)).toContain('weigh 80% of the score')
+    expect(sentence('RESERVED', 0.8)).toContain(
+      'make up 80% of the total weight'
+    )
   })
 
   it('says nothing when the rule does not move the product', () => {

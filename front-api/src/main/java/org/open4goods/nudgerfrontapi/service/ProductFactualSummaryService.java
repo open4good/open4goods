@@ -576,8 +576,8 @@ public class ProductFactualSummaryService {
             situation = RankingSituation.SHARED;
             variables.put("same", formats.integer(same));
         } else if (globalRanking.holdsReservedPlace() && position > 3) {
-            // Among the first places whatever its score: neither "low" nor "middle"
-            if (worsePercent == 0) {
+            // Among the first places whatever its score: neither "low" nor "middle", and "high" would contradict the score
+            if (worsePercent < HIGH_PERCENT) {
                 return null;
             }
             situation = RankingSituation.HIGH;

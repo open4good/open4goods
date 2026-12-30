@@ -1122,7 +1122,8 @@ public class ProductMappingService {
         if (rated && ranking != null && ranking.getGlobalCount() > 0) {
             position = ranking.getGlobalPosition();
             ratedCount = ranking.getGlobalCount();
-            placement = ReservedPlaces.placement(ranking);
+            // Rule turned off: the lists are back to the order of the scores before the next batch ranks again
+            placement = impactScoreConfig.reservedPlaces() == null ? null : ReservedPlaces.placement(ranking);
             if (ranking.getGlobalCount() > 1 && ecoscore.getRanking() != null) {
                 // Percent rounded down, so that it agrees with the label computed on the exact share
                 betterThanPercent = ImpactScorePosition.betterThanPercent(ecoscore.getRanking(), ratedCount);

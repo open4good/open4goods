@@ -36,7 +36,11 @@ whose criteria are filled in enough (GOU-5744, `docs/impactscore/v2-design.md`,
 2.4). The rule is off everywhere: the public page does not mention it. The PR
 that turns it on for a vertical adds it to `rankingPolicy.sections.defaultSort`
 and `rankingPolicy.summary.items.defaultSort`, and updates
-`RANKING_POLICY_UPDATED_AT`.
+`RANKING_POLICY_UPDATED_AT`. It also rereads the texts that promise the best
+scores on lists in that order: `rankingPolicy` (brand page `p3`, alternatives
+`p1`, choice assistant `p2`, MCP server), `topRatedInset.lead`,
+`brands.page.topProducts.title`, `blog.article.productWidget.title` and the MCP
+page.
 
 ## Top 5 of the category hubs
 

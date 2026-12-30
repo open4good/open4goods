@@ -89,10 +89,11 @@ vi.mock('~/composables/categories/useVerticalsLinks', () => ({
     ]),
 }))
 let initialProducts: object | null = products
+let asyncDataCategory: object = category
 const asyncData = (key: string) => {
   if (key.startsWith('category-products')) return initialProducts
   if (key.startsWith('category-hub')) return null
-  return category
+  return asyncDataCategory
 }
 mockNuxtImport('useAsyncData', () => async (key: string) => ({
   data: ref(asyncData(key)),
@@ -176,6 +177,28 @@ describe('CategoryPage (GOU-4714)', () => {
     expect(wrapper.get('.category-results-note__notice').text()).toBe(
       'Les produits non notés sont affichés après les produits notés.'
     )
+  })
+
+  it('dit que les premières places sont réservées, dans le seul ordre de l’ImpactScore décroissant', async () => {
+    const asIs = asyncDataCategory
+    asyncDataCategory = {
+      ...category,
+      impactScoreConfig: {
+        reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
+      },
+    }
+    const wrapper = await mountPage().finally(() => {
+      asyncDataCategory = asIs
+    })
+    const reserved = '[data-testid="results-note-reserved-places"]'
+
+    await sortByImpactScore(wrapper)
+    ;(wrapper.vm as unknown as { sortOrder: string }).sortOrder = 'desc'
+    await flushPromises()
+    expect(wrapper.get(reserved).text()).toMatch(/10 premières places.*80 %/)
+    ;(wrapper.vm as unknown as { sortOrder: string }).sortOrder = 'asc'
+    await flushPromises()
+    expect(wrapper.find(reserved).exists()).toBe(false)
   })
 
   // GOU-4817: the page has no list search, the term of an older link is dropped; the rest of the hash still applies.

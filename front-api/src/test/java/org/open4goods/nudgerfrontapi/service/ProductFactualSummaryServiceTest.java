@@ -681,8 +681,7 @@ class ProductFactualSummaryServiceTest {
     @ParameterizedTest
     @CsvSource({
             // position, placed after, position by the score, lower scores, reserved places: situation, percent
-            "1, 999, 40, 960, 10, FIRST,", "3, 997, 900, 90, 10, PODIUM,", "7, 993, 700, 300, 10, HIGH, 30",
-            "7, 993, 980, 20, 10, HIGH, 2",
+            "1, 999, 40, 960, 10, FIRST,", "3, 997, 900, 90, 10, PODIUM,", "7, 993, 100, 900, 10, HIGH, 90",
             // Held back: never "better than 100 %"
             "11, 989, 1, 999, 10, HIGH, 98", "705, 295, 700, 300, 10, LOW, 69" })
     void rankingSituationWithReservedPlaces(long position, int after, long scorePosition, long scoreWorse, long reserved,
@@ -697,6 +696,17 @@ class ProductFactualSummaryServiceTest {
 
         assertThat(ranking.situation()).isEqualTo(expected);
         assertThat(ranking.variables().get("percent")).isEqualTo(percent == null ? null : percent + "\u00A0%");
+    }
+
+    /** Seventh with a middling score: neither the top nor the middle of the ranking is true of it. */
+    @Test
+    void aReservedPlaceWithAMiddlingScoreHasNoRankingSentence() {
+        Product product = ranked(fullTv(8806097120667L), 7, 993, 1000);
+        product.getRanking().setScorePosition(700L);
+        product.getRanking().setScoreWorse(300L);
+        product.getRanking().setReservedCount(10L);
+
+        assertThat(service.ranking(product, tv, new ProductFactualSummaryService.Formats(Edition.FR_FR))).isNull();
     }
 
     @Test

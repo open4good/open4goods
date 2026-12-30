@@ -249,6 +249,28 @@ class EcoScoreAggregationServiceV2Test {
     }
 
     @Test
+    void turningTheRuleOffLeavesNothingOfIt() {
+        for (int version : new int[] { ImpactScoreConfig.METHODOLOGY_V2, ImpactScoreConfig.METHODOLOGY_V1 }) {
+            Product eligible = product(1L, Map.of("A", 1.0, "B", 1.0));
+            Product better = product(2L, Map.of("A", 5.0));
+            List<Product> products = List.of(eligible, better);
+            score(products, reserving(1, 0.8));
+            assertThat(better.getRanking().getGlobalPosition()).isEqualTo(2);
+
+            VerticalConfig off = vertical();
+            off.getImpactScoreConfig().setMethodologyVersion(version);
+            score(products, off);
+
+            assertThat(products).as("V%s", version).allSatisfy(product -> {
+                assertThat(product.getRanking().getReservedCount()).isNull();
+                assertThat(product.getRanking().getScorePosition()).isNull();
+                assertThat(product.getRanking().getScoreWorse()).isNull();
+            });
+            assertThat(better.getRanking().getGlobalPosition()).isEqualTo(1);
+        }
+    }
+
+    @Test
     void storedSubScoresAreNotRecomputedInV2() {
         Product product = product(1L, Map.of("A", 4.0));
 

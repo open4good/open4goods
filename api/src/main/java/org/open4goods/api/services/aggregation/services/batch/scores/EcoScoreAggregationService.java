@@ -291,6 +291,10 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 				ranking.setGlobalCount(count);
 				ranking.setGlobalPosition(count - i);
 				ranking.setGlobalBest(bestProductId);
+				// Left by a V2 batch with reserved places before a return to V1
+				ranking.setReservedCount(null);
+				ranking.setScorePosition(null);
+				ranking.setScoreWorse(null);
 
 				// The ImpactScore rank follows the same order as globalPosition. The rank set by the parent class was
 				// computed on the normalized value, where clamped extreme products tie (GOU-1894).

@@ -540,7 +540,7 @@ public class EcoProductService {
         String order = "ImpactScore décroissant (" + linkService.methodologyUrl() + ")";
         return reserved == null ? order
                 : order + ", après les " + reserved.places() + " premières places de la catégorie, réservées aux produits "
-                        + "dont au moins " + Math.round(reserved.minRealWeightCoverage() * 100)
+                        + "dont au moins " + (int) Math.floor((reserved.minRealWeightCoverage() + 1e-9) * 100)
                         + " % du poids des critères est renseigné : un produit mieux noté peut suivre";
     }
 
