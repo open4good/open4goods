@@ -781,8 +781,11 @@ class SearchServiceTest {
         tv.getImpactScoreConfig().setReservedPlacesEnabled(true);
         lenient().when(verticalsConfigService.getConfigById("tv")).thenReturn(tv);
         // tv: 3 holds the reserved place with the lowest score; oven has no rule
-        List<SearchHit<Product>> hits = hits(List.of(rated(1L, "tv", 18.0, 2), rated(2L, "oven", 15.0, 1),
-                rated(3L, "tv", 9.0, 1), rated(4L, "tv", 12.0, 3))).getSearchHits();
+        List<Product> products = List.of(rated(1L, "tv", 18.0, 2), rated(2L, "oven", 15.0, 1),
+                rated(3L, "tv", 9.0, 1), rated(4L, "tv", 12.0, 3));
+        products.forEach(product -> product.getImpactScoreMeta()
+                .setMethodologyRevision(tv.getImpactScoreConfig().getMethodologyRevision()));
+        List<SearchHit<Product>> hits = hits(products).getSearchHits();
         java.lang.reflect.Method method = SearchService.class.getDeclaredMethod("sortGlobalHits", List.class,
                 org.springframework.data.domain.Sort.class, Market.class, boolean.class);
         method.setAccessible(true);
