@@ -35,13 +35,13 @@ public record ProductImpactScoreStatusDto(
         Integer realCriteriaCount,
         @Schema(description = "Criteria of the matrix", example = "13", nullable = true)
         Integer totalCriteriaCount,
-        @Schema(description = "Position among the products rated by the vertical's last scoring run, 1 = best. Tied products share a position: 1 plus the number of rated products strictly better. Null when not rated, and for a rated product that the last run did not rank (no offer at that run: it keeps its score, not its rank)",
+        @Schema(description = "Position among the products rated by the vertical's last scoring run, 1 = best. Tied products share a position: 1 plus the number of rated products strictly better, or placed before it when the vertical reserves its first places. Null when not rated, and for a rated product that the last run did not rank (no offer at that run: it keeps its score, not its rank)",
                 example = "4", nullable = true)
         Long position,
         @Schema(description = "Number of products rated by the vertical's last scoring run, the population of position; null when position is null. Counted at that run, so it may differ from ratedCount of /category/{id}/impact-score-stats, which counts the rated products with a fresh offer now",
                 example = "250", nullable = true)
         Long ratedCount,
-        @Schema(description = "Whole percent of the other rated products strictly worse than this product (ties are not counted), rounded down so that it agrees with level; null when position is null or the product is alone",
+        @Schema(description = "Whole percent of the other rated products strictly worse than this product (ties are not counted), or placed after it when the vertical reserves its first places, rounded down so that it agrees with level; null when position is null or the product is alone",
                 example = "97", minimum = "0", maximum = "100", nullable = true)
         Integer betterThanPercent,
         @Schema(description = "Position label key (for example excellent): level of the product's position among the rated products of its vertical, from the thresholds of the vertical's position labels, in every methodology version; null when not rated, when position is null, or when the vertical has fewer rated products than its minRatedForPositionLabel (100 by default)",
@@ -50,6 +50,10 @@ public record ProductImpactScoreStatusDto(
         @Schema(description = "Brand part of the ImpactScore: the brand criteria of the vertical's active matrix (BRAND_RELIABILITY, GOU-4406), each with its value and source, or NO_VALUE. Out of the coverage: never counted in realWeightCoverage nor in the criteria counts. Absent when no brand criterion is active for the vertical, so that the JSON is unchanged",
                 nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        List<ProductImpactScoreBrandCriterionDto> brandCriteria
+        List<ProductImpactScoreBrandCriterionDto> brandCriteria,
+        @Schema(description = "How the reserved places of the vertical (reservedPlaces of its impact score configuration, GOU-5744) move this product from the order of the scores: RESERVED when it holds one ahead of better scores, HELD_BACK when products with a lower score come before it. Absent when the rule does not move it, so that the JSON is unchanged",
+                example = "HELD_BACK", allowableValues = {"RESERVED", "HELD_BACK"}, nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String placement
 ) {
 }

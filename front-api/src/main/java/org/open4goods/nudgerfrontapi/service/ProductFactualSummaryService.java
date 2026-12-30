@@ -551,7 +551,12 @@ public class ProductFactualSummaryService {
         }
         // Tied products share a rank: the others of the group are neither better nor worse
         boolean tied = position + worse < count;
-        int worsePercent = ImpactScorePosition.betterThanPercent(worse, count);
+        // With reserved places (GOU-5744), the place and the score differ: "first", "third" and "last" speak of the place,
+        // the sentences on what the other products do speak of the score
+        long scorePosition = globalRanking.getScorePosition() == null ? position : globalRanking.getScorePosition();
+        long scoreWorse = globalRanking.getScoreWorse() == null ? worse : globalRanking.getScoreWorse();
+        long same = count - scorePosition - scoreWorse;
+        int worsePercent = ImpactScorePosition.betterThanPercent(globalRanking.worseProducts(worse), count);
         Map<String, String> variables = new HashMap<>();
         variables.put("score", formats.number(ecoscore.getValue(), 1));
         variables.put("count", formats.integer(count));
@@ -566,16 +571,23 @@ public class ProductFactualSummaryService {
             situation = tied ? RankingSituation.TIED_FIRST : RankingSituation.FIRST;
         } else if (worse == 0) {
             situation = RankingSituation.LAST;
-        } else if (3 * (count - position - worse) > count) {
+        } else if (3 * same > count) {
             // Neither "low" nor "high" is true of a score that a large part of the vertical shares
             situation = RankingSituation.SHARED;
-            variables.put("same", formats.integer(count - position - worse));
-        } else if (worsePercent < BOTTOM_PERCENT) {
+            variables.put("same", formats.integer(same));
+        } else if (globalRanking.holdsReservedPlace() && position > 3) {
+            // Among the first places whatever its score: neither "low" nor "middle"
+            if (worsePercent == 0) {
+                return null;
+            }
+            situation = RankingSituation.HIGH;
+            variables.put("percent", formats.percent(worsePercent));
+        } else if (worsePercent < BOTTOM_PERCENT && !globalRanking.holdsReservedPlace()) {
             situation = RankingSituation.BOTTOM;
-            variables.put("last", formats.integer(bottomGroup(count - position + 1)));
-        } else if (worsePercent < LOW_PERCENT) {
+            variables.put("last", formats.integer(bottomGroup(count - scorePosition + 1)));
+        } else if (worsePercent < LOW_PERCENT && !globalRanking.holdsReservedPlace()) {
             situation = RankingSituation.LOW;
-            variables.put("percent", formats.percent(ImpactScorePosition.betterThanPercent(position - 1, count)));
+            variables.put("percent", formats.percent(ImpactScorePosition.betterThanPercent(scorePosition - 1, count)));
         } else if (position <= 3) {
             situation = RankingSituation.PODIUM;
             variables.put("rank", formats.podium(position));

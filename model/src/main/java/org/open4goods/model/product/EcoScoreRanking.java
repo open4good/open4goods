@@ -41,6 +41,17 @@ public class EcoScoreRanking {
 		return reservedCount != null && globalPosition > 0 && globalPosition <= reservedCount;
 	}
 
+	/**
+	 * Rated products this one can be said to do better than: with reserved places (GOU-5744), those it beats on both the
+	 * score and the place, so that the figure is true for a product moved up as for a product held back.
+	 *
+	 * @param placedAfter number of products placed after it ({@code scores.ECOSCORE.ranking})
+	 * @return {@code placedAfter} when the vertical reserves no place
+	 */
+	public long worseProducts(long placedAfter) {
+		return scoreWorse == null ? placedAfter : Math.min(placedAfter, scoreWorse);
+	}
+
 	public long getGlobalPosition() {
 		return globalPosition;
 	}

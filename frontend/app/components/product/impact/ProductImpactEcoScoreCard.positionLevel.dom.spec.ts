@@ -113,6 +113,28 @@ describe('ProductImpactEcoScoreCard level word', () => {
   })
 })
 
+describe('ProductImpactEcoScoreCard reserved places (GOU-5744)', () => {
+  const sentence = (
+    placement: ProductImpactScoreStatusDto['placement'],
+    realWeightCoverage: number
+  ) => {
+    const text = mountPanel({
+      impactScore: { ...status(2, 'good'), placement, realWeightCoverage },
+    }).find('[data-test="reserved-place"]')
+    return text.exists() ? text.text() : null
+  }
+
+  it('says why the rank is not the one of the score, the weight rounded down', () => {
+    expect(sentence('HELD_BACK', 0.795)).toContain('weigh 79% of the score')
+    expect(sentence('HELD_BACK', 0.795)).toMatch(/^Products with a lower score/)
+    expect(sentence('RESERVED', 0.8)).toContain('weigh 80% of the score')
+  })
+
+  it('says nothing when the rule does not move the product', () => {
+    expect(sentence(undefined, 0.795)).toBeNull()
+  })
+})
+
 describe('resolvePanelPositionLevel', () => {
   it('reads the rank level', () => {
     const scores = { impactScore: status(1, 'good') }

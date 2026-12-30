@@ -382,6 +382,30 @@ class BetterAlternativesServiceTest {
     }
 
     @Test
+    void aCategoryWithReservedPlacesNeverClaimsThatItsFirstProductHasTheBestScore() {
+        // GOU-5744: the first place may go to a product with a lower score, and the list may start with one
+        server.reset();
+        String rule = "\"reservedPlaces\": {\"places\": 10, \"minRealWeightCoverage\": 0.8}, \"id\"";
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?"))).andRespond(withSuccess(
+                fixture("categories-alternatives.json").replace("\"id\"", rule), MediaType.APPLICATION_JSON));
+        expectProduct(HISENSE, fixture("product-hisense.json"));
+        expectProduct(BEKO, fixture("product-dishwasher-beko.json"));
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(CARDS + "dishwasher"))).andRespond(
+                withSuccess(fixture("cards-dishwasher-alternatives.json"), MediaType.APPLICATION_JSON));
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/products/cards")))
+                .andRespond(withSuccess(EMPTY_PAGE, MediaType.APPLICATION_JSON));
+
+        BetterAlternativesResult first = service.find(String.valueOf(HISENSE), null, null, null, "claude");
+        BetterAlternativesResult list = service.find(String.valueOf(BEKO), null, null, null, "claude");
+
+        assertThat(first.note()).startsWith("Aucun produit comparable n'a un meilleur ImpactScore")
+                .contains("position 1 sur 1271").doesNotContain("a le meilleur ImpactScore de sa catégorie");
+        assertThat(list.note()).contains("alternative(s) au meilleur ImpactScore").doesNotContain("du plus élevé");
+        assertThat(list.rankedBy()).startsWith("ImpactScore décroissant (https://nudger.fr/impact-score), après les 10 "
+                + "premières places").contains("80 % du poids des critères");
+    }
+
+    @Test
     void noComparableAlternativeSaysHowToWiden() {
         expectProduct(BEKO, fixture("product-dishwasher-beko.json"));
         expectCards("dishwasher", EMPTY_PAGE);

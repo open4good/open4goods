@@ -1370,9 +1370,16 @@ class VerticalYamlValidationTest {
                 assertThat(reserved.getMinRealWeightCoverage()).as(config.getId()).isEqualTo(0.80);
             }
         });
-        assertV2Refused(v2 -> v2.getReservedPlaces().setPlaces(0), "reservedPlaces.places");
-        assertV2Refused(v2 -> v2.getReservedPlaces().setMinRealWeightCoverage(80.0), "reservedPlaces.minRealWeightCoverage");
+        assertV2Refused(v2 -> v2.setReservedPlaces(reservedPlaces(0, 0.8)), "reservedPlaces.places");
+        assertV2Refused(v2 -> v2.setReservedPlaces(reservedPlaces(10, 80.0)), "reservedPlaces.minRealWeightCoverage");
         assertV2Refused(v2 -> v2.setReservedPlaces(new ImpactScoreReservedPlaces()), "reservedPlaces");
+    }
+
+    private static ImpactScoreReservedPlaces reservedPlaces(int places, double minRealWeightCoverage) {
+        ImpactScoreReservedPlaces reserved = new ImpactScoreReservedPlaces();
+        reserved.setPlaces(places);
+        reserved.setMinRealWeightCoverage(minRealWeightCoverage);
+        return reserved;
     }
 
     @Test

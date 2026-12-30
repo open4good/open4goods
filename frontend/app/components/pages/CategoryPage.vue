@@ -355,6 +355,7 @@
             <CategoryResultsNote
               v-if="currentProducts.length"
               :show-not-rated-notice="showNotRatedAfterRatedNotice"
+              :reserved-places="reservedPlaces"
             />
           </template>
 
@@ -522,7 +523,10 @@ import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
 import CategoryResultsNote from '~/components/category/CategoryResultsNote.vue'
-import { shouldShowNotRatedAfterRatedNotice } from '~/utils/_impact-score-v2'
+import {
+  resolveReservedPlaces,
+  shouldShowNotRatedAfterRatedNotice,
+} from '~/utils/_impact-score-v2'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
 import ListProductGrid from '~/components/product/ListProductGrid.vue'
 import {
@@ -1908,6 +1912,12 @@ const bannerSentence = computed(() => {
 
 const showNotRatedAfterRatedNotice = computed(() =>
   shouldShowNotRatedAfterRatedNotice(sortField.value, currentProducts.value)
+)
+// The first places are reserved in the "best Impact Score first" order only.
+const reservedPlaces = computed(() =>
+  sortField.value === ECOSCORE_RELATIVE_FIELD && sortOrder.value === 'desc'
+    ? resolveReservedPlaces(category.value?.impactScoreConfig)
+    : null
 )
 const resultsCount = computed(
   () => productsData.value?.products?.page?.totalElements ?? 0

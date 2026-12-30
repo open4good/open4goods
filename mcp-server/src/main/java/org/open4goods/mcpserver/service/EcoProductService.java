@@ -30,6 +30,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.Offers;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchResponse;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.ReservedPlaces;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortOption;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.VerticalGroup;
@@ -529,9 +530,18 @@ public class EcoProductService {
         }
         String note = notes.isEmpty() ? null : String.join(" ", notes);
         return new SearchResult(categoryId, subcategory == null ? null : subcategory.id(),
-                byPrice ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
+                byPrice ? "prix croissant" : impactOrder(category.reservedPlaces(), linkService),
                 products, null, withOffersNote(note, activeOffersOnly),
                 products.isEmpty() || !includeLinks ? null : DISCLOSURE);
+    }
+
+    /** Label of front-api's ImpactScore order: the places the category reserves, if any (GOU-5744), then the scores. */
+    static String impactOrder(ReservedPlaces reserved, LinkService linkService) {
+        String order = "ImpactScore décroissant (" + linkService.methodologyUrl() + ")";
+        return reserved == null ? order
+                : order + ", après les " + reserved.places() + " premières places de la catégorie, réservées aux produits "
+                        + "dont au moins " + Math.round(reserved.minRealWeightCoverage() * 100)
+                        + " % du poids des critères est renseigné : un produit mieux noté peut suivre";
     }
 
     /**

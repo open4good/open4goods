@@ -47,6 +47,19 @@ final class ReservedPlaces {
                 config.getMethodologyRevision(), config.getCohortMarkets())).map(ProductRepository::reservedPlacesSort);
     }
 
+    /**
+     * How the rule moves a product from the order of the scores.
+     *
+     * @return {@code RESERVED}, {@code HELD_BACK}, or {@code null} when it does not move it
+     */
+    static String placement(EcoScoreRanking ranking) {
+        Long byScore = ranking.getScorePosition();
+        if (byScore == null || ranking.getGlobalPosition() == byScore) {
+            return null;
+        }
+        return ranking.getGlobalPosition() < byScore ? "RESERVED" : "HELD_BACK";
+    }
+
     private static long place(Product product) {
         EcoScoreRanking ranking = product.getRanking();
         return ranking != null && ranking.holdsReservedPlace() ? ranking.getGlobalPosition() : Long.MAX_VALUE;

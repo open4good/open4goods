@@ -2054,6 +2054,28 @@ class ProductMappingServiceTest {
     }
 
     @Test
+    void placementSaysHowTheReservedPlacesMoveTheProduct() throws Exception {
+        // GOU-5744: position 2 of 5; the brand part test above holds the JSON of a product the rule does not move
+        assertThat(placement(null, null)).isNull();
+        assertThat(placement(2L, 3L)).as("same place by the score").isNull();
+        assertThat(placement(4L, 1L)).isEqualTo("RESERVED");
+        assertThat(placement(1L, 4L)).isEqualTo("HELD_BACK");
+    }
+
+    private String placement(Long scorePosition, Long scoreWorse) throws Exception {
+        Product product = scoredProduct(2);
+        product.getRanking().setScorePosition(scorePosition);
+        product.getRanking().setScoreWorse(scoreWorse);
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(product, verticalWithMethodology(2)).scores()
+                .impactScore();
+        // The position, the percent and the label speak of the place, as the "top X %" filters
+        assertThat(impactScore.position()).isEqualTo(2L);
+        assertThat(impactScore.betterThanPercent()).isEqualTo(75);
+        assertThat(impactScore.level()).isEqualTo("good");
+        return impactScore.placement();
+    }
+
+    @Test
     void brandPartShowsTheValueItsSourceAndItsEffectiveWeight() throws Exception {
         VerticalConfig vertical = verticalWithBrandCriterion();
         Product product = scoredProduct(2);

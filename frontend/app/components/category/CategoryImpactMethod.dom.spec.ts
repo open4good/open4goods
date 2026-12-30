@@ -255,6 +255,19 @@ describe('CategoryImpactMethod with a V2 matrix', () => {
     }
   })
 
+  it('explains the reserved places only when the category has some (GOU-5744)', () => {
+    const wrapper = mountMethod(stats, {
+      ...v2Config,
+      reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
+    })
+    expect(wrapper.get('[data-test="reserved-places"]').text()).toBe(
+      'components.impactScore.v2.reservedPlaces {"places":10,"percent":80}'
+    )
+    expect(
+      mountMethod(stats, v2Config).find('[data-test="reserved-places"]').exists()
+    ).toBe(false)
+  })
+
   it('states the number of rated and compared products', () => {
     const wrapper = mountMethod(stats, v2Config)
     expect(wrapper.get('[data-test="rated-count"]').text()).toBe(
