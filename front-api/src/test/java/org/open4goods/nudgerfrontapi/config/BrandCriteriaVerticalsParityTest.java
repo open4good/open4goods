@@ -73,11 +73,12 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(api);
     }
 
-    /** GOU-5753: declared, and off in every environment until the site shows it. */
+    /** GOU-5754: near model on in beta only, for the verticals of the joined view; off elsewhere, prod included. */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
-    void theNearModelsAreOffInEachEnvironment(String profiles) {
-        assertThat(resolve("classpath:/application.yml", profiles, "${same-product.near-model-verticals}")).isEmpty();
+    void theNearModelsAreOnInBetaOnly(String profiles) {
+        assertThat(resolve("classpath:/application.yml", profiles, "${same-product.near-model-verticals}"))
+                .isEqualTo(profiles.endsWith("beta") ? "washing-machine,dishwasher,tv,refrigerator" : "");
     }
 
     /** Otherwise the pages and the scores rely on two versions of the brand referential for a while (GOU-4967). */

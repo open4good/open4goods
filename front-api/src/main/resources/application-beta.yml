@@ -9,6 +9,9 @@ impactscore:
 # of the api application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.
 same-product:
   enabled-verticals: washing-machine,dishwasher,tv,refrigerator
+  # GOU-5754: "similar model" card of the product pages the batch left separate (base.nearModel), in beta only. Read by
+  # front-api alone, no key in the api.
+  near-model-verticals: washing-machine,dishwasher,tv,refrigerator
 
 # GOU-4879: read-only service login of QA (docs/operations/beta-service-login.md). Without the rendered
 # front.security.service-login.token-sha256, POST /auth/service answers 404.
