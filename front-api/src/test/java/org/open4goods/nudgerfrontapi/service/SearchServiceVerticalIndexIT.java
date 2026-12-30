@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.spy;
@@ -43,6 +44,7 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductDuplicateGroup;
@@ -50,6 +52,8 @@ import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.rating.Cardinality;
+import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.SameProductConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -143,6 +147,8 @@ class SearchServiceVerticalIndexIT {
                 product(5, "tv", 4.0, 21.0, false, now));
         save(tv, Product.INDEX_ALIAS);
         List<Product> oven = List.of(product(8, "oven", 15.0, 30.0, false, now), product(9, "oven", 3.0, 31.0, false, now));
+        ranked(oven.get(1), 1);
+        ranked(oven.get(0), 2);
         save(List.of(product(6, "fridge", 10.0, 40.0, false, now), product(7, "laptop", 5.0, 2.0, false, now)),
                 Product.INDEX_ALIAS);
         save(oven, Product.INDEX_ALIAS);
@@ -248,6 +254,34 @@ class SearchServiceVerticalIndexIT {
         assertThat(ids(vertical.search(PageRequest.of(0, 10), null, null, null, new FilterRequestDto(
                 List.of(verticalFilter("tv", "oven"), new Filter(RANKING, FilterOperator.rankingPercentile, null, 0.0,
                         100.0, null, null)), List.of()), Market.FR))).isEmpty();
+    }
+
+    /** GOU-5744: the rank of the reserved places is read on the mapping of the vertical index, as on the global one. */
+    @Test
+    void reservedPlacesComeFirstOnTheVerticalIndex() {
+        PageRequest bestFirst = PageRequest.of(0, 10, Sort.by(Sort.Order.desc(SCORE)));
+        assertThat(ids(vertical.search(bestFirst, "oven", null, null, null, Market.FR)))
+                .containsExactly(BASE + 8, BASE + 9);
+
+        // The scores of this fixture are version 1, which never reserves places: the rule alone is turned on
+        ImpactScoreConfig reserving = spy(verticals.getConfigById("oven").getImpactScoreConfig());
+        doReturn(new ImpactScoreReservedPlaces()).when(reserving).reservedPlaces();
+        verticals.getConfigById("oven").setImpactScoreConfig(reserving);
+
+        for (SearchService service : List.of(vertical, global)) {
+            assertThat(ids(service.search(bestFirst, "oven", null, null, null, Market.FR)))
+                    .containsExactly(BASE + 9, BASE + 8);
+        }
+    }
+
+    /** Rank among the two ranked ovens, the first one holding the only reserved place. */
+    private static void ranked(Product product, int position) {
+        EcoScoreRanking ranking = new EcoScoreRanking();
+        ranking.setGlobalCount(2);
+        ranking.setGlobalPosition(position);
+        ranking.setReservedCount(1L);
+        product.setRanking(ranking);
+        product.ecoscore().setRanking(2 - position);
     }
 
     /**

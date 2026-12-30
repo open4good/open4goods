@@ -264,7 +264,9 @@ describe('CategoryImpactMethod with a V2 matrix', () => {
       'components.impactScore.v2.reservedPlaces {"places":10,"percent":80}'
     )
     expect(
-      mountMethod(stats, v2Config).find('[data-test="reserved-places"]').exists()
+      mountMethod(stats, v2Config)
+        .find('[data-test="reserved-places"]')
+        .exists()
     ).toBe(false)
   })
 

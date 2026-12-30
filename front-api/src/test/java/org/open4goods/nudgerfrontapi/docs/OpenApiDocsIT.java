@@ -124,6 +124,10 @@ class OpenApiDocsIT {
                         .value("boolean"))
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.brandCriteriasPonderation")
                         .exists())
+                // GOU-5744: reserved first places, additive
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreReservedPlacesDto.properties.places").exists())
+                .andExpect(jsonPath("$.components.schemas.ProductImpactScoreStatusDto.properties.placement.enum[0]")
+                        .value("RESERVED"))
                 // GOU-4438: source, edition and weight of the brand part, on the method and the brand page, additive
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.brandCriteria.type[0]")
                         .value("array"))
