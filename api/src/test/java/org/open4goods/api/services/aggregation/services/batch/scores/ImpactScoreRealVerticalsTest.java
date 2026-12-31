@@ -1031,12 +1031,14 @@ class ImpactScoreRealVerticalsTest {
         config.setScoredWithoutOffers(true);
         BatchRun on = batchWithoutOffers(vertical, v3Products(vertical), folder.resolve("on"));
 
-        assertThat(on.cohort().stream().map(ImpactScoreRealVerticalsTest::stored).toList()).as("the products with offers")
-                .isEqualTo(off.cohort().stream().map(ImpactScoreRealVerticalsTest::stored).toList());
+        for (int i = 0; i < off.cohort().size(); i++) {
+            assertSameContent("a product with offers", stored(on.cohort().get(i)), stored(off.cohort().get(i)));
+        }
+        assertThat(on.cohort()).hasSameSizeAs(off.cohort());
         assertThat(v3Notes(on.cohort(), vertical)).as("their scores, to the last digit")
                 .isEqualTo(v3Notes(off.cohort(), vertical));
-        assertThat(on.history()).as("the history and the scale of the day").isEqualTo(off.history());
-        assertThat(on.snapshot()).as("the snapshot of the month").isEqualTo(off.snapshot());
+        assertSameContent("the history and the scale of the day", on.history(), off.history());
+        assertSameContent("the snapshot of the month", on.snapshot(), off.snapshot());
         assertThat(on.repositoryCalls()).as("the batch reads and writes nothing more").isEqualTo(off.repositoryCalls());
         assertThat(stored(on.elsewhere())).as("a product moved to another vertical")
                 .isEqualTo(stored(off.elsewhere()));
@@ -1184,22 +1186,27 @@ class ImpactScoreRealVerticalsTest {
                         .toList());
     }
 
-    /**
-     * The whole product, as the batch queues it for indexation, whatever the order of its maps. The numbers keep 12
-     * digits: the last ones of a sum follow the order of the batch, which a set of products does not fix.
-     */
+    /** The whole product, as the batch queues it for indexation, whatever the order of its maps. */
     private static String stored(Product product) {
         JsonMapper json = JsonMapper.builder()
                 .enable(tools.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
-        String sorted;
         try {
-            sorted = json.writeValueAsString(json.readValue(new SerialisationService().toJson(product), Object.class));
+            return json.writeValueAsString(json.readValue(new SerialisationService().toJson(product), Object.class));
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
-        return java.util.regex.Pattern.compile("-?\\d+\\.\\d+(E-?\\d+)?").matcher(sorted).replaceAll(number ->
-                new java.math.BigDecimal(number.group()).round(new java.math.MathContext(12)).stripTrailingZeros()
-                        .toString());
+    }
+
+    /**
+     * Same text and same decimal numbers. The batch sums over a set of products, whose order changes from one run to the
+     * next: only the last digits of a sum, an average or a deviation may differ.
+     */
+    private static void assertSameContent(String what, String actual, String expected) {
+        java.util.regex.Pattern decimal = java.util.regex.Pattern.compile("-?\\d+\\.\\d+(E-?\\d+)?");
+        assertThat(decimal.matcher(actual).replaceAll("#")).as(what).isEqualTo(decimal.matcher(expected).replaceAll("#"));
+        double[] numbers = decimal.matcher(expected).results().mapToDouble(number -> Double.parseDouble(number.group())).toArray();
+        double[] actuals = decimal.matcher(actual).results().mapToDouble(number -> Double.parseDouble(number.group())).toArray();
+        assertThat(actuals).as(what).usingComparatorWithPrecision(1e-9).containsExactly(numbers);
     }
 
     /**
