@@ -31,7 +31,7 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 
 | Confidence | Rule | Effect |
 |---|---|---|
-| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept) and its titles agree (GOU-5550), and nothing contradicts the pages already joined | joined |
+| `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept, unless GOU-5887 below) and its titles agree (GOU-5550), and nothing contradicts the pages already joined | joined |
 | `UNPROVEN` | nothing contradicts, no title cites the model, or the titles of the page disagree: another model, a lot for some titles only, measures that differ (GOU-5550) | separate |
 | `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page | separate |
 
@@ -40,6 +40,11 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
   nor its leading article number (6 digits or more): titles write `BDFN26440WC`, not `BDFN26440WC 7650303977`
   (GOU-5881). The candidate key keeps the number, so two product numbers stay two groups, and a title that cites another
   number of the same series is a doubt.
+- With such a product number, a **shortened model proves nothing once a title of the group holds the model whole**
+  (GOU-5887): `BM34WFU48411` is the white washer, `BM34WFU48411A` the anthracite one. When every page cites the short
+  model, they name the same appliance and stay joined. Without a product number nothing changes: the end left out is a
+  country or version code (`VTD36026 -01`). Rejected: looking for an EPREL record of the short model, which separates
+  the same pages with one more read.
 - The measures read in the titles feed both comparisons, within a page and between pages (GOU-5550): `9/6 kg` and
   `250/100 L` give both values, and kilograms over 30 are not read (a weight, not a capacity). A washer at `9 kg` and
   a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted. Nor are a washer-dryer

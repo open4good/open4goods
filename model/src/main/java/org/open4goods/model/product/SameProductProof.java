@@ -155,6 +155,8 @@ final class SameProductProof {
 	 *
 	 * @param product     the page
 	 * @param citingTitle first title, in alphabetical order, that cites the base model; {@code null} when none does
+	 * @param wholeTitle  first title, in alphabetical order, that holds the cited model whole, without its product
+	 *                    number; {@code null} when none does
 	 * @param lot         first title of a lot when every title that cites the model, or that sells a lot, sells a
 	 *                    lot; {@code null} for an appliance alone
 	 * @param doubts      where the page's own titles disagree: another model, a lot for some titles only, two
@@ -165,9 +167,14 @@ final class SameProductProof {
 	 * @param labels      label values declared by the vertical that the page has, per attribute key
 	 * @param washerDryer whether a title names a washer dryer, whose kilograms are a washing or a drying capacity
 	 */
-	record Page(Product product, String citingTitle, String lot, List<Evidence> doubts,
+	record Page(Product product, String citingTitle, String wholeTitle, String lot, List<Evidence> doubts,
 			List<Map<Measure, Set<Double>>> measures, Map<Measure, Map<Double, Integer>> counts, String eprel,
 			Map<String, IndexedAttribute> labels, boolean washerDryer) {
+
+		/** The same page when a shortened model proves nothing: only a title that holds the model whole cites it. */
+		Page citedWholeOnly() {
+			return new Page(product, wholeTitle, wholeTitle, lot, doubts, measures, counts, eprel, labels, washerDryer);
+		}
 
 		/** Whether the titles give one capacity only: washing or drying, they do not say which. */
 		private boolean hasOneCapacity() {
@@ -272,6 +279,7 @@ final class SameProductProof {
 		List<List<String>> terms = bundleTerms.stream().map(term -> Words.of(term).words())
 				.filter(words -> !words.isEmpty()).toList();
 		String citingTitle = null;
+		String wholeTitle = null;
 		List<Evidence> doubts = new ArrayList<>();
 		String otherModel = null;
 		String bundle = null;
@@ -284,6 +292,7 @@ final class SameProductProof {
 			if (reading.cites() && citingTitle == null) {
 				citingTitle = title;
 			}
+			wholeTitle = wholeTitle == null && holdsWhole(title, baseModel, citedModel) ? title : wholeTitle;
 			otherModel = otherModel == null && reading.otherModel() ? title : otherModel;
 			bundle = bundle == null && reading.bundle() ? title : bundle;
 			alone = alone == null && reading.cites() && !reading.bundle() ? title : alone;
@@ -324,8 +333,9 @@ final class SameProductProof {
 				}
 			}
 		}
-		return new Page(product, citingTitle, alone == null ? bundle : null, List.copyOf(doubts), List.copyOf(measures),
-				counts, product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
+		return new Page(product, citingTitle, wholeTitle, alone == null ? bundle : null, List.copyOf(doubts),
+				List.copyOf(measures), counts,
+				product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
 				labels, washerDryer);
 	}
 
@@ -364,6 +374,31 @@ final class SameProductProof {
 		boolean otherModel = cited.otherModel() || citesAnotherNumber(title, productNumber);
 		return new TitleReading((whole.cites() || cited.cites()) && !otherModel, otherModel,
 				whole.bundle() || cited.bundle());
+	}
+
+	/**
+	 * Whether a title holds the cited model with its last characters (GOU-5887). The start of a word written after a space
+	 * does not give them: {@code EW6S326A blanc} does not hold {@code EW6S326ABL}, nor {@code LND5FE18S 177 cm}
+	 * {@code LND5FE18S1}.
+	 *
+	 * @param title      offer title
+	 * @param baseModel  base model, letters and digits only
+	 * @param citedModel the same model without article number nor product number
+	 * @return {@code true} when no character of the model is missing
+	 */
+	static boolean holdsWhole(String title, String baseModel, String citedModel) {
+		Words words = Words.of(title);
+		String kept = words.kept();
+		for (int at = kept.indexOf(citedModel); at >= 0; at = kept.indexOf(citedModel, at + 1)) {
+			int end = at + citedModel.length();
+			int last = words.wordAt(end - 1);
+			boolean cutsAWord = !words.ends().contains(end) && words.start(last) > at
+					&& words.separators().get(last - 1).chars().anyMatch(Character::isWhitespace);
+			if (!cutsAWord || kept.startsWith(baseModel, at)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
