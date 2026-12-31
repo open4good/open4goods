@@ -4,9 +4,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +23,8 @@ import org.open4goods.api.dto.LeakageWarningDto;
 import org.open4goods.api.dto.SignificantCategoryDto;
 import org.open4goods.api.dto.UnmappedCategoryDto;
 import org.open4goods.api.services.VerticalsGenerationService;
+import org.open4goods.api.services.impactscore.VoteStatistics;
+import org.open4goods.api.services.impactscore.WeightsProposalService;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,10 +44,13 @@ class VerticalsGenerationControllerTest {
     @Mock
     private VerticalsConfigService verticalsConfigService;
 
+    @Mock
+    private WeightsProposalService weightsProposalService;
+
     @BeforeEach
     void setUp() {
         VerticalsGenerationController controller = new VerticalsGenerationController(
-                verticalsGenerationService, verticalsConfigService);
+                verticalsGenerationService, verticalsConfigService, weightsProposalService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -103,6 +110,33 @@ class VerticalsGenerationControllerTest {
 
         mockMvc.perform(get("/verticals/missing/datasources/stats/coverage"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void weightsVoteForwardsModelsRunsCandidatesAndDate() throws Exception {
+        VerticalConfig vertical = vertical("refrigerator");
+        when(verticalsConfigService.getConfigById("refrigerator")).thenReturn(vertical);
+        when(weightsProposalService.vote(vertical, List.of("REPAIRABILITY_INDEX"), List.of("GEMINI:gemini-3.1-pro-preview"),
+                2, LocalDate.parse("2026-12-31"))).thenReturn(new WeightsProposalService.VoteResult(
+                        "/tmp/proposals/refrigerator", List.of(),
+                        new VoteStatistics(Map.of(), Map.of(), Map.of(), null, null, Map.of(), Map.of())));
+
+        mockMvc.perform(post("/verticals/refrigerator/impactscore/proposals")
+                        .param("candidates", "REPAIRABILITY_INDEX")
+                        .param("models", "GEMINI:gemini-3.1-pro-preview")
+                        .param("runs", "2")
+                        .param("date", "2026-12-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.folder").value("/tmp/proposals/refrigerator"));
+    }
+
+    @Test
+    void secondWeightsVoteAnswers409() throws Exception {
+        when(verticalsConfigService.getConfigById("refrigerator")).thenReturn(vertical("refrigerator"));
+        when(weightsProposalService.vote(any(), any(), any(), any(), any()))
+                .thenThrow(new WeightsProposalService.VoteAlreadyRunningException("A vote already runs"));
+
+        mockMvc.perform(post("/verticals/refrigerator/impactscore/proposals")).andExpect(status().isConflict());
     }
 
     private VerticalConfig vertical(String id) {
