@@ -68,6 +68,7 @@ import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreScale;
@@ -931,6 +932,8 @@ class ImpactScoreRealVerticalsTest {
                 } else {
                     known += weight.getValue();
                     sum += weight.getValue() * score.getRelativ().getValue();
+                    assertThat(config.relative(vertical.getAttributesConfig().getAttributeConfigByKey(criterion), score.getValue()))
+                            .as("%s, the note a reader finds again", criterion).isEqualTo(score.getRelativ().getValue());
                 }
             }
             assertThat(meta.getRealWeightCoverage()).isCloseTo(known / total, within(1e-9));
@@ -944,6 +947,8 @@ class ImpactScoreRealVerticalsTest {
             assertThat(product.ecoscore()).as("ImpactScore of product %s", product.getId()).isNotNull();
             assertThat(product.ecoscore().getValue()).as("ImpactScore of product %s", product.getId())
                     .isCloseTo(4.0 * sum / total, within(1e-9));
+            assertThat(ImpactScoreBreakdown.of(product, config).score()).as("a reader finds the same score, to the bit")
+                    .isEqualTo(product.ecoscore().getValue());
             assertThat(product.ecoscore().getMetadatas())
                     .containsExactly(Map.entry("scaleRevision", config.getScaleRevision()));
         }

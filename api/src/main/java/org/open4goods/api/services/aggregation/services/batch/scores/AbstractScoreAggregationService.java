@@ -252,16 +252,18 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 		ret.setSum(cardinality.getSum());
 		ret.setSumOfSquares(cardinality.getSumOfSquares());
 		
-		Double relValue = relativizeScoreValue(score.getName(), score.getValue(), score.getAbsolute(), vConf);
-		
-		if (vConf != null && vConf.getAttributesConfig() != null) {
-			AttributeConfig attrConfig = effectiveScoring(score.getName(), vConf);
-			if (attrConfig == null) {
-				if (!isCompositeScore(score.getName(), vConf)) {
-					dedicatedLogger.warn("Scoring inversion check failed: No AttributeConfig found for score '{}'. Check vertical config.", score.getName());
-				}
-			} else if (AttributeComparisonRule.LOWER.equals(attrConfig.getImpactBetterIs())) {
+		boolean hasAttributes = vConf != null && vConf.getAttributesConfig() != null;
+		AttributeConfig attrConfig = hasAttributes ? effectiveScoring(score.getName(), vConf) : null;
+		Double relValue;
+		if (attrConfig != null && hasFrozenScale(score.getName(), vConf)) {
+			// Direction included: the function a reader of the stored product shares
+			relValue = vConf.getImpactScoreConfig().relative(attrConfig, score.getValue());
+		} else {
+			relValue = relativizeScoreValue(score.getName(), score.getValue(), score.getAbsolute(), vConf);
+			if (attrConfig != null && AttributeComparisonRule.LOWER.equals(attrConfig.getImpactBetterIs())) {
 				relValue = resolveScaleMax(attrConfig) + resolveScaleMin(attrConfig) - relValue;
+			} else if (attrConfig == null && hasAttributes && !isCompositeScore(score.getName(), vConf)) {
+				dedicatedLogger.warn("Scoring inversion check failed: No AttributeConfig found for score '{}'. Check vertical config.", score.getName());
 			}
 		}
 
@@ -545,8 +547,9 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
                         return attributeConfig;
                 }
                 if (vConf.getImpactScoreConfig().isV3Active()) {
-                        ScoreNormalizationConfig frozen = frozenNormalization(scoreName, vConf.getImpactScoreConfig());
-                        return frozen == null ? attributeConfig : withNormalization(attributeConfig, frozen);
+                        return hasFrozenScale(scoreName, vConf)
+                                        ? withNormalization(attributeConfig, frozenNormalization(scoreName, vConf.getImpactScoreConfig()))
+                                        : attributeConfig;
                 }
                 ScoreScoringConfig override = vConf.getImpactScoreConfig().criteriaScoring(scoreName);
                 if (override == null || override.getNormalization() == null || override.getNormalization().getMethod() == null) {
@@ -556,19 +559,29 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
         }
 
         /**
-         * The frozen bounds of a criterion of the V3 matrix, always as a {@code MINMAX_FIXED} normalization. The
-         * {@link ImpactScoreConfig#getScaleRevision()} hashes the bounds and not the method: another method here would
-         * change the scores under the same revision.
+         * Whether a score is rated between the frozen bounds of V3: a criterion of its matrix, except a brand criterion,
+         * which has its own scale. The other scores stay relative to the batch.
          *
-         * @return the normalization, {@code null} for a score out of the matrix or a brand criterion, which has its own
-         *         scale
+         * @param scoreName the score identifier
+         * @param vConf     the vertical configuration
+         * @return {@code false} before V3
+         */
+        protected boolean hasFrozenScale(String scoreName, VerticalConfig vConf) {
+                ImpactScoreConfig config = vConf.getImpactScoreConfig();
+                if (config == null || !config.isV3Active()) {
+                        return false;
+                }
+                Double weight = config.activeCriteriasPonderation().get(scoreName);
+                return weight != null && weight > 0.0 && !config.isOutOfCoverage(scoreName);
+        }
+
+        /**
+         * The frozen bounds of a criterion of the V3 matrix, always as a {@code MINMAX_FIXED} normalization, for the
+         * statistics of the batch. The {@link ImpactScoreConfig#getScaleRevision()} hashes the bounds and not the
+         * method: another method here would change the scores under the same revision.
          */
         private static ScoreNormalizationConfig frozenNormalization(String scoreName, ImpactScoreConfig config) {
-                Double weight = config.activeCriteriasPonderation().get(scoreName);
-                if (weight == null || weight <= 0.0 || config.isOutOfCoverage(scoreName)) {
-                        return null;
-                }
-                ImpactScoreScale.Criterion bounds = frozenCriterion(scoreName, config);
+                ImpactScoreScale.Criterion bounds = config.frozenCriterion(scoreName);
                 ScoreNormalizationParams params = new ScoreNormalizationParams();
                 params.setFixedMin(bounds.getMin());
                 params.setFixedMax(bounds.getMax());
@@ -576,21 +589,6 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
                 normalization.setMethod(ScoreNormalizationMethod.MINMAX_FIXED);
                 normalization.setParams(params);
                 return normalization;
-        }
-
-        /**
-         * The bounds and the low value of a weighted criterion in V3.
-         *
-         * @throws IllegalStateException when the vertical has no scale or the scale no such criterion: refused at load
-         *                               time, so only a configuration built in code can reach it
-         */
-        static ImpactScoreScale.Criterion frozenCriterion(String scoreName, ImpactScoreConfig config) {
-                ImpactScoreScale.Criterion criterion = config.getScale() == null ? null
-                                : config.getScale().getCriteria().get(scoreName);
-                if (criterion == null) {
-                        throw new IllegalStateException("ImpactScore version 3 has no frozen scale for " + scoreName);
-                }
-                return criterion;
         }
 
         /**

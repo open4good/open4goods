@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
+import org.open4goods.model.StandardiserService;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ImpactScoreMeta;
@@ -570,6 +571,40 @@ public class ImpactScoreConfig {
 	 */
 	public String getScaleRevision() {
 		return isV3Active() ? scaleRevision : null;
+	}
+
+	/**
+	 * The frozen bounds and the low value of a weighted criterion in V3.
+	 *
+	 * @param key the criterion
+	 * @return its entry in {@link #getScale()}
+	 * @throws IllegalStateException without scale, or when the scale does not hold the criterion: refused at load time,
+	 *                               so only a configuration built in code can reach it
+	 */
+	public ImpactScoreScale.Criterion frozenCriterion(String key) {
+		ImpactScoreScale.Criterion criterion = scale == null ? null : scale.getCriteria().get(key);
+		if (criterion == null) {
+			throw new IllegalStateException("ImpactScore version 3 has no frozen scale for " + key);
+		}
+		return criterion;
+	}
+
+	/**
+	 * The note of a value on the frozen scale of its criterion, in V3: its place between the bounds, clamped, in the
+	 * direction of the criterion. The batch stores it in {@code scores.<KEY>.relativ.value}. Not for a brand criterion,
+	 * which has its own scale.
+	 *
+	 * @param criterion the attribute configuration of the criterion
+	 * @param rawValue  the value, in the unit of {@code scores.<KEY>.value}: for a class its value in
+	 *                  {@code numericMapping}, for a value table the value of the table
+	 * @return the note, from 0 to 5, 5 for the best
+	 * @throws IllegalStateException when the scale does not hold the criterion
+	 */
+	public double relative(AttributeConfig criterion, double rawValue) {
+		ImpactScoreScale.Criterion bounds = frozenCriterion(criterion.getKey());
+		double best = StandardiserService.DEFAULT_MAX_RATING;
+		double place = ImpactScoreScale.place(rawValue, bounds.getMin(), bounds.getMax(), 0.0, best);
+		return criterion.getImpactBetterIs() == AttributeComparisonRule.LOWER ? best - place : place;
 	}
 
 	/**

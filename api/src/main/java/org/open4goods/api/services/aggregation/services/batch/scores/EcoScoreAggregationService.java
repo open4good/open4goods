@@ -20,6 +20,7 @@ import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreScale;
@@ -44,39 +45,6 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	/** Tolerance of the V2 coverage threshold: a coverage C is rated when {@code C >= threshold - 1e-9}. */
 	static final double COVERAGE_TOLERANCE = ImpactScoreCoverage.TOLERANCE;
 
-	/**
-	 * Coverage of the active matrix by the real criteria of a product (design GOU-1878, 2.2), over the criteria
-	 * weighted above 0.
-	 *
-	 * @param realWeight          sum of the weights of the real criteria
-	 * @param totalWeight         sum of the weights of every criterion
-	 * @param realCount           number of real criteria
-	 * @param totalCount          number of criteria
-	 * @param weightedRelativeSum sum of {@code weight x relative value} over the real criteria (0-5 scale)
-	 * @param realCriteria        keys of the real criteria, in the order of the matrix
-	 * @param outOfCoverageWeight sum of the weights of the real criteria out of the coverage (brand criteria,
-	 *                            GOU-4406): in {@code weightedRelativeSum} and the score, never in C nor the counts
-	 * @param lowValueWeight      sum of the weights of the criteria counted at their published low value, in V3 only
-	 * @param lowValueSum         sum of {@code weight x low value} over these criteria: in the score, never in C
-	 */
-	record Coverage(double realWeight, double totalWeight, int realCount, int totalCount, double weightedRelativeSum,
-			List<String> realCriteria, double outOfCoverageWeight, double lowValueWeight, double lowValueSum) {
-
-		Coverage(double realWeight, double totalWeight, int realCount, int totalCount, double weightedRelativeSum,
-				List<String> realCriteria) {
-			this(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, realCriteria, 0.0, 0.0, 0.0);
-		}
-
-		/**
-		 * The coverage C.
-		 *
-		 * @return {@code realWeight / totalWeight}, {@code null} when no criterion is weighted
-		 */
-		Double ratio() {
-			return totalWeight > 0.0 ? realWeight / totalWeight : null;
-		}
-	}
-
 	public EcoScoreAggregationService(final Logger logger) {
 		super(logger);
 	}
@@ -99,7 +67,7 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * Generates the ImpactScore of a product from V2: {@code 4 x sum(w x rel) / sum(w)} (0-20), and no score below the
 	 * coverage threshold (design GOU-1878, 2.2). In V2 the sums run over the real criteria: the weights are
 	 * redistributed over them. In V3 they also hold each applicable criterion whose value is unknown, at its published
-	 * low value ({@code docs/impactscore/v3-design.md}).
+	 * low value ({@link ImpactScoreBreakdown}, {@code docs/impactscore/v3-design.md}).
 	 *
 	 * @param product the product holding the sub-scores
 	 * @param vConf   the vertical configuration, in V2 or V3
@@ -107,12 +75,8 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 */
 	private Double generateV2EcoScore(Product product, VerticalConfig vConf) {
 		ImpactScoreConfig impactScoreConfig = vConf.getImpactScoreConfig();
-		Coverage coverage = coverage(product, impactScoreConfig);
-		if (v2NotRatedReason(coverage, impactScoreConfig) != null) {
-			return null;
-		}
-		return (ECOSCORE_TARGET_SCALE / StandardiserService.DEFAULT_MAX_RATING) * (coverage.weightedRelativeSum() + coverage.lowValueSum())
-				/ (coverage.realWeight() + coverage.outOfCoverageWeight() + coverage.lowValueWeight());
+		ImpactScoreBreakdown breakdown = ImpactScoreBreakdown.of(product, impactScoreConfig);
+		return v2NotRatedReason(breakdown, impactScoreConfig) == null ? breakdown.score() : null;
 	}
 
 	/**
@@ -476,25 +440,25 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 */
 	ImpactScoreMeta assess(Product product, VerticalConfig vConf, long scoredAt) {
 		ImpactScoreConfig impactScoreConfig = vConf.getImpactScoreConfig();
-		Coverage coverage = coverage(product, impactScoreConfig);
+		ImpactScoreBreakdown breakdown = ImpactScoreBreakdown.of(product, impactScoreConfig);
 
 		ImpactScoreMeta meta = new ImpactScoreMeta();
 		meta.setMethodologyVersion(impactScoreConfig.effectiveMethodologyVersion());
 		meta.setMethodologyRevision(impactScoreConfig.getMethodologyRevision());
 		meta.setScoredAt(scoredAt);
-		meta.setRealWeightCoverage(coverage.ratio());
-		meta.setRealCriteriaCount(coverage.realCount());
-		meta.setTotalCriteriaCount(coverage.totalCount());
-		meta.setRealCriteria(coverage.realCriteria());
+		meta.setRealWeightCoverage(breakdown.coverage());
+		meta.setRealCriteriaCount(breakdown.realCount());
+		meta.setTotalCriteriaCount(breakdown.totalCount());
+		meta.setRealCriteria(breakdown.realCriteria());
 		if (hasRealEcoScore(product)) {
 			meta.setStatus(ImpactScoreMeta.Status.RATED.name());
 		} else {
 			meta.setStatus(ImpactScoreMeta.Status.NOT_RATED.name());
 			ImpactScoreMeta.NotRatedReason reason;
 			if (isMethodologyAtLeastV2(vConf)) {
-				reason = v2NotRatedReason(coverage, impactScoreConfig);
+				reason = v2NotRatedReason(breakdown, impactScoreConfig);
 			} else {
-				reason = coverage.realCount() == 0 ? ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA : null;
+				reason = breakdown.realCount() == 0 ? ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA : null;
 			}
 			meta.setNotRatedReason(reason == null ? null : reason.name());
 		}
@@ -502,85 +466,18 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	}
 
 	/**
-	 * Coverage of the active matrix by the real criteria of a product: present, not virtual, with a readable
-	 * relative value. Only criteria weighted above 0 count. A real criterion out of the coverage (brand criterion,
-	 * rule R1 of the study GOU-3874) only enters the score: C, the counts and the rated status ignore it.
-	 *
-	 * <p>In V3, a criterion that does not apply to the product leaves every sum, whatever the product holds, and the
-	 * low value of an unknown one is added next to the real values: no score is stored for it.
-	 *
-	 * @param product           the product holding the sub-scores
-	 * @param impactScoreConfig the vertical's ImpactScore configuration
-	 * @return the coverage
-	 */
-	Coverage coverage(Product product, ImpactScoreConfig impactScoreConfig) {
-		double totalWeight = 0.0;
-		double realWeight = 0.0;
-		double weightedRelativeSum = 0.0;
-		int totalCount = 0;
-		int realCount = 0;
-		double outOfCoverageWeight = 0.0;
-		double lowValueWeight = 0.0;
-		double lowValueSum = 0.0;
-		List<String> realCriteria = new ArrayList<>();
-		for (Map.Entry<String, Double> weight : impactScoreConfig.activeCriteriasPonderation().entrySet()) {
-			if (weight.getValue() == null || weight.getValue() <= 0.0) {
-				continue;
-			}
-			Score score = product.getScores().get(weight.getKey());
-			if (impactScoreConfig.isOutOfCoverage(weight.getKey())) {
-				if (isRealScore(weight.getKey(), score)) {
-					outOfCoverageWeight += weight.getValue();
-					weightedRelativeSum += weight.getValue() * resolveRelativeValue(weight.getKey(), score);
-				}
-				continue;
-			}
-			if (impactScoreConfig.isNotApplicable(weight.getKey(), product)) {
-				continue;
-			}
-			totalWeight += weight.getValue();
-			totalCount++;
-			if (isRealScore(weight.getKey(), score)) {
-				realWeight += weight.getValue();
-				realCount++;
-				realCriteria.add(weight.getKey());
-				weightedRelativeSum += weight.getValue() * resolveRelativeValue(weight.getKey(), score);
-			} else if (impactScoreConfig.isV3Active()) {
-				lowValueWeight += weight.getValue();
-				lowValueSum += weight.getValue() * frozenCriterion(weight.getKey(), impactScoreConfig).getLowValue();
-			}
-		}
-		return new Coverage(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, List.copyOf(realCriteria),
-				outOfCoverageWeight, lowValueWeight, lowValueSum);
-	}
-
-	/**
-	 * Why a product is not rated in V2 (design GOU-1878, 2.2), by the rule the exclusion shares
+	 * Why a product is not rated from V2 (design GOU-1878, 2.2), by the rule the exclusion shares
 	 * ({@link ImpactScoreCoverage#notRatedReason(double, double, int, Double, Integer)}), with the threshold and the
 	 * minimum of the effective version.
 	 *
-	 * @param coverage          the coverage of the product
+	 * @param breakdown         the breakdown of the product
 	 * @param impactScoreConfig the vertical's ImpactScore configuration
 	 * @return the reason, {@code null} when the product is rated
 	 */
-	static ImpactScoreMeta.NotRatedReason v2NotRatedReason(Coverage coverage, ImpactScoreConfig impactScoreConfig) {
-		return v2NotRatedReason(coverage, impactScoreConfig.minRealWeightCoverage(),
-				impactScoreConfig.minRealCriteriaCount());
-	}
-
-	/**
-	 * Why a product is not rated in V2, from explicit bounds. The threshold is inclusive, within
-	 * {@link #COVERAGE_TOLERANCE}.
-	 *
-	 * @param coverage  the coverage of the product
-	 * @param threshold {@code minRealWeightCoverage}, {@code null} for no threshold
-	 * @param minCount  {@code minRealCriteriaCount}, {@code null} for no minimum
-	 * @return {@code NO_REAL_CRITERIA} when C is 0, {@code FEW_CRITERIA} when the real criteria are fewer than the
-	 *         minimum, {@code LOW_COVERAGE} when C is below the threshold, {@code null} when the product is rated
-	 */
-	static ImpactScoreMeta.NotRatedReason v2NotRatedReason(Coverage coverage, Double threshold, Integer minCount) {
-		return ImpactScoreCoverage.notRatedReason(coverage.realWeight(), coverage.totalWeight(), coverage.realCount(),
-				threshold, minCount);
+	private static ImpactScoreMeta.NotRatedReason v2NotRatedReason(ImpactScoreBreakdown breakdown,
+			ImpactScoreConfig impactScoreConfig) {
+		return ImpactScoreCoverage.notRatedReason(breakdown.realWeight(), breakdown.totalWeight(), breakdown.realCount(),
+				impactScoreConfig.minRealWeightCoverage(), impactScoreConfig.minRealCriteriaCount());
 	}
 
 	private Map<String, Double> normalizeWeights(VerticalConfig vConf) {

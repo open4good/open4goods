@@ -1,6 +1,7 @@
 package org.open4goods.model.vertical;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 import java.util.ArrayList;
@@ -13,8 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.Score;
 import org.open4goods.model.price.MarketPrices;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.scoring.ScoreDerivationConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import java.util.Set;
@@ -368,6 +371,86 @@ class ImpactScoreConfigTest {
         config.getV3().getCriteriaValueTables().put("A", table("S", 11.0));
         config.refreshMethodologyRevision();
         assertThat(config.getMethodologyRevision()).as("its own table").isNotEqualTo(inherited);
+    }
+
+    /** GOU-5820: A is known at 4, then C, the brand and the version change. */
+    @Test
+    void theBreakdownTellsWhatEachCriterionGives() {
+        ImpactScoreConfig config = configWithV3();
+        config.setBrandCriteriaEnabled(true);
+        config.setMethodologyVersion(3);
+        config.setScale(scale());
+        Product product = new Product(1L);
+        product.getScores().put("A", score("A", 4.0));
+        product.getScores().put("C", score("C", 3.0));
+        product.getScores().get("C").setVirtual(true);
+
+        ImpactScoreBreakdown breakdown = ImpactScoreBreakdown.of(product, config);
+        assertCriterion(breakdown, "A", ImpactScoreBreakdown.Status.KNOWN, 4.0);
+        assertCriterion(breakdown, "C", ImpactScoreBreakdown.Status.UNKNOWN, 2.0);
+        assertCriterion(breakdown, "BRAND_RELIABILITY", ImpactScoreBreakdown.Status.BRAND_UNKNOWN, null);
+        assertThat(breakdown.realCriteria()).containsExactly("A");
+        assertThat(breakdown.realCount()).isEqualTo(1);
+        assertThat(breakdown.totalCount()).isEqualTo(2);
+        assertThat(breakdown.realWeight()).isCloseTo(0.63, within(1e-9));
+        assertThat(breakdown.totalWeight()).isCloseTo(0.9, within(1e-9));
+        assertThat(breakdown.countedWeight()).isCloseTo(0.9, within(1e-9));
+        assertThat(breakdown.coverage()).isCloseTo(0.7, within(1e-9));
+        assertThat(breakdown.score()).isCloseTo(4 * (0.7 * 4 + 0.3 * 2), within(1e-9));
+
+        ProductAttribute type = new ProductAttribute();
+        type.setValue("OTHER");
+        product.getAttributes().getAll().put("TYPE", type);
+        product.getScores().put("C", score("C", 3.0));
+        product.getScores().put("BRAND_RELIABILITY", score("BRAND_RELIABILITY", 5.0));
+        breakdown = ImpactScoreBreakdown.of(product, config);
+        assertCriterion(breakdown, "C", ImpactScoreBreakdown.Status.NOT_APPLICABLE, null);
+        assertCriterion(breakdown, "BRAND_RELIABILITY", ImpactScoreBreakdown.Status.BRAND_KNOWN, 5.0);
+        assertThat(breakdown.coverage()).as("neither the brand nor C is in it").isEqualTo(1.0);
+        assertThat(breakdown.score()).isCloseTo(4 * (0.63 * 4 + 0.1 * 5) / 0.73, within(1e-9));
+
+        config.setMethodologyVersion(2);
+        breakdown = ImpactScoreBreakdown.of(product, config);
+        assertCriterion(breakdown, "B", ImpactScoreBreakdown.Status.UNKNOWN, null);
+        assertThat(breakdown.score()).as("no low value before V3").isCloseTo(16.0, within(1e-9));
+        assertThat(ImpactScoreBreakdown.of(new Product(2L), config).score()).as("nothing counts").isNull();
+        config.setMethodologyVersion(1);
+        assertThat(ImpactScoreBreakdown.of(product, config).score()).as("V1 imputes").isNull();
+    }
+
+    @Test
+    void aValueIsPlacedBetweenTheFrozenBoundsInTheDirectionOfTheCriterion() {
+        ImpactScoreConfig config = configWithV3();
+        config.setMethodologyVersion(3);
+        config.setScale(scale());
+        AttributeConfig criterion = new AttributeConfig();
+        criterion.setKey("A");
+        criterion.setImpactBetterIs(AttributeComparisonRule.GREATER);
+        assertThat(config.relative(criterion, 2.0)).isEqualTo(1.0);
+        assertThat(config.relative(criterion, -3.0)).as("below the bounds").isEqualTo(0.0);
+        assertThat(config.relative(criterion, 25.0)).as("above the bounds").isEqualTo(5.0);
+        criterion.setImpactBetterIs(AttributeComparisonRule.LOWER);
+        assertThat(config.relative(criterion, 2.0)).isEqualTo(4.0);
+        assertThat(config.relative(criterion, 25.0)).isEqualTo(0.0);
+
+        criterion.setKey("B");
+        assertThatThrownBy(() -> config.relative(criterion, 2.0)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no frozen scale for B");
+    }
+
+    private static void assertCriterion(ImpactScoreBreakdown breakdown, String key, ImpactScoreBreakdown.Status status,
+            Double value) {
+        ImpactScoreBreakdown.Criterion criterion = breakdown.criteria().stream().filter(c -> c.key().equals(key))
+                .findFirst().orElseThrow();
+        assertThat(criterion.status()).as(key).isEqualTo(status);
+        assertThat(criterion.value()).as(key).isEqualTo(value);
+    }
+
+    private static Score score(String key, double relative) {
+        Score score = new Score(key, relative);
+        score.setRelativ(new Cardinality());
+        score.getRelativ().setValue(relative);
+        return score;
     }
 
     @Test
