@@ -1,6 +1,7 @@
 package org.open4goods.model.vertical;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,7 +72,10 @@ public record ImpactScoreBreakdown(List<Criterion> criteria, double realWeight, 
 	 * {@link ImpactScoreConfig#getScaleRevision()}: same bounds and low values;</li>
 	 * <li>{@link #score()} is {@code scores.ECOSCORE.value}. "Not applicable" is read on the attributes of today, the
 	 * score dates from the last batch: a completion run in between can change the first alone. The same gap appears
-	 * when the reader did not load {@code attributes.all}.</li>
+	 * when the reader did not load {@code attributes.all};</li>
+	 * <li>{@link #realCriteria()} holds the criteria of {@code impactScoreMeta.realCriteria}, in any order. The score
+	 * alone does not tell a known criterion from an unknown one when its value is the low value: a score the reader did
+	 * not load would read as unknown.</li>
 	 * </ul>
 	 *
 	 * @param product the product, loaded with its {@code scores}, {@code impactScoreMeta} and {@code attributes.all};
@@ -85,7 +89,8 @@ public record ImpactScoreBreakdown(List<Criterion> criteria, double realWeight, 
 		}
 		ImpactScoreMeta meta = product.getImpactScoreMeta();
 		Score stored = product.ecoscore();
-		if (meta == null || stored == null || stored.getValue() == null || stored.getMetadatas() == null
+		if (meta == null || meta.getRealCriteria() == null || stored == null || stored.getValue() == null
+				|| stored.getMetadatas() == null
 				|| !ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())
 				|| !config.getMethodologyRevision().equals(meta.getMethodologyRevision())) {
 			return Optional.empty();
@@ -96,6 +101,7 @@ public record ImpactScoreBreakdown(List<Criterion> criteria, double realWeight, 
 		}
 		ImpactScoreBreakdown breakdown = of(product, config);
 		return breakdown.score() != null && Math.abs(breakdown.score() - stored.getValue()) <= SAME_SCORE
+				&& new HashSet<>(breakdown.realCriteria()).equals(new HashSet<>(meta.getRealCriteria()))
 				? Optional.of(breakdown)
 				: Optional.empty();
 	}
