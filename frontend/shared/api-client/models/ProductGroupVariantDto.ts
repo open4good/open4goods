@@ -28,7 +28,7 @@ export interface ProductGroupVariantDto {
    */
   fullSlug?: string
   /**
-   * Colour of the variant, absent when unknown
+   * COLOR value of the variant as indexed, a code and not a text to show, absent when unknown
    */
   color?: string
   /**

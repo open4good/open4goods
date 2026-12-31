@@ -120,7 +120,7 @@ export interface ProductBaseDto {
    */
   nearModel?: ProductNearModelDto
   /**
-   * The product group of the line of the page, for the ProductGroup of its JSON-LD. Present on the page of a product only, with joinedOffers, in a category whose variants go to Google, on a page whose model and capacity are proven, when its line has two colours at least. Absent otherwise.
+   * The product group of the line of the page, for the ProductGroup of its JSON-LD. Present on the page of a product only, with joinedOffers, in a category whose variants go to Google, on a page whose model and capacity are proven, when its line has two variant heads at least. Absent otherwise.
    */
   productGroup?: ProductGroupDto
 }

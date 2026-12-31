@@ -53,8 +53,8 @@ import com.google.shopping.type.Price;
  * stock, no URL. The {@code mpn} is sent only when it is plausible ({@link #plausibleMpn}). The {@code item_group_id}
  * and the {@code color} are sent only for a page of a line proven by the batch, in a vertical whose YAML sends its
  * variants to Google ({@code variants.google}; {@link VariantLines#productGroupId} of the line key and the shade of the
- * titles, ADR 0031, § 6, GOU-5765). The environment list {@code variants.google-verticals} does not turn them on:
- * the beta writes to the CSS domain of production.
+ * titles, ADR 0031, § 6, GOU-5765). The environment list {@code variants.google-verticals} does not turn them
+ * on.
  * </p>
  * <p>
  * The {@code cppLink} is the canonical URL of the page followed by {@code front.css.cpp-link-tracking-params}
