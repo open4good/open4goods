@@ -177,6 +177,50 @@ final class VariantTitles {
 	}
 
 	/**
+	 * Read a commercial name set by a person ({@link SameProductCorrections.Decision#NAME}), with the key a title of
+	 * that name gives. Unlike a title, nothing after the name is expected: every word counts, known suffix or not,
+	 * except the brand, the generic and optional words before the name, and the network word.
+	 *
+	 * @param name       the commercial name
+	 * @param brand      brand of the page, normalised by {@link ProductDuplicateGroups#normaliseBrand}
+	 * @param vocabulary vocabulary of the vertical
+	 * @return the name, without capacity nor shade; its key is {@code null} when no word is left
+	 */
+	static Reading readSetName(String name, String brand, Vocabulary vocabulary) {
+		List<Token> tokens = tokens(normalise(name), vocabulary);
+		List<List<String>> optional = vocabulary.optional().getOrDefault(brand, List.of());
+		List<List<String>> kept = vocabulary.kept().getOrDefault(brand, List.of());
+		List<Token> written = new ArrayList<>();
+		Set<String> networks = new HashSet<>();
+		int i = Math.max(0, afterBrand(tokens, brand));
+		boolean before = true;
+		while (i < tokens.size()) {
+			Token token = tokens.get(i);
+			before = before && matchLength(tokens, i, kept) == 0;
+			int family = before ? matchLength(tokens, i, optional) : 0;
+			int skipped = before ? matchLength(tokens, i, vocabulary.generic()) : 0;
+			if (vocabulary.networks().contains(token.text())) {
+				networks.add(token.text());
+				i++;
+			} else if (family > 0) {
+				tokens.subList(i, i + family)
+						.forEach(word -> written.add(new Token(OPTIONAL_MARK + word.text(), word.glued())));
+				i += family;
+			} else if (skipped > 0) {
+				i += skipped;
+			} else {
+				written.add(token);
+				before = false;
+				i++;
+			}
+		}
+		String key = written.stream().filter(token -> !isOptional(token)).map(Token::text)
+				.collect(Collectors.joining());
+		return new Reading(StringUtils.trimToNull(key), display(written),
+				networks.size() == 1 ? networks.iterator().next() : null, null, Set.of(), Set.of(), Set.of());
+	}
+
+	/**
 	 * Capacity in the unit of the axis: 1,000 and 1,024 are one value.
 	 *
 	 * @param value a capacity

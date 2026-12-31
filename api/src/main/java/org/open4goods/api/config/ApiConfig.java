@@ -518,7 +518,9 @@ public class ApiConfig {
 			@Value("${" + SameProductSettings.CORRECTIONS_LOCATION_PROPERTY + ":"
 					+ SameProductCorrectionTable.DEFAULT_LOCATION + "}") String correctionsLocation,
 			@Value("${" + VariantLines.ENABLED_VERTICALS_PROPERTY + ":}") Set<String> variantVerticals) {
-		return SameProductSettings.of(enabledVerticals, SameProductCorrectionTable.load(correctionsLocation),
+		return SameProductSettings.of(enabledVerticals,
+				SameProductCorrectionTable.load(correctionsLocation,
+						id -> VariantLines.isConcerned(configService.getConfigById(id))),
 				variantVerticals, id -> configService.getConfigById(id) != null);
 	}
 
