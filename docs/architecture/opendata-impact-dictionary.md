@@ -239,7 +239,7 @@ Trois groupes, dans cet ordre :
 |---|---|
 | `impact_score` | ImpactScore du produit, de 0 à 20, arrondi à 4 décimales |
 | `impact_score_position` | Rang parmi les produits classés de la catégorie, 1 pour le meilleur, les ex aequo au même rang ; vide pour un produit non classé |
-| `impact_score_rated_count` | Nombre de produits classés de la catégorie, au moment du calcul |
+| `impact_score_rated_count` | Nombre de produits classés de la catégorie, au moment du calcul ; vide pour un produit non classé |
 | `impact_score_coverage` | Part connue, de 0 à 1, arrondie à 4 décimales : poids des critères connus sur poids des critères qui s'appliquent au produit, hors critères de marque |
 | `impact_score_status` | `RATED` (noté) ou `NOT_RATED` (non noté) |
 | `impact_score_reason` | Raison d'un `NOT_RATED` : `LOW_COVERAGE`, `FEW_CRITERIA` ou `NO_REAL_CRITERIA` |
@@ -251,7 +251,7 @@ Trois groupes, dans cet ordre :
 
 Ces colonnes recopient l'évaluation enregistrée sur le produit au dernier calcul : l'export ne calcule aucune note. Selon le produit :
 
-- **noté** : toutes les colonnes. La note se retrouve par `4 x somme(poids x note du critère) / somme(poids)`, sur les critères qui s'appliquent au produit : un critère inconnu compte à sa valeur basse, sauf un critère de marque sans note, qui sort de la somme ;
+- **noté** : toutes les colonnes, sauf le rang et le nombre de produits classés quand le produit n'est pas classé : c'est le cas d'un produit sans offre au dernier calcul. La note se retrouve par `4 x somme(poids x note du critère) / somme(poids)`, sur les critères qui s'appliquent au produit : un critère inconnu compte à sa valeur basse, sauf un critère de marque sans note, qui sort de la somme ;
 - **non noté** : statut, raison, part connue, version, révision de la méthode et date. Ni note, ni rang, ni révision d'échelle, ni note de critère ;
 - **exclu de la notation ou jamais évalué** : tout est vide. Le statut d'exclusion et ses causes ne sont pas publiés ;
 - **évalué avec une autre révision de la méthode, noté ou non** : tout est vide. C'est le cas d'un produit sans offre, que le calcul ne reprend pas et qui garde son évaluation d'avant, et d'un produit venu d'une autre catégorie ;
