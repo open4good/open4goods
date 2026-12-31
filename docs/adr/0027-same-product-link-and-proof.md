@@ -38,11 +38,13 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 - A shared EPREL number proves nothing: it is often found through the model name.
 - The measures read in the titles feed both comparisons, within a page and between pages (GOU-5550): `9/6 kg` and
   `250/100 L` give both values, and kilograms over 30 are not read (a weight, not a capacity). A washer at `9 kg` and
-  a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted.
+  a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted. Nor are a washer-dryer
+  page and a page that gives one capacity only, `9 kg` and `6 kg`: one may be washing, the other drying (GOU-5856).
 - A lot is read only in a vertical that lists `sameProduct.bundleTerms` (oven: hood, hob). A combined microwave oven
   is one appliance, and a range cooker title that names a hob (`plaque induction`, `plaque de cuisson`, `table de cuisson`) describes its own
   top; a hood or a `+` followed by a model still makes it a lot.
-- The label values compared are declared per vertical, never in code.
+- The label values compared are declared per vertical, never in code. So are the ones left out between a class of the
+  label from before 2021 (`A+++`) and one of the A to G scale: class and consumption (GOU-5856).
 - Pages are compared in a stable order: the master page first when it is certain, then by GTIN. The result does not
   depend on the order of the offers.
 - A **corrections table**, a CSV reviewed in a PR like `EprelCuratedMatchTable`, overrides the rule for a pair of
@@ -62,8 +64,9 @@ confidence, evidence, GTINs joined, head page, and what section 3 adds.
 
 ### 3. Offers: each page keeps its own, and carries those of its twins
 
-`price` and `offersCount` stay the offers of the GTIN. A joined page also carries **the fresh offers of its twins**,
-each with its GTIN, and their summary per market (best price, its date and condition, offers count, conditions).
+`price` and `offersCount` stay the offers of the GTIN. A joined page also carries **the fresh offers of its twins that
+are not out of stock**, each with its GTIN, and their summary per market (best price, its date and condition, offers
+count, conditions).
 
 - The best price of the group is the lower of the page's own `price.minPrice` and the summary of the twins. An
   own price changed in real time counts at once.
@@ -72,6 +75,10 @@ each with its GTIN, and their summary per market (best price, its date and condi
   global and vertical indexes. One pass covers every writer of prices (feeds, expiry sweep, purge) without a hook in
   each one. A real-time write that puts back an older copy is repaired by the next pass.
 - Readers still apply `OfferFreshnessService` to each offer: if the pass stops, twin offers expire, they do not stay.
+- An offer of a twin that its source says out of stock (`OUTOFSTOCK`, which a quantity of 0 gives) is not copied
+  (GOU-5853): it would become the best price of a page that has offers in stock. An unknown, presumed or missing stock
+  state is copied. The page's own offers do not change, so a page without offer of its own whose twins are all out of
+  stock shows no price.
 - `NEW` and second-hand offers keep their separate buckets.
 
 Options set aside:

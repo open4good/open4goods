@@ -208,7 +208,7 @@ class SmartphoneVariantsGoogleTest {
 		product.getAttributes().getIndexed().put("STORAGE_CAPACITY",
 				new IndexedAttribute("STORAGE_CAPACITY", String.valueOf(storage)));
 		product.getAttributes().getIndexed().put("RAM_CAPACITY", new IndexedAttribute("RAM_CAPACITY", "12"));
-		product.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", "Bleu"));
+		product.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", "BLUE"));
 		product.getNames().getUrl().put("fr", id + "-galaxy-s25");
 		product.setOfferNames(new LinkedHashSet<>(List.of(title)));
 		return product;

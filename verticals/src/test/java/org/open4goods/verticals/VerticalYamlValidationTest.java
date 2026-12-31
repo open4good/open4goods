@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -796,6 +797,27 @@ class VerticalYamlValidationTest {
         assertThat(unknown).as("sameProduct.labelAttributes must be attributes of the vertical").isEmpty();
         assertThat(declaring).containsExactly("air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "tv",
                 "washing-machine", "wine-cooler");
+    }
+
+    /**
+     * GOU-5856: only the labels moved to the A to G scale list the attributes not compared across the two scales. Ovens
+     * and air conditioners keep the A+++ to D scale, where A+ and A are two classes.
+     */
+    @Test
+    void onlyTheVerticalsWithARescaledLabelIgnoreItsOldClasses() {
+        Map<String, List<String>> rescaled = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            List<String> keys = vertical.getSameProduct().getRescaledLabelAttributes();
+            if (!keys.isEmpty()) {
+                rescaled.put(vertical.getId(), keys);
+                assertThat(vertical.getSameProduct().getLabelAttributes()).as(vertical.getId()).containsAll(keys);
+            }
+        }
+
+        assertThat(rescaled).containsOnlyKeys("dishwasher", "freezer", "refrigerator", "tv", "washing-machine",
+                "wine-cooler");
+        assertThat(rescaled.get("tv")).containsExactly("CLASSE_ENERGY_SDR");
+        assertThat(rescaled.get("washing-machine")).containsExactly("ENERGY_CONSUMPTION_100_CYCLES", "CLASSE_ENERGY");
     }
 
     /**

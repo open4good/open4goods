@@ -17,14 +17,18 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.Price;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.ProductModelGroup.Evidence;
 import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
@@ -126,6 +130,32 @@ class SameProductGroupsTest {
 		}
 	}
 
+	/** Real titles of the beta (GOU-5856). */
+	@ParameterizedTest(name = "{1} / {2} -> contradicted: {3}")
+	@CsvSource(delimiter = '|', textBlock = """
+			F964V41WRSA   | Lave linge hublot lg electronics F964V41WRSA 6 kg 1360 tr/min 60 cm;Lave-linge sechant LG F964V41WRSA | Lave-linge LG F964V41WRSA - 9 kg - Reconditionné - État correct | false
+			WD90DG5B15BH  | Samsung Lave-linge séchant AI ecobubble™ 9+6kg - WD90DG5B15BH | Lave-linge SAMSUNG WD90DG5B15BH - 9 kg - Reconditionné - État correct | false
+			WD80TA046BE   | Lave-linge séchant ecobubble™ 8+5kg - WD80TA046BE | Samsung WD80TA046BE1AH washer dryer;Lave-linge et sèche-linge Samsung 8kg Blanc (WD80TA046BE) | false
+			CSW475TWME    | Lavelinge séchant CANDY CSW 475TWME FR 7 5 kg moteur BLDC 1400 trs min Classe A B | SMART Inverter CSW 475TWME/1-47 - Machine à laver séchante - 7 kg - 1400 tours/min | false
+			WD90DG5B15BH  | Lave-linge séchant 9+6kg WD90DG5B15BH | Lave-linge séchant 8+5kg WD90DG5B15BH | true
+			WD90DG5B15BH  | Lave-linge séchant 9/6 kg WD90DG5B15BH | Lave-linge séchant 8/5 kg WD90DG5B15BH | true
+			H5WPB48BC9    | Hoover H-WASH 550 H5WPB 48BC9/1-S machine à laver 8 kg | Machine à laver H-WASH 550 H5WPB 48BC9/1-S 9 kg 1400 tr/min Blanc | true
+			1400RPM       | Lave Linge Cecotec Direct Drive Bleu 12 Kg;Cecotec Lave-linge 12Kg Frontal Bolero DressCode 12980 Direct Drive Blue A. 1400RPM | Cecotec Lave-linge 10Kg Frontal Bolero DressCode 10980 Direct Drive Steel A. 1400RPM | true
+			""")
+	void oneCapacityOfAWasherDryerContradictsNothing(String model, String titles, String otherTitles,
+			boolean contradicted) {
+		Product first = sold(A, model, 400, titles.split(";"));
+		Product second = sold(B, model, 410, otherTitles.split(";"));
+
+		judge(SameProductCorrections.NONE, first, second);
+
+		if (contradicted) {
+			assertSeparate(second, Confidence.CONTRADICTED);
+		} else {
+			assertJoined(first, second);
+		}
+	}
+
 	@Test
 	void theSameEprelNumberDoesNotProveAgainstDifferentMeasures() {
 		Product first = labelled(sold(A, "WFQP901418VM", 400, "WFQP901418VM 9 kg"), "1420419", "57");
@@ -137,6 +167,48 @@ class SameProductGroupsTest {
 	}
 
 	// Label values
+
+	/** Real titles of the Samsung WW90T4020EH (GOU-5856), with other values for the cases that still contradict. */
+	@ParameterizedTest(name = "class {0}/{1}, consumption {2}/{3}, capacity {4}/{5} -> {6}")
+	@CsvSource({
+			"A+++, D, 152, 76, 9, 9,",
+			"A+++, D, 152, 76, 9, 8, WASHING_CAPACITY",
+			"A, D, 49, 49, 9, 9, CLASSE_ENERGY",
+			"A+++, A+, 49, 49, 9, 9, CLASSE_ENERGY",
+			"A, A, 49, 57, 9, 9, ENERGY_CONSUMPTION_100_CYCLES"
+	})
+	void twoScalesOfTheEnergyLabelAreNotCompared(String energyClass, String otherClass, String consumption,
+			String otherConsumption, String capacity, String otherCapacity, String contradiction) {
+		Product first = labelled(sold(A, "WW90T4020EH", 400, "Samsung WW90T4020EH machine à laver 1200 tr/min Blanc"),
+				"296264", consumption);
+		Product second = labelled(sold(B, "WW90T4020EH", 410, "Lave-linge hublot Samsung WW90T4020EH Blanc Reconditionné"),
+				"361068", otherConsumption);
+		label(first, "CLASSE_ENERGY", energyClass);
+		label(second, "CLASSE_ENERGY", otherClass);
+		label(first, "WASHING_CAPACITY", capacity);
+		label(second, "WASHING_CAPACITY", otherCapacity);
+		VerticalConfig vertical = vertical();
+		vertical.getSameProduct()
+				.setLabelAttributes(List.of("ENERGY_CONSUMPTION_100_CYCLES", "WASHING_CAPACITY", "CLASSE_ENERGY"));
+		vertical.getSameProduct()
+				.setRescaledLabelAttributes(List.of("ENERGY_CONSUMPTION_100_CYCLES", "CLASSE_ENERGY"));
+		judge(SameProductCorrections.NONE, first, second);
+
+		SameProductGroups.assign(List.of(first, second), vertical, SameProductCorrections.NONE, NOW, MAX_AGE);
+
+		if (contradiction == null) {
+			assertJoined(first, second);
+		} else {
+			assertSeparate(second, Confidence.CONTRADICTED);
+			assertThat(second.getModelGroup().getEvidence()).filteredOn(item -> item.kind() == EvidenceKind.LABEL)
+					.extracting(Evidence::name).containsExactly(contradiction);
+		}
+
+		// A label that keeps one scale, as an oven, still tells A+++ from D
+		vertical.getSameProduct().setRescaledLabelAttributes(List.of());
+		SameProductGroups.assign(List.of(first, second), vertical, SameProductCorrections.NONE, NOW, MAX_AGE);
+		assertSeparate(second, Confidence.CONTRADICTED);
+	}
 
 	@Test
 	void aLabelValueSeparatesOnlyTwoDifferentEprelNumbersAndOnlyWhenDeclared() {
@@ -449,6 +521,48 @@ class SameProductGroupsTest {
 		assertThat(french.minPrice()).isEqualTo(new TwinPrices.MinPrice(470.0, NOW - hours(120), NEW, NOW + hours(24)));
 	}
 
+	/** GOU-5853: the quantity of 0 of the feed gives the status, as {@code AggregatedPrice} reads it. */
+	@Test
+	void aTwinOfferOutOfStockIsNotCopiedAndTheSummaryFollows() {
+		Product page = joinedPage(A, inStock(offer(500, NEW, Market.FR, 1), InStock.OUTOFSTOCK));
+		DataFragment row = DataFragment.newOffer("https://fnac.example/219", "fnac.com");
+		row.setPrice(new Price(219.99, Currency.EUR));
+		row.setProductState(OCCASION);
+		row.setQuantityInStock(0);
+		row.setInStock(InStock.INSTOCK);
+		row.setLastIndexationDate(NOW - hours(1));
+		row.setMarket(Market.FR);
+		AggregatedPrice outOfStock = new AggregatedPrice(row);
+		assertThat(outOfStock.getStockStatus()).isEqualTo(InStock.OUTOFSTOCK);
+		Product twin = joinedPage(B, outOfStock, inStock(offer(349, NEW, Market.FR, 2), InStock.INSTOCK),
+				inStock(offer(300, NEW, Market.BE, 1), InStock.OUTOFSTOCK));
+
+		Map<Market, TwinPrices> twins = TwinOffers.of(page, List.of(page, twin), NOW, MAX_AGE);
+
+		assertThat(twins).as("no copy on a market whose only offer is out of stock").containsOnlyKeys(Market.FR);
+		TwinPrices french = twins.get(Market.FR);
+		assertThat(french.offers()).extracting(AggregatedPrice::getPrice).containsExactly(349.0);
+		assertThat(french.minPrice()).isEqualTo(new TwinPrices.MinPrice(349.0, NOW - hours(2), NEW, null));
+		assertThat(french.offersCount()).isEqualTo(1);
+		assertThat(french.conditions()).containsExactly(NEW);
+
+		// The own offers do not change, and an own offer out of stock still counts as one
+		assertThat(page.getPrice().getOffers()).hasSize(1);
+		assertThat(TwinOffers.hasOwnOffer(page, NOW, MAX_AGE)).isTrue();
+		assertThat(TwinOffers.of(twin, List.of(page, twin), NOW, MAX_AGE)).as("nothing left").isNull();
+	}
+
+	@ParameterizedTest
+	@NullSource
+	@EnumSource(value = InStock.class, mode = EnumSource.Mode.EXCLUDE, names = "OUTOFSTOCK")
+	void aTwinOfferNotSaidOutOfStockIsCopied(InStock status) {
+		Product page = joinedPage(A);
+		Product twin = joinedPage(B, inStock(offer(349, NEW, Market.FR, 1), status));
+
+		assertThat(TwinOffers.of(page, List.of(page, twin), NOW, MAX_AGE).get(Market.FR).offers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getStockStatus()).isEqualTo(status));
+	}
+
 	@Test
 	void aCopyLosesWhatServesTheAggregationAndTheSourceNeverHasAGtin() {
 		AggregatedPrice source = offer(479, NEW, Market.FR, 3);
@@ -547,6 +661,11 @@ class SameProductGroupsTest {
 		offer.setProductState(condition);
 		offer.setMarket(market);
 		offer.setTimeStamp(NOW - hours(ageInHours));
+		return offer;
+	}
+
+	private static AggregatedPrice inStock(AggregatedPrice offer, InStock status) {
+		offer.setStockStatus(status);
 		return offer;
 	}
 
@@ -819,6 +938,10 @@ class SameProductGroupsTest {
 		product.getAttributes().getIndexed().put("ENERGY_CONSUMPTION_100_CYCLES",
 				new IndexedAttribute("ENERGY_CONSUMPTION_100_CYCLES", consumption));
 		return product;
+	}
+
+	private static void label(Product product, String key, String value) {
+		product.getAttributes().getIndexed().put(key, new IndexedAttribute(key, value));
 	}
 
 	private static VerticalConfig vertical() {

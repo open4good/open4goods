@@ -125,6 +125,9 @@ public class BatchService {
 	/** ImpactScore history files (GOU-5818), {@code null} when disabled. */
 	private ImpactScoreHistoryWriter impactScoreHistoryWriter;
 
+	/** Index of the weekly points of the products, built from the files of the writer (GOU-5827). */
+	private ImpactScoreHistoryIndexer impactScoreHistoryIndexer;
+
 	/** File present while a batch runs, complete or of one vertical, read by the deployments (GOU-2106). */
 	private BatchRunningMarker batchRunningMarker;
 
@@ -258,6 +261,15 @@ public class BatchService {
 	}
 
 	/**
+	 * Sets the index updated after the history files of each vertical (GOU-5827).
+	 *
+	 * @param impactScoreHistoryIndexer the indexer, {@code null} to disable it
+	 */
+	public void setImpactScoreHistoryIndexer(ImpactScoreHistoryIndexer impactScoreHistoryIndexer) {
+		this.impactScoreHistoryIndexer = impactScoreHistoryIndexer;
+	}
+
+	/**
 	 * Stores the ImpactScore snapshot of the vertical for the current month: on the 1st of the month, or when the
 	 * month has none yet (batch missed on the 1st). The document id is the vertical and the month, so running it
 	 * again never duplicates. A failure is logged and never stops the batch.
@@ -320,6 +332,9 @@ public class BatchService {
 	 * below which - and only below which - product resource files are stored.
 	 */
 	private static final int SHARD_DEPTH = 3;
+
+	/** Most unknown words after a name written in the log of a vertical. */
+	private static final int MAX_LOGGED_UNKNOWN_WORDS = 20;
 
 	/**
 	 * Product fields read to compute the cache keys of {@code cleanOrphanResources} (see {@code Resource.path}).
@@ -1120,6 +1135,9 @@ public class BatchService {
 			if (impactScoreHistoryWriter != null) {
 				impactScoreHistoryWriter.write(vertical, cohort, scales);
 			}
+			if (impactScoreHistoryIndexer != null) {
+				impactScoreHistoryIndexer.index(vertical.getId());
+			}
 		} catch (Exception e) {
 			// Scores are cleared before being rebuilt: indexing now would persist partial results
 			logger.error("Scoring failed for vertical {} : nothing is indexed for this run", vertical.getId(), e);
@@ -1284,9 +1302,11 @@ public class BatchService {
 			joinTwins(cohort, vertical, now, maxOfferAge);
 		}
 		timings.info("Variant lines of vertical {} (variants {}) : {} named pages, {} certain, {} unproven, {} "
-				+ "contradicted, {} corrected by the table, {} pages in {} lines, {} pages joined as the same product", vertical.getId(),
+				+ "contradicted, {} corrected by the table, {} pages in {} lines, {} pages joined as the same product, "
+				+ "{} pages with an unknown word after the name {}", vertical.getId(),
 				enabled ? "enabled" : "disabled", report.named(), report.certain(), report.unproven(),
-				report.contradicted(), report.corrected(), report.linedPages(), report.lines(), report.samePages());
+				report.contradicted(), report.corrected(), report.linedPages(), report.lines(), report.samePages(),
+				report.unknownWordPages(), report.unknownWords().entrySet().stream().limit(MAX_LOGGED_UNKNOWN_WORDS).toList());
 	}
 
 	/** The offers and missing attributes of their twins on the pages joined as one product (GOU-5504, GOU-5506). */
