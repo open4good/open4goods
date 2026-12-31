@@ -229,6 +229,17 @@ export const getDataQualityOn20 = (product: ProductDto): number | null => {
   return relative * RELATIVE_TO_TWENTY
 }
 
+/** Average data quality of the category, on the same scale as `getDataQualityOn20`. */
+export const getDataQualityAverageOn20 = (
+  product: ProductDto
+): number | null => {
+  const average = product.scores?.scores?.['DATA_QUALITY']?.relativ?.avg
+  if (typeof average !== 'number' || !Number.isFinite(average)) {
+    return null
+  }
+  return average * RELATIVE_TO_TWENTY
+}
+
 /** Whether the product has less filled data than the average of its category. */
 export const isDataQualityBelowCategoryAverage = (
   product: ProductDto

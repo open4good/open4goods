@@ -2923,7 +2923,6 @@
       "trendPeriodMinutes": "{count} minute | {count} minutes",
       "thumbnailLabel": "Sélectionner {type} {index} sur {total} : {label}",
       "videoBadge": "Vidéo",
-      "viewOffersCount": "Voir les {count} offres",
       "verdict": {
         "title": "Verdict Nudger",
         "sentence": "{price}, {impact}.",
@@ -3271,7 +3270,7 @@
         "title": "Niveau de concurrence",
         "lowDescription": "Peu d'offres disponibles, la comparaison est limitée.",
         "count": "{count} offres",
-        "cta": "Voir les {count} offres",
+        "cta": "Voir l'offre | Voir les {count} offres",
         "low": "Concurrence faible !",
         "correct": "Concurrence correcte !",
         "good": "Bonne Concurrence !",

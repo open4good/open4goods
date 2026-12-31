@@ -12,6 +12,7 @@ import deAT from '~~/i18n/locales/de-AT.json'
 import enUS from '~~/i18n/locales/en-US.json'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import ProductVigilanceSection from './ProductVigilanceSection.vue'
+import ProductVigilanceTeaser from './ProductVigilanceTeaser.vue'
 
 // Mock the child component to avoid import issues and simplify testing
 const ProductAttributeSourcingLabel = {
@@ -95,7 +96,10 @@ describe('ProductVigilanceSection', () => {
     try {
       const pastDate = new Date('2020-01-01T00:00:00Z')
       const wrapper = await mountComponent({
-        onMarketEndDate: pastDate,
+        product: {
+          identity: { brand: 'Brand A' },
+          eprel: { onMarketEndDate: pastDate.getTime() },
+        },
       })
 
       expect(wrapper.find('.product-vigilance__card--eol').exists()).toBe(true)
@@ -108,7 +112,9 @@ describe('ProductVigilanceSection', () => {
 
   it('does not render end of life alert when onMarketEndDate is in the future', async () => {
     const futureDate = new Date('2030-01-01')
-    const wrapper = await mountComponent({ onMarketEndDate: futureDate })
+    const wrapper = await mountComponent({
+      product: { eprel: { onMarketEndDate: futureDate.getTime() } },
+    })
     expect(wrapper.find('.product-vigilance__card--eol').exists()).toBe(false)
   })
 
@@ -142,8 +148,6 @@ describe('ProductVigilanceSection', () => {
     expect(wrapper.find('.product-vigilance__card--competition').exists()).toBe(
       true
     )
-    expect(wrapper.text()).toContain('1')
-    expect(wrapper.text()).toContain('offres')
   })
 
   it('does not render low competition vigilance when there are 3 offers', async () => {
@@ -185,7 +189,7 @@ describe('ProductVigilanceSection', () => {
           product: {
             vigilance: {
               quality: {
-                description: 'Score: <strong>{score}</strong>/20',
+                description: 'Score: <strong>{score}</strong>/20, {avg}/20',
               },
             },
           },
@@ -199,8 +203,8 @@ describe('ProductVigilanceSection', () => {
           scores: {
             scores: {
               DATA_QUALITY: {
-                value: 2, // 2 * 4 = 8.0
-                relativ: { avg: 4 }, // 4 * 4 = 16.0
+                value: 2, // number of filled criteria, never displayed
+                relativ: { value: 2.5, avg: 4 }, // out of 5
               },
             },
           },
@@ -217,7 +221,146 @@ describe('ProductVigilanceSection', () => {
     const description = wrapper.find(
       '.product-vigilance__card--quality .product-vigilance__card-description'
     )
-    expect(description.html()).toContain('<strong>8,0</strong>')
+    expect(description.html()).toContain('<strong>10,0</strong>/20, 16,0/20')
+  })
+
+  describe('same alerts as the teaser, with the real messages (GOU-5777)', () => {
+    const ALERTS = {
+      eol: { eprel: { onMarketEndDate: Date.UTC(2020, 0, 1) } },
+      conflicts: {
+        attributes: {
+          allAttributes: {
+            COLOUR: { name: 'COLOUR', sourcing: { conflicts: true } },
+          },
+        },
+      },
+      // 3701542105884: many filled criteria, still under the average.
+      quality: {
+        scores: {
+          scores: {
+            DATA_QUALITY: { value: 9, relativ: { value: 4.09, avg: 4.26 } },
+          },
+        },
+      },
+      competition: { offers: { offersByCondition: { NEW: [{ price: 100 }] } } },
+      'near-model': {
+        base: {
+          nearModel: {
+            confidence: 'UNPROVEN',
+            gtin: 4000000000002,
+            bestName: 'ACME B',
+            fullSlug: '/lave-linge/4000000000002-acme-b',
+          },
+        },
+      },
+    }
+
+    const mountWithMessages = (
+      component: typeof ProductVigilanceSection | typeof ProductVigilanceTeaser,
+      product: object,
+      locale = 'fr-FR'
+    ) =>
+      mount(component as typeof ProductVigilanceSection, {
+        props: { product: product as ProductDto },
+        global: {
+          plugins: [
+            vuetify,
+            createI18n<object, string>({
+              legacy: false,
+              locale: locale as 'fr-FR',
+              messages: { 'fr-FR': frFR, 'en-US': enUS, 'de-AT': deAT },
+            }),
+          ],
+          stubs: {
+            ProductAttributeSourcingLabel,
+            NuxtLink: { template: '<a><slot /></a>' },
+          },
+        },
+      })
+
+    const cardsOf = (product: object) =>
+      mountWithMessages(ProductVigilanceSection, product)
+        .findAll('.product-vigilance__card')
+        .map(card =>
+          card
+            .classes()
+            .find(name => name.startsWith('product-vigilance__card--'))
+            ?.replace('product-vigilance__card--', '')
+        )
+    const teaserOf = (product: object) =>
+      mountWithMessages(ProductVigilanceTeaser, product)
+
+    it.each([
+      ...Object.entries(ALERTS).map(
+        ([key, product]) => [key, product, [key]] as const
+      ),
+      [
+        'every alert',
+        Object.assign({}, ...Object.values(ALERTS)) as object,
+        Object.keys(ALERTS),
+      ] as const,
+    ])('shows as many cards as announced: %s', (_name, product, cards) => {
+      expect(cardsOf(product)).toEqual(cards)
+
+      const teaser = teaserOf(product)
+      expect(teaser.find('.product-vigilance-teaser__title').text()).toMatch(
+        new RegExp(`^${cards.length}\\s`)
+      )
+      expect(teaser.findAll('.v-chip')).toHaveLength(cards.length)
+    })
+
+    it.each([
+      ['no data', {}],
+      [
+        'few filled criteria but a score above the average',
+        {
+          scores: {
+            scores: {
+              DATA_QUALITY: { value: 2, relativ: { value: 4.5, avg: 3 } },
+            },
+          },
+        },
+      ],
+      [
+        'an average known on the absolute scale only',
+        {
+          scores: {
+            scores: {
+              DATA_QUALITY: {
+                value: 2,
+                relativ: { value: 2.5 },
+                absolute: { avg: 9 },
+              },
+            },
+          },
+        },
+      ],
+    ])('shows neither card nor teaser: %s', (_name, product) => {
+      expect(cardsOf(product)).toEqual([])
+      expect(teaserOf(product).find('.product-vigilance-teaser').exists()).toBe(
+        false
+      )
+    })
+
+    it.each([
+      ['fr-FR', "Voir l'offre", 'Voir les 2 offres'],
+      ['en-US', 'See the offer', 'See 2 offers'],
+      ['de-AT', 'Angebot ansehen', 'Alle 2 Angebote ansehen'],
+    ])('names one or two offers in %s', (locale, one, two) => {
+      const buttonText = (offersByCondition: object) =>
+        mountWithMessages(
+          ProductVigilanceSection,
+          { offers: { offersByCondition } },
+          locale
+        )
+          .find('.product-vigilance__card--competition .v-btn')
+          .text()
+
+      expect(buttonText({ NEW: [{ price: 100 }] })).toBe(one)
+      expect(
+        buttonText({ NEW: [{ price: 100 }], OCCASION: [{ price: 80 }] })
+      ).toBe(two)
+    })
   })
 
   it('humanizes a raw attribute key instead of showing it verbatim when no config is available', async () => {
@@ -315,8 +458,10 @@ describe('ProductVigilanceSection', () => {
 
       const wrapper = mount(ProductVigilanceSection, {
         props: {
-          product: projectProductForPage(body),
-          onMarketEndDate: soldUntil,
+          product: projectProductForPage({
+            ...body,
+            eprel: { ...body.eprel, onMarketEndDate: soldUntil },
+          }),
         },
         global: {
           plugins: [

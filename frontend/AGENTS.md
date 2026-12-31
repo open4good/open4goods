@@ -327,7 +327,9 @@ never on a build that is deployed.
   category, the guides, `/impact-score` and `/docs/ui/nudger-card` at 390 and 360 px
   (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message
   names the rightmost elements. It also opens two pages of `/blog` without JavaScript: the server HTML
-  must fit before hydration (GOU-4882).
+  must fit before hydration (GOU-4882). On the cards of the alternatives, of a guide widget and of a category, in
+  French and German, it fails when the state of a price ("Occasion", "Gebraucht") takes two lines, when the prices
+  of a card are not aligned, or when a price is cut or its merchant under 40 px (GOU-5775).
 - `tests/ci/hydration-api-failure.spec.ts` (GOU-5437) cuts `/api/categories*` in the browser (connection, 404, 429, 500,
   empty answer) on a sub-category, a guide and `/ecoscore`, and fails when the page differs from the one without
   JavaScript, or when a category call is sent at all. It also removes the category from the payload, so that the
