@@ -960,6 +960,8 @@ class ImpactScoreRealVerticalsTest {
         weights.keySet().forEach(criterion -> {
             ImpactScoreScale.Criterion frozen = config.getScale().getCriteria().get(criterion);
             JsonNode applied = scale.get("criteria").get(criterion);
+            // scaleRevision hashes the bounds, not the method: version 3 has only one
+            assertThat(applied.get("method").asString()).as(criterion).isEqualTo("MINMAX_FIXED");
             assertThat(applied.get("lowerBound").asDouble()).as(criterion).isEqualTo(frozen.getMin());
             assertThat(applied.get("upperBound").asDouble()).as(criterion).isEqualTo(frozen.getMax());
             assertThat(applied.get("lowValue").asDouble()).as(criterion).isEqualTo(frozen.getLowValue());

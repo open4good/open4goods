@@ -556,7 +556,9 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
         }
 
         /**
-         * The frozen bounds of a criterion of the V3 matrix, as a {@code MINMAX_FIXED} normalization.
+         * The frozen bounds of a criterion of the V3 matrix, always as a {@code MINMAX_FIXED} normalization. The
+         * {@link ImpactScoreConfig#getScaleRevision()} hashes the bounds and not the method: another method here would
+         * change the scores under the same revision.
          *
          * @return the normalization, {@code null} for a score out of the matrix or a brand criterion, which has its own
          *         scale

@@ -149,7 +149,7 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
   (`lowCoverageExclusion: false` skips it too, GOU-4532, section 3);
 - `minRealWeightCoverage()`, `minRealCriteriaCount()` (`null` in V1), `positionLabels()`, `criteriaScoring(key)`,
   `criterionValueTable(key)` (2.9);
-- `criteriaChecks()`: `v2.criteriaChecks` in V2, empty in V1, read by `ImpactScoreBatchGuard` only
+- `criteriaChecks()`: `v2.criteriaChecks` of the criteria of the active matrix from V2, empty in V1, read by `ImpactScoreBatchGuard` only
   (`docs/ImpactScore_Computation.md`, section 6, GOU-4773);
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
   rule of the vertical (3, GOU-3490);

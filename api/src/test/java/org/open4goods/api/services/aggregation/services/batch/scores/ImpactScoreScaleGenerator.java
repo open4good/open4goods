@@ -24,7 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Generates the frozen scale of a vertical in ImpactScore version 3 ({@code docs/impactscore/v3-design.md}, section 2)
+ * Generates the frozen scale of a vertical in ImpactScore version 3 ({@code docs/impactscore/v3-design.md}, section 3)
  * with the real scoring services, called by {@link ImpactScoreSimulationTest} on an export.
  *
  * <p>Two scoring runs of the same products, in version 3:

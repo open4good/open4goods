@@ -36,7 +36,7 @@ import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.ImpactScoreMethodology;
 
 /**
- * GOU-5820: the frozen scale of a vertical (design {@code docs/impactscore/v3-design.md}, section 2) on two criteria:
+ * GOU-5820: the frozen scale of a vertical (design {@code docs/impactscore/v3-design.md}, section 3) on two criteria:
  * A, weighted 0.7, higher is better, between its observed values; B, weighted 0.3, lower is better, between 0 and 10.
  */
 class ImpactScoreScaleGeneratorTest {

@@ -236,7 +236,7 @@ public class VerticalsConfigService {
 	 * no property gives {@code provisionalScalesAllowed}: a deployed vertical never rates on a provisional scale.
 	 *
 	 * @param provisionalScalesAllowed {@code true} to accept the scales marked {@code provisional}
-	 *                                 ({@code docs/impactscore/v3-design.md}, section 2)
+	 *                                 ({@code docs/impactscore/v3-design.md}, section 3)
 	 * @throws IllegalStateException as the other constructors
 	 */
 	public VerticalsConfigService(SerialisationService serialisationService,
