@@ -104,7 +104,10 @@ class BrandCriteriaVerticalsParityTest {
                 .reservedPlaces()).as(id).isNotNull());
     }
 
-    /** The joined view is on in beta only (GOU-5504): a vertical of the list changes both files. */
+    /**
+     * The environment list of the joined view is filled in beta only (GOU-5504): a vertical of the list changes both
+     * files. A vertical that its YAML flag turns on everywhere is not added to it.
+     */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
     void bothModulesListTheSameVerticalsOfTheJoinedView(String profiles) {

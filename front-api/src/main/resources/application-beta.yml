@@ -9,8 +9,10 @@ impactscore:
   # batch of the api has stored the places. Prod stays the blank application.yml value (GOU-5768).
   reserved-places-verticals: dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler
 
-# GOU-5504: joined view of the pages of one product (ADR 0027), in beta only. Must equal same-product.enabled-verticals
-# of the api application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.
+# GOU-5504: verticals whose joined view of the pages of one product (ADR 0027) is on in beta whatever
+# sameProduct.enabled of their YAML, to check them before the PR that turns that flag on. Must equal
+# same-product.enabled-verticals of the api application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the
+# blank application.yml value: there, the YAML flag alone turns a vertical on.
 same-product:
   enabled-verticals: washing-machine,dishwasher,tv,refrigerator
 
