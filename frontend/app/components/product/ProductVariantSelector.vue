@@ -1,11 +1,11 @@
 <template>
   <div
-    v-if="view && axes.length"
+    v-if="view && (axes.length || view.otherPage)"
     class="product-variants"
     data-test="product-variants"
   >
     <ProductVariantCondition
-      :buckets="buckets"
+      :buckets="hasTabs ? [bucket] : buckets"
       :bucket="bucket"
       @choose="chooseBucket"
     />
@@ -31,6 +31,7 @@
               <ProductColorSwatch
                 v-if="option.color"
                 :color="option.color.code"
+                :shade="option.color.shade"
                 :label="option.label"
                 aria-hidden="true"
               />
@@ -40,6 +41,11 @@
         </li>
       </ul>
     </nav>
+    <ProductVariantOtherPage
+      :view="view"
+      :bucket="bucket"
+      @follow="chooseBucket(bucket)"
+    />
   </div>
 </template>
 
@@ -55,16 +61,26 @@ import {
 import ProductColorSwatch from '~/components/product/ProductColorSwatch.vue'
 import ProductVariantCondition from '~/components/product/ProductVariantCondition.vue'
 import ProductVariantLink from '~/components/product/ProductVariantLink.vue'
+import ProductVariantOtherPage from '~/components/product/ProductVariantOtherPage.vue'
 
 /**
  * Capacities and colours of a phone at the top of its page, each with its price (ADR 0031, § 5, GOU-5764): the
  * capacities in the colour of the page, the colours in its capacity. An axis with a single value is not shown.
+ * A model sold new and second-hand has its choice of state here only when the buy box has no tabs, which make the same one.
  */
 const props = defineProps<{ product: ProductDto }>()
 
 const { t } = useI18n()
 const { bucket, buckets, chooseBucket } = useVariantBucket(() => props.product)
 const { lineLabel, colorLabel } = useVariantLabels()
+
+/** As the buy box, which has one tab per state with an offer. */
+const hasTabs = computed(() => {
+  const { bestNewOffer, bestOccasionOffer } = props.product.offers ?? {}
+  return [bestNewOffer, bestOccasionOffer].every(
+    offer => typeof offer?.price === 'number'
+  )
+})
 
 const view = computed(() =>
   buildVariantView(props.product.base?.variants, bucket.value)

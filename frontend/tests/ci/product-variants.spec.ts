@@ -106,8 +106,12 @@ for (const width of [360, 1280]) {
       page.evaluate(() => (window as unknown as { __cls: number }).__cls)
     const before = await cls()
 
+    // One choice of state at the top: the tabs of the buy box
+    await expect(selector(page).getByRole('button')).toHaveCount(0)
+    await expect(selector(page)).toContainText("Prix d'occasion")
+
     // By keyboard, before the price section is hydrated
-    await selector(page).getByRole('button', { name: 'Neuf' }).focus()
+    await page.getByRole('tab', { name: /Neuf/ }).focus()
     await page.keyboard.press('Enter')
     await expect(
       selector(page).getByRole('link', {
@@ -115,6 +119,7 @@ for (const width of [360, 1280]) {
       })
     ).toBeVisible()
     await expect(selector(page)).not.toContainText('399,00')
+    await expect(selector(page)).toContainText('Prix neuf')
     await expect(page.getByRole('tab', { name: /Neuf/ })).toHaveAttribute(
       'aria-selected',
       'true'
@@ -155,7 +160,7 @@ for (const width of [360, 1280]) {
 test('the state chosen is kept on the next variant', async ({ page }) => {
   await page.goto('/smartphones/8806095852393-galaxy-s25-smartphone')
   await waitForHydration(page)
-  await selector(page).getByRole('button', { name: 'Neuf' }).click()
+  await page.getByRole('tab', { name: /Neuf/ }).click()
   await selector(page)
     .getByRole('link', { name: /Bleu clair ?, 128 Go/ })
     .click()
@@ -164,9 +169,7 @@ test('the state chosen is kept on the next variant', async ({ page }) => {
   await expect(
     selector(page).getByRole('link', { name: /Bleu clair ?, 128 Go/ })
   ).toHaveAttribute('aria-current', 'page')
-  await expect(
-    selector(page).getByRole('button', { name: 'Neuf' })
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(selector(page)).toContainText('Prix neuf')
   await expect(page.getByRole('tab', { name: /Neuf/ })).toHaveAttribute(
     'aria-selected',
     'true'

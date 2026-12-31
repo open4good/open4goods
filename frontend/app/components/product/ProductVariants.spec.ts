@@ -195,6 +195,77 @@ describe('Swatches and price grid of a phone (GOU-5764)', () => {
     expect(grid.findAll('tbody tr')).toHaveLength(1)
     expect(grid.text()).toContain('74 versions')
     expect(grid.findAll('.product-variant-link--lowest')).toHaveLength(0)
+    expect(words(grid.text())).toContain('à partir de 424,98 €')
+    expect(words(grid.text())).toContain('à partir de 424,98 € neuf')
+  })
+
+  it('links the other page of one colour and capacity under the swatches and the grid', async () => {
+    const twins = structuredClone(VARIANTS)
+    const own = twins.lines![0]!.variants![0]!
+    delete own.newPrice
+    twins.lines![0]!.variants!.push({
+      ...own,
+      gtin: '5',
+      fullSlug: '/smartphones/5-s25',
+      newPrice: 410,
+      current: false,
+    })
+    const wrapper = await mountBoth(product(twins))
+    const links = wrapper.findAll('[data-test="product-variant-other-page"]')
+
+    expect(links.map(link => words(link.text()))).toEqual([
+      'Autre fiche Bleu nuit, 128 Go : 410,00 € neuf',
+      'Autre fiche Bleu nuit, 128 Go : 410,00 € neuf',
+    ])
+    expect(links[0]!.attributes('href')).toBe('/smartphones/5-s25')
+  })
+
+  it('links it for a model of one capacity and one colour too', async () => {
+    const [own] = VARIANTS.lines![0]!.variants!
+    const wrapper = await mountBoth(
+      product({
+        count: 2,
+        linesOnly: false,
+        lines: [
+          {
+            storage: 128,
+            variants: [
+              own!,
+              {
+                ...own!,
+                gtin: '5',
+                fullSlug: '/smartphones/5-s25',
+                newPrice: 410,
+                current: false,
+              },
+            ],
+          },
+        ],
+      })
+    )
+
+    expect(wrapper.findAll('nav')).toHaveLength(0)
+    expect(words(wrapper.text())).toContain(
+      'Autre fiche Bleu nuit, 128 Go : 410,00 € neuf'
+    )
+  })
+
+  it('leaves the choice of state to the tabs of the buy box when it has some', async () => {
+    const tabs = product(VARIANTS)
+    tabs.offers!.bestNewOffer = { price: 424.98 }
+    tabs.offers!.bestOccasionOffer = { price: 380 }
+    const wrapper = await mountBoth(tabs)
+    const selector = wrapper.get('[data-test="product-variants"]')
+
+    expect(selector.findAll('button')).toHaveLength(0)
+    expect(selector.text()).toContain('Prix neuf')
+
+    const used = wrapper
+      .get('[data-test="product-variant-grid"]')
+      .findAll('button')
+      .find(button => button.text() === 'Occasion')!
+    await used.trigger('click')
+    expect(selector.text()).toContain("Prix d'occasion")
   })
 
   // In Austria, the shades « bleu nuit » and « bleu clair » are both « Blau »
@@ -203,6 +274,7 @@ describe('Swatches and price grid of a phone (GOU-5764)', () => {
     shades.lines!.forEach(line =>
       line.variants!.forEach(variant => {
         if (variant.colorLabel) variant.colorLabel = 'Blau'
+        if (variant.gtin === '2') variant.newPrice = 399
       })
     )
     const wrapper = await mountBoth(product(shades), 'de-AT')
@@ -222,6 +294,10 @@ describe('Swatches and price grid of a phone (GOU-5764)', () => {
       expect(names.length).toBeGreaterThan(1)
       expect(new Set(names).size).toBe(names.length)
     }
+    // The other blue, cheaper, stays within reach
+    expect(
+      words(wrapper.get('[data-test="product-variant-other-page"]').text())
+    ).toBe('Weitere Seite Blau, 128 GB: € 399,00 neu')
   })
 
   it('names two memories of one storage apart, in the swatches and in the grid', async () => {

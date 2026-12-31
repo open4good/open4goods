@@ -95,6 +95,8 @@ const withS25Variants = (body, isFrance, search) => ({
               gtin,
               fullSlug: s25Slug(gtin),
               color,
+              // As the vocabulary of smartphones.yml, where "argent" and "vert" only name the colour
+              shade: color === 'BLUE' ? french.toLowerCase() : undefined,
               colorLabel: search.includes('de-AT') ? german : french,
               newPrice,
               usedPrice,

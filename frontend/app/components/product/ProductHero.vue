@@ -145,7 +145,6 @@ import ProductHeroPricing from '~/components/product/ProductHeroPricing.vue'
 import ProductDesignation from '~/components/product/ProductDesignation.vue'
 import ProductHeroVerdict from '~/components/product/ProductHeroVerdict.vue'
 import ProductHeroAlternative from '~/components/product/ProductHeroAlternative.vue'
-import ProductVariantSelector from '~/components/product/ProductVariantSelector.vue'
 import {
   MAX_COMPARE_ITEMS,
   useProductCompareStore,
@@ -178,6 +177,10 @@ export interface ProductHeroBreadcrumb {
 
 const ProductHeroGallery = defineAsyncComponent(
   () => import('~/components/product/ProductHeroGallery.vue')
+)
+// Phones only: the pages of the other categories do not load it
+const ProductVariantSelector = defineAsyncComponent(
+  () => import('~/components/product/ProductVariantSelector.vue')
 )
 const ProductHeroInlineGallery = defineAsyncComponent(
   () => import('~/components/product/ProductHeroInlineGallery.vue')

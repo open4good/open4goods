@@ -2549,6 +2549,8 @@
       "lowest": "lowest price for this storage",
       "nearest": "See the closest version: {target}",
       "absent": "version not listed",
+      "otherPage": "Another page for {color}, {line}: {price}",
+      "from": "from {price}",
       "gridTitle": "Prices by storage and color",
       "gridTitleLines": "Prices by storage",
       "allColors": "All colors",

@@ -2549,6 +2549,8 @@
       "lowest": "niedrigster Preis dieser Speichergröße",
       "nearest": "Zur nächstliegenden Version: {target}",
       "absent": "Version nicht erfasst",
+      "otherPage": "Weitere Seite {color}, {line}: {price}",
+      "from": "ab {price}",
       "gridTitle": "Preise nach Speicher und Farbe",
       "gridTitleLines": "Preise nach Speicher",
       "allColors": "Alle Farben",

@@ -234,6 +234,52 @@ describe('buildVariantView (GOU-5764)', () => {
     }
   })
 
+  it.each<[string, Prices, Prices, string | undefined]>([
+    ['cheaper', [700], [600], '2'],
+    ['alone in sale', [], [600], '2'],
+    ['dearer', [600], [700], undefined],
+    ['at the same price', [600], [600], undefined],
+    ['without offer in the state shown', [], [undefined, 300], undefined],
+  ])(
+    'names the other page of one colour and capacity only when it is worth it (%s)',
+    (_, own, other, gtin) => {
+      const { otherPage, colorChoices } = view(
+        model({
+          128: [
+            variant('1', 'Noir', own, true),
+            variant('2', 'Noir', other),
+            variant('3', 'Bleu', [650]),
+          ],
+          256: [variant('4', 'Noir', [100])],
+        }),
+        'new'
+      )
+
+      expect(otherPage?.variant.gtin).toBe(gtin)
+      // Its own price stays in its place
+      expect(colorChoices[0]).toMatchObject({
+        price: own[0] ?? null,
+        current: true,
+      })
+    }
+  )
+
+  it('gives a swatch its shade, unless two shades share its label', () => {
+    const shades = (label: (shade: string) => string) =>
+      view(
+        model({
+          128: ['bleu nuit', 'bleu clair'].map((shade, index) => ({
+            ...variant(String(index), label(shade), [400], index === 0),
+            shade,
+          })),
+        }),
+        'new'
+      ).colors.map(({ shade }) => shade)
+
+    expect(shades(shade => shade)).toEqual(['bleu nuit', 'bleu clair'])
+    expect(shades(() => 'Blau')).toEqual([null])
+  })
+
   it('lists the states with a price, new first', () => {
     expect(variantBuckets(S25)).toEqual(['new', 'occasion'])
     expect(variantBuckets(model({ 128: [variant('1', 'Vert')] }))).toEqual([])

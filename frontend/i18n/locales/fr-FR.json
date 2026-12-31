@@ -2549,6 +2549,8 @@
       "lowest": "prix le plus bas de la capacité",
       "nearest": "Voir la version la plus proche : {target}",
       "absent": "version non répertoriée",
+      "otherPage": "Autre fiche {color}, {line} : {price}",
+      "from": "à partir de {price}",
       "gridTitle": "Prix par capacité et couleur",
       "gridTitleLines": "Prix par capacité",
       "allColors": "Toutes couleurs",

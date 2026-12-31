@@ -817,7 +817,9 @@ feeds the swatches at the top of a phone page (`ProductVariantSelector`) and the
 price) with `ProductVariantLink`: never write it again in a component. New and second-hand prices never mix:
 `useVariantBucket` holds one state for the swatches, the grid and the tabs of the buy box, the state of the headline
 offer until the reader chooses. The price section hydrates late: the composable keeps the server state until each
-component is mounted. The label of a colour stays visible beside its dot: two shades of one code share the dot.
+component is mounted. The label of a colour stays visible beside its dot: `shade` only tints it, and
+stays out when two shades share one label. `otherPage` links another page of the colour and capacity read, cheaper or
+alone in sale: no swatch nor cell shows it.
 
 ## Similar model (GOU-5754)
 

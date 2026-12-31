@@ -31,6 +31,7 @@
               <span v-else class="product-variant-grid__color">
                 <ProductColorSwatch
                   :color="view.colors[rowIndex]!.code"
+                  :shade="view.colors[rowIndex]!.shade"
                   :label="colorLabel(view.colors[rowIndex]!.key)"
                   aria-hidden="true"
                 />
@@ -46,6 +47,7 @@
                 :bucket="bucket"
                 :context="cellContext(choice, rowIndex, index)"
                 hint="–"
+                :from="linesOnly"
                 :lowest="
                   choice.price !== null && choice.price === view.lowest[index]
                 "
@@ -62,6 +64,11 @@
         </tbody>
       </table>
     </div>
+    <ProductVariantOtherPage
+      :view="view"
+      :bucket="bucket"
+      @follow="chooseBucket(bucket)"
+    />
     <p class="product-variant-grid__legend">
       {{
         linesOnly
@@ -80,6 +87,7 @@ import { buildVariantView, type VariantChoice } from '~/utils/_product-variants'
 import ProductColorSwatch from '~/components/product/ProductColorSwatch.vue'
 import ProductVariantCondition from '~/components/product/ProductVariantCondition.vue'
 import ProductVariantLink from '~/components/product/ProductVariantLink.vue'
+import ProductVariantOtherPage from '~/components/product/ProductVariantOtherPage.vue'
 
 /**
  * Price of every capacity and colour of a phone, in the price section (ADR 0031, § 5, GOU-5764). Only for a model with
@@ -174,6 +182,9 @@ const cellContext = (choice: VariantChoice, row: number, column: number) => {
     // Three capacities fit a 360 px screen
     @media (max-width: 599px)
       padding-inline: var(--space-4)
+      // "à partir de" goes above its price, which has no breaking space
+      text-align: right
+      white-space: normal
 
   &__absent
     color: rgb(var(--v-theme-text-secondary))

@@ -14,7 +14,7 @@
     <slot />
     <span class="d-sr-only">{{ context }}</span>
     <span class="product-variant-link__price" :aria-hidden="true">{{
-      choice.price === null ? hint : priceLabel(choice.price)
+      choice.price === null ? hint : fromPrice(priceLabel(choice.price))
     }}</span>
     <span class="d-sr-only">{{ description }}</span>
   </component>
@@ -42,6 +42,8 @@ const props = defineProps<{
   hint: string
   /** Lowest price of its capacity. */
   lowest?: boolean
+  /** Whether the price stands for several variants: "from". */
+  from?: boolean
 }>()
 const emit = defineEmits<{ follow: [] }>()
 
@@ -50,10 +52,13 @@ const { lineLabel, colorLabel, priceLabel, priceText } = useVariantLabels()
 
 const href = computed(() => props.choice.target.variant.fullSlug)
 
+const fromPrice = (price: string) =>
+  props.from ? t('product.variants.from', { price }) : price
+
 const description = computed(() => {
   const { choice, bucket } = props
   if (choice.price !== null) {
-    const price = priceText(choice.price, bucket)
+    const price = fromPrice(priceText(choice.price, bucket))
     return props.lowest ? `${price}, ${t('product.variants.lowest')}` : price
   }
   const noOffer = t(`product.variants.noOfferOf.${bucket}`)

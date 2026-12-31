@@ -20,6 +20,8 @@ export interface VariantColor {
   /** Its label: two variants with the same label share a swatch. Empty for the unknown colour. */
   key: string
   code: string | null
+  /** Its French shade, for the tint only; `null` when its variants have several ("Blau" for two blues). */
+  shade: string | null
 }
 
 /** What a swatch, a capacity button or a cell of the grid shows and where it leads. */
@@ -49,6 +51,11 @@ export interface VariantView {
    * dearer than another page of its colour and capacity: the cell of the page keeps the price of its buy box.
    */
   lowest: Array<number | null>
+  /**
+   * Another page of the colour and capacity of the page read (the batch joins two pages only when it can prove them the
+   * same phone), when it is cheaper or alone in sale: their swatch and their cell show the page read.
+   */
+  otherPage: PlacedVariant | null
 }
 
 export const variantPrice = (
@@ -104,8 +111,12 @@ export const buildVariantView = (
   for (const item of placed) {
     const key = colorKey(item)
     const code = item.variant.color ?? null
-    if (!colorsByKey.has(key)) {
-      colorsByKey.set(key, { key, code })
+    const shade = item.variant.shade ?? null
+    const known = colorsByKey.get(key)
+    if (!known) {
+      colorsByKey.set(key, { key, code, shade })
+    } else if (known.shade !== shade) {
+      known.shade = null
     }
   }
   // The unknown colour comes last.
@@ -192,6 +203,17 @@ export const buildVariantView = (
         : null
   }
 
+  const ownPrice = price(own)
+  const [sibling] = placed
+    .filter(
+      item =>
+        item !== own &&
+        item.line === own.line &&
+        colorKey(item) === colorKey(own)
+    )
+    .sort(byPrice)
+  const siblingPrice = sibling ? price(sibling) : null
+
   const { linesOnly } = variants
   const hasGrid = lines.length > 1 && (linesOnly || colors.length > 1)
   return {
@@ -227,5 +249,9 @@ export const buildVariantView = (
         .filter(value => value !== null)
       return linesOnly || !prices.length ? null : Math.min(...prices)
     }),
+    otherPage:
+      siblingPrice !== null && (ownPrice === null || siblingPrice < ownPrice)
+        ? sibling!
+        : null,
   }
 }
