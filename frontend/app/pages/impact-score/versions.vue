@@ -36,9 +36,6 @@
               {{ formatDate(entry.date) }}
             </time>
             <span v-else>{{ t('impactScoreVersionsPage.noDate') }}</span>
-            <span v-if="entry.status === 'partial'">
-              · {{ t('impactScoreVersionsPage.partial') }}
-            </span>
           </p>
           <p class="text-body-medium mb-3">
             <strong>{{ t('impactScoreVersionsPage.scopeLabel') }}</strong>
