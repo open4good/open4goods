@@ -818,6 +818,13 @@ one more card of `ProductVigilanceSection`, counted by `ProductVigilanceTeaser`;
 sentence. The values come formatted for the edition: add the unit, never parse them. Names and merchant titles are
 interpolated, never `v-html`.
 
+## Low data quality alert (GOU-5788)
+
+`resolveLowCoverage` (`app/utils/_impact-score-v2.ts`) is its only rule: the product's `realWeightCoverage` is under
+`impactScoreConfig.reservedPlaces.minRealWeightCoverage` of its category, compared like the batch does. No threshold in the
+front; no alert without a coverage or when the category reserves no place. The callers of `useProductVigilance` (page, section,
+teaser) pass the same `categoryDetail.impactScoreConfig`, whose `reservedPlaces` goes through `toProductPageCategory`.
+
 ## Relay page (GOU-4791)
 
 - Page `/relayer-nudger` (`app/pages/relay-nudger/index.vue`, route `relay-nudger` of `LOCALIZED_ROUTE_PATHS`, so in the
