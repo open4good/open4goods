@@ -106,9 +106,10 @@ public class ProductController {
 
     private static final String JOINED_OFFERS = "Add the offers of the same product sold under other barcodes, each with "
             + "its twinGtin, and on the page of a product the values they have for the attributes it lacks "
-            + "(twinAttributes). Where the category keeps one page per product, its lists show that page only. The page "
-            + "of a product of a category whose variants are on gets them too, with base.variants, whatever this view. No "
-            + "other effect in a category where this view is off.";
+            + "(twinAttributes). Where the category keeps one page per product, its lists show that page only. In a "
+            + "category whose variants are on, whatever this view, the page of a product and the searches with a text add "
+            + "the offers of its exact duplicates, and the page has base.variants. No other effect in a category where "
+            + "both are off.";
     private static final String CARDS_JOINED_OFFERS = JOINED_OFFERS + " In a category that enables them, a list or a "
             + "count without query holds one entry per line, that is per model and capacity, instead of one per page: "
             + "offers.line has its price, its number of offers and its colours, and the sort and the filters read them.";

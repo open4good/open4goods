@@ -215,7 +215,7 @@ for its swatches and its price grid. Product page only, with `joinedOffers=true`
 multiget (`VariantLines.LINE_NAME_FIELDS`) with `base.productGroup`: never add a read of the variants elsewhere, and
 read nothing when both flags are off. New and used prices stay apart (`newPrice`, `usedPrice`); the entry of the page
 (`current`) has the prices of its buy box, offers of its exact duplicates included, which the page joins under the same
-flag (the lists do not). `color` is a code, `shade` a French phrase of the
+flag, like the searches with a text and never an entry of a line. `color` is a code, `shade` a French phrase of the
 vocabulary for the tint of the swatch, `colorLabel` the text to show.
 
 `base.nearModel` (`ProductNearModelService`, GOU-5753) links a page that the batch left separate to another one of its
