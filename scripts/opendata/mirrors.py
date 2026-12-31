@@ -956,9 +956,34 @@ def size_category(rows: int) -> str:
     return "1B<n<10B"
 
 
+# Columns of the ImpactScore (``ImpactDataset.SCORE_HEADER``): only in the dataset of a category in version 3 of the
+# method (GOU-5828). No dataset published before holds one of these names, nor a column that ends with ``_score``.
+IMPACT_SCORE_COLUMN_DESCRIPTIONS = {
+    "impact_score": "ImpactScore of the product, from 0 to 20; empty for a product that is not rated.",
+    "impact_score_position": "Rank among the ranked products of the category, 1 for the best.",
+    "impact_score_rated_count": "Number of ranked products of the category when the score was computed.",
+    "impact_score_coverage": "Known share, from 0 to 1: weight of the criteria whose value is known over the weight of "
+                             "the criteria that apply to the product.",
+    "impact_score_status": "RATED or NOT_RATED.",
+    "impact_score_reason": "Why a product is not rated: LOW_COVERAGE, FEW_CRITERIA or NO_REAL_CRITERIA.",
+    "impact_score_not_applicable": "Criteria that do not apply to the product, separated by a vertical bar.",
+    "methodology_version": "Version of the ImpactScore method the score was computed with.",
+    "methodology_revision": "Fingerprint of the method: version, weights, value tables.",
+    "scale_revision": "Fingerprint of the scale: bounds, low values, rules of the criteria that do not apply, "
+                      "thresholds.",
+    "scored_at": "UTC time (ISO 8601) the score was computed.",
+}
+CRITERION_SCORE_SUFFIX = "_score"
+
+
 def column_description(name: str, manifest_description: str | None = None) -> str:
     if name in HF_COLUMN_DESCRIPTIONS:
         return HF_COLUMN_DESCRIPTIONS[name]
+    if name in IMPACT_SCORE_COLUMN_DESCRIPTIONS:
+        return IMPACT_SCORE_COLUMN_DESCRIPTIONS[name]
+    if name.endswith(CRITERION_SCORE_SUFFIX):
+        return (f"Note of the {name.removesuffix(CRITERION_SCORE_SUFFIX)} criterion in the ImpactScore, from 0 to 5, "
+                "5 for the best; empty when the value is unknown or the criterion does not apply.")
     if (manifest_description or "").endswith(INFORMATION_NOTE):
         if name.endswith("_source"):
             return (f"Source of the {name.removesuffix('_source')} value, given for information, "

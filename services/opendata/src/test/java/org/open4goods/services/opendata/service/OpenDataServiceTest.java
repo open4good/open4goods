@@ -812,15 +812,16 @@ class OpenDataServiceTest {
                 .isEqualTo(manifest.impactScore());
 
         // The scale file: what the rows above need to give each score again, read in the configuration
+        // (the direction of a criterion comes from its attribute: this vertical only declares the warranty)
         assertThat(PRODUCT_JSON.readTree(scaleFile("oven"))).isEqualTo(PRODUCT_JSON.readTree("""
                 { "vertical": "oven", "methodologyVersion": 3, "methodologyRevision": "%s", "scaleRevision": "%s",
                   "lowValueRule": "P25", "thresholds": { "minRealCriteriaCount": 2 },
                   "criteria": {
                     "ANNUAL_ENERGY": { "weight": %s, "scoreColumn": "annual_energy_score", "unknown": "LOW_VALUE",
-                      "lowValue": 1.5, "betterIs": "GREATER", "min": 0.0, "max": 10.0 },
+                      "lowValue": 1.5, "min": 0.0, "max": 10.0 },
                     "BRAND_RELIABILITY": { "weight": 0.2, "scoreColumn": "brand_reliability_score", "unknown": "OUT_OF_TOTAL" },
                     "CLASSE_ENERGY": { "weight": %s, "scoreColumn": "classe_energy_score", "unknown": "LOW_VALUE",
-                      "lowValue": 2.0, "betterIs": "GREATER", "min": 0.0, "max": 10.0 },
+                      "lowValue": 2.0, "min": 0.0, "max": 10.0 },
                     "WARRANTY": { "weight": %s, "scoreColumn": "warranty_score", "unknown": "LOW_VALUE",
                       "lowValue": 1.0, "betterIs": "GREATER", "min": 0.0, "max": 10.0 } },
                   "notApplicable": [ { "criterion": "ANNUAL_ENERGY", "attribute": "TYPE", "values": ["OTHER"] } ] }

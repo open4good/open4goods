@@ -29,14 +29,17 @@ import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.opendata.config.OpenDataConfig;
+import org.open4goods.services.opendata.service.OpenDataPublisher;
 import org.open4goods.services.opendata.service.OpenDataService;
 import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /**
@@ -61,9 +64,10 @@ class ImpactScoreOpenDataSampleTest {
 
     @Test
     void sampleOfTheRecomputeScriptIsWhatTheBatchScoresAndTheExportPublishes(@TempDir Path folder) throws Exception {
-        VerticalsConfigService configs = new VerticalsConfigService(new SerialisationService(),
-                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(),
-                String.join(",", VERTICALS.stream().map(id -> id + ":3").toList()), Set.of(BRAND_VERTICAL), Set.of(), true);
+        VerticalsConfigService configs = version3(Set.of(BRAND_VERTICAL));
+        // The products are those of the engine tests, which give a value per criterion read in an attribute: the brand
+        // criterion has none, so they are built from the same verticals without it
+        VerticalsConfigService withoutBrand = version3(Set.of());
         AggregationFacadeService scoring = ImpactScoreRealVerticalsTest.aggregationFacadeService(folder.resolve("logs"),
                 ImpactScoreRealVerticalsTest.barometerBrandService(BRAND_VERTICAL),
                 BrandReliabilityFlag.parse(BRAND_VERTICAL, "PROLINE", id -> true));
@@ -73,7 +77,7 @@ class ImpactScoreOpenDataSampleTest {
         for (String id : VERTICALS) {
             VerticalConfig vertical = configs.getConfigById(id);
             assertThat(vertical.getImpactScoreConfig().isV3Active()).as("%s in version 3", id).isTrue();
-            List<Product> products = ImpactScoreRealVerticalsTest.v3Products(vertical);
+            List<Product> products = ImpactScoreRealVerticalsTest.v3Products(withoutBrand.getConfigById(id));
             for (int i = 0; i < products.size(); i++) {
                 // One product out of three is of a brand the barometer does not rate
                 products.get(i).getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND,
@@ -107,7 +111,12 @@ class ImpactScoreOpenDataSampleTest {
                     return stored.stream().filter(product -> asked.contains(product.getVertical()));
                 });
 
-        assertThat(new OpenDataService(index, openData, new SimpleMeterRegistry(), listed).generateOpendata()).isTrue();
+        // Built as Spring builds it; the publication to the bucket is off, as in any configuration without its keys
+        ObjectProvider<MeterRegistry> meters = provider(new SimpleMeterRegistry());
+        OpenDataService service = new OpenDataService(index, openData, meters, new OpenDataPublisher(openData, meters),
+                provider(listed));
+
+        assertThat(service.generateOpendata()).isTrue();
 
         for (String id : VERTICALS) {
             String csv;
@@ -120,6 +129,21 @@ class ImpactScoreOpenDataSampleTest {
             assertSample("impact-" + id + ".csv", csv);
             assertSample("impact-" + id + "-scale.json", scale);
         }
+    }
+
+    /** The two verticals started in version 3, as a deployment starts them. */
+    private static VerticalsConfigService version3(Set<String> brandVerticals) throws Exception {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver(),
+                String.join(",", VERTICALS.stream().map(id -> id + ":3").toList()), brandVerticals, Set.of(), true);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> ObjectProvider<T> provider(T bean) {
+        ObjectProvider<T> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(bean);
+        when(provider.getIfAvailable(any())).thenReturn(bean);
+        return provider;
     }
 
     /** The sample is worth its test only with every case the script handles. */

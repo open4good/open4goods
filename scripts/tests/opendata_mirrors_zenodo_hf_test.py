@@ -613,6 +613,25 @@ class DatasetCardTest(unittest.TestCase):
         self.assertIn("| `energy_consumption_annual_source` | string | Source of the energy_consumption_annual value, "
                       "given for information, not part of the ImpactScore. | 50% |", card)
 
+    def test_the_columns_of_the_impactscore_are_not_described_as_raw_values(self) -> None:
+        # GOU-5828: the dataset of a category in version 3 of the method
+        names = ["classe_energy", "impact_score", "impact_score_coverage", "scale_revision", "classe_energy_score",
+                 "brand_reliability_score"]
+        tv = entry("impact-tv", TV_ZIP, 1, [])
+        tv["columns"] = [{"name": name, "fillRate": 0.5, "description": "x"} for name in names]
+        plan = mirrors.plan_huggingface(mirrors.Http(FakeHub(exists=False)), {**MANIFEST, "datasets": [tv]}, REPO)
+        card = mirrors.dataset_card(REPO, plan, {"impact-tv": names})
+        self.assertIn("| `classe_energy` | string | Raw value of the criterion, unit in the column name. | 50% |", card)
+        self.assertIn("| `impact_score` | string | ImpactScore of the product, from 0 to 20; empty for a product that "
+                      "is not rated. | 50% |", card)
+        self.assertIn("| `scale_revision` | string | Fingerprint of the scale", card)
+        self.assertIn("| `classe_energy_score` | string | Note of the classe_energy criterion in the ImpactScore, from 0 "
+                      "to 5, 5 for the best; empty when the value is unknown or the criterion does not apply. | 50% |",
+                      card)
+        self.assertIn("| `brand_reliability_score` | string | Note of the brand_reliability criterion", card)
+        self.assertEqual(4, card.count("Raw value of the criterion") + card.count("ImpactScore of the product")
+                         + card.count("Note of the "))
+
 
 class ParquetSqlTest(unittest.TestCase):
     def test_columns_are_declared_as_text_and_only_counters_are_cast(self) -> None:

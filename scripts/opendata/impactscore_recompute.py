@@ -20,6 +20,7 @@ Tolerance: 0.0001. The file rounds a criterion note to 6 decimals and a score to
 the low values of the scale file are not rounded. A weighted mean of notes each off by at most
 0.0000005 is off by as much, so 4 times the mean is off by at most 0.000002; the published score is
 off by at most 0.00005. The two differ by less than 0.000052: any larger gap is a real difference.
+The coverage, computed from the unrounded weights and published with 4 decimals, is within 0.00005.
 
 Exit code: 0 when every score is found again; 1 when a score, a coverage or a threshold differs;
 2 when nothing could be compared (files of two publications, no score, unreadable file).
@@ -97,7 +98,7 @@ def recompute(row, scale):
     return score, coverage, known_count
 
 
-def check(dataset, scale_path, out=sys.stdout):
+def check(dataset, scale_path, out=None):
     """Compares every score of the dataset to the one the scale file gives. Returns the number of differences."""
     scale = json.loads(Path(scale_path).read_text(encoding="utf-8"))
     header, rows = read_rows(dataset)
