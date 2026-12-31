@@ -1,153 +1,29 @@
-# Impact Score (Eco-Score) Computation Methodology
+# Operating the ImpactScore: batch, checks, EPREL
 
-This document details the computation of the **Impact Score** (often referred to as `ECOSCORE` in the codebase), explaining the steps from raw attribute data to the final aggregated score.
+What a batch stores for the **ImpactScore** (`ECOSCORE` in the code), the checks that follow it and the EPREL
+match metrics.
 
-> This page describes the V1 method. The versioned V2 method
-> (real coverage, no imputation, per-vertical switch) is designed in
-> [impactscore/v2-design.md](impactscore/v2-design.md).
->
-> **V2 coverage (wave 1, GOU-1889, gate no. 3):** refrigerators and
-> dishwashers use `methodologyVersion: 2` (merge date 2026-11-14; production
-> follows with the next release train).
-> **Wave 2 (GOU-2605):** washing machines, ovens and smartphones also use
-> `methodologyVersion: 2` (wave date = merge date of the PR, 2026-11-23 if
-> merged today; production with the next release train; EPREL filter kept,
-> `v2.eprelRequired: true`).
-> **Air conditioners (GOU-3096, owner decision of 2026-11-29):** `methodologyVersion: 2`
-> without waiting for wave 3, with one GWP per refrigerant (`v2.criteriaValueTables`, see
-> [v2-design.md](impactscore/v2-design.md), 2.9); in production since that release train.
-> **Wave 3 (GOU-3799):** TVs also use `methodologyVersion: 2` (switch date = the
-> release that ships the PR; production with the next release train). Energy block of
-> option B (`POWER_DENSITY_SDR` and `POWER_CONSUMPTION_SDR`), EPREL filter kept with the
-> excluded EPREL categories. Recount on production after the 2026-12-05 batch: 105 of
-> 2,134 rated TVs become "Not rated" (4.9 %, under the 10 % guard; GOU-3791). Every
-> vertical now uses V2.
-> EPREL filter per vertical: `v2.eprelRequired: false` for refrigerators,
-> `true` for dishwashers, washing machines, ovens, smartphones, air conditioners and TVs (kept; lifting it needs a
-> separate decision).
-> Rollback: set `IMPACTSCORE_METHODOLOGY_OVERRIDES=<vertical>:1`
-> (for example `dishwasher:1`). Re-evaluation happens in the 13:00 batch after
-> the release. Waves 2 and 3: GOU-2186.
+> The method itself (coverage, weights, ranking, switch and rollback) is in
+> [impactscore/v2-design.md](impactscore/v2-design.md), its decisions in
+> [impactscore/decisions.md](impactscore/decisions.md), the normalization of a criterion in
+> [VerticalsConfiguration.md](VerticalsConfiguration.md). Every vertical uses `methodologyVersion: 2`. Sections 1 to 4
+> described the former V1 method; the numbers of the others are kept because other pages cite them.
 
-## Overview
+## Stored score
 
-The Impact Score is a **Weighted Sum** of **Relativized Sub-scores**.
+`ECOSCORE` is stored on **0-20** and never normalized again; `ECOSCORE.relativ.value` is the same score on 0-5
+(`absolute / 4`).
 
-- **Sub-scores**: Individual criteria (e.g., Repairability, Warranty) are first normalized to a **0-5 scale** (by default) using **Sigma Scoring**. When a distribution is too discrete (few distinct values), the system automatically switches to **Percentile Scoring** to preserve meaningful separation.
-- **Impact Score**: These normalized sub-scores are summed according to configured weights to produce the final Impact Score.
+`ECOSCORE` is a reserved name: an attribute cannot declare it in `participateInScores`. A composite with that name
+would replace the weighted 0-20 score with a 0-5 sub-score (this happened to air conditioners through
+`REFRIGERANT_GWP`). `VerticalYamlValidationTest` rejects it in every vertical of the repository; at runtime
+`ParticipatingScoreHelper` ignores it with an error log, so that a configuration override cannot stop a vertical from
+being scored.
 
-## Step-by-Step Computation
+`Score.ranking` counts from the worst real score of the batch (0), `EcoScoreRanking.globalPosition` from the best
+product (1). A criterion shows its position from the best product, `count - ranking`.
 
-### 1. Data Collection & Cardinality Accumulation
-
-**Service**: `AbstractScoreAggregationService` (and subclasses)
-
-As products are processed in a batch, the system tracks the statistical distribution of every scores.
-For each sub-score (attribute), we compute:
-
-- **Count**: Number of products.
-- **Sum**: Sum of raw values.
-- **Min / Max**: Range of raw values.
-- **Mean ($\mu$)**: Average value.
-- **Standard Deviation ($\sigma$)**: Measure of data dispersion (variance).
-
-_Code Reference_: `incrementCardinality` in `AbstractScoreAggregationService.java`.
-
-### 2. Sub-score Relativization (Sigma Scoring)
-
-**Service**: `AbstractScoreAggregationService`
-**Method**: `relativize(Double value, Cardinality abs)`
-
-Raw attribute values are converted to a standard rating (default **0 to 5**).
-This uses a **Sigma (Standard Deviation)** approach to be robust against outliers.
-
-#### Formula
-
-We define a "Normal Range" of **$\pm 2\sigma$** around the Mean ($\mu$).
-
-1. **Calculate Bounds**:
-   $$ LowerBound = \mu - (2 \times \sigma) $$
-   $$ UpperBound = \mu + (2 \times \sigma) $$
-
-2. **Normalize (0 to 1)**:
-   $$ Normalized = \frac{Value - LowerBound}{UpperBound - LowerBound} $$
-
-3. **Scale and Clamp (0 to MaxRating)**:
-   $$ Score = Normalized \times DEFAULT*MAX_RATING $$
-   *(Default Max Rating is 5.0)\_
-
-   The score is clamped to be between 0 and MaxRating.
-
-#### Implications
-
-- A product with an **Average** value gets **2.5 / 5**.
-- A product at **$\mu + 2\sigma$** (top ~2.5% of random normal dist) gets **5 / 5**.
-- A product at **$\mu - 2\sigma$** (bottom ~2.5%) gets **0 / 5**.
-
-#### Low-entropy fallback: Percentile Scoring
-
-> **Inactive today.** This fallback only applies to attributes without
-> `scoring.normalization.method`. Every scored attribute configures one
-> (`SIGMA`, `MINMAX_FIXED` or `MINMAX_OBSERVED`), and no vertical sets
-> `minDistinctValuesForSigma`.
-
-When a criterion has too few distinct values (e.g., power standby reported as only 0 W / 0.5 W / 2 W), sigma scoring collapses values near the mean. In that case, the system switches to **percentile scoring** to restore ranking separation.
-
-**Rule (configurable)**:
-
-```
-if distinctValues < impactScoreConfig.minDistinctValuesForSigma
-  use percentile scoring
-else
-  use sigma scoring
-```
-
-**Percentile formula** (mid-rank):
-
-$$ Percentile = \frac{CountBelow + 0.5 \times CountAt}{TotalCount} $$
-
-The percentile is then scaled to the same 0-5 range and clamped as usual.
-
-### 3. Impact Score Aggregation
-
-**Service**: `EcoScoreAggregationService`
-**Method**: `generateEcoScore`
-
-The final Impact Score is calculated as the **Coefficiented Sum** of the relativized sub-scores.
-
-#### Formula
-
-$$ ImpactScore = \sum (SubScore_i \times Weight_i) $$
-
-- **$SubScore_i$**: The relativized score (0-5) for criteria $i$.
-- **$Weight_i$**: The weighting coefficient defined in the Vertical Configuration (`vConf`).
-
-#### Scale of the Impact Score
-
-The **Impact Score is NOT relativized** again. Weights are normalized so that
-they sum to 4 (`w * 4 / sum(w)`), so the Impact Score is always on a **0-20**
-scale, whatever the configured weights. `ECOSCORE.relativ.value` is the same
-score on 0-5 (`absolute / 4`).
-
-`ECOSCORE` is a reserved name: an attribute cannot declare it in
-`participateInScores`. A composite with that name would replace the weighted
-0-20 score with a 0-5 sub-score (this happened to air conditioners through
-`REFRIGERANT_GWP`). `VerticalYamlValidationTest` rejects it in every vertical
-of the repository; at runtime `ParticipatingScoreHelper` ignores it with an
-error log, so that a configuration override cannot stop a vertical from being
-scored.
-
-### 4. Ranking
-
-`Score.ranking` is the ascending position of a **real** score in the scored
-batch: 0 is the lowest score and `absolute.count - 1` the highest. Virtual
-(imputed) scores are not ranked, so `ranking` and `absolute.count` describe the
-same population. The frontend shows:
-
-- for the Impact Score, "better than X %" with `X = ranking / (count - 1)`;
-- for a criterion, a position from the best product, `count - ranking`.
-
-`EcoScoreRanking.globalPosition` already counts from the best product (1 = best).
+## After the scoring
 
 ### 5. Persistence after a batch
 
@@ -285,23 +161,3 @@ the next 13:00 batch, and without the margin it waited one more day (the 1-day r
 the same day if the product is completed in this batch; the maximum delay is the refresh period plus the completion
 throttle: 2 days for the EPREL index plus `api.eprelRefreshDays` for an associated product, or
 `api.eprelMissRefreshDays` for a product without association whose identifiers did not change.
-
-## Source Code pointers
-
-- **Base Logic**: `api/src/main/java/org/.../AbstractScoreAggregationService.java`
-  - Handles `relativize` logic (Sigma calculation).
-  - Manages `Cardinality` statistics.
-- **Aggregation Logic**: `api/src/main/java/org/.../EcoScoreAggregationService.java`
-
-  - Implements `generateEcoScore`.
-  - Performs the weighted sum.
-  - Skips re-relativization of the final EcoScore.
-
-- **Configuration**:
-  - `StandardiserService.DEFAULT_MAX_RATING` (Default: 5.0).
-  - Vertical YAML files (define weights). See [Verticals Configuration](VerticalsConfiguration.md) for details on file structure (`verticals/*.yml` and `verticals/impactscores/*.yml`).
-  - `impactScoreConfig.minDistinctValuesForSigma` (minimum distinct values required to keep sigma scoring).
-
-## Potential Improvements / Methodology Notes
-
-1. **Dependency Order**: This computation assumes sub-scores are available and can be relativized. The `EcoScoreAggregationService` runs these logic steps generally in the `onProduct` (summation) and `done` (relativization) phases.

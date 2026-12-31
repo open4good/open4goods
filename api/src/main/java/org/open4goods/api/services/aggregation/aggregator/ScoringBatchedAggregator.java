@@ -1,9 +1,13 @@
 package org.open4goods.api.services.aggregation.aggregator;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.AbstractScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -57,9 +61,12 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 	 *
 	 * @param datas products to score; modified in-place
 	 * @param vConf vertical configuration driving score definitions and weights
+	 * @return the normalization applied to each score, merged over the scoring services (a later service wins);
+	 *         written to the ImpactScore scale file (GOU-5818)
 	 */
-	public void score(final Collection<Product> datas, final VerticalConfig vConf) {
+	public Map<String, AppliedScale> score(final Collection<Product> datas, final VerticalConfig vConf) {
 
+		Map<String, AppliedScale> appliedScales = new HashMap<>();
 		int count = datas.size();
 		for (final AbstractAggregationService service : services) {
 			String name = service.getClass().getSimpleName();
@@ -86,7 +93,11 @@ public class ScoringBatchedAggregator extends AbstractAggregator {
 			logger.info("Post computing {} products using {} service", count, name);
 
 			runStep("Post computing", name, vConf, () -> service.done(datas, vConf));
+			if (service instanceof AbstractScoreAggregationService scoreService) {
+				appliedScales.putAll(scoreService.getAppliedScales());
+			}
 		}
+		return appliedScales;
 	}
 
 	/**

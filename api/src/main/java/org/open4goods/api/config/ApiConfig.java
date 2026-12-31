@@ -23,6 +23,7 @@ import org.open4goods.api.services.metriks.GoogleSearchConsoleService;
 import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
+import org.open4goods.api.services.ImpactScoreHistoryWriter;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedPassResumeService;
@@ -141,6 +142,7 @@ import io.micrometer.core.aop.TimedAspect;
 import io.micrometer.core.instrument.MeterRegistry;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.GitProperties;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -275,8 +277,33 @@ public class ApiConfig {
 		return () -> openDataService.setPassHooks(batchRunningMarker::begin, batchRunningMarker::end);
 	}
 
+	/**
+	 * ImpactScore history (GOU-5818): score and scale files of each batch, in {@code impactScoreHistoryFolder}
+	 * (default {@code <rootFolder>/impactscore-history}), never purged. The tag and the commit come from the
+	 * {@code git.properties} of the build, absent when it was built without git.
+	 */
 	@Bean
-	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository,
+	ImpactScoreHistoryWriter impactScoreHistoryWriter(ObjectProvider<GitProperties> gitProperties) {
+		GitProperties git = gitProperties.getIfAvailable();
+		return new ImpactScoreHistoryWriter(java.nio.file.Path.of(apiProperties.getImpactScoreHistoryFolder()),
+				git == null ? null : git.get("closest.tag.name"), git == null ? null : git.getShortCommitId(),
+				java.time.Clock.systemUTC());
+	}
+
+	/**
+	 * Dated copy of the ImpactScore open data after each pass that published its files (GOU-5818).
+	 */
+	@Bean
+	org.springframework.beans.factory.InitializingBean openDataHistoryBinding(
+			org.open4goods.services.opendata.service.OpenDataService openDataService,
+			org.open4goods.services.opendata.config.OpenDataConfig openDataConfig,
+			ImpactScoreHistoryWriter impactScoreHistoryWriter) {
+		return () -> openDataService.setPublishedHook(
+				() -> impactScoreHistoryWriter.copyOpenData(openDataConfig.openDataDirectory()));
+	}
+
+	@Bean
+	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository, ImpactScoreHistoryWriter impactScoreHistoryWriter,
 			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget, FeedReadJournalService feedReadJournalService,
 			SameProductSettings sameProductSettings, GoogleSearchConsoleService googleSearchConsoleService) {
 		BatchService batchService = new BatchService(aggregationFacadeService, completionFacadeService, verticalsConfigService, productRepository,  feedIndexingService, feedService, serialisationService, resourceService, apiProperties);
@@ -285,6 +312,7 @@ public class ApiConfig {
 		batchService.setImpactScoreGuard(impactScoreBatchGuard);
 		batchService.setEprelMatchMetrics(eprelMatchMetrics);
 		batchService.setImpactScoreSnapshotRepository(impactScoreSnapshotRepository);
+		batchService.setImpactScoreHistoryWriter(impactScoreHistoryWriter);
 		batchService.setFrozenForReindex(!reindexTarget.isBlank());
 		batchService.setSameProduct(sameProductSettings);
 		batchService.setPageClicks(new ProductPageClicks(googleSearchConsoleService));

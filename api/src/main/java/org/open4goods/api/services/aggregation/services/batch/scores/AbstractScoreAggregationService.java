@@ -1,6 +1,7 @@
 package org.open4goods.api.services.aggregation.services.batch.scores;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -27,6 +28,7 @@ import org.open4goods.api.services.aggregation.services.batch.scores.normalizati
 import org.open4goods.api.services.aggregation.services.batch.scores.normalization.NormalizationResult;
 import org.open4goods.api.services.aggregation.services.batch.scores.normalization.NormalizationStrategy;
 import org.open4goods.api.services.aggregation.services.batch.scores.normalization.NormalizationStrategyFactory;
+import org.open4goods.api.services.aggregation.services.batch.scores.normalization.ScaleBounds;
 
 /**
  * Base class for all batch score aggregation services.
@@ -56,6 +58,9 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
         /** Value-frequency map used by percentile/quantile normalization strategies. */
         protected Map<String, Map<Double, Integer>> valueFrequencies = new HashMap<>();
 
+        /** Normalization applied to each score of the run, recorded by {@link #done} for the scale file (GOU-5818). */
+        private final Map<String, AppliedScale> appliedScales = new HashMap<>();
+
         private final Set<String> legacyScoringLogged = ConcurrentHashMap.newKeySet();
 
         public AbstractScoreAggregationService(Logger logger) {
@@ -69,6 +74,7 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
                 batchDatas.clear();
                 absoluteCardinalities.clear();
                 valueFrequencies.clear();
+                appliedScales.clear();
                 legacyScoringLogged.clear();
         }
 
@@ -128,6 +134,10 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 			}
 		}
 
+
+		for (String scoreName : batchDatas.keySet()) {
+			appliedScales.put(scoreName, appliedScale(scoreName, vConf));
+		}
 
 		////////////////////////
 		// Setting the ranking and worse / best bags
@@ -310,6 +320,50 @@ public abstract class AbstractScoreAggregationService extends AbstractAggregatio
 			logLegacyScoring(scoreName);
 		}
 		return result.value();
+	}
+
+	/**
+	 * Normalization applied to each score by the last run ({@link #done}), keyed by score name. Read by the
+	 * ImpactScore history writer (GOU-5818).
+	 *
+	 * @return an unmodifiable view, empty before {@link #done}
+	 */
+	public Map<String, AppliedScale> getAppliedScales() {
+		return Collections.unmodifiableMap(appliedScales);
+	}
+
+	/**
+	 * Describes how {@link #relativizeScoreValue} normalised a score in this run, with the same method resolution.
+	 * A failure here only loses the bounds: it never stops the scoring run.
+	 */
+	private AppliedScale appliedScale(String scoreName, VerticalConfig vConf) {
+		Cardinality abs = absoluteCardinalities.get(scoreName);
+		AttributeConfig attributeConfig = effectiveScoring(scoreName, vConf);
+		ScoreNormalizationMethod method = resolveNormalizationMethod(attributeConfig);
+		String label;
+		ScaleBounds bounds = null;
+		try {
+			if (method == null && shouldUsePercentileScoring(scoreName, vConf)) {
+				label = "PERCENTILE_LEGACY";
+			} else if (method == null) {
+				label = "SIGMA_LEGACY";
+				bounds = NormalizationStrategyFactory.strategyFor(ScoreNormalizationMethod.SIGMA)
+						.bounds(new NormalizationContext(abs, null), null);
+			} else {
+				label = method.name();
+				NormalizationStrategy strategy = NormalizationStrategyFactory.strategyFor(method);
+				bounds = strategy == null ? null
+						: strategy.bounds(new NormalizationContext(abs, valueFrequencies.get(scoreName)), attributeConfig);
+			}
+		} catch (RuntimeException e) {
+			dedicatedLogger.warn("Applied bounds of score {} not resolved: {}", scoreName, e.toString());
+			label = method == null ? "UNKNOWN" : method.name();
+		}
+		String betterIs = attributeConfig == null || attributeConfig.getImpactBetterIs() == null ? null
+				: attributeConfig.getImpactBetterIs().name();
+		return new AppliedScale(label, bounds == null ? null : bounds.lower(), bounds == null ? null : bounds.upper(),
+				betterIs, abs == null ? null : abs.getCount(), abs == null ? null : abs.getAvg(),
+				abs == null ? null : abs.getStdDev());
 	}
 
 	private boolean shouldUsePercentileScoring(String scoreName, VerticalConfig vConf) {

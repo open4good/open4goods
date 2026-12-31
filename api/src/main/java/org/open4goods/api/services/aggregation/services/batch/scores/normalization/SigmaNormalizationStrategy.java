@@ -52,4 +52,17 @@ public class SigmaNormalizationStrategy extends AbstractNormalizationStrategy {
         double normalized = (value - lowerBound) / (upperBound - lowerBound);
         return new NormalizationResult(scaleAndClamp(normalized, attributeConfig), false);
     }
+
+    @Override
+    public ScaleBounds bounds(NormalizationContext context, AttributeConfig attributeConfig) {
+        Cardinality abs = context == null ? null : context.cardinality();
+        if (abs == null || abs.getAvg() == null || abs.getStdDev() == null || abs.getStdDev() == 0.0) {
+            return null;
+        }
+        ScoreNormalizationParams params = resolveParams(attributeConfig);
+        double k = params.getSigmaK() == null ? 2.0 : params.getSigmaK();
+        double lowerBound = abs.getAvg() - k * abs.getStdDev();
+        double upperBound = abs.getAvg() + k * abs.getStdDev();
+        return Math.abs(upperBound - lowerBound) < EPSILON ? null : new ScaleBounds(lowerBound, upperBound);
+    }
 }

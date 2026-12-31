@@ -30,4 +30,17 @@ public interface NormalizationStrategy {
      */
     NormalizationResult normalize(Double value, NormalizationContext context, AttributeConfig attributeConfig)
             throws ValidationException;
+
+    /**
+     * Raw-value bounds this strategy applies for the batch described by {@code context}, with the same formulas as
+     * {@link #normalize}. Recorded in the ImpactScore scale file of each batch (GOU-5818).
+     *
+     * @param context         batch-wide statistics
+     * @param attributeConfig vertical attribute configuration
+     * @return the applied bounds, or {@code null} when the strategy has no linear bounds (mapping, binary,
+     *         percentile, constant) or the distribution is degenerate
+     */
+    default ScaleBounds bounds(NormalizationContext context, AttributeConfig attributeConfig) {
+        return null;
+    }
 }

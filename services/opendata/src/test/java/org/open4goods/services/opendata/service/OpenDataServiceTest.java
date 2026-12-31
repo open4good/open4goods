@@ -541,6 +541,24 @@ class OpenDataServiceTest {
         assertThat(events).containsExactly("start", "end");
     }
 
+    /** GOU-5818: the api copies the ImpactScore files after a published pass, never after a failed one. */
+    @Test
+    void publishedHookRunsAfterAPublishedPassOnlyAndItsFailureChangesNothing() {
+        java.util.List<String> events = new java.util.ArrayList<>();
+        service.setPublishedHook(() -> {
+            events.add("published");
+            throw new IllegalStateException("disk full");
+        });
+        exportReturns(buildProduct("9781234567890", BarcodeType.ISBN_13), buildProduct("1234567890123", BarcodeType.GTIN_13));
+        assertThat(service.generateOpendata()).isTrue();
+        assertThat(events).containsExactly("published");
+
+        events.clear();
+        when(productRepository.exportAllAdaptive(any(String[].class), anyInt(), any(ExportReadReport.class))).thenThrow(new IllegalStateException("ES down"));
+        assertThat(service.generateOpendata()).isFalse();
+        assertThat(events).isEmpty();
+    }
+
     @Test
     void failedPassShouldNotPublish() {
         OpenDataPublisher publisher = Mockito.mock(OpenDataPublisher.class);

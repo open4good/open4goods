@@ -5,7 +5,6 @@ owned, and linked from this index when they become durable project knowledge.
 
 ## Sections
 
-- `api/`: public API and endpoint documentation.
 - `architecture/`: cross-module architecture notes and long-lived technical designs.
 - `adr/`: architecture decision records.
 - `business/`: mission, governance, product, and project-management material.
@@ -59,8 +58,12 @@ owned, and linked from this index when they become durable project knowledge.
 - [Ranking and listing disclosure, art. D111-6 C. conso (GOU-1995)](business/ranking-and-listing-disclosure.md)
 - [Editorial line for blog and guides, in French (GOU-3060)](business/editorial-line.md)
 - [External GTIN/ISBN datasources: integration plans](datasources/integration/README.md)
+- [ImpactScore tables per category, generated from the configuration, in French (GOU-5829)](impactscore/tableaux.md)
 - [ImpactScore V2 design (versioned methodology, coverage, switch, simulation)](impactscore/v2-design.md)
 - [ImpactScore V1/V2 simulation of 2026-11-13 (GOU-1887)](impactscore/v2-simulation-2026-11-13.md)
+- [ImpactScore method decisions, in French](impactscore/decisions.md)
+- [ImpactScore operation: batch, checks, EPREL metrics](ImpactScore_Computation.md)
+- [Verticals configuration: files, matrices, scoring of a criterion](VerticalsConfiguration.md)
 - [Extended EPREL collect by headless Claude Code, POC tool (GOU-3274)](../scripts/extended-eprel/README.md)
 - [ADR 0001: EPREL matching logic scoring](adr/0001-eprel-matching-logic-scoring.md)
 - [ADR 0002: Product model identity confidence](adr/0002-product-model-identity-confidence.md)

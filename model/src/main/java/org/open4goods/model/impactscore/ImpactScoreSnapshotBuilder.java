@@ -131,7 +131,14 @@ public final class ImpactScoreSnapshotBuilder {
 		return YearMonth.from(at.atZone(ZoneOffset.UTC));
 	}
 
-	private static Double ratedScore(Product product, ImpactScoreMeta meta) {
+	/**
+	 * The score on 20 of a rated product, as published.
+	 *
+	 * @param product the product
+	 * @param meta    its ImpactScore meta, may be {@code null}
+	 * @return the score on 20, {@code null} when not rated or when the ImpactScore is virtual
+	 */
+	public static Double ratedScore(Product product, ImpactScoreMeta meta) {
 		if (meta == null || !ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())) {
 			return null;
 		}
