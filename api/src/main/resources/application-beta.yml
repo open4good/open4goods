@@ -73,9 +73,10 @@ feed:
     # GOU-5539: a restart no longer drops the rest of the pass. Prod by its own PR. Rollback: false, then restart.
     resume-pass:
       enabled: true
-    # GOU-5704: the feed lines are measured against the registry (GET /feeds/line-registry), none is skipped. Prod by its
-    # own card. Rollback: off, then restart; the files stay in feed-line-registry/ until a reset.
-    line-registry: measure
+    # GOU-5708: a feed line unchanged since its offer was written is skipped, and the registry decides when its offer
+    # goes (GET /feeds/line-registry, docs/operations/feed-line-registry.md). Beta only, prod by its own card.
+    # Rollback: measure or off, then restart; every offer lives 2 days again.
+    line-registry: on
     # GOU-5439: at 11:30 and 18:30 (Paris), these feeds are read again when Awin imported them since their last OK read.
     # They hold the offers of most product pages. Beta only, prod needs the owner's approval. Rollback: empty the list.
     # Never the feed of a merchant that has only one: its reread would make offers expire (skipped with a WARN).

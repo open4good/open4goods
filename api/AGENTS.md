@@ -1093,8 +1093,9 @@ Lots 1, 3a et 3b de GOU-5542. En `measure`, aucune offre ne change. `FeedLineReg
 Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLineFingerprint`, prise avant
 `parseCsvLine`). Une ligne refusée ou sans GTIN valide n'a pas d'entrée.
 
-- **Réglage** `feed.indexation.line-registry` : `off` (défaut, ni fichier ni empreinte), `measure` (bêta seule, posée
-  dans `application-beta.yml`), `on` (lignes sautées et offres suivies par le registre, éteint partout). Retour
+- **Réglage** `feed.indexation.line-registry` : `off` (défaut, ni fichier ni empreinte), `measure` (lignes mesurées,
+  aucune sautée), `on` (lignes sautées et offres suivies par le registre ; bêta seule, posé dans
+  `application-beta.yml`, GOU-5708). Retour
   arrière : `off` ou `measure` puis redémarrage ; les fichiers de `measure` restent jusqu'à une remise à zéro, ceux de
   `on` sont supprimés au démarrage. Mode d'emploi : `docs/operations/feed-line-registry.md`.
 - **Fichiers** sous `feed-line-registry/` du dossier de travail (`ApiProperties.getFeedLineRegistryFolder()`) :
@@ -1129,7 +1130,7 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   fusion). Mesure : `mvn -q --offline -pl api test -Dtest='FeedLineRegistryServiceTest#theHeapDoesNotGrowWithTheEntries'
   -Dfeed.line.registry.entries=5000000 -DargLine=-Xmx48m`. Le 30/12/2026, pour 5 M de lignes : tas de 30 Mo après GC
   (comme pour 10 000), état de 114 Mo, fusion de 6,6 s ; jusqu'à 4 fois l'état sur disque pendant la fusion.
-- **Mode `on` (GOU-5707, éteint partout)** : une ligne identique hors de nos catégories est sautée avant
+- **Mode `on` (GOU-5707, bêta seule)** : une ligne identique hors de nos catégories est sautée avant
   `parseCsvLine`, et compte comme lue. Son empreinte n'est valide qu'une fois sa fiche écrite dans Elasticsearch, et si
   l'offre que la fiche montre est la sienne (`PriceAggregationService.showsFragment`, après le dernier fragment du lot) :
   `DataFragment.onWritten` suit l'écriture complète ou partielle jusqu'à `IndexationQueue.done`, qui ne confirme que les

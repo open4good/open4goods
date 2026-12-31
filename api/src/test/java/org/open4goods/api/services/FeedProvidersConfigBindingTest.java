@@ -141,10 +141,13 @@ class FeedProvidersConfigBindingTest {
         assertThat(boundIndexing(environment).getPresumedStock()).isEqualTo(PresumedStock.ON);
     }
 
-    /** GOU-5704: the line registry is off by default and in prod, measured in beta; YAML reads off as a boolean. */
+    /**
+     * GOU-5704, GOU-5708: the line registry is off by default and in prod, and skips the unchanged lines in beta; YAML
+     * reads off and on as booleans.
+     */
     @ParameterizedTest
     @ValueSource(strings = {"application-beta.yml", "application-prod.yml"})
-    void theLineRegistryIsMeasuredInBetaOnly(String profileFile) throws IOException {
+    void theLineRegistrySkipsLinesInBetaOnly(String profileFile) throws IOException {
         assertThat(new FeedIndexingProperties().getLineRegistry()).isEqualTo(FeedIndexingProperties.LineRegistry.OFF);
         StandardEnvironment environment = loadApplicationYml();
         assertThat(boundIndexing(environment).getLineRegistry()).isEqualTo(FeedIndexingProperties.LineRegistry.OFF);
@@ -153,7 +156,7 @@ class FeedProvidersConfigBindingTest {
                 .forEach(environment.getPropertySources()::addFirst);
 
         assertThat(boundIndexing(environment).getLineRegistry()).isEqualTo(profileFile.contains("beta")
-                ? FeedIndexingProperties.LineRegistry.MEASURE
+                ? FeedIndexingProperties.LineRegistry.ON
                 : FeedIndexingProperties.LineRegistry.OFF);
     }
 

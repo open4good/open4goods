@@ -213,8 +213,8 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 - `feed.indexation.resume-pass` (GOU-5539): `enabled` (`false` by default, `true` in beta), `max-age` (16 h) and
   `max-resumes` (3). At startup the api queues again the feeds that its last full pass had not finished, with the
   original start of the pass. Rules, limits and rollback: `api/AGENTS.md`.
-- `feed.indexation.line-registry` (GOU-5704, ADR 0030): `off` by default, `measure` in beta; `on` skips the unchanged
-  lines and lets the registry of the api decide when their offers go (GOU-5708). See
+- `feed.indexation.line-registry` (GOU-5704, ADR 0030): `off` by default, `on` in beta; `on` skips the unchanged
+  lines and lets the registry of the api decide when their offers go (GOU-5708), `measure` only records them. See
   [Feed line registry](#feed-line-registry-gou-5704-adr-0030) and `docs/operations/feed-line-registry.md`.
 
 ## Interrupted imports
