@@ -477,6 +477,10 @@ between, so the text never says "100 %" nor "0 %":
 | `PODIUM` | rank 2 or 3 |
 | `MIDDLE` / `HIGH` | `worse` below 67 %, or from 67 % |
 
+The score block cuts the ranking at the median ("lower half", "upper half"), not in
+thirds. `MIDDLE` covers both sides, so its wordings give the share of worse products
+and never judge it ("in the middle of the ranking", "an average result") (GOU-5776).
+
 - A badly ranked product cites a weak point first: its weakest criterion, or its
   energy sentence when an energy criterion is below the midpoint. Without any
   known weak point, no strong point is cited either.
