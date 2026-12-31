@@ -162,7 +162,7 @@ the detail):
 | Field | Content |
 | --- | --- |
 | `scaleRevision` | The scale the stored score was computed on, also in `scores.scores.ECOSCORE.metadatas.scaleRevision` |
-| `criteria[]` | One line per criterion, heaviest first: `status` (`known`, `unknown`, `notApplicable`), `value`, `grade`, `valueLabel` (for a criterion read in a value table, the value the table read, labelled in the language of the edition: `R32` for a GWP of 675, `OLED` for a panel family of 0; then no `grade`), `relativeValue` (the note out of 5, the low value when unknown), `weight`, `points` (out of 20; they add up to the score) and `maxPoints`. A brand criterion (`type: brand`) is listed only when the brand has a value |
+| `criteria[]` | One line per criterion, heaviest first: `status` (`known`, `unknown`, `notApplicable`), `value`, `grade`, `valueLabel` (for a criterion read in a value table, the value the table read, labelled in the language of the edition: `R32` for a GWP of 675, `OLED` for a panel family of 0; then no `grade`, and no label once the attribute of the product no longer gives the stored value), `relativeValue` (the note out of 5, the low value when unknown), `weight`, `points` (out of 20; they add up to the score) and `maxPoints`. A brand criterion (`type: brand`) is listed only when the brand has a value |
 | `possibleMin`, `possibleMax` | The score with every unknown criterion at 0, then at 5. Both equal the score when nothing is unknown |
 | `brandCriteria[].effectiveWeight` | `maxPoints / 20` of the brand criterion: its weight over the weights counted in the score |
 

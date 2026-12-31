@@ -1326,6 +1326,45 @@ class VerticalYamlValidationTest {
         }
     }
 
+    /**
+     * GOU-5825: the planned value table of the panel family of a TV (header of
+     * {@code attributes/DISPLAY_PANEL_FAMILY.yml}), not shipped yet, read with the shipped mappings of the display
+     * technology: each of the eleven technologies of the catalogue, written as on a page, is read at its key or not at
+     * all.
+     */
+    @Test
+    void thePlannedPanelFamilyTableReadsEachDisplayTechnologyAtItsKey() {
+        Map<String, Double> planned = new LinkedHashMap<>();
+        List.of("LCD", "LED", "QLED", "NEO_QLED", "QNED", "MINI_LED", "NANOCELL").forEach(code -> planned.put(code, 1.0));
+        List.of("OLED", "QD_OLED").forEach(code -> planned.put(code, 0.0));
+        ImpactScoreCriterionValueTable table = valueTable("DISPLAY_TECHNOLOGY", planned);
+        AttributeConfig technology = verticalsConfigService.getConfigById("tv").getAttributesConfig()
+            .getAttributeConfigByKey("DISPLAY_TECHNOLOGY");
+        Map<String, String> mappings = technology.getMappings();
+
+        Map<String, String> keys = new LinkedHashMap<>();
+        keys.put("LCD", "LCD");
+        keys.put("LED", "LED");
+        keys.put("QLED", "QLED");
+        keys.put("NEO QLED", "NEO_QLED");
+        keys.put("QNED", "QNED");
+        keys.put("Mini LED", "MINI_LED");
+        keys.put("NANOCELL", "NANOCELL");
+        keys.put("OLED", "OLED");
+        keys.put("QD-OLED", "QD_OLED");
+        keys.put("MICRO LED", null);
+        keys.put("PLASMA", null);
+        keys.forEach((written, key) -> {
+            assertThat(table.keyFor(written, mappings)).as(written).isEqualTo(key);
+            assertThat(table.valueFor(written, mappings)).as(written).isEqualTo(key == null ? null : planned.get(key));
+        });
+        assertThat(table.keyFor("OLED EVO", mappings)).isEqualTo("OLED");
+        assertThat(table.keyFor("QD_OLED", mappings)).as("the canonical code too").isEqualTo("QD_OLED");
+        // Each key of the table, and the two technologies left out, has a French label for the API to serve
+        Stream.concat(planned.keySet().stream(), Stream.of("MICRO_LED", "PLASMA"))
+            .forEach(code -> assertThat(technology.valueLabel(code, "fr")).as(code).isNotBlank());
+    }
+
     @Test
     void v2ValueTableOfAnUnweightedCriterionIsRefused() {
         assertV2Refused(v2 -> v2.getCriteriaValueTables().put("NOT_WEIGHTED", valueTable("CLASSE_ENERGY_SDR", Map.of("A", 1.0))),

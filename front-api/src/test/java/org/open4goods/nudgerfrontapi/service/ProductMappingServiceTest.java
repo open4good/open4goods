@@ -38,6 +38,7 @@ import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreGradeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ImpactScoreCalculationCriterionDto;
@@ -2874,11 +2875,13 @@ class ProductMappingServiceTest {
                 double best = number(criterion.get("bestValue"));
                 note = Math.max(0.0, Math.min(5.0, 5.0 * (number(criterion.get("value")) - worst) / (best - worst)));
             } else {
-                note = ((List<Map<String, Object>>) criterion.get("grades")).stream()
-                        // A class is named by grade, a value of a value table by valueLabel
-                        .filter(grade -> grade.get("grade").equals(criterion.getOrDefault("grade",
-                                criterion.get("valueLabel"))))
-                        .mapToDouble(grade -> number(grade.get("relativeValue"))).findFirst().orElseThrow();
+                // Found by the number of the product, never by a name: several entries may share it, with one note
+                List<Double> notes = ((List<Map<String, Object>>) criterion.get("grades")).stream()
+                        .filter(grade -> number(grade.get("value")) == number(criterion.get("value")))
+                        .map(grade -> number(grade.get("relativeValue"))).toList();
+                assertThat(notes).as("%s: entries of grades worth %s", criterion.get("criterion"),
+                        criterion.get("value")).isNotEmpty().containsOnly(notes.getFirst());
+                note = notes.getFirst();
             }
             assertThat(note).as("%s: the note the file gives", criterion.get("criterion"))
                     .isCloseTo(number(criterion.get("relativeValue")), offset(1e-9));
@@ -3074,24 +3077,61 @@ class ProductMappingServiceTest {
                 .filter(criterion -> "DISPLAY_PANEL_FAMILY".equals(criterion.get("criterion"))).findFirst().orElseThrow();
         assertThat(panelOfFile).containsEntry("valueLabel", "OLED").containsEntry("scaleType", "grades")
                 .doesNotContainKeys("grade", "worstValue", "bestValue", "unit");
-        assertThat(panelOfFile.get("grades").toString()).contains("grade=OLED, relativeValue=0.0",
-                "grade=QLED, relativeValue=5.0");
-        assertThat(scoreFromFile(file)).as("the note of OLED is found in the grades of the file")
+        assertThat(panelOfFile.get("grades").toString()).contains("grade=OLED, value=0.0, relativeValue=0.0",
+                "grade=QLED, value=1.0, relativeValue=5.0");
+        assertThat(scoreFromFile(file)).as("the note of the number 0 is found in the grades of the file")
                 .isCloseTo(oled.ecoscore().getValue(), offset(1e-9));
+        assertThat((String) file.get("formula")).contains("the entry of grades whose value is value");
 
         // Another technology of the table, labelled in French; one the table does not hold is unknown
         oled.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY", new IndexedAttribute("DISPLAY_TECHNOLOGY", "QD-OLED"));
         assertThat(pageOf(oled, tv).criteria()).filteredOn(line -> "DISPLAY_PANEL_FAMILY".equals(line.criterion()))
                 .extracting(ProductImpactScoreCriterionDto::valueLabel).containsExactly("QD-OLED");
-        // The technology changed since the batch: the stored 0 is no longer what the table reads, nothing is named
+        // The technology changed since the batch: the stored 0 is no longer what the table reads, nothing is named,
+        // and the file still gives the score, since the note is found by the number
         oled.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY", new IndexedAttribute("DISPLAY_TECHNOLOGY", "QLED"));
         assertThat(pageOf(oled, tv).criteria()).filteredOn(line -> "DISPLAY_PANEL_FAMILY".equals(line.criterion()))
                 .extracting(ProductImpactScoreCriterionDto::valueLabel).containsOnlyNulls();
-        values.remove("DISPLAY_PANEL_FAMILY");
-        Product unknown = ratedInVersionThree(tv, values, Map.of());
-        unknown.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY", new IndexedAttribute("DISPLAY_TECHNOLOGY", "MICRO_LED"));
-        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(pageOf(unknown, tv))).as("unknown: no label")
-                .doesNotContain("valueLabel");
+        Map<String, Object> changed = calculationFile(oled);
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(changed)).doesNotContain("valueLabel");
+        assertThat(scoreFromFile(changed)).as("without valueLabel").isCloseTo(oled.ecoscore().getValue(), offset(1e-9));
+
+        // The eleven technologies of the catalogue, written as on a page: nine in the planned table, two out of it
+        ImpactScoreCriterionValueTable table = tv.getImpactScoreConfig().criterionValueTable("DISPLAY_PANEL_FAMILY");
+        Map<String, String> mappings = tv.getAttributesConfig().getAttributeConfigByKey("DISPLAY_TECHNOLOGY")
+                .getMappings();
+        Map<String, String> labels = new LinkedHashMap<>();
+        labels.put("LCD", "LCD");
+        labels.put("LED", "LED");
+        labels.put("QLED", "QLED");
+        labels.put("NEO QLED", "Neo QLED");
+        labels.put("QNED", "QNED");
+        labels.put("MINI_LED", "Mini LED");
+        labels.put("NANOCELL", "NanoCell");
+        labels.put("OLED", "OLED");
+        labels.put("QD-OLED", "QD-OLED");
+        labels.put("MICRO_LED", null);
+        labels.put("PLASMA", null);
+        for (Map.Entry<String, String> technology : labels.entrySet()) {
+            Double stored = table.valueFor(technology.getKey(), mappings);
+            assertThat(stored).as("%s in the table", technology.getKey())
+                    .isEqualTo(technology.getValue() == null ? null
+                            : technology.getValue().contains("OLED") ? Double.valueOf(0.0) : Double.valueOf(1.0));
+            Map<String, Double> known = new LinkedHashMap<>(values);
+            known.remove("DISPLAY_PANEL_FAMILY");
+            if (stored != null) {
+                known.put("DISPLAY_PANEL_FAMILY", stored);
+            }
+            Product product = ratedInVersionThree(tv, known, Map.of());
+            product.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY",
+                    new IndexedAttribute("DISPLAY_TECHNOLOGY", technology.getKey()));
+            ProductImpactScoreCriterionDto line = pageOf(product, tv).criteria().stream()
+                    .filter(criterion -> "DISPLAY_PANEL_FAMILY".equals(criterion.criterion())).findFirst().orElseThrow();
+            assertThat(line.status()).as(technology.getKey()).isEqualTo(stored == null ? "unknown" : "known");
+            assertThat(line.valueLabel()).as(technology.getKey()).isEqualTo(technology.getValue());
+            assertThat(scoreFromFile(calculationFile(product))).as(technology.getKey())
+                    .isCloseTo(product.ecoscore().getValue(), offset(1e-9));
+        }
 
         // A table of measures: an air conditioner on R32 keeps its bounds, and its GWP of 675 is named
         VerticalConfig airConditioner = verticals.getConfigById("air-conditioner");

@@ -55,6 +55,7 @@ public record ImpactScoreCalculationDto(
     public static final String FORMULA = "score = sum of points. points = 4 x weight x relativeValue / countedWeight. "
             + "countedWeight = sum of weight over the criteria that have a relativeValue. relativeValue: with status "
             + "known and scaleType bounds, 5 x (value - worstValue) / (bestValue - worstValue), kept between 0 and 5; "
-            + "with status known and scaleType grades, the relativeValue of grade in grades; with status unknown, "
-            + "lowValue; for a criterion of type brand, as given. A criterion with status notApplicable does not count.";
+            + "with status known and scaleType grades, the relativeValue of the entry of grades whose value is value "
+            + "(several entries may share a value: they have the same relativeValue); with status unknown, lowValue; "
+            + "for a criterion of type brand, as given. A criterion with status notApplicable does not count.";
 }
