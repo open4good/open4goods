@@ -3,6 +3,7 @@ package org.open4goods.api.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -131,6 +133,9 @@ class FeedLineSkippingTest {
 	/** What the ingestion does to the index while the offers of the absent GTINs are rewritten, once. */
 	private Runnable duringTheRemoval;
 
+	/** Name of the batch in progress, as {@code BatchService.runningBatch()} gives it. */
+	private final AtomicReference<String> batch = new AtomicReference<>();
+
 	/** A row of a feed. */
 	private record Row(String gtin, String url, double price, boolean inStock, ProductCondition condition) {
 
@@ -193,7 +198,8 @@ class FeedLineSkippingTest {
 			// As ApiConfig wires it
 			registry = new FeedLineRegistryService(folder, journal, barcodes, () -> new long[0], clock,
 					new FeedLineRegistryService.Skipping(() -> () -> true, activity, byFeedRead::verdict,
-							new FeedLineAbsentOffers(folder, index(), mock(ElasticsearchClient.class), "products", byFeedRead)));
+							new FeedLineAbsentOffers(folder, index(), mock(ElasticsearchClient.class, RETURNS_DEEP_STUBS),
+									"products", byFeedRead, batch::get)));
 			byFeedRead.follow(registry);
 		}
 	}
@@ -391,6 +397,35 @@ class FeedLineSkippingTest {
 		assertThat(lastReport(GROUP_1).unfollowed()).isEqualTo(1);
 		assertThat(shown()).as("removed from the index by the registry").isEmpty();
 		assertThat(kept(OTHER.gtin())).containsExactly("other 50.0");
+		assertThat(handedOver()).isEmpty();
+	}
+
+	/**
+	 * GOU-5871: the line goes from a complete pass merged while a batch runs. Its offer is left in the index, where the
+	 * batch computes prices again, and goes at the first check after the batch.
+	 */
+	@Test
+	void anOfferAbsentFromACompletePassWaitsForTheEndOfTheBatch() throws Exception {
+		twoDays(row("a", 20), OTHER);
+
+		batch.set("scheduled full batch");
+		now.addAndGet(DAY);
+		read(GROUP_1, pass(), OTHER, THIRD);
+		assertThat(lastReport(GROUP_1).kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport(GROUP_1).unfollowed()).isEqualTo(1);
+		assertThat(handedOver()).containsExactly(Long.valueOf(GTIN));
+		assertThat(shown()).as("left in the index during the batch").containsExactly("a 20.0");
+		assertThat(products.get(Long.valueOf(GTIN)).getPrice().getOffers()).allMatch(offer -> offer.getExpiresAt() != null);
+
+		now.addAndGet(Duration.ofHours(2).toMillis());
+		tick();
+		assertThat(handedOver()).containsExactly(Long.valueOf(GTIN));
+		assertThat(shown()).containsExactly("a 20.0");
+
+		batch.set(null);
+		now.addAndGet(Duration.ofMinutes(1).toMillis());
+		tick();
+		assertThat(shown()).isEmpty();
 		assertThat(handedOver()).isEmpty();
 	}
 

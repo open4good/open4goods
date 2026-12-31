@@ -719,6 +719,9 @@ public class ApiConfig {
 	 * lines in {@code feed.indexation.line-registry: measure} and {@code on}. In {@code on} (GOU-5707, GOU-5708) it skips
 	 * the unchanged lines and decides for the offers of these lines: {@link OfferExpiryByFeedRead#follow} is called here
 	 * and nowhere else, so that the {@code expiresAt} of an offer counts exactly when lines are skipped.
+	 *
+	 * <p>The batch service, built from the feed reads that hold this registry, is asked for at the check of each minute
+	 * only, in {@code on} only (GOU-5871): no cycle, and nothing asked for in the other modes.
 	 */
 	@Bean
 	FeedLineRegistryService feedLineRegistryService(FeedIndexingProperties feedIndexingProperties,
@@ -726,14 +729,15 @@ public class ApiConfig {
 			ProductRepository productRepository, VerticalsConfigService verticalsConfigService,
 			DataFragmentStoreService dataFragmentStoreService, DatasourceOfferActivityService datasourceOfferActivityService,
 			OfferExpiryByFeedRead offerExpiryByFeedRead, ObjectProvider<ElasticsearchClient> elasticsearchClient,
-			@Value(Product.INDEX_NAME) String productIndex) {
+			@Value(Product.INDEX_NAME) String productIndex, ObjectProvider<BatchService> batchService) {
 		Path folder = Path.of(apiProperties.getFeedLineRegistryFolder());
 		boolean skips = feedIndexingProperties.getLineRegistry() == FeedIndexingProperties.LineRegistry.ON;
 		FeedLineRegistryService registry = new FeedLineRegistryService(folder, feedReadJournalService,
 				barcodeValidationService, () -> categoryProductIds(productRepository, verticalsConfigService),
 				Clock.systemUTC(), skips ? new FeedLineRegistryService.Skipping(dataFragmentStoreService,
 						datasourceOfferActivityService, offerExpiryByFeedRead::verdict, new FeedLineAbsentOffers(folder,
-								productRepository, elasticsearchClient.getObject(), productIndex, offerExpiryByFeedRead))
+								productRepository, elasticsearchClient.getObject(), productIndex, offerExpiryByFeedRead,
+								() -> batchService.getObject().runningBatch()))
 						: null);
 		if (skips) {
 			offerExpiryByFeedRead.follow(registry);

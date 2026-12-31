@@ -7,7 +7,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +18,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import org.open4goods.api.services.FeedLineRegistryFiles.Header;
 import org.open4goods.api.services.FeedLineRegistryFiles.RecordReader;
@@ -50,6 +53,12 @@ import co.elastic.clients.json.JsonData;
  * <p>Each merge of the registry leaves its GTINs in a file ({@link #SUFFIX}), kept until every product is done: a
  * restart or Elasticsearch down loses none. Only the offers of the group seen before the merge are touched, never one
  * written by a run that goes on.
+ *
+ * <p>Nothing is read nor written while a batch runs, complete or of one vertical (GOU-5871): the batch computes prices
+ * again without always moving {@code lastChange}, and the guard of the script would let a product read before it
+ * overwrite them. The call is skipped, not held, as it runs on a thread of the shared scheduler; the files wait. The
+ * batch is asked for before each page is read, never between its read and its write. After a batch, the index is
+ * refreshed before the next read, as {@link FeedReadSweepService} does.
  */
 public class FeedLineAbsentOffers {
 
@@ -64,8 +73,14 @@ public class FeedLineAbsentOffers {
 	/** Products handled per call, so that the scheduler of the api is held a few seconds at most. */
 	static final int MAX_PRODUCTS = 20_000;
 
-	/** A product still not written this long after its merge is given up: its offer ends with its {@code expiresAt}. */
+	/**
+	 * A product still not written this long after its merge is given up: its offer ends with its {@code expiresAt}. The
+	 * time skipped for a batch is left out.
+	 */
 	static final Duration GIVE_UP = Duration.ofHours(24);
+
+	/** Periods skipped for a batch kept to be left out of {@link #GIVE_UP}: a month of two batches a day. */
+	static final int KEPT_PAUSES = 64;
 
 	private final Path folder;
 
@@ -78,34 +93,58 @@ public class FeedLineAbsentOffers {
 	/** Same rule as the realtime aggregation; per-offer lines not logged. */
 	private final PriceAggregationService priceAggregation;
 
+	/** Name of the batch in progress, {@code null} without one. */
+	private final Supplier<String> runningBatch;
+
+	/** Time of the first call skipped for the batch in progress, 0 without one. */
+	private long skippedSince;
+
+	/** Whether a batch ran since the last read of products: the index is refreshed before the next one. */
+	private boolean refreshDue;
+
+	/** Periods skipped for a batch since the api started, start and end, oldest first. */
+	private final Deque<long[]> pauses = new ArrayDeque<>();
+
 	/**
 	 * @param folder            folder of the files of the registry
 	 * @param productRepository reads the products
 	 * @param client            writes the updates
 	 * @param index             products index
 	 * @param offerExpiry       expiry of offers by feed read of the realtime aggregation
+	 * @param runningBatch      name of the batch in progress, null without one ({@code BatchService::runningBatch});
+	 *                          asked for at each call only, never here
 	 */
 	public FeedLineAbsentOffers(Path folder, ProductRepository productRepository, ElasticsearchClient client, String index,
-			OfferExpiryByFeedRead offerExpiry) {
+			OfferExpiryByFeedRead offerExpiry, Supplier<String> runningBatch) {
 		this.folder = Objects.requireNonNull(folder, "folder");
 		this.productRepository = Objects.requireNonNull(productRepository, "productRepository");
 		this.client = Objects.requireNonNull(client, "client");
 		this.index = Objects.requireNonNull(index, "index");
 		this.priceAggregation = new PriceAggregationService(NOPLogger.NOP_LOGGER, null, offerExpiry);
+		this.runningBatch = Objects.requireNonNull(runningBatch, "runningBatch");
 	}
 
 	/**
 	 * Handles the files left by the merges, oldest first, up to {@link #MAX_PRODUCTS} products. A failure is logged:
-	 * its file stays and is taken again by the next call.
+	 * its file stays and is taken again by the next call. While a batch runs, nothing is done: no product is read nor
+	 * written, the files wait for the first call after it.
 	 *
 	 * @param now current time, epoch millis
 	 * @return the products written
 	 */
-	public long unfollowPending(long now) {
+	public synchronized long unfollowPending(long now) {
+		try {
+			if (batchRuns(now)) {
+				return 0;
+			}
+		} catch (RuntimeException e) {
+			logger.error("Cannot tell whether a batch runs: the offers of the GTINs no longer held wait", e);
+			return 0;
+		}
 		long budget = MAX_PRODUCTS;
 		long updated = 0;
 		for (Path file : pending()) {
-			if (budget <= 0) {
+			if (budget <= 0 || skippedSince != 0) {
 				break;
 			}
 			try {
@@ -118,6 +157,59 @@ public class FeedLineAbsentOffers {
 			}
 		}
 		return updated;
+	}
+
+	/**
+	 * Asks whether a batch runs, and keeps the period skipped for it.
+	 *
+	 * @return true while a batch runs: no product may be read
+	 */
+	private boolean batchRuns(long now) {
+		String batch = runningBatch.get();
+		if (batch != null) {
+			if (skippedSince == 0) {
+				skippedSince = now;
+				logger.info("Offers of the GTINs the feed line registry no longer holds paused: {} in progress", batch);
+			}
+			refreshDue = true;
+			return true;
+		}
+		if (skippedSince != 0) {
+			pauses.addLast(new long[] { skippedSince, now });
+			if (pauses.size() > KEPT_PAUSES) {
+				pauses.removeFirst();
+			}
+			logger.info("Offers of the GTINs the feed line registry no longer holds resumed after a pause of {} s",
+					Duration.ofMillis(now - skippedSince).toSeconds());
+			skippedSince = 0;
+		}
+		return false;
+	}
+
+	/**
+	 * Makes the products the last batch wrote visible before they are read, once per batch: a product read in its
+	 * previous version would pass the guard of the script and overwrite its prices. A refresh that fails is logged, and
+	 * the read goes on.
+	 */
+	private void refreshAfterBatch() {
+		if (refreshDue) {
+			refreshDue = false;
+			try {
+				client.indices().refresh(refresh -> refresh.index(index));
+			} catch (IOException | ElasticsearchException e) {
+				logger.warn("Index {} not refreshed after the batch, its last products may be read in their previous version",
+						index, e);
+			}
+		}
+	}
+
+	/** @return the time since the merge of a file, the periods skipped for a batch left out */
+	private long triedFor(Header header, long now) {
+		long skipped = 0;
+		for (long[] pause : pauses) {
+			skipped += Math.max(0, Math.min(pause[1], now) - Math.max(pause[0], header.first()));
+		}
+		return now - header.first() - skipped;
 	}
 
 	private Set<Path> pending() {
@@ -154,23 +246,32 @@ public class FeedLineAbsentOffers {
 			List<Long> page = new ArrayList<>(PAGE);
 			left = reader.next();
 			boolean failed = false;
-			while (left && handled < budget && !failed) {
+			boolean paused = false;
+			while (left && handled < budget && !failed && !paused) {
 				page.add(reader.gtin);
 				handled++;
 				left = reader.next();
 				if (page.size() == PAGE || !left || handled == budget) {
-					try {
-						updated += unfollow(header, page, now, again);
-					} catch (IOException | ElasticsearchException e) {
-						// Elasticsearch unavailable or overloaded: the page and the rest wait for the next call
-						logger.warn("Offers of {} not written, tried again later: {}", header.group(), e.getMessage());
+					if (batchRuns(now)) {
+						// A batch started during this call: asked before the page is read, never between its read and its
+						// write. The page and the rest wait for the first call after the batch
 						again.addAll(page);
-						failed = true;
+						handled -= page.size();
+						paused = true;
+					} else {
+						try {
+							updated += unfollow(header, page, now, again);
+						} catch (IOException | ElasticsearchException e) {
+							// Elasticsearch unavailable or overloaded: the page and the rest wait for the next call
+							logger.warn("Offers of {} not written, tried again later: {}", header.group(), e.getMessage());
+							again.addAll(page);
+							failed = true;
+						}
 					}
 					page.clear();
 				}
 			}
-			if (!left && !again.isEmpty() && now - header.first() > GIVE_UP.toMillis()) {
+			if (!paused && !left && !again.isEmpty() && triedFor(header, now) > GIVE_UP.toMillis()) {
 				logger.error("Feed line registry of {}: {} products could not be written in {}, the offers of their GTINs no "
 						+ "longer held end with their expiresAt", header.group(), again.size(), GIVE_UP);
 				again.clear();
@@ -214,6 +315,7 @@ public class FeedLineAbsentOffers {
 	 * @return the products written
 	 */
 	private long unfollow(Header header, List<Long> page, long now, List<Long> again) throws IOException {
+		refreshAfterBatch();
 		AggregationLookup lookup = productRepository.multiGetForAggregation(page);
 		again.addAll(lookup.failedIds());
 		List<Product> products = new ArrayList<>(lookup.found().values());

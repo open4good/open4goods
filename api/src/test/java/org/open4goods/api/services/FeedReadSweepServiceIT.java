@@ -42,6 +42,7 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.slf4j.LoggerFactory;
@@ -638,7 +639,8 @@ class FeedReadSweepServiceIT {
 				return false;
 			}
 		});
-		FeedLineAbsentOffers absent = new FeedLineAbsentOffers(folder, repository, client, Product.INDEX_ALIAS, expiry);
+		FeedLineAbsentOffers absent = new FeedLineAbsentOffers(folder, repository, client, Product.INDEX_ALIAS, expiry,
+				() -> null);
 
 		assertThat(absent.unfollowPending(NOW)).isEqualTo(2);
 
@@ -668,6 +670,74 @@ class FeedReadSweepServiceIT {
 		assertThat(get(changedMeanwhile).getOffersCount()).isEqualTo(1);
 		assertThat(file).doesNotExist();
 		assertThat(absent.unfollowPending(NOW)).isZero();
+	}
+
+	/**
+	 * GOU-5871: while a batch runs, the offers of the GTINs the registry no longer holds are neither read nor written, and
+	 * their file waits. The first call after the batch refreshes the index, where the search then sees what the batch
+	 * wrote, and takes the longer validity away.
+	 */
+	@Test
+	void theOffersOfTheGtinsTheRegistryNoLongerHoldsWaitForTheEndOfABatch() throws Exception {
+		String group = "absent-batch.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		long merged = NOW - HOUR / 2;
+		long gone = 3_000_000_000_131L;
+		long writtenByTheBatch = 3_000_000_000_132L;
+		operations.save(List.of(
+				product(gone, LAST_CHANGE, extended(offer("merchant.example", 599.0, NOW - 2 * HOUR, feedKey)))),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		Path folder = Files.createTempDirectory("feed-line-absent-batch");
+		Path file = folder.resolve(FeedLineRegistryFiles.safeName(group) + ".1." + merged + FeedLineAbsentOffers.SUFFIX);
+		try (FeedLineRegistryFiles.RecordWriter writer = new FeedLineRegistryFiles.RecordWriter(file,
+				new FeedLineRegistryFiles.Header(FeedLineRegistryFiles.ABSENT_MAGIC, FeedLineRegistryFiles.CONFIRMED_VERSION,
+						merged, 0, group, "merchant.example"))) {
+			writer.write(gone, 0, 0);
+			writer.finish();
+		}
+		AtomicInteger reads = new AtomicInteger();
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations) {
+			@Override
+			public AggregationLookup multiGetForAggregation(Collection<Long> ids) {
+				reads.incrementAndGet();
+				return super.multiGetForAggregation(ids);
+			}
+		};
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.OFF, 0.7, null);
+		expiry.follow(new OfferExpiryByFeedRead.FollowedOffers() {
+			@Override
+			public boolean isAbsent(String datasourceConfigName, long gtin, long seenAt) {
+				return false;
+			}
+
+			@Override
+			public boolean isMerging(String datasourceConfigName) {
+				return false;
+			}
+		});
+		AtomicReference<String> batch = new AtomicReference<>("full batch");
+		FeedLineAbsentOffers absent = new FeedLineAbsentOffers(folder, repository, client, Product.INDEX_ALIAS, expiry,
+				batch::get);
+
+		assertThat(absent.unfollowPending(NOW)).isZero();
+		assertThat(reads).hasValue(0);
+		assertThat(get(gone).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isEqualTo(NOW + 190 * HOUR));
+		assertThat(file).exists();
+
+		// The batch writes its last product, which the search does not show yet, then ends
+		operations.save(product(writtenByTheBatch, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null)),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		batch.set(null);
+
+		assertThat(absent.unfollowPending(NOW + HOUR / 60)).isEqualTo(1);
+		assertThat(reads).hasValue(1);
+		assertThat(client.count(count -> count.index(Product.INDEX_ALIAS)
+				.query(query -> query.ids(ids -> ids.values(String.valueOf(writtenByTheBatch))))).count())
+				.as("the index was refreshed").isEqualTo(1);
+		assertThat(get(gone).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isNull());
+		assertThat(file).doesNotExist();
 	}
 
 	/** The offer as a skipped line leaves it: valid 8 days after its read. */
