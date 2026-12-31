@@ -97,8 +97,8 @@ api and move the file away.
   of the products index, 80 s) is in neither place. The sweep of a group
   therefore waits `sweep-delay` (5 minutes by default) after the last read of
   its pass was settled (GOU-5311). Before this wait, `expired` could count fresh
-  offers: do not compare with the measures of an api without it. In `on`, such a
-  product gives a `noop`: the guarded update compares `lastChange` with the real
+  offers: do not compare with the measures of an api without it. In `on`, a
+  product written after the refresh that starts the sweep gives a `noop`: the guarded update compares `lastChange` with the real
   document, not with the visible one.
 - `cameBack / previousExpired` is the share of the products whose offer would
   have expired, or did, that came back at the next read. It is an upper bound
@@ -247,17 +247,17 @@ sweep runs again, from its first page, after the restart. The offers are still
 counted as of the start of the sweep, so a pause does not change what is expired;
 an offer the batch itself removed meanwhile is no longer counted.
 
+In `on`, the api refreshes the products index before the first page of each group
+it sweeps, even when it saw no batch (GOU-5892): a short batch can start and end
+between two checks (`sweep-interval`, 5 minutes). When this refresh fails, the group
+is not swept and the next check takes it again: `WARN Sweep of group ... not started,
+index ... not refreshed`. In `dry-run`, only a pause refreshes the index.
+
 Known limits of the order and of the pause:
 
 - A group that becomes due once a large sweep has started waits for its end.
 - A sweep cut by a write error (`on` only) records a partial `offers` count: at the
   next pass its group is swept earlier than its size calls for.
-- A short batch, started and ended between two checks (`sweep-interval`, 5
-  minutes), triggers neither a pause nor the index refresh that follows one. In
-  `on`, a sweep that starts less than 80 s after its end can read products as they
-  were before it, and put back an offer this batch had just dropped, until the next
-  aggregation of the product. Settle this before switching to `on`: batches of one
-  vertical on demand are becoming common.
 
 Switching modes needs a restart, which loses the reads waiting to settle. A pass
 already swept in `dry-run` is not swept again in `on`. Reads
