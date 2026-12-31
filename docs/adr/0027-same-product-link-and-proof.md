@@ -38,11 +38,13 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 - A shared EPREL number proves nothing: it is often found through the model name.
 - The measures read in the titles feed both comparisons, within a page and between pages (GOU-5550): `9/6 kg` and
   `250/100 L` give both values, and kilograms over 30 are not read (a weight, not a capacity). A washer at `9 kg` and
-  a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted.
+  a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted. Nor are a washer-dryer
+  page and a page that gives one capacity only, `9 kg` and `6 kg`: one may be washing, the other drying (GOU-5856).
 - A lot is read only in a vertical that lists `sameProduct.bundleTerms` (oven: hood, hob). A combined microwave oven
   is one appliance, and a range cooker title that names a hob (`plaque induction`, `plaque de cuisson`, `table de cuisson`) describes its own
   top; a hood or a `+` followed by a model still makes it a lot.
-- The label values compared are declared per vertical, never in code.
+- The label values compared are declared per vertical, never in code. So are the ones left out between a class of the
+  label from before 2021 (`A+++`) and one of the A to G scale: class and consumption (GOU-5856).
 - Pages are compared in a stable order: the master page first when it is certain, then by GTIN. The result does not
   depend on the order of the offers.
 - A **corrections table**, a CSV reviewed in a PR like `EprelCuratedMatchTable`, overrides the rule for a pair of
