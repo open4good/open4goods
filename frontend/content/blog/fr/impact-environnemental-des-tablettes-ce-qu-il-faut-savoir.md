@@ -34,7 +34,7 @@ Ainsi, pour une tablette, Impact CO2 nous révèle qu'en moyenne, le produit est
 
 [→ Découvrez le détail sur le site d'Impact CO2.](https://impactco2.fr/outils/numerique/tabletteclassique)
 
-De son côté, Nudger calcule un **Impact Score** pour plusieurs catégories d'appareils, comme les smartphones et les ordinateurs portables. Les tablettes n'en font pas partie : nous ne leur donnons pas de note.
+De son côté, Nudger calcule un **Impact Score** pour plusieurs catégories d'appareils, comme les smartphones et les téléviseurs. Les tablettes n'en font pas partie : nous ne leur donnons pas de note.
 
 [→ Découvrez la méthode de l'Impact Score.](/impact-score)
 
