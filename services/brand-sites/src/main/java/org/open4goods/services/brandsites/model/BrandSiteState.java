@@ -17,6 +17,8 @@ public class BrandSiteState {
     private Instant suspendedAt;
     private Instant sessionStartedAt;
     private Instant sessionEndedAt;
+    private int refusedImageSessions;
+    private boolean imageProbePending;
     private List<Boolean> recentPoorReadings = new ArrayList<>();
 
     /** @return the number of refused sessions in a row */
@@ -76,6 +78,27 @@ public class BrandSiteState {
 
     public void setSessionEndedAt(Instant sessionEndedAt) {
         this.sessionEndedAt = sessionEndedAt;
+    }
+
+    /**
+     * @return the number of sessions in a row in which an image host refused the reader; at the limit, no image is
+     *         asked until a person enables the brand again. The pages are read all the same.
+     */
+    public int getRefusedImageSessions() {
+        return refusedImageSessions;
+    }
+
+    public void setRefusedImageSessions(int refusedImageSessions) {
+        this.refusedImageSessions = refusedImageSessions;
+    }
+
+    /** @return {@code true} when the next session reads only robots.txt on the image hosts, after a refusal */
+    public boolean isImageProbePending() {
+        return imageProbePending;
+    }
+
+    public void setImageProbePending(boolean imageProbePending) {
+        this.imageProbePending = imageProbePending;
     }
 
     /**

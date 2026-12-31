@@ -344,7 +344,7 @@ disque, mais ceux des images retirées ne sont plus référencés : le nettoyage
 2. **Choisir** (`filterRetainedResources`, règles inchangées) : exclusions MD5, doublons MD5, images trop petites.
    Entre deux fichiers identiques, le gagnant reste le même qu'avant : la couverture en place puis l'image déclarée
    principale quand une source est au plafond, sinon le premier dans l'ordre du `HashSet`, souvent l'URL que le flux
-   vient de rajouter.
+   vient de rajouter. Une image de marque passe toujours après les autres (GOU-5536).
 3. **Analyser** (`analyseImage` : empreinte visuelle, texte ajouté, embedding) seulement les images lues dans la passe
    et choisies. Si une image identique (même MD5) de la fiche a déjà une analyse exploitable (dimensions et embedding),
    le gagnant en reçoit une copie séparée (`ImageInfo` neuf, embedding recopié, `consistencyScore` recalculé ensuite) ;
@@ -454,7 +454,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
 - retire du produit la contribution précédente de la source (`removeDatasourceData`), pour qu'un attribut que
   l'enregistrement n'émet plus ne garde pas sa valeur périmée face à une autre source (GOU-4166), puis construit un
   `DataFragment` synthétique (`datasourceName = <id>`, `referentielData = true`, GTIN du produit et
-  attributs de l'enregistrement, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
+  attributs de l'enregistrement, images pour une marque, rien d'autre : ni prix, ni catégorie, ni nom), l'agrège par la chaîne standard,
   écrit `sourceAttributions.<id>` et la clé `<id>` de `datasourceCodes` (donc `sources`) ;
 - retire, pour un enregistrement disparu ou `ENDED`, les données de la source du produit qui le porte
   (`exportAllWithSource`, puis `removeDatasourceData` et `onProduct`) ;
@@ -470,7 +470,7 @@ de `services/reference-datasets` (P0-5, P0-10 ; contrat :
   lecture (règle de `BatchOfferMerger` sans offre de batch, GOU-1709). Même fenêtre restante que le batch : à lancer
   hors du batch de 13 h (crons 04:30 et 04:45).
 
-Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes` et passage avec écriture
+Refus : `projection` autre que `ENRICH_EXISTING` (P0-11), liste `project` sans `attributes`, `resources` hors des sites de marques et passage avec écriture
 d'une source non activée arrêtent le passage avant toute lecture. Un produit inconnu laisse l'enregistrement `PENDING`, retenté au passage suivant. Rapport par
 passage (`ReferenceProjectionReport`) : compteurs d'import, inchangés, rattachés par GTIN, par marque/modèle et par
 famille, devancés par un autre enregistrement de la famille (`OUTRANKED`), rattachés par modèle EPREL (`MATCHED_EPREL_MODEL`), non certifiés (`notCertified`), modèles proches sans valeur (`nearModels`), conflits de famille, ambigus, conflits de catégorie, en attente (total et par verticale), verticale incohérente (rattaché par GTIN alors
@@ -623,6 +623,34 @@ Réglages `reference-datasets.brand-<marque>.*`, `enabled: false` par défaut et
   cours), `POST /brand-sites/{marque}/enable` (lève la suspension après vérification par une personne) et
   `GET /brand-sites` (réglages, état, dernier rapport). Rôle `ADMIN`.
 - Chaque session écrit `_report.json` et la ligne `Brand site session: ...` dans le journal de l'api.
+
+### Images des marques (GOU-5536)
+
+`reference-datasets.brand-<marque>.project: [attributes, resources]`, en bêta seulement, ajoute à une fiche jusqu'à six
+images de la page de la marque. Désactiver la marque les retire au passage suivant. Retirer `resources` aussi, sauf si
+plus de 20 % des pages retenues ne donnaient que des images : `min-rows-ratio` arrête alors le passage, et le rapport le
+dit. Si la couverture part avec elles, la complétion des images en élit une autre au batch suivant ; une fiche sans offre
+en cours n'est pas complétée et reste sans couverture.
+
+- **Téléchargement** : par la session de lecture, jamais par le batch, sur les `image-hosts` du fichier de la marque.
+  `BrandImageCache` donne au lecteur les pages voulues (rattachées à un produit dans l'instantané de la source, ou
+  absentes de lui) et le fichier du cache des ressources. Il faut donc un premier passage de projection : les images
+  arrivent sur les fiches le lendemain de la première lecture.
+- **Projection** : `ReferenceRecord.images` ne porte que les images dont le fichier est en cache. Une image encore listée
+  garde son analyse et reste couverture (`Product.removeDatasourceData` avec les adresses gardées). Les images des
+  autres sources ne partent jamais par cette méthode, ni à la purge ni avec EPREL. Une adresse qu'une autre source envoie,
+  avant ou après la marque, est à cette source (`MediaAggregationService`). Jamais `PRIMARY` ; le rang dans la page est
+  le tag `brand-image-<rang>`.
+- **Complétion** (`ResourceCompletionService`) : une image de marque sans fichier est écartée sans requête. Entre deux
+  fichiers identiques, celui de l'autre source reste. Une image dont le fichier disparaît entre la projection et le
+  batch ne revient sur la fiche que si l'enregistrement de la page change. Sur une fiche qui avait des images de marque,
+  même toutes écartées, la couverture en place reste si son `addedText` ne vaut pas `true` (sauf arrivée d'une image
+  `PRIMARY`) ; sinon elle est élue sans les images de marque. La première
+  image de marque dont `addedText` vaut `false` ne la remplace que si elle manque ou si son `addedText` vaut `true`.
+  Un verdict inconnu ne change rien.
+- **Site** : l'adresse d'origine n'est jamais donnée (`Product.unprocessedimages`), la légende est "Site de <marque>".
+- **Disque** : au plus six fichiers par fiche rattachée, 0,2 à 0,3 Mo chacun chez Bosch. Les fichiers des images retirées
+  restent jusqu'au nettoyage du cache (`POST /batch/clean-resources`) ; un fichier nettoyé est téléchargé à nouveau.
 
 ## Reprises de l'index produits par lots (backfill)
 

@@ -47,6 +47,7 @@ import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
+import org.open4goods.model.resource.Resource;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.BulkFailureException;
@@ -91,8 +92,13 @@ class DatasourcePurgeServiceTest {
 	}
 
 	@Test
-	void purgeRemovesOnlyTheDatasourceOffersAndRecomputesPrices() {
+	void purgeRemovesOnlyTheDatasourceOffersAndRecomputesPrices() throws Exception {
 		Product mixed = mixedProduct(1L);
+		for (String source : List.of(RAKUTEN, RAKUTEN_FR, OTHER)) {
+			Resource image = new Resource("https://" + source.replace(' ', '-') + "/1.jpg");
+			image.setDatasourceName(source);
+			mixed.getResources().add(image);
+		}
 		Product rakutenOnly = product(2L, offer(RAKUTEN, 7.0, ProductCondition.OCCASION));
 		rakutenOnly.getDatasourceCodes().put(RAKUTEN, 2L);
 		rakutenOnly.getPrice().setMinPrice(rakutenOnly.getPrice().getOffers().iterator().next());
@@ -131,6 +137,9 @@ class DatasourcePurgeServiceTest {
 		assertThat(mixed.getDatasourceCategories()).containsExactlyInAnyOrder("LIVRES", "SHARED");
 		assertThat(mixed.getDescriptionsByDatasource()).containsOnlyKeys(OTHER);
 		assertThat(mixed.getAkaBrands()).containsOnlyKeys(OTHER);
+		// The images stay: another merchant may sell with one of them, kept under the first that sent it (GOU-5536)
+		assertThat(mixed.getResources()).extracting(Resource::getDatasourceName)
+				.containsExactlyInAnyOrder(OTHER, RAKUTEN, RAKUTEN_FR);
 		assertThat(mixed.getAttributes().getAll()).containsOnlyKeys("AUTHOR");
 		assertThat(mixed.getAttributes().getAll().get("AUTHOR").getSource())
 				.extracting(SourcedAttribute::getDataSourcename).containsExactly(OTHER);
