@@ -546,7 +546,7 @@ class BetaBatchTest(unittest.TestCase):
     def test_no_batch_starts_during_a_projection_of_any_source(self) -> None:
         for state in ("QUEUED", "RUNNING"):
             self.api.other["state"] = state
-            self.assert_refused("projection en cours en bêta : brand-bosch")
+            self.assert_refused(f"projection en cours en bêta : brand-bosch ({state})")
         self.assert_refused("projection en cours en bêta : brand-bosch", REFERENCE_SOURCE="tco-certified")
 
     def test_a_projection_that_starts_during_the_run_stops_it_before_the_next_launch(self) -> None:
@@ -571,7 +571,7 @@ class BetaBatchTest(unittest.TestCase):
         self.assert_refused("désactivée en bêta", REFERENCE_SOURCE="tco-certified")
         self.api.source |= {"enabled": True, "state": "RUNNING"}
         self.api.stuck = True
-        self.assert_refused("projection en cours en bêta : tco-certified", REFERENCE_SOURCE="tco-certified")
+        self.assert_refused("projection en cours en bêta : tco-certified (RUNNING)", REFERENCE_SOURCE="tco-certified")
 
 
 if __name__ == "__main__":

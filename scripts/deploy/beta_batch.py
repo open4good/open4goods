@@ -349,7 +349,7 @@ class BetaBatch:
     def check_projections(self) -> None:
         """No pass of any reference source: it writes whole products, like a batch, so that one can erase the other. The
         api only waits for what was queued before the batch (GOU-5867)."""
-        busy = [clean(source.get("id")) for source in self.get("/reference-datasets").json()
+        busy = [clean(f"{source.get('id')} ({source.get('state')})") for source in self.get("/reference-datasets").json()
                 if source.get("state") != "IDLE"]
         if busy:
             raise Refusal(f"projection en cours en bêta : {', '.join(busy)}")
