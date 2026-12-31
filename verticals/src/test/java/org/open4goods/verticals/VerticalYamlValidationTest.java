@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -39,6 +40,7 @@ import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionCheck;
+import org.open4goods.model.vertical.ImpactScoreCriterionRationale;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreLowValueRule;
 import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
@@ -71,6 +73,8 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.io.support.ResourcePatternResolver;
+
+import tools.jackson.core.type.TypeReference;
 
 import static org.mockito.Mockito.mock;
 
@@ -796,6 +800,27 @@ class VerticalYamlValidationTest {
         assertThat(unknown).as("sameProduct.labelAttributes must be attributes of the vertical").isEmpty();
         assertThat(declaring).containsExactly("air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "tv",
                 "washing-machine", "wine-cooler");
+    }
+
+    /**
+     * GOU-5856: only the labels moved to the A to G scale list the attributes not compared across the two scales. Ovens
+     * and air conditioners keep the A+++ to D scale, where A+ and A are two classes.
+     */
+    @Test
+    void onlyTheVerticalsWithARescaledLabelIgnoreItsOldClasses() {
+        Map<String, List<String>> rescaled = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            List<String> keys = vertical.getSameProduct().getRescaledLabelAttributes();
+            if (!keys.isEmpty()) {
+                rescaled.put(vertical.getId(), keys);
+                assertThat(vertical.getSameProduct().getLabelAttributes()).as(vertical.getId()).containsAll(keys);
+            }
+        }
+
+        assertThat(rescaled).containsOnlyKeys("dishwasher", "freezer", "refrigerator", "tv", "washing-machine",
+                "wine-cooler");
+        assertThat(rescaled.get("tv")).containsExactly("CLASSE_ENERGY_SDR");
+        assertThat(rescaled.get("washing-machine")).containsExactly("ENERGY_CONSUMPTION_100_CYCLES", "CLASSE_ENERGY");
     }
 
     /**
@@ -1933,6 +1958,64 @@ class VerticalYamlValidationTest {
             assertThat(Stream.concat(german.rationales().values().stream(),
                     Stream.of(german.whatItMeansForUsers(), german.whyRelativeIsStillUseful())))
                 .as(config.getId()).noneMatch(text -> text.contains("France") || text.contains("Frankreich"));
+        }
+    }
+
+    /**
+     * GOU-5825: a {@code v3.criteriaRationales} block of the wrong shape (a text where a table is expected) makes the
+     * loader drop the whole ImpactScore configuration of the vertical, methodology 2 included, with one line in the
+     * logs. Each shipped block is read here as the loader reads it, and a wrong one names its file and the shape.
+     */
+    @Test
+    void everyCriteriaRationalesBlockHasTheShapeTheLoaderReads() throws Exception {
+        Resource[] impactScores = new PathMatchingResourcePatternResolver()
+            .getResources("classpath:/verticals/impactscores/*.yml");
+        assertThat(impactScores).isNotEmpty();
+        for (Resource resource : impactScores) {
+            try (InputStream inputStream = resource.getInputStream()) {
+                Map<?, ?> file = new SerialisationService().getYamlMapper().readValue(inputStream, Map.class);
+                Object v3 = file == null ? null : file.get("v3");
+                Object block = v3 instanceof Map<?, ?> map ? map.get("criteriaRationales") : null;
+                assertThat(criteriaRationalesShapeError(resource.getFilename(), block)).isNull();
+            }
+        }
+
+        // The check itself, on the mistakes it is there for
+        assertThat(criteriaRationalesShapeError("tv.yml", null)).as("no block").isNull();
+        assertThat(criteriaRationalesShapeError("tv.yml", Map.of("WARRANTY", Map.of(
+                "sentence", Map.of("fr", "Le fabricant s'engage plus longtemps."),
+                "sources", List.of(Map.of("title", "Directive (UE) 2019/771", "url", "https://example.org/771"))))))
+            .as("the documented shape").isNull();
+        assertThat(criteriaRationalesShapeError("tv.yml", "Le fabricant s'engage plus longtemps."))
+            .as("a text instead of the table of criteria")
+            .startsWith("v3.criteriaRationales of impactscores/tv.yml cannot be read")
+            .contains("CRITERION: {sentence: {fr: text}, sources: [{title: text, url: text}]}")
+            .contains("drops the whole ImpactScore configuration");
+        assertThat(criteriaRationalesShapeError("tv.yml", Map.of("WARRANTY", "Le fabricant s'engage plus longtemps.")))
+            .as("a text instead of the table of a criterion").contains("cannot be read");
+        assertThat(criteriaRationalesShapeError("tv.yml", Map.of("WARRANTY", Map.of("sentence", "Le fabricant."))))
+            .as("a sentence without its language").contains("cannot be read");
+        assertThat(criteriaRationalesShapeError("tv.yml", Map.of("WARRANTY", Map.of("sources", "https://example.org"))))
+            .as("an address instead of the list of sources").contains("cannot be read");
+    }
+
+    /**
+     * @param file  name of the ImpactScore file
+     * @param block its raw {@code v3.criteriaRationales}, {@code null} when it has none
+     * @return {@code null} when the loader reads the block, else what to fix
+     */
+    private static String criteriaRationalesShapeError(String file, Object block) {
+        if (block == null) {
+            return null;
+        }
+        try {
+            new SerialisationService().getYamlMapper().convertValue(block,
+                new TypeReference<Map<String, ImpactScoreCriterionRationale>>() { });
+            return null;
+        } catch (RuntimeException e) {
+            return "v3.criteriaRationales of impactscores/" + file + " cannot be read: expected "
+                + "`CRITERION: {sentence: {fr: text}, sources: [{title: text, url: text}]}`. As it is, the loader "
+                + "drops the whole ImpactScore configuration of the vertical. " + e.getMessage();
         }
     }
 

@@ -604,5 +604,15 @@ class CategoryMappingServiceFullDtoTest {
                 .orElseThrow();
         assertThat(german.reason()).as("never the French sentence in another language").isNull();
         assertThat(german.sources()).as("a source is a title and an address").isEqualTo(warranty.sources());
+
+        // An empty sentence and a source without title are absent, never served empty
+        tv.getImpactScoreConfig().getV3().setCriteriaRationales(new HashMap<>(Map.of("WARRANTY",
+                rationale("  ", " ", "https://eur-lex.europa.eu/eli/dir/2019/771/oj"))));
+        ImpactScoreCriterionConfigDto empty = service.toVerticalConfigFullDto(tv, Edition.FR_BE).impactScoreConfig()
+                .criteria().stream().filter(criterion -> "WARRANTY".equals(criterion.criterion())).findFirst()
+                .orElseThrow();
+        assertThat(empty.reason()).isNull();
+        assertThat(empty.sources()).isNull();
+        assertThat(MAPPER.writeValueAsString(empty)).doesNotContain("\"reason\"", "\"sources\"", "\"\"");
     }
 }

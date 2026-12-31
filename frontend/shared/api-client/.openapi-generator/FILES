@@ -96,6 +96,9 @@ models/ImpactScoreConfigDto.ts
 models/ImpactScoreCriterionConfigDto.ts
 models/ImpactScoreCriterionSourceDto.ts
 models/ImpactScoreGradeDto.ts
+models/ImpactScoreHistory.ts
+models/ImpactScoreHistoryChange.ts
+models/ImpactScoreHistoryPoint.ts
 models/ImpactScorePositionLabelDto.ts
 models/ImpactScoreReservedPlacesDto.ts
 models/ImpactScoreSnapshot.ts

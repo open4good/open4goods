@@ -1048,6 +1048,15 @@
         "methodPage": "Méthode v{version}. Un produit n'est noté que si ses critères renseignés pèsent au moins {coverage} % de la matrice. Un critère non renseigné reste non renseigné : il n'est jamais remplacé par une valeur moyenne.",
         "contextAria": "Détails de la note"
       },
+      "history": {
+        "title": "Historique",
+        "unchanged": "Note inchangée depuis le {date}.",
+        "productData": "Note passée de {from} à {to} le {date} : une donnée du produit a été corrigée.",
+        "newVersion": "Note passée de {from} à {to} le {date} : la méthode est passée en version {version}. Le produit n'a pas changé.",
+        "showCurve": "Voir la courbe",
+        "hideCurve": "Masquer la courbe",
+        "versionBreak": "La courbe s'interrompt quand la méthode change : deux versions ne se comparent pas."
+      },
       "why": {
         "title": "Pourquoi cette note ?",
         "headline": "{score}/20 : ce produit est mieux classé que {percent} % des produits notés par Nudger dans la catégorie {items}.",

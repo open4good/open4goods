@@ -740,6 +740,10 @@ class EcoProductServiceTest {
                 tuple("WEIGHT", "Poids de l'objet", 3.4),
                 tuple("POWER_CONSUMPTION_OFF", "Consommation électrique (arrêt)", 2.3));
         assertThat(result.principles()).contains("réparti sur les autres").doesNotContain("premières places");
+        // GOU-5825: a washing machine is rated on an index relative to its capacity, a consumption is not always raw
+        assertThat(result.principles()).contains("comptée telle quelle ou rapportée à la capacité ou à la taille")
+                .doesNotContain("sans rapport à la capacité");
+        assertThat(service.methodology(null).principles()).as("without category").isEqualTo(result.principles());
         assertThat(result.positionLevels()).extracting("minBetterThanPercent").containsExactly(90.0, 50.0);
         assertThat(result.methodologyUrl()).isEqualTo("https://nudger.fr/impact-score");
         assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("INTERNAL");

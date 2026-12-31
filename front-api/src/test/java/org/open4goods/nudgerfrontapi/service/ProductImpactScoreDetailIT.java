@@ -55,7 +55,7 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * methodology version 3: every score of the product, its whole {@code impactScoreMeta} (the criteria known on the day
  * of the batch) and {@code attributes.all} (the "not applicable" rules). The products are written to a real
  * Elasticsearch with the production product mapping, then read by {@link ProductRepository#getByIdWithoutEmbedding},
- * the read of {@code GET /products/{gtin}} and of {@code GET /products/{gtin}/impact-score/calculation}: a projection
+ * the read of {@code GET /products/{gtin}} and of {@code GET /products/{gtin}/impact-score-calculation}: a projection
  * that left one of these out would give a score without its detail. Run by failsafe (profile {@code it}):
  * {@code mvn -Pit verify -pl front-api -am -Dit.test=ProductImpactScoreDetailIT -Dtest=NONE
  * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).

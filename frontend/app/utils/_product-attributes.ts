@@ -175,7 +175,9 @@ export const resolveAttributeRawValueByKey = (
  * @param rawValue value shown, from {@link resolveAttributeRawValueByKey}
  */
 export const resolveAttributeValueLabelByKey = (
-  product: ProductDto | ProductCardDto,
+  product: {
+    attributes?: { indexedAttributes?: Record<string, unknown> | null } | null
+  },
   key: string,
   rawValue: unknown
 ): string | null => {

@@ -68,6 +68,7 @@ import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
@@ -79,6 +80,7 @@ import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.ImpactScoreMethodology;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -120,9 +122,17 @@ class ImpactScoreRealVerticalsTest {
      */
     private static final String V1_SNAPSHOT = "impactscore/v1-snapshot.properties";
 
+    private static VerticalsConfigService verticalsConfigService() throws Exception {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver());
+    }
+
+    private static VerticalConfig realVertical(String id) throws Exception {
+        return realVerticals().filter(vertical -> id.equals(vertical.getId())).findFirst().orElseThrow();
+    }
+
     static Stream<VerticalConfig> realVerticals() throws Exception {
-        VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
-                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        VerticalsConfigService service = verticalsConfigService();
         // A vertical without ImpactScore weights rates nothing (laptop, hidden launch of GOU-3834).
         List<VerticalConfig> verticals = new ArrayList<>(service.getConfigsWithoutDefault().stream()
                 .filter(v -> !v.getImpactScoreConfig().getCriteriasPonderation().isEmpty()).toList());
@@ -723,6 +733,98 @@ class ImpactScoreRealVerticalsTest {
             assertThat(json.jsonMapper().readTree(json.toJson(actual))).as("product %s", actual.getId())
                     .isEqualTo(json.jsonMapper().readTree(json.toJson(expected)));
         }
+    }
+
+    /**
+     * GOU-5821: the battery endurance and the free-fall class of smartphones are scored without weight. Products that
+     * carry them only gain these two scores: same ImpactScore, position, coverage, counts, {@code DATA_QUALITY} and
+     * composites ({@code DURABILITY} included, in which both declare to participate).
+     */
+    @Test
+    void unweightedSmartphoneCriteriaOnlyAddTheirScore(@TempDir Path logs) throws Exception {
+        VerticalConfig vertical = realVertical("smartphones");
+        List<String> unweighted = List.of("BATTERY_ENDURANCE_CYCLES", "FREE_FALL_RELIABILITY_CLASS");
+        withV2(vertical, threshold -> {
+            assertThat(vertical.getImpactScoreConfig().activeCriteriasPonderation()).doesNotContainKeys(
+                    unweighted.toArray(String[]::new));
+            List<Product> without = v2Products(vertical, threshold, new TreeMap<>());
+            List<Product> with = v2Products(vertical, threshold, new TreeMap<>());
+            for (int i = 0; i < with.size(); i += 2) {
+                Map<String, IndexedAttribute> indexed = with.get(i).getAttributes().getIndexed();
+                indexed.put("BATTERY_ENDURANCE_CYCLES", new IndexedAttribute("BATTERY_ENDURANCE_CYCLES", "" + (800 + 200 * i)));
+                indexed.put("FREE_FALL_RELIABILITY_CLASS", new IndexedAttribute("FREE_FALL_RELIABILITY_CLASS", i == 0 ? "E" : "A"));
+            }
+
+            aggregationFacadeService(logs).getScoringAggregator().score(without, vertical);
+            aggregationFacadeService(logs).getScoringAggregator().score(with, vertical);
+
+            // Higher is better for both
+            for (String key : unweighted) {
+                assertThat(with.get(2).getScores().get(key).getRelativ().getValue()).as(key)
+                        .isGreaterThan(with.get(0).getScores().get(key).getRelativ().getValue());
+            }
+            assertThat(with.get(0).getScores().get("DURABILITY").getAggregates()).isEqualTo(Map.of("WARRANTY", 1.0));
+            SerialisationService json = new SerialisationService();
+            for (int i = 0; i < with.size(); i++) {
+                Product expected = without.get(i);
+                Product actual = with.get(i);
+                assertThat(actual.getScores().keySet().containsAll(unweighted)).isEqualTo(i % 2 == 0);
+                unweighted.forEach(actual.getScores()::remove);
+                unweighted.forEach(actual.getAttributes().getIndexed()::remove);
+                expected.getImpactScoreMeta().setScoredAt(0);
+                actual.getImpactScoreMeta().setScoredAt(0);
+                assertThat(json.jsonMapper().readTree(json.toJson(actual))).as("product %s", actual.getId())
+                        .isEqualTo(json.jsonMapper().readTree(json.toJson(expected)));
+            }
+        });
+    }
+
+    /**
+     * GOU-5821: the panel family (LCD or OLED) is a criterion of the catalogue that no matrix lists, so TVs get no score
+     * from their display technology. A version that weights it needs its key in the matrix, its weight and its value
+     * table, and no code: LCD is then better than OLED, and a Micro LED panel is unknown.
+     */
+    @Test
+    void panelFamilyIsScoredOnlyOnceAVersionWeightsIt(@TempDir Path logs) throws Exception {
+        VerticalConfig vertical = realVertical("tv");
+        AttributeConfig family = verticalsConfigService().getCatalogAttributeConfig("DISPLAY_PANEL_FAMILY");
+        Map<String, Double> table = new TreeMap<>();
+        List.of("LCD", "LED", "QLED", "NEO_QLED", "QNED", "MINI_LED", "NANOCELL").forEach(code -> table.put(code, 1.0));
+        List.of("OLED", "QD_OLED").forEach(code -> table.put(code, 0.0));
+        List<String> technologies = List.of("LED", "OLED", "QLED", "MICRO_LED", "OLED EVO");
+        withV2(vertical, threshold -> {
+            List<Product> today = products(vertical);
+            List<Product> weighted = products(vertical);
+            for (int i = 0; i < PRODUCT_COUNT; i++) {
+                for (Product product : List.of(today.get(i), weighted.get(i))) {
+                    product.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY",
+                            new IndexedAttribute("DISPLAY_TECHNOLOGY", technologies.get(i)));
+                }
+            }
+            aggregationFacadeService(logs).getScoringAggregator().score(today, vertical);
+            assertThat(today).allSatisfy(product -> assertThat(product.getScores())
+                    .doesNotContainKeys("DISPLAY_TECHNOLOGY", "DISPLAY_PANEL_FAMILY"));
+
+            // The three lines of a version, in memory
+            List<AttributeConfig> attributes = new ArrayList<>(vertical.getAttributesConfig().getConfigs());
+            attributes.add(family);
+            vertical.setAttributesConfig(new AttributesConfig(attributes));
+            Map<String, Double> weights = vertical.getImpactScoreConfig().getV2().getCriteriasPonderation();
+            weights.replaceAll((key, weight) -> weight * 0.9);
+            weights.put("DISPLAY_PANEL_FAMILY", 0.1);
+            ImpactScoreCriterionValueTable values = new ImpactScoreCriterionValueTable();
+            values.setSource("DISPLAY_TECHNOLOGY");
+            values.setValues(table);
+            vertical.getImpactScoreConfig().getV2().getCriteriaValueTables().put("DISPLAY_PANEL_FAMILY", values);
+            assertThat(ImpactScoreMethodology.validate(vertical.getImpactScoreConfig(), vertical)).isEmpty();
+
+            aggregationFacadeService(logs).getScoringAggregator().score(weighted, vertical);
+            List<Double> relative = weighted.stream().map(product -> product.getScores().get("DISPLAY_PANEL_FAMILY"))
+                    .map(score -> score == null ? null : score.getRelativ().getValue()).toList();
+            assertThat(relative).containsExactly(5.0, 0.0, 5.0, null, 0.0);
+            assertThat(weighted.get(3).getImpactScoreMeta().getRealCriteriaCount())
+                    .isEqualTo(weighted.get(0).getImpactScoreMeta().getRealCriteriaCount() - 1);
+        });
     }
 
     /**

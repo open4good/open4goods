@@ -1,0 +1,57 @@
+# ============================================================================
+# DISPLAY_PANEL_FAMILY — Panel family, LCD or OLED (famille de dalle)
+# Created: GOU-5821 (criteria of the next ImpactScore version, without weight)
+# Type: NUMERIC, 1 for LCD, 0 for OLED, higher is better
+# Rationale, for climate only: making an OLED TV emits more greenhouse gases
+# than making an LCD one (study Arcom-Arcep-ADEME 2024, tables 14, 53 and 73:
+# about 3 times more per screen area, computed; one life cycle database).
+# The same study (p. 164) finds the opposite for minerals and metals.
+# Listed in no matrix on purpose: while no version weights it, it adds no
+# score, no indexed field and no entry of the category API. DISPLAY_TECHNOLOGY
+# keeps the shown values and the filters, and is not a score.
+# To weight it in a version, together: the key in matrices/tv.yml,
+# its weight, and a value table (criteriaValueTables) reading DISPLAY_TECHNOLOGY:
+#   LCD, LED, QLED, NEO_QLED, QNED, MINI_LED, NANOCELL: 1
+#   OLED, QD_OLED: 0
+# MICRO_LED and PLASMA stay out of the table: unknown, nothing is imputed.
+# "Micro LED", "Micro-LED" and "MicroLED" are read as MICRO_LED by the tokenMatch
+# of DISPLAY_TECHNOLOGY.
+# The table belongs to the block of the version that weights the key: in the v2
+# block it would be refused, and would change the V2 methodologyRevision.
+# ============================================================================
+
+key: "DISPLAY_PANEL_FAMILY"
+userBetterIs: "GREATER"
+impactBetterIs: "GREATER"
+faIcon: "mdi-television"
+name:
+  default: "Panel family (LCD or OLED)"
+  fr: "Famille de dalle (LCD ou OLED)"
+  de: "Panel-Familie (LCD oder OLED)"
+filteringType: "NUMERIC"
+# What each number means, read by the weights vote (GOU-5862). Not a parsing rule: the value is a number.
+numericMapping:
+  LCD: 1.0
+  OLED: 0.0
+asScore: true
+scoring:
+  scale:
+    min: 0.0
+    max: 5.0
+  normalization:
+    method: "MINMAX_FIXED"
+    params:
+      fixedMin: 0.0
+      fixedMax: 1.0
+  missingValuePolicy: "NEUTRAL"
+  degenerateDistributionPolicy: "FALLBACK"
+scoreTitle:
+  fr: "Famille de dalle (LCD ou OLED)"
+  de: "Panel-Familie (LCD oder OLED)"
+  en: "Panel family (LCD or OLED)"
+scoreDescription:
+  fr: "Dalle LCD (LED, QLED, QNED, Mini LED) ou OLED : fabriquer un téléviseur OLED émet plus de gaz à effet de serre"
+  de: "LCD-Panel (LED, QLED, QNED, Mini-LED) oder OLED: Die Herstellung eines OLED-Fernsehers verursacht mehr Treibhausgase"
+  en: "LCD panel (LED, QLED, QNED, Mini LED) or OLED: making an OLED TV emits more greenhouse gases"
+participateInACV:
+  - MANUFACTURING

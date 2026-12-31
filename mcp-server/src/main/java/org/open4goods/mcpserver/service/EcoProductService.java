@@ -180,15 +180,21 @@ public class EcoProductService {
                     + "catégorie, ou la moyenne de leur quart le plus bas quand ce quartile est la meilleure note.");
     private static final int SHEET_OFFERS = 3;
     private static final int USED_OFFERS = 5;
+    /**
+     * Principles of {@code explain_impact_score}, given as they are for every category and without category: a sentence
+     * holds whatever the matrix of a category, and names no criterion that only some categories weigh.
+     */
     private static final String PRINCIPLES = "L'ImpactScore note sur 20 l'impact environnemental d'un produit par "
             + "rapport aux autres produits de sa catégorie. Il combine plusieurs critères pondérés (consommation "
             + "d'énergie, réparabilité, durabilité, etc., selon la catégorie), à partir de données ouvertes (EPREL, "
             + "fabricants, indices officiels). La méthodologie est publique et ne dépend d'aucun partenariat "
             + "commercial. Un produit sans assez de données réelles n'est pas noté. En méthodologie 2, l'ImpactScore "
             + "est la moyenne des notes sur 20 des critères que le produit renseigne, pondérée par leurs poids : le "
-            + "poids d'un critère absent est réparti sur les autres (voir criteria de get_product). Les consommations "
-            + "sont comptées par cycle ou par an, sans rapport à la capacité : compare des produits de taille voisine "
-            + "(capacity).";
+            + "poids d'un critère absent est réparti sur les autres (voir criteria de get_product). Selon la catégorie "
+            + "et le critère, une consommation est comptée telle quelle ou rapportée à la capacité ou à la taille de "
+            + "l'appareil : explain_impact_score donne les critères d'une catégorie. La note et la position d'un "
+            + "produit valent pour toute sa catégorie, toutes capacités confondues ; capacity donne la capacité d'un "
+            + "produit, dans les catégories qui en ont une.";
 
     private final FrontApiClient frontApiClient;
     private final CategoryCatalogService catalog;

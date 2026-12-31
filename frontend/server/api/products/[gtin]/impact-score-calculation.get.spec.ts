@@ -105,6 +105,7 @@ describe('server/api/products/[gtin]/impact-score-calculation.get', () => {
       details: { statusCode: 404, statusMessage: 'Not Found' },
     })
     expect(setResponseHeaderMock).not.toHaveBeenCalled()
+    expect(setEditionCacheHeadersMock).not.toHaveBeenCalled()
   })
 
   it('refuses a gtin that is not a number without calling front-api', async () => {
@@ -115,5 +116,6 @@ describe('server/api/products/[gtin]/impact-score-calculation.get', () => {
       statusCode: 400,
     })
     expect(getImpactScoreCalculationMock).not.toHaveBeenCalled()
+    expect(setEditionCacheHeadersMock).not.toHaveBeenCalled()
   })
 })
