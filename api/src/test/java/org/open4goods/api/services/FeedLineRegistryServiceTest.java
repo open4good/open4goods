@@ -1152,6 +1152,39 @@ class FeedLineRegistryServiceTest {
 		assertThat(registry.reports().get("shop.yml")).as("nothing left to remove").hasSize(2);
 	}
 
+	/**
+	 * A group no longer read is merged by the clock once per file, 48 h after each was read: these reports do not push
+	 * out those of its passes, and the GTINs of each merge wait in their own file.
+	 */
+	@Test
+	void theMergesByTheClockLeaveTheReportsOfThePassesAndTheGtinsStillWaiting() throws IOException {
+		skip();
+		for (int pass = 0; pass < 4; pass++) {
+			twoFilesSending();
+			write();
+		}
+		long lastRead = now.get();
+		assertThat(registry.reports().get("shop.yml")).hasSize(4);
+
+		now.set(lastRead + 48 * HOUR + 1);
+		registry.commitWritten();
+		assertThat(lastReport().kind()).isEqualTo("NO_READ");
+		assertThat(lastReport().removed()).as("the first file, read 1 ms before the second").isEqualTo(2);
+		now.addAndGet(1);
+		registry.commitWritten();
+		assertThat(lastReport().removed()).isEqualTo(1);
+		assertThat(registry.reports().get("shop.yml")).extracting(LineRegistryPassReport::kind)
+				.containsExactly("NO_READ", "PASS_COMPLETE", "PASS_COMPLETE", "PASS_COMPLETE", "PASS_COMPLETE");
+		assertThat(handedOver()).containsExactlyInAnyOrder(id(1), id(2), id(3));
+
+		// A stop left the GTINs of a merge not ended: dropped at the start, those handed over stay
+		Path registryFolder = dir.resolve("registry");
+		Path halfWritten = Files.createFile(registryFolder.resolve("shop.yml-0.1.2" + FeedLineAbsentOffers.SUFFIX + ".new"));
+		skip();
+		assertThat(halfWritten).doesNotExist();
+		assertThat(handedOver()).containsExactlyInAnyOrder(id(1), id(2), id(3));
+	}
+
 	/** A read not merged yet may have skipped a line the pass did not see: nothing is removed while it goes on. */
 	@Test
 	void aPassMergedWhileAnotherRunGoesOnRemovesNothing() throws IOException {
