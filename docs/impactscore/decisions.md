@@ -505,11 +505,11 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 
 - **Décision** : en attente de l'accord du CTO (GOU-5758). Poids des critères, bornes et formule ne changent pas.
 - **Motif** : `POWER_CONSUMPTION_OFF` lisait la veille d'Icecat, "Consommation d'énergie (mode veille)". Exemple : le
-  Haier H65M92FUX, 0,5 W chez Icecat et 0 W à l'arrêt dans EPREL.
+  Samsung GU32T5379AU, à 0,5 W à l'arrêt selon Icecat seul. C'est sa veille dans EPREL, qui ne donne pas son arrêt.
 - **Règle** : la veille d'Icecat (caractéristique 2036) et son libellé ne remplissent plus l'arrêt, dans toutes les
-  catégories. L'arrêt vient d'EPREL, puis de l'arrêt d'Icecat (2034, "Consommation électrique (arrêt)"), puis des
-  marchands. Les deux chemins sont à retirer ensemble : l'agrégation cherche l'identifiant Icecat avant le libellé, et un
-  marchand donne le libellé sans identifiant.
+  catégories. L'arrêt vient d'EPREL, puis du site du fabricant (sauf dans la matrice par défaut), puis de l'arrêt
+  d'Icecat (2034, "Consommation électrique (arrêt)"), puis des marchands. Les deux chemins sont à retirer ensemble :
+  l'agrégation cherche l'identifiant Icecat avant le libellé, et un marchand donne le libellé sans identifiant.
 - **Clés** : synonyme retiré de `attributes/POWER_CONSUMPTION_OFF.yml` ; `icecatFeatureId: 2036` retiré des dix matrices
   qui l'avaient.
 - **`POWER_CONSUMPTION_STANDBY` n'est pas alimenté à la place** :
@@ -523,22 +523,26 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Effets** (`ImpactScoreSimulationTest`, données ouvertes du 27/12/2026, règles des téléviseurs de GOU-5744 comprises ;
   **à refaire sur un export de prod**) :
 
-  | Catégorie | Notés avant / après | Valeurs retirées | Plus de 0,05 point | Plus de 0,5 | 80 % du poids renseigné |
+  | Catégorie | Notés avant / après | Valeurs retirées, notés / tous | Plus de 0,05 point | Plus de 0,5 | 80 % du poids renseigné |
   |---|---:|---:|---:|---:|---:|
-  | Téléviseurs | 1 986 / 1 977 | 1 312 | 607 | 3 | 1 470 / 542 |
-  | Lave-linge | 2 040 / 2 040 | 0 | 0 | 0 | 1 782 / 1 782 |
-  | Lave-vaisselle | 1 283 / 1 283 | 55 | 7 | 0 | 1 256 / 1 256 |
-  | Climatiseurs | 111 / 111 | 3 | 3 | 2 | 32 / 32 |
+  | Téléviseurs | 1 986 / 1 977 | 1 312 / 1 479 | 607 | 3 | 1 470 / 542 |
+  | Lave-linge | 2 040 / 2 040 | 0 / 8 | 0 | 0 | 1 782 / 1 782 |
+  | Lave-vaisselle | 1 283 / 1 283 | 55 / 55 | 7 | 0 | 1 256 / 1 256 |
+  | Climatiseurs | 111 / 111 | 3 / 3 | 3 | 2 | 32 / 32 |
+
+  "Tous" compte les produits simulés, notés ou non. Chez les téléviseurs notés, la valeur d'arrêt reste connue pour 190
+  produits, contre 1 502 avant.
 
   Les dix meilleures notes ne changent dans aucune des quatre catégories. Avec les dix premières places réservées
   (éteintes en prod), un des dix téléviseurs change.
 - **Téléviseurs qui perdent leur note** : neuf, à 50,6 % du poids renseigné avant et 47,0 % après, pour un seuil de 50 %.
-- **Valeur déjà stockée** : elle disparaît au calcul suivant, qui reconstruit les attributs avant de noter. Une fiche sans
-  offre perd la valeur mais garde son ancienne note.
+- **Valeur déjà stockée** : pour une fiche d'une catégorie, elle disparaît au calcul suivant, qui reconstruit les
+  attributs avant de noter. Sans offre, la fiche perd la valeur mais garde son ancienne note. Une fiche sans catégorie,
+  qui n'est pas notée, garde la valeur jusqu'à sa prochaine agrégation complète.
 - **Limites** :
   - quand Icecat donne l'arrêt et la veille d'une même fiche, une seule des deux était gardée, et les données ouvertes ne
     disent pas laquelle : pour ces fiches, l'effet est surestimé ;
-  - la simulation ne note pas exactement les mêmes produits que le site (1 986 téléviseurs contre 2 117 en ligne). Les
-    pertes parmi les autres ne sont pas mesurées.
+  - la simulation ne note pas exactement les mêmes produits que la prod : 1 986 téléviseurs, contre 2 017 dans la mesure
+    en prod du 30/12/2026 avec les quatre règles de GOU-5744. Les pertes parmi les autres ne sont pas mesurées.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Retour arrière** : revert de la PR, puis le calcul suivant.
