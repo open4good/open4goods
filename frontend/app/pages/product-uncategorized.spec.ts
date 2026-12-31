@@ -206,28 +206,43 @@ describe('Uncategorized Product Page', () => {
     ).toBe(true)
   })
 
-  it('shows the vigilance section when a similar model is its only content (GOU-5754)', async () => {
-    const vigilanceSection = async (nearModel?: Record<string, unknown>) => {
+  it('shows the vigilance section and its teaser together, for a single alert (GOU-5754, GOU-5777)', async () => {
+    const vigilance = async (overrides: Record<string, unknown> = {}) => {
       useAsyncDataMock.mockResolvedValue({
-        data: ref({ ...productMockData, base: { nearModel } }),
+        data: ref({ ...productMockData, ...overrides }),
         pending: ref(false),
         error: ref(null),
       })
       const wrapper = await mountProductPage()
-      const exists = wrapper.find('#vigilance').exists()
+      const shown = {
+        teaser: wrapper.find('.product-vigilance-teaser').exists(),
+        section: wrapper.find('#vigilance').exists(),
+      }
       wrapper.unmount()
-      return exists
+      return shown
     }
 
-    expect(await vigilanceSection()).toBe(false)
+    expect(await vigilance()).toEqual({ teaser: false, section: false })
     expect(
-      await vigilanceSection({
-        confidence: 'UNPROVEN',
-        gtin: 4000000000002,
-        bestName: 'ACME B',
-        fullSlug: '/4000000000002-acme-b',
+      await vigilance({
+        base: {
+          nearModel: {
+            confidence: 'UNPROVEN',
+            gtin: 4000000000002,
+            bestName: 'ACME B',
+            fullSlug: '/4000000000002-acme-b',
+          },
+        },
       })
-    ).toBe(true)
+    ).toEqual({ teaser: true, section: true })
+    expect(
+      await vigilance({
+        offers: {
+          ...productMockData.offers,
+          offersByCondition: { NEW: [{ price: 10 }] },
+        },
+      })
+    ).toEqual({ teaser: true, section: true })
   })
 
   it('renders the same navigation layout markup whatever the viewport reported by useDisplay', async () => {

@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -51,8 +52,6 @@ public class ProductVariantsService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProductVariantsService.class);
 
     private static final PageVariants NOTHING = new PageVariants(null, null);
-
-    private static final String[] LINE_FIELDS = { "id", "vertical", "modelGroup.lineKey" };
 
     private final VerticalsConfigService verticalsConfigService;
     private final VariantsProperties properties;
@@ -137,7 +136,7 @@ public class ProductVariantsService {
      * The Google product group of a line (ADR 0031, § 6): its pages differ by colour only.
      *
      * @param id       {@link VariantLines#productGroupId(String)} of the line key
-     * @param name     commercial name of the model, as a title writes it
+     * @param name     name of the line head, the same on every page of the line ({@link VariantLines#lineName})
      * @param storage  storage of the line, in the unit of the vertical
      * @param memory   memory of the line, {@code null} when unknown
      * @param variants the variant heads of the line that have a path in the edition, the one of the page read
@@ -177,9 +176,10 @@ public class ProductVariantsService {
 
     /**
      * What the page of a product shows of the variants of its model. Reads in one request the vertical and the line of
-     * the other products, to drop one that left the vertical since the last pass; reads nothing when both flags are off,
-     * nor on a page not proven to be its model and capacity ({@link Confidence#CERTAIN}), whose place in the grid would
-     * be a guess. On a failure the page is served without its variants.
+     * the other products, to drop one that left the vertical since the last pass, and their name: every page of a line
+     * publishes to Google the name of its line head ({@link VariantLines#lineName}, GOU-5783). Reads nothing when both flags
+     * are off, nor on a page not proven to be its model and capacity ({@link Confidence#CERTAIN}), whose place in the
+     * grid would be a guess. On a failure the page is served without its variants.
      *
      * @param product page read, its source with {@code modelGroup}
      * @param vConfig the vertical of the product
@@ -194,20 +194,31 @@ public class ProductVariantsService {
         }
         boolean google = VariantLines.isGoogleEnabled(vConfig, properties.getGoogleVerticals());
         boolean shown = VariantLines.isEnabled(vConfig, properties.getEnabledVerticals());
-        List<Variant> variants = google || shown ? variants(product, group, vConfig, edition) : List.of();
+        Map<Long, String> names = new HashMap<>();
+        List<Variant> variants = google || shown ? variants(product, group, vConfig, edition, names) : List.of();
         return variants.stream().noneMatch(Variant::current) ? NOTHING
-                : new PageVariants(google ? group(group, variants) : null,
+                : new PageVariants(google ? group(product, group, variants, names) : null,
                         shown ? model(product, group, variants, vConfig, edition) : null);
     }
 
-    /** The Google product group of the line, {@code null} with less than two variant heads that have a path. */
-    private static Group group(ProductModelGroup group, List<Variant> variants) {
+    /**
+     * The Google product group of the line, {@code null} with less than two variant heads that have a path, or without
+     * any name.
+     */
+    private static Group group(Product product, ProductModelGroup group, List<Variant> variants,
+            Map<Long, String> names) {
         List<Variant> line = variants.stream()
                 .filter(variant -> variant.url() != null && group.getLineKey().equals(variant.lineKey())).toList();
         Variant current = line.stream().filter(Variant::current).findFirst().orElse(null);
-        return current == null || line.size() < 2 ? null
-                : new Group(VariantLines.productGroupId(group.getLineKey()), group.getName(), current.storage(),
-                        current.memory(), line);
+        if (current == null || line.size() < 2) {
+            return null;
+        }
+        names.putIfAbsent(product.getId(), group.getName());
+        String name = VariantLines.lineName(group.getLineHeadId(),
+                line.stream().map(variant -> id(variant.gtin())).toList(), names::get);
+        return name == null ? null
+                : new Group(VariantLines.productGroupId(group.getLineKey()), name, current.storage(), current.memory(),
+                        line);
     }
 
     /**
@@ -306,23 +317,35 @@ public class ProductVariantsService {
         return StringUtils.stripAccents(words).toUpperCase(Locale.ROOT);
     }
 
-    /** The products stored on the page that are still in its vertical; empty without any or when they are not read. */
+    /**
+     * The products stored on the page that are still in its vertical; empty without any or when they are not read.
+     * {@code names} receives the name of each page of the line read, its line head and the head of the page included
+     * (GOU-5783).
+     */
     private List<Variant> variants(Product product, ProductModelGroup group, VerticalConfig vConfig,
-            Edition edition) {
+            Edition edition, Map<Long, String> names) {
         VariantList stored = group.getVariants();
         if (stored == null || stored.pages() == null || stored.pages().isEmpty()) {
             return List.of();
         }
         Set<Long> ownIds = ownIds(product, group);
-        List<Long> others = stored.pages().stream().map(variant -> id(variant.gtin()))
-                .filter(id -> id > 0 && !ownIds.contains(id)).distinct().toList();
-        Map<Long, String> lineKeys;
+        List<Long> listed = stored.pages().stream().map(variant -> id(variant.gtin())).toList();
+        Map<Long, String> lineKeys = new HashMap<>();
         try {
-            lineKeys = others.isEmpty() ? Map.of()
-                    : repository.multiGetFields(others, LINE_FIELDS).values().stream()
-                            .filter(other -> product.getVertical().equals(other.getVertical())
-                                    && other.getModelGroup() != null && other.getModelGroup().getLineKey() != null)
-                            .collect(Collectors.toMap(Product::getId, other -> other.getModelGroup().getLineKey()));
+            // Without another product, nothing to show: nothing is read
+            Map<Long, Product> read = listed.stream().allMatch(id -> id <= 0 || ownIds.contains(id)) ? Map.of()
+                    : repository.multiGetFields(lineReads(listed, product.getId(), group),
+                            VariantLines.LINE_NAME_FIELDS);
+            read.values().stream()
+                    .filter(other -> product.getVertical().equals(other.getVertical())
+                            && other.getModelGroup() != null && other.getModelGroup().getLineKey() != null)
+                    .forEach(other -> {
+                        lineKeys.put(other.getId(), other.getModelGroup().getLineKey());
+                        if (group.getLineKey().equals(other.getModelGroup().getLineKey())
+                                && StringUtils.isNotBlank(other.getModelGroup().getName())) {
+                            names.put(other.getId(), other.getModelGroup().getName());
+                        }
+                    });
         } catch (RuntimeException e) {
             LOGGER.warn("Variants of product {} not read, page served without them: {}", product.getId(),
                     e.toString());
@@ -355,6 +378,13 @@ public class ProductVariantsService {
             group.getGtins().forEach(gtin -> ids.add(id(gtin)));
         }
         return ids;
+    }
+
+    /** The pages read for a line: those listed, then the head of the page and the line head; never the page itself. */
+    private static List<Long> lineReads(List<Long> listed, Long productId, ProductModelGroup group) {
+        Set<Long> read = new LinkedHashSet<>(listed);
+        read.addAll(Arrays.asList(group.getHeadId(), group.getLineHeadId()));
+        return read.stream().filter(id -> id != null && id > 0 && !id.equals(productId)).toList();
     }
 
     /** The link of a page whose vertical is still that of the batch; {@code null} otherwise. */

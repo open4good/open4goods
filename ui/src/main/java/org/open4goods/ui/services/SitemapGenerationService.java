@@ -352,27 +352,32 @@ public class SitemapGenerationService {
 			try (Stream<Product> products = aggregatedDataRepository
 					.exportVerticalForSitemap(vertical.getId(), edition.market(), currentMethodologyVersion(vertical),
 							currentMethodologyRevision(vertical), cohortMarkets(vertical))) {
+				// The exact duplicates of a smartphone line wait for the pages of the vertical: they leave the sitemap
+				// for their head only when that head is in it (GOU-5765, GOU-5783)
+				List<Product> duplicates = new ArrayList<>();
+				Set<Long> listed = new HashSet<>();
 				for (Product product : (Iterable<Product>) products::iterator) {
 					// Single index rule: a duplicate page canonicalised to its master leaves the sitemap
 					// (GOU-2733), otherwise D2 decides (GOU-2705)
-					// The exact duplicates of a smartphone line too, under variants.google (GOU-5765)
-					if (ProductDuplicateGroups.isCanonicalisedDuplicate(product, vertical, null)
-							|| VariantLines.isCanonicalisedVariant(product, vertical, googleVariantVerticals)) {
+					if (ProductDuplicateGroups.isCanonicalisedDuplicate(product, vertical, null)) {
 						canonicalisedDuplicates++;
 						continue;
 					}
-					if (!ProductIndexability.isIndexable(product, vertical, rule, edition.market(), now, MAX_OFFER_AGE)
-							|| !isTranslated(product, edition)) {
+					if (VariantLines.variantHead(product, vertical, googleVariantVerticals) != null) {
+						duplicates.add(product);
 						continue;
 					}
-					String path = productPath(product, vertical, edition);
-					if (path == null || !paths.add(path)) {
-						continue;
+					if (addProductPage(product, vertical, rule, edition, now, paths, observed)) {
+						listed.add(product.getId());
+						verticalUrls++;
 					}
-					verticalUrls++;
-					LOGGER.debug("Adding product page to sitemap : {}", path);
-					observed.add(new Observation(path, vertical.getId(),
-							ProductPageFingerprint.of(product, vertical, edition, now, MAX_OFFER_AGE)));
+				}
+				for (Product product : duplicates) {
+					if (VariantLines.isCanonicalisedVariant(product, vertical, googleVariantVerticals, listed::contains)) {
+						canonicalisedDuplicates++;
+					} else if (addProductPage(product, vertical, rule, edition, now, paths, observed)) {
+						verticalUrls++;
+					}
 				}
 			}
 			exportedVerticals.add(vertical.getId());
@@ -401,6 +406,27 @@ public class SitemapGenerationService {
 		lastGenerationChanges.put(language, changes);
 		productUrlCounts.computeIfAbsent(language, this::registerProductUrlsGauge).set(paths.size());
 		statsLogger.info("{} product URLs written for language {}", paths.size(), language);
+	}
+
+	/**
+	 * Adds a product page to the sitemap when it is indexable in the edition (GOU-2705) and has a path not listed yet.
+	 *
+	 * @return whether the page was added
+	 */
+	private boolean addProductPage(Product product, VerticalConfig vertical, ProductIndexRule rule, Edition edition,
+			long now, Set<String> paths, List<Observation> observed) {
+		if (!ProductIndexability.isIndexable(product, vertical, rule, edition.market(), now, MAX_OFFER_AGE)
+				|| !isTranslated(product, edition)) {
+			return false;
+		}
+		String path = productPath(product, vertical, edition);
+		if (path == null || !paths.add(path)) {
+			return false;
+		}
+		LOGGER.debug("Adding product page to sitemap : {}", path);
+		observed.add(new Observation(path, vertical.getId(),
+				ProductPageFingerprint.of(product, vertical, edition, now, MAX_OFFER_AGE)));
+		return true;
 	}
 
 	/**
