@@ -75,13 +75,40 @@ public final class FrontApiDtos {
     }
 
     /**
-     * ImpactScore V2 status: {@code NOT_RATED} products must never be recommended. {@code position} and
+     * ImpactScore status: {@code NOT_RATED} products must never be recommended. {@code position} and
      * {@code ratedCount} come from the vertical's last scoring run; a rated product that run did not rank has none.
+     * {@code methodologyVersion} is the version of the product's score, {@code currentMethodologyVersion} the one of
+     * its category: they differ between the deployment of a version and its batch.
+     *
+     * <p>Methodology version 3 (GOU-5825): {@code realCriteriaCount} and {@code totalCriteriaCount} count the known
+     * criteria among those that apply; {@code possibleMin}, {@code possibleMax} and {@code criteria} are the detail of
+     * the score, given by the product endpoint only, and absent when front-api does not explain the stored score.</p>
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ImpactScoreStatus(String status, String notRatedReason, Integer methodologyVersion,
             Integer currentMethodologyVersion, Integer position, Integer ratedCount, Integer betterThanPercent,
-            String level) {
+            String level, Integer realCriteriaCount, Integer totalCriteriaCount, Double possibleMin, Double possibleMax,
+            List<CriterionDetail> criteria) {
+
+        /** A status without the fields of methodology version 3. */
+        public ImpactScoreStatus(String status, String notRatedReason, Integer methodologyVersion,
+                Integer currentMethodologyVersion, Integer position, Integer ratedCount, Integer betterThanPercent,
+                String level) {
+            this(status, notRatedReason, methodologyVersion, currentMethodologyVersion, position, ratedCount,
+                    betterThanPercent, level, null, null, null, null, null);
+        }
+    }
+
+    /**
+     * What one criterion gives to the ImpactScore of a product in methodology version 3 (front-api
+     * {@code ProductImpactScoreCriterionDto}). {@code status} is {@code known}, {@code unknown} (counted at the low
+     * value of the category, in {@code relativeValue}) or {@code notApplicable} (not counted, no points);
+     * {@code type} is {@code brand} for a brand criterion. {@code relativeValue} is out of 5, {@code points} and
+     * {@code maxPoints} out of 20: the points add up to the score.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record CriterionDetail(String criterion, String status, String type, Double relativeValue, Double weight,
+            Double points, Double maxPoints) {
     }
 
     /** EPREL facet, reduced to the energy label. */
@@ -306,7 +333,37 @@ public final class FrontApiDtos {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ImpactScoreConfig(Map<String, Double> criteriasPonderation, Integer methodologyVersion,
             String methodologyRevision, Double minRealWeightCoverage, List<PositionLabel> positionLabels,
-            List<BrandCriterionSource> brandCriteria) {
+            List<BrandCriterionSource> brandCriteria, String scaleRevision, String scaleDate, String lowValueRule,
+            List<CriterionScale> criteria) {
+
+        /** A configuration without the frozen scale of methodology version 3. */
+        public ImpactScoreConfig(Map<String, Double> criteriasPonderation, Integer methodologyVersion,
+                String methodologyRevision, Double minRealWeightCoverage, List<PositionLabel> positionLabels,
+                List<BrandCriterionSource> brandCriteria) {
+            this(criteriasPonderation, methodologyVersion, methodologyRevision, minRealWeightCoverage, positionLabels,
+                    brandCriteria, null, null, null, null);
+        }
+    }
+
+    /**
+     * A weighted criterion of a category in methodology version 3 (front-api {@code ImpactScoreCriterionConfigDto},
+     * GOU-5825): why it has its weight, and the frozen scale its scores are computed with. {@code scaleType} is
+     * {@code bounds} ({@code worstValue} is worth 0, {@code bestValue} 5) or {@code grades}; {@code lowValue} is the
+     * score out of 5 counted for an unknown value. A brand criterion ({@code type} {@code brand}) has no scale.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record CriterionScale(String criterion, Double weight, String type, String reason, List<WeightSource> sources,
+            String scaleType, Double worstValue, Double bestValue, List<Grade> grades, Double lowValue) {
+    }
+
+    /** Source of the reason of a weight. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record WeightSource(String title, String url) {
+    }
+
+    /** Score out of 5 of one class of a criterion rated by class. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Grade(String grade, Double relativeValue) {
     }
 
     /**

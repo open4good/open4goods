@@ -19,6 +19,8 @@ import java.util.regex.Pattern;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.AttributeConfig;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.BrandCriterionSource;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.CriterionDetail;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.CriterionScale;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreConfig;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.IndexedAttribute;
@@ -34,10 +36,12 @@ import org.open4goods.mcpserver.dto.ToolResults;
 import org.open4goods.mcpserver.dto.ToolResults.AttributeView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
+import org.open4goods.mcpserver.dto.ToolResults.GradeView;
 import org.open4goods.mcpserver.dto.ToolResults.ImpactScoreView;
 import org.open4goods.mcpserver.dto.ToolResults.OfferView;
 import org.open4goods.mcpserver.dto.ToolResults.PriceTrendView;
 import org.open4goods.mcpserver.dto.ToolResults.ProductSummary;
+import org.open4goods.mcpserver.dto.ToolResults.SourceView;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -136,6 +140,19 @@ public class ProductViewMapper {
     static final String BRAND_CRITERION_NOTE = "Donnée de marque, hors couverture : la même valeur pour tous les "
             + "produits de la marque et de la famille du baromètre ; elle ne rend jamais un produit noté, et sans "
             + "valeur son poids est réparti sur les critères du produit.";
+    /**
+     * The same datum in methodology 3: without value the criterion is left out of the score, which is the sum of the
+     * points of the criteria that count.
+     */
+    static final String BRAND_CRITERION_NOTE_V3 = "Donnée de marque, hors couverture : la même valeur pour tous les "
+            + "produits de la marque et de la famille du baromètre ; elle ne rend jamais un produit noté, et sans "
+            + "valeur le critère ne compte pas dans la note.";
+    /** First methodology version whose scores front-api explains itself, on the frozen scale of the category. */
+    static final int FROZEN_SCALE_VERSION = 3;
+    /** {@code status} of a criterion that does not apply to the product (front-api, methodology 3). */
+    static final String NOT_APPLICABLE = "notApplicable";
+    /** front-api's {@code level} of the products among the best of their category. */
+    static final String TOP_LEVEL = "excellent";
     private static final Pattern EPREL_PLUS_CLASS = Pattern.compile("([A-G])(P{1,3})");
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
@@ -237,27 +254,49 @@ public class ProductViewMapper {
         }
         ImpactScoreStatus status = product.scores() == null ? null : product.scores().impactScore();
         Double value = impactScoreValue(product);
-        Integer methodology = status == null ? null : status.currentMethodologyVersion();
+        Integer category = status == null ? null : status.currentMethodologyVersion();
         if (status != null && "NOT_RATED".equals(status.status())) {
             return new ImpactScoreView(false, null, null, null, null, null,
-                    status.notRatedReason() == null ? "NOT_SCORED" : status.notRatedReason(), null, methodology);
+                    status.notRatedReason() == null ? "NOT_SCORED" : status.notRatedReason(), null, category);
         }
         if (value == null) {
-            return new ImpactScoreView(false, null, null, null, null, null, "NOT_SCORED", null, methodology);
+            return new ImpactScoreView(false, null, null, null, null, null, "NOT_SCORED", null, category);
         }
+        // The version of the score, not of the category: between the deployment of a version and its batch, front-api
+        // still shows the score of the version before.
+        Integer methodology = status == null || status.methodologyVersion() == null ? category
+                : status.methodologyVersion();
         if (status == null || methodology == null) {
             return new ImpactScoreView(true, round(value), null, null, null, null, null, null, methodology);
         }
         if (methodology < 2) {
             return new ImpactScoreView(true, round(value), null, null, null, null, null, METHODOLOGY_V1, methodology);
         }
+        boolean v3 = methodology >= FROZEN_SCALE_VERSION;
+        Integer known = v3 ? status.realCriteriaCount() : null;
+        Integer total = v3 ? status.totalCriteriaCount() : null;
+        Double possibleMin = v3 ? round(status.possibleMin()) : null;
+        Double possibleMax = v3 ? round(status.possibleMax()) : null;
         Integer position = status.position();
         if (position == null) {
             return new ImpactScoreView(true, round(value), null, null, null, null, null, NOT_IN_LAST_RANKING,
-                    methodology);
+                    methodology, known, total, possibleMin, possibleMax);
         }
+        // From version 3 the position is told by betterThanPercent alone: no level word.
         return new ImpactScoreView(true, round(value), position, status.ratedCount(), status.betterThanPercent(),
-                status.level(), null, null, methodology);
+                v3 ? null : status.level(), null, null, methodology, known, total, possibleMin, possibleMax);
+    }
+
+    /**
+     * @param product front-api product
+     * @return whether a score of methodology 3 is in the best level of its category for front-api ({@code level}):
+     *         the view no longer carries the key of the level, the tools say it in a sentence
+     */
+    public static boolean amongTheBestInVersionThree(Product product) {
+        ImpactScoreStatus status = product.scores() == null ? null : product.scores().impactScore();
+        return status != null && status.methodologyVersion() != null
+                && status.methodologyVersion() >= FROZEN_SCALE_VERSION && status.position() != null
+                && TOP_LEVEL.equals(status.level());
     }
 
     /**
@@ -284,13 +323,22 @@ public class ProductViewMapper {
      * @return the criteria, empty without matrix or when the product has no score of it
      */
     public List<CriterionView> criteria(Product product, Optional<CategoryDetails> details) {
+        Map<String, Score> scores = product.scores() == null || product.scores().scores() == null ? Map.of()
+                : product.scores().scores();
+        ImpactScoreStatus status = product.scores() == null ? null : product.scores().impactScore();
+        if (status != null && status.criteria() != null) {
+            return detailedCriteria(status.criteria(), scores, details);
+        }
+        int version = methodologyVersion(product, details);
+        if (version >= FROZEN_SCALE_VERSION) {
+            // No detail from front-api: the score of the version before, or one the engine does not explain.
+            return List.of();
+        }
         Map<String, Double> weights = matrix(details);
         if (weights.isEmpty()) {
             return List.of();
         }
-        Map<String, Score> scores = product.scores() == null || product.scores().scores() == null ? Map.of()
-                : product.scores().scores();
-        boolean v2 = methodologyVersion(product, details) >= 2;
+        boolean v2 = version >= 2;
         Map<String, Double> scored = new LinkedHashMap<>();
         weights.forEach((key, weight) -> {
             Double scoreOn20 = relativeOn20(scores.get(key), !v2);
@@ -335,7 +383,46 @@ public class ProductViewMapper {
     }
 
     /**
-     * @return the methodology version of the category's matrix, else the product's, else 1 (the api's default)
+     * Criteria of a score of methodology 3, as front-api explains it ({@code impactScore.criteria}): nothing is
+     * computed here. The criteria that count come first, in front-api's order (heaviest first), then those that do
+     * not apply to the product. {@code scoreOn20} is the score counted, the low value of the category for an
+     * unknown criterion; {@code weightPercent} is the weight applied, over the criteria that count.
+     */
+    private static List<CriterionView> detailedCriteria(List<CriterionDetail> detail, Map<String, Score> scores,
+            Optional<CategoryDetails> details) {
+        Map<String, AttributeConfig> configs = attributeConfigs(details);
+        Map<String, BrandCriterionSource> brandCriteria = brandCriteria(details);
+        List<CriterionView> counted = new ArrayList<>();
+        List<CriterionView> notApplicable = new ArrayList<>();
+        for (CriterionDetail line : detail) {
+            if (line == null || line.criterion() == null) {
+                continue;
+            }
+            String key = line.criterion();
+            boolean counts = !NOT_APPLICABLE.equals(line.status());
+            Double scoreOn20 = counts && line.relativeValue() != null ? round2(line.relativeValue() * 4) : null;
+            Double weightPercent = counts && line.maxPoints() != null ? round2(line.maxPoints() * 5) : null;
+            Double points = counts ? round2(line.points()) : null;
+            Double maxPoints = counts ? round2(line.maxPoints()) : null;
+            BrandCriterionSource brand = brandCriteria.get(key);
+            CriterionView view = brand == null && !ToolResults.BRAND_CRITERION.equals(line.type())
+                    ? new CriterionView(key, criterionName(key, configs, scores.get(key)), scoreOn20, weightPercent,
+                            null, null, null, null, null, null, line.status(), points, maxPoints)
+                    : new CriterionView(key, BRAND_CRITERION_NAMES.getOrDefault(key, key), scoreOn20, weightPercent,
+                            null, ToolResults.BRAND_CRITERION,
+                            brand == null ? null : BRAND_SOURCES.getOrDefault(brand.source(), brand.source()),
+                            brand == null ? null : brand.edition(), brand == null ? null : brand.url(),
+                            BRAND_CRITERION_NOTE_V3, line.status(), points, maxPoints);
+            (counts ? counted : notApplicable).add(view);
+        }
+        counted.addAll(notApplicable);
+        return counted;
+    }
+
+    /**
+     * @return the methodology version of the category: the one of its matrix, else the one front-api gives with the
+     *         product ({@code currentMethodologyVersion}), else 1 (the api's default). Before version 3 a score shown
+     *         is always of that version; from version 3, {@link #criteria} reads front-api's detail instead
      */
     private static int methodologyVersion(Product product, Optional<CategoryDetails> details) {
         Integer category = details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::methodologyVersion)
@@ -359,20 +446,58 @@ public class ProductViewMapper {
                 .orElse(1) >= 2;
         Map<String, AttributeConfig> configs = attributeConfigs(details);
         Map<String, BrandCriterionSource> brandCriteria = brandCriteria(details);
+        Map<String, CriterionScale> scales = scales(details);
         return weights.entrySet().stream()
                 .map(entry -> {
                     Double weight = v2 ? round(entry.getValue() / total * 100) : null;
                     BrandCriterionSource brand = brandCriteria.get(entry.getKey());
-                    if (brand == null) {
-                        return new CriterionWeightView(entry.getKey(), criterionName(entry.getKey(), configs, null),
-                                weight, null, null, null, null, null);
-                    }
-                    return new CriterionWeightView(entry.getKey(), BRAND_CRITERION_NAMES.getOrDefault(entry.getKey(),
-                            entry.getKey()), weight, ToolResults.BRAND_CRITERION,
-                            BRAND_SOURCES.getOrDefault(brand.source(), brand.source()), brand.edition(), brand.url(),
-                            BRAND_CRITERION_NOTE);
+                    CriterionScale scale = scales.get(entry.getKey());
+                    AttributeConfig config = configs.get(entry.getKey());
+                    CriterionWeightView view = brand == null
+                            ? new CriterionWeightView(entry.getKey(), criterionName(entry.getKey(), configs, null),
+                                    weight, null, null, null, null, null)
+                            : new CriterionWeightView(entry.getKey(), BRAND_CRITERION_NAMES.getOrDefault(entry.getKey(),
+                                    entry.getKey()), weight, ToolResults.BRAND_CRITERION,
+                                    BRAND_SOURCES.getOrDefault(brand.source(), brand.source()), brand.edition(),
+                                    brand.url(), scale == null ? BRAND_CRITERION_NOTE : BRAND_CRITERION_NOTE_V3);
+                    return scale == null ? view : withScale(view, scale, config == null ? null : unit(config));
                 })
                 .toList();
+    }
+
+    /**
+     * @param details configuration of a category
+     * @return the criteria of its frozen scale by key ({@code impactScoreConfig.criteria}, methodology 3); empty before
+     */
+    private static Map<String, CriterionScale> scales(Optional<CategoryDetails> details) {
+        Map<String, CriterionScale> scales = new LinkedHashMap<>();
+        details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::criteria)
+                .ifPresent(criteria -> criteria.stream()
+                        .filter(criterion -> criterion != null && criterion.criterion() != null)
+                        .forEach(criterion -> scales.putIfAbsent(criterion.criterion(), criterion)));
+        return scales;
+    }
+
+    /**
+     * @return the criterion with the reason of its weight and its frozen scale, the scores out of 20 as everywhere in
+     *         the tools (front-api gives them out of 5)
+     */
+    private static CriterionWeightView withScale(CriterionWeightView view, CriterionScale scale, String unit) {
+        List<SourceView> sources = scale.sources() == null ? List.of() : scale.sources().stream()
+                .filter(source -> source != null && StringUtils.hasText(source.url()))
+                .map(source -> new SourceView(StringUtils.hasText(source.title()) ? source.title() : source.url(),
+                        source.url()))
+                .toList();
+        List<GradeView> grades = scale.grades() == null ? List.of() : scale.grades().stream()
+                .filter(grade -> grade != null && grade.grade() != null && grade.relativeValue() != null)
+                .map(grade -> new GradeView(grade.grade(), round2(grade.relativeValue() * 4)))
+                .toList();
+        boolean bounds = scale.worstValue() != null && scale.bestValue() != null;
+        return new CriterionWeightView(view.id(), view.name(), view.weightPercent(), view.type(), view.source(),
+                view.edition(), view.sourceUrl(), view.note(),
+                StringUtils.hasText(scale.reason()) ? scale.reason().trim() : null, sources.isEmpty() ? null : sources,
+                bounds ? unit : null, scale.scaleType(), scale.worstValue(), scale.bestValue(),
+                grades.isEmpty() ? null : grades, scale.lowValue() == null ? null : round2(scale.lowValue() * 4));
     }
 
     /**

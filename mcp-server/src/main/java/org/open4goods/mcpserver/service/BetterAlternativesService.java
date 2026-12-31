@@ -67,7 +67,7 @@ public class BetterAlternativesService {
     static final double DEFAULT_PRICE_RATIO = 1.2;
 
     /** Position level of the products among the best of their category. */
-    static final String TOP_LEVEL = "excellent";
+    static final String TOP_LEVEL = ProductViewMapper.TOP_LEVEL;
 
     /** Most pages of candidates read for one call. */
     static final int MAX_PAGES = 3;
@@ -167,7 +167,8 @@ public class BetterAlternativesService {
                 .toList();
         boolean partial = !exhausted && alternatives.size() < size;
         String note = joined(alternativesNote(alternatives, reference, partial, read,
-                category.reservedPlaces() != null), comparison.note(),
+                category.reservedPlaces() != null, ProductViewMapper.amongTheBestInVersionThree(product)),
+                comparison.note(),
                 EcoProductService.limitNote(limit, size));
         return new BetterAlternativesResult(reference, category.id(), comparison.applied(), alternatives,
                 EcoProductService.impactOrder(category.reservedPlaces(), linkService), note,
@@ -260,14 +261,21 @@ public class BetterAlternativesService {
      * @param read    candidates read
      * @param reserved whether the category reserves its first places (GOU-5744): the first product may then not have the
      *                 best ImpactScore, nor the list go from the highest to the lowest
+     * @param amongTheBest whether a reference rated in methodology 3 is in the best level of its category
+     *                 ({@link ProductViewMapper#amongTheBestInVersionThree})
      * @return what the list means: how many alternatives, or why there is none
      */
     private static String alternativesNote(List<BetterAlternative> alternatives, ProductSummary reference,
-            boolean partial, int read, boolean reserved) {
+            boolean partial, int read, boolean reserved, boolean amongTheBest) {
         ImpactScoreView score = reference.impactScore();
         boolean first = Integer.valueOf(1).equals(score.position());
-        boolean top = first || TOP_LEVEL.equals(score.positionLevel());
-        String level = score.positionLevel() == null ? "" : "impactScore.positionLevel = " + score.positionLevel();
+        boolean top = first || TOP_LEVEL.equals(score.positionLevel()) || amongTheBest;
+        // Methodology 3 has no level word: the share of the rated products the reference is ahead of says the same.
+        boolean v3 = score.methodologyVersion() != null
+                && score.methodologyVersion() >= ProductViewMapper.FROZEN_SCALE_VERSION;
+        String level = score.positionLevel() != null ? "impactScore.positionLevel = " + score.positionLevel()
+                : v3 && score.betterThanPercent() != null ? "mieux classée que " + score.betterThanPercent()
+                        + " % des produits notés de sa catégorie" : "";
         String place = score.position() == null || score.rankedAmong() == null ? ""
                 : "position " + score.position() + " sur " + score.rankedAmong();
         String where = level.isEmpty() || place.isEmpty() ? level + place : level + ", " + place;

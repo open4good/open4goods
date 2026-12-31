@@ -227,13 +227,15 @@ public class NudgerTools {
      */
     @McpTool(generateOutputSchema = true, name = "get_product", title = "Fiche produit",
             description = "Fiche d'un produit par GTIN, noté ou non : ImpactScore sur 20 et rang, critères avec "
-                    + "leur note sur 20 et, en méthodologie 2 seulement, leur poids appliqué (l'ImpactScore "
-                    + "est alors la somme des notes pondérées), classe énergie, caractéristiques "
+                    + "leur note sur 20 et, à partir de la méthodologie 2, leur poids appliqué (l'ImpactScore "
+                    + "est alors la somme des notes pondérées ; en méthodologie 3, points de chaque critère, "
+                    + "critères inconnus et note possible), classe énergie, caractéristiques "
                     + "techniques, meilleures offres neuves et d'occasion, reconditionné compris (meilleurs "
                     + "prix parmi les marchands suivis, liens affiliés), historique du prix neuf.\n"
                     + "Sheet of a product by GTIN, rated or not: ImpactScore out of 20 and rank, criteria "
-                    + "with their score out of 20 and, in methodology 2 only, their applied weight (the "
-                    + "ImpactScore is then the sum of the weighted scores), energy class, technical "
+                    + "with their score out of 20 and, from methodology 2, their applied weight (the "
+                    + "ImpactScore is then the sum of the weighted scores; in methodology 3, points of each "
+                    + "criterion, unknown criteria and possible score), energy class, technical "
                     + "attributes, best new and used offers, refurbished included (best prices among "
                     + "tracked merchants, affiliate links), new price history.",
             annotations = @McpTool.McpAnnotations(title = "Fiche produit", readOnlyHint = true,
@@ -251,11 +253,11 @@ public class NudgerTools {
      */
     @McpTool(generateOutputSchema = true, name = "compare_products", title = "Comparer des produits",
             description = "Compare 2 ou 3 produits côte à côte : ImpactScore, capacité, critères (avec leur "
-                    + "poids en méthodologie 2 seulement), classe énergie, meilleure offre neuve, "
+                    + "poids à partir de la méthodologie 2), classe énergie, meilleure offre neuve, "
                     + "d'occasion ou reconditionnée (meilleur prix parmi les marchands suivis). Indique le "
                     + "mieux noté à l'ImpactScore quand ils sont de la même catégorie.\n"
                     + "Compares 2 or 3 products side by side: ImpactScore, capacity, criteria (with their "
-                    + "weight in methodology 2 only), energy class, best new, used or refurbished offer "
+                    + "weight from methodology 2), energy class, best new, used or refurbished offer "
                     + "(best price among tracked merchants). Gives the one with the highest ImpactScore "
                     + "when they are in the same category.",
             annotations = @McpTool.McpAnnotations(title = "Comparer des produits", readOnlyHint = true,
@@ -352,11 +354,15 @@ public class NudgerTools {
      */
     @McpTool(generateOutputSchema = true, name = "explain_impact_score", title = "Méthode de l'ImpactScore",
             description = "Explique l'ImpactScore : principes et, pour une catégorie, critères (mêmes id que "
-                    + "dans get_product) avec leur poids en méthodologie 2 seulement, et niveaux de "
-                    + "position. L'ImpactScore note le produit, pas l'offre : il est le même en neuf, en "
+                    + "dans get_product) avec leur poids à partir de la méthodologie 2, niveaux de position "
+                    + "en méthodologie 2 et, en méthodologie 3, raison de chaque poids, échelle de chaque "
+                    + "critère et valeur comptée pour une donnée inconnue. L'ImpactScore note le produit, pas "
+                    + "l'offre : il est le même en neuf, en "
                     + "occasion et en reconditionné.\n"
                     + "Explains the ImpactScore: principles and, for a category, criteria (same ids as in "
-                    + "get_product) with their weight in methodology 2 only, and position levels. The "
+                    + "get_product) with their weight from methodology 2, position levels in methodology 2 "
+                    + "and, in methodology 3, the reason of each weight, the scale of each criterion and the "
+                    + "value counted for unknown data. The "
                     + "ImpactScore rates the product, not the offer: it is the same new, used or "
                     + "refurbished.",
             annotations = @McpTool.McpAnnotations(title = "Méthode de l'ImpactScore", readOnlyHint = true,

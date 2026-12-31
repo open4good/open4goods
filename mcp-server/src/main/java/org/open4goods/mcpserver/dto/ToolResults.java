@@ -33,7 +33,8 @@ public final class ToolResults {
      */
     static final String POSITION_LEVEL_DESCRIPTION = "Niveau de la position du produit dans sa catégorie (excellent, "
             + "good, fair, poor), déduit de betterThanPercent selon les seuils de explain_impact_score.positionLevels. "
-            + "Ce n'est pas une appréciation de l'ImpactScore sur 20.";
+            + "Ce n'est pas une appréciation de l'ImpactScore sur 20. Absent pour une note de méthodologie 3 : "
+            + "betterThanPercent dit la position.";
 
     private ToolResults() {
     }
@@ -71,13 +72,41 @@ public final class ToolResults {
      *                           {@code CATEGORY_NOT_COVERED} (a category Nudger does not rate) or front-api's reason
      * @param noPositionReason   why a rated product has no position: {@code METHODOLOGY_V1} (its category still uses
      *                           methodology 1) or {@code NOT_IN_LAST_RANKING} (no offer at the last scoring run)
-     * @param methodologyVersion version of the methodology of the category
+     * @param methodologyVersion version of the methodology the score was computed with; for a product that is not
+     *                           rated, the one of its category. Between the deployment of a version and its batch,
+     *                           a score is still of the version before
+     * @param knownCriteria      methodology 3: criteria of the category the product has a value for
+     * @param totalCriteria      methodology 3: criteria of the category that apply to the product
+     * @param possibleMin        methodology 3, {@code get_product} and {@code compare_products}: the score if every
+     *                           unknown criterion had the worst value
+     * @param possibleMax        the same with the best value
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ImpactScoreView(boolean rated, @Nullable Double scoreOn20, @Nullable Integer position,
             @Nullable Integer rankedAmong, @Nullable Integer betterThanPercent,
             @JsonPropertyDescription(POSITION_LEVEL_DESCRIPTION) @Nullable String positionLevel,
-            @Nullable String notRatedReason, @Nullable String noPositionReason, @Nullable Integer methodologyVersion) {
+            @Nullable String notRatedReason, @Nullable String noPositionReason,
+            @JsonPropertyDescription("Version de la méthodologie de la note ; pour un produit non noté, celle de sa "
+                    + "catégorie.") @Nullable Integer methodologyVersion,
+            @JsonPropertyDescription("Méthodologie 3 : nombre de critères dont la valeur est connue pour ce produit, "
+                    + "hors donnée de marque.") @Nullable Integer knownCriteria,
+            @JsonPropertyDescription("Méthodologie 3 : nombre de critères de la catégorie qui s'appliquent à ce "
+                    + "produit, hors donnée de marque. Un critère inconnu compte à la valeur basse de sa catégorie.")
+            @Nullable Integer totalCriteria,
+            @JsonPropertyDescription("Méthodologie 3, get_product et compare_products : ImpactScore sur 20 qu'aurait "
+                    + "le produit si chaque critère inconnu avait la pire valeur. Égal à scoreOn20 sans critère "
+                    + "inconnu ; absent quand le détail de la note n'est pas disponible.") @Nullable Double possibleMin,
+            @JsonPropertyDescription("Méthodologie 3, get_product et compare_products : ImpactScore sur 20 qu'aurait "
+                    + "le produit si chaque critère inconnu avait la meilleure valeur.") @Nullable Double possibleMax) {
+
+        /** A score without the fields of methodology 3. */
+        public ImpactScoreView(boolean rated, @Nullable Double scoreOn20, @Nullable Integer position,
+                @Nullable Integer rankedAmong, @Nullable Integer betterThanPercent, @Nullable String positionLevel,
+                @Nullable String notRatedReason, @Nullable String noPositionReason,
+                @Nullable Integer methodologyVersion) {
+            this(rated, scoreOn20, position, rankedAmong, betterThanPercent, positionLevel, notRatedReason,
+                    noPositionReason, methodologyVersion, null, null, null, null);
+        }
     }
 
     /** One merchant offer with its tracked affiliate link; no {@code link} when the agent asked for none. */
@@ -149,7 +178,7 @@ public final class ToolResults {
      * (without value, its weight is spread over the product's criteria). The others have none of these fields.</p>
      *
      * @param scoreOn20     score of the product on this criterion against its category, out of 20
-     * @param weightPercent weight applied to this criterion for this product, in percent (methodology 2 only)
+     * @param weightPercent weight applied to this criterion for this product, in percent (from methodology 2)
      * @param imputed       true when the score is imputed, not measured (methodology 1 only)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -160,7 +189,21 @@ public final class ToolResults {
             @JsonPropertyDescription("Source de la donnée de marque") @Nullable String source,
             @JsonPropertyDescription("Édition de la source en vigueur pour la catégorie") @Nullable String edition,
             @JsonPropertyDescription("Lien vers l'édition de la source") @Nullable String sourceUrl,
-            @JsonPropertyDescription("Portée d'une donnée de marque") @Nullable String note) {
+            @JsonPropertyDescription("Portée d'une donnée de marque") @Nullable String note,
+            @JsonPropertyDescription("Méthodologie 3. known : le produit a une valeur. unknown : il n'en a pas, et "
+                    + "scoreOn20 est la valeur basse de la catégorie, comptée dans la note. notApplicable : le "
+                    + "critère ne concerne pas ce produit et ne compte pas.") @Nullable String status,
+            @JsonPropertyDescription("Méthodologie 3 : points que le critère donne à l'ImpactScore, sur 20. La somme "
+                    + "des points des critères est l'ImpactScore, aux arrondis près.") @Nullable Double points,
+            @JsonPropertyDescription("Méthodologie 3 : points que le critère donnerait avec la meilleure valeur.")
+            @Nullable Double maxPoints) {
+
+        /** A criterion before methodology 3, with its brand fields. */
+        public CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,
+                @Nullable Boolean imputed, @Nullable String type, @Nullable String source, @Nullable String edition,
+                @Nullable String sourceUrl, @Nullable String note) {
+            this(id, name, scoreOn20, weightPercent, imputed, type, source, edition, sourceUrl, note, null, null, null);
+        }
 
         /** A criterion of the product itself, without brand fields. */
         public CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,
@@ -268,8 +311,16 @@ public final class ToolResults {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record MethodologyResult(@Nullable String categoryId, @Nullable String categoryName,
             @Nullable Integer methodologyVersion, @Nullable String methodologyRevision,
-            @Nullable List<CriterionWeightView> criteria, @Nullable List<PositionLevelView> positionLevels,
-            String principles, @Nullable String categoryUrl, String methodologyUrl) {
+            @Nullable List<CriterionWeightView> criteria,
+            @JsonPropertyDescription("Seuils des niveaux de position. Absent en méthodologie 3.")
+            @Nullable List<PositionLevelView> positionLevels,
+            String principles, @Nullable String categoryUrl, String methodologyUrl,
+            @JsonPropertyDescription("Méthodologie 3 : empreinte de l'échelle de la catégorie (bornes, valeurs "
+                    + "basses, règles « sans objet »).") @Nullable String scaleRevision,
+            @JsonPropertyDescription("Méthodologie 3 : date des données dont l'échelle est tirée.")
+            @Nullable String scaleDate,
+            @JsonPropertyDescription("Méthodologie 3 : règle qui donne la valeur basse de chaque critère, comptée "
+                    + "pour un produit dont la valeur est inconnue.") @Nullable String lowValueRule) {
     }
 
     /**
@@ -277,7 +328,7 @@ public final class ToolResults {
      * criterion (GOU-4438) has {@code type} {@value #BRAND_CRITERION}, its source and edition and a note; the others
      * have none of these fields, as before.
      *
-     * @param weightPercent weight of the criterion in the matrix, in percent (methodology 2 only)
+     * @param weightPercent weight of the criterion in the matrix, in percent (from methodology 2)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record CriterionWeightView(String id, String name, @Nullable Double weightPercent,
@@ -287,7 +338,36 @@ public final class ToolResults {
             @JsonPropertyDescription("Édition de la source en vigueur pour la catégorie ; absente quand aucune "
                     + "édition en vigueur ne couvre la catégorie : aucun produit n'a alors de valeur") @Nullable String edition,
             @JsonPropertyDescription("Lien vers l'édition de la source") @Nullable String sourceUrl,
-            @JsonPropertyDescription("Portée d'une donnée de marque") @Nullable String note) {
+            @JsonPropertyDescription("Portée d'une donnée de marque") @Nullable String note,
+            @JsonPropertyDescription("Méthodologie 3 : pourquoi le critère a ce poids.") @Nullable String reason,
+            @JsonPropertyDescription("Méthodologie 3 : sources de la raison du poids.")
+            @Nullable List<SourceView> reasonSources,
+            @JsonPropertyDescription("Méthodologie 3 : unité de worstValue et bestValue.") @Nullable String unit,
+            @JsonPropertyDescription("Méthodologie 3. bounds : la note va de worstValue à bestValue. grades : la "
+                    + "note est celle de la classe du produit (grades).") @Nullable String scaleType,
+            @JsonPropertyDescription("Méthodologie 3 : valeur qui vaut 0 sur 20.") @Nullable Double worstValue,
+            @JsonPropertyDescription("Méthodologie 3 : valeur qui vaut 20 sur 20.") @Nullable Double bestValue,
+            @JsonPropertyDescription("Méthodologie 3 : note sur 20 de chaque classe, la meilleure d'abord.")
+            @Nullable List<GradeView> grades,
+            @JsonPropertyDescription("Méthodologie 3 : note sur 20 comptée pour un produit dont la valeur est "
+                    + "inconnue.") @Nullable Double lowScoreOn20) {
+
+        /** A criterion before methodology 3. */
+        public CriterionWeightView(String id, String name, @Nullable Double weightPercent, @Nullable String type,
+                @Nullable String source, @Nullable String edition, @Nullable String sourceUrl, @Nullable String note) {
+            this(id, name, weightPercent, type, source, edition, sourceUrl, note, null, null, null, null, null, null,
+                    null, null);
+        }
+    }
+
+    /** Source of the reason of a weight (methodology 3). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record SourceView(String title, String url) {
+    }
+
+    /** Score out of 20 of one class of a criterion rated by class (methodology 3). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record GradeView(String grade, double scoreOn20) {
     }
 
     /** {@code type} of a brand criterion of {@link CriterionWeightView}. */

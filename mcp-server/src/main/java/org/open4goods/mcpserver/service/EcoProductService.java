@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -153,6 +154,30 @@ public class EcoProductService {
     static final Comparator<ProductSummary> PRICE_ORDER = Comparator
             .comparing(EcoProductService::shownPrice, Comparator.nullsLast(Comparator.<Double>naturalOrder()))
             .thenComparing(ProductSummary::gtin, Comparator.nullsLast(Comparator.<String>naturalOrder()));
+    /**
+     * Rule of methodology 3 (GOU-5825), which takes the place of the rule of methodology 2 in the principles of a
+     * category in version 3 ({@link #principles}): the score is a sum of points over every criterion that applies, and
+     * an unknown value counts at the low value of the category.
+     */
+    static final String VERSION_THREE_RULE = "En méthodologie 3, celle de cette catégorie, l'ImpactScore est la somme "
+            + "des points des critères (points dans criteria de get_product). Chaque critère qui s'applique au produit "
+            + "compte avec son poids : une valeur inconnue (status unknown) compte à la valeur basse de la catégorie "
+            + "(lowScoreOn20), et un critère sans objet pour le produit (status notApplicable) ne compte pas. La note "
+            + "de chaque critère vient d'une échelle figée, la même pour tous les produits de la catégorie (worstValue "
+            + "et bestValue, ou grades). possibleMin et possibleMax donnent l'ImpactScore qu'aurait le produit si ses "
+            + "critères inconnus avaient la pire ou la meilleure valeur. La position se lit dans betterThanPercent : "
+            + "mieux classé que X % des produits notés de la catégorie. Une note pas encore recalculée garde sa "
+            + "version (impactScore.methodologyVersion) et n'a pas de détail par critère.";
+    /** First and last words of the rule of methodology 2 in the principles, replaced for a category in version 3. */
+    private static final String VERSION_TWO_RULE_START = "En méthodologie 2,";
+    private static final String VERSION_TWO_RULE_END = "(voir criteria de get_product).";
+    /** French sentence of each rule that gives the low value of a criterion (front-api {@code lowValueRule}). */
+    private static final Map<String, String> LOW_VALUE_RULES = Map.of(
+            "P25", "Valeur basse d'un critère : le premier quartile des notes des produits notés de la catégorie.",
+            "WORST_QUARTER_MEAN", "Valeur basse d'un critère : la moyenne du quart le plus bas des notes des produits "
+                    + "notés de la catégorie.",
+            "P25_ELSE_MEAN", "Valeur basse d'un critère : le premier quartile des notes des produits notés de la "
+                    + "catégorie, ou la moyenne de leur quart le plus bas quand ce quartile est la meilleure note.");
     private static final int SHEET_OFFERS = 3;
     private static final int USED_OFFERS = 5;
     private static final String PRINCIPLES = "L'ImpactScore note sur 20 l'impact environnemental d'un produit par "
@@ -418,27 +443,54 @@ public class EcoProductService {
      */
     public MethodologyResult methodology(String categoryId) {
         if (!StringUtils.hasText(categoryId)) {
-            return new MethodologyResult(null, null, null, null, null, null, PRINCIPLES, null, linkService.methodologyUrl());
+            return new MethodologyResult(null, null, null, null, null, null, PRINCIPLES, null,
+                    linkService.methodologyUrl(), null, null, null);
         }
         Category category = catalog.requireCovered(categoryId);
         LOGGER.info("MCP tool explain_impact_score category {}", category.id());
         Optional<CategoryDetails> details = frontApiClient.category(category.id());
         ImpactScoreConfig config = details.map(CategoryDetails::impactScoreConfig).orElse(null);
         List<CriterionWeightView> criteria = mapper.criteriaWeights(details);
+        boolean v3 = config != null && config.methodologyVersion() != null
+                && config.methodologyVersion() >= ProductViewMapper.FROZEN_SCALE_VERSION;
+        String principles = principles(v3);
         return new MethodologyResult(category.id(), category.verticalHomeTitle(),
                 config == null ? null : config.methodologyVersion(),
                 config == null ? null : config.methodologyRevision(),
                 criteria.isEmpty() ? null : criteria,
-                config == null || config.positionLabels() == null ? null : config.positionLabels().stream()
+                // Methodology 3 has no level word: betterThanPercent tells the position.
+                v3 || config == null || config.positionLabels() == null ? null : config.positionLabels().stream()
                         .filter(Objects::nonNull)
                         .map(label -> new PositionLevelView(label.level(),
                                 label.minBetterThan() == null ? null : ProductViewMapper.round(label.minBetterThan() * 100)))
                         .toList(),
-                category.reservedPlaces() == null ? PRINCIPLES
-                        : PRINCIPLES + " Un classement par ImpactScore donne d'abord "
+                category.reservedPlaces() == null ? principles
+                        : principles + " Un classement par ImpactScore donne d'abord "
                                 + reservedPlacesText(category.reservedPlaces()) + ".",
                 linkService.categoryUrl(category.verticalHomeUrl()),
-                linkService.methodologyUrl());
+                linkService.methodologyUrl(),
+                v3 ? config.scaleRevision() : null,
+                v3 ? config.scaleDate() : null,
+                v3 && config.lowValueRule() != null
+                        ? LOW_VALUE_RULES.getOrDefault(config.lowValueRule(), config.lowValueRule()) : null);
+    }
+
+    /**
+     * @param v3 whether the category is in methodology 3
+     * @return the principles; for a category in version 3, with the rule of that version in place of the rule of
+     *         methodology 2
+     */
+    static String principles(boolean v3) {
+        int start = PRINCIPLES.indexOf(VERSION_TWO_RULE_START);
+        int end = PRINCIPLES.indexOf(VERSION_TWO_RULE_END, Math.max(start, 0));
+        if (!v3) {
+            return PRINCIPLES;
+        }
+        if (start < 0 || end < 0) {
+            return PRINCIPLES + " " + VERSION_THREE_RULE;
+        }
+        return PRINCIPLES.substring(0, start) + VERSION_THREE_RULE
+                + PRINCIPLES.substring(end + VERSION_TWO_RULE_END.length());
     }
 
     /**
