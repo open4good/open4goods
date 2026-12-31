@@ -49,6 +49,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
 import co.elastic.clients.elasticsearch._types.Refresh;
+import co.elastic.clients.elasticsearch._types.ShardStatistics;
 import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
 import co.elastic.clients.json.JsonData;
 
@@ -78,6 +79,10 @@ import co.elastic.clients.json.JsonData;
  * <p>No new page is read while a batch runs, complete or of one vertical ({@link BatchPause}, GOU-5871): a sweep due waits
  * for its end, and a running one finishes the page it has started, its write included, waits before the next one, then
  * goes on from there with its counters. The reads are still settled meanwhile.
+ *
+ * <p>In mode on, the index is refreshed before the first page of each group swept (GOU-5892): a batch started and ended
+ * between two checks pauses nothing, and the products it wrote, whose {@code lastChange} may not have moved, would pass
+ * the guard of the script in their previous version. A group whose refresh fails is left to the next check.
  *
  * <p>Measure, one INFO line and one {@link GroupSweep} per group ({@code GET /feeds/expiry}). {@code cameBack} counts
  * the products left without any offer of the group by its previous sweep and to which the pass gave one
@@ -122,6 +127,16 @@ public class FeedReadSweepService {
 
 	/** Set when the api stops: the running sweep ends at its next page, or at its write if it fails. */
 	private volatile boolean stopping;
+
+	/** The index could not be refreshed before the sweep of a group: nothing was read, nothing is recorded. */
+	private static final class IndexNotRefreshedException extends RuntimeException {
+
+		private static final long serialVersionUID = 1L;
+
+		private IndexNotRefreshedException(Throwable cause) {
+			super(cause);
+		}
+	}
 
 	/**
 	 * Counters of the sweep of a group.
@@ -212,8 +227,8 @@ public class FeedReadSweepService {
 	/**
 	 * Settles the reads whose fragments are aggregated, then sweeps once each group whose last complete pass was not
 	 * swept yet: the read that settles last completes the pass. A pass completed less than the sweep delay ago is left to
-	 * a next check, the other groups go on. While a batch runs, no group starts: its complete pass and the current time are
-	 * read after the wait.
+	 * a next check, the other groups go on; so is a group whose index refresh failed (mode on). While a batch runs, no
+	 * group starts: its complete pass and the current time are read after the wait.
 	 *
 	 * @param clock current time, epoch millis, read for each group: a sweep can take a while
 	 * @return the sweeps run
@@ -223,7 +238,11 @@ public class FeedReadSweepService {
 		List<GroupSweep> sweeps = new ArrayList<>();
 		for (String group : smallestFirst(journal.groups())) {
 			try {
-				awaitNoBatch("Sweep of the offers by feed read");
+				Duration waited = awaitNoBatch("Sweep of the offers by feed read");
+				// In mode on, the sweep of a group due refreshes the index itself
+				if (mode == Mode.DRY_RUN && !waited.isZero()) {
+					refreshAfterBatch("Sweep of the offers by feed read");
+				}
 			} catch (CancellationException e) {
 				logger.info("Sweep of the offers by feed read stopped with the api during a batch: done after the restart");
 				return sweeps;
@@ -247,6 +266,10 @@ public class FeedReadSweepService {
 				logger.info("Sweep of group {} (offers before {}) stopped with the api: done again after the restart", group,
 						expiredBefore);
 				return sweeps;
+			} catch (IndexNotRefreshedException e) {
+				logger.warn("Sweep of group {} (offers before {}) not started, index {} not refreshed: done at the next check",
+						group, expiredBefore, index, e.getCause());
+				continue;
 			} catch (RuntimeException e) {
 				// Elasticsearch unavailable: the next complete pass of the group sweeps it, the other groups go on
 				logger.error("Sweep of group {} (offers before {}) failed: deferred to its next pass", group,
@@ -266,25 +289,62 @@ public class FeedReadSweepService {
 	}
 
 	/**
-	 * Waits until no batch runs, the reads being settled meanwhile. The products the batch wrote, whose {@code lastChange}
-	 * may not have moved, are then made visible to the search: the guard of the update would not stop a page read in
-	 * their previous version from overwriting them.
+	 * Waits until no batch runs, the reads being settled meanwhile.
 	 *
-	 * @return the time waited, in ms
+	 * @return the time waited, zero without batch
 	 * @throws CancellationException when the api stops during the wait
 	 */
-	private long awaitNoBatch(String paused) {
-		Duration waited = batchPause.awaitNoBatch(paused, () -> stopping, journal::settleReads);
-		if (waited.isZero()) {
-			return 0;
-		}
+	private Duration awaitNoBatch(String paused) {
+		return batchPause.awaitNoBatch(paused, () -> stopping, journal::settleReads);
+	}
+
+	/**
+	 * Before the first page of a group in mode on: refreshes the index, whether a batch was seen or not, then waits until
+	 * no batch runs. A batch met by then has written since the refresh: the index is refreshed again after it.
+	 *
+	 * @return the time waited, zero without batch
+	 * @throws CancellationException      when the api stops
+	 * @throws IndexNotRefreshedException when a refresh fails
+	 */
+	private Duration refreshThenAwaitNoBatch(String paused) {
+		Duration total = Duration.ZERO;
+		Duration waited;
+		do {
+			try {
+				refreshIndex();
+			} catch (IOException | RuntimeException e) {
+				if (stopping) {
+					throw (CancellationException) new CancellationException("The api stops").initCause(e);
+				}
+				throw new IndexNotRefreshedException(e);
+			}
+			waited = awaitNoBatch(paused);
+			total = total.plus(waited);
+		} while (!waited.isZero());
+		return total;
+	}
+
+	/** Refreshes the index after a pause; a failure is logged and the sweep goes on. */
+	private void refreshAfterBatch(String paused) {
 		try {
-			client.indices().refresh(refresh -> refresh.index(index));
+			refreshIndex();
 		} catch (IOException | ElasticsearchException e) {
 			logger.warn("{}: index {} not refreshed after the batch, its last products may be read in their previous version",
 					paused, index, e);
 		}
-		return waited.toMillis();
+	}
+
+	/**
+	 * Makes the products already written visible to the search. A batch writes some without moving their
+	 * {@code lastChange}: the guard of the update would not stop a page read in their previous version from overwriting
+	 * them.
+	 */
+	private void refreshIndex() throws IOException {
+		ShardStatistics shards = client.indices().refresh(refresh -> refresh.index(index)).shards();
+		// Answered 200 even when shards failed
+		if (shards != null && shards.failed().intValue() > 0) {
+			throw new IOException("Refresh failed on " + shards.failed() + " of " + shards.total() + " shards");
+		}
 	}
 
 	/**
@@ -298,6 +358,8 @@ public class FeedReadSweepService {
 	 * <p>A batch pauses the sweep before a page is read, never between its read and its write. The offers are still counted
 	 * as of {@code now} after the pause, as without it; the prices of the products written are computed at {@code now} plus
 	 * the time paused, so that an offer that reached 48 h meanwhile is not kept.
+	 *
+	 * <p>In mode on, the index is refreshed before the first page; a failed refresh throws, nothing being read or recorded.
 	 *
 	 * @param group         datasource configuration of the feeds
 	 * @param expiredBefore the offers of the group seen before this date have expired, epoch millis
@@ -322,7 +384,16 @@ public class FeedReadSweepService {
 			if (stopping) {
 				throw new CancellationException("The api stops");
 			}
-			paused += awaitNoBatch("Sweep of group " + group);
+			String step = "Sweep of group " + group;
+			if (after == null && mode == Mode.ON) {
+				paused += refreshThenAwaitNoBatch(step).toMillis();
+			} else {
+				Duration waited = awaitNoBatch(step);
+				paused += waited.toMillis();
+				if (!waited.isZero()) {
+					refreshAfterBatch(step);
+				}
+			}
 			// A sweep can be long: the reads aggregated meanwhile are settled, a restart would lose them
 			journal.settleReads();
 			SearchHits<Product> hits = productRepository.search(query(group, after), index);

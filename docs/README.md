@@ -42,6 +42,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Same product corrections: table format, verification, effect (GOU-5502)](operations/same-product-corrections.md)
 - [Recreated products and lost verticals, count and repair (GOU-1700)](operations/product-recreation-recovery.md)
 - [Beta deployment workflows (auto deploy on merge, BETA_DEPLOY_FREEZE, product pages smoke)](operations/ci-workflows-status.md)
+- [Beta batch on demand: launch one or several verticals, refusals, limits (GOU-5868)](operations/beta-batch.md)
 - [Open data generation in the api: schedule, manual run, monitoring (GOU-2248)](operations/opendata-generation.md)
 - [Open data mirrors: data.gouv.fr sync from the public manifest (GOU-2241)](operations/opendata-mirrors.md)
 - [Reference datasets snapshot: GET /reference-datasets or GET /feeds/line-registry as an artifact, beta or prod (GOU-3356, GOU-5715)](operations/reference-datasets-snapshot.md)
