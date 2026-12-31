@@ -1,5 +1,7 @@
 package org.open4goods.services.opendata.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -7,8 +9,12 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
@@ -16,22 +22,36 @@ import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.product.EcoScoreRanking;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
+import org.open4goods.model.vertical.ImpactScoreScale;
+import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
+import org.open4goods.services.opendata.model.ImpactScoreManifest;
 
 /**
  * Columns and rows of the impact dataset of one vertical (GOU-2250): the raw values of the criteria of the ImpactScore
- * (from {@code impactscores/{vertical}.yml}), not the vertical YAML, without any aggregated score, normalised
- * sub-score, percentile or rank. The criteria come first: those listed by {@code availableImpactScoreCriterias}, then,
- * when the V2 methodology is active, the criteria of {@code v2.criteriasPonderation} that list does not cover
- * (GOU-3109), a derived criterion being published through its sources. The {@link #INFORMATION_ATTRIBUTES} follow at the
- * end of the file: they do not enter the score, and their description says so (GOU-5583). A column once published is
- * never removed nor renamed: the V1 columns stay first, the V2 ones are appended. A missing value stays empty: no
- * default, no imputation and no computed value.
+ * (from {@code impactscores/{vertical}.yml}), not the vertical YAML. Before version 3 of the methodology, the file holds
+ * no aggregated score, normalised sub-score, percentile or rank. The criteria come first: those listed by
+ * {@code availableImpactScoreCriterias}, then, from V2, the criteria of {@code v2.criteriasPonderation} that list does
+ * not cover (GOU-3109), a derived criterion being published through its sources. The {@link #INFORMATION_ATTRIBUTES}
+ * follow: they do not enter the score, and their description says so (GOU-5583). A column once published is never
+ * removed, renamed nor moved: the V1 columns stay first, the V2 ones are appended. A missing value stays empty: no
+ * default, no imputation.
+ *
+ * <p>For a vertical in version 3 only (GOU-5828), three groups close the file, after every column above: the raw value
+ * and the sources of the criteria the V3 matrix adds, the {@link #SCORE_HEADER} (score, rank, coverage, status and the
+ * revisions of the computation), then one note from 0 to 5 per weighted criterion. They are filled from the assessment
+ * the product stores, never computed here: a row whose stored score the published scale does not give keeps them empty
+ * and is counted ({@link #scoreManifest()}).
  */
 final class ImpactDataset {
 
@@ -52,6 +72,20 @@ final class ImpactDataset {
      * {@code scripts/opendata/mirrors.py} recognises these columns by it.
      */
     static final String INFORMATION_NOTE = " ; colonne d'information, n'entre pas dans l'ImpactScore";
+
+    /**
+     * Columns of the ImpactScore of the product, for a vertical in version 3 (GOU-5828), in file order. The notes of
+     * the criteria ({@code <criterion>_score}) follow them.
+     */
+    static final String[] SCORE_HEADER = {"impact_score", "impact_score_position", "impact_score_rated_count",
+            "impact_score_coverage", "impact_score_status", "impact_score_reason", "impact_score_not_applicable",
+            "methodology_version", "methodology_revision", "scale_revision", "scored_at"};
+
+    /** Suffix of the column of the note of a criterion, after its key in lower case. */
+    static final String CRITERION_SCORE_SUFFIX = "_score";
+
+    /** Origin of the columns of the ImpactScore in the manifest. */
+    private static final String SCORE_SOURCE = "Calcul de l'ImpactScore par Nudger";
 
     /** Prefix of the brand scores of the V2 matrix, which rate the brand and are not product attributes. */
     private static final String BRAND_SCORE_PREFIX = "BRAND_";
@@ -80,19 +114,31 @@ final class ImpactDataset {
     private final String vertical;
     private final VerticalConfig verticalConfig;
     private final String siteBaseUrl;
-    /** Published attributes, in column order: the criteria, then the information attributes. */
+    /** Published attributes, in column order: the criteria, the information attributes, then the criteria V3 adds. */
     private final List<String> attributes;
     private final String[] header;
     private final List<ColumnManifest> columnDocs;
     /** Index in the header of the value column of each published attribute, the source column follows it. */
     private final int[] valueColumns;
+    /** ImpactScore configuration of a vertical in version 3, {@code null} before: the file then holds no score. */
+    private final ImpactScoreConfig scored;
+    /** Criteria with a {@code <criterion>_score} column, in column order; empty before version 3. */
+    private final List<String> scoredCriteria;
+    /** Index in the header of the first column of {@link #SCORE_HEADER}. */
+    private final int scoreColumn;
+    /** Rated products whose row holds no score, see {@link #scoreManifest()}. */
+    private long unexplainedScores;
 
     ImpactDataset(VerticalConfig verticalConfig, String siteBaseUrl) {
         this.verticalConfig = verticalConfig;
         this.vertical = verticalConfig.getId();
         this.siteBaseUrl = StringUtils.removeEnd(StringUtils.defaultString(siteBaseUrl).trim(), "/");
+        ImpactScoreConfig impactScore = verticalConfig.getImpactScoreConfig();
+        this.scored = impactScore != null && impactScore.isV3Active() ? impactScore : null;
+        this.scoredCriteria = scored == null ? List.of() : scoredCriteriaOf(scored);
         List<String> information = informationAttributesOf(verticalConfig);
-        this.attributes = Stream.concat(criteriaOf(verticalConfig).stream(), information.stream()).toList();
+        this.attributes = Stream.of(criteriaOf(verticalConfig), information, addedCriteriaOf(verticalConfig))
+                .flatMap(List::stream).toList();
 
         List<String> columns = new ArrayList<>(Arrays.asList(COMMON_HEADER));
         List<ColumnManifest> docs = new ArrayList<>();
@@ -110,7 +156,8 @@ final class ImpactDataset {
             AttributeConfig config = attributeConfig(verticalConfig, key);
             String unit = unitOf(config);
             String label = labelOf(config, key);
-            String note = information.contains(key) ? INFORMATION_NOTE : "";
+            // An information attribute the V3 matrix rates keeps its columns in place, without the note
+            String note = information.contains(key) && !scoredCriteria.contains(key) ? INFORMATION_NOTE : "";
 
             String unitSlug = slug(unit);
             String valueName = unique(used, key.toLowerCase(Locale.ROOT) + (unitSlug.isEmpty() ? "" : "_" + unitSlug));
@@ -122,6 +169,21 @@ final class ImpactDataset {
                     + key + " (EPREL, Icecat, marchands : source la plus fiable)"));
             docs.add(new ColumnManifest(sourceName, 0, null, sourceDescription(label) + note, "Sources de l'attribut " + key));
         }
+        this.scoreColumn = columns.size();
+        if (scored != null) {
+            for (String name : SCORE_HEADER) {
+                String column = unique(used, name);
+                columns.add(column);
+                docs.add(new ColumnManifest(column, 0, null, scoreDescription(name), SCORE_SOURCE));
+            }
+            for (String key : scoredCriteria) {
+                String name = unique(used, key.toLowerCase(Locale.ROOT) + CRITERION_SCORE_SUFFIX);
+                columns.add(name);
+                docs.add(new ColumnManifest(name, 0, null, "Note de 0 à 5 du critère "
+                        + labelOf(attributeConfig(verticalConfig, key), key) + " dans l'ImpactScore, 5 pour le meilleur ;"
+                        + " vide si la valeur est inconnue ou si le critère ne s'applique pas au produit", SCORE_SOURCE));
+            }
+        }
         this.header = columns.toArray(new String[0]);
         this.columnDocs = List.copyOf(docs);
     }
@@ -129,9 +191,10 @@ final class ImpactDataset {
     /**
      * @param config vertical configuration
      * @return criteria of the vertical without duplicates and without {@value #EXCLUDED_CRITERION}: the
-     *         {@code availableImpactScoreCriterias} in YAML order, then, in V2, the criteria of the active matrix they
+     *         {@code availableImpactScoreCriterias} in YAML order, then, from V2, the criteria of the V2 matrix they
      *         miss, in alphabetical order. A derived V2 criterion is replaced by its sources (its value is computed at
-     *         scoring time, never indexed); {@code BRAND_*} and composite scores are not product attributes.
+     *         scoring time, never indexed); {@code BRAND_*} and composite scores are not product attributes. The same
+     *         list in version 3: {@link #addedCriteriaOf(VerticalConfig)} gives what its matrix adds.
      */
     static List<String> criteriaOf(VerticalConfig config) {
         Set<String> criteria = new LinkedHashSet<>();
@@ -140,21 +203,71 @@ final class ImpactDataset {
         }
         ImpactScoreConfig impactScore = config.getImpactScoreConfig();
         if (impactScore != null && impactScore.isAtLeastV2()) {
-            // Sorted: the matrix is a map, the column order must not depend on its implementation
-            for (String key : new TreeSet<>(impactScore.activeCriteriasPonderation().keySet())) {
-                if (key.startsWith(BRAND_SCORE_PREFIX)
-                        || (config.getCompositeScores() != null && config.getCompositeScores().contains(key))) {
-                    continue;
-                }
-                AttributeConfig attribute = attributeConfig(config, key);
-                if (attribute != null && attribute.isDerivedScore()) {
-                    attribute.getScoreSources().forEach(source -> addCriterion(criteria, source));
-                } else {
-                    addCriterion(criteria, key);
-                }
+            Map<String, Double> matrix = impactScore.activeCriteriasPonderation();
+            if (impactScore.isV3Active()) {
+                // The V2 block is read here for the order of the published columns only, never for a weight: the
+                // V3 matrix would remove the columns of a criterion it leaves and sort a new one among those of V2.
+                matrix = impactScore.getV2() == null ? null : impactScore.getV2().getCriteriasPonderation();
             }
+            addMatrixCriteria(criteria, config, matrix);
         }
         return List.copyOf(criteria);
+    }
+
+    /**
+     * @param config vertical configuration
+     * @return in version 3, the criteria of its matrix that {@link #criteriaOf(VerticalConfig)} and the information
+     *         attributes do not publish yet, in alphabetical order; empty before
+     */
+    static List<String> addedCriteriaOf(VerticalConfig config) {
+        ImpactScoreConfig impactScore = config.getImpactScoreConfig();
+        if (impactScore == null || !impactScore.isV3Active()) {
+            return List.of();
+        }
+        Set<String> criteria = new LinkedHashSet<>();
+        addMatrixCriteria(criteria, config, impactScore.activeCriteriasPonderation());
+        criteria.removeAll(criteriaOf(config));
+        criteria.removeAll(informationAttributesOf(config));
+        return List.copyOf(criteria);
+    }
+
+    private static void addMatrixCriteria(Set<String> criteria, VerticalConfig config, Map<String, Double> matrix) {
+        if (matrix == null) {
+            return;
+        }
+        // Sorted: the matrix is a map, the column order must not depend on its implementation
+        for (String key : new TreeSet<>(matrix.keySet())) {
+            if (key.startsWith(BRAND_SCORE_PREFIX)
+                    || (config.getCompositeScores() != null && config.getCompositeScores().contains(key))) {
+                continue;
+            }
+            AttributeConfig attribute = attributeConfig(config, key);
+            if (attribute != null && attribute.isDerivedScore()) {
+                attribute.getScoreSources().forEach(source -> addCriterion(criteria, source));
+            } else {
+                addCriterion(criteria, key);
+            }
+        }
+    }
+
+    /**
+     * @param impactScore configuration of a vertical in version 3
+     * @return the criteria weighted above 0 in its {@code v3} block, brand criteria included, in alphabetical order. The
+     *         block is read, not the active matrix: the brand criteria enter that one by a property of the
+     *         environment, and a column must not come and go with it.
+     */
+    private static List<String> scoredCriteriaOf(ImpactScoreConfig impactScore) {
+        Set<String> keys = new TreeSet<>();
+        ImpactScoreV3Config v3 = impactScore.getV3();
+        if (v3 != null) {
+            Stream.of(v3.getCriteriasPonderation(), v3.getBrandCriteriasPonderation()).filter(Objects::nonNull)
+                    .forEach(weights -> weights.forEach((key, weight) -> {
+                        if (weight != null && weight > 0.0) {
+                            keys.add(key);
+                        }
+                    }));
+        }
+        return List.copyOf(keys);
     }
 
     /**
@@ -193,14 +306,28 @@ final class ImpactDataset {
     /**
      * @return the {@code _source} fields the rows read, on top of {@link #COMMON_SOURCE_FIELDS}: the value of
      *         each published attribute and, per source, the datasource name, raw and cleaned values (GOU-2327). Never the
-     *         whole {@code attributes.indexed.<key>}, whose sources weigh tens of KB per product.
+     *         whole {@code attributes.indexed.<key>}, whose sources weigh tens of KB per product. In version 3, also
+     *         what the stored ImpactScore is read from: the assessment, the rank, the score, the scores of the
+     *         weighted criteria and the raw attributes of the "not applicable" rules, without which such a criterion
+     *         reads as unknown.
      */
     List<String> sourceFields() {
-        return attributes.stream().flatMap(key -> Stream.of(
+        List<String> fields = new ArrayList<>(attributes.stream().flatMap(key -> Stream.of(
                 "attributes.indexed." + key + ".value",
                 "attributes.indexed." + key + ".source.dataSourcename",
                 "attributes.indexed." + key + ".source.value",
-                "attributes.indexed." + key + ".source.cleanedValue")).toList();
+                "attributes.indexed." + key + ".source.cleanedValue")).toList());
+        if (scored != null) {
+            fields.addAll(List.of("impactScoreMeta", "ranking.globalPosition", "ranking.globalCount",
+                    "scores." + Product.ECOSCORE_NAME));
+            scoredCriteria.forEach(key -> fields.add("scores." + key));
+            ImpactScoreV3Config v3 = scored.getV3();
+            if (v3 != null && v3.getNotApplicable() != null) {
+                v3.getNotApplicable().stream().map(ImpactScoreNotApplicableRule::getAttribute).distinct()
+                        .forEach(attribute -> fields.add("attributes.all." + attribute + ".value"));
+            }
+        }
+        return List.copyOf(fields);
     }
 
     boolean accepts(Product product) {
@@ -227,6 +354,9 @@ final class ImpactDataset {
             row[8] = isoDate(product.getLastChange());
         }
 
+        if (scored != null) {
+            fillScore(row, product);
+        }
         if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
             return row;
         }
@@ -240,6 +370,120 @@ final class ImpactDataset {
             row[column + 1] = sourcesOf(attributes.get(i), attribute);
         }
         return row;
+    }
+
+    /**
+     * Fills the columns of the ImpactScore from the assessment the product stores. They stay empty for a product
+     * without assessment (excluded, never scored) or assessed with another methodology revision (another version, other
+     * weights). A product that is not rated gets its status, its reason and its coverage. A rated product gets every
+     * column when its stored score is the one the published scale gives; otherwise none, and it is counted: a score
+     * the file cannot explain is not published.
+     */
+    private void fillScore(String[] row, Product product) {
+        ImpactScoreMeta meta = product.getImpactScoreMeta();
+        if (meta == null || !Objects.equals(scored.getMethodologyRevision(), meta.getMethodologyRevision())) {
+            return;
+        }
+        boolean rated = ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus());
+        ImpactScoreBreakdown breakdown = rated ? storedBreakdown(product).orElse(null) : null;
+        if (rated && breakdown == null) {
+            unexplainedScores++;
+            return;
+        }
+        int column = scoreColumn;
+        if (breakdown != null) {
+            row[column] = decimal(breakdown.score(), 4);
+            EcoScoreRanking ranking = product.getRanking();
+            if (ranking != null && ranking.getGlobalCount() > 0) {
+                row[column + 1] = String.valueOf(ranking.getGlobalPosition());
+                row[column + 2] = String.valueOf(ranking.getGlobalCount());
+            }
+            row[column + 6] = breakdown.criteria().stream()
+                    .filter(criterion -> criterion.status() == ImpactScoreBreakdown.Status.NOT_APPLICABLE)
+                    .map(ImpactScoreBreakdown.Criterion::key).sorted()
+                    .collect(Collectors.joining(SOURCE_SEPARATOR));
+            row[column + 9] = scored.getScaleRevision();
+            for (ImpactScoreBreakdown.Criterion criterion : breakdown.criteria()) {
+                int index = scoredCriteria.indexOf(criterion.key());
+                boolean known = criterion.status() == ImpactScoreBreakdown.Status.KNOWN
+                        || criterion.status() == ImpactScoreBreakdown.Status.BRAND_KNOWN;
+                if (known && index >= 0) {
+                    row[column + SCORE_HEADER.length + index] = decimal(criterion.value(), 6);
+                }
+            }
+        }
+        row[column + 3] = decimal(meta.getRealWeightCoverage(), 4);
+        row[column + 4] = StringUtils.defaultString(meta.getStatus());
+        row[column + 5] = StringUtils.defaultString(meta.getNotRatedReason());
+        row[column + 7] = meta.getMethodologyVersion() == null ? "" : String.valueOf(meta.getMethodologyVersion());
+        row[column + 8] = meta.getMethodologyRevision();
+        if (meta.getScoredAt() > 0) {
+            row[column + 10] = isoDate(meta.getScoredAt());
+        }
+    }
+
+    /**
+     * The only reading of a stored ImpactScore: the engine holds every condition (version 3, rated product, both
+     * revisions, stored score equal to the computed one).
+     *
+     * @return how the stored score adds up, empty when the published scale does not give it
+     */
+    private Optional<ImpactScoreBreakdown> storedBreakdown(Product product) {
+        // Stand-in, replaced by ImpactScoreBreakdown.ofStored(product, scored) once the engine branch holds it
+        Score stored = product.ecoscore();
+        ImpactScoreMeta meta = product.getImpactScoreMeta();
+        if (stored == null || stored.getValue() == null || meta == null
+                || !ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())
+                || !Objects.equals(scored.getMethodologyRevision(), meta.getMethodologyRevision())
+                || !Objects.equals(scored.getScaleRevision(), stored.getMetadatas().get(ImpactScoreScale.REVISION_METADATA))) {
+            return Optional.empty();
+        }
+        ImpactScoreBreakdown breakdown = ImpactScoreBreakdown.of(product, scored);
+        return stored.getValue().equals(breakdown.score()) ? Optional.of(breakdown) : Optional.empty();
+    }
+
+    /**
+     * @return what the manifest says of the ImpactScore of this dataset, {@code null} before version 3: the version and
+     *         the revisions of the configuration, which every filled row carries, and the rated products met so far
+     *         whose row holds no score because the published scale does not give the stored one. Close to 0 after a
+     *         batch; it grows between a deployment that changes the scale and the next batch.
+     */
+    ImpactScoreManifest scoreManifest() {
+        return scored == null ? null : new ImpactScoreManifest(scored.effectiveMethodologyVersion(),
+                scored.getMethodologyRevision(), scored.getScaleRevision(), unexplainedScores);
+    }
+
+    /**
+     * @param value  a number, {@code null} for none
+     * @param places decimal places kept
+     * @return the number rounded half up, without trailing zeros; empty for none
+     */
+    static String decimal(Double value, int places) {
+        return value == null ? "" : BigDecimal.valueOf(value).setScale(places, RoundingMode.HALF_UP).stripTrailingZeros()
+                .toPlainString();
+    }
+
+    private static String scoreDescription(String column) {
+        return switch (column) {
+            case "impact_score" -> "ImpactScore du produit, de 0 à 20 ; vide pour un produit non noté, ou quand la note"
+                    + " enregistrée n'est pas celle que donne l'échelle publiée";
+            case "impact_score_position" -> "Rang parmi les produits classés de la catégorie, 1 pour le meilleur, les ex"
+                    + " aequo au même rang ; vide pour un produit non classé";
+            case "impact_score_rated_count" -> "Nombre de produits classés de la catégorie, au moment du calcul";
+            case "impact_score_coverage" -> "Part connue, de 0 à 1 : poids des critères connus sur poids des critères qui"
+                    + " s'appliquent au produit, hors critères de marque";
+            case "impact_score_status" -> "RATED (noté) ou NOT_RATED (non noté) ; vide pour un produit exclu de la"
+                    + " notation, jamais évalué ou évalué avec une autre révision de la méthode";
+            case "impact_score_reason" -> "Raison d'un NOT_RATED : LOW_COVERAGE, FEW_CRITERIA ou NO_REAL_CRITERIA";
+            case "impact_score_not_applicable" -> "Critères qui ne s'appliquent pas au produit et sortent du total des"
+                    + " poids, par ordre alphabétique, séparés par une barre verticale ; produits notés seulement";
+            case "methodology_version" -> "Version de la méthode du calcul";
+            case "methodology_revision" -> "Empreinte de la méthode du calcul : version, poids, tables de valeurs";
+            case "scale_revision" -> "Empreinte de l'échelle figée du calcul : bornes, valeurs basses, règles des critères"
+                    + " sans objet, seuils ; produits notés seulement";
+            case "scored_at" -> "Date du calcul, ISO 8601 UTC";
+            default -> throw new IllegalArgumentException(column);
+        };
     }
 
     /**

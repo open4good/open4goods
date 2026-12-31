@@ -61,6 +61,7 @@ import org.open4goods.services.opendata.OpenDataGenerationException;
 import org.open4goods.services.opendata.config.OpenDataConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
 import org.open4goods.services.opendata.model.DatasetManifest;
+import org.open4goods.services.opendata.model.ImpactScoreManifest;
 import org.open4goods.services.opendata.model.OpenDataGenerationStatus;
 import org.open4goods.services.opendata.model.OpenDataGenerationStatus.State;
 import org.open4goods.services.opendata.model.OpenDataManifest;
@@ -138,6 +139,9 @@ public class OpenDataService implements HealthIndicator {
      * time a column is appended to a published dataset, with an entry in the schema log of
      * {@code docs/architecture/opendata.md}: never derived from the columns, a version must not go down.
      * {@code ImpactDictionaryRealVerticalsTest} holds the columns of each version and fails on a change without one.
+     * An impact dataset whose vertical is in version 3 of the methodology appends the columns of the ImpactScore: its
+     * version is this one + 1 ({@link #datasetVersion(String, boolean)}), and goes back to this one with the vertical
+     * (GOU-5828).
      */
     static final Map<String, Integer> DATASET_VERSIONS = Map.of(
             "gtin", GTIN_DATASET_VERSION,
@@ -743,7 +747,8 @@ public class OpenDataService implements HealthIndicator {
                 impact::accepts,
                 () -> aggregatedDataRepository.countItemsByVertical(vertical),
                 impact.columnDocs(),
-                impact::toRow
+                impact::toRow,
+                impact::scoreManifest
         );
     }
 
@@ -910,6 +915,15 @@ public class OpenDataService implements HealthIndicator {
             ColumnManifest doc = i < definition.columnDocs().size() ? definition.columnDocs().get(i) : null;
             columns.add(doc == null ? new ColumnManifest(definition.header()[i], fillRate) : doc.withFillRate(fillRate));
         }
+        ImpactScoreManifest score = definition.impactScore().get();
+        if (score != null && score.unexplainedScores() > 0) {
+            LOGGER.warn("{}: {} rated products published without their ImpactScore, the scale revision {} does not give"
+                    + " the score they store. Expected between a scale change and the next batch only.", definition.id(),
+                    score.unexplainedScores(), score.scaleRevision());
+        } else if (score != null) {
+            LOGGER.info("{}: every stored ImpactScore of methodology revision {} is the one of scale revision {}.",
+                    definition.id(), score.methodologyRevision(), score.scaleRevision());
+        }
         return new DatasetManifest(
                 OpenDataManifest.SCHEMA_VERSION,
                 definition.id(),
@@ -923,7 +937,7 @@ public class OpenDataService implements HealthIndicator {
                 indexCount,
                 now(),
                 columns,
-                datasetVersion(definition.id()), definition.sampleFilename());
+                datasetVersion(definition.id(), score != null), definition.sampleFilename(), score);
     }
 
     /**
@@ -944,8 +958,13 @@ public class OpenDataService implements HealthIndicator {
         }
     }
 
-    private static int datasetVersion(String id) {
-        return DATASET_VERSIONS.getOrDefault(id, DEFAULT_DATASET_VERSION);
+    /**
+     * @param id          dataset identifier
+     * @param impactScore whether its file holds the columns of the ImpactScore: its vertical is in version 3
+     * @return the {@code datasetVersion} of its columns
+     */
+    static int datasetVersion(String id, boolean impactScore) {
+        return DATASET_VERSIONS.getOrDefault(id, DEFAULT_DATASET_VERSION) + (impactScore ? 1 : 0);
     }
 
     private String publicUrl(String publicFilename) {
