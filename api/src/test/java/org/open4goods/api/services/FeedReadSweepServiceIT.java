@@ -2,6 +2,7 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -515,6 +516,162 @@ class FeedReadSweepServiceIT {
 		assertThat(get(id).getLastChange()).isEqualTo(CONCURRENT_LAST_CHANGE);
 		assertThat(get(id).getPrice().getOffers()).singleElement()
 				.satisfies(offer -> assertThat(offer.getTimeStamp()).isEqualTo(NOW - HOUR));
+	}
+
+	/**
+	 * GOU-5708: an offer whose line the registry skips is older than the pass, and soon than 48 h. Without the registry
+	 * the sweep leaves it out, as before. With it, such an offer is alive by its {@code expiresAt} and the registry
+	 * decides: the one whose GTIN it no longer holds expires, the other stays. The sweep waits for the merge of the run.
+	 */
+	@Test
+	void theLineRegistryDecidesForTheOffersItFollows() throws Exception {
+		String group = "skipped.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		long held = 3_000_000_000_081L;
+		long gone = 3_000_000_000_082L;
+		long byDate = 3_000_000_000_083L;
+		operations.save(List.of(
+				product(held, LAST_CHANGE, extended(offer("merchant.example", 599.0, NOW - 72 * HOUR, feedKey))),
+				product(gone, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null),
+						extended(offer("merchant.example", 599.0, NOW - 72 * HOUR, feedKey))),
+				product(byDate, LAST_CHANGE, offer("merchant.example", 599.0, NOW - 20 * HOUR, feedKey))),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		refresh();
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+
+		GroupSweep without = service(repository, journal(group), Mode.DRY_RUN).sweep(group, READ, NOW);
+		assertThat(List.of(without.products(), without.offers(), without.expired())).containsExactly(3L, 1L, 1L);
+
+		FeedReadJournalService journal = journal(group);
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.ON, 0.7, journal);
+		AtomicBoolean merging = new AtomicBoolean(true);
+		expiry.follow(new OfferExpiryByFeedRead.FollowedOffers() {
+			@Override
+			public boolean isAbsent(String datasourceConfigName, long gtin, long seenAt) {
+				return group.equals(datasourceConfigName) && gtin == gone && seenAt < READ;
+			}
+
+			@Override
+			public boolean isMerging(String datasourceConfigName) {
+				return merging.get();
+			}
+		});
+		FeedReadSweepService followed = new FeedReadSweepService(repository, client, Product.INDEX_ALIAS, 2, Mode.ON,
+				SWEEP_DELAY, journal, expiry);
+		assertThat(followed.sweepSettledReads(() -> NOW)).as("the run of the pass is not merged").isEmpty();
+		merging.set(false);
+
+		assertThat(followed.sweepSettledReads(() -> NOW)).singleElement().satisfies(sweep -> {
+			assertThat(List.of(sweep.products(), sweep.offers(), sweep.expired())).containsExactly(3L, 3L, 2L);
+			assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed())).containsExactly(2L, 0L, 0L);
+		});
+		assertThat(get(held).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isEqualTo(NOW + 120 * HOUR));
+		assertThat(get(gone).getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+				.containsExactly("fnac.com");
+		assertThat(get(byDate).getPrice().getOffers()).isEmpty();
+	}
+
+	/**
+	 * GOU-5708: the offers of the GTINs the registry no longer holds lose their {@code expiresAt}, in their group only and
+	 * when seen before the merge; those older than 2 days leave the product. The write is the guarded one of the sweeps:
+	 * a product the ingestion wrote meanwhile is left as it is, and done at the next call.
+	 */
+	@Test
+	void theOffersOfTheGtinsTheRegistryNoLongerHoldsLoseTheirLongerValidity() throws Exception {
+		String group = "absent.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		long merged = NOW - HOUR / 2;
+		long old = 3_000_000_000_091L;
+		long recent = 3_000_000_000_092L;
+		long seenSince = 3_000_000_000_093L;
+		long changedMeanwhile = 3_000_000_000_094L;
+		long unknown = 3_000_000_000_095L;
+		operations.save(List.of(
+				product(old, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null),
+						extended(offer("merchant.example", 599.0, NOW - 72 * HOUR, feedKey)),
+						extended(offer("darty.com", 589.0, NOW - 72 * HOUR, FEED_B))),
+				product(recent, LAST_CHANGE, extended(offer("merchant.example", 599.0, NOW - 2 * HOUR, feedKey))),
+				product(seenSince, LAST_CHANGE, extended(offer("merchant.example", 599.0, NOW - HOUR / 4, feedKey))),
+				product(changedMeanwhile, LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null),
+						extended(offer("merchant.example", 599.0, NOW - 72 * HOUR, feedKey)))),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		Path folder = Files.createTempDirectory("feed-line-absent");
+		Path file = folder.resolve(FeedLineRegistryFiles.safeName(group) + "." + merged + FeedLineAbsentOffers.SUFFIX);
+		try (FeedLineRegistryFiles.RecordWriter writer = new FeedLineRegistryFiles.RecordWriter(file,
+				new FeedLineRegistryFiles.Header(FeedLineRegistryFiles.ABSENT_MAGIC, FeedLineRegistryFiles.CONFIRMED_VERSION,
+						merged, 0, group, "merchant.example"))) {
+			for (long id : List.of(old, recent, seenSince, changedMeanwhile, unknown)) {
+				writer.write(id, 0, 0);
+			}
+			writer.finish();
+		}
+		// The ingestion writes a product once, between its read and its write
+		AtomicBoolean changed = new AtomicBoolean();
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations) {
+			@Override
+			public int applyNewerOfferStates(Collection<Product> products) {
+				if (products.stream().anyMatch(product -> product.getId() == changedMeanwhile)
+						&& changed.compareAndSet(false, true)) {
+					try {
+						client.update(u -> u.index(Product.INDEX_ALIAS).id(String.valueOf(changedMeanwhile))
+								.doc(Map.of("lastChange", CONCURRENT_LAST_CHANGE)), Map.class);
+					} catch (Exception e) {
+						throw new IllegalStateException(e);
+					}
+				}
+				return super.applyNewerOfferStates(products);
+			}
+		};
+		// As in mode on: the registry follows the offers, their expiresAt counts
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.OFF, 0.7, null);
+		expiry.follow(new OfferExpiryByFeedRead.FollowedOffers() {
+			@Override
+			public boolean isAbsent(String datasourceConfigName, long gtin, long seenAt) {
+				return false;
+			}
+
+			@Override
+			public boolean isMerging(String datasourceConfigName) {
+				return false;
+			}
+		});
+		FeedLineAbsentOffers absent = new FeedLineAbsentOffers(folder, repository, client, Product.INDEX_ALIAS, expiry);
+
+		assertThat(absent.unfollowPending(NOW)).isEqualTo(2);
+
+		Product oldOffer = get(old);
+		assertThat(oldOffer.getLastChange()).isEqualTo(LAST_CHANGE);
+		assertThat(oldOffer.getOffersCount()).isEqualTo(2);
+		// The offer of another group keeps its longer validity
+		assertThat(oldOffer.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName, AggregatedPrice::getExpiresAt)
+				.containsExactlyInAnyOrder(tuple("fnac.com", null), tuple("darty.com", NOW + 120 * HOUR));
+		assertThat(oldOffer.getPrice().getOfferFeedKeys()).containsExactly(FEED_B);
+		// Seen within 2 days: it stays, on the rule of every offer
+		assertThat(get(recent).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isNull());
+		assertThat(get(recent).getPrice().getMinPrice().getExpiresAt()).isNull();
+		// Seen after the merge: not an offer of the line the registry let go
+		assertThat(get(seenSince).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isNotNull());
+		// The guard saw the new lastChange: left as it was, and kept for the next call
+		assertThat(changed).isTrue();
+		assertThat(get(changedMeanwhile).getPrice().getOffers()).hasSize(2);
+		assertThat(file).exists();
+
+		assertThat(absent.unfollowPending(NOW)).isEqualTo(1);
+		assertThat(get(changedMeanwhile).getLastChange()).isEqualTo(CONCURRENT_LAST_CHANGE);
+		assertThat(get(changedMeanwhile).getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+				.containsExactly("fnac.com");
+		assertThat(get(changedMeanwhile).getOffersCount()).isEqualTo(1);
+		assertThat(file).doesNotExist();
+		assertThat(absent.unfollowPending(NOW)).isZero();
+	}
+
+	/** The offer as a skipped line leaves it: valid 8 days after its read. */
+	private static AggregatedPrice extended(AggregatedPrice offer) {
+		offer.setExpiresAt(offer.getTimeStamp() + 192 * HOUR);
+		return offer;
 	}
 
 	/** The client of the tests, whose bulks fail once the given action has run. */

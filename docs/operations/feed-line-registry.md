@@ -1,0 +1,81 @@
+# Feed line registry: turn the skipping on and off, reset, read the measures (GOU-5708)
+
+`feed.indexation.line-registry` (api, ADR 0030) has three modes:
+
+- `off` (default): no file, no fingerprint, every line of every feed is read and written.
+- `measure`: the registry records the lines and reports what repeats. No offer changes.
+- `on`: a line that did not change since its offer was written is skipped. Its offer carries an `expiresAt`, 8 days
+  after its last write, and stays as long as the registry holds its GTIN. When the registry lets the GTIN go, the
+  offer loses its `expiresAt` and follows the rules of every offer again.
+
+The rules are in the "Registre des lignes de flux" section of [api/AGENTS.md](../../api/AGENTS.md) and in
+[ADR 0030](../adr/0030-feed-line-registry.md). This page covers the gestures.
+
+## When an offer goes, in `on`
+
+| What happened | The offer goes |
+|---|---|
+| Its GTIN is absent from a pass proven complete and valid, with `api.offer-expiry.by-feed-read: on` | at the merge of that pass, a few minutes after its last write |
+| Its feed is cut by the network, falls in volume, fails, or the pass was resumed after a restart | 48 h after its line was last seen |
+| Its group is no longer read at all | 48 h after its line was last seen |
+| Its line changed and left it on the product (new URL, other condition) | 2 days after it was written |
+| `by-feed-read` is `off` or `dry-run` | 48 h after its line was last seen, never at once |
+| The registry of its group was lost or reset | with the first complete pass that follows, if `by-feed-read` is `on`; else at its `expiresAt` |
+
+A product of one of our categories, a GTIN with several lines at its merchant and one GTIN in seven each day are never
+skipped: their offers are written at each pass, as in `off`.
+
+## Turn on
+
+1. Check that `api.offer-expiry.by-feed-read` is `on` in the environment (`GET /feeds/expiry` lists sweeps in mode
+   `ON`). Without it nothing is removed at once, and a lost registry leaves its absent offers up to 8 days.
+2. Check that `api.price-expiry-sweep.enabled` is `true`: it removes the offers that reach their `expiresAt`.
+3. Set `feed.indexation.line-registry: on` in the configuration of the environment, then restart the api.
+4. The first pass sends every line: `on` does not read the files of `measure`. Lines are skipped from the second pass.
+
+## Turn off
+
+1. Set `feed.indexation.line-registry: off` (or `measure`), then restart the api. At startup it deletes the states of
+   `on` and the GTINs still waiting (`*.absent`).
+2. From then on the 2 days apply to every offer, whatever its `expiresAt`. An offer skipped for more than 2 days leaves:
+   the best offer of a product within a few passes of the expired price sweep (20,000 products every 30 minutes), the
+   others at the next aggregation of their product.
+3. Start a full pass right after the restart (`POST /feeds` or wait for the nightly one): it writes every offer still in
+   the feeds again. Until it ends, products may show fewer offers than the feeds hold.
+
+Going back to `on` later starts from nothing: every line is sent once.
+
+## Reset
+
+- One group: `DELETE /feeds/line-registry/{datasourceConfigName}` (admin). Its state, its runs and its sample are
+  deleted; its next pass sends every line. The GTINs already handed over (`*.absent`) are kept and still handled.
+- A datasource purged by `DatasourcePurgeService` resets its groups.
+- Everything: stop the api, delete the `feed-line-registry` folder of the work folder, start it again.
+
+After a reset in `on`, the offers the feed no longer gives are removed by the first complete pass that follows.
+
+## Read the measures
+
+`GET /feeds/line-registry` (admin) gives the last 5 runs of each group, newest first. Without the admin key, run the
+`Reference datasets snapshot` workflow with `route=feeds/line-registry`
+([reference-datasets-snapshot.md](reference-datasets-snapshot.md)).
+
+| Field | Reading |
+|---|---|
+| `kind` | `PASS_COMPLETE`: what the pass did not see was removed. `PASS_INCOMPLETE`: kept 48 h. `OFF_PASS`: a read by hand, nothing removed. `NO_READ`: a group merged by the clock, without any read |
+| `lines`, `identical` | lines recorded, and those already known |
+| `skipped` | `on` only: lines not sent to the aggregation. The gain of the pass is `skipped / lines` |
+| `identicalSent` | `on` only: lines known and sent all the same (write not confirmed yet, weekly reread, GTIN of several lines, category). Close to `identical` for several passes means the confirmations do not work: nothing is gained |
+| `removed`, `keptAbsent` | entries removed, and entries not seen but kept for 48 h |
+| `unfollowed` | `on` only: GTINs left without any entry, whose offers lose their `expiresAt` |
+| `startedFrom` | `state`, or why the run started from nothing (`missing`, `checksum`, `version 1`...) |
+
+Signs to look at:
+
+- `kind` is `PASS_INCOMPLETE` for every pass of a group: nothing is removed at once there. `GET /feeds/expiry` gives the
+  cause (`incompletePasses`). A group read while a former run was not merged is reported incomplete once.
+- `unfollowed` close to `entries` of the previous run: the group lost its catalogue, or was not read for 48 h. Check the
+  feed before its offers come back.
+- `WARN` or `ERROR` lines of `FeedLineRegistryService` and `FeedLineAbsentOffers` in the api log: a state not read and
+  started from nothing, a merge that failed (the state is deleted, every line is sent again), products that could not
+  be written within 24 h (their offers end with their `expiresAt`).
