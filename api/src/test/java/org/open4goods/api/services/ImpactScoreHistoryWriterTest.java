@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.product.Product;
@@ -61,6 +63,22 @@ class ImpactScoreHistoryWriterTest {
 					.containsExactlyInAnyOrder("impact-tv.zip", "impact-tv-manifest.json");
 		}
 		assertThat(copy.resolve("impact-tv.zip")).hasContent("zip");
+	}
+
+	@Test
+	void theFilesAreReadableByTheBackupAccount(@TempDir Path openData, @TempDir Path folder) throws Exception {
+		Assumptions.assumeTrue(Files.getFileStore(folder).supportsFileAttributeView("posix"));
+		Files.writeString(openData.resolve("impact-tv.zip"), "zip");
+		ImpactScoreHistoryWriter writer = new ImpactScoreHistoryWriter(folder, null, null, DAY);
+
+		writer.write(vertical(), List.of(new Product(1L)), Map.of());
+		writer.copyOpenData(openData);
+
+		for (String name : List.of("tv/2026-12-30.csv.gz", "tv/2026-12-30.scale.json",
+				"opendata/2026-12-30/impact-tv.zip")) {
+			assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(folder.resolve(name))))
+					.as(name).isEqualTo("rw-r--r--");
+		}
 	}
 
 	@Test
