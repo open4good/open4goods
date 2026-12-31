@@ -27,6 +27,17 @@ const PAGES = [
     ],
   },
   {
+    // Swatches and price grid: current, dotted and lowest price (GOU-5764).
+    path: '/smartphones/8806095851143-galaxy-s25-smartphone',
+    expected: [
+      '.product-variants',
+      '.product-variant-grid',
+      '.product-variant-link--current',
+      '.product-variant-link--no-offer',
+      '.product-variant-link--lowest',
+    ],
+  },
+  {
     path: '/televiseurs/8718863046678-televiseur-philips-55oled76012-2025',
     expected: [
       '.impact-score-not-rated',
