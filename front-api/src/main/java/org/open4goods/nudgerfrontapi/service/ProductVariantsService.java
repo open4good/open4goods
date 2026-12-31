@@ -1,12 +1,21 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.OfferValidity;
 import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
@@ -17,14 +26,15 @@ import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.VariantPrices.BestPrice;
+import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.VariantAxis;
 import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 /**
  * Reader of the summary of a line and of the variants of a model (ADR 0031 sections 4 and 5, GOU-5760), the one that
@@ -33,16 +43,15 @@ import org.springframework.util.StringUtils;
  * its best offer is fresh ({@link OfferFreshnessService}), and drops a variant whose page left the vertical since the
  * last pass.
  *
- * <p>The lists and the page read no variant yet: they are off ({@code variants.enabled}) until the lot that shows
- * them. The Google product group ({@link #group}) feeds {@code base.productGroup} of a product page under
- * {@code variants.google} (GOU-5765).</p>
+ * <p>A product page asks once, through {@link #page}: the swatches and the grid under {@code variants.enabled}
+ * (GOU-5764) and the Google product group under {@code variants.google} (GOU-5765) share one request.</p>
  */
 @Service
 public class ProductVariantsService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProductVariantsService.class);
 
-    private static final String[] VERTICAL_FIELDS = { "id", "vertical" };
+    private static final PageVariants NOTHING = new PageVariants(null, null);
 
     private static final String[] LINE_FIELDS = { "id", "vertical", "modelGroup.lineKey" };
 
@@ -73,6 +82,7 @@ public class ProductVariantsService {
      * One product of the model.
      *
      * @param gtin    GTIN of the page that shows it
+     * @param lineKey key of its line, as the last batch stored it on its page
      * @param storage storage, in the unit of the vertical
      * @param memory  memory, {@code null} when unknown
      * @param color   colour, {@code null} when unknown
@@ -81,22 +91,47 @@ public class ProductVariantsService {
      * @param prices  best fresh price, new and used apart, {@code null} without any
      * @param current whether it is the product of the page read
      */
-    public record Variant(String gtin, Double storage, Double memory, String color, String shade, String url,
-            VariantPrices prices, boolean current) {
-
-        /** @return whether a fresh offer sells it */
-        public boolean hasOffer() {
-            return prices != null;
-        }
+    public record Variant(String gtin, String lineKey, Double storage, Double memory, String color, String shade,
+            String url, VariantPrices prices, boolean current) {
     }
 
     /**
-     * The products of a model.
+     * What a product page shows of the variants of its model.
      *
-     * @param count    products of the model, more than {@code variants} when the batch stored the first ones only
-     * @param variants the products stored, in the order of the grid
+     * @param group its Google product group, {@code null} without any
+     * @param model the swatches and the grid, {@code null} without any
      */
-    public record Variants(int count, List<Variant> variants) {
+    public record PageVariants(Group group, Model model) {
+    }
+
+    /**
+     * The products of a model, by line.
+     *
+     * @param count     products of the model
+     * @param linesOnly whether the batch stored the first ones only (more than 60): the grid then shows the lines
+     * @param lines     the lines, by storage then memory
+     */
+    public record Model(int count, boolean linesOnly, List<ModelLine> lines) {
+    }
+
+    /**
+     * One capacity of a model.
+     *
+     * @param storage  storage, in the unit of the vertical
+     * @param memory   memory, {@code null} unless several lines share the storage
+     * @param variants its products, in the order of the grid
+     */
+    public record ModelLine(Double storage, Double memory, List<ModelVariant> variants) {
+    }
+
+    /**
+     * One product of a line, ready to display.
+     *
+     * @param variant    the product; the one of the page has the path and the prices of the page read
+     * @param color      colour code of its shade, else of the product, {@code null} when unknown
+     * @param colorLabel colour in the language of the edition, {@code null} when unknown
+     */
+    public record ModelVariant(Variant variant, String color, String colorLabel) {
     }
 
     /**
@@ -117,7 +152,7 @@ public class ProductVariantsService {
      * @return whether its variants are on, the rule of the api ({@link VariantLines#isEnabled})
      */
     public boolean isEnabled(String verticalId) {
-        if (!StringUtils.hasText(verticalId)) {
+        if (!StringUtils.isNotBlank(verticalId)) {
             return false;
         }
         VerticalConfig vertical = verticalsConfigService.getConfigById(verticalId);
@@ -142,94 +177,162 @@ public class ProductVariantsService {
     }
 
     /**
-     * The products of the model of a page. Reads in one request the vertical of the other products, to drop one that
-     * left the vertical since the last pass; on a failure the page is served without its variants.
+     * What the page of a product shows of the variants of its model. Reads in one request the vertical and the line of
+     * the other products, to drop one that left the vertical since the last pass; reads nothing when both flags are off,
+     * nor on a page not proven to be its model and capacity ({@link Confidence#CERTAIN}), whose place in the grid would
+     * be a guess. On a failure the page is served without its variants.
      *
      * @param product page read, its source with {@code modelGroup}
      * @param vConfig the vertical of the product
      * @param edition edition of the site
-     * @return the products, {@code null} without any or when the vertical of the page changed since the batch
+     * @return what the page shows, never {@code null}
      */
-    public Variants variants(Product product, VerticalConfig vConfig, Edition edition) {
-        return variants(product, vConfig, edition, null);
+    public PageVariants page(Product product, VerticalConfig vConfig, Edition edition) {
+        ProductModelGroup group = linked(product);
+        if (group == null || group.getConfidence() != Confidence.CERTAIN
+                || StringUtils.isBlank(group.getLineKey())) {
+            return NOTHING;
+        }
+        boolean google = VariantLines.isGoogleEnabled(vConfig, properties.getGoogleVerticals());
+        boolean shown = VariantLines.isEnabled(vConfig, properties.getEnabledVerticals());
+        List<Variant> variants = google || shown ? variants(product, group, vConfig, edition) : List.of();
+        return variants.stream().noneMatch(Variant::current) ? NOTHING
+                : new PageVariants(google ? group(group, variants) : null,
+                        shown ? model(product, group, variants, vConfig, edition) : null);
+    }
+
+    /** The Google product group of the line, {@code null} with less than two variant heads that have a path. */
+    private static Group group(ProductModelGroup group, List<Variant> variants) {
+        List<Variant> line = variants.stream()
+                .filter(variant -> variant.url() != null && group.getLineKey().equals(variant.lineKey())).toList();
+        Variant current = line.stream().filter(Variant::current).findFirst().orElse(null);
+        return current == null || line.size() < 2 ? null
+                : new Group(VariantLines.productGroupId(group.getLineKey()), group.getName(), current.storage(),
+                        current.memory(), line);
     }
 
     /**
-     * The Google product group of the line of a page, when its vertical sends its variants to Google
-     * ({@link VariantLines#isGoogleEnabled}, {@code variants.google-verticals}). Reads the line key of the other
-     * products in the request that drops those that left the vertical.
-     *
-     * @param product page read, its source with {@code modelGroup}
-     * @param vConfig the vertical of the product
-     * @param edition edition of the site
-     * @return the group, {@code null} when the flag is off, on a page not proven to be its model and capacity
-     *         ({@link Confidence#CERTAIN}), or when the line has less than two variant heads with a path
+     * The model by line, {@code null} without another product to show. The product of the page has the prices of the
+     * page itself, joined offers included, so that its swatch says what the buy box says.
      */
-    public Group group(Product product, VerticalConfig vConfig, Edition edition) {
-        ProductModelGroup group = linked(product);
-        if (group == null || group.getConfidence() != Confidence.CERTAIN || !StringUtils.hasText(group.getLineKey())
-                || !VariantLines.isGoogleEnabled(vConfig, properties.getGoogleVerticals())) {
-            return null;
+    private Model model(Product product, ProductModelGroup group, List<Variant> variants, VerticalConfig vConfig,
+            Edition edition) {
+        AttributeConfig colours = colourAxis(vConfig);
+        Map<Double, Set<String>> linesOfStorage = new HashMap<>();
+        variants.forEach(variant -> linesOfStorage.computeIfAbsent(variant.storage(), key -> new HashSet<>())
+                .add(variant.lineKey()));
+        Map<List<Double>, List<ModelVariant>> lines = new LinkedHashMap<>();
+        int shown = 0;
+        for (Variant variant : variants) {
+            if (!variant.current() && variant.url() == null) {
+                continue;
+            }
+            Variant read = !variant.current() ? variant
+                    : new Variant(product.gtin(), variant.lineKey(), variant.storage(), variant.memory(),
+                            variant.color(), variant.shade(), ProductCanonicalUrl.fullSlug(product, vConfig, edition),
+                            pagePrices(product, edition), true);
+            Double memory = linesOfStorage.get(variant.storage()).size() > 1 ? variant.memory() : null;
+            // Not List.of: a capacity may be null
+            lines.computeIfAbsent(Arrays.asList(variant.storage(), memory), key -> new ArrayList<>())
+                    .add(modelVariant(read, vConfig, colours, edition));
+            shown++;
         }
-        Variants line = variants(product, vConfig, edition, group.getLineKey());
-        List<Variant> variants = line == null ? List.of()
-                : line.variants().stream().filter(variant -> variant.url() != null).toList();
-        Variant current = variants.stream().filter(Variant::current).findFirst().orElse(null);
-        if (current == null || variants.size() < 2) {
-            return null;
-        }
-        return new Group(VariantLines.productGroupId(group.getLineKey()), group.getName(), current.storage(),
-                current.memory(), variants);
+        VariantList stored = group.getVariants();
+        return shown < 2 ? null
+                : new Model(stored.count() - stored.pages().size() + shown,
+                        stored.count() > stored.pages().size(),
+                        lines.entrySet().stream().map(line -> new ModelLine(line.getKey().getFirst(),
+                                line.getKey().getLast(), line.getValue())).toList());
     }
 
-    /** The products of the model, of the line {@code lineKey} only when it is set. */
-    private Variants variants(Product product, VerticalConfig vConfig, Edition edition, String lineKey) {
-        ProductModelGroup group = linked(product);
-        VariantList stored = group == null ? null : group.getVariants();
+    /** Best fresh prices of the page, with the offers of its joined pages: those of its buy box. */
+    private VariantPrices pagePrices(Product product, Edition edition) {
+        AggregatedPrices prices = freshness.freshPrices(product, edition.market(), true);
+        BestPrice newPrice = prices == null ? null : bestPrice(prices.bestNewOffer());
+        BestPrice usedPrice = prices == null ? null : bestPrice(prices.bestOccasionOffer());
+        return newPrice == null && usedPrice == null ? null : new VariantPrices(newPrice, usedPrice);
+    }
+
+    private static BestPrice bestPrice(AggregatedPrice offer) {
+        return offer == null || offer.getPrice() == null ? null
+                : new BestPrice(offer.getPrice(), null, offer.getTimeStamp(), offer.getExpiresAt());
+    }
+
+    /** The attribute of the colour axis, {@code null} when the matrix declares none. */
+    private static AttributeConfig colourAxis(VerticalConfig vConfig) {
+        return vConfig.getAttributesConfig().getConfigs().stream()
+                .filter(attribute -> attribute.getGovernance() != null
+                        && attribute.getGovernance().variantAxis() != null
+                        && attribute.getGovernance().variantAxis().role() == VariantAxis.Role.SECONDARY)
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * The colour of a variant, ready to display. The shade is a phrase of the French titles: French editions show it as
+     * the vocabulary of the vertical writes it ("Bleu nuit"), unless it only names the colour ("NOIRE", "BLACK"); the
+     * others show the label of the colour.
+     */
+    private static ModelVariant modelVariant(Variant variant, VerticalConfig vConfig, AttributeConfig colours,
+            Edition edition) {
+        Map.Entry<String, String> shade = variant.shade() == null || vConfig.getVariants() == null ? null
+                : vConfig.getVariants().getShades().entrySet().stream()
+                        .filter(entry -> plain(entry.getKey()).equals(variant.shade())).findFirst().orElse(null);
+        String color = shade == null ? variant.color() : shade.getValue();
+        String label = colours == null ? null : colours.valueLabel(color, edition.language());
+        boolean named = shade != null && !variant.shade().equals(color) && (colours == null
+                || colours.getMappings().keySet().stream().noneMatch(word -> plain(word).equals(variant.shade())));
+        return new ModelVariant(variant, color,
+                named && Locale.FRENCH.getLanguage().equals(edition.language()) ? StringUtils.capitalize(shade.getKey())
+                        : label);
+    }
+
+    private static String plain(String words) {
+        return StringUtils.stripAccents(words).toUpperCase(Locale.ROOT);
+    }
+
+    /** The products stored on the page that are still in its vertical; empty without any or when they are not read. */
+    private List<Variant> variants(Product product, ProductModelGroup group, VerticalConfig vConfig,
+            Edition edition) {
+        VariantList stored = group.getVariants();
         if (stored == null || stored.pages() == null || stored.pages().isEmpty()) {
-            return null;
+            return List.of();
         }
-        long currentId = group.getConfidence() == Confidence.CERTAIN && group.getHeadId() != null ? group.getHeadId()
-                : product.getId();
+        long currentId = Objects.requireNonNullElse(group.getHeadId(), product.getId());
         List<Long> others = stored.pages().stream().map(variant -> id(variant.gtin()))
                 .filter(id -> id > 0 && id != currentId).distinct().toList();
-        Set<Long> inVertical;
+        Map<Long, String> lineKeys;
         try {
-            inVertical = others.isEmpty() ? Set.of()
-                    : repository.multiGetFields(others, lineKey == null ? VERTICAL_FIELDS : LINE_FIELDS).values()
-                            .stream().filter(other -> product.getVertical().equals(other.getVertical()))
-                            .filter(other -> lineKey == null || (other.getModelGroup() != null
-                                    && lineKey.equals(other.getModelGroup().getLineKey())))
-                            .map(Product::getId).collect(Collectors.toSet());
+            lineKeys = others.isEmpty() ? Map.of()
+                    : repository.multiGetFields(others, LINE_FIELDS).values().stream()
+                            .filter(other -> product.getVertical().equals(other.getVertical())
+                                    && other.getModelGroup() != null && other.getModelGroup().getLineKey() != null)
+                            .collect(Collectors.toMap(Product::getId, other -> other.getModelGroup().getLineKey()));
         } catch (RuntimeException e) {
             LOGGER.warn("Variants of product {} not read, page served without them: {}", product.getId(),
                     e.toString());
-            return null;
+            return List.of();
         }
         List<Variant> variants = new ArrayList<>();
-        int dropped = 0;
         for (VariantList.Variant variant : stored.pages()) {
             long id = id(variant.gtin());
-            if (id != currentId && !inVertical.contains(id)) {
-                dropped++;
+            boolean current = id == currentId;
+            if (!current && !lineKeys.containsKey(id)) {
                 continue;
             }
             Map<String, String> slugs = variant.url();
             String url = slugs == null || slugs.isEmpty() ? null
                     : ProductCanonicalUrl.fullSlugOfSlugs(slugs, vConfig, edition);
             VariantPrices prices = variant.prices() == null ? null : fresh(variant.prices().get(edition.market()));
-            variants.add(new Variant(variant.gtin(), variant.storage(), variant.memory(), variant.color(),
-                    variant.shade(), url, prices, id == currentId));
+            variants.add(new Variant(variant.gtin(), current ? group.getLineKey() : lineKeys.get(id),
+                    variant.storage(), variant.memory(), variant.color(), variant.shade(), url, prices, current));
         }
-        return variants.isEmpty() ? null
-                : new Variants(lineKey == null ? Math.max(variants.size(), stored.count() - dropped) : variants.size(),
-                        variants);
+        return variants;
     }
 
     /** The link of a page whose vertical is still that of the batch; {@code null} otherwise. */
     private static ProductModelGroup linked(Product product) {
         ProductModelGroup group = product == null ? null : product.getModelGroup();
-        return group != null && StringUtils.hasText(product.getVertical())
+        return group != null && StringUtils.isNotBlank(product.getVertical())
                 && product.getVertical().equals(group.getVertical()) ? group : null;
     }
 

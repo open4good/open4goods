@@ -102,6 +102,10 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.TwinAttribute;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.model.product.VariantList;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductBaseDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
@@ -133,6 +137,7 @@ class ProductMappingServiceTest {
     private AffiliationPartnerService affiliationPartnerService;
     private BrandPageService brandPageService;
     private SameProductProperties sameProductProperties;
+    private VariantsProperties variantsProperties;
 
     @BeforeEach
     void setUp() {
@@ -156,6 +161,7 @@ class ProductMappingServiceTest {
         brandPageService = mock(BrandPageService.class);
         when(brandPageService.servedSlug(anyString())).thenReturn(java.util.Optional.empty());
         sameProductProperties = new SameProductProperties();
+        variantsProperties = new VariantsProperties();
         service = newService(datasourceAttributionService);
     }
 
@@ -176,7 +182,7 @@ class ProductMappingServiceTest {
                 brandPageService, new EditionIndexingService(apiProperties, offerFreshnessService, seoMetaService,
                         duplicateGroupService),
                 viewService, new ProductNearModelService(repository, viewService),
-                new ProductVariantsService(verticalsConfigService, new VariantsProperties(), offerFreshnessService,
+                new ProductVariantsService(verticalsConfigService, variantsProperties, offerFreshnessService,
                         repository));
     }
 
@@ -1436,6 +1442,66 @@ class ProductMappingServiceTest {
         assertThat(productJson(gtin, "?joinedOffers=true")).contains(near);
         assertThat(productJson(gtin, "?joinedOffers=true").replace(near, "")).as("nothing else changes")
                 .isEqualTo(without);
+    }
+
+    /**
+     * GOU-5764: the variants of a smartphone are on its page only, when asked for and when the vertical is on; the offers
+     * of a page joined as the same product then show, since the price of the variant counts them. Off, the answer is the
+     * one of a page without variants, and nothing more is read.
+     */
+    @Test
+    void theVariantsAreServedOnlyOnThePageOfAnEnabledVertical() throws Exception {
+        long gtin = 8_806_095_852_393L;
+        long other = 8_806_095_851_143L;
+        VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+                .getConfigById("smartphones");
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        Product product = productWithOffers(gtin, offer("darty.com", 500, ProductCondition.NEW));
+        product.setVertical("smartphones");
+        product.getNames().getUrl().put("fr", "8806095852393-galaxy-s25");
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        String without = productJson(gtin, "?joinedOffers=true");
+
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+        group.setHeadId(gtin);
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setVariants(new VariantList(2, List.of(
+                new VariantList.Variant(String.valueOf(gtin), 128.0, 12.0, "BLUE", "BLEU NUIT",
+                        Map.of("fr", "8806095852393-galaxy-s25"), null),
+                new VariantList.Variant(String.valueOf(other), 128.0, 12.0, "BLUE", "BLEU CLAIR",
+                        Map.of("fr", "8806095851143-galaxy-s25"), null))));
+        AggregatedPrice twin = offer("fnac.com", 480, ProductCondition.NEW);
+        twin.setGtin("8806095800001");
+        group.setTwins(Map.of(Market.FR, new TwinPrices(new TwinPrices.MinPrice(480.0, twin.getTimeStamp(),
+                ProductCondition.NEW, null), 1, List.of(ProductCondition.NEW), List.of(twin))));
+        product.setModelGroup(group);
+        Product stored = new Product(other);
+        stored.setVertical("smartphones");
+        stored.setModelGroup(new ProductModelGroup());
+        stored.getModelGroup().setLineKey("smartphones|SAMSUNG|S25|128");
+        when(repository.multiGetFields(anyCollection(), any(String[].class))).thenReturn(Map.of(other, stored));
+
+        assertThat(productJson(gtin, "?joinedOffers=true")).as("flag off").isEqualTo(without);
+        variantsProperties.setEnabledVerticals(Set.of("smartphones"));
+        assertThat(productJson(gtin, "")).as("not asked for").isEqualTo(without);
+        ObjectMapper json = new ObjectMapper();
+        assertThat(json.writeValueAsString(service.mapProduct(product, null, Edition.FR_FR, false, true)))
+                .as("a list").isEqualTo(json.writeValueAsString(
+                        service.mapProduct(product, null, Edition.FR_FR, false, false)));
+        verify(repository, never()).multiGetFields(anyCollection(), any(String[].class));
+
+        String answer = productJson(gtin, "?joinedOffers=true");
+        assertThat(answer).contains("\"variants\":{\"count\":2,\"linesOnly\":false,\"lines\":[{\"storage\":128.0,"
+                + "\"variants\":[{\"gtin\":\"8806095852393\",\"fullSlug\":\"/smartphones/8806095852393-galaxy-s25\","
+                + "\"color\":\"BLUE\",\"colorLabel\":\"Bleu nuit\",\"newPrice\":480.0,\"current\":true},"
+                + "{\"gtin\":\"8806095851143\",\"fullSlug\":\"/smartphones/8806095851143-galaxy-s25\","
+                + "\"color\":\"BLUE\",\"colorLabel\":\"Bleu clair\",\"current\":false}]}]}");
+        assertThat(service.getProduct(gtin, null, Edition.FR_FR, true).offers().bestNewOffer().price())
+                .as("the buy box shows the price of the swatch").isEqualTo(480.0);
+        verify(repository, times(2)).multiGetFields(anyCollection(), any(String[].class));
     }
 
     /**
