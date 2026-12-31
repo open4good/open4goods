@@ -2,8 +2,10 @@
 # DISPLAY_PANEL_FAMILY — Panel family, LCD or OLED (famille de dalle)
 # Created: GOU-5821 (criteria of the next ImpactScore version, without weight)
 # Type: NUMERIC, 1 for LCD, 0 for OLED, higher is better
-# Rationale: making an OLED panel emits more than making an LCD one (study
-# Arcom-Arcep-ADEME 2024).
+# Rationale, for climate only: making an OLED TV emits more greenhouse gases
+# than making an LCD one (study Arcom-Arcep-ADEME 2024, tables 14, 53 and 73:
+# about 3 times more per screen area, computed; one life cycle database).
+# The same study (p. 164) finds the opposite for minerals and metals.
 # Listed in no matrix on purpose: while no version weights it, it adds no
 # score, no indexed field and no entry of the category API. DISPLAY_TECHNOLOGY
 # keeps the shown values and the filters, and is not a score.
@@ -12,6 +14,8 @@
 #   LCD, LED, QLED, NEO_QLED, QNED, MINI_LED, NANOCELL: 1
 #   OLED, QD_OLED: 0
 # MICRO_LED and PLASMA stay out of the table: unknown, nothing is imputed.
+# Before weighting: "Micro LED" and "Micro-LED" are read as LED today, by the
+# tokenMatch of DISPLAY_TECHNOLOGY; only the spelling MICRO_LED is unknown.
 # The table belongs to the block of the version that weights the key: in the v2
 # block it would be refused, and would change the V2 methodologyRevision.
 # ============================================================================
@@ -42,8 +46,8 @@ scoreTitle:
   de: "Panel-Familie (LCD oder OLED)"
   en: "Panel family (LCD or OLED)"
 scoreDescription:
-  fr: "Dalle LCD (LED, QLED, QNED, Mini LED) ou OLED : fabriquer une dalle OLED émet plus de gaz à effet de serre"
-  de: "LCD-Panel (LED, QLED, QNED, Mini-LED) oder OLED: Die Herstellung eines OLED-Panels verursacht mehr Treibhausgase"
-  en: "LCD panel (LED, QLED, QNED, Mini LED) or OLED: making an OLED panel emits more greenhouse gases"
+  fr: "Dalle LCD (LED, QLED, QNED, Mini LED) ou OLED : fabriquer un téléviseur OLED émet plus de gaz à effet de serre"
+  de: "LCD-Panel (LED, QLED, QNED, Mini-LED) oder OLED: Die Herstellung eines OLED-Fernsehers verursacht mehr Treibhausgase"
+  en: "LCD panel (LED, QLED, QNED, Mini LED) or OLED: making an OLED TV emits more greenhouse gases"
 participateInACV:
   - MANUFACTURING
