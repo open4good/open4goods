@@ -1,13 +1,18 @@
 package org.open4goods.services.remotefilecaching.service;
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
+import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -81,6 +86,17 @@ public class RemoteFileCachingService {
         private final int connectionTimeout;
         private final int readTimeout;
 
+        /** Attempts of {@link #downloadToTmpFile}, and the pauses before the second one and before each later one. */
+        private final int downloadAttempts;
+        private final Duration firstRetryPause;
+        private final Duration nextRetryPause;
+
+        /** HTTP 429, missing from {@link HttpURLConnection}. */
+        private static final int TOO_MANY_REQUESTS = 429;
+
+        /** Characters of the SHA-256 kept by {@link #loggableFeedUrl(String)}. */
+        private static final int FEED_URL_HASH_LENGTH = 12;
+
 	private final String resourceFolder;
 
 	/**
@@ -112,6 +128,9 @@ public class RemoteFileCachingService {
                 this.resourceFolder = resourceFolder;
                 this.connectionTimeout = properties.getConnectionTimeout();
                 this.readTimeout = properties.getReadTimeout();
+                this.downloadAttempts = properties.getDownloadAttempts();
+                this.firstRetryPause = properties.getFirstRetryPause();
+                this.nextRetryPause = properties.getNextRetryPause();
                 this.httpClient = httpClient(connectionTimeout);
                 this.tmpFolder = tmpFolder;
                 final File rFolder = new File(resourceFolder);
@@ -355,41 +374,19 @@ public class RemoteFileCachingService {
     }
 
     /**
-     * Downloads a file from the given URL to a temporary file with a specified safe name.
+     * Downloads a file from the given URL to a temporary file with a specified safe name. A download that fails for a
+     * passing reason is tried again (see {@link #downloadToTmpFile(String, String, DownloadCancellation)}): this call can
+     * then last several minutes, so never make it from an HTTP request thread. Interrupting the thread ends the pause.
      *
      * @param url      The URL of the file to download.
      * @param safeName A safe name to use as part of the temporary file name.
-     * @return The temporary file where the content has been downloaded.
+     * @return The temporary file where the content has been downloaded, to be deleted by the caller.
      * @throws IOException If an I/O error occurs during file download or creation; the message never quotes
      *         the URL (see {@link #redactedCause(Exception)}).
      */
     public File downloadToTmpFile(String url, String safeName) throws IOException {
-        // Local files (used for debug) are read in place
-        if (!url.startsWith("http")) {
-            return new File(url);
-        }
-        // Create a temporary file with a normalized safe name
-        // Recreated if removed while the JVM runs (manual or tmpfiles cleanup)
-        tmpFolder.mkdirs();
-        File destFile = File.createTempFile("csv", IdHelper.normalizeFileName(safeName) + ".csv", tmpFolder);
-
-        logger.info("Downloading CSV for '{}' from '{}' to '{}'", safeName, loggableUrl(url), destFile.getAbsolutePath());
-
-        try {
-            FileUtils.copyURLToFile(new URL(url), destFile, connectionTimeout, readTimeout);
-            logger.info("File successfully downloaded to '{}'", destFile.getAbsolutePath());
-        } catch (Exception e) {
-        	// Delete the tmp file
-        	FileUtils.deleteQuietly(destFile);
-            // JDK messages quote the URL, which can carry the API key of the feed
-            throw redactedCause(e);
-        }
-
-        return destFile;
+        return downloadWithRetries(url, safeName, new DownloadCancellation());
     }
-    
-    
-    
 
 	/**
 	 * Decompresses a downloaded gzip feed into a new work file of the feed work folder, then deletes the source.
@@ -414,41 +411,146 @@ public class RemoteFileCachingService {
 
     /**
      * Same as {@link #downloadToTmpFile(String, String)}, for a download that another thread can stop (GOU-5247).
+     * <p>
+     * Up to {@link RemoteFileCachingProperties#getDownloadAttempts()} attempts, each in a new file, with a pause between
+     * them (GOU-5870). Only a passing failure is tried again: timeout, connection refused or cut (even in the middle of
+     * the file), unknown host, HTTP 429 and 5xx.
      *
      * @param url          The URL of the file to download.
      * @param safeName     A safe name to use as part of the temporary file name.
-     * @param cancellation Stops the download and deletes its file.
+     * @param cancellation Stops the download, or the pause before its next attempt, and deletes its file.
      * @return The temporary file, which {@code cancellation} deletes until it is handed over.
-     * @throws IOException If the download fails or is cancelled, without the URL; no file remains.
+     * @throws IOException If the last attempt fails or the download is cancelled, without the URL; no file remains.
      */
     public File downloadToTmpFile(String url, String safeName, DownloadCancellation cancellation) throws IOException {
+        return downloadWithRetries(url, safeName, cancellation);
+    }
+
+    private File downloadWithRetries(String url, String safeName, DownloadCancellation cancellation) throws IOException {
+        // Local files (used for debug) are read in place
         if (!url.startsWith("http")) {
             return new File(url);
         }
-        cancellation.check();
-        tmpFolder.mkdirs();
-        File destFile = File.createTempFile("csv", IdHelper.normalizeFileName(safeName) + ".csv", tmpFolder);
-        cancellation.track(destFile);
-
-        logger.info("Downloading CSV ahead for '{}' from '{}' to '{}'", safeName, loggableUrl(url), destFile.getAbsolutePath());
-
-        try {
-            URLConnection connection = new URL(url).openConnection();
-            connection.setConnectTimeout(connectionTimeout);
-            connection.setReadTimeout(readTimeout);
-            try (InputStream in = connection.getInputStream()) {
-                cancellation.copy(in, destFile);
-            } finally {
-                if (connection instanceof HttpURLConnection http) {
-                    http.disconnect();
+        for (int attempt = 1;; attempt++) {
+            cancellation.check();
+            // Recreated if removed while the JVM runs (manual or tmpfiles cleanup)
+            tmpFolder.mkdirs();
+            File destFile = File.createTempFile("csv", IdHelper.normalizeFileName(safeName) + ".csv", tmpFolder);
+            cancellation.track(destFile);
+            logger.info("Downloading '{}' from '{}' to '{}'", safeName, loggableFeedUrl(url), destFile.getAbsolutePath());
+            try {
+                transfer(url, destFile, cancellation);
+                logger.info("File successfully downloaded to '{}'", destFile.getAbsolutePath());
+                return destFile;
+            } catch (Exception e) {
+                // Before the pause: nothing stays on the disk meanwhile
+                cancellation.delete(destFile);
+                cancellation.check();
+                boolean passing = e instanceof PassingFailure;
+                // JDK messages quote the URL, which can carry the API key of the feed
+                IOException failure = redactedCause(passing ? (Exception) e.getCause() : e);
+                if (!passing || attempt >= downloadAttempts) {
+                    throw failure;
                 }
+                Duration pause = attempt == 1 ? firstRetryPause : nextRetryPause;
+                logger.warn("Download of '{}' from '{}' failed ({}): attempt {} of {} in {} ms", safeName,
+                        loggableFeedUrl(url), failure.getMessage(), attempt + 1, downloadAttempts, pause.toMillis());
+                cancellation.pause(pause);
             }
-        } catch (Exception e) {
-            cancellation.delete(destFile);
-            // JDK messages quote the URL, which can carry the API key of the feed
-            throw redactedCause(e);
         }
-        return destFile;
+    }
+
+    /**
+     * Makes one attempt at a download.
+     *
+     * @throws PassingFailure if a later attempt may succeed
+     * @throws IOException    if none would, or if the file cannot be written
+     */
+    private void transfer(String url, File destFile, DownloadCancellation cancellation) throws IOException {
+        URLConnection connection = new URL(url).openConnection();
+        connection.setConnectTimeout(connectionTimeout);
+        connection.setReadTimeout(readTimeout);
+        int status = 0;
+        ResponseBody body = null;
+        try {
+            if (connection instanceof HttpURLConnection http) {
+                status = http.getResponseCode();
+            }
+            // Throws on an HTTP error
+            body = new ResponseBody(connection.getInputStream(), connection.getContentLengthLong());
+            try (InputStream in = body) {
+                cancellation.copy(in, destFile);
+            }
+        } catch (IOException e) {
+            if (status == TOO_MANY_REQUESTS || status >= HttpURLConnection.HTTP_INTERNAL_ERROR
+                    || (body != null && body.cut) || isNetworkFailure(e)) {
+                throw new PassingFailure(e);
+            }
+            throw e;
+        } finally {
+            if (connection instanceof HttpURLConnection http) {
+                http.disconnect();
+            }
+        }
+    }
+
+    /**
+     * Whether a timeout, a refused or cut connection or an unknown host is behind a failure. TLS wraps them; a refused
+     * certificate has none of these causes.
+     */
+    static boolean isNetworkFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SocketTimeoutException || cause instanceof SocketException
+                    || cause instanceof UnknownHostException || cause instanceof EOFException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Failure of an attempt that a later one may not meet; its cause is the failure itself. */
+    private static final class PassingFailure extends IOException {
+
+        private static final long serialVersionUID = 1L;
+
+        PassingFailure(IOException cause) {
+            super(cause);
+        }
+    }
+
+    /**
+     * Body of an answer, which tells a cut transfer from a file that cannot be written. The JDK gives the end of a
+     * connection cut before the announced length as the normal end of the file: here it is a failure.
+     */
+    private static final class ResponseBody extends FilterInputStream {
+
+        /** Announced length, -1 when unknown. */
+        private final long length;
+        private long received;
+        private boolean cut;
+
+        ResponseBody(InputStream in, long length) {
+            super(in);
+            this.length = length;
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int max) throws IOException {
+            int count;
+            try {
+                count = super.read(buffer, offset, max);
+            } catch (IOException e) {
+                cut = true;
+                throw e;
+            }
+            if (count > 0) {
+                received += count;
+            } else if (count < 0 && received < length) {
+                cut = true;
+                throw new EOFException("Connection cut after " + received + " of " + length + " bytes");
+            }
+            return count;
+        }
     }
 
 	/**
@@ -663,6 +765,17 @@ public class RemoteFileCachingService {
 			ret.append('/').append(REDACTED);
 		}
 		return ret.toString();
+	}
+
+	/**
+	 * Returns how a feed URL appears in logs and health details: {@link #loggableUrl(String)}, followed by the first
+	 * characters of the SHA-256 of the URL, so that two feeds of the same host stay distinguishable.
+	 *
+	 * @param url feed URL
+	 * @return text safe to log, or {@code null} when no URL was supplied
+	 */
+	public static String loggableFeedUrl(String url) {
+		return url == null ? null : loggableUrl(url) + " #" + cacheFileName(url).substring(0, FEED_URL_HASH_LENGTH);
 	}
 
 	/**

@@ -3,24 +3,47 @@ package org.open4goods.services.remotefilecaching.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.io.BufferedReader;
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.net.ConnectException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.cert.CertificateException;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
+import javax.net.ssl.SSLHandshakeException;
+
+import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.exceptions.TechnicalException;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.services.remotefilecaching.config.CacheResourceConfig;
@@ -491,6 +514,251 @@ class RemoteFileCachingServiceTest {
         } finally {
             released.countDown();
             server.stop(0);
+        }
+    }
+
+    /** Answers of a server whose connection is cut or goes silent, then the whole file. */
+    static Stream<Arguments> passingFailures() {
+        String announced = "HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\npartial";
+        return Stream.of(
+                Arguments.of("silent before its answer", new Answer("", true), "SocketTimeoutException"),
+                Arguments.of("silent in the middle of the file", new Answer(announced, true), "SocketTimeoutException"),
+                Arguments.of("cut before the announced length", new Answer(announced, false), "EOFException"),
+                Arguments.of("cut in a chunk", new Answer("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n64\r\npartial",
+                        false), "IOException"),
+                Arguments.of("too many requests", new Answer("HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\n\r\n", false),
+                        "IOException (HTTP 429)"),
+                Arguments.of("unavailable", UNAVAILABLE, "IOException (HTTP 503)"))
+                .flatMap(failure -> Stream.of(true, false).map(cancellable -> Arguments.of(failure.get()[0],
+                        failure.get()[1], failure.get()[2], cancellable)));
+    }
+
+    /**
+     * GOU-5870: both variants try a passing failure again from an empty file, and tell it in one WARN without the URL.
+     */
+    @ParameterizedTest(name = "{0}, cancellable: {3}")
+    @MethodSource("passingFailures")
+    void aPassingFailureIsTriedAgainFromAnEmptyFile(String name, Answer failure, String cause, boolean cancellable)
+            throws Exception {
+        List<Long> sizes = new CopyOnWriteArrayList<>();
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try (ScriptedServer server = new ScriptedServer(() -> {
+            for (File file : workFolder().toFile().listFiles()) {
+                sizes.add(file.length());
+            }
+        }, failure, FEED)) {
+            File file = download(retryingService(3, Duration.ofMillis(5), Duration.ofMillis(7)), server.url(), cancellable);
+
+            assertThat(file).hasContent("ean;name");
+            assertThat(workFolder().toFile().listFiles()).containsExactly(file);
+            // One empty file at each of the two requests
+            assertThat(sizes).containsExactly(0L, 0L);
+            assertThat(warnings(appender)).singleElement().asString()
+                    .contains("'shop'", RemoteFileCachingService.loggableFeedUrl(server.url()), cause + ")", "attempt 2 of 3 in 5 ms");
+            assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains(SECRET));
+        } finally {
+            releaseLogs(appender);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void theLastAttemptFailsAsASingleOneDid(boolean cancellable) throws Exception {
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try (ScriptedServer server = new ScriptedServer(() -> { }, UNAVAILABLE)) {
+            assertThat(catchThrowable(() -> download(retryingService(3, Duration.ofMillis(5), Duration.ofMillis(7)),
+                    server.url(), cancellable))).isInstanceOf(IOException.class).hasNoCause()
+                    .hasMessage("java.io.IOException (HTTP 503)");
+            assertThat(server.requests).hasValue(3);
+            assertThat(workFolder()).isEmptyDirectory();
+            assertThat(warnings(appender)).hasSize(2);
+            assertThat(warnings(appender).getFirst()).contains("attempt 2 of 3 in 5 ms");
+            assertThat(warnings(appender).getLast()).contains("attempt 3 of 3 in 7 ms");
+
+            assertThat(catchThrowable(() -> download(retryingService(1, Duration.ofHours(1), Duration.ofHours(1)),
+                    server.url(), cancellable))).hasMessage("java.io.IOException (HTTP 503)");
+            assertThat(server.requests).hasValue(4);
+        } finally {
+            releaseLogs(appender);
+        }
+    }
+
+    /** A pause of one hour: a new attempt would never end the test. */
+    @ParameterizedTest
+    @CsvSource({ "404,java.io.FileNotFoundException", "403,java.io.IOException (HTTP 403)", "408,java.io.IOException (HTTP 408)" })
+    @Timeout(20)
+    void otherHttpErrorsAreNotTriedAgain(int status, String message) throws Exception {
+        RemoteFileCachingService service = retryingService(3, Duration.ofHours(1), Duration.ofHours(1));
+        try (ScriptedServer server = new ScriptedServer(() -> { },
+                new Answer("HTTP/1.1 " + status + " No\r\nContent-Length: 0\r\n\r\n", false))) {
+            for (boolean cancellable : new boolean[] { true, false }) {
+                assertThat(catchThrowable(() -> download(service, server.url(), cancellable))).hasMessage(message);
+            }
+            assertThat(server.requests).hasValue(2);
+            assertThat(workFolder()).isEmptyDirectory();
+        }
+    }
+
+    /** The file is not at fault on the server: here it is removed before the answer is written. */
+    @Test
+    @Timeout(20)
+    void aFileThatCannotBeWrittenIsNotTriedAgain() throws Exception {
+        try (ScriptedServer server = new ScriptedServer(() -> FileUtils.cleanDirectory(workFolder().toFile()), FEED)) {
+            assertThat(catchThrowable(() -> download(retryingService(3, Duration.ofHours(1), Duration.ofHours(1)),
+                    server.url(), true))).hasMessage("java.nio.file.NoSuchFileException");
+            assertThat(server.requests).hasValue(1);
+        }
+    }
+
+    /** A TLS failure is passing when the network is behind it, not when the certificate is refused. */
+    @Test
+    void networkFailuresAreRecognisedBehindTls() {
+        assertThat(List.of(new ConnectException("refused"), new SocketException("reset"), new UnknownHostException("host"),
+                new SSLHandshakeException("timeout").initCause(new SocketTimeoutException()),
+                new SSLHandshakeException("terminated").initCause(new EOFException())))
+                .allMatch(RemoteFileCachingService::isNetworkFailure);
+        assertThat(List.of(new SSLHandshakeException("PKIX").initCause(new CertificateException()),
+                new IOException("No space left on device"))).noneMatch(RemoteFileCachingService::isNetworkFailure);
+    }
+
+    /** GOU-5870: cancelling, or interrupting the thread, ends the pause at once, without file nor new attempt. */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void thePauseEndsAtOnceWhenTheDownloadIsStopped(boolean cancel) throws Exception {
+        RemoteFileCachingService service = retryingService(3, Duration.ofHours(1), Duration.ofHours(1));
+        DownloadCancellation cancellation = new DownloadCancellation();
+        AtomicBoolean interrupted = new AtomicBoolean();
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try (ScriptedServer server = new ScriptedServer(() -> { }, UNAVAILABLE)) {
+            FutureTask<Throwable> download = new FutureTask<>(() -> {
+                Throwable failure = catchThrowable(() -> {
+                    if (cancel) {
+                        service.downloadToTmpFile(server.url(), "shop", cancellation);
+                    } else {
+                        service.downloadToTmpFile(server.url(), "shop");
+                    }
+                });
+                interrupted.set(Thread.currentThread().isInterrupted());
+                return failure;
+            });
+            Thread thread = Thread.ofPlatform().daemon().start(download);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (thread.getState() != Thread.State.TIMED_WAITING && System.nanoTime() < deadline) {
+                Thread.sleep(10);
+            }
+            assertThat(warnings(appender)).hasSize(1);
+            assertThat(download.isDone()).isFalse();
+            // Nothing on the disk during the pause
+            assertThat(workFolder()).isEmptyDirectory();
+
+            if (cancel) {
+                cancellation.cancel();
+            } else {
+                thread.interrupt();
+            }
+
+            assertThat(download.get(5, TimeUnit.SECONDS)).isInstanceOf(IOException.class);
+            assertThat(interrupted).hasValue(!cancel);
+            assertThat(server.requests).hasValue(1);
+            assertThat(warnings(appender)).hasSize(1);
+            assertThat(workFolder()).isEmptyDirectory();
+        } finally {
+            releaseLogs(appender);
+        }
+    }
+
+    @Test
+    void attemptsAndPausesAreBounded() {
+        RemoteFileCachingProperties properties = new RemoteFileCachingProperties();
+        assertThat(catchThrowable(() -> properties.setDownloadAttempts(0))).hasMessageContaining("download-attempts");
+        assertThat(catchThrowable(() -> properties.setFirstRetryPause(Duration.ZERO))).hasMessageContaining("first-retry-pause");
+        assertThat(catchThrowable(() -> properties.setNextRetryPause(Duration.ofSeconds(-1)))).hasMessageContaining("next-retry-pause");
+        assertThat(properties.getDownloadAttempts()).isEqualTo(3);
+        assertThat(properties.getFirstRetryPause()).isEqualTo(Duration.ofSeconds(30));
+        assertThat(properties.getNextRetryPause()).isEqualTo(Duration.ofMinutes(2));
+    }
+
+    private RemoteFileCachingService retryingService(int attempts, Duration firstPause, Duration nextPause) {
+        RemoteFileCachingProperties properties = new RemoteFileCachingProperties();
+        properties.setReadTimeout(300);
+        properties.setDownloadAttempts(attempts);
+        properties.setFirstRetryPause(firstPause);
+        properties.setNextRetryPause(nextPause);
+        return new RemoteFileCachingService(cacheFolder().toString(), properties, workFolder().toFile());
+    }
+
+    private static File download(RemoteFileCachingService service, String url, boolean cancellable) throws IOException {
+        return cancellable ? service.downloadToTmpFile(url, "shop", new DownloadCancellation())
+                : service.downloadToTmpFile(url, "shop");
+    }
+
+    private static List<String> warnings(ListAppender<ILoggingEvent> appender) {
+        return List.copyOf(appender.list).stream().filter(event -> event.getLevel() == ch.qos.logback.classic.Level.WARN)
+                .map(ILoggingEvent::getFormattedMessage).toList();
+    }
+
+    private static final Answer UNAVAILABLE = new Answer("HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\n\r\n", false);
+    private static final Answer FEED = new Answer("HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\nean;name", false);
+
+    /**
+     * What a server sends before it closes the connection.
+     *
+     * @param silent true to keep the connection open, without sending anything more
+     */
+    private record Answer(String bytes, boolean silent) {
+    }
+
+    @FunctionalInterface
+    private interface OnRequest {
+        void run() throws IOException;
+    }
+
+    /** Gives its answers in order, one per connection, then the last one again. {@link HttpServer} cannot cut a chunk. */
+    private static final class ScriptedServer implements AutoCloseable {
+
+        private final ServerSocket socket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+        private final AtomicInteger requests = new AtomicInteger();
+        private final CountDownLatch closed = new CountDownLatch(1);
+
+        ScriptedServer(OnRequest onRequest, Answer... answers) throws IOException {
+            Thread.ofPlatform().daemon().start(() -> {
+                while (!socket.isClosed()) {
+                    try {
+                        Socket connection = socket.accept();
+                        Answer answer = answers[Math.min(requests.getAndIncrement(), answers.length - 1)];
+                        Thread.ofPlatform().daemon().start(() -> answer(connection, onRequest, answer));
+                    } catch (IOException e) {
+                        return;
+                    }
+                }
+            });
+        }
+
+        private void answer(Socket connection, OnRequest onRequest, Answer answer) {
+            try (connection) {
+                var request = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
+                while (!request.readLine().isEmpty()) {
+                    // Headers
+                }
+                onRequest.run();
+                connection.getOutputStream().write(answer.bytes().getBytes(StandardCharsets.UTF_8));
+                connection.getOutputStream().flush();
+                if (answer.silent()) {
+                    await(closed);
+                }
+            } catch (IOException e) {
+                // The client left
+            }
+        }
+
+        String url() {
+            return "http://127.0.0.1:" + socket.getLocalPort() + "/feed.csv?key=" + SECRET;
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed.countDown();
+            socket.close();
         }
     }
 

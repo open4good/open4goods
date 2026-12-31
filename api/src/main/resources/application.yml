@@ -337,6 +337,10 @@ reference-datasets:
 remote-file-caching:
   connection-timeout: 30000
   read-timeout: 30000
+  # Feed and reference files: attempts at most when the network or the server fails for a passing reason (GOU-5870)
+  download-attempts: 3
+  first-retry-pause: 30s
+  next-retry-pause: 2m
 
 embedding:
   enabled: true

@@ -925,7 +925,8 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   de la dernière lecture `OK` : la référence du stock présumé (`services/feedservice/README.md`).
 - **Issues** (`FeedReadOutcome`) :
   - `OK` : fichier téléchargé et lu jusqu'au bout sans erreur du lecteur, avec au moins une offre.
-  - `FAILED` : téléchargement en échec ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
+  - `FAILED` : téléchargement en échec, après 3 tentatives au plus si la cause est passagère (GOU-5870,
+    `remote-file-caching.*`, `services/remotefilecaching/README.md`) ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
     guillemet jamais fermé qui arrête la lecture d'un CSV avant sa fin ; exception ou `Error` qui arrête la lecture
     (décompression, ouverture, flux XML) ; aucune offre (en-tête seul, page d'erreur servie en HTTP 200, clé
     refusée), sans quoi la lecture ferait tomber la médiane du lot 3 à 0. Une erreur sur une ligne (validation,
@@ -941,7 +942,7 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   dans le fichier.
 - **Début d'une lecture** (`startedAt`) : le début du téléchargement du fichier, donc la date de l'image du flux. Avec
   `feed.indexation.download-ahead` (GOU-5247 : `false` par défaut, `true` en bêta et en prod), le fichier suivant se
-  télécharge pendant le traitement du fichier en cours : `startedAt` reste le début de ce téléchargement, mais la
+  télécharge pendant le traitement du fichier en cours : `startedAt` reste le début de ce téléchargement (sa première tentative), mais la
   lecture n'est notée au journal que quand le worker prend le flux. Les offres sont datées au traitement, donc après `startedAt` :
   aucune offre du fichier n'expire par sa propre lecture. Détail : `services/feedservice/README.md`.
 - **Passes** (GOU-4952) : une passe est un appel de `BatchService.fetchFeeds`. `startPass`, appelé avant la mise en
