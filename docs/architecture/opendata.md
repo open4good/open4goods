@@ -64,7 +64,10 @@ flowchart LR
 - **Garde-fou de lignes** : un jeu refusé si ses lignes sont inférieures à `min-rows-ratio` (0,9) fois celles du
   manifest publié, ou fois le compte de l'index pris au début du passage (export arrêté en route). Une baisse voulue
   s'accepte jeu par jeu par `accepted-rows` (GOU-3770) : la base devient le minimum du manifest et de la valeur
-  acceptée. Un jeu *impact*
+  acceptée. Même garde-fou pour les notes d'un jeu impact en version 3 de la méthode ImpactScore (GOU-5828) : refusé
+  sans aucune note, ou si ses notes (`publishedScores`) sont inférieures à `min-rows-ratio` fois celles qu'il devrait
+  porter (`publishedScores` + `unexplainedScores`). C'est le cas entre le passage à la version 3, ou un changement de
+  poids ou d'échelle, et le calcul suivant : les produits gardent une note que le fichier n'explique pas. Un jeu *impact*
   refusé est isolé (GOU-2308) : il n'est pas publié, GTIN, ISBN et les autres jeux le sont ; voir
   `operations/opendata-generation.md`.
 - **Publication locale** : renommages atomiques dans l'ordre zips, `gtin-manifest.json` et `isbn-manifest.json`,
@@ -223,11 +226,13 @@ ISO 8601 UTC, à la seconde.
 - `impactScore` (optionnel, GOU-5828) : seulement pour un jeu impact dont la catégorie est en version 3 de la méthode
   ImpactScore, absent sinon. `methodologyVersion`, `methodologyRevision` et `scaleRevision` sont ceux de la
   configuration au moment du passage : toute ligne du fichier qui porte une note les porte aussi.
-  `unexplainedScores` compte les produits notés dont la ligne est laissée sans note, parce que la note enregistrée
-  n'est pas celle que donne l'échelle en vigueur ; nul juste après un calcul.
+  `publishedScores` compte les lignes qui portent une note. `unexplainedScores` compte les produits notés, avec offres,
+  dont la ligne est laissée sans note, parce que la note enregistrée n'est pas celle que donnent la méthode et
+  l'échelle en vigueur ; nul juste après un calcul. Un produit noté sans offre n'y est pas compté : aucun calcul ne le
+  reprend, il garde la note de son dernier calcul.
 
   ```json
-  "impactScore": { "methodologyVersion": 3, "methodologyRevision": "1a2b3c4d", "scaleRevision": "5e6f7a8b", "unexplainedScores": 0 }
+  "impactScore": { "methodologyVersion": 3, "methodologyRevision": "1a2b3c4d", "scaleRevision": "5e6f7a8b", "publishedScores": 1520, "unexplainedScores": 0 }
   ```
 - `sample` : nom public du CSV d'échantillon (en-tête et 20 premières lignes, colonnes du jeu seulement), publié à côté du zip avec les manifests ; absent pour `impact-all`.
 - `url` : absent si `open-data-config.public-base-url` est vide.
@@ -316,14 +321,17 @@ critère à refrigerator ou washing-machine déplacerait ces colonnes : fige d'a
   de l'ImpactScore ferment le fichier, après les colonnes déjà publiées, dont l'ordre reste celui que donnait la matrice
   de la version 2. L'export recopie l'évaluation enregistrée et ne calcule rien : le détail d'une note vient de
   `ImpactScoreBreakdown.ofStored`, seul lecteur d'une note enregistrée. Une note qu'il ne retrouve pas n'est pas
-  publiée ; ces produits sont comptés dans le manifest (`impactScore.unexplainedScores`) et dans un log `WARN`.
+  publiée ; ces produits sont comptés dans le manifest (`impactScore.unexplainedScores`) et dans un log `WARN`, et
+  le garde-fou de lignes refuse le jeu quand ils sont trop nombreux.
 - **Lignes** : tous les produits de la verticale (`vertical` dans l'index), exclus compris ; `indexCount` du manifest
   est `countItemsByVertical` au début du passage et le garde-fou de lignes (0,9) s'applique.
 - **Projection** : les champs ci-dessus plus `vertical`, `names.url`, `externalIds.eprel` et un champ
   `attributes.indexed.{CRITERE}` par critère ou attribut d'information ; aucune clé Decitre (GOU-2262). En version 3
   s'ajoutent `impactScoreMeta` en entier, `ranking.globalPosition`, `ranking.globalCount`, `scores.ECOSCORE`, le score
   de chaque critère du bloc `v3` (`scores.{CRITERE}`, tous, jamais une partie) et `attributes.all.{ATTRIBUT}.value` pour
-  chaque règle "sans objet" : sans l'un d'eux, la note enregistrée ne se retrouve pas et la ligne reste vide.
+  chaque règle "sans objet" : sans l'un d'eux, la note enregistrée ne se retrouve pas et la ligne reste vide. S'y ajoute
+  le nombre d'offres des autres marchés de la cohorte (`price.markets.{MARCHE}.offersCount`), qui dit si le calcul
+  suivant reprend le produit.
 - **Manifest** : les colonnes d'un jeu impact portent en plus `unit`, `description` et `source` (ajout compatible).
 - Colonnes et définitions : [opendata-impact-dictionary.md](opendata-impact-dictionary.md).
 - **ZIP global** : `impact-all.zip` contient les CSV de tous les jeux impact, avec son manifest (`impact-all`, lignes =

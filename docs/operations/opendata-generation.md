@@ -82,6 +82,11 @@ ceux du passage précédent, toujours listés dans `manifest.json`. Le log `ERRO
 est en `FAILED` (`error` : `Datasets not published: <jeux et causes>`), la health `openDataService` passe DOWN et la métrique
 `outcome="partial"` est incrémentée. Un jeu GTIN ou ISBN sous le seuil fait toujours échouer tout le passage.
 
+Pour une catégorie en version 3 de la méthode ImpactScore, le même garde-fou porte aussi sur les notes (GOU-5828).
+Entre le passage à la version 3, ou un changement de poids ou d'échelle, et le batch de scores suivant, les produits
+gardent une note que le fichier n'explique pas : le jeu est refusé s'il n'a aucune note, ou si plus de
+`1 - min-rows-ratio` des produits notés avec offres sont dans ce cas. Relancer la génération après le batch.
+
 Le seuil se compare au **manifest publié**, qui reste celui du dernier passage accepté tant que le jeu est refusé : une
 baisse voulue (nettoyage du périmètre d'une verticale, produits déplacés vers une nouvelle verticale) serait refusée à
 chaque passe et le jeu vieillirait. Pour l'accepter (GOU-3770), jeu par jeu et sans baisser `min-rows-ratio` :
@@ -154,7 +159,8 @@ jeux : `manifest.json` sur R2 n'annonce jamais un zip que R2 ne sert pas. Sinon 
 | Lignes perdues | `Dataset gtin refused: ... the published manifest has ...` ou `... the index counted ...` | vérifier l'index (réindexation, purge), relancer ; une baisse voulue d'un jeu s'accepte par `accepted-rows` (voir [Jeu impact refusé](#jeu-impact-refusé-gou-2308)), sans baisser `min-rows-ratio` |
 | Elasticsearch | exception ES (timeout, 429, PIT expiré) | vérifier l'ES, relancer ; une réponse trop grosse n'échoue plus le passage (GOU-2956) : la page est divisée par deux, WARN `Export page of ... above the Elasticsearch response buffer`. Des réductions à chaque page se corrigent par `export-page-size`, jamais par le buffer du client |
 | Produit ignoré | WARN `Product ... skipped from the export`, puis `Open data ... pass: ... products skipped` | le passage publie sans ce produit (`opendata_export_products_skipped_total`) ; ouvrir une issue sur la donnée du produit (champ de plusieurs Mo) |
-| Note sans détail (catégorie en version 3 de la méthode ImpactScore, GOU-5828) | WARN `impact-...: ... rated products published without their ImpactScore` | le passage publie ; ces lignes sont sans note et comptées dans le manifest du jeu (`impactScore.unexplainedScores`). Attendu entre un changement de poids ou d'échelle et le calcul suivant. Après un calcul, le nombre doit être nul : sinon, ouvrir une carte (un attribut d'une règle "sans objet" a changé hors calcul, ou l'export ne lit plus tout ce que lit `ImpactScoreBreakdown.ofStored`) |
+| Notes d'une autre version (catégorie en version 3 de la méthode ImpactScore, GOU-5828) | `Dataset impact-... refused: ... ImpactScores published, ... rated products with offers store a score of another version ...` | relancer la génération après le batch de scores de la catégorie ; rien à accepter par `accepted-rows` |
+| Notes sans détail, sous le seuil | WARN `impact-...: ... ImpactScores published, ... rated products with offers have none in the file` | le passage publie ; ces lignes sont sans note et comptées dans le manifest du jeu (`impactScore.unexplainedScores`). Après un batch, le nombre doit être nul : sinon, ouvrir une carte (un attribut d'une règle "sans objet" a changé hors batch, ou l'export ne lit plus tout ce que lit `ImpactScoreBreakdown.ofStored`) |
 
 Un échec laisse en place les zips et les manifests publiés ; `opendata/tmp/` est supprimé. Un dossier `tmp/` laissé
 par un arrêt brutal de `api` est supprimé au passage suivant.

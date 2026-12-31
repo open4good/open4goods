@@ -567,8 +567,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Colonnes existantes** : nom et place gardés. Les colonnes de la note ferment le fichier, avec un `datasetVersion`
   de plus.
 - **Ce qui est publié est ce qui est enregistré** : l'export recopie l'évaluation du dernier calcul, il ne calcule
-  aucune note. Une note enregistrée que l'échelle en vigueur ne redonne pas n'est pas publiée : sa ligne reste vide, et
-  le manifest du jeu compte ces produits.
+  aucune note. Une note enregistrée que la méthode et l'échelle en vigueur ne redonnent pas n'est pas publiée : sa
+  ligne reste vide, et le manifest du jeu compte ces produits. Quand ils sont trop nombreux, ou qu'il n'y a aucune note
+  à publier, le jeu n'est pas publié et le fichier précédent reste en ligne : c'est le cas entre le passage d'une
+  catégorie à la version 3, ou un changement de poids ou d'échelle, et le calcul suivant.
 - **Jamais publié** : la valeur basse comme valeur d'un produit (elle est dans l'échelle, pas dans la colonne d'un
   critère) ; la note d'une autre version de la méthode ; `DATA_QUALITY`.
 - **Clés** : `methodologyVersion: 3` de la catégorie. Rien d'autre à activer.

@@ -253,7 +253,9 @@ Ces colonnes recopient l'évaluation enregistrée sur le produit au dernier calc
 
 - **noté** : toutes les colonnes. La note se retrouve par `4 x somme(poids x note du critère) / somme(poids)`, sur les critères qui s'appliquent au produit, un critère inconnu comptant à sa valeur basse ;
 - **non noté** : statut, raison, part connue, version, révision de la méthode et date. Ni note, ni rang, ni révision d'échelle, ni note de critère ;
-- **exclu de la notation, jamais évalué, ou évalué dans une autre version de la méthode** (un produit sans offre n'est pas recalculé) : tout est vide ;
-- **noté, mais dont la note enregistrée n'est pas celle que donne l'échelle en vigueur** : tout est vide aussi, plutôt qu'une note que le fichier n'explique pas. Cela arrive entre un changement de poids ou d'échelle et le calcul suivant, ou quand un attribut du produit a changé depuis le calcul. Le manifest compte ces produits (`impactScore.unexplainedScores`) ; ce nombre est nul juste après un calcul.
+- **exclu de la notation, jamais évalué, ou non noté dans une autre version de la méthode** : tout est vide ;
+- **noté, mais dont la note enregistrée n'est pas celle que donnent la méthode et l'échelle en vigueur** : tout est vide aussi, plutôt qu'une note que le fichier n'explique pas. Trois cas : entre le passage à la version 3, ou un changement de poids ou d'échelle, et le calcul suivant ; un attribut du produit a changé depuis le calcul ; le produit n'a plus d'offre, le calcul ne le reprend pas et il garde sa note d'avant.
+
+Le manifest donne le nombre de notes du fichier (`impactScore.publishedScores`) et le nombre de produits notés, avec offres, laissés sans note (`impactScore.unexplainedScores`), nul juste après un calcul. Un fichier où trop de ces notes manqueraient, ou sans aucune note, n'est pas publié : le fichier précédent reste en ligne jusqu'au calcul suivant.
 
 Tous les critères bruts du fichier n'entrent pas dans la note : seuls ceux qui ont une colonne `{critere}_score` y entrent.

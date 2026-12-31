@@ -916,14 +916,6 @@ public class OpenDataService implements HealthIndicator {
             columns.add(doc == null ? new ColumnManifest(definition.header()[i], fillRate) : doc.withFillRate(fillRate));
         }
         ImpactScoreManifest score = definition.impactScore().get();
-        if (score != null && score.unexplainedScores() > 0) {
-            LOGGER.warn("{}: {} rated products published without their ImpactScore, the scale revision {} does not give"
-                    + " the score they store. Expected between a scale change and the next batch only.", definition.id(),
-                    score.unexplainedScores(), score.scaleRevision());
-        } else if (score != null) {
-            LOGGER.info("{}: every stored ImpactScore of methodology revision {} is the one of scale revision {}.",
-                    definition.id(), score.methodologyRevision(), score.scaleRevision());
-        }
         return new DatasetManifest(
                 OpenDataManifest.SCHEMA_VERSION,
                 definition.id(),
@@ -979,6 +971,7 @@ public class OpenDataService implements HealthIndicator {
      * Row guard: refuses a dataset that lost more than {@code 1 - min-rows-ratio} of the rows of the published manifest,
      * or of the products counted in the index at the start of the pass (an export that stopped early). A wanted drop is
      * accepted with {@code accepted-rows} (GOU-3770): the base is then the minimum of the manifest rows and that value.
+     * The ImpactScore of a vertical in version 3 goes through the same guard ({@link #checkScores}).
      */
     private void checkRows(DatasetManifest manifest, DatasetDefinition definition) throws OpenDataGenerationException {
         double ratio = openDataConfig.getMinRowsRatio();
@@ -1001,6 +994,36 @@ public class OpenDataService implements HealthIndicator {
             throw new OpenDataGenerationException(String.format(Locale.ROOT,
                     "Dataset %s refused: %d rows, the index counted %d products (minimum ratio %.2f)",
                     manifest.id(), manifest.rows(), manifest.indexCount(), ratio));
+        }
+        checkScores(manifest, ratio);
+    }
+
+    /**
+     * Part of the row guard for the impact dataset of a vertical in version 3 (GOU-5828). Between the start of the
+     * version, or a change of weights or of scale, and the batch that follows, the products store a score the file
+     * cannot explain: a pass run then (weekly cron, catch-up at startup) would publish the columns of the score empty.
+     * Refused: a dataset without any score, and one whose scores are less than {@code min-rows-ratio} of those the
+     * rated products with offers should have. Above that share, the missing scores are a warning.
+     */
+    private void checkScores(DatasetManifest manifest, double ratio) throws OpenDataGenerationException {
+        ImpactScoreManifest score = manifest.impactScore();
+        if (score == null) {
+            return;
+        }
+        long expected = score.publishedScores() + score.unexplainedScores();
+        if (score.publishedScores() == 0 || score.publishedScores() < expected * ratio) {
+            throw new OpenDataGenerationException(String.format(Locale.ROOT,
+                    "Dataset %s refused: %d ImpactScores published, %d rated products with offers store a score of another"
+                            + " version, other weights or another scale than methodology revision %s and scale revision"
+                            + " %s (minimum ratio %.2f); run the generation again after the next score batch",
+                    manifest.id(), score.publishedScores(), score.unexplainedScores(), score.methodologyRevision(),
+                    score.scaleRevision(), ratio));
+        }
+        if (score.unexplainedScores() > 0) {
+            LOGGER.warn("{}: {} ImpactScores published, {} rated products with offers have none in the file, methodology"
+                    + " revision {} and scale revision {} do not give the score they store. None is expected after a"
+                    + " batch.", manifest.id(), score.publishedScores(), score.unexplainedScores(),
+                    score.methodologyRevision(), score.scaleRevision());
         }
     }
 

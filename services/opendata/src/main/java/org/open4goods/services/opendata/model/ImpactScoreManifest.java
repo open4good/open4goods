@@ -7,9 +7,12 @@ package org.open4goods.services.opendata.model;
  * @param methodologyVersion  version of the methodology of the vertical
  * @param methodologyRevision fingerprint of the methodology: version, weights, value tables
  * @param scaleRevision       fingerprint of the frozen scale: bounds, low values, "not applicable" rules, thresholds
- * @param unexplainedScores   rated products whose row holds no ImpactScore, because the published scale does not give
- *                            the score they store; close to 0 after a batch
+ * @param publishedScores     rows that hold an ImpactScore
+ * @param unexplainedScores   rated products with offers whose row holds no ImpactScore, because the methodology and the
+ *                            scale above do not give the score they store: another version, other weights, another
+ *                            scale, or an attribute changed since the batch. 0 right after a batch. A rated product
+ *                            without offers is not counted: no batch scores it again
  */
 public record ImpactScoreManifest(int methodologyVersion, String methodologyRevision, String scaleRevision,
-        long unexplainedScores) {
+        long publishedScores, long unexplainedScores) {
 }

@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -762,6 +763,8 @@ class OpenDataServiceTest {
         when(productRepository.countItemsByVertical("oven")).thenReturn(7L);
         when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
         exportReturnsAsRead(storedOvens(config));
+        // Three of the five rated ovens store a score the file does not explain: the guard, tested apart, is lowered
+        openDataConfig.setMinRowsRatio(0.4);
 
         assertThat(service.generateOpendata()).isTrue();
 
@@ -782,7 +785,7 @@ class OpenDataServiceTest {
                 published("1234567890002", "2,eprel,,,,,,,") + ",,,0.25,NOT_RATED,FEW_CRITERIA,," + revisions + ",2027-01-02T03:04:05Z,,,,",
                 // Excluded: the batch cleared its assessment
                 published("1234567890003", "2,eprel,,,,,,,") + ",,,,,,,,,,,,,,",
-                // Assessed in version 2, not scored again since
+                // Still rated in version 2: the next batch scores it again
                 published("1234567890004", "2,eprel,,,,,,,") + ",,,,,,,,,,,,,,",
                 // Rated on another scale: the next batch scores it again
                 published("1234567890005", "2,eprel,,,,,,,") + ",,,,,,,,,,,,,,",
@@ -793,7 +796,7 @@ class OpenDataServiceTest {
 
         DatasetManifest manifest = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
         assertThat(manifest.impactScore()).isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(),
-                config.getScaleRevision(), 2));
+                config.getScaleRevision(), 2, 3));
         assertThat(manifest.datasetVersion()).isEqualTo(OpenDataService.DEFAULT_DATASET_VERSION + 1);
         assertThat(manifest.columns()).extracting(ColumnManifest::name).containsExactly(lines.get(0).split(","));
         assertThat(manifest.columns()).filteredOn(column -> column.name().equals("impact_score")).singleElement()
@@ -814,6 +817,140 @@ class OpenDataServiceTest {
                         "scores.ANNUAL_ENERGY", "scores.BRAND_RELIABILITY", "scores.CLASSE_ENERGY", "scores.WARRANTY",
                         "attributes.all.TYPE.value")
                 .doesNotContain("scores", "attributes", "attributes.all", "ranking", "scores.POWER_CONSUMPTION_OFF");
+    }
+
+    /**
+     * GOU-5828: between the start of version 3 and the batch that follows, the products keep the score of version 2.
+     * A pass run then would publish the columns of the score empty: the row guard refuses the impact dataset alone,
+     * and publishes it once the batch has scored the products again.
+     */
+    @Test
+    void version3ShouldRefuseTheImpactDatasetUntilTheBatchHasScoredItsProducts() throws Exception {
+        VerticalConfig tv = verticalConfig("tv", "WARRANTY");
+        VerticalConfig oven = ovenWithVersion3Block(3);
+        ImpactScoreConfig config = oven.getImpactScoreConfig();
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(ovenWithVersion3Block(2), tv));
+        when(productRepository.countItemsByVertical("oven")).thenReturn(10L);
+        when(productRepository.countItemsByVertical("tv")).thenReturn(1L, 2L);
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        List<Product> stored = new ArrayList<>(IntStream.range(0, 10)
+                .mapToObj(i -> version2Oven("123456789012" + i, config)).toList());
+        stored.add(impactProduct("2234567890120", "tv", "WARRANTY", "3", "eprel"));
+        exportReturnsAsRead(stored.toArray(Product[]::new));
+        assertThat(service.generateOpendata()).isTrue();
+        DatasetManifest before = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
+        String zipBefore = sha256(openDataConfig.impactZipFile("oven"));
+        assertThat(before.impactScore()).isNull();
+        assertThat(before.datasetVersion()).isEqualTo(OpenDataService.DEFAULT_DATASET_VERSION);
+
+        // Version 3 starts: every oven still stores its score of version 2
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(oven, tv));
+        stored.add(impactProduct("2234567890121", "tv", "WARRANTY", "3", "eprel"));
+        exportReturnsAsRead(stored.toArray(Product[]::new));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(sha256(openDataConfig.impactZipFile("oven"))).isEqualTo(zipBefore);
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow()).isEqualTo(before);
+        assertThat(manifestStore.readAll(openDataConfig.manifestFile()).orElseThrow().datasets())
+                .filteredOn(dataset -> dataset.id().equals("impact-oven")).containsExactly(before);
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("tv")).orElseThrow().rows()).isEqualTo(2);
+        assertThat(manifestStore.readDataset(openDataConfig.gtinManifestFile()).orElseThrow().rows()).isEqualTo(12);
+        assertThat(service.status().state()).isEqualTo(State.FAILED);
+        assertThat(service.status().error()).contains("impact-oven refused: 0 ImpactScores published, 10 rated products"
+                + " with offers store a score of another version").contains("after the next score batch");
+
+        // The batch: nine ovens scored again. The tenth lost its offers and keeps its score of version 2 for good
+        List<Product> scored = new ArrayList<>(IntStream.range(0, 9)
+                .mapToObj(i -> ratedOven("123456789012" + i, config)).toList());
+        Product withoutOffers = version2Oven("1234567890129", config);
+        withoutOffers.setOffersCount(0);
+        scored.add(withoutOffers);
+        scored.addAll(stored.subList(10, 12));
+        exportReturnsAsRead(scored.toArray(Product[]::new));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        DatasetManifest after = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
+        assertThat(after.impactScore()).isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(),
+                config.getScaleRevision(), 9, 0));
+        assertThat(after.datasetVersion()).isEqualTo(OpenDataService.DEFAULT_DATASET_VERSION + 1);
+        assertThat(sha256(openDataConfig.impactZipFile("oven"))).isNotEqualTo(zipBefore).isEqualTo(after.sha256());
+        List<String> lines = readZipLines(openDataConfig.impactZipFile("oven"), "impact-oven.csv");
+        assertThat(lines).hasSize(11);
+        assertThat(lines.subList(1, 10)).allSatisfy(line -> assertThat(line).contains(",11,1,3,1,RATED,,,3,"));
+        assertThat(lines.get(10)).startsWith("1234567890129,").endsWith(",,,,,,,,,,,,,,");
+        assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
+    }
+
+    /**
+     * GOU-5828: the guard weighs the scores the file does not explain against the rated products the next batch scores
+     * again, not against the rows. The products that are not rated never hold a score, and a rated product without
+     * offers keeps the score of its last batch: counted, either of them would refuse a sound dataset. A product
+     * offered on another market of the cohort only is scored again, so it is counted.
+     */
+    @Test
+    void version3ShouldWeighTheMissingScoresAgainstTheRatedProductsWithOffersOnly() throws Exception {
+        VerticalConfig oven = ovenWithVersion3Block(3);
+        ImpactScoreConfig config = oven.getImpactScoreConfig();
+        config.setCohortMarkets(EnumSet.of(Market.FR, Market.BE));
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(oven));
+        when(productRepository.countItemsByVertical("oven")).thenReturn(22L);
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        List<Product> stored = new ArrayList<>(IntStream.range(0, 9)
+                .mapToObj(i -> ratedOven("123456789010" + i, config)).toList());
+        IntStream.range(0, 10).forEach(i -> stored.add(notRatedOven("123456789020" + i, config)));
+        IntStream.range(0, 2).forEach(i -> {
+            Product withoutOffers = version2Oven("123456789030" + i, config);
+            withoutOffers.setOffersCount(0);
+            stored.add(withoutOffers);
+        });
+        Product offeredInBelgium = version2Oven("1234567890400", config);
+        offeredInBelgium.setOffersCount(0);
+        offeredInBelgium.setOffersCount(Market.BE, 2);
+        stored.add(offeredInBelgium);
+        exportReturnsAsRead(stored.toArray(Product[]::new));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        // 9 scores for 10 rated products with offers: at the minimum ratio, published with a warning
+        DatasetManifest manifest = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
+        assertThat(manifest.rows()).isEqualTo(22);
+        assertThat(manifest.impactScore()).isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(),
+                config.getScaleRevision(), 9, 1));
+        assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
+        ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
+        verify(productRepository).exportAllInVerticalsAdaptive(anyCollection(), fields.capture(), anyInt(), any(ExportReadReport.class));
+        assertThat(fields.getValue()).contains("offersCount", "price.markets.BE.offersCount").doesNotContain("price");
+    }
+
+    /**
+     * GOU-5828: a dataset in version 3 without any score is refused too, though no share can be computed: no product
+     * stores a rated assessment yet.
+     */
+    @Test
+    void version3ShouldRefuseAnImpactDatasetWithoutAnyScore() throws Exception {
+        VerticalConfig oven = ovenWithVersion3Block(3);
+        ImpactScoreConfig config = oven.getImpactScoreConfig();
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(ovenWithVersion3Block(2)));
+        when(productRepository.countItemsByVertical("oven")).thenReturn(4L);
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        Product[] stored = {storedOven("1234567890001", "BUILT_IN"), storedOven("1234567890002", "BUILT_IN"),
+                notRatedOven("1234567890003", config), notRatedOven("1234567890004", config)};
+        exportReturnsAsRead(stored);
+        assertThat(service.generateOpendata()).isTrue();
+        DatasetManifest before = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
+        String zipBefore = sha256(openDataConfig.impactZipFile("oven"));
+
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(oven));
+        exportReturnsAsRead(stored);
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(sha256(openDataConfig.impactZipFile("oven"))).isEqualTo(zipBefore);
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow()).isEqualTo(before);
+        assertThat(service.status().state()).isEqualTo(State.FAILED);
+        assertThat(service.status().error()).contains("impact-oven refused: 0 ImpactScores published, 0 rated products");
     }
 
     /**
@@ -1293,6 +1430,39 @@ class OpenDataServiceTest {
         relative(unranked, "ANNUAL_ENERGY", 5.0);
         rate(unranked, config, 4 * (0.4 * 5.0 + 0.2 * 5.0 + 0.2 * 5.0) / 0.8, 1.0, 0, "ANNUAL_ENERGY", "CLASSE_ENERGY", "WARRANTY");
         return new Product[] {rated, notRated, excluded, version2, otherScale, changed, unranked};
+    }
+
+    /** An oven with offers as a batch in version 3 leaves it: rated 11, its three criteria known, no brand note. */
+    private Product ratedOven(String gtin, ImpactScoreConfig config) {
+        Product product = storedOven(gtin, "BUILT_IN");
+        relative(product, "CLASSE_ENERGY", 4.0);
+        relative(product, "WARRANTY", 2.0);
+        relative(product, "ANNUAL_ENERGY", 1.0);
+        rate(product, config, 4 * (0.4 * 4.0 + 0.2 * 2.0 + 0.2 * 1.0) / 0.8, 1.0, 1, "ANNUAL_ENERGY", "CLASSE_ENERGY", "WARRANTY");
+        return product;
+    }
+
+    /** The same oven as a batch in version 2 left it: rated, by another methodology and without scale. */
+    private Product version2Oven(String gtin, ImpactScoreConfig config) {
+        Product product = ratedOven(gtin, config);
+        product.ecoscore().getMetadatas().clear();
+        product.getImpactScoreMeta().setMethodologyVersion(2);
+        product.getImpactScoreMeta().setMethodologyRevision("0a0a0a0a");
+        return product;
+    }
+
+    /** An oven a batch in version 3 did not rate: one known criterion. */
+    private Product notRatedOven(String gtin, ImpactScoreConfig config) {
+        Product product = storedOven(gtin, "BUILT_IN");
+        relative(product, "WARRANTY", 2.0);
+        ImpactScoreMeta few = assessment(config);
+        few.setStatus(ImpactScoreMeta.Status.NOT_RATED.name());
+        few.setNotRatedReason(ImpactScoreMeta.NotRatedReason.FEW_CRITERIA.name());
+        few.setRealWeightCoverage(0.25);
+        few.setRealCriteria(List.of("WARRANTY"));
+        product.setImpactScoreMeta(few);
+        product.setRanking(new EcoScoreRanking());
+        return product;
     }
 
     private Product storedOven(String gtin, String type) {

@@ -22,6 +22,8 @@ import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.MarketPriceFields;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -124,7 +126,9 @@ final class ImpactDataset {
     private final List<String> scoredCriteria;
     /** Index in the header of the first column of {@link #SCORE_HEADER}. */
     private final int scoreColumn;
-    /** Rated products whose row holds no score, see {@link #scoreManifest()}. */
+    /** Rows that hold a score, see {@link #scoreManifest()}. */
+    private long publishedScores;
+    /** Rated products with offers whose row holds no score. */
     private long unexplainedScores;
 
     ImpactDataset(VerticalConfig verticalConfig, String siteBaseUrl) {
@@ -307,7 +311,8 @@ final class ImpactDataset {
      *         whole {@code attributes.indexed.<key>}, whose sources weigh tens of KB per product. In version 3, also
      *         what {@link #storedBreakdown} reads: the assessment, the rank, the score, the score of every criterion
      *         of the {@code v3} block, never a part of them, and the raw attributes of the "not applicable" rules.
-     *         Without one of these, the stored score is not found again and the row holds no score.
+     *         Without one of these, the stored score is not found again and the row holds no score. The offers count
+     *         of the other markets of the cohort tells whether the next batch scores the product again.
      */
     List<String> sourceFields() {
         List<String> fields = new ArrayList<>(attributes.stream().flatMap(key -> Stream.of(
@@ -318,6 +323,8 @@ final class ImpactDataset {
         if (scored != null) {
             fields.addAll(List.of("impactScoreMeta", "ranking.globalPosition", "ranking.globalCount",
                     "scores." + Product.ECOSCORE_NAME));
+            scored.getCohortMarkets().stream().filter(market -> market != Market.FR).sorted()
+                    .forEach(market -> fields.add(MarketPriceFields.path(market, MarketPriceFields.OFFERS_COUNT)));
             ImpactScoreV3Config v3 = scored.getV3();
             if (v3 != null) {
                 Stream.of(v3.getCriteriasPonderation(), v3.getBrandCriteriasPonderation()).filter(Objects::nonNull)
@@ -375,20 +382,26 @@ final class ImpactDataset {
 
     /**
      * Fills the columns of the ImpactScore from the assessment the product stores. They stay empty for a product
-     * without assessment (excluded, never scored) or assessed in a version the vertical does not show any more. A
-     * product that is not rated gets its status, its reason and its coverage. A rated product gets every column when
-     * its stored score is the one the published scale gives; otherwise none, and it is counted: a score the file
-     * cannot explain is not published.
+     * without assessment (excluded, never scored). A product that is not rated gets its status, its reason and its
+     * coverage, unless it was assessed in a version the vertical does not show any more. A rated product gets every
+     * column when its stored score is the one the published scale gives; otherwise none: a score the file cannot
+     * explain is not published. Such a product is counted when it has offers, since the next batch scores it again;
+     * one without offers keeps the score of its last batch, whatever the version, and would be counted for ever.
      */
     private void fillScore(String[] row, Product product) {
         ImpactScoreMeta meta = product.getImpactScoreMeta();
-        if (meta == null || !ImpactScoreConfig.isCurrentMethodology(scored, product.impactScoreMethodologyVersion())) {
+        if (meta == null) {
             return;
         }
-        boolean rated = ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus());
-        ImpactScoreBreakdown breakdown = rated ? storedBreakdown(product).orElse(null) : null;
-        if (rated && breakdown == null) {
-            unexplainedScores++;
+        ImpactScoreBreakdown breakdown = null;
+        if (ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())) {
+            breakdown = storedBreakdown(product).orElse(null);
+            if (breakdown == null) {
+                unexplainedScores += scored.isInCohort(product) ? 1 : 0;
+                return;
+            }
+            publishedScores++;
+        } else if (!ImpactScoreConfig.isCurrentMethodology(scored, product.impactScoreMethodologyVersion())) {
             return;
         }
         if (breakdown != null) {
@@ -437,13 +450,14 @@ final class ImpactDataset {
 
     /**
      * @return what the manifest says of the ImpactScore of this dataset, {@code null} before version 3: the version and
-     *         the revisions of the configuration, which every row with a score carries, and the rated products met so far
-     *         whose row holds no score because the published scale does not give the stored one. 0 right after
-     *         a batch; it grows between a deployment that changes the weights or the scale and the next batch.
+     *         the revisions of the configuration, which every row with a score carries; the rows with a score so far,
+     *         and the rated products with offers whose row holds none because the published scale does not give the
+     *         stored one. None of these right after a batch; all of them between the start of version 3, or a change
+     *         of weights or of scale, and the batch that follows.
      */
     ImpactScoreManifest scoreManifest() {
         return scored == null ? null : new ImpactScoreManifest(scored.effectiveMethodologyVersion(),
-                scored.getMethodologyRevision(), scored.getScaleRevision(), unexplainedScores);
+                scored.getMethodologyRevision(), scored.getScaleRevision(), publishedScores, unexplainedScores);
     }
 
     /**
