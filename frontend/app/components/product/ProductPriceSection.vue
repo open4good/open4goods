@@ -205,6 +205,12 @@
         </v-row>
       </div>
 
+      <ProductVariantGrid
+        v-if="product?.base?.variants"
+        :product="product"
+        class="product-price__section mt-10"
+      />
+
       <!-- History Section -->
       <div class="product-price__section product-price__history-section mt-10">
         <h3 class="product-price__subtitle-h3 mb-4">
@@ -710,6 +716,7 @@ import { ensureECharts } from '~/utils/echarts-loader'
 import type { ChartColorKey } from '~~/config/theme/palettes'
 import { useChartColors } from '~/composables/useChartColors'
 import ProductPriceEmptyCard from '~/components/product/ProductPriceEmptyCard.vue'
+import ProductVariantGrid from '~/components/product/ProductVariantGrid.vue'
 import ProductPriceVerdict from '~/components/product/ProductPriceVerdict.vue'
 import ProductOfferMentions from '~/components/product/ProductOfferMentions.vue'
 import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'

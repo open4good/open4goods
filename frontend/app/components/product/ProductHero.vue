@@ -88,6 +88,12 @@
           @navigate="scrollToSectionId"
         />
 
+        <ProductVariantSelector
+          v-if="product.base?.variants"
+          class="product-hero__variants"
+          :product="product"
+        />
+
         <div v-if="!hidePricingPanel" class="product-hero__buy">
           <ProductHeroPricing :product="product" />
         </div>
@@ -139,6 +145,7 @@ import ProductHeroPricing from '~/components/product/ProductHeroPricing.vue'
 import ProductDesignation from '~/components/product/ProductDesignation.vue'
 import ProductHeroVerdict from '~/components/product/ProductHeroVerdict.vue'
 import ProductHeroAlternative from '~/components/product/ProductHeroAlternative.vue'
+import ProductVariantSelector from '~/components/product/ProductVariantSelector.vue'
 import {
   MAX_COMPARE_ITEMS,
   useProductCompareStore,
@@ -721,8 +728,14 @@ const heroBreadcrumbProps = computed(() => ({
     order: 2;
   }
 
-  .product-hero__buy {
+  .product-hero__buy,
+  .product-hero__variants {
     order: 3;
+  }
+
+  /* Before the variants of a phone, still after the gallery (GOU-5764). */
+  .product-hero__variants ~ .product-hero__buy {
+    order: 2;
   }
 
   .product-hero__verdict {

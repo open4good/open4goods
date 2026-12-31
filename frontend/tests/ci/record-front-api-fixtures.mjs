@@ -96,6 +96,17 @@ const ROUTES = [
     siteRoute: '/api/products/7333394156125',
   },
   {
+    // Swatches and price grid of a phone (tests/ci/product-variants.spec.ts, GOU-5764); the stub adds the variants.
+    file: 'product-smartphone.json',
+    route: '/products/8806095851143',
+    siteRoute: '/api/products/8806095851143',
+  },
+  {
+    file: 'category-smartphones.json',
+    route: '/category/smartphones',
+    siteRoute: '/api/categories/smartphones',
+  },
+  {
     // Counts of the search banner meta line (tests/ci/page-matrix.spec.ts, GOU-3887).
     file: 'stats-categories.json',
     route: '/stats/categories',
