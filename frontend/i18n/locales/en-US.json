@@ -2597,7 +2597,7 @@
         "unproven": "No merchant confirms the exact model of this page.",
         "different": "Similar model, but not the same.",
         "bundle": "Similar model, but sold differently: at least one of the two pages is a bundle with another appliance.",
-        "separate": "Checked by our team: these are two different models.",
+        "separate": "Checked by our team: the manufacturer lists these as two separate references.",
         "measure": "{name}: {value} here, {otherValue} on the other page (merchant titles).",
         "label": "{name}: {value} here, {otherValue} on the other page (energy label).",
         "titleHere": "Merchant title here: {title}",
