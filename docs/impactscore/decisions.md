@@ -500,3 +500,49 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   deux étapes.
 - **Retour arrière** : l'ordre inverse. Vider la propriété de front-api (listes et phrases suivent au redémarrage), puis
   celle de api (les rangs suivent au calcul suivant).
+
+## Consommation à l'arrêt : la veille d'Icecat n'est plus lue (31/12/2026)
+
+- **Décision** : en attente de l'accord du CTO (GOU-5758). Poids des critères, bornes et formule ne changent pas.
+- **Motif** : `POWER_CONSUMPTION_OFF` lisait la veille d'Icecat, "Consommation d'énergie (mode veille)". Exemple : le
+  Samsung GU32T5379AU, à 0,5 W à l'arrêt selon Icecat seul. C'est sa veille dans EPREL, qui ne donne pas son arrêt.
+- **Règle** : la veille d'Icecat (caractéristique 2036) et son libellé ne remplissent plus l'arrêt, dans toutes les
+  catégories. L'arrêt vient d'EPREL, puis du site du fabricant (sauf dans la matrice par défaut), puis de l'arrêt
+  d'Icecat (2034, "Consommation électrique (arrêt)"), puis des marchands. Les deux chemins sont à retirer ensemble :
+  l'agrégation cherche l'identifiant Icecat avant le libellé, et un marchand donne le libellé sans identifiant.
+- **Clés** : synonyme retiré de `attributes/POWER_CONSUMPTION_OFF.yml` ; `icecatFeatureId: 2036` retiré des dix matrices
+  qui l'avaient.
+- **`POWER_CONSUMPTION_STANDBY` n'est pas alimenté à la place** :
+  - téléviseurs : aucune note n'y gagne, et l'attribut sert au coût annuel (`UsageCostAggregationService`), qui se calcule
+    même sans la puissance en marche. Un millier de téléviseurs sans EPREL afficheraient un coût limité à la veille ;
+  - lave-vaisselle : aucune note ne change non plus. Lave-linge et climatiseurs n'ont pas cet attribut.
+- **Sens du libellé** : Icecat sépare l'arrêt (2034) et la veille (2036), mais peu de fiches permettent de le vérifier. Quand EPREL
+  donne deux valeurs différentes, 2034 est l'arrêt pour 57 fiches sur 57 ; pour 2036, il n'y a que trois cas : deux fois
+  la veille, une fois l'arrêt. Ailleurs, 2036 est égal à la veille d'EPREL pour presque tous les téléviseurs et
+  lave-vaisselle lus, mais EPREL n'y donne pas l'arrêt. Lave-linge et climatiseurs ne permettent pas de trancher.
+- **Effets** (`ImpactScoreSimulationTest`, données ouvertes du 27/12/2026, règles des téléviseurs de GOU-5744 comprises ;
+  **à refaire sur un export de prod**) :
+
+  | Catégorie | Notés avant / après | Valeurs retirées, notés / tous | Plus de 0,05 point | Plus de 0,5 | 80 % du poids renseigné |
+  |---|---:|---:|---:|---:|---:|
+  | Téléviseurs | 1 986 / 1 977 | 1 312 / 1 479 | 607 | 3 | 1 470 / 542 |
+  | Lave-linge | 2 040 / 2 040 | 0 / 8 | 0 | 0 | 1 782 / 1 782 |
+  | Lave-vaisselle | 1 283 / 1 283 | 55 / 55 | 7 | 0 | 1 256 / 1 256 |
+  | Climatiseurs | 111 / 111 | 3 / 3 | 3 | 2 | 32 / 32 |
+
+  "Tous" compte les produits simulés, notés ou non. Chez les téléviseurs notés, la valeur d'arrêt reste connue pour 190
+  produits, contre 1 502 avant.
+
+  Les dix meilleures notes ne changent dans aucune des quatre catégories. Avec les dix premières places réservées
+  (éteintes en prod), un des dix téléviseurs change.
+- **Téléviseurs qui perdent leur note** : neuf, à 50,6 % du poids renseigné avant et 47,0 % après, pour un seuil de 50 %.
+- **Valeur déjà stockée** : pour une fiche d'une catégorie, elle disparaît au calcul suivant, qui reconstruit les
+  attributs avant de noter. Sans offre, la fiche perd la valeur mais garde son ancienne note. Une fiche sans catégorie,
+  qui n'est pas notée, garde la valeur jusqu'à sa prochaine agrégation complète.
+- **Limites** :
+  - quand Icecat donne l'arrêt et la veille d'une même fiche, une seule des deux était gardée, et les données ouvertes ne
+    disent pas laquelle : pour ces fiches, l'effet est surestimé ;
+  - la simulation ne note pas exactement les mêmes produits que la prod : 1 986 téléviseurs, contre 2 017 dans la mesure
+    en prod du 30/12/2026 avec les quatre règles de GOU-5744. Les pertes parmi les autres ne sont pas mesurées.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : revert de la PR, puis le calcul suivant.
