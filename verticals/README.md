@@ -737,20 +737,23 @@ A vertical without a `PRIMARY` axis has no name and no line.
 **Vocabulary, in the vertical YAML** (`variants` block of `smartphones.yml`): generic words skipped before a name,
 optional and kept words by brand, the pattern of a clean manufacturer code, name suffixes, network words, measure and
 capacity units, plausible storage steps, largest memory, memory card and virtual memory words, colour phrases (shades)
-and their `COLOR`. A word missing here gives no name: the page stays a line of its own.
+and their `COLOR`, `closeColors` (stored colours that sources use one for the other) and `followingWords` (words that may
+follow a name without changing the model). Any other word right after a name, repeated in the titles of a page, may be a
+missing suffix: the page is `UNPROVEN`, evidence `UNKNOWN_WORD`, a line of its own. Add the word to `suffixes` when it
+names another model, to `followingWords` when it does not, to `shades` when it is a colour.
 
 **What the batch stores, page by page:**
 
 - `name`: the commercial name the titles agree on, without the brand (it is in `brand`), cased as a title writes it
   ("Galaxy S25", not "GALAXY S25"); `candidateKey`: vertical, brand and name.
 - `confidence`: `CONTRADICTED` when a title gives another storage or memory than the stored one, or when the stored
-  storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when storage is
+  storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when an unknown word follows the name, when storage is
   missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
 - `lineKey` and `lineHead`: a line is one name and one storage, and one memory when the name comes with several
   (`onlyWhenSeveral`). A page that is not `CERTAIN` is a line of its own. The line head follows
   `ProductDuplicateGroups.MASTER_ORDER` with its stability rule (`lineHeadId`, `lineChallengerId`).
 - `relation`: `SAME_PRODUCT` for the pages of a line with the same memory and one known, equal shade (`shade`, a colour
-  phrase: "bleu nuit" and "bleu clair" are two products), `VARIANT` for the other pages of a line of several,
+  phrase: "bleu nuit" and "bleu clair" are two products) that no stored `COLOR` contradicts, `VARIANT` for the other pages of a line of several,
   `UNCERTAIN` alone. `headId` and `head` are the head of the same product.
 - The [same product corrections](../docs/operations/same-product-corrections.md) (`SAME`, `SEPARATE`) apply inside a
   line; a `NAME` line sets the name of one GTIN, before the proof.

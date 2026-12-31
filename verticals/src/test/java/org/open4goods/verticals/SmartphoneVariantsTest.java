@@ -27,6 +27,8 @@ import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
 import org.open4goods.model.product.SameProductCorrections.NameCorrection;
 import org.open4goods.model.product.VariantLines;
+import org.open4goods.model.product.VariantList;
+import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeMatrix;
 import org.open4goods.model.vertical.matrix.AttributeScope;
@@ -367,6 +369,85 @@ class SmartphoneVariantsTest {
 		light.getPrice().getOffers().add(offer("shop"));
 		third.getPrice().getOffers().add(offer("shop"));
 		return new Product[] { night, light, third };
+	}
+
+	/** GOU-5850: a suffix makes another model, written before or after the network word; "Air White" is a colour. */
+	@Test
+	void theSuffixesOfOppoAndHonorMakeOtherModels() {
+		Product reno15 = phone(5410465312566L, "OPPO", 512, 8,
+				"Smartphone 5G - OPPO Reno15 - 8 Go RAM - 512 Go - Aurore Blanche");
+		Product reno15Fs = phone(6932169394949L, "OPPO", 512, 8,
+				"Smartphone OPPO Reno15 FS 5G 8Go 512Go Bleu aurore", "OPPO Reno15 5G FS 512 Go");
+		Product reno16 = phone(5410465313310L, "OPPO", 512, 8, "OPPO Reno16 5G 8 Go 512 Go Blanc");
+		Product reno16Fs = phone(6942675412426L, "OPPO", 512, 8, "OPPO Reno16 FS 5G 8 Go 512 Go Blanc");
+		Product honor = phone(6936520895229L, "HONOR", 256, 8, "Honor 600 5g 256gb 8gb Ram Black", "Honor 600");
+		Product honorSmart = phone(6936520800001L, "HONOR", 256, 8, "Honor 600 Smart 5G 8 Go 256 Go Noir");
+		Product airWhite = phone(6941763356970L, "REALME", 256, 8, "Realme 16 Air White 8 Go 256 Go");
+
+		assign(reno15, reno15Fs, reno16, reno16Fs, honor, honorSmart, airWhite);
+
+		assertThat(List.of(reno15, reno15Fs, reno16, reno16Fs, honor, honorSmart, airWhite))
+				.extracting(page -> page.getModelGroup().getLineKey())
+				.containsExactly("smartphones|OPPO|RENO15|512", "smartphones|OPPO|RENO15FS|512",
+						"smartphones|OPPO|RENO16|512", "smartphones|OPPO|RENO16FS|512", "smartphones|HONOR|600|256",
+						"smartphones|HONOR|600SMART|256", "smartphones|REALME|16|256");
+		assertThat(airWhite.getModelGroup().getShade()).isEqualTo("AIR WHITE");
+		VariantSummaries.assign(List.of(honor, honorSmart), smartphones, NOW, MAX_OFFER_AGE);
+		assertThat(honor.getModelGroup().getVariants().pages()).extracting(VariantList.Variant::gtin)
+				.containsExactly("6936520895229");
+	}
+
+	/** GOU-5850: an unknown word after the name, repeated in the titles, may be another model: not proven. */
+	@Test
+	void aRepeatedUnknownWordAfterTheNameIsNotProven() {
+		Product known = phone(8806095800030L, "OPPO", 512, 8, "OPPO Reno15 5G 8 Go 512 Go Noir",
+				"OPPO Reno15 Double SIM 512 Go");
+		Product repeated = phone(8806095800031L, "OPPO", 512, 8, "OPPO Reno15 Zorg 5G 8 Go 512 Go Noir",
+				"OPPO Reno15 5G Zorg 512 Go", "OPPO Reno15 512 Go");
+		Product only = phone(8806095800032L, "OPPO", 512, 8, "OPPO Reno15 Zorg 512 Go Noir");
+		Product once = phone(8806095800033L, "OPPO", 512, 8, "OPPO Reno15 Zorg 512 Go", "OPPO Reno15 512 Go Noir");
+
+		assign(known, repeated, only, once);
+
+		assertThat(List.of(known, repeated, only, once)).extracting(page -> page.getModelGroup().getConfidence())
+				.containsExactly(Confidence.CERTAIN, Confidence.UNPROVEN, Confidence.UNPROVEN, Confidence.CERTAIN);
+		assertThat(repeated.getModelGroup().getLineKey()).isEqualTo("8806095800031");
+		assertThat(repeated.getModelGroup().getEvidence()).anyMatch(
+				evidence -> "UNKNOWN_WORD".equals(evidence.name()) && "ZORG".equals(evidence.otherValue()));
+	}
+
+	/** GOU-5850: "Orange" is a shade: the black and the orange Armor X13 are two products of one line. */
+	@Test
+	void blackAndOrangeAreNotTheSameProduct() {
+		Product black = phone(6937748735472L, "ULEFONE", 64, 6, "Ulefone Armor X13 6 Go 64 Go Noir");
+		Product orange = phone(6937748735533L, "ULEFONE", 64, 6, "Ulefone Armor X13 6 Go 64 Go Orange",
+				"Ulefone Armor X13 6 Go 64 Go Noir");
+
+		assign(black, orange);
+
+		assertThat(orange.getModelGroup().getLineKey()).isEqualTo(black.getModelGroup().getLineKey());
+		assertThat(List.of(black, orange)).allMatch(page -> page.getModelGroup().getRelation() == Relation.VARIANT);
+	}
+
+	/** GOU-5850: a stored colour that contradicts the shade read prevents the join; grey and silver are close. */
+	@Test
+	void aStoredColourThatContradictsTheShadePreventsTheJoin() {
+		assertThat(relationWithStoredColours("Noir", "BLACK", "ORANGE")).isEqualTo(Relation.VARIANT);
+		assertThat(relationWithStoredColours("Noir", "BLACK", "BLACK")).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(relationWithStoredColours("Noir", "BLACK", null)).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(relationWithStoredColours("Gris", "GREY", "SILVER")).isEqualTo(Relation.SAME_PRODUCT);
+	}
+
+	/** Relation of the second of two pages with one title, whose stored colours are given. */
+	private static Relation relationWithStoredColours(String shade, String first, String second) {
+		Product one = phone(6937748735472L, "ULEFONE", 64, 6, "Ulefone Armor X13 6 Go 64 Go " + shade);
+		Product two = phone(6937748735533L, "ULEFONE", 64, 6, "Ulefone Armor X13 6 Go 64 Go " + shade);
+		one.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", first));
+		if (second != null) {
+			two.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", second));
+		}
+		assign(one, two);
+		return two.getModelGroup().getRelation();
 	}
 
 	private static void assign(Product... pages) {

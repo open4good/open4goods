@@ -30,6 +30,13 @@ public class VariantsConfig {
 	private List<String> suffixes = new ArrayList<>();
 
 	/**
+	 * Words that may follow a name without changing the model: {@code écran}, {@code Android}, {@code Enterprise}. Any
+	 * other word there, repeated in the titles of a page, may be a suffix missing from {@link #suffixes}: the page is not
+	 * proven. A word that names another model must not be added here.
+	 */
+	private List<String> followingWords = new ArrayList<>();
+
+	/**
 	 * Network words ({@code 5G}, {@code 4G}): part of the name only where two of them follow the same name in the
 	 * vertical, dropped elsewhere.
 	 */
@@ -61,6 +68,12 @@ public class VariantsConfig {
 	 * normalised, is the shade; a shorter phrase ({@code bleu}) agrees with every longer one that starts with it.
 	 */
 	private Map<String, String> shades = new LinkedHashMap<>();
+
+	/**
+	 * Values of the colour axis sources use one for the other: {@code [GREY, SILVER]}. Any other stored value that
+	 * differs from the colour of the shade keeps the page out of the same products.
+	 */
+	private List<List<String>> closeColors = new ArrayList<>();
 
 	/**
 	 * Vocabulary of one brand.
@@ -226,5 +239,21 @@ public class VariantsConfig {
 
 	public void setShades(Map<String, String> shades) {
 		this.shades = shades == null ? new LinkedHashMap<>() : shades;
+	}
+
+	public List<String> getFollowingWords() {
+		return followingWords;
+	}
+
+	public void setFollowingWords(List<String> followingWords) {
+		this.followingWords = followingWords == null ? new ArrayList<>() : followingWords;
+	}
+
+	public List<List<String>> getCloseColors() {
+		return closeColors;
+	}
+
+	public void setCloseColors(List<List<String>> closeColors) {
+		this.closeColors = closeColors == null ? new ArrayList<>() : closeColors;
 	}
 }

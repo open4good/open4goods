@@ -63,9 +63,11 @@ final class VariantTitles {
 	 * @param storages storages of the title, in the unit of the axis
 	 * @param memories memories of the title, in the unit of the axis
 	 * @param shades   colour phrases of the title, normalised
+	 * @param unknown  word that follows the name and is in no list of the vocabulary, maybe a model the vocabulary does
+	 *                 not know ({@code Reno15 FS}); {@code null} without one
 	 */
 	record Reading(String key, String name, String network, String code, Set<Double> storages, Set<Double> memories,
-			Set<String> shades) {
+			Set<String> shades, String unknown) {
 	}
 
 	/** One colour phrase and the value of the colour axis it gives. */
@@ -84,7 +86,8 @@ final class VariantTitles {
 			Map<String, List<List<String>>> kept, Map<String, Pattern> codes, Set<String> suffixes,
 			Set<String> networks, Set<String> measureUnits, Map<String, Double> capacityUnits, Set<Double> plausible,
 			double maxMemory, List<List<String>> memoryWords, List<List<String>> cardWords,
-			List<List<String>> virtualWords, List<Shade> shades) {
+			List<List<String>> virtualWords, List<Shade> shades, List<List<String>> following,
+			List<Set<String>> closeColors) {
 
 		static Vocabulary of(VariantsConfig config) {
 			Map<String, List<List<String>>> optional = new HashMap<>();
@@ -115,7 +118,20 @@ final class VariantTitles {
 					config.getPlausibleStorage().stream().map(VariantTitles::capacity)
 							.collect(Collectors.toSet()),
 					config.getMaxMemory() == null ? 0 : config.getMaxMemory(), phrases(config.getMemoryWords()),
-					phrases(config.getMemoryCardWords()), phrases(config.getVirtualMemoryWords()), shades);
+					phrases(config.getMemoryCardWords()), phrases(config.getVirtualMemoryWords()), shades,
+					phrases(config.getFollowingWords()), config.getCloseColors().stream().map(Set::copyOf).toList());
+		}
+
+		/** Whether a stored colour agrees with the colour of a shade: the same one, or one declared close to it. */
+		boolean sameColor(String color, String stored) {
+			return color.equals(stored) || closeColors.stream()
+					.anyMatch(close -> close.contains(color) && close.contains(stored));
+		}
+
+		/** The colour a shade gives, {@code null} for a phrase of no shade. */
+		String color(String phrase) {
+			return shades.stream().filter(shade -> shade.phrase().equals(phrase)).map(Shade::color).findFirst()
+					.orElse(null);
 		}
 
 		private static List<List<String>> phrases(Collection<String> values) {
@@ -153,15 +169,15 @@ final class VariantTitles {
 		}
 		List<Token> tokens = tokens(text, vocabulary);
 		int afterBrand = afterBrand(tokens, brand);
-		List<Token> name = afterBrand > 0 ? readName(tokens, afterBrand, brand, vocabulary) : null;
+		Name name = afterBrand > 0 ? readName(tokens, afterBrand, brand, vocabulary) : null;
 		if (name == null) {
 			name = readName(tokens, 0, brand, vocabulary);
 		}
 		String key = null;
 		String written = null;
 		if (name != null) {
-			key = String.join("", name.stream().filter(token -> !isOptional(token)).map(Token::text).toList());
-			written = display(name);
+			key = String.join("", name.words().stream().filter(token -> !isOptional(token)).map(Token::text).toList());
+			written = display(name.words());
 		}
 		Set<String> networks = new HashSet<>();
 		for (Token token : tokens) {
@@ -173,7 +189,38 @@ final class VariantTitles {
 		Set<Double> memories = new LinkedHashSet<>();
 		capacities(tokens, vocabulary, storages, memories);
 		return new Reading(StringUtils.trimToNull(key), written, networks.size() == 1 ? networks.iterator().next() : null,
-				code, storages, memories, shades(tokens, vocabulary));
+				code, storages, memories, shades(tokens, vocabulary),
+				name == null ? null : unknownWord(tokens, name.end(), brand, vocabulary));
+	}
+
+	/** The words of a name and the index after its last one. */
+	private record Name(List<Token> words, int end) {
+	}
+
+	/**
+	 * The word that follows a name, network words apart, when the vocabulary does not know it. A word with a digit, or
+	 * glued to one, is a code or a measure ({@code IP68}, {@code CPH2825}).
+	 */
+	private static String unknownWord(List<Token> tokens, int from, String brand, Vocabulary vocabulary) {
+		int i = afterNetworks(tokens, from, vocabulary);
+		if (i >= tokens.size() || !tokens.get(i).text().chars().allMatch(Character::isLetter)
+				|| (i + 1 < tokens.size() && tokens.get(i + 1).glued()
+						&& Character.isDigit(tokens.get(i + 1).text().charAt(0)))) {
+			return null;
+		}
+		boolean known = matchLength(tokens, i, vocabulary.following()) > 0
+				|| matchLength(tokens, i, vocabulary.generic()) > 0 || matchLength(tokens, i, List.of(List.of(brand))) > 0
+				|| matchLength(tokens, i, vocabulary.memoryWords()) > 0
+				|| matchLength(tokens, i, vocabulary.cardWords()) > 0 || shadeAt(tokens, i, vocabulary) != null;
+		return known ? null : tokens.get(i).text();
+	}
+
+	private static int afterNetworks(List<Token> tokens, int from, Vocabulary vocabulary) {
+		int i = from;
+		while (i < tokens.size() && vocabulary.networks().contains(tokens.get(i).text())) {
+			i++;
+		}
+		return i;
 	}
 
 	/**
@@ -217,7 +264,7 @@ final class VariantTitles {
 		String key = written.stream().filter(token -> !isOptional(token)).map(Token::text)
 				.collect(Collectors.joining());
 		return new Reading(StringUtils.trimToNull(key), display(written),
-				networks.size() == 1 ? networks.iterator().next() : null, null, Set.of(), Set.of(), Set.of());
+				networks.size() == 1 ? networks.iterator().next() : null, null, Set.of(), Set.of(), Set.of(), null);
 	}
 
 	/**
@@ -341,7 +388,7 @@ final class VariantTitles {
 	 * The name words from {@code from}: generic words, the brand, optional family words and measures are skipped, then
 	 * the name runs up to its first word with a digit and takes the suffixes. {@code null} when the title gives none.
 	 */
-	private static List<Token> readName(List<Token> tokens, int from, String brand, Vocabulary vocabulary) {
+	private static Name readName(List<Token> tokens, int from, String brand, Vocabulary vocabulary) {
 		List<List<String>> optional = vocabulary.optional().getOrDefault(brand, List.of());
 		List<List<String>> kept = vocabulary.kept().getOrDefault(brand, List.of());
 		List<String> brandWord = List.of(brand);
@@ -396,12 +443,25 @@ final class VariantTitles {
 		if (!digit) {
 			return null;
 		}
-		while (i < tokens.size() && vocabulary.suffixes().contains(tokens.get(i).text())
-				&& (!"+".equals(tokens.get(i).text()) || tokens.get(i).glued())) {
-			name.add(tokens.get(i));
-			i++;
+		while (true) {
+			// "Reno15 5G FS": the suffix may come after the network word
+			int next = afterNetworks(tokens, i, vocabulary);
+			if (!suffixAt(tokens, next, vocabulary)) {
+				return new Name(name, i);
+			}
+			name.add(tokens.get(next));
+			i = next + 1;
 		}
-		return name;
+	}
+
+	/** A suffix of a name, unless it starts a longer colour phrase ({@code Realme 16 Air White}). */
+	private static boolean suffixAt(List<Token> tokens, int i, Vocabulary vocabulary) {
+		if (i >= tokens.size() || !vocabulary.suffixes().contains(tokens.get(i).text())
+				|| ("+".equals(tokens.get(i).text()) && !tokens.get(i).glued())) {
+			return false;
+		}
+		Shade shade = shadeAt(tokens, i, vocabulary);
+		return shade == null || shade.words().size() == 1;
 	}
 
 	/** A number followed by a unit: a measure, never a name. */
@@ -537,18 +597,18 @@ final class VariantTitles {
 		return "+".equals(token.text()) || "/".equals(token.text());
 	}
 
+	/** The longest colour phrase that starts at {@code i}, {@code null} without one. */
+	private static Shade shadeAt(List<Token> tokens, int i, Vocabulary vocabulary) {
+		return vocabulary.shades().stream().filter(shade -> startsWith(tokens, i, shade.words())).findFirst()
+				.orElse(null);
+	}
+
 	/** Colour phrases of the title, the longest at each place. */
 	private static Set<String> shades(List<Token> tokens, Vocabulary vocabulary) {
 		Set<String> found = new LinkedHashSet<>();
 		int i = 0;
 		while (i < tokens.size()) {
-			Shade match = null;
-			for (Shade shade : vocabulary.shades()) {
-				if (startsWith(tokens, i, shade.words())) {
-					match = shade;
-					break;
-				}
-			}
+			Shade match = shadeAt(tokens, i, vocabulary);
 			if (match == null) {
 				i++;
 			} else {
