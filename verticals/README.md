@@ -789,7 +789,8 @@ A fresh offer is valid now and seen in the last `maxOfferAge`, as for the twins.
 (`TwinOffersSweepService`, every 10 minutes) recomputes both for the verticals that `variants.enabled` or
 `variants.enabled-verticals` turns on, and writes a page only when a value changed or an expiry is near; its
 script does nothing when the line of the page changed since the read. In front-api, `ProductVariantsService` reads
-them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. The product page calls it once, for `base.productGroup` and `base.variants`.
+them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. The product page calls it
+once, for `base.productGroup` and `base.variants`.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
 unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product`.
