@@ -737,21 +737,25 @@ A vertical without a `PRIMARY` axis has no name and no line.
 **Vocabulary, in the vertical YAML** (`variants` block of `smartphones.yml`): generic words skipped before a name,
 optional and kept words by brand, the pattern of a clean manufacturer code, name suffixes, network words, measure and
 capacity units, plausible storage steps, largest memory, memory card and virtual memory words, colour phrases (shades)
-and their `COLOR`. A word missing here gives no name: the page stays a line of its own.
+and their `COLOR`, `packWords` (phrases of a title that sells the phone with something else) and `followingWords` (words
+that may follow a name without changing the model). Any other word right after a name, in at least half of the titles of
+a page that give a name, may be a missing suffix: the page is `UNPROVEN`, evidence `UNKNOWN_WORD`, a line of its own. The
+"Variant lines" log of the batch gives the number of these pages and the most frequent words. Add the word to `suffixes` when it
+names another model, to `followingWords` when it does not, to `shades` when it is a colour.
 
 **What the batch stores, page by page:**
 
 - `name`: the commercial name the titles agree on, without the brand (it is in `brand`), cased as a title writes it
   ("Galaxy S25", not "GALAXY S25"); `candidateKey`: vertical, brand and name.
 - `confidence`: `CONTRADICTED` when a title gives another storage or memory than the stored one, or when the stored
-  storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when storage is
-  missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
+  storage is not a plausible step (12 GB is a memory); `UNPROVEN` when a title names another model, when an unknown word
+  follows the name, when storage is missing or the titles give several; else `CERTAIN`. `evidence` holds what was read.
 - `lineKey` and `lineHead`: a line is one name and one storage, and one memory when the name comes with several
   (`onlyWhenSeveral`). A page that is not `CERTAIN` is a line of its own. The line head follows
   `ProductDuplicateGroups.MASTER_ORDER` with its stability rule (`lineHeadId`, `lineChallengerId`).
 - `relation`: `SAME_PRODUCT` for the pages of a line with the same memory and one known, equal shade (`shade`, a colour
   phrase: "bleu nuit" and "bleu clair" are two products), `VARIANT` for the other pages of a line of several,
-  `UNCERTAIN` alone. `headId` and `head` are the head of the same product.
+  `UNCERTAIN` alone. A shade that contradicts the stored `COLOR` is unknown; a pack is never the same product. `headId` and `head` are the head of the same product.
 - The [same product corrections](../docs/operations/same-product-corrections.md) (`SAME`, `SEPARATE`) apply inside a
   line; a `NAME` line sets the name of one GTIN, before the proof.
 
@@ -794,7 +798,8 @@ script does nothing when the line of the page changed since the read. In front-a
 them: it drops a variant whose page left the vertical and applies `OfferFreshnessService`. No page calls it yet.
 
 **Log** (`timings` logger): `Variant lines of vertical smartphones (variants disabled) : N named pages, N certain, N
-unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product`.
+unproven, N contradicted, N corrected by the table, N pages in N lines, N pages joined as the same product,
+N pages with an unknown word after the name [WORD=N, ...]` (the 20 most frequent words).
 
 **Mapping.** `modelGroup.lineKey` (keyword) and `modelGroup.lineHead` (boolean) are searchable; `name`, `shade`,
 `challengerId`, `lineHeadId` and `lineChallengerId` are stored only. `line.colors` and `line.prices.<market>.<newPrice|usedPrice>` are

@@ -93,10 +93,10 @@ final class SameProductProof {
 		INCHES("(?<![\\d.,])(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:POUCES?\\b|PO\\b|INCH(?:ES)?\\b|ZOLL\\b|\"|''|\u201D|\u2033)",
 				value -> value >= 19 && value <= 120, 0.05, 0, true),
 		// A page gives several volumes (total, fridge and freezer, gross and usable): not compared within a page
-		// "250/100 L" and "9/5 kg" give both values: fridge and freezer, washing and drying
+		// "250/100 L", "9/5 kg" and "9+6kg" give both values: fridge and freezer, washing and drying
 		LITRES("(?<![\\d.,])(?:(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:L|LITRES?|LITERS?)?\\s*/\\s*)?(\\d{2,3}(?:[.,]\\d+)?)"
 				+ "\\s*(?:L|LITRES?|LITERS?)\\b", value -> true, 0.05, 0, false),
-		KILOGRAMS("(?<![\\d.,])(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*(?:KG)?\\s*/\\s*)?(\\d{1,2}(?:[.,]\\d+)?)\\s*KG\\b",
+		KILOGRAMS("(?<![\\d.,])(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*(?:KG)?\\s*[/+]\\s*)?(\\d{1,2}(?:[.,]\\d+)?)\\s*KG\\b",
 				value -> value > 0 && value <= 30, 0, 0.5, true),
 		PLACE_SETTINGS("(?<![\\d.,])(\\d{1,2})\\s*(?:COUVERTS?|CVTS|(?:MASS)?GEDECKE)\\b", value -> true, 0.05, 0, true);
 
@@ -163,10 +163,16 @@ final class SameProductProof {
 	 * @param counts      per measure, the number of titles that give each value, compared with another page
 	 * @param eprel       EPREL registration number, {@code null} when unknown
 	 * @param labels      label values declared by the vertical that the page has, per attribute key
+	 * @param washerDryer whether a title names a washer dryer, whose kilograms are a washing or a drying capacity
 	 */
 	record Page(Product product, String citingTitle, String lot, List<Evidence> doubts,
 			List<Map<Measure, Set<Double>>> measures, Map<Measure, Map<Double, Integer>> counts, String eprel,
-			Map<String, IndexedAttribute> labels) {
+			Map<String, IndexedAttribute> labels, boolean washerDryer) {
+
+		/** Whether the titles give one capacity only: washing or drying, they do not say which. */
+		private boolean hasOneCapacity() {
+			return counts.getOrDefault(Measure.KILOGRAMS, Map.of()).size() == 1;
+		}
 	}
 
 	/**
@@ -319,7 +325,7 @@ final class SameProductProof {
 		}
 		return new Page(product, citingTitle, alone == null ? bundle : null, List.copyOf(doubts), List.copyOf(measures),
 				counts, product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
-				labels);
+				labels, washerDryer);
 	}
 
 	/**
@@ -575,11 +581,16 @@ final class SameProductProof {
 	 * composition the titles do not prove the same; a measure whose values have none in common and whose most frequent
 	 * values differ; between two different EPREL numbers, a label value.
 	 *
-	 * @param page  the page judged
-	 * @param other a page already joined
+	 * <p>Two values that do not measure the same thing contradict nothing (GOU-5856): the kilograms of a washer dryer
+	 * when a page gives one capacity only, washing for one page and drying for the other; the class, and what is
+	 * computed with it, of a label from before 2021 against one of the scale in force.</p>
+	 *
+	 * @param page               the page judged
+	 * @param other              a page already joined
+	 * @param rescaledAttributes label attribute keys whose computation changed with the scale of the label
 	 * @return the contradictions, empty when nothing separates the pages
 	 */
-	static List<Evidence> contradictions(Page page, Page other) {
+	static List<Evidence> contradictions(Page page, Page other, Collection<String> rescaledAttributes) {
 		List<Evidence> evidence = new ArrayList<>();
 		String otherGtin = other.product().gtin();
 		if (page.lot() != null || other.lot() != null) {
@@ -591,6 +602,10 @@ final class SameProductProof {
 			if (otherValues == null || !Collections.disjoint(values.keySet(), otherValues.keySet())) {
 				return;
 			}
+			if (measure == Measure.KILOGRAMS && (page.washerDryer() || other.washerDryer())
+					&& (page.hasOneCapacity() || other.hasOneCapacity())) {
+				return;
+			}
 			double value = mostFrequent(values);
 			double otherValue = mostFrequent(otherValues);
 			if (measure.differ(value, otherValue)) {
@@ -599,9 +614,11 @@ final class SameProductProof {
 			}
 		});
 		if (page.eprel() != null && other.eprel() != null && !page.eprel().equals(other.eprel())) {
+			boolean rescaled = rescaledAttributes.stream()
+					.anyMatch(key -> onTwoScales(page.labels().get(key), other.labels().get(key)));
 			page.labels().forEach((key, label) -> {
 				IndexedAttribute otherLabel = other.labels().get(key);
-				if (otherLabel != null && !sameValue(label, otherLabel)) {
+				if (otherLabel != null && !(rescaled && rescaledAttributes.contains(key)) && !sameValue(label, otherLabel)) {
 					evidence.add(new Evidence(EvidenceKind.LABEL, key, label.getValue(), otherLabel.getValue(),
 							otherGtin));
 				}
@@ -649,6 +666,11 @@ final class SameProductProof {
 				.min(Map.Entry.<Double, Integer>comparingByValue(Comparator.reverseOrder())
 						.thenComparing(Map.Entry.comparingByKey()))
 				.orElseThrow().getKey();
+	}
+
+	/** Whether two energy classes come from two scales: only one of them has a {@code +} ({@code A+++} and {@code A}). */
+	private static boolean onTwoScales(IndexedAttribute label, IndexedAttribute other) {
+		return label != null && other != null && label.getValue().contains("+") != other.getValue().contains("+");
 	}
 
 	private static boolean sameValue(IndexedAttribute label, IndexedAttribute other) {

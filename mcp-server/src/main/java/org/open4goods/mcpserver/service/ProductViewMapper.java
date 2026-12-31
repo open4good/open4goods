@@ -91,8 +91,9 @@ public class ProductViewMapper {
     /**
      * The attribute that sizes a product of a category, with its unit and the band within which another product of
      * the category is comparable in use: a 3 place-settings dishwasher and a 14 place-settings one are not the same
-     * purchase, yet the ImpactScore counts consumption per cycle. Read from the indexed attributes, which product
-     * cards, the product sheet and the site-wide search all carry.
+     * purchase, yet the ImpactScore ranks them in one list, where some consumptions count as they are (water per
+     * cycle) and others relative to the capacity (energy efficiency index). Read from the indexed attributes, which
+     * product cards, the product sheet and the site-wide search all carry.
      *
      * <p>Bands, read on beta on 2026-11-29: place settings and kilograms are whole numbers, 1 apart (a 13 place
      * settings dishwasher compares with 12 to 14, an 8 kg washing machine with 7 to 9); refrigerator and oven volumes

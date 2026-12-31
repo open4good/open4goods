@@ -33,6 +33,9 @@ class SameProductCorrectionTableTest {
 			assertThat(table.rejections()).isEmpty();
 			// The Frame of 2019 and the one of 2021 (GOU-5746)
 			assertThat(table.find(8806092150843L, 3665582647783L)).map(Correction::decision).contains(Decision.SEPARATE);
+			// The free-standing Miele G 7210 SC and the built-in G 7210 SCi, in steel and in black (GOU-5854)
+			assertThat(table.find(4002516740599L, 4002516740612L)).map(Correction::decision).contains(Decision.SEPARATE);
+			assertThat(table.find(4002516740599L, 4002516740605L)).map(Correction::decision).contains(Decision.SEPARATE);
 		}
 	}
 

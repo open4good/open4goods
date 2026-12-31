@@ -112,6 +112,7 @@
             class="product-page__section"
           >
             <ProductImpactSection
+              :gtin="gtin"
               :scores="impactScores"
               :radar-data="radarData"
               :product-name="productTitle"

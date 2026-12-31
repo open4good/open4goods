@@ -149,8 +149,8 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
     Evidence `TITLE`, name `OTHER_MODEL`.
   - some titles sell a **lot** and others the appliance alone. Evidence `TITLE`, name `BUNDLE`.
   - two titles differ on inches, kilograms or place settings, and no title holds both values. Evidence `MEASURE` with
-    the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg` and
-    `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
+    the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg`, `9+6kg`
+    and `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
 - **Lot**, in a vertical that lists `sameProduct.bundleTerms` (oven only: hood, hob): a title names one of these
   appliances, or a `+` or `ET` right after the base model adds another model: a word holding a digit within the next 3, after
   short words of letters only (`EH 6427 AD+KCT 97 FI`, `GCH E 610 BL+GCH S 482 60 IS`). A combined
@@ -166,6 +166,12 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   over 30 are not read, so a washer at `9 kg` and a washer-dryer page at `9/6 kg` agree. Between two
   different EPREL numbers, a label value also contradicts: attributes of `sameProduct.labelAttributes` in the vertical
   YAML. The same EPREL number proves nothing, since it is often found through the model name.
+  Two values that do not measure the same thing contradict nothing (GOU-5856):
+  - **washer-dryer**: when a title of either page names one, a page that gives a single capacity does not contradict the
+    other on kilograms (`9 kg` washing, `6 kg` drying). Two pages that give both capacities, with none in common, still do.
+  - **two label scales**: when only one of the two energy classes has a `+` (`A+++` before 2021, `D` since), the
+    attributes of `sameProduct.rescaledLabelAttributes` (class and consumption) are not compared; the others, such as the
+    capacity, are. Ovens and air conditioners declare none: their label still runs from A+++ to D.
 - **`UNPROVEN`**: no title cites the model, or the titles disagree, and nothing contradicts a joined page.
 - **Order**: the master page first when it cites the model without doubt, then by GTIN. A doubtful page leaves without
   breaking the group. Only the pages joined by the rule are witnesses against the next ones.
@@ -198,10 +204,11 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
 ### Offers of the twins
 
 In a vertical whose flag is on, each joined page carries in `modelGroup.twins.<MARKET>` the active offers of the other
-joined pages, each with its GTIN, and their summary: `minPrice` (price, date, condition), `offersCount`, `conditions`
-(GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are stored only. `price` and `offersCount` stay
-the offers of the page itself, and `gtin` is never set on them. front-api reads the twins when the caller sends
-`joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open data (`frontend/AGENTS.md`).
+joined pages, except those out of stock (GOU-5853), each with its GTIN, and their summary: `minPrice` (price, date,
+condition), `offersCount`, `conditions` (GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are
+stored only. `price` and `offersCount` stay the offers of the page itself, and `gtin` is never set on them. front-api
+reads the twins when the caller sends `joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open
+data (`frontend/AGENTS.md`).
 
 - **Batch**: computed right after the verdicts, from the offers loaded.
 - **Pass**: `TwinOffersSweepService` (api, every 10 minutes) computes them again from the index of the vertical and
@@ -260,7 +267,7 @@ gives it in `base.nearModel` (`ProductNearModelService`), on the product page on
 - **Cost**: one request for the other pages, limited to the useful fields, and none when the flag is off, when the caller
   does not ask for it or when the verdict gives no link.
 - **Flags**: `sameProduct.nearModel` (vertical YAML, `false` everywhere) or `same-product.near-model-verticals`
-  (front-api only, empty everywhere), whatever `sameProduct.enabled`. `smartphones` and `laptop` are never concerned.
+  (front-api only; `washing-machine,dishwasher,tv,refrigerator` in beta, empty in prod), whatever `sameProduct.enabled`. `smartphones` and `laptop` are never concerned.
   Rollback: turn the flag off.
 
 ## Follow-up after activation

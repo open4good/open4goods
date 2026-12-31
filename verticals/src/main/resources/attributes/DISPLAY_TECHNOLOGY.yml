@@ -55,6 +55,10 @@ parser:
     - "NANOCELL"
     - "PLASMA"
     - "LCD"
+    # After the other technologies: a value that names one of them too keeps it ("QLED Micro LED" stays QLED).
+    - "MICRO LED"
+    - "MICRO-LED"
+    - "MICROLED"
     - "LED"
     - "QD_OLED"
     - "NEO_QLED"
@@ -70,6 +74,9 @@ mappings:
   "QD-OLED": "QD_OLED"
   "NEO QLED": "NEO_QLED"
   "MINI LED": "MINI_LED"
+  "MICRO LED": "MICRO_LED"
+  "MICRO-LED": "MICRO_LED"
+  "MICROLED": "MICRO_LED"
 # Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
 values:
   "QD_OLED":

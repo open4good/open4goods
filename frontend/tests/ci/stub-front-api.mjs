@@ -193,6 +193,16 @@ const EDITION_DATA = {
         },
       },
     },
+    // The history of the score shows from version 3 of the method, not live when the fixtures were recorded (GOU-5827).
+    // The other dishwasher stays under version 2.
+    scores: {
+      ...body.scores,
+      impactScore: {
+        ...body.scores.impactScore,
+        methodologyVersion: 3,
+        currentMethodologyVersion: 3,
+      },
+    },
   }),
 }
 /** No source is open for Belgium: no product has an offer there, whatever the route (GOU-5344). */
