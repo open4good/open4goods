@@ -36,6 +36,10 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 | `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page | separate |
 
 - A shared EPREL number proves nothing: it is often found through the model name.
+- The titles are compared with the model **without its product number** (8 digits or more at the end, written apart)
+  nor its leading article number (6 digits or more): titles write `BDFN26440WC`, not `BDFN26440WC 7650303977`
+  (GOU-5881). The candidate key keeps the number, so two product numbers stay two groups, and a title that cites another
+  number of the same series is a doubt.
 - The measures read in the titles feed both comparisons, within a page and between pages (GOU-5550): `9/6 kg` and
   `250/100 L` give both values, and kilograms over 30 are not read (a weight, not a capacity). A washer at `9 kg` and
   a washer-dryer page at `9/6 kg` therefore share a value and are not contradicted. Nor are a washer-dryer

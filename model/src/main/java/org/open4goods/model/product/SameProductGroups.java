@@ -149,13 +149,17 @@ public final class SameProductGroups {
 	private static Report judge(String key, List<Product> members, VerticalConfig vertical,
 			SameProductCorrections corrections, long nowMillis, Duration maxOfferAge) {
 		String baseModel = StringUtils.substringAfterLast(key, ProductDuplicateGroups.KEY_SEPARATOR);
+		// The titles cite the model without its product number, which stays in the key (GOU-5881)
+		String citedModel = members.stream().map(member -> DuplicateGroupOutsiders.citedModel(member.model()))
+				.min(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder())).orElse(baseModel);
 		Long masterId = members.getFirst().getDuplicateGroup().getMasterId();
 		SameProductConfig config = vertical.getSameProduct();
 		List<String> labelAttributes = config == null ? List.of() : config.getLabelAttributes();
 		List<String> rescaledAttributes = config == null ? List.of() : config.getRescaledLabelAttributes();
 		List<String> bundleTerms = config == null ? List.of() : config.getBundleTerms();
 		List<Page> pages = new ArrayList<>(members.stream().sorted(BY_ID)
-				.map(product -> SameProductProof.read(product, baseModel, labelAttributes, bundleTerms)).toList());
+				.map(product -> SameProductProof.read(product, baseModel, citedModel, labelAttributes, bundleTerms))
+				.toList());
 		// An appliance alone before a lot, then the master page when it may be proven
 		pages.sort(Comparator.comparing((Page page) -> page.lot() != null)
 				.thenComparing(page -> !isProvable(page) || !isMaster(page, masterId)));
