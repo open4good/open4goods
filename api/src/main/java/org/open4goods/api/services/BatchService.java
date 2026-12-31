@@ -768,13 +768,15 @@ public class BatchService {
 	}
 
 	/**
-	 * Daily batch of every vertical ({@code batch.cron}, 13:00 by default). It is never skipped because of another
-	 * batch: it waits for its end, with a WARN, then runs (GOU-5091).
+	 * Daily batch of every vertical ({@code batch.cron}, 13:00 by default), with an optional second start in the evening
+	 * ({@code batch.evening-cron}, off by default, GOU-5869). It is never skipped because of another batch: it waits for
+	 * its end, with a WARN, then runs (GOU-5091).
 	 *
 	 * <p>The marker is held from the wait on: a deployment postponed by the batch in progress would otherwise restart
 	 * the api between the two batches, and the daily one would be lost.
 	 */
 	@Scheduled(cron = "${batch.cron:0 0 13 * * ?}")
+	@Scheduled(cron = "${batch.evening-cron:-}")
 	public void scheduledBatch() {
 		if (skippedForReindex()) {
 			return;

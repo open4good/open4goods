@@ -7,6 +7,12 @@
       "defaultValue": "0 0 13 * * ?"
     },
     {
+      "name": "batch.evening-cron",
+      "type": "java.lang.String",
+      "description": "Cron of a second start of the batch of every vertical (BatchService.scheduledBatch), in the time zone of the server, with the same wait as batch.cron. \"-\" turns it off (GOU-5869).",
+      "defaultValue": "-"
+    },
+    {
       "name": "indexation-config.shutdown-timeout",
       "type": "java.time.Duration",
       "description": "Longest time the api takes at shutdown to empty the fragment queue, then the product queues, before its Elasticsearch client closes. Keep it below the time the deployment leaves before a SIGKILL, which also covers the running scheduled tasks and requests. When it is over, an ERROR per queue gives what is lost (GOU-5092).",
