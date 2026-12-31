@@ -78,4 +78,6 @@ En version 2, le `scaleId` change presque chaque jour : la cause y est donc le p
 
 ## Sur la fiche
 
-La phrase est dans le HTML du serveur. La courbe est repliée ; ses points et ECharts se chargent à l'ouverture. Elle n'est proposée qu'à partir de trois points dans la version en cours, et trace une ligne par version, jamais de trait de l'une à l'autre.
+La phrase est dans le HTML du serveur. La courbe est repliée ; ses points et ECharts se chargent à l'ouverture. Elle n'est proposée qu'à partir de trois points depuis le dernier changement de version, et ouvre une ligne à chaque changement, même si une version revient (2, 3, puis 2 : trois lignes), jamais de trait de l'une à l'autre.
+
+Le bloc n'apparaît, et la route n'est appelée, que pour un produit noté en **version 3 ou suivante** (`HISTORY_MIN_VERSION`, `ProductImpactSection.vue`). L'index et l'API accumulent déjà les points de la version 2 : ils apparaîtront avant la coupure. L'API et l'index se vérifient donc après un batch, le bloc seulement quand la version 3 est active.

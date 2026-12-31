@@ -60,7 +60,7 @@
 /**
  * ImpactScore of a product over time (GOU-5827): one sentence on the last change, then a folded curve. The page carries
  * the sentence only; the points and ECharts load when the curve is opened. Scores of two versions of the method do not
- * compare: one line per version, never a line from one to the next.
+ * compare: one line per period of a version, never a line from one to the next.
  */
 import type { EChartsOption, LineSeriesOption } from 'echarts'
 import type {
@@ -73,7 +73,7 @@ import { useChartColors } from '~/composables/useChartColors'
 import { ensureECharts } from '~/utils/echarts-loader'
 import { getLazyHydrationCachedData } from '~/utils/_lazy-hydration-cached-data'
 
-/** Under this number of weekly points in the current version, the sentence stands alone. */
+/** Under this number of weekly points since the last change of version, the sentence stands alone. */
 const MIN_CURVE_POINTS = 3
 
 const props = defineProps<{
@@ -90,6 +90,21 @@ const versionsPath = computed(() =>
   resolveLocalizedRoutePath('/impact-score/versions', locale.value)
 )
 
+/**
+ * Points between two changes of version, oldest first. A version that comes back (2, 3, then 2) opens a new segment:
+ * its two periods must not be joined across the other version.
+ */
+const splitByVersion = (all: ImpactScoreHistoryPoint[]) => {
+  const result: ImpactScoreHistoryPoint[][] = []
+  for (const point of all) {
+    const segment = result.at(-1)
+    if (segment?.[0]?.methodologyVersion === point.methodologyVersion)
+      segment.push(point)
+    else result.push([point])
+  }
+  return result
+}
+
 const fetchHistory = () =>
   $fetch<ImpactScoreHistory>(
     `/api/products/${props.gtin}/impact-score-history`,
@@ -101,13 +116,11 @@ const { data: summary } = useAsyncData(
   async () => {
     try {
       const { points, noteSince, lastChange } = await fetchHistory()
-      const version = points.at(-1)?.methodologyVersion
       return {
         noteSince,
         lastChange,
         hasCurve:
-          points.filter(point => point.methodologyVersion === version).length >=
-          MIN_CURVE_POINTS,
+          (splitByVersion(points).at(-1)?.length ?? 0) >= MIN_CURVE_POINTS,
       }
     } catch {
       // Optional block: the page shows nothing rather than an error.
@@ -179,16 +192,7 @@ const VueECharts = defineAsyncComponent(async () => {
     .default
 })
 
-/** Points of each version of the method, oldest version first. */
-const segments = computed(() => {
-  const byVersion = new Map<number, ImpactScoreHistoryPoint[]>()
-  for (const point of points.value) {
-    const segment = byVersion.get(point.methodologyVersion)
-    if (segment) segment.push(point)
-    else byVersion.set(point.methodologyVersion, [point])
-  }
-  return [...byVersion.values()]
-})
+const segments = computed(() => splitByVersion(points.value))
 
 const describePoint = (point: ImpactScoreHistoryPoint) =>
   [

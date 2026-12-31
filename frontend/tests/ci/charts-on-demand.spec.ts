@@ -121,6 +121,18 @@ test('the product page draws the history of its score when it is opened', async 
   })
 })
 
+test('the product page has no history of its score under version 2 of the method', async ({
+  request,
+}) => {
+  const response = await request.get(
+    '/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s'
+  )
+  const html = await response.text()
+  // The section is there, without the block.
+  expect(html).toContain('class="product-impact"')
+  expect(html).not.toContain('data-testid="impact-history"')
+})
+
 // GOU-5324: the price history was hidden up to 768 px, although the button of the page promises it.
 for (const width of [390, 768]) {
   test.describe(`${width} px touch screen`, () => {

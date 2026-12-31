@@ -37,7 +37,7 @@
     />
 
     <ProductImpactHistory
-      v-if="gtin && impactStatus?.status === 'RATED'"
+      v-if="showHistory"
       class="mt-6"
       :gtin="gtin"
       :items-label="verticalTitle"
@@ -221,6 +221,14 @@ const whyMethodologyHref = computed(
   () =>
     resolveEcoscorePath(props.verticalHomeUrl, locale.value) ??
     resolveLocalizedRoutePath('impact-score', locale.value)
+)
+/** First version whose history can be told: before it the scale moves almost every day (GOU-5827). */
+const HISTORY_MIN_VERSION = 3
+const showHistory = computed(
+  () =>
+    !!props.gtin &&
+    props.impactStatus?.status === 'RATED' &&
+    (props.impactStatus.methodologyVersion ?? 0) >= HISTORY_MIN_VERSION
 )
 const detailScores = computed(() =>
   props.scores.filter(score => score.id?.toUpperCase() !== 'ECOSCORE')

@@ -31,6 +31,35 @@ const mountHistory = async (history: ImpactScoreHistory | Error) => {
   return { wrapper, fetchMock }
 }
 
+const openCurve = async (
+  wrapper: Awaited<ReturnType<typeof mountHistory>>['wrapper']
+) => {
+  await wrapper.get('button').trigger('click')
+  // The first opening loads ECharts itself, over a second on a busy machine.
+  await vi.waitFor(
+    () =>
+      expect(wrapper.findComponent({ name: 'VueECharts' }).exists()).toBe(true),
+    { timeout: 10_000 }
+  )
+  const option = wrapper
+    .getComponent({ name: 'VueECharts' })
+    .props('option') as EChartsOption
+  return (option.series as LineSeriesOption[]).map(series =>
+    (series.data as [number, number][]).map(([, score]) => score)
+  )
+}
+
+/** The method goes back to version 2 after version 3: one weekly point per version given. */
+const withVersions = (...versions: number[]): ImpactScoreHistory => ({
+  ...twoVersions,
+  points: versions.map((methodologyVersion, week) => ({
+    ...twoVersions.points[0]!,
+    date: `2027-0${1 + Math.floor(week / 4)}-0${1 + (week % 4) * 2}`,
+    score: 10 + week,
+    methodologyVersion,
+  })),
+})
+
 describe('ProductImpactHistory', () => {
   afterEach(() => vi.unstubAllGlobals())
 
@@ -43,17 +72,7 @@ describe('ProductImpactHistory', () => {
     expect(wrapper.findComponent({ name: 'VueECharts' }).exists()).toBe(false)
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
-    await wrapper.get('button').trigger('click')
-    await vi.waitFor(() =>
-      expect(wrapper.findComponent({ name: 'VueECharts' }).exists()).toBe(true)
-    )
-    const option = wrapper
-      .getComponent({ name: 'VueECharts' })
-      .props('option') as EChartsOption
-    const scores = (option.series as LineSeriesOption[]).map(series =>
-      (series.data as [number, number][]).map(([, score]) => score)
-    )
-    expect(scores).toEqual([
+    expect(await openCurve(wrapper)).toEqual([
       [12.6, 12.4],
       [11.8, 11.8, 11.8],
     ])
@@ -69,6 +88,16 @@ describe('ProductImpactHistory', () => {
 
     expect(wrapper.text()).toContain('la méthode est passée en version 3')
     expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  it('cuts the curve at each change when a version comes back', async () => {
+    const { wrapper } = await mountHistory(withVersions(2, 2, 3, 2, 2, 2))
+    expect(await openCurve(wrapper)).toEqual([[10, 11], [12], [13, 14, 15]])
+
+    // Four points under version 2, but two only since it came back.
+    const short = await mountHistory(withVersions(2, 2, 3, 2, 2))
+    expect(short.wrapper.find('.impact-history__sentence').exists()).toBe(true)
+    expect(short.wrapper.find('button').exists()).toBe(false)
   })
 
   it('tells a corrected product data and a score that did not move', async () => {
