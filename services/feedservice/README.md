@@ -19,8 +19,9 @@ datasource per feed. Feeds are still read in the order of the queue, by the sing
   are processed, so always later. A file can be older when it is processed, at most by the time the previous file took.
 - A download that fails for a passing reason is tried again, ahead or not (GOU-5870, `remote-file-caching.*`, see the
   [remotefilecaching README](../remotefilecaching/README.md#new-attempts-gou-5870)): 3 attempts at most by default, one
-  WARN per new attempt in the main log. The read keeps the date of its first attempt. After the last one, the read of
-  that feed, and of no other, ends `FAILED`.
+  WARN per new attempt in the main log. After several downloads in a row that used up their attempts on one host, a
+  single attempt until it answers. The read keeps the date of its first attempt. After the last one, the read of that
+  feed, and of no other, ends `FAILED`.
 - As soon as the context closes the downloads stop, ahead or not, and their files are deleted; the feed of a download
   ahead was never started for the listener. The file is also deleted when its feed is not read.
 - With the setting on, once the api stops, the remaining URLs of the datasource are not started.

@@ -953,8 +953,8 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   de la dernière lecture `OK` : la référence du stock présumé (`services/feedservice/README.md`).
 - **Issues** (`FeedReadOutcome`) :
   - `OK` : fichier téléchargé et lu jusqu'au bout sans erreur du lecteur, avec au moins une offre.
-  - `FAILED` : téléchargement en échec, après 3 tentatives au plus si la cause est passagère (GOU-5870,
-    `remote-file-caching.*`, `services/remotefilecaching/README.md`) ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
+  - `FAILED` : téléchargement en échec, après 3 tentatives au plus si la cause est passagère, une seule tant que
+    l'hôte reste en panne (GOU-5870, `remote-file-caching.*`, `services/remotefilecaching/README.md`) ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
     guillemet jamais fermé qui arrête la lecture d'un CSV avant sa fin ; exception ou `Error` qui arrête la lecture
     (décompression, ouverture, flux XML) ; aucune offre (en-tête seul, page d'erreur servie en HTTP 200, clé
     refusée), sans quoi la lecture ferait tomber la médiane du lot 3 à 0. Une erreur sur une ligne (validation,
