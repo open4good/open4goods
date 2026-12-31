@@ -353,7 +353,7 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   (`VerticalYamlValidationTest` checks the keys). A vertical whose appliances are sold in lots lists in
   `sameProduct.bundleTerms` the other appliances a title may add (oven: hood, hob); only those verticals read `+` and
   `ET` after the model as a lot (GOU-5550). `sameProduct.colors` lists the colour words of the titles by family: two
-  pages without a common family are not joined (GOU-5890). A word that merchants use for two families goes in both
+  pages whose most frequent families have none in common are not joined (GOU-5890, GOU-5894). A word that merchants use for two families goes in both
   (`anthracite`); a new family needs its `near-model.COLOR.<FAMILY>` texts in front-api. `nearModel` (GOU-5753), a
   separate flag with the same activation rule, links a page left separate to another one of its model.
 

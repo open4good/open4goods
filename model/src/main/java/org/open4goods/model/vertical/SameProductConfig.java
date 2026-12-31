@@ -47,7 +47,7 @@ public class SameProductConfig {
 
 	/**
 	 * Words that name a colour in an offer title, by colour family ({@code WHITE: [blanc, white]}, GOU-5890). Two pages
-	 * whose titles share no family are not joined. A word may be in several families ({@code anthracite} is black and
+	 * whose most frequent families have none in common are not joined (GOU-5894). A word may be in several families ({@code anthracite} is black and
 	 * grey). Compared word by word, ignoring case and accents. Empty: the vertical compares no colour.
 	 */
 	private Map<String, List<String>> colors = new LinkedHashMap<>();

@@ -193,8 +193,10 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   - A word may belong to two families: `anthracite` is grey and black, and contradicts neither. A title with several
     colour words keeps the families of the word that covers all the others (`gris anthracite`: grey and black);
     without one it says nothing (`inox et noir`).
-  - The pages agree as soon as one family is common to a title of each. A page without a read colour is not
-    contradicted. When several families are read on a page, the evidence names the most frequent one.
+  - Each page is compared by the family that most of its titles give, several on a tie (GOU-5894). The pages agree when
+    one of these families is common: a single wrong title does not join a white page (5 white titles, 1 grey) with a
+    grey one, and a tie agrees with each of its families. A page without a read colour is not contradicted. The evidence
+    names the most frequent family of each page, the first of the vertical on a tie.
   - The colour comes after the other evidence, and a joined page that differs by more than its colour is preferred as
     witness: when the first evidence from another page is `COLOR`, the two pages are the same model in another colour.
   - It never replaces the proof: a page whose titles do not cite the model stays `UNPROVEN` when only its colour differs.
