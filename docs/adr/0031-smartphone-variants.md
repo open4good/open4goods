@@ -192,7 +192,10 @@ the batch, prices refreshed by the 10-minute pass; the page reads nothing more w
   each variant has its own URL (multi-page layout), with `hasVariant` listing the variant heads of the line. Two
   capacities are two groups, linked by nothing in the markup; the page links them for visitors.
 - **Canonical.** A page joined as `SAME_PRODUCT` that is not its variant head points its canonical to that head and
-  leaves the sitemap, as for washing machines today. Two colours or two capacities keep their own canonical.
+  leaves the sitemap, as for washing machines today, when that head is indexable in the edition (the rule of the
+  sitemap). A noindex head, a head without an address in the edition or missing from the stored list leaves the
+  page with its own canonical, in the sitemap (GOU-5783). Two colours or two capacities keep their own canonical.
+  Every page of a line publishes the same `ProductGroup.name`, that of its line head.
 - **CSS feed.** The Google CSS API has `item_group_id` and `color`, no `variant_option`. Today the feed has **no**
   smartphone exclusion in code: `CssSyncService` sends every enabled vertical unless `front.css.sync.verticals`
   (`CssProperties`) lists some, and only the GTINs of `front.css.sync.gtins` when it is set; no `application*.yml` of
@@ -203,7 +206,8 @@ the batch, prices refreshed by the 10-minute pass; the page reads nothing more w
   `item_group_id`, wherever the selection takes them. The lot changes this only under `variants.google`: on, the
   mapper sets `item_group_id` to the group ID and `color` to the shade, and `CssEligibilityService` excludes a page
   joined as `SAME_PRODUCT` that is not its variant head, with a new reason `CssExclusionReason.NOT_VARIANT_HEAD`
-  (its offers are carried by the head). Off, the feed is unchanged. No other guard is added: which verticals go is
+  (its offers are carried by the head: the feed reads them on the pages of the head's GTINs, GOU-5783). Off, the feed
+  is unchanged. No other guard is added: which verticals go is
   still `front.css.sync.verticals`.
 - Google documents merchant listings for sellers; Nudger compares offers (`AggregateOffer`). Whether Google shows
   variants for a comparison site is unknown: the CTR of smartphone pages (0.80 % at start) is read by Growth after

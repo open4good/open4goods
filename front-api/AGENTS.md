@@ -173,7 +173,9 @@ Rules in README "Commercial name of technical models".
 `base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
 the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`
 (`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`, whose exact duplicates
-get it from `VariantLines.canonicalHead` when `variants.google` or `variants.google-verticals` is on (GOU-5765).
+get it from `VariantLines.canonicalHead` when `variants.google` or `variants.google-verticals` is on (GOU-5765), and
+only when that head is indexable in the edition (`EditionIndexingService.isIndexable`, read through an
+`ObjectProvider` to break the cycle; the ui sitemap applies the same rule, GOU-5783).
 `masterFullSlug` follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the same rule,
 `SearchService` leaves the non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
 `docs/architecture/duplicate-product-pages.md`.

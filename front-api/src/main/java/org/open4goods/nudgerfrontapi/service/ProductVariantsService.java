@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,8 +44,6 @@ public class ProductVariantsService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProductVariantsService.class);
 
     private static final String[] VERTICAL_FIELDS = { "id", "vertical" };
-
-    private static final String[] LINE_FIELDS = { "id", "vertical", "modelGroup.lineKey" };
 
     private final VerticalsConfigService verticalsConfigService;
     private final VariantsProperties properties;
@@ -151,19 +150,21 @@ public class ProductVariantsService {
      * @return the products, {@code null} without any or when the vertical of the page changed since the batch
      */
     public Variants variants(Product product, VerticalConfig vConfig, Edition edition) {
-        return variants(product, vConfig, edition, null);
+        return variants(product, vConfig, edition, null, null);
     }
 
     /**
      * The Google product group of the line of a page, when its vertical sends its variants to Google
      * ({@link VariantLines#isGoogleEnabled}, {@code variants.google-verticals}). Reads the line key of the other
-     * products in the request that drops those that left the vertical.
+     * products in the request that drops those that left the vertical, and their name: every page of the line
+     * publishes the name of its line head ({@link VariantLines#lineName}, GOU-5783), not its own title.
      *
      * @param product page read, its source with {@code modelGroup}
      * @param vConfig the vertical of the product
      * @param edition edition of the site
      * @return the group, {@code null} when the flag is off, on a page not proven to be its model and capacity
-     *         ({@link Confidence#CERTAIN}), or when the line has less than two variant heads with a path
+     *         ({@link Confidence#CERTAIN}), when the line has less than two variant heads with a path, or without
+     *         any name
      */
     public Group group(Product product, VerticalConfig vConfig, Edition edition) {
         ProductModelGroup group = linked(product);
@@ -171,19 +172,28 @@ public class ProductVariantsService {
                 || !VariantLines.isGoogleEnabled(vConfig, properties.getGoogleVerticals())) {
             return null;
         }
-        Variants line = variants(product, vConfig, edition, group.getLineKey());
+        Map<Long, String> names = new HashMap<>();
+        Variants line = variants(product, vConfig, edition, group.getLineKey(), names);
         List<Variant> variants = line == null ? List.of()
                 : line.variants().stream().filter(variant -> variant.url() != null).toList();
         Variant current = variants.stream().filter(Variant::current).findFirst().orElse(null);
         if (current == null || variants.size() < 2) {
             return null;
         }
-        return new Group(VariantLines.productGroupId(group.getLineKey()), group.getName(), current.storage(),
-                current.memory(), variants);
+        names.putIfAbsent(product.getId(), group.getName());
+        String name = VariantLines.lineName(group.getLineHeadId(),
+                variants.stream().map(variant -> id(variant.gtin())).toList(), names::get);
+        return name == null ? null
+                : new Group(VariantLines.productGroupId(group.getLineKey()), name, current.storage(), current.memory(),
+                        variants);
     }
 
-    /** The products of the model, of the line {@code lineKey} only when it is set. */
-    private Variants variants(Product product, VerticalConfig vConfig, Edition edition, String lineKey) {
+    /**
+     * The products of the model, of the line {@code lineKey} only when it is set. With a line, {@code names} receives
+     * the name of each page of the line read, its line head and the head of the page included (GOU-5783).
+     */
+    private Variants variants(Product product, VerticalConfig vConfig, Edition edition, String lineKey,
+            Map<Long, String> names) {
         ProductModelGroup group = linked(product);
         VariantList stored = group == null ? null : group.getVariants();
         if (stored == null || stored.pages() == null || stored.pages().isEmpty()) {
@@ -193,14 +203,20 @@ public class ProductVariantsService {
                 : product.getId();
         List<Long> others = stored.pages().stream().map(variant -> id(variant.gtin()))
                 .filter(id -> id > 0 && id != currentId).distinct().toList();
+        List<Long> read = lineKey == null ? others : lineReads(others, currentId, product.getId(), group.getLineHeadId());
         Set<Long> inVertical;
         try {
-            inVertical = others.isEmpty() ? Set.of()
-                    : repository.multiGetFields(others, lineKey == null ? VERTICAL_FIELDS : LINE_FIELDS).values()
-                            .stream().filter(other -> product.getVertical().equals(other.getVertical()))
+            List<Product> inLine = read.isEmpty() ? List.of()
+                    : repository.multiGetFields(read, lineKey == null ? VERTICAL_FIELDS : VariantLines.LINE_NAME_FIELDS)
+                            .values().stream().filter(other -> product.getVertical().equals(other.getVertical()))
                             .filter(other -> lineKey == null || (other.getModelGroup() != null
                                     && lineKey.equals(other.getModelGroup().getLineKey())))
-                            .map(Product::getId).collect(Collectors.toSet());
+                            .toList();
+            inVertical = inLine.stream().map(Product::getId).collect(Collectors.toSet());
+            if (names != null) {
+                inLine.stream().filter(other -> StringUtils.hasText(other.getModelGroup().getName()))
+                        .forEach(other -> names.put(other.getId(), other.getModelGroup().getName()));
+            }
         } catch (RuntimeException e) {
             LOGGER.warn("Variants of product {} not read, page served without them: {}", product.getId(),
                     e.toString());
@@ -224,6 +240,18 @@ public class ProductVariantsService {
         return variants.isEmpty() ? null
                 : new Variants(lineKey == null ? Math.max(variants.size(), stored.count() - dropped) : variants.size(),
                         variants);
+    }
+
+    /** The pages read for a line: the other variants, then the head of the page and the line head when apart. */
+    private static List<Long> lineReads(List<Long> others, long currentId, long productId, Long lineHeadId) {
+        List<Long> read = new ArrayList<>(others);
+        if (currentId != productId && currentId > 0) {
+            read.add(currentId);
+        }
+        if (lineHeadId != null && lineHeadId > 0 && lineHeadId != productId && !read.contains(lineHeadId)) {
+            read.add(lineHeadId);
+        }
+        return read;
     }
 
     /** The link of a page whose vertical is still that of the batch; {@code null} otherwise. */

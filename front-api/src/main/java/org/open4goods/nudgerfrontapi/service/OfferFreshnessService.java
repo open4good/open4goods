@@ -100,6 +100,13 @@ public class OfferFreshnessService {
     }
 
     /**
+     * @return {@code front.offers.max-age}, the age beyond which an offer is stale
+     */
+    public Duration maxAge() {
+        return maxAge;
+    }
+
+    /**
      * Tell whether a product meets the index rule of an edition, on the offers of its market. Same rule as the product
      * sitemap ({@link ProductIndexability}, GOU-2705).
      *
