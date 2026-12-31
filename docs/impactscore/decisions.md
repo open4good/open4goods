@@ -543,8 +543,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Climatiseurs** : la consommation à l'arrêt n'est pas dans la matrice `v3`. C'est un choix de mise en œuvre, provisoire
   lui aussi. Sur ces données, 3
   climatiseurs sur 111 la donnent ; 111 sont notés avec comme sans elle.
-- **Produits sans offre** : le calcul ne les renote pas. Changer d'échelle sans les renoter laisserait des notes de deux
-  échelles côte à côte ([`v3-design.md`](v3-design.md), § 6).
+- **Produits sans offre** : par défaut, le calcul ne les renote pas. Changer d'échelle sans les renoter laisserait des
+  notes de deux échelles côte à côte ([`v3-design.md`](v3-design.md), § 5 et 6). Le réglage
+  `impactscore.score-without-offers-verticals`, vide, les fait noter hors classement (§ 9).
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
-- **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.
+- **Retour arrière** : revenir à `methodologyVersion: 2` et vider `impactscore.score-without-offers-verticals`, puis le
+  calcul suivant. Les notes v2 des produits sans offre renotés en version 3 sont perdues (`v3-design.md`, § 8).

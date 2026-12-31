@@ -165,11 +165,11 @@ Before version 3 the rule does nothing: such a criterion counts as unknown.
   scale and the next batch, it tells which scale a score comes from. It is also the
   `scaleId` of the daily history ([snapshots.md](snapshots.md)).
 
-**No scale change unless the products without offers are scored again too.** The
-batch only scores the products with offers. One without offers keeps its note as
-long as its `methodologyRevision` is current, and a new scale alone does not
-change that revision: its note would come from the former scale, shown next to
-notes of the new one.
+**No scale change unless the products without offers are scored again too**
+(section 9). By default the batch only scores the products with offers. One without
+offers keeps its note as long as its `methodologyRevision` is current, and a new
+scale alone does not change that revision: its note would come from the former
+scale, shown next to notes of the new one.
 
 ## 6. Stored fields in version 3
 
@@ -196,8 +196,9 @@ product with offers that is not excluded, rated or not. Two cases differ:
 
 - an excluded product has no `impactScoreMeta`, no score and no rank: the batch clears
   them;
-- a product without offers is not scored: it keeps the assessment of its last batch
-  with offers, so possibly version 2.
+- a product without offers is not scored by default: it keeps the assessment of its
+  last batch with offers, so possibly version 2. In a vertical that scores them too
+  (section 9), its assessment is of version 3, and its ranking is empty.
 
 ## 7. Explaining a stored score
 
@@ -244,15 +245,17 @@ accepts a version 2 score:
 | version 3 | as in version 2: with offers whatever the revision, without offers when the revision is the current one |
 | version 2, product with offers | yes, with its rank or its "Not rated" reason, until the batch rescores it |
 | version 2, product without offers | no, from the deployment on: its revision is not the current one, and no batch would replace the score |
+| version 2, product without offers, in a vertical that scores them too (section 9) | yes, whatever its revision, without a rank, until the batch rescores it |
 | version 1 or none | no |
 
 "With offers" means on a market of the cohort (`ImpactScoreConfig.isInCohort`), the test
 the batch uses to choose what it scores. Versions 1 and 2 accept only themselves.
 
 `ImpactScoreConfig.currentMethodologyVersions(int)` lists the accepted versions.
-`isCurrentMethodology`, `ProductRepository.currentImpactScoreQuery` and
-`currentImpactScoreSort` read it; `ProductRepositorySitemapExportIT` compares the three
-with one table.
+`requiredRevisionWithoutOffers()` gives the revision asked of a product without offers,
+`null` when any will do. `isCurrentMethodology`, `ProductRepository.currentImpactScoreQuery`
+and `currentImpactScoreSort` read both; `ProductRepositorySitemapExportIT` compares the
+three with one table.
 
 Limits:
 
@@ -261,8 +264,59 @@ Limits:
   then differ. A reader must not explain such a score with the configuration:
   `ImpactScoreBreakdown.ofStored` is empty;
 - a product without offers that gets one back after the batch shows its version 2 score,
-  without a rank, until the next batch;
-- the other way is not covered. Back to version 2 after a batch in version 3, the vertical
-  is "Not rated" until it is batched again (`POST /batch/{vertical}`);
+  without a rank, until the next batch. In a vertical that scores them too, it shows its
+  version 3 score, without a rank either;
+- in a vertical that scores them too, a product without offers whose version 2 score comes
+  from an older matrix is hidden in version 2. It shows that score between the deployment
+  and the batch;
 - the statistics of a vertical and the brand scores are cached: they can show version 2
   figures for one cache period after the batch.
+
+**Back to version 2.** Before any batch in version 3, nothing changed: every score is
+still of version 2. After one, version 2 does not accept the scores of version 3:
+
+| Product | On the return to version 2 |
+|---|---|
+| with offers | "Not rated" until the vertical is batched again (`POST /batch/{vertical}`) |
+| without offers, by default | the batch in version 3 did not touch it: its version 2 score shows again at once, without a rank, and its page can be indexed again |
+| without offers, in a vertical that scored them too (section 9) | "Not rated" until it gets an offer: its version 2 score was replaced, and no batch in version 2 scores it |
+
+A version 2 score lost that way comes back only from a copy of the index made before the
+batch in version 3.
+
+## 9. Scoring the products without offers
+
+With a frozen scale, the score of a product does not depend on the others: it can be
+computed without entering the cohort. `impactscore.score-without-offers-verticals` lists
+the verticals, comma-separated, whose batch does it. It is empty by default: no product
+and no answer changes.
+
+- **Same value in `api`, `front-api` and `ui`**, profile by profile
+  (`BrandCriteriaVerticalsParityTest`): `api` scores, the two others tell which stored
+  scores are current.
+- **Version 3 only.** A listed vertical that is not in version 3 stops the start of the
+  three services. So a return to version 2 empties the list in the same change; an
+  override of the version alone (`impactscore.methodology-version-overrides`) is refused.
+
+After the cohort, the batch scores every product of the vertical that is not in it and not
+excluded (`BatchService.scoreWithoutOffers`):
+
+| Stored field | Product without offers |
+|---|---|
+| criteria of the matrix, `ECOSCORE`, `impactScoreMeta` | those it would have in the cohort, with the same `methodologyRevision` and `scaleRevision`. `ImpactScoreBreakdown.ofStored` explains the score |
+| `ranking`, `scores.<KEY>.ranking`, `lowestScoreId`, `highestScoreId` | empty: neither rank nor number of rated products |
+| count, minimum, maximum and average of a score | those of the cohort, which the product does not enter. Its score can be outside them. Without any product with offers: count 0, no minimum |
+| data quality, attributes out of the matrix, other `BRAND_*` scores | not recomputed: they follow the products of a batch. The last stored ones stay |
+| composites (`compositeScores`) | removed: they would sum up the former criteria |
+
+The products with offers, their ranks, the statistics of the vertical, the daily history
+and the monthly snapshot do not change. The batch reads and writes nothing more: it already
+loads and indexes every product of the vertical.
+
+What a reader must expect:
+
+- a rated page without `position` nor `ratedCount` (`impactScore`): never "first of 0";
+- more rated pages than before: a product that never had an offer during a batch gets its
+  first score, and a rated page can be indexed without an offer;
+- `scores.ECOSCORE` without a rank is not the sign of an old score any more: read
+  `impactScoreMeta`.

@@ -519,11 +519,12 @@ public class SitemapGenerationService {
 	 * (GOU-4734).
 	 *
 	 * @param vertical enabled vertical
-	 * @return the revision, {@code null} without ImpactScore configuration (no revision rule)
+	 * @return the revision, {@code null} for no revision rule: without ImpactScore configuration, or when the batch also
+	 *         scores the products without offers ({@link ImpactScoreConfig#requiredRevisionWithoutOffers()})
 	 */
 	static String currentMethodologyRevision(VerticalConfig vertical) {
 		ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
-		return impactScoreConfig == null ? null : impactScoreConfig.getMethodologyRevision();
+		return impactScoreConfig == null ? null : impactScoreConfig.requiredRevisionWithoutOffers();
 	}
 
 	/**

@@ -285,7 +285,8 @@ class ImpactScoreConfigTest {
 
     /**
      * GOU-5820: between the deployment of version 3 and its batch, a score of version 2 stays current for a product the
-     * batch will rescore, never for a product without offers. No other pair of versions.
+     * batch will rescore, never for a product without offers. No other pair of versions. Once the batch scores the
+     * products without offers too, they follow the rule of the others, in version 3 only.
      */
     @Test
     void versionThreeKeepsAScoreOfVersionTwoUntilTheBatch() {
@@ -310,6 +311,13 @@ class ImpactScoreConfigTest {
                 assertThat(ImpactScoreConfig.isCurrentMethodology(config, product))
                         .as("version %s, score of version %s, without offers", configured, stored)
                         .isEqualTo(configured == stored);
+
+                config.setScoredWithoutOffers(true);
+                assertThat(config.isScoredWithoutOffers()).isEqualTo(configured == 3);
+                assertThat(ImpactScoreConfig.isCurrentMethodology(config, product))
+                        .as("version %s, score of version %s, without offers but scored", configured, stored)
+                        .isEqualTo(configured == 3 ? stored >= 2 : configured == stored);
+                config.setScoredWithoutOffers(false);
             }
         }
     }

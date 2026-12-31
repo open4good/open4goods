@@ -83,11 +83,25 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(api);
     }
 
+    /**
+     * GOU-5820: the api scores the products without offers, front-api and ui tell whether a stored score is current.
+     * Off in every environment: no vertical is in version 3.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void theThreeModulesListTheSameVerticalsScoredWithoutOffers(String profiles) {
+        String placeholder = "${" + VerticalsConfigService.SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY + "}";
+        for (String application : List.of("file:" + API_APPLICATION_YML.toAbsolutePath(), "classpath:/application.yml",
+                "file:" + UI_APPLICATION_YML.toAbsolutePath())) {
+            assertThat(resolve(application, profiles, placeholder)).as("%s, %s", application, profiles).isEmpty();
+        }
+    }
+
     /** The beta list is every vertical whose YAML reserves places, and front-api starts with it. */
     @Test
     void theBetaListHoldsEveryVerticalThatReservesPlaces() {
         VerticalsConfigService frontApi = new AppConfig().verticalsConfigService(new PathMatchingResourcePatternResolver(),
-                new SerialisationService(), mock(GoogleTaxonomyService.class), "", "", RESERVED_PLACES_BETA);
+                new SerialisationService(), mock(GoogleTaxonomyService.class), "", "", RESERVED_PLACES_BETA, "");
 
         List<String> reserving = frontApi.getConfigsWithoutDefault().stream()
                 .filter(vertical -> vertical.getImpactScoreConfig() != null
@@ -212,7 +226,7 @@ class BrandCriteriaVerticalsParityTest {
 
     private static VerticalsConfigService frontApiService(String brandCriteriaVerticals) {
         return new AppConfig().verticalsConfigService(new PathMatchingResourcePatternResolver(),
-                new SerialisationService(), mock(GoogleTaxonomyService.class), "", brandCriteriaVerticals, "");
+                new SerialisationService(), mock(GoogleTaxonomyService.class), "", brandCriteriaVerticals, "", "");
     }
 
     private static String flag(String configLocation, String profiles) {

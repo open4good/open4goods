@@ -124,7 +124,7 @@ class ImpactScoreTablesTest {
     void theScalesOfVersion3AreTheFrozenOnes() {
         VerticalConfig dishwasher = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(), "dishwasher:3",
-                Set.of(), Set.of(), true).getConfigById("dishwasher");
+                Set.of(), Set.of(), Set.of(), true).getConfigById("dishwasher");
         ImpactScoreScale scale = dishwasher.getImpactScoreConfig().getScale();
         scale.getCriteria().get("WEIGHT").setMin(12.5);
         scale.getCriteria().get("WEIGHT").setMax(98.0);

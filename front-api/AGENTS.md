@@ -91,6 +91,12 @@ ranks, front-api sorts and explains. A list "best ImpactScore first" of one
 vertical goes through `ReservedPlaces`, in Elasticsearch or in memory. `reservedPlaces` and `placement` are absent from
 the JSON while the rule does not apply.
 
+`impactscore.score-without-offers-verticals` (GOU-5820) lists the verticals in ImpactScore version 3 whose products
+without offers are scored too, out of the ranking (`docs/impactscore/v3-design.md`, 9). It must equal the api and ui
+values in every profile (`BrandCriteriaVerticalsParityTest`). Such a page is `RATED` with a `null` position and
+`ratedCount`. Whether a stored score is current goes through `ImpactScoreConfig.isCurrentMethodology` or
+`ProductRepository.currentImpactScoreQuery`: never compare the revision of a product without offers yourself.
+
 Rate limiting is configured via `front.rate-limit.*` mapped by
 `RateLimitProperties`:
 

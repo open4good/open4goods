@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.BrandReliabilityFlag;
@@ -62,6 +63,8 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.impactscore.ImpactScoreSnapshot;
+import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
@@ -76,6 +79,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
@@ -112,6 +116,9 @@ class ImpactScoreRealVerticalsTest {
     private static final long V3_ONE_CRITERION = 3200L;
     private static final long V3_EXCLUDED = 3201L;
     private static final long V3_OTHER_TYPE = 3202L;
+    /** Added to the ids of {@link #v3Products} for the same products without offers. */
+    private static final long V3_WITHOUT_OFFERS = 10_000L;
+    private static final long V3_EXTREME = 9999L;
 
     /**
      * ImpactScore, rank and position of {@link #products(VerticalConfig)} on every real vertical, recorded with the
@@ -872,7 +879,7 @@ class ImpactScoreRealVerticalsTest {
         assertThat(ids).hasSize(9);
         VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(),
-                ids.stream().map(id -> id + ":3").collect(java.util.stream.Collectors.joining(",")), Set.of(), Set.of(), true);
+                ids.stream().map(id -> id + ":3").collect(java.util.stream.Collectors.joining(",")), Set.of(), Set.of(), Set.of(), true);
         return ids.stream().map(service::getConfigById);
     }
 
@@ -1007,6 +1014,180 @@ class ImpactScoreRealVerticalsTest {
         less.removeFirst();
         aggregationFacadeService(logs).getScoringAggregator().score(less, vertical);
         assertThat(v3Notes(less, vertical)).as("one product less").isEqualTo(expected.subList(1, expected.size()));
+    }
+
+    /**
+     * GOU-5820: a vertical of {@code impactscore.score-without-offers-verticals}. A product without offers gets the
+     * criteria, the score and the assessment of the same product with offers, the statistics of the cohort and no rank.
+     * Nothing else changes: neither the cohort, nor its history and snapshot, nor what the batch reads and writes.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("version3Verticals")
+    void theProductsWithoutOffersAreScoredOutOfTheRanking(VerticalConfig vertical, @TempDir Path folder) throws Exception {
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        SerialisationService json = new SerialisationService();
+        BatchRun off = batchWithoutOffers(vertical, v3Products(vertical), folder.resolve("off"));
+        config.setScoredWithoutOffers(true);
+        BatchRun on = batchWithoutOffers(vertical, v3Products(vertical), folder.resolve("on"));
+
+        assertThat(on.cohort().stream().map(product -> stored(product, json)).toList()).as("the products with offers")
+                .isEqualTo(off.cohort().stream().map(product -> stored(product, json)).toList());
+        assertThat(on.history()).as("the history and the scale of the day").isEqualTo(off.history());
+        assertThat(on.snapshot()).as("the snapshot of the month").isEqualTo(off.snapshot());
+        assertThat(on.repositoryCalls()).as("the batch reads and writes nothing more").isEqualTo(off.repositoryCalls());
+        assertThat(stored(on.elsewhere(), json)).as("a product moved to another vertical")
+                .isEqualTo(stored(off.elsewhere(), json));
+
+        Map<Long, Product> twins = on.cohort().stream()
+                .collect(java.util.stream.Collectors.toMap(Product::getId, product -> product));
+        Set<String> frozen = new TreeSet<>(config.activeCriteriasPonderation().keySet());
+        frozen.add(Product.ECOSCORE_NAME);
+        String noRanking = json.toJson(new EcoScoreRanking());
+        int rated = 0;
+        for (int i = 0; i < on.withoutOffers().size(); i++) {
+            Product product = on.withoutOffers().get(i);
+            Product before = off.withoutOffers().get(i);
+            assertThat(json.toJson(product.getRanking())).isEqualTo(noRanking);
+            if (product.isExcluded()) {
+                assertThat(stored(product, json)).as("excluded: no score, as without the setting")
+                        .isEqualTo(stored(before, json));
+                continue;
+            }
+            assertThat(before.ecoscore().getValue()).as("without the setting, the former score stays").isEqualTo(19.0);
+            assertThat(before.getImpactScoreMeta().getMethodologyVersion()).isEqualTo(2);
+
+            assertThat(product.getImpactScoreMeta().getMethodologyVersion()).isEqualTo(3);
+            assertThat(ImpactScoreBreakdown.ofStored(product, config).isPresent())
+                    .as("the score of product %s is explained", product.getId()).isEqualTo(product.ecoscore() != null);
+            assertThat(product.getScores().values()).as("no rank").allSatisfy(score -> {
+                assertThat(score.getRanking()).isNull();
+                assertThat(score.getLowestScoreId()).isNull();
+                assertThat(score.getHighestScoreId()).isNull();
+            });
+            // Out of the frozen scale: the stored score stays, a composite of the former criteria goes
+            assertThat(product.getScores().get(DATA_QUALITY).getValue()).isEqualTo(7.0);
+            assertThat(vertical.getCompositeScores()).contains("DURABILITY");
+            assertThat(product.getScores()).doesNotContainKey("DURABILITY");
+            assertThat(product.getScores().keySet()).isSubsetOf(Stream.concat(frozen.stream(), Stream.of(DATA_QUALITY)).toList());
+
+            if (product.getId() == V3_EXTREME) {
+                assertThat(product.ecoscore().getValue()).isBetween(0.0, 20.0);
+                Score reference = twins.get(3000L).ecoscore();
+                assertThat(product.ecoscore().getAbsolute().getMin()).isEqualTo(reference.getAbsolute().getMin());
+                assertThat(product.ecoscore().getAbsolute().getMax()).isEqualTo(reference.getAbsolute().getMax());
+                assertThat(product.ecoscore().getAbsolute().getCount()).isEqualTo(reference.getAbsolute().getCount());
+                continue;
+            }
+            Product twin = twins.get(product.getId() - V3_WITHOUT_OFFERS);
+            assertThat(json.toJson(product.getImpactScoreMeta())).as("assessment of %s", product.getId())
+                    .isEqualTo(json.toJson(twin.getImpactScoreMeta()));
+            for (String name : frozen) {
+                Score score = product.getScores().get(name);
+                Score reference = twin.getScores().get(name);
+                assertThat(score == null).as("%s of %s", name, product.getId()).isEqualTo(reference == null);
+                if (score != null) {
+                    // The value of the product and the count, minimum, maximum and average of the cohort
+                    assertThat(json.toJson(score.getAbsolute())).as("%s of %s", name, product.getId())
+                            .isEqualTo(json.toJson(reference.getAbsolute()));
+                    assertThat(json.toJson(score.getRelativ())).as("%s of %s", name, product.getId())
+                            .isEqualTo(json.toJson(reference.getRelativ()));
+                    assertThat(score.getValue()).isEqualTo(reference.getValue());
+                    assertThat(score.getMetadatas()).isEqualTo(reference.getMetadatas());
+                }
+            }
+            rated += product.ecoscore() == null ? 0 : 1;
+
+            product.setScores(new java.util.HashMap<>(before.getScores()));
+            product.setImpactScoreMeta(before.getImpactScoreMeta());
+            assertThat(stored(product, json)).as("nothing but the scores, the assessment and the ranks")
+                    .isEqualTo(stored(before, json));
+        }
+        assertThat(rated).isGreaterThan(3);
+
+        // No product with offers in the whole vertical: the same scores, without statistics
+        BatchRun alone = batchWithoutOffers(vertical, List.of(), folder.resolve("alone"));
+        Product complete = alone.withoutOffers().getFirst();
+        assertThat(complete.ecoscore().getValue()).isEqualTo(twins.get(3000L).ecoscore().getValue());
+        assertThat(complete.ecoscore().getAbsolute().getCount()).isZero();
+        assertThat(complete.ecoscore().getAbsolute().getMin()).isNull();
+        assertThat(json.toJson(complete.getRanking())).isEqualTo(noRanking);
+    }
+
+    /** What a batch leaves with and without the setting, {@link #theProductsWithoutOffersAreScoredOutOfTheRanking}. */
+    private record BatchRun(List<Product> cohort, List<Product> withoutOffers, Product elsewhere, String history,
+            String snapshot, List<String> repositoryCalls) {
+    }
+
+    /**
+     * Batches {@code cohort}, the products of {@link #v3Products} without offers and with an extreme one, each holding
+     * the scores and ranks of an older batch in version 2, and one product moved to another vertical.
+     */
+    private static BatchRun batchWithoutOffers(VerticalConfig vertical, List<Product> cohort, Path folder)
+            throws Exception {
+        List<Product> withoutOffers = v3Products(vertical);
+        withoutOffers.forEach(product -> product.setId(product.getId() + V3_WITHOUT_OFFERS));
+        Product extreme = new Product(V3_EXTREME);
+        extreme.setVertical(vertical.getId());
+        vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()
+                .forEach(criterion -> giveValue(extreme, vertical, criterion, 400));
+        withoutOffers.add(extreme);
+        Product elsewhere = new Product(V3_EXTREME + 1);
+        elsewhere.setVertical("elsewhere");
+        List<Product> all = new ArrayList<>(cohort);
+        all.addAll(withoutOffers);
+        all.add(elsewhere);
+        for (Product product : Stream.concat(withoutOffers.stream(), Stream.of(elsewhere)).toList()) {
+            product.setOffersCount(0);
+            for (String name : List.of(Product.ECOSCORE_NAME, DATA_QUALITY, "DURABILITY")) {
+                Score score = new Score(name, Product.ECOSCORE_NAME.equals(name) ? 19.0 : 7.0);
+                score.setRanking(12);
+                score.setHighestScoreId(1L);
+                product.getScores().put(name, score);
+            }
+            product.getRanking().setGlobalPosition(3);
+            product.getRanking().setGlobalCount(12);
+            ImpactScoreMeta meta = new ImpactScoreMeta();
+            meta.setMethodologyVersion(2);
+            product.setImpactScoreMeta(meta);
+        }
+
+        ProductRepository repository = mock(ProductRepository.class);
+        when(repository.getProductsMatchingVerticalId(vertical)).thenAnswer(call -> all.stream());
+        BatchService batch = batchService(vertical, folder.resolve("logs"), repository);
+        batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(folder.resolve("history"), null, null,
+                Clock.fixed(Instant.parse("2027-01-15T10:00:00Z"), ZoneOffset.UTC)));
+        ImpactScoreSnapshotRepository snapshots = mock(ImpactScoreSnapshotRepository.class);
+        batch.setImpactScoreSnapshotRepository(snapshots);
+
+        batch.batch(vertical);
+
+        SerialisationService json = new SerialisationService();
+        all.stream().filter(product -> product.getImpactScoreMeta() != null)
+                .forEach(product -> product.getImpactScoreMeta().setScoredAt(0));
+        ArgumentCaptor<ImpactScoreSnapshot> snapshot = ArgumentCaptor.forClass(ImpactScoreSnapshot.class);
+        verify(snapshots).save(snapshot.capture());
+        String history;
+        try (InputStream in = new GZIPInputStream(
+                Files.newInputStream(folder.resolve("history/" + vertical.getId() + "/2027-01-15.csv.gz")))) {
+            history = new String(in.readAllBytes(), StandardCharsets.UTF_8)
+                    + Files.readString(folder.resolve("history/" + vertical.getId() + "/2027-01-15.scale.json"));
+        }
+        return new BatchRun(cohort, withoutOffers, elsewhere, history,
+                json.toJson(snapshot.getValue()).replaceAll("\"[a-zA-Z]*At\":\\d+", ""),
+                org.mockito.Mockito.mockingDetails(repository).getInvocations().stream()
+                        .map(call -> call.getMethod().getName() + call.getArguments().length
+                                + (call.getArguments().length == 1 && call.getArgument(0) instanceof java.util.Collection<?> page
+                                        ? " " + page.size() : ""))
+                        .toList());
+    }
+
+    /** The whole product, as the batch queues it for indexation. */
+    private static String stored(Product product, SerialisationService json) {
+        try {
+            return json.toJson(product);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**

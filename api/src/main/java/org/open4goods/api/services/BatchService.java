@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -44,6 +45,8 @@ import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.rating.Cardinality;
+import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -1112,6 +1115,7 @@ public class BatchService {
 			logger.info("Will score {} products on a total of {}", scorable.size(), cohort.size());
 			Map<String, AppliedScale> scales = aggregationFacadeService.score(vertical, scorable);
 			clearObsoleteScores(allProducts, vertical);
+			scoreWithoutOffers(vertical, allProducts, cohort);
 			if (!impactScoreChecksPass(vertical, scorable)) {
 				timings.info("Batch of vertical {} : not indexed, ImpactScore checks failed, {} s", vertical.getId(), seconds(start));
 				return;
@@ -1338,9 +1342,9 @@ public class BatchService {
 	 * stay in the sitemap, GOU-1744) but lose their ranks, which belong to an earlier cohort (GOU-2071). If that
 	 * ImpactScore was overwritten by a composite (only that defect sets aggregates on it), it is recomputed from the
 	 * sub-scores the product holds, since the batch does not rescore products without offers; it is removed when it
-	 * cannot be recomputed. That recomputation fixes a methodology V1 defect only: in V2 a product without offers is
-	 * neither recomputed nor cleared, the front-api shows it as not rated when its score is of another version (design
-	 * GOU-1878, 2.5).
+	 * cannot be recomputed. That recomputation fixes a methodology V1 defect only: from V2 a product without offers is
+	 * neither recomputed nor cleared here, the front-api shows it as not rated when its score is of another version
+	 * (design GOU-1878, 2.5). In version 3, {@link #scoreWithoutOffers} then rescores it when the vertical asks for it.
 	 *
 	 * <p>A product now in another vertical (moved by the classification or the aggregation) is left untouched: its
 	 * scores are neither cleared nor recomputed with the weights of this vertical, the batch of its new vertical
@@ -1375,6 +1379,62 @@ public class BatchService {
 				clearRanks(product);
 			}
 		}
+	}
+
+	/**
+	 * In a vertical of {@code impactscore.score-without-offers-verticals} (version 3, GOU-5820), scores the products of
+	 * the vertical out of the cohort and not excluded: those without offers. A frozen scale gives them the criteria and
+	 * the ImpactScore they would have in the cohort, with the same revisions. They get no rank, and the statistics of
+	 * the cohort, which they do not enter. Their scores that no frozen scale gives (data quality, attributes out of the
+	 * matrix) stay as stored; the composites, which would contradict the new criteria, are removed. Nothing is done,
+	 * and no product changes, in any other vertical.
+	 *
+	 * @param vertical    the vertical being batched
+	 * @param allProducts every product loaded by the batch
+	 * @param cohort      the products with offers of the vertical, already scored: none of them changes
+	 */
+	private void scoreWithoutOffers(VerticalConfig vertical, Collection<Product> allProducts, Set<Product> cohort) {
+		ImpactScoreConfig config = vertical.getImpactScoreConfig();
+		if (config == null || !config.isScoredWithoutOffers()) {
+			return;
+		}
+		long start = System.nanoTime();
+		Map<Product, Map<String, Score>> stored = new IdentityHashMap<>();
+		for (Product product : allProducts) {
+			if (belongsTo(product, vertical) && !product.isExcluded() && !cohort.contains(product)) {
+				stored.put(product, new HashMap<>(product.getScores()));
+			}
+		}
+		aggregationFacadeService.score(vertical, new HashSet<>(stored.keySet()));
+
+		Set<String> frozen = new HashSet<>(config.activeCriteriasPonderation().keySet());
+		frozen.add(Product.ECOSCORE_NAME);
+		Map<String, Score> ofCohort = new HashMap<>();
+		cohort.forEach(product -> product.getScores().forEach(ofCohort::putIfAbsent));
+		stored.forEach((product, before) -> {
+			product.getScores().keySet().retainAll(frozen);
+			product.getScores().forEach((name, score) -> {
+				Score reference = ofCohort.get(name);
+				score.setAbsolute(statistics(reference == null ? null : reference.getAbsolute(), score.getAbsolute()));
+				score.setRelativ(statistics(reference == null ? null : reference.getRelativ(), score.getRelativ()));
+			});
+			before.keySet().removeAll(frozen);
+			before.keySet().removeAll(vertical.getCompositeScores());
+			product.getScores().putAll(before);
+			clearRanks(product);
+		});
+		timings.info("Batch of vertical {} : {} products without offers scored too, out of the ranking, in {} s",
+				vertical.getId(), stored.size(), seconds(start));
+	}
+
+	/** The value of a product with the statistics of the cohort, none when no product of the cohort has the score. */
+	private static Cardinality statistics(Cardinality ofCohort, Cardinality ofProduct) {
+		if (ofProduct == null) {
+			return null;
+		}
+		Cardinality ret = ofCohort == null ? new Cardinality() : new Cardinality(ofCohort);
+		ret.setValue(ofProduct.getValue());
+		return ret;
 	}
 
 	/**
