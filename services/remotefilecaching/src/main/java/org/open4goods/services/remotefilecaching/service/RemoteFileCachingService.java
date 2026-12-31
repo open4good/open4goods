@@ -7,6 +7,7 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.URI;
@@ -26,6 +27,7 @@ import java.time.Duration;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -90,6 +92,15 @@ public class RemoteFileCachingService {
         private final int downloadAttempts;
         private final Duration firstRetryPause;
         private final Duration nextRetryPause;
+
+        /**
+         * Downloads in a row that used up their attempts on one host before its next ones get a single attempt
+         * (GOU-5870): the pauses outlast a short failure, but must not add up from file to file during a long one.
+         */
+        static final int EXHAUSTED_DOWNLOADS_LIMIT = 5;
+
+        /** Host to its downloads in a row that used up their attempts; absent once the host answers. */
+        private final Map<String, Integer> exhaustedDownloads = new ConcurrentHashMap<>();
 
         /** HTTP 429, missing from {@link HttpURLConnection}. */
         private static final int TOO_MANY_REQUESTS = 429;
@@ -414,7 +425,8 @@ public class RemoteFileCachingService {
      * <p>
      * Up to {@link RemoteFileCachingProperties#getDownloadAttempts()} attempts, each in a new file, with a pause between
      * them (GOU-5870). Only a passing failure is tried again: timeout, connection refused or cut (even in the middle of
-     * the file), unknown host, HTTP 429 and 5xx.
+     * the file), unknown host, HTTP 429 and 5xx. After {@value #EXHAUSTED_DOWNLOADS_LIMIT} downloads in a row that used
+     * up their attempts on one host, its next ones get a single attempt until it answers.
      *
      * @param url          The URL of the file to download.
      * @param safeName     A safe name to use as part of the temporary file name.
@@ -431,6 +443,8 @@ public class RemoteFileCachingService {
         if (!url.startsWith("http")) {
             return new File(url);
         }
+        String host = host(url);
+        int attempts = exhaustedDownloads.getOrDefault(host, 0) >= EXHAUSTED_DOWNLOADS_LIMIT ? 1 : downloadAttempts;
         for (int attempt = 1;; attempt++) {
             cancellation.check();
             // Recreated if removed while the JVM runs (manual or tmpfiles cleanup)
@@ -440,31 +454,64 @@ public class RemoteFileCachingService {
             logger.info("Downloading '{}' from '{}' to '{}'", safeName, loggableFeedUrl(url), destFile.getAbsolutePath());
             try {
                 transfer(url, destFile, cancellation);
+                // A cancelled download tells nothing about its host
+                cancellation.check();
+                hostAnswered(host);
                 logger.info("File successfully downloaded to '{}'", destFile.getAbsolutePath());
                 return destFile;
             } catch (Exception e) {
                 // Before the pause: nothing stays on the disk meanwhile
                 cancellation.delete(destFile);
                 cancellation.check();
-                boolean passing = e instanceof PassingFailure;
+                AttemptFailure attemptFailure = e instanceof AttemptFailure known ? known : null;
                 // JDK messages quote the URL, which can carry the API key of the feed
-                IOException failure = redactedCause(passing ? (Exception) e.getCause() : e);
-                if (!passing || attempt >= downloadAttempts) {
+                IOException failure = redactedCause(attemptFailure == null ? e : attemptFailure.failure);
+                if (attemptFailure == null || !attemptFailure.passing) {
+                    if (attemptFailure != null && attemptFailure.answered) {
+                        hostAnswered(host);
+                    }
+                    throw failure;
+                }
+                if (attempt >= attempts) {
+                    attemptsUsedUp(host);
                     throw failure;
                 }
                 Duration pause = attempt == 1 ? firstRetryPause : nextRetryPause;
                 logger.warn("Download of '{}' from '{}' failed ({}): attempt {} of {} in {} ms", safeName,
-                        loggableFeedUrl(url), failure.getMessage(), attempt + 1, downloadAttempts, pause.toMillis());
+                        loggableFeedUrl(url), failure.getMessage(), attempt + 1, attempts, pause.toMillis());
                 cancellation.pause(pause);
             }
+        }
+    }
+
+    /** Host of a URL, empty when the URL is not valid: its download then fails without telling anything of a host. */
+    private static String host(String url) {
+        try {
+            return new URL(url).getHost().toLowerCase(Locale.ROOT);
+        } catch (MalformedURLException e) {
+            // Its message quotes the URL
+            return "";
+        }
+    }
+
+    private void attemptsUsedUp(String host) {
+        if (exhaustedDownloads.merge(host, 1, Integer::sum) == EXHAUSTED_DOWNLOADS_LIMIT) {
+            logger.warn("{} downloads in a row used up their attempts on host '{}': a single attempt for its next ones, "
+                    + "until it answers", EXHAUSTED_DOWNLOADS_LIMIT, host);
+        }
+    }
+
+    private void hostAnswered(String host) {
+        Integer exhausted = exhaustedDownloads.remove(host);
+        if (exhausted != null && exhausted >= EXHAUSTED_DOWNLOADS_LIMIT) {
+            logger.info("Host '{}' answers again: up to {} attempts for its next downloads", host, downloadAttempts);
         }
     }
 
     /**
      * Makes one attempt at a download.
      *
-     * @throws PassingFailure if a later attempt may succeed
-     * @throws IOException    if none would, or if the file cannot be written
+     * @throws AttemptFailure if the download, or the writing of its file, fails
      */
     private void transfer(String url, File destFile, DownloadCancellation cancellation) throws IOException {
         URLConnection connection = new URL(url).openConnection();
@@ -477,16 +524,17 @@ public class RemoteFileCachingService {
                 status = http.getResponseCode();
             }
             // Throws on an HTTP error
-            body = new ResponseBody(connection.getInputStream(), connection.getContentLengthLong());
+            InputStream content = connection.getInputStream();
+            // With a transfer encoding (chunks), the announced length is not the one of the body: HTTP ignores it
+            boolean encoded = connection.getHeaderField("Transfer-Encoding") != null;
+            body = new ResponseBody(content, encoded ? -1 : connection.getContentLengthLong());
             try (InputStream in = body) {
                 cancellation.copy(in, destFile);
             }
         } catch (IOException e) {
-            if (status == TOO_MANY_REQUESTS || status >= HttpURLConnection.HTTP_INTERNAL_ERROR
-                    || (body != null && body.cut) || isNetworkFailure(e)) {
-                throw new PassingFailure(e);
-            }
-            throw e;
+            boolean passing = status == TOO_MANY_REQUESTS || status >= HttpURLConnection.HTTP_INTERNAL_ERROR
+                    || (body != null && body.cut) || isNetworkFailure(e);
+            throw new AttemptFailure(e, passing, status > 0);
         } finally {
             if (connection instanceof HttpURLConnection http) {
                 http.disconnect();
@@ -508,19 +556,28 @@ public class RemoteFileCachingService {
         return false;
     }
 
-    /** Failure of an attempt that a later one may not meet; its cause is the failure itself. */
-    private static final class PassingFailure extends IOException {
+    /** Failure of an attempt at a download. */
+    private static final class AttemptFailure extends IOException {
 
         private static final long serialVersionUID = 1L;
 
-        PassingFailure(IOException cause) {
-            super(cause);
+        private final IOException failure;
+        /** True when a later attempt may succeed. */
+        private final boolean passing;
+        /** True when the server gave an HTTP status. */
+        private final boolean answered;
+
+        AttemptFailure(IOException failure, boolean passing, boolean answered) {
+            super(failure);
+            this.failure = failure;
+            this.passing = passing;
+            this.answered = answered;
         }
     }
 
     /**
-     * Body of an answer, which tells a cut transfer from a file that cannot be written. The JDK gives the end of a
-     * connection cut before the announced length as the normal end of the file: here it is a failure.
+     * Body of an answer, which tells a cut transfer from a file that cannot be written. Some versions of the JDK (21)
+     * give the end of a connection cut before the announced length as the normal end of the file: here it is a failure.
      */
     private static final class ResponseBody extends FilterInputStream {
 

@@ -78,15 +78,22 @@ remote-file-caching:
 
 `downloadToTmpFile`, with or without a `DownloadCancellation`, makes at most
 `download-attempts` attempts (at least 1), after a pause of `first-retry-pause`,
-then of `next-retry-pause` before each later one (both positive). The api does
-not start with a value out of these bounds.
+then of `next-retry-pause` before each later one (both positive). Write the
+pauses with their unit: `30` alone is 30 milliseconds. An application that binds
+these keys (api, front-api, ui) does not start with a value out of these bounds.
 
 - Tried again: connection or read timeout, connection refused or cut, unknown
   host, HTTP 429 and 5xx. A connection cut before the announced
-  `Content-Length` is a failure, although the JDK gives it as the end of the
-  file.
+  `Content-Length` is a failure, although some versions of the JDK (21) give it
+  as the end of the file. The length is ignored with a `Transfer-Encoding`.
 - Not tried again: any other HTTP 4xx, a refused certificate, a file that cannot
   be written, a cancelled download.
+- After 5 downloads in a row that used up their attempts on one host, each next
+  download from this host gets a single attempt, so that the pauses of a long
+  failure do not add up (one WARN with the host). The host gets its attempts back
+  as soon as it answers (one INFO): a downloaded file, or an HTTP error that is
+  not tried again, such as 404. A cancelled download changes nothing. The count is
+  kept in memory.
 - Each attempt writes a new file. The file of a failed attempt is deleted before
   the pause.
 - `DownloadCancellation.cancel()` ends the pause at once and deletes the file. An

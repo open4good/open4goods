@@ -24,6 +24,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.cert.CertificateException;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -523,12 +525,14 @@ class RemoteFileCachingServiceTest {
         return Stream.of(
                 Arguments.of("silent before its answer", new Answer("", true), "SocketTimeoutException"),
                 Arguments.of("silent in the middle of the file", new Answer(announced, true), "SocketTimeoutException"),
-                Arguments.of("cut before the announced length", new Answer(announced, false), "EOFException"),
+                Arguments.of("cut before the announced length", new Answer(announced, false),
+                        // Told by the service, or by the JDK in its recent versions
+                        "EOFException|IOException"),
                 Arguments.of("cut in a chunk", new Answer("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n64\r\npartial",
                         false), "IOException"),
                 Arguments.of("too many requests", new Answer("HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\n\r\n", false),
-                        "IOException (HTTP 429)"),
-                Arguments.of("unavailable", UNAVAILABLE, "IOException (HTTP 503)"))
+                        "IOException \\(HTTP 429\\)"),
+                Arguments.of("unavailable", UNAVAILABLE, "IOException \\(HTTP 503\\)"))
                 .flatMap(failure -> Stream.of(true, false).map(cancellable -> Arguments.of(failure.get()[0],
                         failure.get()[1], failure.get()[2], cancellable)));
     }
@@ -558,7 +562,8 @@ class RemoteFileCachingServiceTest {
             // One empty file at each of the two requests
             assertThat(sizes).containsExactly(0L, 0L);
             assertThat(warnings(appender)).singleElement().asString()
-                    .contains("'shop'", RemoteFileCachingService.loggableFeedUrl(server.url()), cause + ")", "attempt 2 of 3 in 5 ms");
+                    .contains("'shop'", RemoteFileCachingService.loggableFeedUrl(server.url()), "attempt 2 of 3 in 5 ms")
+                    .containsPattern("\\(java\\.(io|net)\\.(" + cause + ")\\)");
             assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains(SECRET));
         } finally {
             releaseLogs(appender);
@@ -603,6 +608,90 @@ class RemoteFileCachingServiceTest {
         }
         assertThat(warnings(appender)).hasSize(2).allMatch(line -> line.contains("(java.net.ConnectException)"));
         assertThat(workFolder()).isEmptyDirectory();
+    }
+
+    /** HTTP ignores the announced length of a chunked answer: a wrong one is not a cut transfer. */
+    @Test
+    void theAnnouncedLengthOfAChunkedAnswerIsIgnored() throws Exception {
+        try (ScriptedServer server = new ScriptedServer(() -> { }, new Answer("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n"
+                + "Transfer-Encoding: chunked\r\n\r\n8\r\nean;name\r\n0\r\n\r\n", false))) {
+            assertThat(download(retryingService(1, Duration.ofMillis(5), Duration.ofMillis(5)), server.url(), true))
+                    .hasContent("ean;name");
+            assertThat(server.requests).hasValue(1);
+        }
+    }
+
+    /**
+     * After five downloads that used up their attempts, a host gets one attempt per download until it answers, with a
+     * file or with a 404. Another host keeps its attempts.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void aHostThatStaysDownGetsASingleAttemptUntilItAnswers(boolean answersWithTheFile) throws Exception {
+        List<Answer> answers = new ArrayList<>(Collections.nCopies(13, UNAVAILABLE));
+        answers.add(answersWithTheFile ? FEED : new Answer("HTTP/1.1 404 No\r\nContent-Length: 0\r\n\r\n", false));
+        answers.add(UNAVAILABLE);
+        RemoteFileCachingService service = retryingService(2, Duration.ofMillis(1), Duration.ofMillis(1));
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try (ScriptedServer server = new ScriptedServer(() -> { }, answers.toArray(Answer[]::new))) {
+            for (int download = 1; download <= 5; download++) {
+                assertThat(hostWarnings(appender)).isEmpty();
+                assertThat(requestsOf(server, service, server.url(), new DownloadCancellation())).isEqualTo(2);
+            }
+            assertThat(hostWarnings(appender)).singleElement().asString().contains("'127.0.0.1'").doesNotContain("feed.csv");
+
+            assertThat(requestsOf(server, service, server.url(), new DownloadCancellation())).isEqualTo(1);
+            String otherHost = server.url().replace("127.0.0.1", "localhost");
+            assertThat(requestsOf(server, service, otherHost, new DownloadCancellation())).isEqualTo(2);
+
+            // The host answers: its next download gets its two attempts back
+            assertThat(requestsOf(server, service, server.url(), new DownloadCancellation())).isEqualTo(1);
+            assertThat(requestsOf(server, service, server.url(), new DownloadCancellation())).isEqualTo(2);
+            assertThat(hostWarnings(appender)).hasSize(1);
+            assertThat(appender.list).filteredOn(event -> event.getFormattedMessage().startsWith("Host '127.0.0.1' answers again"))
+                    .hasSize(1);
+            assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains(SECRET));
+        } finally {
+            releaseLogs(appender);
+        }
+    }
+
+    /** Cancelled while the server gives the file, a download is neither the fifth failure nor an answer of the host. */
+    @Test
+    void aCancelledDownloadTellsNothingAboutItsHost() throws Exception {
+        List<Answer> answers = new ArrayList<>(Collections.nCopies(8, UNAVAILABLE));
+        answers.add(FEED);
+        answers.add(UNAVAILABLE);
+        DownloadCancellation cancelled = new DownloadCancellation();
+        AtomicBoolean cancelling = new AtomicBoolean();
+        RemoteFileCachingService service = retryingService(2, Duration.ofMillis(1), Duration.ofMillis(1));
+        try (ScriptedServer server = new ScriptedServer(() -> {
+            if (cancelling.get()) {
+                cancelled.cancel();
+            }
+        }, answers.toArray(Answer[]::new))) {
+            for (int download = 1; download <= 4; download++) {
+                assertThat(requestsOf(server, service, server.url(), new DownloadCancellation())).isEqualTo(2);
+            }
+            cancelling.set(true);
+            assertThat(requestsOf(server, service, server.url(), cancelled)).isEqualTo(1);
+
+            // The fifth failure still has its two attempts, the next one a single attempt
+            assertThat(requestsOf(server, service, server.url(), new DownloadCancellation())).isEqualTo(2);
+            assertThat(requestsOf(server, service, server.url(), new DownloadCancellation())).isEqualTo(1);
+        }
+    }
+
+    /** @return the requests a download made, whether it succeeds or not */
+    private static int requestsOf(ScriptedServer server, RemoteFileCachingService service, String url,
+            DownloadCancellation cancellation) {
+        int before = server.requests.get();
+        catchThrowable(() -> service.downloadToTmpFile(url, "shop", cancellation));
+        return server.requests.get() - before;
+    }
+
+    private static List<String> hostWarnings(ListAppender<ILoggingEvent> appender) {
+        return warnings(appender).stream().filter(line -> line.contains("downloads in a row")).toList();
     }
 
     /** A pause of one hour: a new attempt would never end the test. */

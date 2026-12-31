@@ -21,10 +21,10 @@ public class RemoteFileCachingProperties {
     /** Attempts at most of a download to a work file (feeds, reference datasets), at least 1; 1 never tries again. */
     private int downloadAttempts = 3;
 
-    /** Pause before the second attempt, positive. */
+    /** Pause before the second attempt, positive; a value without unit is in milliseconds. */
     private Duration firstRetryPause = Duration.ofSeconds(30);
 
-    /** Pause before the third attempt and each later one, positive. */
+    /** Pause before the third attempt and each later one, positive; a value without unit is in milliseconds. */
     private Duration nextRetryPause = Duration.ofMinutes(2);
 
     public int getConnectionTimeout() {
