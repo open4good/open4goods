@@ -66,6 +66,10 @@ The `verticals` module stores YAML configuration describing product verticals.
 - A score that the api batch sets and no matrix lists (`BRAND_RELIABILITY`) still has its catalogue entry, without
   synonym: front-api reads its `scoreTitle` there for the sort and filter menus, else the menu shows the raw key
   (GOU-4705).
+- A criterion prepared before any version weights it (`DISPLAY_PANEL_FAMILY`, GOU-5821) has its catalogue entry and is
+  listed in no matrix: an `asScore` key of a matrix is mapped in `products-v-{vertical-id}` at the api startup and
+  served by the category API, weighted or not. The version that weights it adds the matrix line, the weight and, when
+  it reads another attribute, its `criteriaValueTables` entry together.
 - `featuredValues` and `exclusions` of `matrices/_default.yml` apply to every vertical, before those of its matrix.
   The attributes of `_default.yml` do not: each matrix lists all its attributes.
 - `sources` are ranked, first wins a conflict. Source classes: `REGISTRY:{dataset}` (a reference dataset declared
