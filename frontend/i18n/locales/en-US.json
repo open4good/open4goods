@@ -2594,7 +2594,7 @@
       },
       "nearModel": {
         "title": "Similar model",
-        "unproven": "No merchant confirms the exact model of this page.",
+        "unproven": "We could not verify that this is the same appliance.",
         "different": "Similar model, but not the same.",
         "bundle": "Similar model, but sold differently: at least one of the two pages is a bundle with another appliance.",
         "separate": "Checked by our team: the manufacturer lists these as two separate references.",
