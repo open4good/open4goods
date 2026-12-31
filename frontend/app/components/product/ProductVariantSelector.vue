@@ -1,10 +1,11 @@
 <template>
   <div
-    v-if="view && (axes.length || view.otherPage)"
+    v-if="view && (axes.length || otherPages.length)"
     class="product-variants"
     data-test="product-variants"
   >
     <ProductVariantCondition
+      v-if="axes.length"
       :buckets="hasTabs ? [bucket] : buckets"
       :bucket="bucket"
       @choose="chooseBucket"
@@ -42,9 +43,11 @@
       </ul>
     </nav>
     <ProductVariantOtherPage
-      :view="view"
-      :bucket="bucket"
-      @follow="chooseBucket(bucket)"
+      v-for="other in otherPages"
+      :key="other.bucket"
+      :view="other.view"
+      :bucket="other.bucket"
+      @follow="chooseBucket(other.bucket)"
     />
   </div>
 </template>
@@ -84,6 +87,19 @@ const hasTabs = computed(() => {
 
 const view = computed(() =>
   buildVariantView(props.product.base?.variants, bucket.value)
+)
+
+/**
+ * Another page of this colour and capacity, in the state shown. In both states without tabs or without swatches: the
+ * other state would show nowhere at the top of the page. Always in one order: nothing moves with the state.
+ */
+const otherPages = computed(() =>
+  (axes.value.length && hasTabs.value ? [bucket.value] : buckets.value).flatMap(
+    state => {
+      const other = buildVariantView(props.product.base?.variants, state)
+      return other?.otherPage ? [{ bucket: state, view: other }] : []
+    }
+  )
 )
 
 interface Option {

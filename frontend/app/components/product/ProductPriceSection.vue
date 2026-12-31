@@ -716,12 +716,16 @@ import { ensureECharts } from '~/utils/echarts-loader'
 import type { ChartColorKey } from '~~/config/theme/palettes'
 import { useChartColors } from '~/composables/useChartColors'
 import ProductPriceEmptyCard from '~/components/product/ProductPriceEmptyCard.vue'
-import ProductVariantGrid from '~/components/product/ProductVariantGrid.vue'
 import ProductPriceVerdict from '~/components/product/ProductPriceVerdict.vue'
 import ProductOfferMentions from '~/components/product/ProductOfferMentions.vue'
 import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
 import PriceTaxNotice from '~/components/shared/ui/PriceTaxNotice.vue'
+
+// Phones only: the pages of the other categories do not load it
+const ProductVariantGrid = defineAsyncComponent(
+  () => import('~/components/product/ProductVariantGrid.vue')
+)
 
 let echartsRegistered = false
 

@@ -4,7 +4,7 @@ import {
   resolveOfferBucket,
   type OfferBucket,
 } from '~~/shared/utils/offer-condition'
-import { variantBuckets } from '~/utils/_product-variants'
+import { variantBuckets } from '~/utils/_variant-buckets'
 
 /**
  * « Neuf / Occasion » of a phone page (GOU-5764): one choice for the swatches, the grid and the tabs of the buy box, kept

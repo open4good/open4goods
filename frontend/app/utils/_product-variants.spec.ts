@@ -3,7 +3,8 @@ import type {
   ProductVariantDto,
   ProductVariantsDto,
 } from '~~/shared/api-client'
-import { buildVariantView, variantBuckets } from './_product-variants'
+import { buildVariantView } from './_product-variants'
+import { variantBuckets } from './_variant-buckets'
 
 type Prices = [newPrice?: number, usedPrice?: number]
 

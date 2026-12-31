@@ -26,7 +26,8 @@ import { useI18n } from 'vue-i18n'
 import { NuxtLink } from '#components'
 import type { ProductVariantLineDto } from '~~/shared/api-client'
 import type { OfferBucket } from '~~/shared/utils/offer-condition'
-import { variantPrice, type VariantChoice } from '~/utils/_product-variants'
+import type { VariantChoice } from '~/utils/_product-variants'
+import { variantPrice } from '~/utils/_variant-buckets'
 
 /**
  * A swatch, a capacity button or a cell of the grid of a phone (GOU-5764): a link named by its colour, its capacity and

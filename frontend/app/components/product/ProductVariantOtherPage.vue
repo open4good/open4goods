@@ -18,7 +18,8 @@
 
 <script setup lang="ts">
 import type { OfferBucket } from '~~/shared/utils/offer-condition'
-import { variantPrice, type VariantView } from '~/utils/_product-variants'
+import type { VariantView } from '~/utils/_product-variants'
+import { variantPrice } from '~/utils/_variant-buckets'
 
 /**
  * Link to another page of the colour and capacity read, cheaper or alone in sale (GOU-5764): the swatches and the grid

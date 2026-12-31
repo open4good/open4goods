@@ -65,6 +65,7 @@
       </table>
     </div>
     <ProductVariantOtherPage
+      v-if="!isOtherPageInGrid"
       :view="view"
       :bucket="bucket"
       @follow="chooseBucket(bucket)"
@@ -109,6 +110,15 @@ const title = computed(() =>
       ? 'product.variants.gridTitleLines'
       : 'product.variants.gridTitle'
   )
+)
+/** Beyond 60 variants, the "from" price of a capacity may be the one of the other page. */
+const isOtherPageInGrid = computed(() =>
+  view.value?.grid
+    ?.flat()
+    .some(
+      choice =>
+        choice && !choice.redirected && choice.target === view.value!.otherPage
+    )
 )
 const lineLabels = computed(
   () => view.value?.lines.map(line => lineLabel(line, view.value!.lines)) ?? []

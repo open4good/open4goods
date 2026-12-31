@@ -821,7 +821,8 @@ price) with `ProductVariantLink`: never write it again in a component. New and s
 offer until the reader chooses. The price section hydrates late: the composable keeps the server state until each
 component is mounted. The label of a colour stays visible beside its dot: `shade` only tints it, and
 stays out when two shades share one label. `otherPage` links another page of the colour and capacity read, cheaper or
-alone in sale: no swatch nor cell shows it.
+alone in sale, whose place among the swatches and the cells is taken by the page read. The selector and the grid load on
+demand (`defineAsyncComponent`): import neither directly, every product page would download them.
 
 ## Similar model (GOU-5754)
 

@@ -250,6 +250,67 @@ describe('Swatches and price grid of a phone (GOU-5764)', () => {
     )
   })
 
+  it.each([
+    ['usedPrice', 'newPrice', '600,00 € neuf'],
+    ['newPrice', 'usedPrice', "600,00 € d'occasion"],
+  ] as const)(
+    'links the other page sold in the other state, whatever the state kept (%s)',
+    async (own, other, text) => {
+      const page = { color: 'BLACK', colorLabel: 'Noir' }
+      const single = product(
+        {
+          count: 2,
+          linesOnly: false,
+          lines: [
+            {
+              storage: 128,
+              variants: [
+                { ...page, gtin: '1', [own]: 300, current: true },
+                {
+                  ...page,
+                  gtin: '2',
+                  fullSlug: '/smartphones/2',
+                  [other]: 600,
+                },
+              ],
+            },
+          ],
+        },
+        own === 'newPrice' ? 'NEW' : 'OCCASION'
+      )
+      for (const kept of [null, 'new', 'occasion']) {
+        useState('product-variant-bucket').value = kept
+        const wrapper = await mountBoth(single)
+
+        expect(words(wrapper.text())).toBe(`Autre fiche Noir, 128 Go : ${text}`)
+        expect(wrapper.get('a').attributes('href')).toBe('/smartphones/2')
+        await wrapper.get('a').trigger('click')
+        expect(wrapper.findAll('a')).toHaveLength(1)
+      }
+    }
+  )
+
+  it('leaves the other page to its cell beyond 60 variants', async () => {
+    const [own] = VARIANTS.lines![0]!.variants!
+    const many = structuredClone(VARIANTS)
+    many.linesOnly = true
+    many.lines![0]!.variants!.push({
+      ...own!,
+      gtin: '5',
+      fullSlug: '/smartphones/5-s25',
+      newPrice: 410,
+      current: false,
+    })
+    const grid = (await mountBoth(product(many))).get(
+      '[data-test="product-variant-grid"]'
+    )
+
+    expect(words(grid.text())).toContain('à partir de 410,00 € neuf')
+    expect(
+      grid.findAll('[data-test="product-variant-other-page"]')
+    ).toHaveLength(0)
+  })
+
   it('leaves the choice of state to the tabs of the buy box when it has some', async () => {
     const tabs = product(VARIANTS)
     tabs.offers!.bestNewOffer = { price: 424.98 }

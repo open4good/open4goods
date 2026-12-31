@@ -1,20 +1,18 @@
 import type {
-  ProductVariantDto,
   ProductVariantLineDto,
   ProductVariantsDto,
 } from '~~/shared/api-client'
 import type { OfferBucket } from '~~/shared/utils/offer-condition'
+import {
+  placeVariants,
+  variantPrice,
+  type PlacedVariant,
+} from '~/utils/_variant-buckets'
 
 /**
  * Swatches and price grid of a phone (ADR 0031, § 5, GOU-5764), from `base.variants` of front-api. Pure: nothing is
  * read. New and second-hand prices never mix: everything below is for one bucket.
  */
-
-/** A variant with its place in the model. */
-export interface PlacedVariant {
-  variant: ProductVariantDto
-  line: ProductVariantLineDto
-}
 
 export interface VariantColor {
   /** Its label: two variants with the same label share a swatch. Empty for the unknown colour. */
@@ -58,28 +56,7 @@ export interface VariantView {
   otherPage: PlacedVariant | null
 }
 
-export const variantPrice = (
-  variant: ProductVariantDto,
-  bucket: OfferBucket
-): number | null =>
-  (bucket === 'new' ? variant.newPrice : variant.usedPrice) ?? null
-
 const colorKey = ({ variant }: PlacedVariant) => variant.colorLabel ?? ''
-
-const placeVariants = (variants: ProductVariantsDto): PlacedVariant[] =>
-  (variants.lines ?? []).flatMap(line =>
-    (line.variants ?? []).map(variant => ({ variant, line }))
-  )
-
-/** Buckets with a price in the model, new first. */
-export const variantBuckets = (
-  variants: ProductVariantsDto | null | undefined
-): OfferBucket[] =>
-  (['new', 'occasion'] as const).filter(bucket =>
-    placeVariants(variants ?? {}).some(
-      ({ variant }) => variantPrice(variant, bucket) !== null
-    )
-  )
 
 /** Distance between two storages, the unknown one being the farthest. */
 const storageGap = (a: ProductVariantLineDto, b: ProductVariantLineDto) =>
