@@ -109,6 +109,11 @@ describe('press page (GOU-5738)', () => {
       `Relevés le ${today}`
     )
     expect(wrapper.text()).not.toMatch(/\bpress\.\w/u)
+    // A label and its text are two elements: Vue drops the line break between them.
+    expect(wrapper.text()).toMatch(/Ce que c'est :\s+un comparateur de prix/u)
+    expect(wrapper.find('[data-testid="press-contact"]').text()).toMatch(
+      /^Contact presse :\s+\S/u
+    )
   })
 
   it('leaves out a figure that is missing, never a zero', async () => {

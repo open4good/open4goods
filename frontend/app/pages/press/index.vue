@@ -13,7 +13,7 @@
     <v-container class="press-page__content" max-width="900">
       <p class="press-page__paragraph">{{ t('press.intro') }}</p>
       <p class="press-page__paragraph" data-testid="press-contact">
-        <strong>{{ t('press.contact.title') }}</strong>
+        <strong>{{ t('press.contact.title') }}</strong>{{ ' ' }}
         <component :is="isPending('press.contact.text') ? 'mark' : 'span'">
           {{ t('press.contact.text') }}
         </component>
@@ -26,7 +26,7 @@
         </h2>
         <ul class="press-page__list">
           <li v-for="item in BRIEF_ITEMS" :key="item">
-            <strong>{{ t(`press.brief.items.${item}.label`) }}</strong>
+            <strong>{{ t(`press.brief.items.${item}.label`) }}</strong>{{ ' ' }}
             <component
               :is="
                 isPending(`press.brief.items.${item}.text`) ? 'mark' : 'span'
