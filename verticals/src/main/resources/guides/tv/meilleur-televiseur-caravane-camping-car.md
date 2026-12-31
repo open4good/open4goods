@@ -82,7 +82,7 @@ Les TV camping-car spécialisées (Antarion, Majestic, Unispectra, Carbest) sont
 
 ### 6. Score d'impact nudger : réparabilité et durée de vie
 
-Un téléviseur qu'on garde 8 ans a un impact carbone bien inférieur à deux modèles remplacés en 4 ans. Le score d'impact nudger agrège la **réparabilité** (pièces disponibles, indice officiel), la **classe énergétique** et les données environnementales déclarées. L'Antarion LED 22" affiche un **score de réparabilité de 6/10** - correct pour ce segment. Comparez les scores directement sur les fiches produit nudger.
+Un téléviseur qu'on garde 8 ans a un impact carbone bien inférieur à deux modèles remplacés en 4 ans. Le score d'impact nudger combine la **réparabilité** (indice officiel, durée de disponibilité des pièces), la **classe énergétique**, la puissance consommée, la garantie et la durée des mises à jour. L'Antarion LED 22" affiche un **score de réparabilité de 6/10** - correct pour ce segment. Comparez les scores directement sur les fiches produit nudger.
 
 ## Marques fiables (et celles à surveiller)
 
@@ -193,4 +193,4 @@ Un tuner DVB-S2 intégré simplifie l'installation et économise de la place. Un
 - [Fiche Antarion TV LED 22" Android + DVD - Satenco](https://www.satenco.com/fr/television-22-pouces/176248-antarion-tv-led-22-dvd-50cm-smart-connect-android-90-12v220v-3665476967706.html) - EAN 3665476967706, 20 W réels, score réparabilité 6/10
 
 **Méthodologie du score d'impact nudger :**
-Le score d'impact nudger agrège la classe énergétique officielle, l'indice de réparabilité (déclaré par le fabricant selon le décret français), la disponibilité des pièces détachées et les données environnementales produit. Il est recalculé chaque jour à partir des données fabricants, notamment la base européenne EPREL. Détail complet : [la méthode de l'Impact Score](/impact-score).
+Le score d'impact nudger combine la classe énergétique officielle, la puissance consommée en marche et en veille, l'indice de réparabilité ou de durabilité, la garantie, la durée de disponibilité des pièces détachées et la durée des mises à jour. Il est recalculé chaque jour à partir des données fabricants, notamment la base européenne EPREL. Détail complet : [la méthode de l'Impact Score](/impact-score).

@@ -316,6 +316,13 @@ public class ApiProperties {
 	private String backfillBackupFolder;
 
 	/**
+	 * Folder of the ImpactScore history (GOU-5818): one score file and one scale file per batch and per vertical, and
+	 * a dated copy of the ImpactScore open data. Never purged, to be backed up. Defaults to
+	 * {@code <rootFolder>/impactscore-history}.
+	 */
+	private String impactScoreHistoryFolder;
+
+	/**
 	 * JSON file where the api keeps the date of the last offer of each datasource (GOU-2037), served on
 	 * {@code GET /merchants/offer-activity}. Defaults to {@code <rootFolder>/batch-reports/datasource-offer-activity.json}.
 	 */
@@ -479,6 +486,20 @@ public class ApiProperties {
 
 	public void setBackfillBackupFolder(String backfillBackupFolder) {
 		this.backfillBackupFolder = backfillBackupFolder;
+	}
+
+	/**
+	 * @return the configured ImpactScore history folder, or {@code <rootFolder>/impactscore-history}
+	 */
+	public String getImpactScoreHistoryFolder() {
+		if (impactScoreHistoryFolder == null || impactScoreHistoryFolder.isBlank()) {
+			return rootFolder + File.separator + "impactscore-history";
+		}
+		return impactScoreHistoryFolder;
+	}
+
+	public void setImpactScoreHistoryFolder(String impactScoreHistoryFolder) {
+		this.impactScoreHistoryFolder = impactScoreHistoryFolder;
 	}
 
 	/**

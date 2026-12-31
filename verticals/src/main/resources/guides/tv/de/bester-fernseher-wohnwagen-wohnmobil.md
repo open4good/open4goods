@@ -45,7 +45,7 @@ Fernseher, die ausdrücklich für Freizeitfahrzeuge gedacht sind, vertragen Ersc
 
 ### 6. ImpactScore und Reparierbarkeit
 
-Ein Fernseher, den Sie lange behalten, ist besser als zwei, die Sie nach kurzer Zeit ersetzen. Der **ImpactScore** von Nudger (Note von 20) verbindet Reparierbarkeit, Energieeffizienzklasse und die deklarierten Produktdaten. Er misst nicht, wie lange Ersatzteile verfügbar sind: Fragen Sie danach beim Händler.
+Ein Fernseher, den Sie lange behalten, ist besser als zwei, die Sie nach kurzer Zeit ersetzen. Der **ImpactScore** von Nudger (Note von 20) verbindet Reparierbarkeit, Energieeffizienzklasse, Leistungsaufnahme, Garantie sowie die Dauer von Updates und Ersatzteilverfügbarkeit.
 
 ## Die Fallen
 
@@ -93,6 +93,6 @@ Ein eingebauter DVB-S2-Tuner vereinfacht die Installation und spart Platz. Ein s
 
 ## Methodik
 
-Der ImpactScore von Nudger verbindet die Energieeffizienzklasse, den Reparierbarkeitsindex (amtlicher Index aus Frankreich, falls angegeben) und die deklarierten Produktdaten. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL. Details: [Methode des ImpactScore](/impact-score).
+Der ImpactScore von Nudger verbindet die Energieeffizienzklasse, die Leistungsaufnahme im Betrieb und im Stand-by, den Reparierbarkeits- oder Haltbarkeitsindex, die Garantie sowie die Dauer von Updates und Ersatzteilverfügbarkeit. Er wird täglich aus Herstellerdaten berechnet, insbesondere aus der europäischen Datenbank EPREL. Details: [Methode des ImpactScore](/impact-score).
 
 Verfasst vom Nudger-Team mit Unterstützung einer KI.

@@ -30,6 +30,7 @@ import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.api.services.metriks.ProductPageClicks;
@@ -120,6 +121,9 @@ public class BatchService {
 
 	/** Storage of the monthly ImpactScore snapshots; {@code null} disables them. */
 	private ImpactScoreSnapshotRepository impactScoreSnapshotRepository;
+
+	/** ImpactScore history files (GOU-5818), {@code null} when disabled. */
+	private ImpactScoreHistoryWriter impactScoreHistoryWriter;
 
 	/** File present while a batch runs, complete or of one vertical, read by the deployments (GOU-2106). */
 	private BatchRunningMarker batchRunningMarker;
@@ -242,6 +246,15 @@ public class BatchService {
 	 */
 	public void setImpactScoreSnapshotRepository(ImpactScoreSnapshotRepository impactScoreSnapshotRepository) {
 		this.impactScoreSnapshotRepository = impactScoreSnapshotRepository;
+	}
+
+	/**
+	 * Enables the ImpactScore history files written after each batch of a vertical (GOU-5818).
+	 *
+	 * @param impactScoreHistoryWriter the history writer, {@code null} to disable it
+	 */
+	public void setImpactScoreHistoryWriter(ImpactScoreHistoryWriter impactScoreHistoryWriter) {
+		this.impactScoreHistoryWriter = impactScoreHistoryWriter;
 	}
 
 	/**
@@ -1097,13 +1110,16 @@ public class BatchService {
 			// We only score the products that are not excluded
 			Set<Product> scorable = cohort.stream().filter(e-> !e.isExcluded()).collect(Collectors.toSet());
 			logger.info("Will score {} products on a total of {}", scorable.size(), cohort.size());
-			aggregationFacadeService.score(vertical, scorable);
+			Map<String, AppliedScale> scales = aggregationFacadeService.score(vertical, scorable);
 			clearObsoleteScores(allProducts, vertical);
 			if (!impactScoreChecksPass(vertical, scorable)) {
 				timings.info("Batch of vertical {} : not indexed, ImpactScore checks failed, {} s", vertical.getId(), seconds(start));
 				return;
 			}
 			snapshotImpactScore(vertical, cohort);
+			if (impactScoreHistoryWriter != null) {
+				impactScoreHistoryWriter.write(vertical, cohort, scales);
+			}
 		} catch (Exception e) {
 			// Scores are cleared before being rebuilt: indexing now would persist partial results
 			logger.error("Scoring failed for vertical {} : nothing is indexed for this run", vertical.getId(), e);

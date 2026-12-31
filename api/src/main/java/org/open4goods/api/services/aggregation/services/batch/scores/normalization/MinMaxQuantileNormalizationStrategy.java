@@ -39,20 +39,42 @@ public class MinMaxQuantileNormalizationStrategy extends AbstractNormalizationSt
             throw new ValidationException("Invalid quantile bounds for min-max quantile normalization");
         }
 
-        List<Double> values = expandValues(context.valueFrequencies());
-        if (values.isEmpty()) {
+        ScaleBounds bounds = quantileBounds(context, quantileLow, quantileHigh);
+        if (bounds == null) {
             return handleDegenerate(attributeConfig, "Degenerate distribution for quantile normalization");
         }
 
+        double normalized = (value - bounds.lower()) / (bounds.upper() - bounds.lower());
+        return new NormalizationResult(scaleAndClamp(normalized, attributeConfig), false);
+    }
+
+    @Override
+    public ScaleBounds bounds(NormalizationContext context, AttributeConfig attributeConfig) {
+        ScoreNormalizationParams params = resolveParams(attributeConfig);
+        Double quantileLow = params.getQuantileLow();
+        Double quantileHigh = params.getQuantileHigh();
+        if (context == null || quantileLow == null || quantileHigh == null || quantileHigh <= quantileLow) {
+            return null;
+        }
+        return quantileBounds(context, quantileLow, quantileHigh);
+    }
+
+    /**
+     * The low and high quantiles of the observed values, or {@code null} when there is no value or the two
+     * quantiles are equal (degenerate distribution).
+     */
+    private ScaleBounds quantileBounds(NormalizationContext context, double quantileLow, double quantileHigh) {
+        List<Double> values = expandValues(context.valueFrequencies());
+        if (values.isEmpty()) {
+            return null;
+        }
         Collections.sort(values);
         Double lowBound = computeQuantile(values, quantileLow);
         Double highBound = computeQuantile(values, quantileHigh);
         if (lowBound == null || highBound == null || highBound <= lowBound) {
-            return handleDegenerate(attributeConfig, "Degenerate distribution for quantile normalization");
+            return null;
         }
-
-        double normalized = (value - lowBound) / (highBound - lowBound);
-        return new NormalizationResult(scaleAndClamp(normalized, attributeConfig), false);
+        return new ScaleBounds(lowBound, highBound);
     }
 
     private List<Double> expandValues(Map<Double, Integer> frequencies) {
