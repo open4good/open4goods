@@ -77,13 +77,13 @@ describe('TheMainFooterContent', () => {
     }
   )
 
-  // GOU-5346: neither page exists in the other editions.
+  // GOU-5346, GOU-5738: none of these pages exists in the other editions.
   it.each([
     { edition: 'fr-FR', shown: true },
     { edition: 'fr-BE', shown: false },
     { edition: 'de-AT', shown: false },
   ] as const)(
-    'blog and releases links in $edition: $shown',
+    'blog, releases and press links in $edition: $shown',
     async ({ edition, shown }) => {
       const { locale } = useNuxtApp().$i18n
       const initialLocale = locale.value
@@ -96,6 +96,7 @@ describe('TheMainFooterContent', () => {
 
       const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
       expect(hrefs).toContain('/opensource')
+      expect(hrefs.includes('/presse')).toBe(shown)
       // The test app gives no `href` to a `v-btn`: tests/ci/edition-french-content.spec.ts reads it on the build.
       expect(wrapper.find('.footer-link-btn').exists()).toBe(shown)
       expect(wrapper.find('latest-release-badge-stub').exists()).toBe(shown)

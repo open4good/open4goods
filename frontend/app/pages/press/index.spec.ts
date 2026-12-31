@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import {
@@ -148,6 +148,30 @@ describe('press page (GOU-5738)', () => {
         )
       ).toBe(true)
     }
+  })
+
+  // `light/logo-inversed.svg` mirrors the leaf: docs/design/mode-sombre.md excludes it.
+  it('draws the same leaf in the two logos', () => {
+    const readPaths = (file: string): string[] =>
+      [
+        ...readFileSync(
+          resolve(__dirname, '../../public/images/press', file),
+          'utf8'
+        ).matchAll(/\sd="([^"]+)"/gu),
+      ].map(match => match[1]!.replace(/\s+/gu, ' '))
+    const dark = readFileSync(
+      resolve(
+        __dirname,
+        '../../public/images/press/nudger-logo-fond-sombre.svg'
+      ),
+      'utf8'
+    )
+
+    expect(readPaths('nudger-logo.svg').length).toBeGreaterThan(0)
+    expect(readPaths('nudger-logo-fond-sombre.svg')).toEqual(
+      readPaths('nudger-logo.svg')
+    )
+    expect(dark).not.toContain('scale(-')
   })
 
   it('declares its canonical', async () => {

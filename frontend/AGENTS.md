@@ -828,9 +828,9 @@ interpolated, never `v-html`.
 
 - Page `/presse` (`app/pages/press/index.vue`, route `press`), in the fr-FR edition only (`PAGE_EDITIONS`): footer link
   behind `isRouteInEdition`, main-pages sitemap, `noindex` elsewhere. Texts in `press.*`;
-  a text between brackets waits for the owner and shows in a `<mark>`.
+  a text with brackets waits for the owner and shows in a `<mark>`. An `@` of an address is written `{'@'}` (vue-i18n).
 - Its figures and those of the home page come from one function, `resolveSiteFigures` (`app/utils/_site-figures.ts`), on
-  `/api/stats/categories`. The day shown is the one of the reading, made on the server. A missing count has no line.
+  `/api/stats/categories`. The day shown is the one of the reading, kept from the server HTML to the browser. A missing count has no line.
 - The files to download are in `app/public/images/press/`; `index.spec.ts` fails on a link without its file.
 
 ## Visitor questions funnel (ADR 0023, GOU-2818)

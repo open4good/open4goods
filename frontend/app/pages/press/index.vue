@@ -188,7 +188,7 @@ const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
 const currentLocale = computed(() => normalizeLocale(locale.value))
 
-// The day is read with the figures, on the server: the browser shows the same one.
+// The day is read with the figures: the browser shows the one of the server HTML.
 const { data: reading } = await useAsyncData<{
   figures: SiteFigures
   readAt: string
@@ -206,8 +206,8 @@ const { data: reading } = await useAsyncData<{
   { default: () => null }
 )
 
-/** A text between brackets waits for the owner. */
-const isPending = (key: string): boolean => String(t(key)).startsWith('[')
+/** A text with brackets waits for the owner. */
+const isPending = (key: string): boolean => String(t(key)).includes('[')
 
 const formatCount = (value: number): string =>
   new Intl.NumberFormat(locale.value).format(value)
