@@ -20,11 +20,13 @@ import { resolveProductColorTint } from '~/utils/_product-color-tint'
 const props = defineProps<{
   /** `COLOR` code of the attribute (`BLUE`), `null` when unknown. */
   color: string | null
+  /** French shade of the titles (`bleu nuit`): its own tint when it has one, else the tint of `color`. */
+  shade?: string | null
   /** Colour in the language of the page: accessible name and tooltip. */
   label: string
 }>()
 
-const tint = computed(() => resolveProductColorTint(props.color))
+const tint = computed(() => resolveProductColorTint(props.color, props.shade))
 </script>
 
 <style scoped lang="sass">

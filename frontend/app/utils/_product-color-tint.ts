@@ -25,12 +25,45 @@ export const PRODUCT_COLOR_TINTS: Readonly<Record<string, string>> = {
     'repeating-conic-gradient(#d3d6da 0% 25%, #ffffff 0% 50%) 50% / 50% 50%',
 }
 
-/** @returns the CSS background of a `COLOR` code, `null` for an unknown or missing colour */
-export const resolveProductColorTint = (
-  color: string | null | undefined
-): string | null => {
-  const code = color?.trim().toUpperCase()
-  return code && Object.hasOwn(PRODUCT_COLOR_TINTS, code)
-    ? PRODUCT_COLOR_TINTS[code]!
-    : null
+/**
+ * Tint of the shades (`variants.shades` of `smartphones.yml`) that must not look like another one of their colour. A shade
+ * without a tint here takes the one of its `COLOR` code.
+ */
+export const PRODUCT_SHADE_TINTS: Readonly<Record<string, string>> = {
+  'bleu nuit': '#26356b',
+  'bleu marine': '#26356b',
+  navy: '#26356b',
+  'bleu océan': '#2a5c8f',
+  'bleu clair': '#bcd3ee',
+  'bleu ciel': '#bcd3ee',
+  'bleu glacier': '#d3e3ee',
+  'vert menthe': '#cfe9d9',
+  menthe: '#cfe9d9',
+  'vert sauge': '#a9b8a0',
+  'vert olive': '#6b7043',
+  'rose poudré': '#f3dcd9',
+  'titane naturel': '#b5aca0',
+  'gris sidéral': '#55585e',
+  'noir graphite': '#4b4e54',
+  graphite: '#4b4e54',
+  'lumière stellaire': '#f3ede0',
+  lavande: '#d2c9ea',
+  'titane désert': '#c9ae93',
 }
+
+const tintOf = (
+  tints: Readonly<Record<string, string>>,
+  key: string | undefined
+): string | null => (key && Object.hasOwn(tints, key) ? tints[key]! : null)
+
+/**
+ * @param color `COLOR` code
+ * @param shade French shade of the titles, when known
+ * @returns the CSS background of the shade, else of the colour; `null` for an unknown or missing colour
+ */
+export const resolveProductColorTint = (
+  color: string | null | undefined,
+  shade?: string | null
+): string | null =>
+  tintOf(PRODUCT_SHADE_TINTS, shade?.trim().toLowerCase()) ??
+  tintOf(PRODUCT_COLOR_TINTS, color?.trim().toUpperCase())
