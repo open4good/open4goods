@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import org.open4goods.model.StandardiserService;
 
 import org.open4goods.model.attribute.AttributeType;
+import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -235,21 +236,23 @@ final class ImpactScoreV3Mapping {
      * @param brand         whether it is a brand criterion
      * @param value         the value of the product, {@code null} unless known
      * @param grade         the class of the product, {@code null} unless known and rated by class
+     * @param valueLabel    the label of the value its value table read, {@code null} unless known and read in a table
      * @param relativeValue the note counted, {@code null} when not applicable
      * @param weight        the weight in the matrix
      * @param points        the points given out of 20, {@code null} when not applicable
      * @param maxPoints     the points of the best value, {@code null} when not applicable
      * @param scale         the frozen scale, {@code null} for a brand criterion and when not applicable
      */
-    private record Line(String key, String status, boolean brand, Double value, String grade, Double relativeValue,
-            double weight, Double points, Double maxPoints, Scale scale) {
+    private record Line(String key, String status, boolean brand, Double value, String grade, String valueLabel,
+            Double relativeValue, double weight, Double points, Double maxPoints, Scale scale) {
     }
 
     /**
      * The criteria of a stored score, heaviest first. A brand criterion the brand has no value for does not count and
      * is left out: {@code brandCriteria} already says it.
      */
-    private static List<Line> lines(Product product, VerticalConfig vertical, ImpactScoreBreakdown stored) {
+    private static List<Line> lines(Product product, VerticalConfig vertical, ImpactScoreBreakdown stored,
+            Edition edition) {
         List<Line> lines = new ArrayList<>();
         double top = StandardiserService.DEFAULT_MAX_RATING;
         for (ImpactScoreBreakdown.Criterion criterion : stored.criteria()) {
@@ -260,16 +263,19 @@ final class ImpactScoreV3Mapping {
             Score score = product.getScores().get(key);
             switch (criterion.status()) {
                 case KNOWN -> {
-                    Scale scale = scale(vertical, key);
-                    lines.add(new Line(key, KNOWN, false, score.getValue(), grade(vertical, scale, score.getValue()),
+                    Scale scale = scale(vertical, key, edition);
+                    ImpactScoreCriterionValueTable table = vertical.getImpactScoreConfig().criterionValueTable(key);
+                    lines.add(new Line(key, KNOWN, false, score.getValue(),
+                            table == null ? grade(vertical, scale, score.getValue()) : null,
+                            table == null ? null : valueLabel(product, vertical, table, score.getValue(), edition),
                             criterion.value(), criterion.weight(), points, share, scale));
                 }
-                case UNKNOWN -> lines.add(new Line(key, UNKNOWN, false, null, null, criterion.value(),
-                        criterion.weight(), points, share, scale(vertical, key)));
-                case NOT_APPLICABLE -> lines.add(new Line(key, NOT_APPLICABLE, false, null, null, null,
+                case UNKNOWN -> lines.add(new Line(key, UNKNOWN, false, null, null, null, criterion.value(),
+                        criterion.weight(), points, share, scale(vertical, key, edition)));
+                case NOT_APPLICABLE -> lines.add(new Line(key, NOT_APPLICABLE, false, null, null, null, null,
                         criterion.weight(), null, null, null));
-                case BRAND_KNOWN -> lines.add(new Line(key, KNOWN, true, score.getValue(), null, criterion.value(),
-                        criterion.weight(), points, share, null));
+                case BRAND_KNOWN -> lines.add(new Line(key, KNOWN, true, score.getValue(), null, null,
+                        criterion.value(), criterion.weight(), points, share, null));
                 case BRAND_UNKNOWN -> {
                     // Not counted
                 }
@@ -277,6 +283,29 @@ final class ImpactScoreV3Mapping {
         }
         lines.sort(Comparator.comparingDouble(Line::weight).reversed().thenComparing(Line::key));
         return lines;
+    }
+
+    /**
+     * The label of the value a value table read for a product: the value of the source attribute, named as in the
+     * grades of the category ({@link #tableValueLabel}). The attributes of a product may have changed since its score
+     * was stored: a value the table no longer reads the stored number at is not named.
+     *
+     * @param product the product, with its indexed attributes
+     * @param table   the value table of the criterion
+     * @param value   the stored value of the criterion
+     * @return the label, {@code null} when the source attribute no longer gives the stored value
+     */
+    private static String valueLabel(Product product, VerticalConfig vertical, ImpactScoreCriterionValueTable table,
+            Double value, Edition edition) {
+        IndexedAttribute source = product.getAttributes() == null || table.getSource() == null ? null
+                : product.getAttributes().getIndexed().get(table.getSource());
+        AttributeConfig sourceConfig = vertical.getAttributesConfig().getAttributeConfigByKey(table.getSource());
+        String code = source == null ? null
+                : table.keyFor(source.getValue(), sourceConfig == null ? null : sourceConfig.getMappings());
+        if (code == null || value == null || !value.equals(table.getValues().get(code))) {
+            return null;
+        }
+        return tableValueLabel(vertical, table, code, edition);
     }
 
     /** The class whose number in the grading table is the value of the product, {@code null} without such a table. */
@@ -328,14 +357,16 @@ final class ImpactScoreV3Mapping {
      * @param product  the product
      * @param vertical its vertical, in version 3
      * @param stored   the breakdown of its stored score ({@link #stored})
+     * @param edition  edition of the site, for the label of a value read in a value table
      * @return the detail
      */
-    static ProductDetail productDetail(Product product, VerticalConfig vertical, ImpactScoreBreakdown stored) {
-        List<Line> lines = lines(product, vertical, stored);
+    static ProductDetail productDetail(Product product, VerticalConfig vertical, ImpactScoreBreakdown stored,
+            Edition edition) {
+        List<Line> lines = lines(product, vertical, stored, edition);
         return new ProductDetail(possibleScore(stored, lines, false), possibleScore(stored, lines, true),
                 lines.stream().map(line -> new ProductImpactScoreCriterionDto(line.key(), line.status(),
-                        line.brand() ? BRAND : null, line.value(), line.grade(), line.relativeValue(), line.weight(),
-                        line.points(), line.maxPoints())).toList());
+                        line.brand() ? BRAND : null, line.value(), line.grade(), line.valueLabel(),
+                        line.relativeValue(), line.weight(), line.points(), line.maxPoints())).toList());
     }
 
     /**
@@ -352,7 +383,7 @@ final class ImpactScoreV3Mapping {
         ImpactScoreConfig config = vertical.getImpactScoreConfig();
         ImpactScoreMeta meta = product.getImpactScoreMeta();
         ImpactScoreScale frozen = config.getScale();
-        List<Line> lines = lines(product, vertical, stored);
+        List<Line> lines = lines(product, vertical, stored, edition);
         List<ImpactScoreCalculationCriterionDto> criteria = lines.stream().map(line -> {
             AttributeConfig attribute = vertical.getAttributesConfig() == null ? null
                     : vertical.getAttributesConfig().getAttributeConfigByKey(line.key());
@@ -360,8 +391,8 @@ final class ImpactScoreV3Mapping {
             return new ImpactScoreCalculationCriterionDto(line.key(),
                     attribute == null ? null : edition.localise(attribute.getName()),
                     attribute == null ? null : unit(attribute, edition), line.status(),
-                    line.brand() ? BRAND : null, line.value(), line.grade(), line.relativeValue(), line.weight(),
-                    line.points(), line.maxPoints(), scale == null ? null : scale.type(),
+                    line.brand() ? BRAND : null, line.value(), line.grade(), line.valueLabel(), line.relativeValue(),
+                    line.weight(), line.points(), line.maxPoints(), scale == null ? null : scale.type(),
                     scale == null ? null : scale.worstValue(), scale == null ? null : scale.bestValue(),
                     scale == null ? null : scale.grades(), scale == null ? null : scale.lowValue());
         }).toList();

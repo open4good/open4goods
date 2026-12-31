@@ -2875,7 +2875,9 @@ class ProductMappingServiceTest {
                 note = Math.max(0.0, Math.min(5.0, 5.0 * (number(criterion.get("value")) - worst) / (best - worst)));
             } else {
                 note = ((List<Map<String, Object>>) criterion.get("grades")).stream()
-                        .filter(grade -> grade.get("grade").equals(criterion.get("grade")))
+                        // A class is named by grade, a value of a value table by valueLabel
+                        .filter(grade -> grade.get("grade").equals(criterion.getOrDefault("grade",
+                                criterion.get("valueLabel"))))
                         .mapToDouble(grade -> number(grade.get("relativeValue"))).findFirst().orElseThrow();
             }
             assertThat(note).as("%s: the note the file gives", criterion.get("criterion"))
@@ -2978,7 +2980,7 @@ class ProductMappingServiceTest {
                 ProductImpactScoreCriterionDto line = page.criteria().stream()
                         .filter(criterion -> criterion.criterion().equals(rule.getCriterion())).findFirst().orElseThrow();
                 assertThat(line).as("%s %s", id, rule.getCriterion()).isEqualTo(new ProductImpactScoreCriterionDto(
-                        rule.getCriterion(), "notApplicable", null, null, null, null,
+                        rule.getCriterion(), "notApplicable", null, null, null, null, null,
                         config.activeCriteriasPonderation().get(rule.getCriterion()), null, null));
                 assertThat(page.criteria().stream().filter(criterion -> criterion.points() != null)
                         .mapToDouble(ProductImpactScoreCriterionDto::maxPoints).sum())
@@ -3038,6 +3040,78 @@ class ProductMappingServiceTest {
         assertThat(index.unit()).as("an index has neither unit nor suffix: absent, never served empty").isNull();
         assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(file)).doesNotContain("\"unit\":\"\"")
                 .doesNotContain("\"unit\":null");
+    }
+
+    /**
+     * A criterion read in a value table (GOU-5825): the page and the file name the value the table read. A panel
+     * family of 0 is said "OLED", and the file gives the note of each technology; the GWP of a refrigerant stays a
+     * measure between two bounds, named "R32".
+     */
+    @Test
+    void inVersionThreeAValueReadInAValueTableIsNamedOnThePageAndInTheFile() throws Exception {
+        VerticalsConfigService verticals = realVerticals(true);
+        VerticalConfig tv = verticals.getConfigById("tv");
+        CategoryMappingServiceFullDtoTest.weighPanelFamily(verticals, tv);
+        Map<String, Double> values = someValues(tv);
+        values.put("DISPLAY_PANEL_FAMILY", 0.0);
+        Product oled = ratedInVersionThree(tv, values, Map.of());
+        oled.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY", new IndexedAttribute("DISPLAY_TECHNOLOGY", "OLED EVO"));
+
+        ProductImpactScoreStatusDto page = pageOf(oled, tv);
+        ProductImpactScoreCriterionDto panel = page.criteria().stream()
+                .filter(line -> "DISPLAY_PANEL_FAMILY".equals(line.criterion())).findFirst().orElseThrow();
+        assertThat(panel.valueLabel()).as("OLED EVO is read as OLED by the table").isEqualTo("OLED");
+        assertThat(panel.value()).isZero();
+        assertThat(panel.relativeValue()).isZero();
+        assertThat(panel.grade()).as("a value of a table is named by valueLabel alone").isNull();
+        assertThat(page.criteria()).filteredOn(line -> !"DISPLAY_PANEL_FAMILY".equals(line.criterion()))
+                .as("no value table: no label").allSatisfy(line -> assertThat(line.valueLabel()).isNull());
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(page)).as("absent, not null").containsOnlyOnce("valueLabel");
+
+        Map<String, Object> file = calculationFile(oled);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> panelOfFile = ((List<Map<String, Object>>) file.get("criteria")).stream()
+                .filter(criterion -> "DISPLAY_PANEL_FAMILY".equals(criterion.get("criterion"))).findFirst().orElseThrow();
+        assertThat(panelOfFile).containsEntry("valueLabel", "OLED").containsEntry("scaleType", "grades")
+                .doesNotContainKeys("grade", "worstValue", "bestValue", "unit");
+        assertThat(panelOfFile.get("grades").toString()).contains("grade=OLED, relativeValue=0.0",
+                "grade=QLED, relativeValue=5.0");
+        assertThat(scoreFromFile(file)).as("the note of OLED is found in the grades of the file")
+                .isCloseTo(oled.ecoscore().getValue(), offset(1e-9));
+
+        // Another technology of the table, labelled in French; one the table does not hold is unknown
+        oled.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY", new IndexedAttribute("DISPLAY_TECHNOLOGY", "QD-OLED"));
+        assertThat(pageOf(oled, tv).criteria()).filteredOn(line -> "DISPLAY_PANEL_FAMILY".equals(line.criterion()))
+                .extracting(ProductImpactScoreCriterionDto::valueLabel).containsExactly("QD-OLED");
+        // The technology changed since the batch: the stored 0 is no longer what the table reads, nothing is named
+        oled.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY", new IndexedAttribute("DISPLAY_TECHNOLOGY", "QLED"));
+        assertThat(pageOf(oled, tv).criteria()).filteredOn(line -> "DISPLAY_PANEL_FAMILY".equals(line.criterion()))
+                .extracting(ProductImpactScoreCriterionDto::valueLabel).containsOnlyNulls();
+        values.remove("DISPLAY_PANEL_FAMILY");
+        Product unknown = ratedInVersionThree(tv, values, Map.of());
+        unknown.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY", new IndexedAttribute("DISPLAY_TECHNOLOGY", "MICRO_LED"));
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(pageOf(unknown, tv))).as("unknown: no label")
+                .doesNotContain("valueLabel");
+
+        // A table of measures: an air conditioner on R32 keeps its bounds, and its GWP of 675 is named
+        VerticalConfig airConditioner = verticals.getConfigById("air-conditioner");
+        Map<String, Double> measures = someValues(airConditioner);
+        measures.put("REFRIGERANT_GWP", 675.0);
+        Product r32 = ratedInVersionThree(airConditioner, measures, Map.of());
+        r32.getAttributes().getIndexed().put("REFRIGERANT_NAME", new IndexedAttribute("REFRIGERANT_NAME", "R-32"));
+        ProductImpactScoreCriterionDto gwp = pageOf(r32, airConditioner).criteria().stream()
+                .filter(line -> "REFRIGERANT_GWP".equals(line.criterion())).findFirst().orElseThrow();
+        assertThat(gwp.valueLabel()).isEqualTo("R32");
+        assertThat(gwp.value()).isEqualTo(675.0);
+        ImpactScoreCalculationCriterionDto gwpOfFile = service.getImpactScoreCalculation(r32.getId(), Edition.FR_FR)
+                .criteria().stream().filter(criterion -> "REFRIGERANT_GWP".equals(criterion.criterion())).findFirst()
+                .orElseThrow();
+        assertThat(gwpOfFile.scaleType()).isEqualTo("bounds");
+        assertThat(gwpOfFile.grades()).isNull();
+        assertThat(gwpOfFile.worstValue()).isEqualTo(2088.0);
+        assertThat(gwpOfFile.bestValue()).isEqualTo(3.0);
+        assertThat(gwpOfFile.valueLabel()).isEqualTo("R32");
+        assertThat(scoreFromFile(calculationFile(r32))).isCloseTo(r32.ecoscore().getValue(), offset(1e-9));
     }
 
     /**
