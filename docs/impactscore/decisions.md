@@ -523,8 +523,14 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Places réservées** : la version 3 n'en a pas. La valeur basse répond au même motif, un produit peu renseigné en tête.
 - **Inchangé** : seuils "Non noté", calculés sur les seules valeurs connues ; critère de marque, compté s'il est connu et
   jamais à la valeur basse.
-- **Garantie** : 0 an vaut 0, 5 ans valent 5, au-delà rien de plus, dans toutes les catégories dont la garantie est notée.
+- **Garantie** : 0 an vaut 0, 5 ans valent 5, au-delà rien de plus. Les smartphones et les climatiseurs suivent la même
+  règle à titre provisoire : c'est un choix de mise en œuvre, à confirmer avec les poids de la version 3.
+- **Froid** : pour les réfrigérateurs, congélateurs et caves à vin, les bornes du bruit et du poids sont prises aux
+  centiles 2 et 98, et non au minimum et au maximum. Même règle pour la consommation annuelle des congélateurs et des
+  caves à vin.
 - **Remplace, en version 3 seulement** (la version 2, seule active, garde ces règles) :
+  - le principe de la version 2, décidé le 08/11/2026 : un critère inconnu sort du calcul
+    ([`v2-design.md`](v2-design.md)) ;
   - le "critère manquant" de l'entrée du 17/12 (Cohorte européenne unique) : poids réparti, sans valeur de remplacement ;
   - "Aucune valeur estimée dans la note" du 29/12 (Moniteurs), pour la valeur basse seulement. Une valeur déduite d'une
     autre fiche, d'une famille ou d'un modèle n'entre toujours pas dans la note ;
@@ -534,10 +540,11 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   ans). Le générateur d'échelles liste ces critères.
 - **Limite des échelles livrées** : elles viennent des données ouvertes du 27/12/2026, pas d'un export de production. Elles
   sont marquées `provisional` et une verticale en version 3 les refuse.
-- **Climatiseurs** : la consommation à l'arrêt n'est pas dans la matrice `v3`, à titre provisoire. Sur ces données, 3
+- **Climatiseurs** : la consommation à l'arrêt n'est pas dans la matrice `v3`. C'est un choix de mise en œuvre, provisoire
+  lui aussi. Sur ces données, 3
   climatiseurs sur 111 la donnent ; 111 sont notés avec comme sans elle.
 - **Produits sans offre** : le calcul ne les renote pas. Changer d'échelle sans les renoter laisserait des notes de deux
-  échelles côte à côte ([`v3-design.md`](v3-design.md), § 5).
+  échelles côte à côte ([`v3-design.md`](v3-design.md), § 6).
 - **Clés** : bloc `v3` de `impactscores/<verticale>.yml` et `impactscores/scales/<verticale>.v3.yml`.
 - **Version de méthode** : `methodologyVersion: 3`, une verticale à la fois.
 - **Retour arrière** : revenir à `methodologyVersion: 2`, puis le calcul suivant.
