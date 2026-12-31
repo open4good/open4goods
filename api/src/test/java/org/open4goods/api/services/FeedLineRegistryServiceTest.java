@@ -1027,6 +1027,105 @@ class FeedLineRegistryServiceTest {
 		assertThat(handedOver()).isEmpty();
 	}
 
+	/**
+	 * The api is stopped right after the merge of a pass, and the pass resumed reads its last file again (GOU-5539): the
+	 * run opened again under the same id finds no observations, and holds this file alone. It did not read the other
+	 * files of the pass: it removes nothing at once, although the journal still proves the pass.
+	 */
+	@Test
+	void aPassResumedAfterItsMergeRemovesNothingAtOnce() throws IOException {
+		skip();
+		twoFilesSending();
+		write();
+		long seenAt = now.get() + 1;
+		long pass = twoFilesSending();
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport().entries()).isEqualTo(3);
+
+		skip();
+		assertThat(sending(url(1), now.get() + 2, pass, FeedReadOutcome.OK, line(3, "price", "30"))).isEmpty();
+		write();
+		assertThat(registry.reports().get("shop.yml")).hasSize(3);
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().removed()).isZero();
+		assertThat(lastReport().entries()).isEqualTo(3);
+		assertThat(handedOver()).isEmpty();
+		assertThat(registry.isAbsent("shop.yml", id(1), seenAt)).isFalse();
+	}
+
+	/**
+	 * A group reset between two files of a pass, or whose files were deleted: the run opened again holds the last file
+	 * alone, and the lines of the first one were skipped. Their offers are not gone.
+	 */
+	@Test
+	void aGroupResetBetweenTwoFilesOfAPassRemovesNothingAtOnce() throws IOException {
+		skip();
+		twoFilesSending();
+		write();
+		long seenAt = now.get() + 1;
+
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		assertThat(sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"), line(2, "price", "20")))
+				.as("skipped: their offers keep the date of the first pass").isEmpty();
+		assertThat(registry.reset("shop.yml")).isTrue();
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().entries()).isEqualTo(1);
+		assertThat(handedOver()).isEmpty();
+		assertThat(registry.isAbsent("shop.yml", id(1), seenAt)).isFalse();
+		assertThat(registry.isAbsent("shop.yml", id(2), seenAt)).isFalse();
+	}
+
+	/**
+	 * The run of a pass that read each of its files itself stays complete: with a file read twice by the pass, with a
+	 * file read again by hand and merged meanwhile.
+	 */
+	@Test
+	void aPassThatReadEachOfItsFilesIsCompleteEvenWithAFileReadAgain() throws IOException {
+		skip();
+		twoFilesSending();
+		write();
+
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(0), now.get() + 1, pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(0), now.get() + 2, null, FeedReadOutcome.OK, line(1, "price", "10"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("OFF_PASS");
+		sending(url(1), now.get() + 3, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport().removed()).isEqualTo(1);
+		assertThat(handedOver()).containsExactly(id(2));
+	}
+
+	/** A datasource of the group without URL: its pass is incomplete for the journal, as before, and still merged. */
+	@Test
+	void aPassOfAGroupWithAUrlMissingIsMergedAsIncomplete() throws IOException {
+		skip();
+		DataSourceProperties withoutUrl = datasource("shop.yml", "shop-2");
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop, withoutUrl), List.of(shop, withoutUrl));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport().entries()).isEqualTo(2);
+	}
+
+	/** One hour later, a pass of shop.yml: two lines in its first file, one in the second. @return its start */
+	private long twoFilesSending() {
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"), line(2, "price", "20"));
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		return pass;
+	}
+
 	/** Feed down, frozen or out of the configuration: no run merges its group any more, the clock does. */
 	@Test
 	void aGroupNoLongerReadLosesItsEntries48HoursAfterTheyWereSeen() throws IOException {

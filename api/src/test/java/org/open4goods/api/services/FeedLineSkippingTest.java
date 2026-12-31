@@ -476,6 +476,39 @@ class FeedLineSkippingTest {
 		}
 	}
 
+	/**
+	 * The api is stopped right after the merge of a pass of two files, then resumes the pass at its last file
+	 * (GOU-5539). The journal still proves the pass, but the run opened again read this file alone: the offers of the
+	 * first file, skipped, stay.
+	 */
+	@Test
+	void aPassResumedAfterItsMergeKeepsTheOffersOfTheFilesItDoesNotReadAgain() throws Exception {
+		followOffers();
+		DataSourceProperties files = group(FILES);
+		files.getCsvDatasource().setDatasourceUrls(new LinkedHashSet<>(List.of(FILE_A, FILE_B)));
+		long pass = 0;
+		for (int day = 0; day < 3; day++) {
+			now.addAndGet(DAY);
+			pass = journal.startPass(List.of(files), List.of(files));
+			read(FILES, FILE_A, pass, FeedReadOutcome.OK, 2, row("a", 20), OTHER);
+			read(FILES, FILE_B, pass, FeedReadOutcome.OK, 2, THIRD, FOURTH);
+		}
+		assertThat(lastReport(FILES).kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(kept(GTIN)).as("skipped for 2 days").containsExactly("a 20.0");
+
+		now.addAndGet(Duration.ofMinutes(3).toMillis());
+		followOffers();
+		assertThat(read(FILES, FILE_B, pass, FeedReadOutcome.OK, 2, THIRD, FOURTH)).doesNotContain(GTIN);
+		assertThat(expiry.verdict(FILES, pass)).as("the journal still proves the pass").isEqualTo(PassVerdict.COMPLETE);
+		assertThat(lastReport(FILES).kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport(FILES).unfollowed()).isZero();
+		assertThat(handedOver()).isEmpty();
+		AggregatedPrice offer = products.get(Long.valueOf(GTIN)).getPrice().getOffers().iterator().next();
+		assertThat(expiry.isExpired(offer, Long.valueOf(GTIN))).isFalse();
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+		assertThat(kept(OTHER.gtin())).containsExactly("other 50.0");
+	}
+
 	/** Criterion: registry lost. The first complete pass that follows tells which older offers are gone. */
 	@Test
 	void afterALostRegistryTheNextCompletePassRemovesTheOlderOffersItDidNotSee() throws Exception {
