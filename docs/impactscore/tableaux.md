@@ -24,11 +24,13 @@ dans [v2-design.md](v2-design.md), les décisions dans [decisions.md](decisions.
   dit pas qu'une source couvre la catégorie. Une source listée peut être éteinte par un autre réglage : la lecture des
   sites des fabricants s'active marque par marque.
 - **Valeurs écartées** : une source dont la valeur sort de ces bornes ne compte pas ; sans autre source, la donnée
-  n'est ni affichée ni notée. Une donnée absente du tableau n'a pas de borne.
+  n'est ni affichée ni notée. Une donnée absente du tableau n'a pas de borne, et un minimum ou un maximum vide veut
+  dire qu'il n'y en a pas de ce côté.
 - **Valeurs signalées** : un contrôle des produits notés, après le calcul des notes. Une valeur hors de ces bornes lève
-  une alerte interne, mais elle compte quand même dans la note. Un minimum ou un maximum vide veut dire qu'il n'y a pas
-  de borne de ce côté. "Source officielle attendue" : l'alerte est levée seulement si une valeur d'EPREL ou d'un
-  registre existe pour le produit et n'a pas été retenue. Un produit sans valeur officielle n'est pas signalé.
+  une alerte interne, mais elle compte quand même dans la note. Les cases vides se lisent comme ci-dessus : sans
+  minimum ni maximum, seule la source est contrôlée. "Source officielle attendue" : l'alerte est levée seulement si
+  une valeur d'EPREL ou d'un registre existe pour le produit et n'a pas été retenue. Un produit sans valeur officielle
+  n'est pas signalé.
 - **Critères calculés** : les critères tirés d'une ou de plusieurs autres données.
 
 ## Régénérer
