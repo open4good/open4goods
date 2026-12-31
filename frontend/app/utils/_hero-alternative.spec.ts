@@ -8,6 +8,7 @@ import {
   HERO_ALTERNATIVE_BLOCKING_KEYS,
   HERO_ALTERNATIVE_CAPACITIES,
   pickHeroAlternative,
+  resolveCandidateNewPrice,
 } from './_hero-alternative'
 
 const fridge = (overrides: Partial<ProductDto> = {}): ProductDto =>
@@ -212,5 +213,35 @@ describe('pickHeroAlternative', () => {
 
   it('needs a page to link to', () => {
     expect(pickHeroAlternative([card({ fullSlug: '' })], reference)).toBeNull()
+  })
+
+  it('compares the new price of the line that a candidate stands for (GOU-5763)', () => {
+    const line = (price: number | null, gtin = '9') =>
+      card({
+        offers: {
+          bestNewOffer: { price: 1 },
+          line: {
+            offersCount: 2,
+            newPrice:
+              price == null ? undefined : { price, fullSlug: '/other-colour' },
+            colors: [{ gtin }],
+          },
+        },
+      } as Partial<ProductCardDto>)
+    const cheaper = line(reference.newPrice - 10)
+
+    expect(pickHeroAlternative([cheaper], reference)).toBe(cheaper)
+    expect(resolveCandidateNewPrice(cheaper)?.fullSlug).toBe('/other-colour')
+    expect(
+      pickHeroAlternative(
+        [
+          line(reference.newPrice),
+          line(null),
+          // Another colour of the product, its barcode with a leading zero
+          line(reference.newPrice - 10, `0${reference.gtin}`),
+        ],
+        reference
+      )
+    ).toBeNull()
   })
 })

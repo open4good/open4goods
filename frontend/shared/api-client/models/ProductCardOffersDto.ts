@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductLineDto } from './ProductLineDto'
+import {
+  ProductLineDtoFromJSON,
+  ProductLineDtoFromJSONTyped,
+  ProductLineDtoToJSON,
+  ProductLineDtoToJSONTyped,
+} from './ProductLineDto'
 import type { ProductCardOfferDto } from './ProductCardOfferDto'
 import {
   ProductCardOfferDtoFromJSON,
@@ -62,6 +69,10 @@ export interface ProductCardOffersDto {
    * Price trend of second-hand offers
    */
   occasionTrend?: ProductPriceTrendDto
+  /**
+   * Line that the product stands for, only in a list with one entry per line
+   */
+  line?: ProductLineDto
 }
 
 /**
@@ -119,6 +130,8 @@ export function ProductCardOffersDtoFromJSONTyped(
       json['occasionTrend'] == null
         ? undefined
         : ProductPriceTrendDtoFromJSON(json['occasionTrend']),
+    line:
+      json['line'] == null ? undefined : ProductLineDtoFromJSON(json['line']),
   }
 }
 
@@ -147,5 +160,6 @@ export function ProductCardOffersDtoToJSONTyped(
           ),
     newTrend: ProductPriceTrendDtoToJSON(value['newTrend']),
     occasionTrend: ProductPriceTrendDtoToJSON(value['occasionTrend']),
+    line: ProductLineDtoToJSON(value['line']),
   }
 }

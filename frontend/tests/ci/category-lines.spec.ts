@@ -1,0 +1,78 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * A list with one entry per model and capacity (GOU-5763). The stub answers it on one page of the list, the other pages
+ * keep one entry per product (fixtures/products-cards-tv-lines.json).
+ */
+const LINES = '/televiseurs?page=9'
+const PAGES = '/televiseurs?page=8'
+
+const cards = (page: Page) => page.locator('.list-product-card')
+const plain = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+test.describe('server HTML', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('a card shows the price, the offers and the colours of its line', async ({
+    page,
+  }) => {
+    expect((await page.goto(LINES))?.status()).toBe(200)
+    await expect(cards(page)).toHaveCount(4)
+
+    const card = cards(page).first()
+    await expect(card.getByRole('heading')).toHaveText(
+      'Samsung Galaxy S25 128 Go'
+    )
+    const price = card.locator('.product-price-rows a')
+    expect(plain(await price.innerText())).toBe('dès 424,98 €')
+    await expect(price).toHaveAttribute('href', /-vert$/)
+    await expect(card.getByText('60 offres')).toBeVisible()
+
+    const colors = card.getByRole('list', { name: 'Couleurs' })
+    await expect(colors.getByRole('link')).toHaveCount(4)
+    await expect(
+      colors.getByRole('link', { name: 'Samsung Galaxy S25 128 Go, Bleu' })
+    ).toHaveAttribute('href', /-bleu$/)
+
+    // One colour is not a choice, and a page alone on its line keeps its own offer.
+    for (const index of [2, 3]) {
+      await expect(
+        cards(page).nth(index).locator('.product-line-colors')
+      ).toHaveCount(0)
+    }
+    await expect(
+      cards(page).nth(3).locator('.product-price-rows a')
+    ).toHaveAttribute('href', /^\/contrib\//)
+  })
+
+  test('a list without lines keeps the offers of its pages', async ({
+    page,
+  }) => {
+    expect((await page.goto(PAGES))?.status()).toBe(200)
+    await expect(cards(page).first()).toBeVisible()
+    await expect(
+      page.locator('.product-line-colors, .product-price-rows__count')
+    ).toHaveCount(0)
+  })
+})
+
+for (const width of [390, 1440]) {
+  test(`the swatches can be reached and tapped at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(LINES, { waitUntil: 'networkidle' })
+
+    const swatches = cards(page).nth(1).locator('.product-line-colors a')
+    await expect(swatches).toHaveCount(5)
+    for (const swatch of await swatches.all()) {
+      const box = (await swatch.boundingBox())!
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24)
+    }
+    // Not under the link that covers the card.
+    await swatches.nth(2).click({ trial: true })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width)
+  })
+}

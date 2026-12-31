@@ -36,6 +36,12 @@
               (item.product.gtin ? `#${item.product.gtin}` : ''))
           }}
         </div>
+        <!-- A click on the row opens the head of the line. -->
+        <ProductLineColors
+          :product="item.product"
+          :name="resolveTableProductName(item.product)"
+          @click.stop
+        />
       </div>
     </template>
 
@@ -72,6 +78,7 @@ import type {
   FieldMetadataDto,
   ProductCardDto,
 } from '~~/shared/api-client'
+import ProductLineColors from '~/components/product/ProductLineColors.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
@@ -392,12 +399,13 @@ const rows = computed<CategoryProductTableRow[]>(() => {
       compare: null,
       brand: product.identity?.brand,
       model:
-        product.identity?.model ??
-        product.identity?.bestName ??
-        product.identity?.brand,
+        (product.offers?.line && resolveTableProductName(product)) ||
+        (product.identity?.model ??
+          product.identity?.bestName ??
+          product.identity?.brand),
       impactScore: resolvePrimaryImpactScore(product),
       bestPrice: bestPriceLabel(product),
-      offersCount: product.offers?.offersCount ?? 0,
+      offersCount: (product.offers?.line ?? product.offers)?.offersCount ?? 0,
     }
 
     attributeColumns.value.forEach(column => {

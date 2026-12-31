@@ -18,8 +18,34 @@
           {{ badge.label }}
         </span>
 
+        <!-- Price of a line (GOU-5763): it leads to the page that has it, not to a merchant. -->
+        <NuxtLink
+          v-if="badge.to"
+          v-ripple
+          :to="badge.to"
+          :rel="nofollowLinks ? 'nofollow' : undefined"
+          class="v-btn v-btn--slim text-action-secondary v-btn--density-compact v-btn--size-default v-btn--variant-text product-price-rows__content"
+          :aria-label="
+            t('category.lines.priceLink', {
+              name: resolveProductCardName(product, locale),
+              condition: badge.label,
+              price: badge.price,
+            })
+          "
+          data-list-product-link
+        >
+          <span class="v-btn__overlay" /><span class="v-btn__underlay" />
+          <span class="v-btn__content">
+            <span class="product-price-rows__from">{{
+              t('category.lines.from')
+            }}</span>
+            <span class="product-price-rows__amount">{{ badge.price }}</span>
+          </span>
+        </NuxtLink>
+
         <!-- Price Area (Clickable). Plain HTML with the classes of `v-btn` (GOU-5558). -->
         <a
+          v-else
           v-ripple
           :href="badge.url"
           target="_blank"
@@ -191,6 +217,9 @@
         </v-menu>
       </div>
     </template>
+    <p v-if="lineBadges.length" class="product-price-rows__count">
+      {{ formatOffersCount(product, translatePlural) }}
+    </p>
   </div>
 </template>
 
@@ -214,9 +243,11 @@ import type {
   ProductDto,
   ProductAggregatedPriceDto,
   ProductCardOfferDto,
+  ProductLinePriceDto,
 } from '~~/shared/api-client'
 import {
   formatBestPrice,
+  formatOffersCount,
   formatPrice,
   resolveOfferHref,
   AFFILIATE_LINK_REFERRER_POLICY,
@@ -227,12 +258,15 @@ import {
   offersOfBucket,
   type OfferBucket,
 } from '~~/shared/utils/offer-condition'
+import { resolveProductCardName } from '~/utils/_product-title-resolver'
 
 const props = defineProps<{
   product: ProductDto | ProductCardDto
   variant?: 'default' | 'compact'
   /** Number of offer lines shown, in order (new, occasion, best price); all by default. */
   limit?: number
+  /** For the links of a line towards its pages. */
+  nofollowLinks?: boolean
 }>()
 
 defineSlots<{
@@ -241,7 +275,8 @@ defineSlots<{
 }>()
 const slots = useSlots()
 
-const { t, n } = useI18n()
+const { t, n, locale } = useI18n()
+const { translatePlural } = usePluralizedTranslation()
 const marketCurrency = useMarketCurrency()
 const {
   extractTokenFromLink,
@@ -418,11 +453,43 @@ type Badge = {
   favicon?: string
   merchantName?: string
   url?: string
+  /** Page of the line that has the price, instead of an offer. */
+  to?: string
   offer?: PriceOffer
   alternatives: AlternativeOffer[]
 }
 
+const lineBadge = (price: ProductLinePriceDto | undefined): Badge[] => {
+  if (typeof price?.price !== 'number' || !price.fullSlug) {
+    return []
+  }
+  const isNew = price.condition === 'NEW'
+  return [
+    {
+      key: isNew ? 'new' : 'occasion',
+      label: isNew
+        ? t('category.products.pricing.newOfferLabel')
+        : t('category.products.pricing.occasionOfferLabel'),
+      price: formatPrice(price.price, n, price.currency),
+      appearance: isNew ? 'new' : 'occasion',
+      to: price.fullSlug,
+      alternatives: [],
+    },
+  ]
+}
+
+/** Prices of the line that the card stands for; on one row, the price that the list sorts and filters. */
+const lineBadges = computed<Badge[]>(() => {
+  const line = props.product.offers?.line
+  return props.limit === 1
+    ? lineBadge(line?.bestPrice)
+    : [...lineBadge(line?.newPrice), ...lineBadge(line?.usedPrice)]
+})
+
 const offerBadges = computed<Badge[]>(() => {
+  if (lineBadges.value.length) {
+    return lineBadges.value
+  }
   const entries: Badge[] = []
   const newOffer = props.product.offers?.bestNewOffer
   const occasionOffer = props.product.offers?.bestOccasionOffer
@@ -650,6 +717,16 @@ const trackOfferClick = (
     font-size: 1.4rem
     font-weight: 700
     white-space: nowrap
+
+  &__from
+    font-size: 0.75rem
+    color: rgb(var(--v-theme-text-secondary))
+
+  &__count
+    margin: 0
+    padding: 0.25rem 0.5rem
+    font-size: 0.75rem
+    color: rgb(var(--v-theme-text-secondary))
 
   &__merchant
     flex: 1 1 0

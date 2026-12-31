@@ -63,6 +63,14 @@
             </h2>
           </div>
 
+          <ProductLineColors
+            :product="product"
+            :name="
+              resolveListProductName(product) ||
+              $t('category.products.untitledProduct')
+            "
+          />
+
           <ul
             v-if="popularAttributesByProduct(product).length"
             class="category-product-list__attributes"
@@ -143,6 +151,7 @@ import { buildProductImageAlt } from '~/utils/images/product-image-alt'
 import { mdiImageOffOutline } from '@mdi/js'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
+import ProductLineColors from '~/components/product/ProductLineColors.vue'
 import ProductPriceRows from '~/components/product/ProductPriceRows.vue'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
 import {

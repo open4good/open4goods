@@ -289,6 +289,34 @@ describe('CategoryProductTable', () => {
     expect(wrapper.emitted('update:sort-field')).toBeUndefined()
   })
 
+  it('shows the name, the price and the offers of a line (GOU-5763)', async () => {
+    const page = buildProduct({ identity: { model: 'SM-S931B' } })
+    const line = {
+      ...page,
+      names: { displayName: 'Galaxy S25 128 Go' },
+      offers: {
+        ...page.offers,
+        line: {
+          offersCount: 60,
+          bestPrice: { price: 424.98, currency: 'EUR' as const },
+          colors: [],
+        },
+      },
+    }
+
+    const wrapper = await mountTable({ products: [page, line] })
+    const [pageRow, lineRow] = wrapper
+      .getComponent(VDataTableStub)
+      .props('items') as Array<Record<string, unknown>>
+
+    expect(pageRow).toMatchObject({ model: 'SM-S931B', offersCount: 2 })
+    expect(lineRow).toMatchObject({
+      model: 'Galaxy S25 128 Go',
+      offersCount: 60,
+    })
+    expect(lineRow!.bestPrice).toContain('424')
+  })
+
   it('hides the internal Vuetify footer for external pagination', async () => {
     const wrapper = await mountTable()
 
