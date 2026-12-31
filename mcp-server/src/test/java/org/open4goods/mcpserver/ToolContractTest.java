@@ -138,10 +138,15 @@ class ToolContractTest {
                 .allMatch(field -> impactScore.path("properties").has(field));
         assertThat(impactScore.path("properties").path("positionLevel").path("description").asString())
                 .contains("Absent pour une note de méthodologie 3");
+        assertThat(impactScore.path("properties").path("noPositionReason").path("description").asString())
+                .contains("NOT_IN_LAST_RANKING", "seuls les produits avec une offre sont classés");
         for (JsonNode criterion : List.of(property(sheet, property(sheet, sheet, "criteria"), "items"),
                 property(comparison, property(comparison, compared, "criteria"), "items"))) {
-            assertThat(List.of("status", "points", "maxPoints"))
+            assertThat(List.of("status", "points", "maxPoints", "valueLabel"))
                     .allMatch(field -> criterion.path("properties").has(field));
+            assertThat(criterion.path("properties").path("valueLabel").path("description").asString())
+                    .contains("lue dans une table", "R32", "OLED");
+            assertThat(names(criterion.path("required"))).doesNotContain("valueLabel");
             assertThat(criterion.path("properties").path("status").path("description").asString())
                     .contains("known", "unknown", "notApplicable");
         }

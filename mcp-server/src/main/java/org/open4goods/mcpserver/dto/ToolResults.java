@@ -36,6 +36,15 @@ public final class ToolResults {
             + "Ce n'est pas une appréciation de l'ImpactScore sur 20. Absent pour une note de méthodologie 3 : "
             + "betterThanPercent dit la position.";
 
+    /**
+     * Schema description of {@code impactScore.noPositionReason}: a rated product without offer has a score and no
+     * position, which must read neither as "not rated" nor as "alone in its category".
+     */
+    static final String NO_POSITION_REASON_DESCRIPTION = "Pourquoi un produit noté n'a pas de position. "
+            + "NOT_IN_LAST_RANKING : il n'avait pas d'offre au dernier calcul des notes, et seuls les produits avec "
+            + "une offre sont classés ; son ImpactScore reste valable, sans rang ni effectif à citer. METHODOLOGY_V1 : "
+            + "sa catégorie utilise encore la méthodologie 1, dont le serveur ne donne pas les rangs.";
+
     private ToolResults() {
     }
 
@@ -71,7 +80,8 @@ public final class ToolResults {
      * @param notRatedReason     why the product is not rated: {@code UNCLASSIFIED} (no category yet),
      *                           {@code CATEGORY_NOT_COVERED} (a category Nudger does not rate) or front-api's reason
      * @param noPositionReason   why a rated product has no position: {@code METHODOLOGY_V1} (its category still uses
-     *                           methodology 1) or {@code NOT_IN_LAST_RANKING} (no offer at the last scoring run)
+     *                           methodology 1) or {@code NOT_IN_LAST_RANKING} (no offer at the last scoring run: only
+     *                           the products with an offer are ranked)
      * @param methodologyVersion version of the methodology the score was computed with; for a product that is not
      *                           rated, the one of its category. Between the deployment of a version and its batch,
      *                           a score is still of the version before
@@ -85,7 +95,8 @@ public final class ToolResults {
     public record ImpactScoreView(boolean rated, @Nullable Double scoreOn20, @Nullable Integer position,
             @Nullable Integer rankedAmong, @Nullable Integer betterThanPercent,
             @JsonPropertyDescription(POSITION_LEVEL_DESCRIPTION) @Nullable String positionLevel,
-            @Nullable String notRatedReason, @Nullable String noPositionReason,
+            @Nullable String notRatedReason,
+            @JsonPropertyDescription(NO_POSITION_REASON_DESCRIPTION) @Nullable String noPositionReason,
             @JsonPropertyDescription("Version de la méthodologie de la note ; pour un produit non noté, celle de sa "
                     + "catégorie.") @Nullable Integer methodologyVersion,
             @JsonPropertyDescription("Méthodologie 3 : nombre de critères dont la valeur est connue pour ce produit, "
@@ -185,6 +196,7 @@ public final class ToolResults {
      * @param status        methodology 3: {@code known}, {@code unknown} or {@code notApplicable}
      * @param points        methodology 3: points given to the ImpactScore, out of 20
      * @param maxPoints     methodology 3: points of the best value
+     * @param valueLabel    methodology 3, criterion read in a value table: the value read for the product
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,
@@ -201,7 +213,20 @@ public final class ToolResults {
             @JsonPropertyDescription("Méthodologie 3 : points que le critère donne à l'ImpactScore, sur 20. La somme "
                     + "des points des critères est l'ImpactScore, aux arrondis près.") @Nullable Double points,
             @JsonPropertyDescription("Méthodologie 3 : points que le critère donnerait avec la meilleure valeur.")
-            @Nullable Double maxPoints) {
+            @Nullable Double maxPoints,
+            @JsonPropertyDescription("Méthodologie 3, critère dont la valeur est lue dans une table : la valeur lue "
+                    + "pour ce produit (« R32 » pour le fluide d'un climatiseur, « OLED » pour la dalle d'un "
+                    + "téléviseur), à citer pour dire ce que vaut le produit sur ce critère. Absent pour les autres "
+                    + "critères et quand la valeur est inconnue.") @Nullable String valueLabel) {
+
+        /** A criterion of methodology 3 that is not read in a value table. */
+        public CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,
+                @Nullable Boolean imputed, @Nullable String type, @Nullable String source, @Nullable String edition,
+                @Nullable String sourceUrl, @Nullable String note, @Nullable String status, @Nullable Double points,
+                @Nullable Double maxPoints) {
+            this(id, name, scoreOn20, weightPercent, imputed, type, source, edition, sourceUrl, note, status, points,
+                    maxPoints, null);
+        }
 
         /** A criterion before methodology 3, with its brand fields. */
         public CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,
@@ -349,10 +374,12 @@ public final class ToolResults {
             @Nullable List<SourceView> reasonSources,
             @JsonPropertyDescription("Méthodologie 3 : unité de worstValue et bestValue.") @Nullable String unit,
             @JsonPropertyDescription("Méthodologie 3. bounds : la note va de worstValue à bestValue. grades : la "
-                    + "note est celle de la classe du produit (grades).") @Nullable String scaleType,
+                    + "note est celle de la classe du produit, ou de la valeur lue pour lui dans une table "
+                    + "(technologie de dalle d'un téléviseur), donnée dans grades.") @Nullable String scaleType,
             @JsonPropertyDescription("Méthodologie 3 : valeur qui vaut 0 sur 20.") @Nullable Double worstValue,
             @JsonPropertyDescription("Méthodologie 3 : valeur qui vaut 20 sur 20.") @Nullable Double bestValue,
-            @JsonPropertyDescription("Méthodologie 3 : note sur 20 de chaque classe, la meilleure d'abord.")
+            @JsonPropertyDescription("Méthodologie 3 : note sur 20 de chaque classe, ou de chaque valeur d'une table "
+                    + "(« OLED », « QLED »), la meilleure d'abord.")
             @Nullable List<GradeView> grades,
             @JsonPropertyDescription("Méthodologie 3 : note sur 20 comptée pour un produit dont la valeur est "
                     + "inconnue.") @Nullable Double lowScoreOn20) {
@@ -370,7 +397,7 @@ public final class ToolResults {
     public record SourceView(String title, String url) {
     }
 
-    /** Score out of 20 of one class of a criterion rated by class (methodology 3). */
+    /** Score out of 20 of one class, or of one value of a value table of codes, of a criterion (methodology 3). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record GradeView(String grade, double scoreOn20) {
     }

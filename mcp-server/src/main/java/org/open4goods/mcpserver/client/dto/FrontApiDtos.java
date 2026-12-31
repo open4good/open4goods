@@ -104,11 +104,18 @@ public final class FrontApiDtos {
      * {@code ProductImpactScoreCriterionDto}). {@code status} is {@code known}, {@code unknown} (counted at the low
      * value of the category, in {@code relativeValue}) or {@code notApplicable} (not counted, no points);
      * {@code type} is {@code brand} for a brand criterion. {@code relativeValue} is out of 5, {@code points} and
-     * {@code maxPoints} out of 20: the points add up to the score.
+     * {@code maxPoints} out of 20: the points add up to the score. {@code valueLabel} names the value a value table
+     * read for the product ("R32", "OLED"), for a criterion read in such a table.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record CriterionDetail(String criterion, String status, String type, Double relativeValue, Double weight,
-            Double points, Double maxPoints) {
+            Double points, Double maxPoints, String valueLabel) {
+
+        /** A criterion that is not read in a value table. */
+        public CriterionDetail(String criterion, String status, String type, Double relativeValue, Double weight,
+                Double points, Double maxPoints) {
+            this(criterion, status, type, relativeValue, weight, points, maxPoints, null);
+        }
     }
 
     /** EPREL facet, reduced to the energy label. */

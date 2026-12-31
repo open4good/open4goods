@@ -279,7 +279,9 @@ public class ProductViewMapper {
         Double possibleMin = v3 ? round(status.possibleMin()) : null;
         Double possibleMax = v3 ? round(status.possibleMax()) : null;
         Integer position = status.position();
-        if (position == null) {
+        // A product without offer is rated and not ranked (GOU-5825): front-api then gives no position, and a
+        // position or a count of 0 would be the same answer, never "0 out of 0".
+        if (position == null || position < 1 || status.ratedCount() == null || status.ratedCount() < 1) {
             return new ImpactScoreView(true, round(value), null, null, null, null, null, NOT_IN_LAST_RANKING,
                     methodology, known, total, possibleMin, possibleMax);
         }
@@ -413,7 +415,8 @@ public class ProductViewMapper {
             BrandCriterionSource brand = brandCriteria.get(key);
             CriterionView view = brand == null && !ToolResults.BRAND_CRITERION.equals(line.type())
                     ? new CriterionView(key, criterionName(key, configs, scores.get(key)), scoreOn20, weightPercent,
-                            null, null, null, null, null, null, line.status(), points, maxPoints)
+                            null, null, null, null, null, null, line.status(), points, maxPoints,
+                            StringUtils.hasText(line.valueLabel()) ? line.valueLabel().trim() : null)
                     : new CriterionView(key, BRAND_CRITERION_NAMES.getOrDefault(key, key), scoreOn20, weightPercent,
                             null, ToolResults.BRAND_CRITERION,
                             brand == null ? null : BRAND_SOURCES.getOrDefault(brand.source(), brand.source()),
