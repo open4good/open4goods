@@ -493,6 +493,16 @@ public class ImpactScoreConfig {
 	}
 
 	/**
+	 * Why a criterion has its weight, in V3 (GOU-5825): for the pages and the API only, part of neither revision.
+	 *
+	 * @param key the criterion
+	 * @return {@code v3.criteriaRationales[key]} in V3, {@code null} before V3 or when nothing is written for it
+	 */
+	public ImpactScoreCriterionRationale criterionRationale(String key) {
+		return isV3Active() && v3 != null ? v3.getCriteriaRationales().get(key) : null;
+	}
+
+	/**
 	 * The post-batch checks of the criteria in the effective version (GOU-4773), read by the api guard only: no score
 	 * and no {@link #getMethodologyRevision()} depends on them.
 	 *

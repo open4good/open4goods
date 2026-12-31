@@ -607,4 +607,34 @@ class ImpactScoreConfigTest {
         assertThat(revisions.get(0)).isNotEqualTo(revisions.get(1));
         assertThat(revisions.get(0)).as("the order of the values changes nothing").isEqualTo(revisions.get(2));
     }
+
+    @Test
+    void criteriaRationalesChangeNeitherRevision() {
+        // GOU-5825: the sentence and the sources of a weight are shown, no score reads them
+        ImpactScoreCriterionRationale.Source source = new ImpactScoreCriterionRationale.Source();
+        source.setTitle("Directive (EU) 2019/771");
+        source.setUrl("https://eur-lex.europa.eu/eli/dir/2019/771/oj");
+        ImpactScoreCriterionRationale rationale = new ImpactScoreCriterionRationale();
+        rationale.setSentence(new HashMap<>(Map.of("fr", "Le fabricant s'engage plus longtemps.")));
+        rationale.setSources(List.of(source));
+        Consumer<ImpactScoreConfig> written = config -> config.getV3()
+                .setCriteriaRationales(new HashMap<>(Map.of("A", rationale)));
+
+        assertThat(scaleRevision(written, scale -> { }, attributes -> { })).isEqualTo(scaleRevisionOf(attributes -> { }));
+
+        ImpactScoreConfig without = configWithV3();
+        without.setMethodologyVersion(3);
+        ImpactScoreConfig with = configWithV3();
+        with.setMethodologyVersion(3);
+        written.accept(with);
+        with.refreshMethodologyRevision();
+        assertThat(with.getMethodologyRevision()).isEqualTo(without.getMethodologyRevision());
+        assertThat(with.criterionRationale("A")).isSameAs(rationale);
+        assertThat(with.criterionRationale("C")).as("nothing written").isNull();
+
+        with.setMethodologyVersion(2);
+        assertThat(with.criterionRationale("A")).as("before version 3, the block is not read").isNull();
+        with.getV3().setCriteriaRationales(null);
+        assertThat(with.getV3().getCriteriaRationales()).as("an empty YAML key").isEmpty();
+    }
 }

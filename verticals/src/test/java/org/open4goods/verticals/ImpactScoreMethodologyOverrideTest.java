@@ -330,4 +330,57 @@ class ImpactScoreMethodologyOverrideTest {
         assertThatThrownBy(() -> service.readScale("oven")).as("unknown rule").isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("oven");
     }
+
+    @Test
+    void criteriaRationalesAreReadAndNeverStopTheStartupNorChangeARevision() throws IOException {
+        // GOU-5825: the shipped v3 block of the televisions, with the reasons of two weights, one of them unusable
+        String shipped = new PathMatchingResourcePatternResolver().getResource("classpath:/verticals/impactscores/tv.yml")
+                .getContentAsString(StandardCharsets.UTF_8).split("(?m)^v3:", 2)[1].split("(?m)^\\S", 2)[0];
+        Resources resources = new Resources(Map.of("tv.yml", "v3:" + shipped + """
+                  criteriaRationales:
+                    WARRANTY:
+                      sentence: {fr: "Le fabricant s'engage plus longtemps sur la tenue de l'appareil."}
+                      sources:
+                        - title: "Directive (UE) 2019/771"
+                          url: "https://eur-lex.europa.eu/eli/dir/2019/771/oj"
+                          quote: "Le vendeur répond de tout défaut de conformité"
+                          celex: "32019L0771"
+                    WEIGHT:
+                      sources:
+                        - {title: "A page without address"}
+                """));
+
+        var dormant = loadFrom(resources).getConfigById("tv").getImpactScoreConfig();
+        assertThat(dormant.effectiveMethodologyVersion()).isEqualTo(2);
+        assertThat(dormant.getMethodologyRevision())
+                .isEqualTo(load(null).getConfigById("tv").getImpactScoreConfig().getMethodologyRevision());
+        assertThat(dormant.criterionRationale("WARRANTY")).as("not read before version 3").isNull();
+
+        var written = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                resources, "tv:3", Set.of(), Set.of(), true).getConfigById("tv").getImpactScoreConfig();
+        var bare = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver(), "tv:3", Set.of(), Set.of(), true).getConfigById("tv")
+                .getImpactScoreConfig();
+        assertThat(written.getMethodologyRevision()).isEqualTo(bare.getMethodologyRevision());
+        assertThat(written.getScaleRevision()).isNotNull().isEqualTo(bare.getScaleRevision());
+
+        var warranty = written.criterionRationale("WARRANTY");
+        assertThat(warranty.getSentence()).containsEntry("fr",
+                "Le fabricant s'engage plus longtemps sur la tenue de l'appareil.");
+        assertThat(warranty.getSources()).singleElement().satisfies(source -> {
+            assertThat(source.getTitle()).isEqualTo("Directive (UE) 2019/771");
+            assertThat(source.getUrl()).isEqualTo("https://eur-lex.europa.eu/eli/dir/2019/771/oj");
+            assertThat(source.getQuote()).isEqualTo("Le vendeur répond de tout défaut de conformité");
+            assertThat(source.getCelex()).isEqualTo("32019L0771");
+        });
+
+        // A weight without sentence is a warning, never a refusal: the service above started
+        assertThat(ImpactScoreMethodology.rationaleWarnings(written))
+                .contains("v3.criteriaRationales CLASSE_ENERGY_SDR has no sentence in French",
+                        "v3.criteriaRationales BRAND_RELIABILITY has no sentence in French",
+                        "v3.criteriaRationales WEIGHT is not weighted above 0 by the v3 block",
+                        "v3.criteriaRationales WEIGHT has a source without title or https address")
+                .noneMatch(warning -> warning.contains("WARRANTY"));
+        assertThat(ImpactScoreMethodology.rationaleWarnings(bare)).as("one per weighted criterion").hasSize(12);
+    }
 }
