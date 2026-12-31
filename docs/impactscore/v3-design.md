@@ -223,7 +223,10 @@ be true:
   values;
 - the sum gives back `scores.ECOSCORE.value` (gap of 1e-9 at most). The two revisions do
   not cover the attributes of the product: an EPREL completion run outside the batch can
-  change whether a criterion applies, and the score only follows at the next batch.
+  change whether a criterion applies, and the score only follows at the next batch;
+- the known criteria are those of `impactScoreMeta.realCriteria`, in any order. The sum
+  alone does not show that a known criterion was not loaded when its value is the low
+  value.
 
 The reader loads the product with `scores`, `impactScoreMeta` and `attributes.all`.
 Without the attributes, "not applicable" reads as "unknown": the sum differs, and the
