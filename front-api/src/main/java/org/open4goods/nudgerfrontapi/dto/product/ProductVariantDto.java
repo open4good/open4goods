@@ -18,6 +18,10 @@ public record ProductVariantDto(
         @Schema(description = "Code of the colour, absent when unknown", example = "BLUE", nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
         String color,
+        @Schema(description = "Shade of the titles, in French, when it says more than the colour. Two entries may "
+                + "have the same colour and another shade", example = "bleu nuit", nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String shade,
         @Schema(description = "Colour in the language of the edition, with its shade in French; absent when unknown",
                 example = "Bleu nuit", nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)

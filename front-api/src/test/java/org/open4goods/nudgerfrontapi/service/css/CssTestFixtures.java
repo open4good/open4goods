@@ -52,11 +52,17 @@ final class CssTestFixtures {
     }
 
     static CssEligibilityService eligibility(CssProperties properties, SameProductViewService sameProductViewService) {
+        return eligibility(properties, sameProductViewService, CssDuplicateOffers.NONE);
+    }
+
+    /** With the offers of the exact duplicates of a smartphone head (GOU-5783). */
+    static CssEligibilityService eligibility(CssProperties properties, SameProductViewService sameProductViewService,
+            CssDuplicateOffers duplicateOffers) {
         ApiProperties api = new ApiProperties();
         api.setResourceRootPath("https://static.nudger.fr");
         return new CssEligibilityService(new OfferFreshnessService(new OfferFreshnessProperties()),
                 new ProductDuplicateGroupService(new MasterCanonicalProperties()),
-                sameProductViewService, properties, api);
+                sameProductViewService, duplicateOffers, properties, api);
     }
 
     /** Real title and governed attributes, as the product page builds them. */

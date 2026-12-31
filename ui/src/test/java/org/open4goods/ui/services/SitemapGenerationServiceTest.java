@@ -428,6 +428,39 @@ class SitemapGenerationServiceTest {
 				.asString().endsWith("/5-galaxy-s25");
 	}
 
+	/**
+	 * GOU-5783: an exact duplicate of a head that the sitemap leaves out (noindex) keeps its own canonical, so it stays
+	 * in the sitemap; read before its head or after it.
+	 */
+	@Test
+	void productSitemapKeepsTheExactDuplicateOfANoindexHead() throws Exception {
+		VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+				.getConfigById("smartphones");
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(smartphones));
+		service.setGoogleVariantVerticals(Set.of("smartphones"));
+		when(repository.exportVerticalForSitemap(eq("smartphones"), any(), anyInt(), any(), any()))
+				.thenAnswer(call -> Stream.of(joined(product(6L, "smartphones", "6-galaxy-s25"), 5L),
+						joined(product(5L, "smartphones", "5-galaxy-s25"), 5L)));
+
+		assertThat(service.generate()).isTrue();
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc"))
+				.as("the head read after its duplicate").singleElement().asString().endsWith("/5-galaxy-s25");
+
+		when(repository.exportVerticalForSitemap(eq("smartphones"), any(), anyInt(), any(), any()))
+				.thenAnswer(call -> {
+					Product head = joined(product(5L, "smartphones", "5-galaxy-s25"), 5L);
+					// Neither a score nor a fresh offer: the rule of the edition leaves it out
+					head.getScores().clear();
+					head.getPrice().getOffers().clear();
+					return Stream.of(head, joined(product(6L, "smartphones", "6-galaxy-s25"), 5L));
+				});
+		assertThat(service.generate()).isTrue();
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc"))
+				.as("a noindex head: its duplicate keeps its canonical").singleElement().asString()
+				.endsWith("/6-galaxy-s25");
+	}
+
 	/** Joins a page to its head as the batch does for two pages of the same product (ADR 0031). */
 	private static Product joined(Product product, long headId) {
 		ProductModelGroup group = new ProductModelGroup();

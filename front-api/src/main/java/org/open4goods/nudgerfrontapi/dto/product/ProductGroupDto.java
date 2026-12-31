@@ -15,7 +15,8 @@ public record ProductGroupDto(
         @Schema(description = "productGroupID: a stable hash of the line, 50 characters at most",
                 example = "0dbab23384c209b2bbf20af98a95d23c")
         String id,
-        @Schema(description = "Commercial name of the model, as a title writes it, without brand nor capacity",
+        @Schema(description = "Commercial name of the model, as a title writes it, without brand nor capacity: that "
+                + "of the line head, the same on every page of the line",
                 example = "Galaxy S25")
         String name,
         @Schema(description = "Storage of the line, in the unit of the vertical", example = "128", nullable = true)

@@ -33,6 +33,10 @@ export interface ProductVariantDto {
    */
   color?: string
   /**
+   * Shade of the titles, in French, when it says more than the colour. Two entries may have the same colour and another shade
+   */
+  shade?: string
+  /**
    * Colour in the language of the edition, with its shade in French; absent when unknown
    */
   colorLabel?: string
@@ -74,6 +78,7 @@ export function ProductVariantDtoFromJSONTyped(
     gtin: json['gtin'] == null ? undefined : json['gtin'],
     fullSlug: json['fullSlug'] == null ? undefined : json['fullSlug'],
     color: json['color'] == null ? undefined : json['color'],
+    shade: json['shade'] == null ? undefined : json['shade'],
     colorLabel: json['colorLabel'] == null ? undefined : json['colorLabel'],
     newPrice: json['newPrice'] == null ? undefined : json['newPrice'],
     usedPrice: json['usedPrice'] == null ? undefined : json['usedPrice'],
@@ -97,6 +102,7 @@ export function ProductVariantDtoToJSONTyped(
     gtin: value['gtin'],
     fullSlug: value['fullSlug'],
     color: value['color'],
+    shade: value['shade'],
     colorLabel: value['colorLabel'],
     newPrice: value['newPrice'],
     usedPrice: value['usedPrice'],
