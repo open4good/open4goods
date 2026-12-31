@@ -1,11 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { PRODUCT_COLOR_TINTS } from '~/utils/_product-color-tint'
+import {
+  PRODUCT_COLOR_TINTS,
+  PRODUCT_SHADE_TINTS,
+} from '~/utils/_product-color-tint'
 import ProductColorSwatch from './ProductColorSwatch.vue'
 
-const swatch = (color: string | null, label = 'Bleu nuit') =>
-  mount(ProductColorSwatch, { props: { color, label } }).get('span')
+const swatch = (
+  color: string | null,
+  label = 'Bleu nuit',
+  shade?: string | null
+) => mount(ProductColorSwatch, { props: { color, label, shade } }).get('span')
 
 describe('ProductColorSwatch (GOU-5763)', () => {
   it('draws the tint of the colour and carries its name', () => {
@@ -28,6 +34,35 @@ describe('ProductColorSwatch (GOU-5763)', () => {
       expect(dot.attributes('aria-label')).toBe('Couleur non précisée')
     }
   )
+
+  it('tells light blue and dark blue apart', () => {
+    const tint = (shade: string) =>
+      swatch('BLUE', shade, shade).attributes('style')
+
+    expect(tint('bleu clair')).toContain(PRODUCT_SHADE_TINTS['bleu clair'])
+    expect(tint('Bleu nuit')).toContain(PRODUCT_SHADE_TINTS['bleu nuit'])
+    expect(tint('bleu clair')).not.toBe(tint('Bleu nuit'))
+  })
+
+  it.each([undefined, null, '', 'bleu', 'constructor'])(
+    'keeps the tint of the colour for the shade %s',
+    shade => {
+      expect(swatch('BLUE', 'Bleu', shade).attributes('style')).toContain(
+        PRODUCT_COLOR_TINTS.BLUE
+      )
+    }
+  )
+
+  it('has a tint for shades of the smartphone vocabulary only', () => {
+    const shades = readFileSync(
+      '../verticals/src/main/resources/verticals/smartphones.yml',
+      'utf8'
+    )
+
+    for (const shade of Object.keys(PRODUCT_SHADE_TINTS)) {
+      expect(shades).toContain(`    "${shade}": `)
+    }
+  })
 
   it('has a tint for every colour the catalogue stores', () => {
     const values = readFileSync(
