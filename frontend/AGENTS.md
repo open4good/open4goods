@@ -801,7 +801,7 @@ Every downstream call should be wrapped in a thin service that:
 
 ## Price verdict (GOU-3000, GOU-3205)
 
-- `getPriceVerdict` (`app/utils/_product-verdict.ts`) compares the shown price with the usual price of `calculateUsualPrice`: the median of the shown offer's merchant in `offers.newMerchantHistory` (each merchant's prices, best or not) when it has 3 records there, uncapped (GOU-3215); otherwise, in `offers.newHistory` (best price), the median of the shown offer's merchant when it has 3 records, capped by the median of all records. Same cases as the MCP server in `app/utils/_usual-price-cases.json`. Without those records, no verdict ("Données insuffisantes", the price card is hidden): the median of all records is mostly marketplace placeholders. This rule sits behind `runtimeConfig.public.usualPriceMerchantOnly`, off by default (`NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true` on beta only): it hides about 99.9 % of the verdicts until the history records each merchant's prices. Off, the usual price falls back on the median of all records, then on front-api's average (#3914). Same rule as `ProductViewMapper.usualPrice` and `mcp.usual-price-merchant-only` on the MCP server (on by default): change both together.
+- `getPriceVerdict` (`app/utils/_product-verdict.ts`) compares the shown price with the usual price of `calculateUsualPrice`: the median of the shown offer's merchant in `offers.newMerchantHistory` (each merchant's prices, best or not) when it has 3 records there, uncapped (GOU-3215); otherwise, in `offers.newHistory` (best price), the median of the shown offer's merchant when it has 3 records, capped by the median of all records. Same cases as the MCP server in `app/utils/_usual-price-cases.json`. Without those records, no verdict ("Données insuffisantes", the price card is hidden): the median of all records is mostly marketplace placeholders. This rule sits behind `runtimeConfig.public.usualPriceMerchantOnly`, off by default in code, on in beta and prod (`NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true` in `open4goods-config`; GOU-3224: 74.8 % of products have 3 records of the shown merchant). Off, the usual price falls back on the median of all records, then on front-api's average (#3914). Same rule as `ProductViewMapper.usualPrice` and `mcp.usual-price-merchant-only` on the MCP server (on by default): change both together.
 
 ## Values of other barcodes (GOU-5506)
 
@@ -817,6 +817,13 @@ one more card of `ProductVigilanceSection`, counted by `ProductVigilanceTeaser`;
 `UNPROVEN` never shows a compared value. A `kind` it does not know, or an incomplete difference, gives the general
 sentence. The values come formatted for the edition: add the unit, never parse them. Names and merchant titles are
 interpolated, never `v-html`.
+
+## Low data quality alert (GOU-5788)
+
+`resolveLowCoverage` (`app/utils/_impact-score-v2.ts`) is its only rule: the product's `realWeightCoverage` is under
+`impactScoreConfig.reservedPlaces.minRealWeightCoverage` of its category, compared like the batch does. No threshold in the
+front; no alert without a coverage or when the category reserves no place. The callers of `useProductVigilance` (page, section,
+teaser) pass the same `categoryDetail.impactScoreConfig`, whose `reservedPlaces` goes through `toProductPageCategory`.
 
 ## Relay page (GOU-4791)
 
