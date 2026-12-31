@@ -25,8 +25,8 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 
 /**
  * What proves or contradicts that two pages are the same product (ADR 0027, section 1): the base model cited by an
- * offer title, the measures read in the titles, and the energy label values between two different EPREL numbers. A
- * shared EPREL number proves nothing, since it is often found through the model name.
+ * offer title, the measures and the colours read in the titles, and the energy label values between two different EPREL
+ * numbers. A shared EPREL number proves nothing, since it is often found through the model name.
  *
  * <p>A page whose own titles disagree is never proven (GOU-5550, GOU-5746): a title that cites another model of the
  * range, a title that sells a bundle, or two titles whose measures differ.</p>
@@ -166,14 +166,16 @@ final class SameProductProof {
 	 * @param eprel       EPREL registration number, {@code null} when unknown
 	 * @param labels      label values declared by the vertical that the page has, per attribute key
 	 * @param washerDryer whether a title names a washer dryer, whose kilograms are a washing or a drying capacity
+	 * @param colors      number of titles that give each colour family, see {@link SameProductColors#read}
 	 */
 	record Page(Product product, String citingTitle, String wholeTitle, String lot, List<Evidence> doubts,
 			List<Map<Measure, Set<Double>>> measures, Map<Measure, Map<Double, Integer>> counts, String eprel,
-			Map<String, IndexedAttribute> labels, boolean washerDryer) {
+			Map<String, IndexedAttribute> labels, boolean washerDryer, Map<String, Integer> colors) {
 
 		/** The same page when a shortened model proves nothing: only a title that holds the model whole cites it. */
 		Page citedWholeOnly() {
-			return new Page(product, wholeTitle, wholeTitle, lot, doubts, measures, counts, eprel, labels, washerDryer);
+			return new Page(product, wholeTitle, wholeTitle, lot, doubts, measures, counts, eprel, labels, washerDryer,
+					colors);
 		}
 
 		/** Whether the titles give one capacity only: washing or drying, they do not say which. */
@@ -200,7 +202,7 @@ final class SameProductProof {
 	 * @param kept       the words put end to end
 	 * @param ends       positions in {@code kept} after which a word ends, {@code kept.length()} included
 	 */
-	private record Words(List<String> words, List<String> separators, String kept, List<Integer> ends) {
+	record Words(List<String> words, List<String> separators, String kept, List<Integer> ends) {
 
 		static Words of(String title) {
 			String raw = Normalizer.normalize(title, Normalizer.Form.NFD).toUpperCase(Locale.ROOT);
@@ -270,10 +272,11 @@ final class SameProductProof {
 	 * @param citedModel      the same model without article number nor product number, that the titles cite
 	 * @param labelAttributes label attribute keys declared by the vertical
 	 * @param bundleTerms     words that name another appliance in a title of the vertical
+	 * @param colors          colours that the vertical reads in the titles
 	 * @return what the proof needs of it
 	 */
 	static Page read(Product product, String baseModel, String citedModel, Collection<String> labelAttributes,
-			Collection<String> bundleTerms) {
+			Collection<String> bundleTerms, SameProductColors colors) {
 		List<String> titles = product.getOfferNames() == null ? List.of()
 				: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted().toList();
 		List<List<String>> terms = bundleTerms.stream().map(term -> Words.of(term).words())
@@ -336,7 +339,7 @@ final class SameProductProof {
 		return new Page(product, citingTitle, wholeTitle, alone == null ? bundle : null, List.copyOf(doubts),
 				List.copyOf(measures), counts,
 				product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
-				labels, washerDryer);
+				labels, washerDryer, colors.read(titles));
 	}
 
 	/**
@@ -650,7 +653,8 @@ final class SameProductProof {
 	/**
 	 * What contradicts that two pages are the same product: a lot against an appliance alone, or two lots, whose
 	 * composition the titles do not prove the same; a measure whose values have none in common and whose most frequent
-	 * values differ; between two different EPREL numbers, a label value.
+	 * values differ; between two different EPREL numbers, a label value; two colours (GOU-5890). The colour comes last,
+	 * so that a page that differs otherwise shows the other difference.
 	 *
 	 * <p>Two values that do not measure the same thing contradict nothing (GOU-5856): the kilograms of a washer dryer
 	 * when a page gives one capacity only, washing for one page and drying for the other; the class, and what is
@@ -695,6 +699,7 @@ final class SameProductProof {
 				}
 			});
 		}
+		evidence.addAll(SameProductColors.contradictions(page.colors(), other.colors(), otherGtin));
 		return evidence;
 	}
 

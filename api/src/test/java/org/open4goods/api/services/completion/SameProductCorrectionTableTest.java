@@ -51,11 +51,12 @@ class SameProductCorrectionTableTest {
 			// The free-standing Miele G 7210 SC and the built-in G 7210 SCi, in steel and in black (GOU-5854)
 			assertThat(table.find(4002516740599L, 4002516740612L)).map(Correction::decision).contains(Decision.SEPARATE);
 			assertThat(table.find(4002516740599L, 4002516740605L)).map(Correction::decision).contains(Decision.SEPARATE);
-			// The same appliance, set apart by a volume or a capacity of a title, or by an older label (GOU-5882)
+			// The same appliance, set apart by a volume or a capacity of a title (GOU-5882)
 			assertThat(table.find(3666749552476L, 8059019069609L)).map(Correction::decision).contains(Decision.SAME);
 			assertThat(table.find(3701693517055L, 8806086664561L)).map(Correction::decision).contains(Decision.SAME);
-			assertThat(table.find(5906006943363L, 5906006943370L)).map(Correction::decision).contains(Decision.SAME);
 			assertThat(table.find(3701693521724L, 3838782659409L)).map(Correction::decision).contains(Decision.SAME);
+			// The same Amica in steel and in white: two articles, two prices (GOU-5890)
+			assertThat(table.find(5906006943363L, 5906006943370L)).map(Correction::decision).contains(Decision.SEPARATE);
 			// Two references of the manufacturer (GOU-5882)
 			assertThat(table.find(8806090608575L, 8806090605161L)).map(Correction::decision).contains(Decision.SEPARATE);
 			assertThat(table.find(3838782043383L, 3838782469565L)).map(Correction::decision).contains(Decision.SEPARATE);
