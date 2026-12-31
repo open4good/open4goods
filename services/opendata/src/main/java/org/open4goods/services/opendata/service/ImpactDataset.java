@@ -26,12 +26,10 @@ import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
-import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
-import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
@@ -307,9 +305,9 @@ final class ImpactDataset {
      * @return the {@code _source} fields the rows read, on top of {@link #COMMON_SOURCE_FIELDS}: the value of
      *         each published attribute and, per source, the datasource name, raw and cleaned values (GOU-2327). Never the
      *         whole {@code attributes.indexed.<key>}, whose sources weigh tens of KB per product. In version 3, also
-     *         what the stored ImpactScore is read from: the assessment, the rank, the score, the scores of the
-     *         weighted criteria and the raw attributes of the "not applicable" rules, without which such a criterion
-     *         reads as unknown.
+     *         what {@link #storedBreakdown} reads: the assessment, the rank, the score, the score of every criterion
+     *         of the {@code v3} block, never a part of them, and the raw attributes of the "not applicable" rules.
+     *         Without one of these, the stored score is not found again and the row holds no score.
      */
     List<String> sourceFields() {
         List<String> fields = new ArrayList<>(attributes.stream().flatMap(key -> Stream.of(
@@ -320,10 +318,13 @@ final class ImpactDataset {
         if (scored != null) {
             fields.addAll(List.of("impactScoreMeta", "ranking.globalPosition", "ranking.globalCount",
                     "scores." + Product.ECOSCORE_NAME));
-            scoredCriteria.forEach(key -> fields.add("scores." + key));
             ImpactScoreV3Config v3 = scored.getV3();
-            if (v3 != null && v3.getNotApplicable() != null) {
-                v3.getNotApplicable().stream().map(ImpactScoreNotApplicableRule::getAttribute).distinct()
+            if (v3 != null) {
+                Stream.of(v3.getCriteriasPonderation(), v3.getBrandCriteriasPonderation()).filter(Objects::nonNull)
+                        .flatMap(weights -> weights.keySet().stream()).sorted().distinct()
+                        .forEach(key -> fields.add("scores." + key));
+                Stream.ofNullable(v3.getNotApplicable()).flatMap(List::stream)
+                        .map(ImpactScoreNotApplicableRule::getAttribute).sorted().distinct()
                         .forEach(attribute -> fields.add("attributes.all." + attribute + ".value"));
             }
         }
@@ -374,14 +375,14 @@ final class ImpactDataset {
 
     /**
      * Fills the columns of the ImpactScore from the assessment the product stores. They stay empty for a product
-     * without assessment (excluded, never scored) or assessed with another methodology revision (another version, other
-     * weights). A product that is not rated gets its status, its reason and its coverage. A rated product gets every
-     * column when its stored score is the one the published scale gives; otherwise none, and it is counted: a score
-     * the file cannot explain is not published.
+     * without assessment (excluded, never scored) or assessed in a version the vertical does not show any more. A
+     * product that is not rated gets its status, its reason and its coverage. A rated product gets every column when
+     * its stored score is the one the published scale gives; otherwise none, and it is counted: a score the file
+     * cannot explain is not published.
      */
     private void fillScore(String[] row, Product product) {
         ImpactScoreMeta meta = product.getImpactScoreMeta();
-        if (meta == null || !Objects.equals(scored.getMethodologyRevision(), meta.getMethodologyRevision())) {
+        if (meta == null || !ImpactScoreConfig.isCurrentMethodology(scored, product.impactScoreMethodologyVersion())) {
             return;
         }
         boolean rated = ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus());
@@ -416,7 +417,7 @@ final class ImpactDataset {
         row[column + 4] = StringUtils.defaultString(meta.getStatus());
         row[column + 5] = StringUtils.defaultString(meta.getNotRatedReason());
         row[column + 7] = meta.getMethodologyVersion() == null ? "" : String.valueOf(meta.getMethodologyVersion());
-        row[column + 8] = meta.getMethodologyRevision();
+        row[column + 8] = StringUtils.defaultString(meta.getMethodologyRevision());
         if (meta.getScoredAt() > 0) {
             row[column + 10] = isoDate(meta.getScoredAt());
         }
@@ -426,20 +427,11 @@ final class ImpactDataset {
      * The only reading of a stored ImpactScore: the engine holds every condition (version 3, rated product, both
      * revisions, stored score equal to the computed one).
      *
-     * @return how the stored score adds up, empty when the published scale does not give it
+     * @return how the stored score adds up; empty for a score the published scale does not give, never a sign that the
+     *         product is not rated
      */
     private Optional<ImpactScoreBreakdown> storedBreakdown(Product product) {
-        // Stand-in, replaced by ImpactScoreBreakdown.ofStored(product, scored) once the engine branch holds it
-        Score stored = product.ecoscore();
-        ImpactScoreMeta meta = product.getImpactScoreMeta();
-        if (stored == null || stored.getValue() == null || meta == null
-                || !ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())
-                || !Objects.equals(scored.getMethodologyRevision(), meta.getMethodologyRevision())
-                || !Objects.equals(scored.getScaleRevision(), stored.getMetadatas().get(ImpactScoreScale.REVISION_METADATA))) {
-            return Optional.empty();
-        }
-        ImpactScoreBreakdown breakdown = ImpactScoreBreakdown.of(product, scored);
-        return stored.getValue().equals(breakdown.score()) ? Optional.of(breakdown) : Optional.empty();
+        return ImpactScoreBreakdown.ofStored(product, scored);
     }
 
     /**
