@@ -327,6 +327,24 @@ class SameProductGroupsTest {
 		assertThat(report).isEqualTo(new SameProductGroups.Report(1, 0, 1, 1, 0, 0));
 	}
 
+	/** The master is judged first: a page set apart from it is no witness for the next ones (GOU-5876). */
+	@Test
+	void pagesSeparatedFromTheMasterStayApartFromEachOtherWithoutASameLine() {
+		Product master = sold(A, "WFQP901418VM", 400, "WFQP901418VM");
+		addOffer(master, "second-shop", 405);
+		Product second = sold(B, "WFQP901418VM", 410, "WFQP901418VM");
+		Product third = sold(C, "WFQP901418VM", 420, "WFQP901418VM");
+		SameProductCorrections separate = corrections(Decision.SEPARATE, A, B, A, C);
+
+		judge(separate, master, second, third);
+		assertSeparate(second, Confidence.CONTRADICTED);
+		assertSeparate(third, Confidence.CONTRADICTED);
+
+		judge((id, otherId) -> separate.find(id, otherId)
+				.or(() -> corrections(Decision.SAME, B, C).find(id, otherId)), master, second, third);
+		assertJoined(second, third);
+	}
+
 	@Test
 	void aSameCorrectionLinksTwoPagesThatTheRuleLeavesOut() {
 		Product first = sold(A, "WFQP901418VM", 400, "WFQP901418VM");

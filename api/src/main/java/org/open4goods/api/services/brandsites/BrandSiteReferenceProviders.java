@@ -19,11 +19,13 @@ public class BrandSiteReferenceProviders {
 	private final List<ReferenceDatasetProvider> providers;
 
 	public BrandSiteReferenceProviders(BrandSiteCatalog catalog, ApiProperties apiProperties,
-			VerticalsConfigService verticalsConfigService, AggregationFacadeService aggregationFacadeService) {
+			VerticalsConfigService verticalsConfigService, AggregationFacadeService aggregationFacadeService,
+			BrandImageCache images) {
 		BrandSiteStore store = new BrandSiteStore(BrandSiteSessionService.storeFolder(apiProperties));
 		this.providers = catalog.brands().stream()
 				.<ReferenceDatasetProvider>map(brand -> new BrandSiteReferenceProvider(brand, catalog.sites(brand), store,
-						verticalsConfigService::getConfigById, aggregationFacadeService.getAttributeAggregation()))
+						verticalsConfigService::getConfigById, aggregationFacadeService.getAttributeAggregation(),
+						url -> images.isReady(brand, url)))
 				.toList();
 	}
 

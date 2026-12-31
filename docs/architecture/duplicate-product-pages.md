@@ -135,6 +135,18 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   pages already joined. Letters and digits only are compared. Up to 3 last characters may be missing, with at least 5
   kept, when the title has no letter or digit right after: `WFQP90141` proves `WFQP901418VM`, `WFQP901414VM` does
   not. A base model under 5 characters is never proven by a title.
+- **Product number** (GOU-5881): the titles are compared with the model without its final product number (8 digits or
+  more) nor its leading article number (6 digits or more), when they are written apart in `MODEL`: `BDFN26440WC` for
+  `BDFN26440WC 7650303977`, `GKP41521` for `GKP415-21_090246151`, `ELVF44C` for `8012098 ELVF44C`. The model stays whole
+  when only digits or fewer than 5 characters would be left. The numbers are read by `DuplicateGroupOutsiders`, for both
+  uses. The candidate key does not change: two product numbers are two groups. The doubts below are read on the short
+  model.
+- **Shortened model next to the whole one** (GOU-5887), only in a group with such a number: when a title of any page,
+  proven or not, holds the whole cited model, the pages that only cite it shortened are not proven. `BM34WFU48411`
+  (white) leaves `BM34WFU48411A` (anthracite). They are `UNPROVEN` without evidence, or `CONTRADICTED` when a measure
+  also differs (`BBIE12100X`, 72 L, from `BBIE12100XC`, 66 L). When no title holds the whole model, the shortened one
+  still proves (`BDIN38560C` for `BDIN38560CF 7690303877`). The start of a word written after a space does not complete
+  the model: `EW6S326A blanc` does not hold `EW6S326ABL`.
 - **Titles that disagree** (GOU-5550, GOU-5746): a page is never proven, and stays `UNPROVEN` with the title as
   evidence, when
   - one title cites **another model**: at least 4 characters of the base model at a word start, then any other
@@ -145,7 +157,9 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
     letters and digits where the rest of the model has them (`ELF814-3b` for `ELF8142B7158448000`, `ELF1014-4b` for
     `ELF10142N8009875`); `OLED83G6 4K` still cites `OLED83G64LW`. A word of letters as long as the rest of the model
     (`CI-54177 ST` for `CI54177NF`) cites nothing. A word as long as the model, with letters and digits at the same
-    places and one character apart, is another model wherever it differs (`50qv01v` for `50UV01V`).
+    places and one character apart, is another model wherever it differs (`50qv01v` for `50UV01V`). So is another
+    product number of the same series, as long and with the same first 4 digits (`EW6S326A 914342347` for
+    `EW6S326ABL 914342346`).
     Evidence `TITLE`, name `OTHER_MODEL`.
   - some titles sell a **lot** and others the appliance alone. Evidence `TITLE`, name `BUNDLE`.
   - two titles differ on inches, kilograms or place settings, and no title holds both values. Evidence `MEASURE` with

@@ -2594,10 +2594,10 @@
       },
       "nearModel": {
         "title": "Modèle proche",
-        "unproven": "Aucun marchand ne confirme le modèle exact de cette fiche.",
+        "unproven": "Nous n'avons pas pu vérifier qu'il s'agit du même appareil.",
         "different": "Modèle proche, mais différent.",
         "bundle": "Modèle proche, mais vendu autrement : au moins une des deux fiches est un lot avec un autre appareil.",
-        "separate": "Vérifié par notre équipe : ce sont deux modèles différents.",
+        "separate": "Vérifié par notre équipe : le fabricant distingue ces deux références.",
         "measure": "{name} : {value} ici, {otherValue} sur l'autre fiche (titres des marchands).",
         "label": "{name} : {value} ici, {otherValue} sur l'autre fiche (étiquette énergie).",
         "titleHere": "Titre d'un marchand ici : {title}",
