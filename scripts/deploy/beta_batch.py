@@ -52,6 +52,8 @@ RUN_BUDGET = timedelta(minutes=285)
 OUTAGE = timedelta(minutes=10)
 # The deferred restart of the api looks at the batch marker every 60 s: a short interval reads the final state before it.
 POLL = timedelta(seconds=10)
+# Between two verticals: that restart, if one waits, happens here and not at the start of the next batch.
+BETWEEN_VERTICALS = timedelta(seconds=70)
 
 ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SHA = re.compile(r"[0-9a-f]{7,40}")
@@ -244,7 +246,7 @@ class Row:
 
     vertical: str
     commit: str
-    outcome: str = "issue inconnue"
+    outcome: str = "lancement incertain"
     line: str = ""
     alerts: list[dict] = field(default_factory=list)
 
@@ -338,16 +340,16 @@ class BetaBatch:
         self.checked = self.commit
 
     def check_time(self, needed: timedelta) -> None:
-        now = self.clock.now()
-        waited = closed_window(now)
-        if waited:
-            raise Refusal(f"aucun lancement à {paris(now)}, heure de Paris : place réservée à {waited}")
-        if feed_import_hours(now):
+        if feed_import_hours(self.clock.now()):
             queued = len(self.get("/feed/queue").json())
             feeds = self.get("/feeds/reads").json().get("feeds", [])
             reading = sum(1 for feed in feeds if feed.get("lastRead") and not feed["lastRead"].get("outcome"))
             if queued or reading:
                 raise Refusal(f"import des flux en cours : {queued} en file, {reading} en lecture")
+        now = self.clock.now()
+        waited = closed_window(now)
+        if waited:
+            raise Refusal(f"aucun lancement à {paris(now)}, heure de Paris : attendre {waited}")
         end, limit = now + needed, next_limit(now)
         print(f"Fin prévue : {paris(end)}, limite {paris(limit)}", flush=True)
         if end > limit:
@@ -357,18 +359,21 @@ class BetaBatch:
 
     # Launches
 
-    def post(self, path: str, started) -> dict:
-        """Launches once. After a cut, `started` reads from the api what the POST launched, None for nothing."""
+    def post(self, path: str, started, needed: timedelta) -> dict:
+        """Launches once. After a cut, `started` reads from the api what the POST launched, None for nothing: the code and
+        the time are then checked again, since these reads can last."""
         for attempt in range(3):
             try:
                 answer = self.host.call("POST", path)
             except Unreachable as cut:
                 print(f"{cut} pendant le lancement, relecture de l'état", flush=True)
-                self.launched = True
                 self.pause()
                 found = started()
                 if found is not None:
+                    self.launched = True
                     return found
+                self.check_commit()
+                self.check_time(needed)
                 continue
             if answer.status == 202:
                 self.launched = True
@@ -376,6 +381,7 @@ class BetaBatch:
             if answer.status == 409:
                 found = started() if attempt else None
                 if found is not None:
+                    self.launched = True
                     return found
                 raise Refusal("l'api bêta répond 409 : un autre traitement a pris la place")
             if answer.status in (400, 404):
@@ -383,7 +389,7 @@ class BetaBatch:
             raise Failure(f"POST {path} : HTTP {answer.status}")
         raise Failure("lancement impossible après 3 essais")
 
-    def project(self, dry_run: bool) -> dict:
+    def project(self, dry_run: bool, needed: timedelta) -> dict:
         """One pass of the reference source, up to its report."""
         source, since = self.source()
         if source.get("enabled") is not True:
@@ -400,7 +406,7 @@ class BetaBatch:
             return {} if entry.get("state") != "IDLE" or new_report(entry) else None
 
         flag = "true" if dry_run else "false"
-        self.post(f"/reference-datasets/{self.inputs.source}/project?dryRun={flag}", started)
+        self.post(f"/reference-datasets/{self.inputs.source}/project?dryRun={flag}", started, needed)
         print(f"Projection {self.inputs.source} lancée (dryRun={flag})", flush=True)
         launched_at = self.clock.now()
         while True:
@@ -420,8 +426,9 @@ class BetaBatch:
                 raise Failure(f"projection {self.inputs.source} en échec : {clean(error)}")
             return report
 
-    def batch(self, vertical: str, status: dict, since: datetime) -> None:
+    def batch(self, vertical: str, needed: timedelta) -> None:
         """The batch of one vertical, up to its final state."""
+        status, since = self.check(needed)
         before = (status.get("lastRun") or {}).get("runId")
 
         def started() -> dict | None:
@@ -430,13 +437,15 @@ class BetaBatch:
             return last if ours and instant(last["startedAt"]) >= since else None
 
         flag = "true" if self.inputs.eprel_replay else "false"
-        try:
-            run_id = self.post(f"/batch/{vertical}?eprelReplay={flag}", started).get("runId")
-        except Failure:
-            self.rows.append(Row(vertical, self.commit, "lancement incertain"))
-            raise
+        # The row comes first: a run cancelled during the POST must not list this vertical as not launched.
         row = Row(vertical, self.commit)
         self.rows.append(row)
+        try:
+            run_id = self.post(f"/batch/{vertical}?eprelReplay={flag}", started, needed).get("runId")
+        except Refusal:
+            self.rows.remove(row)
+            raise
+        row.commit, row.outcome = self.commit, "issue inconnue"
         if not run_id:
             raise Failure(f"{vertical} : lancement accepté sans runId")
         print(f"{vertical} : batch lancé, runId {clean(run_id)}", flush=True)
@@ -482,13 +491,14 @@ class BetaBatch:
         total = sum(needed.values(), PROJECTION_MARGIN if inputs.source else timedelta())
         self.check(total)
         if inputs.source:
-            self.project(dry_run=False)
-            left = self.project(dry_run=True).get("modifiedProducts", 0)
+            self.project(False, total)
+            left = self.project(True, total).get("modifiedProducts", 0)
             if left:
                 self.warnings.append(f"le passage à blanc après la projection annonce encore {left} fiches à modifier")
         for vertical in inputs.verticals:
-            status, since = self.check(needed[vertical])
-            self.batch(vertical, status, since)
+            if self.rows:
+                self.clock.sleep(BETWEEN_VERTICALS)
+            self.batch(vertical, needed[vertical])
 
     # Summary
 

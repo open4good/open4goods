@@ -75,10 +75,12 @@ ImpactScore, verticales non lancées. Copier les alertes utiles sur la carte : l
 - **Annuler le run n'arrête pas le batch**, qui tourne dans l'api. Le lancement suivant est refusé jusqu'à sa fin.
 - **Coupures** : une lecture est réessayée pendant 10 min. Un lancement coupé n'est refait que si l'api montre qu'elle
   n'a rien reçu.
-- **`runId` inconnu** : l'état du batch est en mémoire, un redémarrage de l'api l'efface et le run échoue. Un déploiement
-  différé redémarre l'api dans la minute qui suit la fin du batch : si l'état final n'a pas été lu avant, le message
-  d'échec cite la ligne de fin du journal des durées, quand elle existe. Sauf redémarrage forcé, le batch est allé au
-  bout et seules ses alertes sont perdues.
+- **`runId` inconnu** : l'état du batch est en mémoire, un redémarrage de l'api l'efface et le run échoue. Le message
+  d'échec cite la ligne de fin du journal des durées si elle existe : l'indexation était alors en file, et seules les
+  alertes sont perdues sauf redémarrage forcé. Sans cette ligne, le batch a été coupé : le relancer.
+- **Redémarrage différé** : un déploiement arrivé pendant un batch redémarre l'api dans la minute qui suit sa fin. Le
+  script attend 70 s entre deux verticales pour le laisser passer. Un run lancé juste après la fin d'un autre batch peut
+  encore être coupé par lui.
 - Le batch d'une verticale ne nettoie pas les fiches sorties des verticales : seul le batch complet le fait.
 
 ## Clé admin

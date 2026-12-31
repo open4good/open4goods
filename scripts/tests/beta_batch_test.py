@@ -307,6 +307,28 @@ class BetaBatchTest(unittest.TestCase):
                 self.assertEqual(len(self.api.posts), 1)
                 self.assertNotIn("203.0.113.7", self.out)
 
+    @mock.patch.object(beta_batch, "POLL", timedelta(minutes=5))
+    def test_a_launch_cut_before_a_limit_is_not_sent_again_after_it(self) -> None:
+        self.log("batch-timings.log", self.end_line("2026-12-30T13:10:00.000", "wine-cooler", 20))
+        (self.fake / "cut").write_text("before")
+        self.assert_refused("attendre le batch complet de 13:00", at="2026-12-31T12:41")
+        self.assertIn("**Verticales non lancées** : wine-cooler", self.summary)
+
+    def test_a_run_cancelled_during_the_launch_does_not_call_it_not_launched(self) -> None:
+        (self.fake / "cut").write_text("after")
+        self.assertEqual(self.run_batch(on_sleep=lambda: signal.raise_signal(signal.SIGTERM)), 1)
+        self.assertIn("| wine-cooler | lancement incertain |", self.summary)
+        self.assertNotIn("non lancées", self.summary)
+
+    def test_a_restart_between_two_verticals_does_not_fail_the_run(self) -> None:
+        def deferred_restart() -> None:
+            if self.api.last_run["state"] == "COMPLETED" and self.api.commit == COMMIT:
+                self.api.commit, self.api.last_run = "b" * 40, {"state": "IDLE"}
+                self.api.down_until = self.api.clock.now() + timedelta(minutes=2)
+
+        self.assertEqual(self.run_batch(verticals="wine-cooler,freezer", on_sleep=deferred_restart), 0)
+        self.assertIn("| freezer | COMPLETED | bbbbbbbbbb |", self.summary)
+
     def test_a_short_outage_is_read_again(self) -> None:
         self.api.minutes["wine-cooler"] = 3
         start = datetime(2026, 12, 31, 14, 0, tzinfo=timezone.utc)
