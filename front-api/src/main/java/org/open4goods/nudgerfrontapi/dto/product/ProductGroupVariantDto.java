@@ -14,7 +14,8 @@ public record ProductGroupVariantDto(
         @Schema(description = "Canonical path of the page of the variant in the edition",
                 example = "/smartphones/8806095852393-samsung-galaxy-s25")
         String fullSlug,
-        @Schema(description = "Colour of the variant, absent when unknown", example = "Bleu", nullable = true)
+        @Schema(description = "COLOR value of the variant as indexed, a code and not a text to show, absent when "
+                + "unknown", example = "BLUE", nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
         String color,
         @Schema(description = "Shade read in the offer titles, upper case, absent when unknown", example = "BLEU NUIT",

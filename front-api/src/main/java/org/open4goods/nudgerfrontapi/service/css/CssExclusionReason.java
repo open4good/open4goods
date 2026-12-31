@@ -95,8 +95,7 @@ public enum CssExclusionReason {
 
     /**
      * The page is joined as the same product as another page of its smartphone line and is not its variant head
-     * ({@code variants.google} of the YAML, ADR 0031, § 6, GOU-5765): its offers are carried by the head, which is the
-     * only one sent.
+     * ({@code variants.google} of the YAML, ADR 0031, § 6, GOU-5765): only the head is sent, with its own offers.
      */
     NOT_VARIANT_HEAD;
 

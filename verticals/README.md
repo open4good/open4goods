@@ -759,7 +759,7 @@ and their `COLOR`. A word missing here gives no name: the page stays a line of i
 
 - `variants.enabled` (vertical YAML, `false` in `_default.yml` and `smartphones.yml`): turns the variants on.
   Today it only lets the batch carry the offers of the `SAME_PRODUCT` pages (`modelGroup.twins`, lot 1 code).
-- `variants.google` (`false`): sends the variants to Google (GOU-5765). The page of a line of two colours or more
+- `variants.google` (`false`): sends the variants to Google (GOU-5765). The page of a line of two variant heads or more
   carries `base.productGroup`, which the frontend renders as a `ProductGroup` (`productGroupID` =
   `VariantLines.productGroupId`, 32 hexadecimal characters of the SHA-256 of the line key; `variesBy` color;
   `hasVariant` = the variant heads of the line). A page joined as `SAME_PRODUCT` that is not its variant head points

@@ -172,9 +172,10 @@ Rules in README "Commercial name of technical models".
 
 `base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
 the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`
-(`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`. `masterFullSlug`
-follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the same rule, `SearchService` leaves the
-non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
+(`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`, whose exact duplicates
+get it from `VariantLines.canonicalHead` when `variants.google` or `variants.google-verticals` is on (GOU-5765).
+`masterFullSlug` follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the same rule,
+`SearchService` leaves the non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
 `docs/architecture/duplicate-product-pages.md`.
 
 `same-product.enabled-verticals` (`SameProductProperties`, ADR 0027, GOU-5502) is declared with the same value as the

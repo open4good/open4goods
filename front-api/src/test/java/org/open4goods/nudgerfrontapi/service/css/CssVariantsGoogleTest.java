@@ -31,8 +31,7 @@ import com.google.shopping.css.v1.CssProductInput;
 /**
  * The CSS feed of the smartphone lines (ADR 0031, § 6, GOU-5765): {@code item_group_id} and {@code color} on every
  * page of a line, the exact duplicates of a variant head left out. Only the YAML flag {@code variants.google} turns
- * it on: the beta feed writes to the production CSS domain, so the beta list {@code variants.google-verticals} is not
- * read here.
+ * it on: the list {@code variants.google-verticals} of an environment is not read here.
  */
 class CssVariantsGoogleTest {
 

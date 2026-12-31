@@ -197,10 +197,20 @@ public final class VariantLines {
 				|| group.getVariants().pages() == null) {
 			return null;
 		}
-		String headGtin = String.valueOf(group.getHeadId());
+		long headId = group.getHeadId();
 		return group.getVariants().pages().stream()
-				.filter(variant -> headGtin.equals(variant.gtin()) && variant.url() != null && !variant.url().isEmpty())
+				.filter(variant -> isGtinOf(variant.gtin(), headId) && variant.url() != null
+						&& !variant.url().isEmpty())
 				.findFirst().orElse(null);
+	}
+
+	/** Whether a GTIN is that of a page id: compared as numbers, the id has lost the leading zeros of the GTIN. */
+	private static boolean isGtinOf(String gtin, long id) {
+		try {
+			return gtin != null && Long.parseLong(gtin.trim()) == id;
+		} catch (NumberFormatException e) {
+			return false;
+		}
 	}
 
 	/**

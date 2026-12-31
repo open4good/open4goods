@@ -17,6 +17,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.VariantLines;
+import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -83,6 +84,29 @@ class SmartphoneVariantsGoogleTest {
 		nightAgain.setVertical("tv");
 		assertThat(VariantLines.isCanonicalisedVariant(nightAgain, smartphones, BETA))
 				.as("left the vertical since the batch").isFalse();
+	}
+
+	/** Apple, Google and Motorola write a UPC of 12 digits: the GTIN keeps the zero that the id of the page loses. */
+	@Test
+	void anExactDuplicatePointsToAHeadWhoseGtinStartsWithZero() {
+		Product head = withGtin(phone(840023292187L, 256, "Motorola Moto G56 256 Go Bleu nuit"), "0840023292187");
+		Product duplicate = withGtin(phone(840023292194L, 256, "Moto G56 256 Go bleu nuit"), "0840023292194");
+		head.getPrice().getOffers().add(offer());
+		List<Product> pages = List.of(head, duplicate);
+		VariantLines.assign(pages, smartphones, SameProductCorrections.NONE, NOW, MAX_OFFER_AGE);
+		VariantSummaries.assign(pages, smartphones, NOW, MAX_OFFER_AGE);
+
+		assertThat(duplicate.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+		assertThat(duplicate.getModelGroup().getHeadId()).isEqualTo(head.getId());
+		assertThat(VariantLines.canonicalHead(duplicate, smartphones, BETA)).isNotNull()
+				.extracting(VariantList.Variant::gtin).isEqualTo("0840023292187");
+		assertThat(VariantLines.isCanonicalisedVariant(head, smartphones, BETA)).as("the head").isFalse();
+	}
+
+	private static Product withGtin(Product product, String gtin) {
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "MOTOROLA");
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.GTIN, gtin);
+		return product;
 	}
 
 	private static AggregatedPrice offer() {
