@@ -630,7 +630,7 @@ describe('ProductVigilanceSection', () => {
       expect(
         linesOf(contradicted({ kind: 'CORRECTION', key: 'SEPARATE' }))
       ).toEqual([
-        'Vérifié par notre équipe\u00a0: ce sont deux modèles différents.',
+        'Vérifié par notre équipe\u00a0: le fabricant distingue ces deux références.',
         LINK_LINE,
       ])
     })
@@ -653,7 +653,7 @@ describe('ProductVigilanceSection', () => {
         expect(
           linesOf({ ...OTHER_PAGE, confidence: 'UNPROVEN', difference })
         ).toEqual([
-          'Aucun marchand ne confirme le modèle exact de cette fiche.',
+          "Nous n'avons pas pu vérifier qu'il s'agit du même appareil.",
           LINK_LINE,
         ])
       }

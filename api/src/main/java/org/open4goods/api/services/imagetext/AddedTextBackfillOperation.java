@@ -163,7 +163,7 @@ public class AddedTextBackfillOperation implements BackfillOperation {
 		}
 	}
 
-	/** Never restored: the verdicts are recomputable and only read by the Google CSS input. */
+	/** Never restored: the verdicts are recomputable. The Google CSS input and the choice of a brand cover read them. */
 	@Override
 	public String restoreScript() {
 		return null;

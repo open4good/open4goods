@@ -107,6 +107,43 @@ class ProductTest
                 assertFalse(product.removeDatasourceData("fr-indice-durabilite"));
         }
 
+        /** GOU-5536: the images of a brand leave with it, the cover too when it was one of them, and no other image does. */
+        @Test
+        void removeDatasourceDataRemovesTheImagesOfABrandOnly() throws Exception
+        {
+                Product product = new Product(4L);
+                Resource kept = image("kept", 0, 100);
+                kept.setDatasourceName("manufacturer");
+                Resource cover = image("cover", 0, 100);
+                cover.setDatasourceName("manufacturer");
+                Resource merchant = image("merchant", 1, 100);
+                merchant.setDatasourceName("fnac.com");
+                Resource unnamed = image("unnamed", 2, 100);
+                Resource waiting = new Resource("https://example.test/waiting.jpg");
+                waiting.setDatasourceName("manufacturer");
+                product.setResources(new java.util.HashSet<>(Set.of(kept, cover, merchant, unnamed, waiting)));
+                product.setCoverImagePath(cover.path());
+                // A brand image is shown from our copy only, never by the address of the brand
+                assertTrue(product.unprocessedimages().stream().noneMatch(r -> "manufacturer".equals(r.getDatasourceName())));
+
+                assertFalse(product.removeDatasourceData("eprel"));
+                // Any other source keeps its images, also those another merchant sells with
+                assertFalse(product.removeDatasourceData("fnac.com"));
+                assertEquals(Set.of(kept, cover, merchant, unnamed, waiting), product.getResources());
+                assertEquals(cover.path(), product.getCoverImagePath());
+                assertTrue(product.removeDatasourceData("manufacturer", List.of(kept.getUrl(), cover.getUrl())));
+                assertEquals(Set.of(kept, cover, merchant, unnamed), product.getResources());
+                assertEquals(cover.path(), product.getCoverImagePath());
+
+                assertTrue(product.removeDatasourceData("manufacturer", List.of(kept.getUrl())));
+                assertNull(product.getCoverImagePath());
+                product.setCoverImagePath(merchant.path());
+                assertTrue(product.removeDatasourceData("manufacturer"));
+                assertEquals(Set.of(merchant, unnamed), product.getResources());
+                assertEquals(Set.of(merchant, unnamed), Set.copyOf(product.images()));
+                assertEquals(merchant.path(), product.getCoverImagePath());
+        }
+
         @Test
         void sourceAttributionsSurviveAJsonRoundTrip()
         {

@@ -61,14 +61,15 @@ public class BrandSiteSessionService implements SmartInitializingSingleton {
 	private final Map<String, RunState> states = new ConcurrentHashMap<>();
 
 	public BrandSiteSessionService(BrandSiteCatalog catalog, BrandSitesProperties properties,
-			BarcodeValidationService barcodeValidationService, TaskScheduler taskScheduler, ApiProperties apiProperties) {
+			BarcodeValidationService barcodeValidationService, TaskScheduler taskScheduler, ApiProperties apiProperties,
+			BrandImageCache images) {
 		this.catalog = catalog;
 		this.properties = properties;
 		this.taskScheduler = taskScheduler;
 		this.store = new BrandSiteStore(storeFolder(apiProperties));
 		// No priority reference (products with an offer) yet: the pages are read in the order of the sitemap.
 		this.reader = new BrandSiteReader(catalog, store, barcodeValidationService, Clock.systemUTC(),
-				BrandHttpClient.defaultHttpClient(), brand -> Set.of());
+				BrandHttpClient.defaultHttpClient(), brand -> Set.of(), images);
 	}
 
 	/** @return the root of the store, also read by the projection ({@link BrandSiteReferenceProviders}) */

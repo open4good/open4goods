@@ -140,8 +140,18 @@ A brand value read for one GTIN reaches its twins only as a twin value. It is ne
   module and the store of [ADR 0029](0029-image-analysis-module-store-and-worker.md).
 - A brand image is never `PRIMARY`. It becomes the cover only when the current one is missing or carries added text, and
   only if it has none itself (`AddedTextDetector`).
-- `Product.removeDatasourceData` also removes the resources of the source. A projection that writes a record again keeps
-  the analysis of the images still listed, so that a pass does not download them again.
+- `Product.removeDatasourceData` also removes the resources of the source, for a brand site alone: an address is held by
+  the first source that sent it, so a purge of a merchant could take the image of another one (GOU-5536). A projection
+  that writes a record again keeps the analysis of the images still listed, so that a pass does not download them again.
+- An address sent by a brand and by another source belongs to the other source, whichever came first.
+- **`image-hosts` of the brand file is a list of its own**, apart from the hosts of the pages (GOU-5536). The images are
+  downloaded at the end of the session, after a first projection, for the stored pages attached to a product and for
+  those the last projection did not see or that gave no value; pages known to have no product are left out. The refusal
+  of an image host stops the images and counts for them alone: the pages of the brand are still read. Bosch declares one
+  host; Smeg none, since its images redirect to a host whose `robots.txt` answers 403 (2026-12-30).
+- Only an image whose file is in the cache is projected. A brand image without file is dropped by the image completion,
+  which never downloads it, and its address is never given to a visitor.
+- Of two identical files, the one of another source stays, so that disabling a brand takes no image from it.
 
 ### 9. Two limits, each held by a test
 
