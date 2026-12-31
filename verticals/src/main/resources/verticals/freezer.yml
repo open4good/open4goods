@@ -64,6 +64,10 @@ parsers:
     DEPTH:
       min: 40.0
       max: 90.0
+    # GOU-5789 (decision of 31/12/2026): a declared 0 dB is refused, no maximum. Not in attributes/NOISE_LEVEL.yml, which the
+    # other categories share.
+    NOISE_LEVEL:
+      min: 1.0
 
 # Source: Google product taxonomy en-US, id 681 (see referentials).
 # Set at the opening (GOU-3541): GoogleTaxonomyService.updateCategoryWithVertical marks this taxonomy node, so

@@ -500,3 +500,47 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   deux étapes.
 - **Retour arrière** : l'ordre inverse. Vider la propriété de front-api (listes et phrases suivent au redémarrage), puis
   celle de api (les rangs suivent au calcul suivant).
+
+## Garantie de 0 à 5 ans, bornes robustes du froid, 0 dB refusé (31/12/2026)
+
+- **Décision** : accord de Goulven du 31/12/2026 (GOU-5787), mise en œuvre GOU-5789. Critères, poids et formule ne
+  changent pas. Ces réglages entrent dans la prochaine version de la méthode, après une simulation complète sur un export
+  de prod.
+- **Motif, garantie** : l'échelle suivait la moyenne et l'écart-type de la catégorie. Comme presque tous les produits ont
+  2 ans, 3 ans suffisait à prendre la note maximale, et la note de 2 ans dépendait des autres produits.
+- **Motif, froid** : le bruit, le poids et la consommation annuelle allaient du plus petit au plus grand produit. Un seul
+  produit extrême déplaçait toutes les notes, et une fiche déclarée à 0 dB prenait la meilleure note de bruit.
+- **Règle, garantie** : 0 an vaut 0, 5 ans valent 5, au-delà rien de plus. Lave-linge, lave-vaisselle, réfrigérateurs,
+  congélateurs et caves à vin. Téléviseurs et smartphones gardent leur échelle ; les fours n'ont pas de garantie dans la
+  note (GOU-5422).
+- **Règle, froid** : le bruit et le poids des réfrigérateurs, congélateurs et caves à vin, et la consommation annuelle
+  des deux derniers, vont du 2e au 98e centile. Les réfrigérateurs n'ont pas de critère de consommation.
+- **Règle, 0 dB** : dans ces trois catégories, un bruit sous 1 dB est écarté avant le calcul. Une autre source, si elle
+  existe sous un autre nom d'attribut, est retenue ; sinon le critère manque.
+- **Clés** : `v2.criteriaScoring` dans `impactscores/<verticale>.yml` ; `parsers.bounds.NOISE_LEVEL.min` dans
+  `verticals/{refrigerator,freezer,wine-cooler}.yml`.
+- **Effets** (vrai moteur, données ouvertes et non export de prod ; avant = `main` ; la règle des dix premières places
+  était supposée allumée avant et après, ce qui joue sur les places et non sur les notes) :
+
+| Catégorie | Notés | Écart médian absolu | Extrêmes | Bougent de plus de 0,5 | Premières places gardées |
+|---|--:|--:|--:|--:|--:|
+| Lave-linge | 2 040, inchangé | 0,15 | -1,45 / +0,73 | 5 % | 4 sur 11 |
+| Lave-vaisselle | 1 283, inchangé | 0,20 | -1,45 / +0,56 | 7 % | 8 sur 10 |
+| Réfrigérateurs | 2 756, inchangé | 0,38 | -2,64 / +1,85 | 34 % | 10 sur 10 |
+| Congélateurs | 459, inchangé | 0,81 | -4,05 / +1,40 | 63 % | 8 sur 10 |
+| Caves à vin | 505, inchangé | 0,47 | -1,82 / +1,46 | 47 % | 10 sur 10 |
+
+- **Limites de la mesure** : les données ouvertes datent du 27/12/2026, sauf celles des congélateurs, du 20/12/2026. La
+  veille simple des lave-vaisselle n'a pas été relue : ce critère y manque, avant comme après. Aucun 0 dB n'y figure pour
+  les congélateurs et les caves à vin. La mesure est à rejouer sur un export de prod avant le merge.
+- **Limites de la règle** : quand deux sources donnent un bruit sous le même nom d'attribut et que l'une vaut 0, les deux
+  peuvent être écartées ensemble, selon l'ordre de lecture. Un appareil réellement donné à 0 dB perd le critère. Une
+  garantie de 6 ans ou plus vaut 5 ans. La plus longue garantie des sources est toujours celle retenue.
+- **Affichage** : la carte d'un critère, sur la fiche produit, lit l'échelle de l'attribut et non celle de la note. Elle
+  décrira l'ancienne échelle pour ces critères, comme elle le fait déjà pour les autres critères de `criteriaScoring`.
+- **Produits sans offre** : le calcul ne les renote pas. Ils gardent une note de l'ancienne échelle jusqu'au retour d'une
+  offre.
+- **Version de méthode** : à eux seuls, ces réglages ne changent pas `methodologyRevision`, qui ne couvre ni les échelles
+  ni les bornes. Il est prévu de figer les bornes par version : les centiles, calculés aujourd'hui à chaque batch, devront
+  alors y être adaptés.
+- **Retour arrière** : retirer les clés des YAML, chacune seule, puis le calcul suivant.

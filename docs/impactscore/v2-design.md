@@ -353,6 +353,12 @@ Delivered (GOU-1883): `effectiveScoring` (`AbstractScoreAggregationService`) rep
 - `MINMAX_FIXED` 0 to 1 W: `POWER_CONSUMPTION_OFF` (`tv`, `dishwasher`, `washing-machine`) and
   `POWER_CONSUMPTION_STANDBY` (`dishwasher`); 0 to 2 W: `tv` `POWER_CONSUMPTION_STANDBY_NETWORKD` (its 98th
   percentile equals its median, so a quantile range would be degenerate);
+- `MINMAX_FIXED` 0 to 5 years: `WARRANTY` of `washing-machine`, `dishwasher`, `refrigerator`, `freezer` and
+  `wine-cooler` (GOU-5789). A year is worth the same whatever the other products have; above 5 years, the best rating.
+  Televisions and smartphones keep the `SIGMA` scale of the attribute;
+- `MINMAX_QUANTILE` 0.02 / 0.98: `NOISE_LEVEL` and `WEIGHT` of `refrigerator`, `freezer` and `wine-cooler`,
+  `ENERGY_CONSUMPTION_ANNUAL` of the last two (GOU-5789; a refrigerator has no kWh criterion in V2). A 0 dB is refused
+  before, by `parsers.bounds` of these three verticals;
 - air conditioners: no override (13 and 2 real values).
 
 ### 2.7 Derived criteria: "repairability or durability" (GOU-2041)
