@@ -9,7 +9,7 @@ jamais écrits par ce circuit : les modifier reste une PR relue (GOU-5819).
 1. `POST /verticals/{vertical}/impactscore/proposals` (`api`, rôle administrateur) lance un **vote** : M modèles, N
    passages chacun.
 2. Le service lit la **matrice active** de la verticale (`activeCriteriasPonderation()`, donc le bloc `v2` en V2) et
-   les critères **candidats** passés en paramètre. Il ne lit ni la liste de l'audit V1, ni la couverture des données.
+   les critères **candidats** passés en paramètre, moins les critères retirés du vote (`excluded`). Il ne lit ni la liste de l'audit V1, ni la couverture des données.
 3. Il résout une seule fois le prompt `impactscore-generation`, puis l'envoie à chaque modèle.
 4. Chaque réponse est contrôlée (section Les contrôles), puis écrite dans
    `proposals/<verticale>/<date>-<modèle>-<n>.json`.
@@ -24,15 +24,28 @@ paquet `org.open4goods.api.services.impactscore`.
 | Paramètre | Rôle | Par défaut |
 |---|---|---|
 | `candidates` | critères à pondérer en plus de ceux de la matrice active | aucun |
+| `excluded` | critères actifs à retirer du vote | aucun |
 | `models` | modèles, écrits `FOURNISSEUR:modèle` | `voteModels` |
 | `runs` | passages par modèle | `voteRuns` (5) |
 | `date` | date du vote, dans le nom des fichiers ; la même date reprend un vote | aujourd'hui |
 
-`GET /verticals/{vertical}/impactscore/proposal-prompt?candidates=` rend le prompt résolu sans appeler de modèle.
+`GET /verticals/{vertical}/impactscore/proposal-prompt?candidates=&excluded=` rend le prompt résolu sans appeler de modèle.
+
+Une clé mal écrite est refusée (réponse 400) avant tout appel, sinon le vote payé porterait sur la mauvaise liste :
+
+- `excluded` n'accepte que les critères de produit de la matrice active ;
+- un critère candidat existe dans la matrice d'attributs de la verticale, ou à défaut dans le catalogue
+  (`attributes/*.yml`), qui donne alors sa description, son sens, ses bornes et le nombre de chacune de ses valeurs
+  (`numericMapping`) : la dalle des TV, `DISPLAY_PANEL_FAMILY`, n'est dans aucune matrice tant qu'aucune version ne la
+  pondère ;
+- un même critère ne peut pas être candidat et retiré.
+
+Retirer un critère du vote ne le retire pas de la méthode : cela reste une PR relue.
 
 Les critères de marque gardent la part décidée hors du modèle : le vote ne pondère que les critères de produit, entre
 eux, avec une somme de 1. Le poids actuel n'est pas montré au modèle, pour ne pas lui souffler la réponse ; il est
-gardé dans le fichier (`activeWeights`) pour mesurer l'écart.
+gardé dans le fichier (`activeWeights`) pour mesurer l'écart. Quand des critères sont retirés, les poids actifs
+restants sont remis à une somme de 1 : le retrait ne compte pas comme un désaccord du vote.
 
 ## Le fichier de proposition
 
@@ -41,7 +54,8 @@ gardé dans le fichier (`activeWeights`) pour mesurer l'écart.
 | `status` | `ACCEPTED`, `REJECTED` (avec `rejections`) ou `INCOMPLETE` (modèle ou page sans réponse) |
 | `modelSpec`, `responseModel` | modèle demandé ; modèle qui a vraiment répondu, selon le fournisseur (`null` s'il ne le dit pas) |
 | `promptFingerprint` | 16 premiers caractères du SHA-256 du prompt résolu et du schéma de réponse |
-| `activeWeights`, `candidates`, `methodologyVersion` | la méthode en vigueur au moment du vote |
+| `activeWeights`, `candidates`, `methodologyVersion` | la méthode en vigueur au moment du vote ; `activeWeights` sans les critères retirés, somme de 1 |
+| `excluded` | critères actifs retirés du vote ; absent des fichiers d'avant GOU-5862, qui se relisent toujours |
 | `weights` | les poids proposés, tels quels : une somme fausse n'est pas corrigée |
 | `rejections` | contrôle en échec, critère concerné, raison |
 | `evidence` | requêtes et pages rendues par le fournisseur, requêtes déclarées par le modèle, statut HTTP des pages contrôlées, métadonnées brutes |
@@ -86,7 +100,7 @@ Ces contrôles prouvent qu'une source existe et dit ce qui est cité. Ils ne pro
   date.
 - **Statistiques**, sur les réponses acceptées : médiane, quartiles et écart interquartile par critère ; part de poids
   déplacée entre deux passages d'un même modèle (`withinModel`) et entre modèles (`betweenModels`) ; médianes ramenées
-  à une somme de 1 (`medianWeights`) ; part déplacée par rapport à la matrice active (`movedVsActive`) ; passages
+  à une somme de 1 (`medianWeights`) ; part déplacée par rapport à `activeWeights` (`movedVsActive`) ; passages
   acceptés, rejetés et incomplets par modèle.
 - **Consommation**, sur tous les passages, acceptés ou non : total par modèle dans `usage` de `<date>-vote.json`
   (tokens, recherches, `costUsd`). Gemini et OpenAI ne donnent pas de coût : calcule-le avec leurs prix du jour.
@@ -134,20 +148,20 @@ mvn test -pl api -am -Dtest=WeightsVoteManualTest -Dsurefire.failIfNoSpecifiedTe
 | `vertical` | verticale ; sans elle, le test est ignoré | obligatoire |
 | `prompts` | dossier des prompts d'`open4goods-config` | obligatoire |
 | `output` | dossier des propositions, hors de `target` qu'un build efface | obligatoire |
-| `candidates`, `models` | listes séparées par des virgules ; seuls les modèles `CLAUDE_CLI` répondent ici | aucun, `CLAUDE_CLI:claude-opus-5-6` |
+| `candidates`, `excluded`, `models` | listes séparées par des virgules ; seuls les modèles `CLAUDE_CLI` répondent ici | aucun, aucun, `CLAUDE_CLI:claude-opus-5-6` |
 | `runs`, `date` | passages par modèle ; date du vote | 1, aujourd'hui |
 | `command`, `timeout-minutes`, `max-budget-usd` | commande, délai et plafond **par passage** | `claude`, 20, 3 |
 
 Le test échoue si un passage reste `INCOMPLETE` : relance la même commande avec la même `date`, seuls ces passages sont
-refaits. Pour réunir ce vote et celui de la bêta, prends la même date et les mêmes `candidates`, copie les fichiers de
-propositions dans le même dossier, puis relance le vote avec tous les modèles et le même `runs` : les passages déjà
-faits sont relus, sans nouvel appel.
+refaits. Pour réunir ce vote et celui de la bêta, prends la même date, les mêmes `candidates` et les mêmes
+`excluded`, copie les fichiers de propositions dans le même dossier, puis relance le vote avec tous les modèles et le
+même `runs` : les passages déjà faits sont relus, sans nouvel appel.
 
 ## Le prompt
 
 `prompts/impactscore-generation.yml`, dans le dépôt privé `open4goods-config`. Variables, toutes données par le
 service : `VERTICAL_NAME`, `CURRENT_DATE`, `CRITERIA` (une ligne par critère : clé, actif ou candidat, description,
-sens, bornes), `CRITERIA_JSON`, `METHODOLOGY_VERSION`, et `LANGUAGE`, `LANGUAGE_CODE`, `MARKET` (non utilisées : les
+sens, bornes, et valeurs pour un critère hors matrice), `CRITERIA_JSON`, `METHODOLOGY_VERSION`, et `LANGUAGE`, `LANGUAGE_CODE`, `MARKET` (non utilisées : les
 poids sont les mêmes sur tous les marchés, ADR 0025, section 9). Une variable absente arrête la génération.
 
 - Les textes s'injectent sans échappement, `[(${CRITERIA})]` : `[[${...}]]` remplace les apostrophes par des codes HTML.

@@ -29,6 +29,13 @@ public class SameProductConfig {
 	private List<String> labelAttributes = new ArrayList<>();
 
 	/**
+	 * Keys of {@link #labelAttributes} whose computation changed when the label moved from the A+++ to D scale to the A
+	 * to G one: the energy class, and the consumption (GOU-5856). They are not compared between a class with a
+	 * {@code +} and one without. Empty: the label keeps one scale (ovens, air conditioners), where A+ and A differ.
+	 */
+	private List<String> rescaledLabelAttributes = new ArrayList<>();
+
+	/**
 	 * Words that name, in an offer title, another appliance sold with the one of the vertical ({@code hotte} for an
 	 * oven, GOU-5550). Such a title sells a bundle, and its page is never joined. Compared word by word, ignoring case
 	 * and accents. Empty: the vertical sells no bundle, and a {@code +} after the model adds nothing (a split air
@@ -76,6 +83,20 @@ public class SameProductConfig {
 	 */
 	public void setLabelAttributes(List<String> labelAttributes) {
 		this.labelAttributes = labelAttributes == null ? new ArrayList<>() : labelAttributes;
+	}
+
+	/**
+	 * @return the label attribute keys not compared between the two scales of the label, never {@code null}
+	 */
+	public List<String> getRescaledLabelAttributes() {
+		return rescaledLabelAttributes;
+	}
+
+	/**
+	 * @param rescaledLabelAttributes the label attribute keys not compared between the two scales of the label
+	 */
+	public void setRescaledLabelAttributes(List<String> rescaledLabelAttributes) {
+		this.rescaledLabelAttributes = rescaledLabelAttributes == null ? new ArrayList<>() : rescaledLabelAttributes;
 	}
 
 	/**
