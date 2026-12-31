@@ -1048,6 +1048,15 @@
         "methodPage": "Method v{version}. A product is rated only if its filled-in criteria weigh at least {coverage}% of the matrix. A criterion that is not filled in stays not filled in: it is never replaced by an average value.",
         "contextAria": "Score details"
       },
+      "history": {
+        "title": "History",
+        "unchanged": "Score unchanged since {date}.",
+        "productData": "Score went from {from} to {to} on {date}: product data was corrected.",
+        "newVersion": "Score went from {from} to {to} on {date}: the method moved to version {version}. The product has not changed.",
+        "showCurve": "Show the curve",
+        "hideCurve": "Hide the curve",
+        "versionBreak": "The curve breaks when the method changes: two versions do not compare."
+      },
       "why": {
         "title": "Why this score?",
         "headline": "{score}/20: this product ranks above {percent}% of the products rated by Nudger in the {items} category.",
