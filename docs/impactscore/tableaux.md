@@ -11,8 +11,8 @@ dans [v2-design.md](v2-design.md), les décisions dans [decisions.md](decisions.
   poids est réparti sur les critères connus, en proportion de leurs poids.
 - **Échelles** : la conversion d'une valeur en note de critère. Une valeur au-delà d'une borne reçoit la note de cette
   borne. Quand le sens est "plus bas = mieux", la borne basse reçoit la meilleure note. Les bornes "de la catégorie"
-  sont recalculées à chaque calcul des notes, sur les produits de la catégorie. Si tous les produits ont la même
-  valeur, la note est au milieu de l'échelle.
+  sont recalculées à chaque calcul des notes, sur les produits de la catégorie. Avec ces bornes, si tous les produits
+  ont la même valeur, la note est au milieu de l'échelle.
 - **Classes et tables de valeurs** : le nombre retenu pour une donnée qui n'est pas un nombre, comme une classe
   énergétique ou un fluide frigorigène. L'échelle s'applique ensuite à ce nombre (unité "points" pour une classe).
 - **Seuils et périmètre** : ce qu'il faut pour qu'un produit soit noté. La marque et le modèle sont toujours exigés. Une
