@@ -13,6 +13,16 @@ describe('IMPACT_SCORE_VERSIONS', () => {
     )
   })
 
+  it('has only the latest version in force (GOU-5807)', () => {
+    expect(IMPACT_SCORE_VERSIONS.map(({ id, status }) => [id, status])).toEqual(
+      [
+        ['v2', 'current'],
+        ['v1Fixes', 'past'],
+        ['v1', 'past'],
+      ]
+    )
+  })
+
   it('exposes the latest recorded date', () => {
     expect(IMPACT_SCORE_VERSIONS_LAST_MODIFIED).toBe('2026-11-16')
   })

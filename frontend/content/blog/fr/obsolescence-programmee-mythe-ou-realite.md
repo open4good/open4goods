@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-12-22T05:03:07Z
-updatedAt: 2025-12-22T05:03:07Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/obsolescence-programmee-mythe-ou-realite/Articles-3-.png
@@ -99,7 +99,7 @@ Heureusement, oui.
 - **Acheter reconditionné** quand c'est possible.
 - **S'informer** : c'est sans doute le plus grand pouvoir du consommateur.
 
-Et c'est précisément là que Nudger intervient. Avec son **Impact Score**, Nudger intègre notamment la dimension ESG et la responsabilité des marques, ce qui inclut leur transparence, leur durabilité et leurs pratiques. Cela permet de mieux distinguer les marques qui jouent réellement le jeu de celles qui préfèrent alimenter un cycle de consommation court et discutable.
+Et c'est précisément là que Nudger intervient. Son **Impact Score** tient compte, selon la catégorie, de la réparabilité, de la garantie ou de la disponibilité des pièces. Il aide à repérer des produits faits pour durer, pas à juger une marque.
 
 
 Alors, l'obsolescence programmée : mythe ou réalité ? Ce n'est pas une légende urbaine. Des preuves existent. Mais ce n'est pas non plus toujours une manipulation volontaire : c'est souvent le résultat d'un modèle industriel qui privilégie le renouvellement rapide, l'innovation permanente et des coûts bas.
@@ -117,4 +117,4 @@ Choisir des produits réparables, consulter l'indice de réparabilité, entreten
 
 ### Nudger peut-il aider à repérer les marques responsables ?
 
-Oui. L'Impact Score de Nudger intègre notamment les pratiques environnementales, sociales et de gouvernance (ESG), permettant d'identifier les marques plus durables et sincères dans leurs engagements.
+Pas directement. L'Impact Score de Nudger note des produits, pas les pratiques des marques. Il aide à repérer les modèles plus réparables ou mieux garantis.

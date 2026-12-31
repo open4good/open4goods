@@ -1487,7 +1487,6 @@
     "title": "Versionsverlauf der Methode",
     "intro": "Der ImpactScore entwickelt sich weiter. Jede Version der Methode ist datiert; eine Note wird nur mit Noten derselben Version verglichen.",
     "noDate": "Seit Beginn",
-    "partial": "Je Kategorie in Kraft; für die übrigen bleibt Version 1 in Kraft",
     "scopeLabel": "Betroffene Kategorien:",
     "changeLabel": "Änderung:",
     "reasonLabel": "Grund:",
@@ -1498,7 +1497,7 @@
     "entries": {
       "v2": {
         "title": "Version 2",
-        "scope": "Kühlschränke und Geschirrspüler (seit 16. November 2026), Waschmaschinen, Backöfen und Smartphones (seit 25. November 2026), Klimageräte (seit 1. Dezember 2026) und Fernseher (seit 9. Dezember 2026). Die übrigen Kategorien bleiben in Version 1; die beiden Versionen bestehen Kategorie für Kategorie nebeneinander.",
+        "scope": "Kühlschränke und Geschirrspüler (seit 16. November 2026), Waschmaschinen, Backöfen und Smartphones (seit 25. November 2026), Klimageräte (seit 1. Dezember 2026) und Fernseher (seit 9. Dezember 2026). Gefrierschränke und Weinkühlschränke sind seit ihrer Eröffnung im Dezember 2026 in Version 2. Damit sind alle bewerteten Kategorien in Version 2.",
         "changes": [
           {
             "change": "Eine Note wird nur aus den tatsächlich angegebenen Kriterien berechnet; das Gewicht fehlender Kriterien wird auf die angegebenen Kriterien verteilt.",
@@ -1538,7 +1537,7 @@
       },
       "v1": {
         "title": "Version 1",
-        "scope": "Alle ursprünglich bewerteten Kategorien. Sie bleibt für die Kategorien in Kraft, die noch nicht auf Version 2 umgestellt sind.",
+        "scope": "Alle ursprünglich bewerteten Kategorien. Sie ist nicht mehr in Kraft: Alle bewerteten Kategorien sind auf Version 2 umgestellt.",
         "changes": [
           {
             "change": "Erste Methode: Note von 0 bis 20, gewichteter Durchschnitt von Kriterien je Kategorie, normiert im Verhältnis zu den Produkten der Kategorie; fehlenden Kriterien wird ein Durchschnittswert zugewiesen.",
@@ -4376,7 +4375,7 @@
       "title": "Nudger weiterempfehlen",
       "subtitle": "Links, Vorstellungstext und offene Daten, um über Nudger zu sprechen."
     },
-    "intro": "Nudger ist ein Produktvergleich, der Angebote nach ihrer Umweltwirkung (ImpactScore) einordnet, nicht nur nach dem Preis. Der Dienst ist kostenlos und ohne gezielte Werbung, und die Daten, die ihn speisen, sind offen.",
+    "intro": "Nudger ist ein Produktvergleich: Er vergleicht Produkte derselben Kategorie anhand öffentlicher Kriterien zu Nutzung und Haltbarkeit (ImpactScore), nicht nur nach dem Preis. Der Dienst ist kostenlos und ohne gezielte Werbung, und die Daten, die ihn speisen, sind offen.",
     "share": {
       "title": "Über Nudger sprechen",
       "homeLabel": "Einfacher Link:",
@@ -4410,7 +4409,7 @@
       "opendataLink": "Open Data",
       "opensourceLink": "Open Source",
       "lines": {
-        "l1": "Nudger ({domain}) ist ein Produktvergleich, der Angebote nach ihrer Umweltwirkung einordnet.",
+        "l1": "Nudger ({domain}) ist ein Produktvergleich: Er vergleicht Produkte derselben Kategorie anhand öffentlicher Kriterien zu Nutzung und Haltbarkeit.",
         "l2": "Jedes Produkt erhält einen ImpactScore, mit angezeigten Kriterien (Reparierbarkeit, Verbrauch, Haltbarkeit).",
         "l3": "Der Dienst ist kostenlos und ohne gezielte Werbung; Nudger erhält eine Affiliate-Provision, wenn Sie bei einem Händler kaufen.",
         "l4": "Der GTIN/EAN-Katalog und der ISBN-Export werden jede Woche als offene Daten (ODbL 1.0) veröffentlicht: {domain}/opendata.",
@@ -4455,7 +4454,7 @@
       "defaultSort": {
         "title": "Standardrangfolge der Produkte",
         "p1": "In einer Kategorie werden die Produkte standardmäßig nach ihrem ImpactScore gereiht, vom höchsten zum niedrigsten. Das ist die in der Liste der Sortierungen mit (Standard) gekennzeichnete Sortierung. Die auf den Kategorieseiten hervorgehobenen Produktauswahlen folgen demselben Kriterium.",
-        "p2": "Der ImpactScore wird aus den Merkmalen des Produkts, Daten zu seiner Marke und der Vollständigkeit der verfügbaren Informationen berechnet. Er verwendet weder den Preis noch den Händler noch eine Provision.",
+        "p2": "Der ImpactScore wird aus den Merkmalen des Produkts berechnet. Er verwendet weder den Preis noch den Händler noch eine Provision. Die Vollständigkeit der Informationen bringt keine Punkte: Sie entscheidet nur, ob das Produkt bewertet wird.",
         "p3": "Produkte, die noch keinen ImpactScore haben, werden nach den bewerteten Produkten eingeordnet. Bei gleichem ImpactScore entscheidet der Strichcode (GTIN) des Produkts über die Reihenfolge, damit sie von Seite zu Seite gleich bleibt.",
         "hubTop": "Auf der Seite einer Kategorie übernimmt der Kasten „Top 5“ die ersten bewerteten Produkte dieser Rangfolge, mit einer Zeile je Modell: gleiche Marke und gleiches Modell, unabhängig von Farbe oder Speicher. Die Zeile zeigt die am besten gereihte Variante, und die Reihenfolge der Rangfolge ändert sich nicht.",
         "methodLink": "Die Methode des ImpactScore lesen"

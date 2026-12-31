@@ -28,7 +28,7 @@ La classe énergie compte, mais elle ne mesure qu'une partie de ce qui pèse sur
 
 L'étiquette énergie classe un appareil sur sa consommation d'énergie, de A à G. C'est une information utile, publiée par le fabricant dans la base EPREL. Elle ne dit rien de la durée de garantie, de la disponibilité des pièces ni de l'indice de réparabilité.
 
-Pour un lave-linge, l'Impact Score retient neuf critères : la classe énergie en fait partie, avec la consommation d'eau, le poids, la réparabilité, la garantie, le niveau sonore et d'autres. Un appareil très économe mais peu réparable peut donc passer derrière un appareil un peu moins économe mais mieux garanti.
+Pour un lave-linge, l'Impact Score retient huit critères : la classe énergie en fait partie, avec la consommation d'eau, le poids, la réparabilité, la garantie, le niveau sonore et d'autres. Un appareil très économe mais peu réparable peut donc passer derrière un appareil un peu moins économe mais mieux garanti.
 
 ## Que montrent les chiffres sur 2 104 lave-linge ?
 
