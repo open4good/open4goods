@@ -61,8 +61,9 @@ public record ImpactScoreCalculationCriterionDto(
         Double worstValue,
         @Schema(description = "Value worth 5. Only with scaleType bounds", example = "5", nullable = true)
         Double bestValue,
-        @Schema(description = "Note of each class, or of each value of a value table of codes, best first. Only "
-                + "with scaleType grades", nullable = true)
+        @Schema(description = "Number and note of each class, or of each value of a value table of codes, best "
+                + "first: the note of the product is the one of the entry whose value is value. Only with scaleType "
+                + "grades", nullable = true)
         List<ImpactScoreGradeDto> grades,
         @Schema(description = "Note counted when the value is unknown, from 0 to 5. Absent for a brand criterion and "
                 + "when notApplicable", example = "2.0", nullable = true)

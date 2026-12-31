@@ -490,9 +490,11 @@ class CategoryMappingServiceFullDtoTest {
                     assertThat(criterion.grades()).as(name).extracting(ImpactScoreGradeDto::grade)
                             .containsExactlyInAnyOrderElementsOf(attribute.getNumericMapping().keySet());
                     for (ImpactScoreGradeDto grade : criterion.grades()) {
-                        // What the batch stores for a product of this class
+                        // What the batch stores for a product of this class: its number, then its note
+                        assertThat(grade.value()).as("%s class %s", name, grade.grade())
+                                .isEqualTo(attribute.getNumericMapping().get(grade.grade()));
                         assertThat(grade.relativeValue()).as("%s class %s", name, grade.grade())
-                                .isEqualTo(config.relative(attribute, attribute.getNumericMapping().get(grade.grade())));
+                                .isEqualTo(config.relative(attribute, grade.value()));
                     }
                     assertThat(criterion.grades()).as("%s, best first", name)
                             .extracting(ImpactScoreGradeDto::relativeValue)
@@ -639,14 +641,27 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(panel.lowValue()).isEqualTo(config.frozenCriterion("DISPLAY_PANEL_FAMILY").getLowValue());
         assertThat(panel.grades()).as("one grade per value of the table, labelled in French, best first")
                 .extracting(ImpactScoreGradeDto::grade).containsExactly("LCD", "LED", "Mini LED", "NanoCell",
-                        "Neo QLED", "QLED", "QNED", "CRT", "OLED", "QD-OLED");
-        Map<String, Double> notes = new HashMap<>();
-        panel.grades().forEach(grade -> notes.put(grade.grade(), grade.relativeValue()));
-        assertThat(notes).containsEntry("OLED", 0.0).containsEntry("QD-OLED", 0.0).containsEntry("QLED", 5.0)
-                .containsEntry("CRT", 0.0);
-        // What the batch stores for a TV of each technology, asked to the engine
-        table.getValues().forEach((code, value) -> assertThat(notes.get(ImpactScoreV3Mapping.tableValueLabel(tv, table,
-                code, Edition.FR_FR))).as(code).isEqualTo(config.relative(family, value)));
+                        "Neo QLED", "QLED", "QNED", "OLED", "QD-OLED");
+        assertThat(panel.grades()).as("neither Micro LED nor plasma: out of the table, so unknown")
+                .extracting(ImpactScoreGradeDto::grade).doesNotContain("Micro LED", "Plasma");
+        Map<String, ImpactScoreGradeDto> grades = new HashMap<>();
+        panel.grades().forEach(grade -> grades.put(grade.grade(), grade));
+        assertThat(grades.get("OLED")).isEqualTo(new ImpactScoreGradeDto("OLED", 0.0, 0.0));
+        assertThat(grades.get("QD-OLED")).isEqualTo(new ImpactScoreGradeDto("QD-OLED", 0.0, 0.0));
+        assertThat(grades.get("QLED")).isEqualTo(new ImpactScoreGradeDto("QLED", 1.0, 5.0));
+        // What the batch stores for a TV of each technology, its number then its note, asked to the engine
+        table.getValues().forEach((code, value) -> assertThat(grades.get(ImpactScoreV3Mapping.tableValueLabel(tv, table,
+                code, Edition.FR_FR))).as(code).isEqualTo(new ImpactScoreGradeDto(ImpactScoreV3Mapping
+                        .tableValueLabel(tv, table, code, Edition.FR_FR), value, config.relative(family, value))));
+        // Several technologies are worth the same number: found by that number, the note is the same for all
+        assertThat(panel.grades()).extracting(ImpactScoreGradeDto::value).containsOnly(0.0, 1.0);
+        for (double number : List.of(0.0, 1.0)) {
+            assertThat(panel.grades()).filteredOn(grade -> grade.value() == number).as("number %s", number)
+                    .hasSizeGreaterThan(1).extracting(ImpactScoreGradeDto::relativeValue).containsOnly(
+                            config.relative(family, number));
+        }
+        assertThat(ImpactScoreV3Mapping.tableValueLabel(tv, table, "CRT", Edition.FR_FR))
+                .as("a value without label in the catalogue is named by its code").isEqualTo("CRT");
         assertThat(criterion(tv, Edition.DE_AT, "DISPLAY_PANEL_FAMILY").grades()).as("in German")
                 .extracting(ImpactScoreGradeDto::grade).contains("Mini-LED", "QD-OLED").doesNotContain("Mini LED");
         assertThat(MAPPER.writeValueAsString(panel)).doesNotContain("worstValue", "bestValue");
@@ -682,7 +697,9 @@ class CategoryMappingServiceFullDtoTest {
 
     /**
      * Weighs the panel family of the TVs as a version would (attribute of the catalogue, weight, value table reading
-     * the display technology, frozen bounds), in memory: no shipped version weighs it yet.
+     * the display technology, frozen bounds), in memory: no shipped version weighs it yet. The table is the planned
+     * one (header of {@code attributes/DISPLAY_PANEL_FAMILY.yml}): seven LCD technologies worth 1, two OLED ones worth
+     * 0, Micro LED and plasma left out, so unknown.
      */
     static AttributeConfig weighPanelFamily(VerticalsConfigService verticals, VerticalConfig tv) {
         AttributeConfig family = verticals.getCatalogAttributeConfig("DISPLAY_PANEL_FAMILY");
@@ -695,8 +712,7 @@ class CategoryMappingServiceFullDtoTest {
         table.setSource("DISPLAY_TECHNOLOGY");
         Map<String, Double> values = new TreeMap<>();
         List.of("LCD", "LED", "QLED", "NEO_QLED", "QNED", "MINI_LED", "NANOCELL").forEach(code -> values.put(code, 1.0));
-        // CRT has no label in the catalogue: its code is served
-        List.of("OLED", "QD_OLED", "CRT").forEach(code -> values.put(code, 0.0));
+        List.of("OLED", "QD_OLED").forEach(code -> values.put(code, 0.0));
         table.setValues(values);
         config.getV3().getCriteriaValueTables().put("DISPLAY_PANEL_FAMILY", table);
         ImpactScoreScale.Criterion frozen = new ImpactScoreScale.Criterion();

@@ -148,7 +148,7 @@ does not apply.
 | Field | Content |
 | --- | --- |
 | `scaleRevision`, `scaleDate`, `lowValueRule` | The frozen scale of the category: its fingerprint, the day its bounds were read, the rule of the low values |
-| `criteria[]` | One entry per criterion weighted above 0, heaviest first: `criterion`, `weight`, then its scale (`scaleType` `bounds` with `worstValue` worth 0 and `bestValue` worth 5, or `grades` with the note of each class) and `lowValue`, the note counted for an unknown value. A criterion read in a value table is served as `grades` when its numbers are codes (its attribute names them in `numericMapping`: panel family of a TV, one grade per value of the table, labelled in the language of the edition), and as `bounds` when they are measures (GWP of a refrigerant) |
+| `criteria[]` | One entry per criterion weighted above 0, heaviest first: `criterion`, `weight`, then its scale (`scaleType` `bounds` with `worstValue` worth 0 and `bestValue` worth 5, or `grades` with the number (`value`, what `criteria[].value` of a product carries) and the note of each class) and `lowValue`, the note counted for an unknown value. A criterion read in a value table is served as `grades` when its numbers are codes (its attribute names them in `numericMapping`: panel family of a TV, one grade per value of the table, labelled in the language of the edition; several values worth the same number have the same note), and as `bounds` when they are measures (GWP of a refrigerant) |
 | `criteria[].reason`, `criteria[].sources[]` | Why the criterion has this weight, in the language of the edition, and its sources (`title`, `url`): the `v3.criteriaRationales` of the vertical. Absent when the vertical gives none |
 | `criteria[].type` | `brand` for a brand criterion: weight only, it has no scale |
 
@@ -162,7 +162,7 @@ the detail):
 | Field | Content |
 | --- | --- |
 | `scaleRevision` | The scale the stored score was computed on, also in `scores.scores.ECOSCORE.metadatas.scaleRevision` |
-| `criteria[]` | One line per criterion, heaviest first: `status` (`known`, `unknown`, `notApplicable`), `value`, `grade`, `valueLabel` (for a criterion read in a value table, the value the table read, labelled in the language of the edition: `R32` for a GWP of 675, `OLED` for a panel family of 0; then no `grade`), `relativeValue` (the note out of 5, the low value when unknown), `weight`, `points` (out of 20; they add up to the score) and `maxPoints`. A brand criterion (`type: brand`) is listed only when the brand has a value |
+| `criteria[]` | One line per criterion, heaviest first: `status` (`known`, `unknown`, `notApplicable`), `value`, `grade`, `valueLabel` (for a criterion read in a value table, the value the table read, labelled in the language of the edition: `R32` for a GWP of 675, `OLED` for a panel family of 0; then no `grade`, and no label once the attribute of the product no longer gives the stored value), `relativeValue` (the note out of 5, the low value when unknown), `weight`, `points` (out of 20; they add up to the score) and `maxPoints`. A brand criterion (`type: brand`) is listed only when the brand has a value |
 | `possibleMin`, `possibleMax` | The score with every unknown criterion at 0, then at 5. Both equal the score when nothing is unknown |
 | `brandCriteria[].effectiveWeight` | `maxPoints / 20` of the brand criterion: its weight over the weights counted in the score |
 
