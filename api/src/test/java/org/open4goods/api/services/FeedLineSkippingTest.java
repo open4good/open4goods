@@ -626,6 +626,58 @@ class FeedLineSkippingTest {
 				.allMatch(offer -> offer.getTimeStamp() > pass);
 	}
 
+	/**
+	 * Known, and left as it is (ADR 0030, "Left open after lot 3b"): the second line is of the same condition as the
+	 * first one. The aggregation keeps one offer per datasource and condition, among those of the latest run
+	 * ({@code PriceAggregationService.FEED_RUN_WINDOW}): the offer of the skipped line, cheaper but older, is set aside,
+	 * and the product shows the new line alone until the next pass, which writes both lines.
+	 */
+	@Test
+	void aSecondLineOfTheSameConditionHidesTheOfferOfTheSkippedOneUntilTheNextPass() throws Exception {
+		twoDays(row("a", 20), OTHER);
+		Row dearer = row("b", 30);
+
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, pass(), row("a", 20), dearer, OTHER)).as("the first line is skipped").containsOnlyOnce(GTIN);
+		assertThat(shown()).containsExactly("b 30.0");
+		assertThat(kept(GTIN)).containsExactly("b 30.0");
+
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, pass(), row("a", 20), dearer, OTHER).stream().filter(GTIN::equals)).hasSize(2);
+		assertThat(shown()).containsExactly("a 20.0");
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+	}
+
+	/** The same known case where the second line comes in another file of the group: the first offer is kept, not shown. */
+	@Test
+	void aSecondLineOfTheSameConditionInAnotherFileHidesTheOfferOfTheSkippedOneUntilTheNextPass() throws Exception {
+		followOffers();
+		DataSourceProperties files = group(FILES);
+		files.getCsvDatasource().setDatasourceUrls(new LinkedHashSet<>(List.of(FILE_A, FILE_B)));
+		for (int day = 0; day < 2; day++) {
+			now.addAndGet(DAY);
+			long pass = journal.startPass(List.of(files), List.of(files));
+			read(FILES, FILE_A, pass, FeedReadOutcome.OK, 2, row("a", 20), OTHER);
+			read(FILES, FILE_B, pass, FeedReadOutcome.OK, 2, THIRD, FOURTH);
+		}
+		Row dearer = row("b", 30);
+
+		now.addAndGet(DAY);
+		long pass = journal.startPass(List.of(files), List.of(files));
+		assertThat(read(FILES, FILE_A, pass, FeedReadOutcome.OK, 2, row("a", 20), OTHER)).as("the first line is skipped")
+				.doesNotContain(GTIN);
+		assertThat(read(FILES, FILE_B, pass, FeedReadOutcome.OK, 3, THIRD, FOURTH, dearer)).containsOnlyOnce(GTIN);
+		assertThat(shown()).containsExactly("b 30.0");
+		assertThat(products.get(Long.valueOf(GTIN)).getPrice().getFeedOffers()).extracting(offer -> offer.getUrl())
+				.containsExactly("a");
+
+		now.addAndGet(DAY);
+		pass = journal.startPass(List.of(files), List.of(files));
+		assertThat(read(FILES, FILE_A, pass, FeedReadOutcome.OK, 2, row("a", 20), OTHER)).containsOnlyOnce(GTIN);
+		assertThat(read(FILES, FILE_B, pass, FeedReadOutcome.OK, 3, THIRD, FOURTH, dearer)).containsOnlyOnce(GTIN);
+		assertThat(shown()).containsExactly("a 20.0");
+	}
+
 	/** The guard of the write: a product the ingestion changed since it was read is left, then read again. */
 	@Test
 	void anOfferReadAgainWhileTheRegistryRewritesItsProductIsKept() throws Exception {

@@ -9,6 +9,9 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardWatchEventKinds;
+import java.nio.file.WatchKey;
+import java.nio.file.WatchService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -32,6 +35,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.dto.LineRegistryPassReport;
 import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
@@ -1183,6 +1188,64 @@ class FeedLineRegistryServiceTest {
 		skip();
 		assertThat(halfWritten).doesNotExist();
 		assertThat(handedOver()).containsExactlyInAnyOrder(id(1), id(2), id(3));
+	}
+
+	/**
+	 * A run opened again under the id of its pass hands GTINs over in its turn: those of its first merge, still
+	 * waiting, are not replaced. The files are named by their merge too.
+	 */
+	@Test
+	void theGtinsHandedOverByARunStayWhenItIsOpenedAgainAndMerged() throws IOException {
+		skip();
+		twoFilesSending();
+		write();
+		now.addAndGet(HOUR);
+		long pass = journal.startPass(List.of(shop), List.of(shop));
+		sending(url(0), now.get(), pass, FeedReadOutcome.OK, line(1, "price", "10"));
+		sending(url(1), now.get() + 1, pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(handedOver()).containsExactly(id(2));
+
+		// The api restarts, and the pass is resumed at its last file more than 48 h later: the line of the first file
+		// was not seen for 48 h
+		now.addAndGet(49 * HOUR);
+		skip();
+		sending(url(1), now.get(), pass, FeedReadOutcome.OK, line(3, "price", "30"));
+		write();
+		assertThat(lastReport().runId()).isEqualTo(pass);
+		assertThat(lastReport().kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(handedOver()).containsExactlyInAnyOrder(id(2), id(1));
+	}
+
+	/**
+	 * The GTINs of a merge are in place before its state: after a stop between the two they are handed over all the
+	 * same, where the other order would leave a state that forgot them and a file never read. The folder is watched:
+	 * nothing can stop the merge between its two moves.
+	 */
+	@Test
+	@EnabledOnOs(OS.LINUX)
+	void theGtinsOfAMergeAreInPlaceBeforeItsState() throws Exception {
+		skip();
+		passSending(line(1, "price", "10"), line(2, "price", "20"));
+		write();
+		assertThat(passSending(line(1, "price", "10"))).isEmpty();
+
+		List<String> moved = new ArrayList<>();
+		try (WatchService watcher = dir.getFileSystem().newWatchService()) {
+			dir.resolve("registry").register(watcher, StandardWatchEventKinds.ENTRY_CREATE);
+			write();
+			for (WatchKey key = watcher.poll(5, TimeUnit.SECONDS); key != null && moved.size() < 2; key = watcher.poll(1,
+					TimeUnit.SECONDS)) {
+				key.pollEvents().stream().map(event -> String.valueOf(event.context()))
+						.filter(name -> name.endsWith(FeedLineAbsentOffers.SUFFIX) || name.endsWith(".reg")).forEach(moved::add);
+				key.reset();
+			}
+		}
+		assertThat(handedOver()).containsExactly(id(2));
+		assertThat(moved).hasSize(2);
+		assertThat(moved.get(0)).endsWith(FeedLineAbsentOffers.SUFFIX);
+		assertThat(moved.get(1)).endsWith(".reg");
 	}
 
 	/** A read not merged yet may have skipped a line the pass did not see: nothing is removed while it goes on. */
