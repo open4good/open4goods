@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +16,8 @@ import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
+import org.open4goods.nudgerfrontapi.service.SameProductViewService;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
@@ -28,6 +31,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
+import org.springframework.util.StringUtils;
 
 /**
  * GOU-4408 (condition of the CTO review of GOU-4406): front-api reads the same
@@ -100,7 +104,10 @@ class BrandCriteriaVerticalsParityTest {
                 .reservedPlaces()).as(id).isNotNull());
     }
 
-    /** The joined view is on in beta only (GOU-5504): a vertical of the list changes both files. */
+    /**
+     * The environment list of the joined view is filled in beta only (GOU-5504): a vertical of the list changes both
+     * files. A vertical that its YAML flag turns on everywhere is not added to it.
+     */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
     void bothModulesListTheSameVerticalsOfTheJoinedView(String profiles) {
@@ -111,6 +118,35 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(profiles.endsWith("beta") ? "washing-machine,dishwasher,tv,refrigerator" : "");
         assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
                 .isEqualTo(api);
+    }
+
+    /**
+     * GOU-5750, GOU-5507: with the vertical files, the joined view is on for the dishwashers and the washing machines
+     * in every environment, by their YAML flag, in both modules. Without the beta profile, {@code tv} and
+     * {@code refrigerator} stay off; beta keeps the four verticals of its list.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void theJoinedViewIsOnForTheSameVerticalsInBothModules(String profiles) {
+        String placeholder = "${" + SameProductGroups.ENABLED_VERTICALS_PROPERTY + "}";
+        VerticalsConfigService verticals = frontApiService("");
+        SameProductProperties properties = new SameProductProperties();
+        properties.setEnabledVerticals(
+                StringUtils.commaDelimitedListToSet(resolve("classpath:/application.yml", profiles, placeholder)));
+        SameProductViewService frontApi = new SameProductViewService(verticals, properties);
+        // The rule of the batch and of the twin offers pass of the api, on the list of the api
+        Set<String> apiList = StringUtils.commaDelimitedListToSet(
+                resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder));
+        List<String> api = verticals.getConfigsWithoutDefault().stream()
+                .filter(vertical -> SameProductGroups.isEnabled(vertical, apiList)).map(VerticalConfig::getId).toList();
+
+        boolean beta = profiles.endsWith("beta");
+        assertThat(frontApi.enabledVerticals()).as("front-api %s", profiles).containsExactlyInAnyOrder(
+                beta ? new String[] { "washing-machine", "dishwasher", "tv", "refrigerator" }
+                        : new String[] { "dishwasher", "washing-machine" });
+        assertThat(api).as("api %s", profiles).containsExactlyInAnyOrderElementsOf(frontApi.enabledVerticals());
+        assertThat(List.of("tv", "refrigerator"))
+                .allSatisfy(id -> assertThat(frontApi.isEnabled(id)).as("%s %s", id, profiles).isEqualTo(beta));
     }
 
     /**

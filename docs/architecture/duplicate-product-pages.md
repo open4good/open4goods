@@ -177,10 +177,12 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   its startup, without reindexing. Deploy the api before any other module that writes products.
 - **Log** (`timings` logger): `Same product proof of vertical ...` with the certain, unproven, contradicted and
   corrected pages, then the joined groups and pages.
-- **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
-  front-api, same value) drive the offers of the twins and their readers. The list is empty in production and holds
-  `washing-machine`, `dishwasher`, `tv` and `refrigerator` in beta. The proof is computed whatever the flag, except for
-  `smartphones` and `laptop`, never concerned. Since GOU-5759, the batch fills `modelGroup` of `smartphones` from the
+- **Flags**: `sameProduct.enabled` (vertical YAML, `true` for `dishwasher` since GOU-5750 and for `washing-machine`
+  since GOU-5507, `false` elsewhere) and `same-product.enabled-verticals` (api and front-api, same value) drive the
+  offers of the twins and their readers.
+  The list is empty in production and holds `washing-machine`, `dishwasher`, `tv` and `refrigerator` in beta. The
+  proof is computed whatever the flag, except for `smartphones` and `laptop`, never concerned.
+  Since GOU-5759, the batch fills `modelGroup` of `smartphones` from the
   commercial name (ADR 0031): relation `VARIANT` or `SAME_PRODUCT`, `lineKey`, `lineHead`, log `Variant lines of
   vertical ...`. Its twins are carried only when `variants.enabled` or `variants.enabled-verticals` turns it on; the
   readers of this section still ignore it. Since GOU-5762, the line head and the variant head are the page with the
