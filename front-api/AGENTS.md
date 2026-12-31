@@ -202,8 +202,10 @@ and the alerts never send it.
   fresh, and its twins count. The list then ignores every offer of the page itself until `PriceExpirySweepService` (api,
   every 30 minutes) writes the new best offer.
 - The exact duplicates of a smartphone (ADR 0031) join the same way outside the lists with one entry per line:
-  `SameProductViewService.joinsDuplicates`, never `isEnabled`, which the Google CSS feed reads. An entry of a line shows
-  `modelGroup.line`, which already holds these offers: never add them on top.
+  `SameProductViewService.joinsDuplicates`. Never widen `isEnabled` for them: the Google CSS feed reads it, next to its own
+  rule for these offers (`CssDuplicateOffers.carriesDuplicates`: `variants.enabled` or `variants.google` of the YAML, not
+  the lists of the environment). An entry of a line shows `modelGroup.line`, which already holds these offers: never add
+  them on top.
 - `ProductController` passes `joinedOffers` through `SameProductViewService.applies`: where no joined offer can show, the
   one-hour caches of `SearchService` hold a single answer.
 

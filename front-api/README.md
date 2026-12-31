@@ -200,8 +200,10 @@ In such a vertical, the searches with a text (`POST /products/cards`,
 the offers of its exact duplicates (`modelGroup.twins`), like the page they open.
 `JoinedOffersQuery` then recognises a joined page by the start of its
 `modelGroup.lineKey`: it has no `duplicateGroup`. Never add these offers to
-`modelGroup.line`, which already holds them. The Google CSS feed does not use this
-rule (`SameProductViewService.isEnabled`).
+`modelGroup.line`, which already holds them. The Google CSS feed has its own rule:
+`SameProductViewService.isEnabled`, or `variants.enabled` or `variants.google` of
+the YAML (`CssDuplicateOffers.carriesDuplicates`, GOU-5783). It does not read
+`variants.enabled-verticals`, which turns the lines on here.
 
 ## Counts per choice
 
