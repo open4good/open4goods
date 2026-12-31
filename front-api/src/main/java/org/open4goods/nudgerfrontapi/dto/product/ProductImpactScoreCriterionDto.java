@@ -23,11 +23,17 @@ public record ProductImpactScoreCriterionDto(
                 + "criterion of the product", example = "brand", allowableValues = {"brand"}, nullable = true)
         String type,
         @Schema(description = "Value of the product, in the unit of the criterion; for a class, the number its class is "
-                + "worth in the grading table. Only when known", example = "2", nullable = true)
+                + "worth in the grading table; for a criterion read in a value table, the number of the table. Only "
+                + "when known", example = "2", nullable = true)
         Double value,
-        @Schema(description = "Class of the product, for a criterion rated by class. Only when known", example = "B",
-                nullable = true)
+        @Schema(description = "Class of the product, for a criterion rated by class. Only when known, and never for a "
+                + "criterion read in a value table (valueLabel)", example = "B", nullable = true)
         String grade,
+        @Schema(description = "For a criterion read in a value table, the value the table read for the product (its "
+                + "refrigerant, its display technology): its label in the language of the edition, its code when it has "
+                + "none, as in the grades of the category. Absent without value table, and unless known",
+                example = "R32", nullable = true)
+        String valueLabel,
         @Schema(description = "Note counted for the criterion, from 0 to 5, 5 for the best: the note of the value when "
                 + "known, the low value of the category when unknown. Absent when notApplicable", example = "2.0",
                 minimum = "0", maximum = "5", nullable = true)

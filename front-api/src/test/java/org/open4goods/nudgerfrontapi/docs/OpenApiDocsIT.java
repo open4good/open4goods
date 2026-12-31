@@ -181,6 +181,10 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.ProductImpactScoreCriterionDto.properties.status.enum.length()")
                         .value(3))
                 .andExpect(jsonPath("$.components.schemas.ProductImpactScoreCriterionDto.properties.points").exists())
+                .andExpect(jsonPath("$.components.schemas.ProductImpactScoreCriterionDto.properties.valueLabel")
+                        .exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreCalculationCriterionDto.properties.valueLabel")
+                        .exists())
                 .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score-calculation'].get.operationId")
                         .value("impactScoreCalculation"))
                 .andExpect(jsonPath("$.paths['/products/{gtin}/impact-score-calculation'].get.responses['200']"

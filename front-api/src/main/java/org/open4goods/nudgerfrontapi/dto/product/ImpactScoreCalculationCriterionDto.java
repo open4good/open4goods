@@ -31,11 +31,17 @@ public record ImpactScoreCalculationCriterionDto(
                 + "scale here", example = "brand", allowableValues = {"brand"}, nullable = true)
         String type,
         @Schema(description = "Value of the product, in the unit of the criterion; for a class, the number its class is "
-                + "worth. Only when known", example = "2", nullable = true)
+                + "worth; for a criterion read in a value table, the number of the table. Only when known",
+                example = "2", nullable = true)
         Double value,
-        @Schema(description = "Class of the product, for a criterion rated by class. Only when known", example = "B",
-                nullable = true)
+        @Schema(description = "Class of the product, for a criterion rated by class. Only when known, and never for a "
+                + "criterion read in a value table (valueLabel)", example = "B", nullable = true)
         String grade,
+        @Schema(description = "For a criterion read in a value table, the value the table read for the product (its "
+                + "refrigerant, its display technology): its label in the language of the edition, its code when it has "
+                + "none, as in the grades of the category. Absent without value table, and unless known",
+                example = "R32", nullable = true)
+        String valueLabel,
         @Schema(description = "Note counted, from 0 to 5: the note of value on the scale when known, lowValue when "
                 + "unknown. Absent when notApplicable", example = "2.0", minimum = "0", maximum = "5", nullable = true)
         Double relativeValue,
@@ -55,7 +61,8 @@ public record ImpactScoreCalculationCriterionDto(
         Double worstValue,
         @Schema(description = "Value worth 5. Only with scaleType bounds", example = "5", nullable = true)
         Double bestValue,
-        @Schema(description = "Note of each class, best first. Only with scaleType grades", nullable = true)
+        @Schema(description = "Note of each class, or of each value of a value table of codes, best first. Only "
+                + "with scaleType grades", nullable = true)
         List<ImpactScoreGradeDto> grades,
         @Schema(description = "Note counted when the value is unknown, from 0 to 5. Absent for a brand criterion and "
                 + "when notApplicable", example = "2.0", nullable = true)

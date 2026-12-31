@@ -1133,7 +1133,7 @@ public class ProductMappingService {
                 : mapScore(product.ecoscore(), edition, vConf, referencedProducts);
         ProductRankingDto ranking = currentMethodology ? mapRanking(product, referencedProducts) : null;
         ProductImpactScoreStatusDto impactScore = impactScoreConfig == null ? null
-                : mapImpactScoreStatus(product, methodologyVertical, currentMethodology, page);
+                : mapImpactScoreStatus(product, methodologyVertical, currentMethodology, page, edition);
         return new ProductScoresDto(scores, ecoscore, ranking, impactScore);
     }
 
@@ -1178,10 +1178,11 @@ public class ProductMappingService {
      * @param vertical           the product's vertical, with an ImpactScore configuration
      * @param currentMethodology whether the product was assessed with the vertical's current methodology
      * @param page               whether the answer is the page of the product, which alone carries the detail
+     * @param edition            edition of the site, for the label of a value read in a value table
      * @return the status, never {@code null}
      */
     private ProductImpactScoreStatusDto mapImpactScoreStatus(Product product, VerticalConfig vertical,
-            boolean currentMethodology, boolean page) {
+            boolean currentMethodology, boolean page, Edition edition) {
         ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
         ImpactScoreMeta meta = product.getImpactScoreMeta();
         Score ecoscore = product.ecoscore();
@@ -1222,7 +1223,7 @@ public class ProductMappingService {
         ImpactScoreBreakdown stored = rated ? ImpactScoreV3Mapping.stored(product, impactScoreConfig).orElse(null)
                 : null;
         ImpactScoreV3Mapping.ProductDetail detail = stored == null || !page ? null
-                : ImpactScoreV3Mapping.productDetail(product, vertical, stored);
+                : ImpactScoreV3Mapping.productDetail(product, vertical, stored, edition);
 
         return new ProductImpactScoreStatusDto(
                 status,

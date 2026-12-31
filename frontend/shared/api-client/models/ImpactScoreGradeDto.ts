@@ -20,11 +20,11 @@ import { mapValues } from '../runtime'
  */
 export interface ImpactScoreGradeDto {
   /**
-   * Class, as the product declares it
+   * Class, as the product declares it. For a criterion read in a value table, a value of the table: its label in the language of the edition, its code when it has none
    */
   grade?: string
   /**
-   * Note of the class, from 0 to 5, 5 for the best
+   * Note of the class or of the value, from 0 to 5, 5 for the best
    */
   relativeValue?: number
 }

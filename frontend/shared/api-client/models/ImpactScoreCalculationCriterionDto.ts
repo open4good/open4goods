@@ -48,13 +48,17 @@ export interface ImpactScoreCalculationCriterionDto {
    */
   type?: ImpactScoreCalculationCriterionDtoTypeEnum | null
   /**
-   * Value of the product, in the unit of the criterion; for a class, the number its class is worth. Only when known
+   * Value of the product, in the unit of the criterion; for a class, the number its class is worth; for a criterion read in a value table, the number of the table. Only when known
    */
   value?: number | null
   /**
-   * Class of the product, for a criterion rated by class. Only when known
+   * Class of the product, for a criterion rated by class. Only when known, and never for a criterion read in a value table (valueLabel)
    */
   grade?: string | null
+  /**
+   * For a criterion read in a value table, the value the table read for the product (its refrigerant, its display technology): its label in the language of the edition, its code when it has none, as in the grades of the category. Absent without value table, and unless known
+   */
+  valueLabel?: string | null
   /**
    * Note counted, from 0 to 5: the note of value on the scale when known, lowValue when unknown. Absent when notApplicable
    */
@@ -84,7 +88,7 @@ export interface ImpactScoreCalculationCriterionDto {
    */
   bestValue?: number | null
   /**
-   * Note of each class, best first. Only with scaleType grades
+   * Note of each class, or of each value of a value table of codes, best first. Only with scaleType grades
    */
   grades?: Array<ImpactScoreGradeDto> | null
   /**
@@ -178,6 +182,12 @@ export function ImpactScoreCalculationCriterionDtoFromJSONTyped(
         : json['grade'] === null
           ? null
           : json['grade'],
+    valueLabel:
+      json['valueLabel'] === undefined
+        ? undefined
+        : json['valueLabel'] === null
+          ? null
+          : json['valueLabel'],
     relativeValue:
       json['relativeValue'] === undefined
         ? undefined
@@ -252,6 +262,7 @@ export function ImpactScoreCalculationCriterionDtoToJSONTyped(
     type: value['type'],
     value: value['value'],
     grade: value['grade'],
+    valueLabel: value['valueLabel'],
     relativeValue: value['relativeValue'],
     weight: value['weight'],
     points: value['points'],

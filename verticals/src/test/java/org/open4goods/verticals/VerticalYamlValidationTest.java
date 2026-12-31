@@ -1313,6 +1313,10 @@ class VerticalYamlValidationTest {
         assertThat(gwp.valueFor("R-32", mappings)).isEqualTo(675.0);
         assertThat(gwp.valueFor(" r 410 a ", mappings)).isEqualTo(2088.0);
         assertThat(gwp.valueFor("R290/90", mappings)).as("unknown refrigerant, nothing imputed").isNull();
+        assertThat(gwp.keyFor(" r 410 a ", mappings)).as("the key the value is read at, as the table writes it")
+            .isEqualTo("R410A");
+        assertThat(gwp.keyFor("R290/90", mappings)).isNull();
+        assertThat(gwp.keyFor(null, mappings)).isNull();
 
         impactScore.setMethodologyVersionOverride(ImpactScoreConfig.METHODOLOGY_V1);
         try {
