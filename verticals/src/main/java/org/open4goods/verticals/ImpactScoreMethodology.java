@@ -122,7 +122,7 @@ public final class ImpactScoreMethodology {
 	 *
 	 * @param provisionalScaleAllowed {@code true} in a simulation or a test only: accepts a provisional scale
 	 */
-	static List<String> blockingErrors(ImpactScoreConfig config, VerticalConfig vertical,
+	public static List<String> blockingErrors(ImpactScoreConfig config, VerticalConfig vertical,
 			boolean provisionalScaleAllowed) {
 		List<String> errors = new ArrayList<>(versionErrors(config));
 		if (errors.isEmpty()) {
