@@ -767,8 +767,8 @@ and their `COLOR`. A word missing here gives no name: the page stays a line of i
   its canonical to it (`base.duplicateGroup`, `master: false`) and leaves the sitemap; two colours or two capacities
   keep their own. The CSS feed sends `item_group_id` and `color` and leaves out the non-head pages
   (`NOT_VARIANT_HEAD`), by the YAML flag only.
-- `variants.enabled-verticals` (api and front-api, same value, empty everywhere) turns a vertical on in one
-  environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
+- `variants.enabled-verticals` (api and front-api, same value; `smartphones` in beta, empty in prod) turns a vertical on
+  in one environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
   likewise for the page and the sitemap, not for the CSS feed. `BrandCriteriaVerticalsParityTest` checks both
   lists. An unknown vertical in the api list stops the startup.
 - The lot 1 readers (lists, near model, Google CSS feed, page) stay off for `smartphones`, which

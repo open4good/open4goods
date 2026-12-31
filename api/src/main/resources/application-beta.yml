@@ -62,6 +62,13 @@ impactscore:
 same-product:
   enabled-verticals: washing-machine,dishwasher,tv,refrigerator
 
+# GOU-5763: the lines of the smartphones are used in beta (ADR 0031, § 4): the pass of the twin offers keeps their
+# summaries up to date every 10 minutes, and their exact duplicates get the offers of their twins. front-api declares
+# the same value in its application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml
+# value. Rollback: front-api first, then this one.
+variants:
+  enabled-verticals: smartphones
+
 # GOU-4718: image text detection (GOU-4567), beta only. Off in application.yml and in prod until the beta check, then the
 # image-text backfill.
 image-text:
