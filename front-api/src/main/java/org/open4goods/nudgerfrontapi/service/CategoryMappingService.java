@@ -19,6 +19,7 @@ import org.open4goods.model.vertical.FeatureGroup;
 import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.SubsetCriteria;
@@ -197,7 +198,7 @@ public class CategoryMappingService {
                 defaultMap(verticalConfig.getBrandsAlias()),
                 defaultSet(verticalConfig.getBrandsExclusion()),
                 verticalConfig.getResourcesConfig(),
-                mapAttributesConfig(verticalConfig.getAttributesConfig(), edition),
+                mapAttributesConfig(verticalConfig, edition),
                 mapPopularAttributes(verticalConfig, edition),
                 defaultList(verticalConfig.getAvailableImpactScoreCriterias()),
                 defaultSet(verticalConfig.getAggregatedScores()),
@@ -474,12 +475,14 @@ public class CategoryMappingService {
     /**
      * Map the attributes configuration block for a vertical.
      */
-    private AttributesConfigDto mapAttributesConfig(AttributesConfig attributesConfig, Edition edition) {
+    private AttributesConfigDto mapAttributesConfig(VerticalConfig verticalConfig, Edition edition) {
+        AttributesConfig attributesConfig = verticalConfig.getAttributesConfig();
         if (attributesConfig == null) {
             return null;
         }
+        Set<String> frozen = ImpactScoreV3Mapping.frozenCriteria(verticalConfig.getImpactScoreConfig());
         List<AttributeConfigDto> configs = defaultList(attributesConfig.getConfigs()).stream()
-                .map(attributeConfig -> mapAttributeConfig(attributeConfig, edition))
+                .map(attributeConfig -> mapAttributeConfig(attributeConfig, edition, frozen))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
         return new AttributesConfigDto(configs,
@@ -494,17 +497,23 @@ public class CategoryMappingService {
             return Collections.emptyList();
         }
 
+        Set<String> frozen = ImpactScoreV3Mapping.frozenCriteria(verticalConfig.getImpactScoreConfig());
         return defaultList(verticalConfig.getPopularAttributes()).stream()
                 .map(verticalConfig.getAttributesConfig()::getAttributeConfigByKey)
-                .map(attributeConfig -> mapAttributeConfig(attributeConfig, edition))
+                .map(attributeConfig -> mapAttributeConfig(attributeConfig, edition, frozen))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
 
     /**
      * Map a single attribute configuration entry.
+     *
+     * @param frozen the criteria rated on the frozen scale of methodology version 3
+     *               ({@link ImpactScoreV3Mapping#frozenCriteria}): their {@code scoring} block is not the scale of the
+     *               score any more, so it is left out (GOU-5825); {@code impactScoreConfig.criteria} gives the scale
      */
-    private AttributeConfigDto mapAttributeConfig(AttributeConfig attributeConfig, Edition edition) {
+    private AttributeConfigDto mapAttributeConfig(AttributeConfig attributeConfig, Edition edition,
+            Set<String> frozen) {
         if (attributeConfig == null) {
             return null;
         }
@@ -525,7 +534,7 @@ public class CategoryMappingService {
                 defaultSet(attributeConfig.getParticipateInACV()),
                 attributeConfig.getUserBetterIs(),
                 attributeConfig.getImpactBetterIs(),
-                mapScoreScoringConfig(attributeConfig),
+                frozen.contains(attributeConfig.getKey()) ? null : mapScoreScoringConfig(attributeConfig),
                 attributeConfig.getAttributeValuesOrdering(),
                 attributeConfig.getAttributeValuesReverseOrder(),
                 defaultMap(attributeConfig.getSynonyms()),
@@ -570,6 +579,8 @@ public class CategoryMappingService {
     /**
      * Map the impact score configuration of the vertical's current methodology (weights, threshold, position
      * labels, active brand criteria). The generation prompt and raw AI response are internal and never exposed.
+     * In methodology version 3 (GOU-5825) it also gives the frozen scale and the reason of each weight
+     * ({@link ImpactScoreV3Mapping}), and no audit.
      */
     private ImpactScoreConfigDto mapImpactScoreConfig(VerticalConfig verticalConfig, Edition edition) {
         ImpactScoreConfig impactScoreConfig = verticalConfig.getImpactScoreConfig();
@@ -582,6 +593,8 @@ public class CategoryMappingService {
                 .toList();
         // Brand criteria (GOU-4437): absent unless active for the vertical, so that the JSON is unchanged
         Map<String, Double> brandWeights = ImpactScoreBrandCriteriaMapping.activeWeights(impactScoreConfig);
+        boolean v3 = impactScoreConfig.isV3Active();
+        ImpactScoreScale scale = v3 ? impactScoreConfig.getScale() : null;
         return new ImpactScoreConfigDto(
                 defaultMap(impactScoreConfig.activeCriteriasPonderation()),
                 impactScoreConfig.effectiveMethodologyVersion(),
@@ -589,11 +602,16 @@ public class CategoryMappingService {
                 impactScoreConfig.minRealCriteriaCount(),
                 positionLabels,
                 impactScoreConfig.getMethodologyRevision(),
-                mapImpactScoreAudit(impactScoreConfig, edition),
+                // The stored audit describes version 1 ("missing data is imputed"): version 3 does not show it
+                v3 ? null : mapImpactScoreAudit(impactScoreConfig, edition),
                 brandWeights == null ? null : Boolean.TRUE,
                 brandWeights,
                 brandWeights == null ? null : impactScoreBrandSourceService.sources(verticalConfig),
-                mapReservedPlaces(impactScoreConfig));
+                mapReservedPlaces(impactScoreConfig),
+                impactScoreConfig.getScaleRevision(),
+                scale == null ? null : scale.getExportDate(),
+                scale == null || scale.getLowValueRule() == null ? null : scale.getLowValueRule().name(),
+                ImpactScoreV3Mapping.criteria(verticalConfig, edition));
     }
 
 
