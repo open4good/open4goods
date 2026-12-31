@@ -24,8 +24,8 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 
 /**
  * Sets {@code resources.imageInfo.addedText} on the images already in the index (GOU-4567), from their cached file. The
- * products are not aggregated again and no other field is written, so neither the cover nor the image groups can change
- * on the site. An image that already has a verdict is skipped: the run can be started again.
+ * products are not aggregated again and no other field is written: the cover can only change at the next batch, when
+ * {@code resource-completion-config.cover-without-added-text} is on (GOU-5540). An image that already has a verdict is skipped: the run can be started again.
  */
 public class AddedTextBackfillOperation implements BackfillOperation {
 
@@ -163,7 +163,7 @@ public class AddedTextBackfillOperation implements BackfillOperation {
 		}
 	}
 
-	/** Never restored: the verdicts are recomputable and only read by the Google CSS input. */
+	/** Never restored: the verdicts are recomputable. */
 	@Override
 	public String restoreScript() {
 		return null;

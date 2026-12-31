@@ -124,6 +124,12 @@
       "defaultValue": 50
     },
     {
+      "name": "resource-completion-config.cover-without-added-text",
+      "type": "java.lang.Boolean",
+      "description": "GOU-5540. Prefers as cover an image of the same view known to carry no added text (resources.imageInfo.addedText = false), at least 600 px on the short side, else 300 px. When false, the cover is chosen as before.",
+      "defaultValue": false
+    },
+    {
       "name": "resource-completion-config.perceptive-hash-size",
       "type": "java.lang.Integer",
       "description": "Perceptive hash size used by jImageHash.",

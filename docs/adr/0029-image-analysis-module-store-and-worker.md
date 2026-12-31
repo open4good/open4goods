@@ -189,6 +189,13 @@ Every image is cleaned according to its kind:
 
 An image that has not been analysed only enters at step 3.
 
+Two conditions keep a replacement from being worse than the image of the current rule:
+
+- it shows the same view: same image group, or a similarity to the centre of that group that reaches the grouping
+  threshold. Otherwise an accessory or the back of the product could replace its front;
+- it does not take a product under 500 px on the short side when the image of the current rule reaches it: the Google CSS
+  feed refuses a smaller cover.
+
 ## Changes per module
 
 | Module | Today | Target |
