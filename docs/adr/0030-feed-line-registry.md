@@ -13,7 +13,8 @@ Each feed pass reads every line of every feed again and writes the offers it fin
 previous pass. Plan GOU-5542 (owner decision of 2026-12-29, GOU-5531) wants the api to skip the lines it already knows,
 and to remove an offer only when its line is gone. Before a line is skipped, we measure how many lines repeat and what
 changes in the others. Lot 1 (GOU-5704) builds the registry and the measures only. Lot 3a (GOU-5707) skips the lines and
-confirms the Elasticsearch writes, off everywhere; removing the absent offers is lot 3b.
+confirms the Elasticsearch writes, off everywhere. Lot 3b (GOU-5708) removes the absent offers, which makes `on`
+available; each environment turns it on by its own change.
 
 ## Decision
 
@@ -44,8 +45,8 @@ confirms the Elasticsearch writes, off everywhere; removing the absent offers is
 6. **Reset.** `DatasourcePurgeService` resets the groups of the datasource it purges; `DELETE
    /feeds/line-registry/{datasourceConfigName}` resets one group. `datasourceCodes` of ADR 0021 is not reused.
 7. **Setting.** `feed.indexation.line-registry`: `off` (default, no file, no fingerprint), `measure` (fingerprints and
-   measures, offers unchanged), `on` (decision 9). Until lot 3b, `on` stops the api at startup with a clear message: a
-   skipped offer lives 8 days, so one withdrawn by its merchant would stay as long. `measure` is set on beta only; production needs its own card.
+   measures, offers unchanged), `on` (decisions 9 and 10). `measure` is set on beta only; production needs its own
+   card. Runbook: `docs/operations/feed-line-registry.md`.
 8. **Measures.** At each commit, per group: identical, changed, new, absent, removed and kept lines, lines refused or
    without GTIN, share of lines in one of our categories, columns that change most (sample), GTINs with several lines
    in the group and GTINs shared with another group of the datasource, files not imported again by the network, time
@@ -100,30 +101,57 @@ confirms the Elasticsearch writes, off everywhere; removing the absent offers is
      44.7 M lines the table does not fit: the run skips nothing and says so in a `WARN`.
    - **Columns left out of the fingerprint**: `FeedLineFingerprint.IGNORED_COLUMNS`, empty until the measure proves a
      noise.
+10. **Removal of the absent offers (`on`, GOU-5708).** One rule: an offer keeps its `expiresAt` as long as the registry
+    holds its GTIN in its group. When the registry lets the GTIN go, its offers lose their `expiresAt` and come back to
+    the rules of every offer: 2 days after they were seen, and the read of their feed where
+    `api.offer-expiry.by-feed-read` is `on`. Nothing is thus removed faster than without the registry.
+    - **A pass must be proven.** The read journal alone proves no pass: `VOLUME_DROP`, `NO_REFERENCE` and
+      `NOT_EXHAUSTIVE` are judged later, and never with `by-feed-read` at `off`. A run whose writes have ended asks
+      `OfferExpiryByFeedRead.verdict`: complete only when the pass is the last complete and valid one of its group by
+      the rules of the expiry by feed read, each feed read by the pass itself, in mode `on`. It waits for this verdict
+      up to 15 minutes (`VERDICT_WAIT`), then is merged as incomplete. A run that did not record every line it sent
+      (`recordLost`, pass resumed after a stop) is never complete. In every other case, feed cut or failed included, an
+      entry goes 48 h after it was last seen.
+    - **A group no longer read** (feed down before its read starts, frozen, out of the configuration) is merged by the
+      clock, without any read (`NO_READ`), once its oldest entry was not seen for 48 h. The header of a state keeps that
+      date.
+    - **Overlapping runs.** A merge made while another run of the group goes on, or left on disk, removes nothing: the
+      other run may have skipped a line this one did not see. The pass is then reported `PASS_INCOMPLETE`.
+    - **Hand-over.** The GTINs a merge leaves without any entry are written to `<group>.<run>.absent`.
+      `FeedLineAbsentOffers` reads these files every minute, 20,000 products at most: it takes the `expiresAt` away
+      from the offers of the group seen before the merge, computes the prices again (`refreshPrices`) and writes
+      `price` and `offersCount` by the script of the expired price sweep, guarded by `lastChange`. A product changed
+      since it was read is left as it is and tried again the next minute, for 24 h at most; the file is kept until
+      every product is done, across restarts.
+    - **By line.** A fragment aggregated for a product takes the `expiresAt` away from the older offers of its group on
+      that product (`PriceAggregationService.unfollowFormerOffers`): the line that goes out of stock with a new URL,
+      changes condition, or leaves the main language, no longer keeps its former offer 8 days.
+    - **The registry decides, not the date.** In `by-feed-read: on`, an offer that carries an `expiresAt` is older than
+      the passes that skip its line. `OfferExpiryByFeedRead.isExpired` and `FeedReadSweepService` ask the registry
+      instead of comparing its date: the offer has expired when its GTIN is no longer in the state and it was seen
+      before the start of the last complete pass merged into that state (kept in the header). The state is mapped
+      read-only after each merge, and at startup. The sweep of a group waits for the merge of its runs.
+    - **Lost registry.** A state lost, reset or unreadable starts from nothing, without a complete pass: nothing has
+      expired. The first proven complete pass merged afterwards sets the date, and the older offers whose GTIN it did
+      not see expire, by the sweep of that pass and at their next aggregation. Without `by-feed-read: on`, no pass is
+      proven: these offers leave at their `expiresAt`, 8 days at most after their last write.
+    - **One setting.** `OfferExpiryByFeedRead.honoursExpiresAt` is true only while the registry skips lines
+      (`follow`, called by `ApiConfig` in `on`). The realtime aggregation, the batch and the sweeps read it:
+      `api.price-expiry-sweep.honour-expires-at` no longer exists. Back to `off` or `measure`, after a restart, the 2
+      days apply to every offer again, and the files of `on`, `.absent` included, are deleted.
+    - **Measures.** In `on`, a report also gives `skipped` (lines skipped), `identicalSent` (lines known and sent all the
+      same) and `unfollowed` (GTINs handed over). They are absent from the reports of `measure`.
 
-## Lot 3b must add
+## Left open after lot 3b
 
-- The removal of the offers absent from a complete pass, or not seen for 48 h, from the last seen date of the entries.
-  An entry whose offer is removed must go too, or a line that comes back would be skipped without an offer.
-- `OfferExpiryByFeedRead.isExpired`: in `on`, a skipped offer is older than the pass. For a group followed here, the
-  registry tells what is absent. `FeedReadSweepService` applies the same rule.
-- Lost registry: after a state is lost, the offers older than the start of the first complete pass are removed.
-- `honour-expires-at` of the price expiry sweep, `false` today, must be `true` with `on`: otherwise
-  `PriceExpirySweepService` removes every skipped offer 2 days after its last read, whatever its `expiresAt`. Back to
-  `off`, it must be `false` again, or offers withdrawn since stay up to 8 days. The two settings must not be able to
-  disagree.
-- **A complete pass is not proven complete.** `endedAs` reads the cause of incompleteness when the writes of the run have
-  ended. `VOLUME_DROP`, `NO_REFERENCE` and `NOT_EXHAUSTIVE` are set later, by the 5-minute sweep (`FeedReadSweepService`),
-  and never with `by-feed-read` at `off`, where that sweep does not run. A truncated file would remove valid offers.
-- **Lines not recorded.** `recordLost` (observations not written, registry abandoned by a read) does not make the pass
-  incomplete: its lines would pass for absent.
-- **Line that changes and leaves its former offer.** The GTIN is still seen, so nothing says that the offer is gone, and
-  its `expiresAt` keeps it up to 8 days instead of 2. Three cases: the line goes out of stock with a new URL
-  (`dropOfferOutOfStock` compares the URL); it changes condition (one offer is kept per condition); on a market with
-  several languages, the line in the main language goes, and its offer hides the one of the other language whatever its
-  date (`currentOffer`). The removal must thus work by line, not only by GTIN.
-- **Group out of the configuration.** It is never read again, so never merged: its absent offers are never removed. Its
-  state also stays among the other groups of its datasource, whose shared GTINs are then never skipped.
+- **Immediate removal needs `by-feed-read: on`.** Elsewhere the registry only knows the 48 h rule, and a lost registry
+  leaves its absent offers until their `expiresAt`. Turn `line-registry: on` where `by-feed-read` is `on`.
+- **Back to `off`.** The expired price sweep selects a product on its best offer: a second offer skipped for more than
+  2 days stays in the document until the next aggregation of its product, and the public site reads its `expiresAt`.
+  The first pass after the restart writes every line again; start one right after.
+- **After a restart**, a group whose state file is unreadable tells nothing until its next merge.
+- **A feed read less often than every 48 h** loses its entries between two reads: its lines are never skipped, and its
+  offers live 2 days, as without the registry.
 - **Margin of `expiresAt`.** A line can wait 7 days for its weekly reread. If the pass of that day is missed, the next one
   comes 8 days after the last read, when the offer expires: no margin is left. To be decided with the CTO.
 - **`presumed-stock`.** The setting is not in the fingerprint: when it changes, the stock of a skipped offer follows
@@ -132,11 +160,6 @@ confirms the Elasticsearch writes, off everywhere; removing the absent offers is
   other lines of the GTIN, and the replacement of an entry (`replaced`) supposes a single line. If the noise is the
   `feedId` of the Awin images, build the fingerprint from the column hash without `feedId`, already computed
   (`awinImageHashes`), rather than ignore the whole image column with `IGNORED_COLUMNS`.
-- **The gain must be visible.** `LineRegistryPassReport` counts neither the lines skipped nor the identical lines sent for
-  want of a confirmation, and the total of a run is logged in `INFO`, which beta and production do not keep.
-  Confirmations that no longer work would only show as a gain of zero that nobody reads. Add both counters to
-  `GET /feeds/line-registry` before `on`.
-- Then only, `FeedLineRegistryService.requireAvailable` accepts `on`.
 
 ## Consequences
 
@@ -145,7 +168,9 @@ confirms the Elasticsearch writes, off everywhere; removing the absent offers is
   group takes about 7 s, on the worker that ends the last read of the pass. In `on`, a line sent writes two records, the
   second for its confirmed write: when every line is sent, up to 6 times the state during a commit, plus 1 to 2 times
   for the table of the lines to skip.
-- In `off` and `measure`, the skip changes nothing: no fragment carries `expiresAt` nor a callback, no line is skipped.
+- In `off` and `measure`, the skip changes nothing: no fragment carries `expiresAt` nor a callback, no line is skipped,
+  no offer is followed, nothing is merged by the clock, and the files of `measure` are byte for byte those of lot 1 (the
+  two dates of the header are zero).
 - A second line that appears for a GTIN whose first line is skipped, in its group or in another one of the datasource,
   takes the place of its offer until the next pass, which sends both.
 - One case stays up to 7 days: an offer shared by two groups appears in one after the other was merged, takes the place of

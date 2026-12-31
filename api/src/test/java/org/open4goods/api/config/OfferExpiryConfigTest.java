@@ -15,14 +15,24 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
+import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.OfferExpiryProperties;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.services.DatasourceOfferActivityService;
+import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedReadSweepService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
+import org.open4goods.api.services.store.DataFragmentStoreService;
+import org.open4goods.commons.services.BarcodeValidationService;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -50,6 +60,39 @@ class OfferExpiryConfigTest {
 						() -> new FeedReadJournalService(folder.resolve("journal.json"), Clock.systemUTC()))
 				.withBean(ProductRepository.class, () -> Mockito.mock(ProductRepository.class))
 				.withBean(ElasticsearchClient.class, () -> Mockito.mock(ElasticsearchClient.class));
+	}
+
+	/**
+	 * GOU-5708: the feed line registry follows the offers in {@code feed.indexation.line-registry: on} only. In off and
+	 * measure, an {@code expiresAt} is not honoured, no Elasticsearch client is asked for, the registry says no offer gone.
+	 */
+	@ParameterizedTest
+	@EnumSource(FeedIndexingProperties.LineRegistry.class)
+	void theLineRegistryFollowsTheOffersInOnOnly(FeedIndexingProperties.LineRegistry mode) {
+		ApiProperties properties = new ApiProperties();
+		properties.setFeedLineRegistryFolder(folder.resolve("registry").toString());
+		FeedIndexingProperties indexing = new FeedIndexingProperties();
+		indexing.setLineRegistry(mode);
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), Clock.systemUTC());
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.ON, 0.7, journal);
+		@SuppressWarnings("unchecked")
+		ObjectProvider<ElasticsearchClient> client = Mockito.mock(ObjectProvider.class);
+		Mockito.when(client.getObject()).thenReturn(Mockito.mock(ElasticsearchClient.class));
+
+		FeedLineRegistryService registry = new ApiConfig(properties).feedLineRegistryService(indexing, journal,
+				new BarcodeValidationService(), Mockito.mock(ProductRepository.class),
+				Mockito.mock(VerticalsConfigService.class), Mockito.mock(DataFragmentStoreService.class),
+				Mockito.mock(DatasourceOfferActivityService.class), expiry, client, "products");
+
+		boolean on = mode == FeedIndexingProperties.LineRegistry.ON;
+		assertThat(expiry.honoursExpiresAt()).isEqualTo(on);
+		AggregatedPrice offer = new AggregatedPrice();
+		offer.setFeedKey("shop.yml | https://shop.example/feed.csv");
+		offer.setTimeStamp(1L);
+		offer.setExpiresAt(Long.MAX_VALUE);
+		assertThat(expiry.follows(offer)).isEqualTo(on);
+		assertThat(registry.isAbsent("shop.yml", 1L, 1L)).isFalse();
+		Mockito.verify(client, Mockito.times(on ? 1 : 0)).getObject();
 	}
 
 	/** In off nothing runs: no sweep bean, whatever way off is written. */

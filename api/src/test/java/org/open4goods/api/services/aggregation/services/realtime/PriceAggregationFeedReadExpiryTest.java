@@ -33,6 +33,7 @@ import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedReadJournalService.PassResume;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
+import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
@@ -737,6 +738,151 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(offers).noneMatch(offer -> expiry.isExpired(offer, null));
 		assertThat(expiry.isExpired(offer("darty.yml", ProductCondition.NEW, 9, night, FeedKeys.of("darty.yml", dartyUrl)),
 				null)).isTrue();
+	}
+
+	// ---- Offers the feed line registry follows (GOU-5708, ADR 0030)
+
+	/**
+	 * What must hold before the removal by the registry is merged: while {@code feed.indexation.line-registry} is not
+	 * on, nothing follows the offers, and an {@code expiresAt} changes neither what expires nor what is kept, in any mode
+	 * of the expiry by feed read.
+	 */
+	@ParameterizedTest
+	@EnumSource(Mode.class)
+	void withoutTheLineRegistryAnOfferGoesByItsDateWhateverItsExpiresAt(Mode mode) {
+		validHistory(FEED_A);
+		okRead(FEED_A, NOW - 2 * HOUR, 100);
+		OfferExpiryByFeedRead expiry = expiry(mode);
+		assertThat(expiry.honoursExpiresAt()).isFalse();
+		for (long seenAt : List.of(NOW - 72 * HOUR, NOW - 30 * HOUR, NOW - HOUR)) {
+			AggregatedPrice plain = offer("darty.com", ProductCondition.NEW, 499, seenAt, FEED_A);
+			AggregatedPrice extended = offer("darty.com", ProductCondition.NEW, 499, seenAt, FEED_A);
+			extended.setExpiresAt(NOW + 120 * HOUR);
+			assertThat(expiry.follows(extended)).isFalse();
+			assertThat(expiry.isExpired(plain, 123L)).isEqualTo(mode == Mode.ON && seenAt < NOW - 2 * HOUR);
+			assertThat(expiry.isExpired(extended, 123L)).isEqualTo(expiry.isExpired(plain, 123L));
+			// 2 days for every offer, then the read of its feed in mode on
+			int left = seenAt < NOW - 48 * HOUR || expiry.isExpired(plain, 123L) ? 0 : 1;
+			assertThat(offersLeft(expiry, product(plain))).isEqualTo(left);
+			assertThat(offersLeft(expiry, product(extended))).isEqualTo(left);
+		}
+		assertThat(expiry.verdict("darty.yml", NOW - 2 * HOUR))
+				.isEqualTo(mode == Mode.ON ? PassVerdict.COMPLETE : PassVerdict.INCOMPLETE);
+	}
+
+	/** In on, the registry decides for the offers it follows, not their date: a skipped line no longer writes it. */
+	@Test
+	void anOfferTheLineRegistryFollowsExpiresWhenTheRegistryNoLongerHoldsItsGtin() {
+		validHistory(FEED_A);
+		okRead(FEED_A, NOW - 2 * HOUR, 100);
+		OfferExpiryByFeedRead expiry = expiry(Mode.ON);
+		Set<Long> gone = new HashSet<>();
+		expiry.follow(registry(gone));
+		assertThat(expiry.honoursExpiresAt()).isTrue();
+
+		AggregatedPrice skipped = offer("darty.com", ProductCondition.NEW, 499, NOW - 72 * HOUR, FEED_A);
+		skipped.setExpiresAt(NOW + 120 * HOUR);
+		AggregatedPrice byDate = offer("darty.com", ProductCondition.REFURBISHED, 399, NOW - 30 * HOUR, FEED_A);
+		assertThat(expiry.follows(skipped)).isTrue();
+		assertThat(expiry.follows(byDate)).isFalse();
+		assertThat(expiry.isExpired(skipped, 123L)).as("older than the last read of its feed, and than 2 days").isFalse();
+		assertThat(expiry.isExpired(byDate, 123L)).isTrue();
+		assertThat(offersLeft(expiry, product(skipped, byDate))).isEqualTo(1);
+
+		gone.add(123L);
+		assertThat(expiry.isExpired(skipped, 123L)).isTrue();
+		assertThat(expiry.isExpired(skipped, 124L)).isFalse();
+		assertThat(expiry.isExpired(skipped, null)).as("product unknown: no doubt removes an offer").isFalse();
+		assertThat(offersLeft(expiry, product(skipped))).isZero();
+
+		// In dry run nothing expires by feed read, the offer lives until the registry takes its expiresAt away
+		OfferExpiryByFeedRead dryRun = expiry(Mode.DRY_RUN);
+		dryRun.follow(registry(gone));
+		assertThat(dryRun.isExpired(skipped, 123L)).isFalse();
+		assertThat(offersLeft(dryRun, product(skipped))).isEqualTo(1);
+	}
+
+	/** A line read for a product ends the longer validity of the older offers of its feeds on that product. */
+	@ParameterizedTest
+	@EnumSource(Mode.class)
+	void aLineReadEndsTheLongerValidityOfTheFormerOffersOfItsGroup(Mode mode) {
+		long written = hoursAgo(72);
+		AggregatedPrice former = offer("darty.com", ProductCondition.REFURBISHED, 399, written, FEED_A);
+		former.setExpiresAt(written + 192 * HOUR);
+		AggregatedPrice otherGroup = offer("darty.com", ProductCondition.OCCASION, 299, written, FEED_B);
+		otherGroup.setExpiresAt(written + 192 * HOUR);
+		Product product = product(former, otherGroup);
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(mode, 0.7, journal);
+		expiry.follow(registry(Set.of()));
+		PriceAggregationService aggregation = new PriceAggregationService(LoggerFactory.getLogger(getClass()), null, expiry);
+
+		DataFragment line = fragment(FEED_A, 499, hoursAgo(1), null);
+		line.setExpiresAt(hoursAgo(1) + 192 * HOUR);
+		try {
+			aggregation.onDataFragment(line, product, null);
+		} catch (AggregationSkipException e) {
+			throw new AssertionError(e);
+		}
+		aggregation.refreshPrices(product, NOW_REAL);
+
+		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getPrice, AggregatedPrice::getExpiresAt)
+				.containsExactlyInAnyOrder(tuple(499.0, hoursAgo(1) + 192 * HOUR), tuple(299.0, written + 192 * HOUR));
+	}
+
+	/** The registry removes at once what a pass did not see only for a pass this proves, each feed read by the pass. */
+	@Test
+	void aPassIsProvenForTheLineRegistryOnceItsReadsAreSettledAndValidInModeOn() {
+		validHistory(FEED_A);
+		long pass = pass(NOW - 2 * HOUR, "darty.yml", URL_A);
+		journal.readStarted(FEED_A, "darty.yml", NOW - 2 * HOUR + 1, pass, null);
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.ON, 0.7, journal);
+		assertThat(expiry.verdict("darty.yml", pass)).as("read running").isEqualTo(PassVerdict.PENDING);
+		progress.queued = 5;
+		journal.readEnded(FEED_A, NOW - 2 * HOUR + 1, FeedReadOutcome.OK, 100, 100, null);
+		journal.settleReads();
+		assertThat(expiry.verdict("darty.yml", pass)).as("fragments not aggregated").isEqualTo(PassVerdict.PENDING);
+		progress.aggregated = 5;
+		journal.settleReads();
+		assertThat(expiry.verdict("darty.yml", pass)).isEqualTo(PassVerdict.COMPLETE);
+		assertThat(expiry.verdict("darty.yml", NOW - 48 * HOUR)).as("not the last complete pass")
+				.isNotEqualTo(PassVerdict.COMPLETE);
+		assertThat(expiry.verdict("darty-awin.yml", pass)).isEqualTo(PassVerdict.INCOMPLETE);
+		for (Mode mode : List.of(Mode.OFF, Mode.DRY_RUN)) {
+			assertThat(new OfferExpiryByFeedRead(mode, 0.7, journal).verdict("darty.yml", pass))
+					.as("offers do not expire by feed read").isEqualTo(PassVerdict.INCOMPLETE);
+		}
+
+		// The same feed read again by hand: the group of one feed now goes by this read, not by the pass
+		read(FEED_A, NOW - HOUR, null, 100);
+		journal.settleReads();
+		assertThat(expiry.verdict("darty.yml", pass)).isNotEqualTo(PassVerdict.COMPLETE);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "10, OK", "100, FAILED" })
+	void aPassWhoseVolumeFallsOrWhoseReadFailsIsNeverProven(long offersIndexed, FeedReadOutcome outcome) {
+		validHistory(FEED_A);
+		long pass = pass(NOW - 2 * HOUR, "darty.yml", URL_A);
+		journal.readStarted(FEED_A, "darty.yml", NOW - 2 * HOUR + 1, pass, null);
+		journal.readEnded(FEED_A, NOW - 2 * HOUR + 1, outcome, offersIndexed, offersIndexed, null);
+		journal.settleReads();
+		assertThat(new OfferExpiryByFeedRead(Mode.ON, 0.7, journal).verdict("darty.yml", pass))
+				.isNotEqualTo(PassVerdict.COMPLETE);
+	}
+
+	/** A registry that says gone the offers of these products, in the group of {@link #FEED_A}. */
+	private static OfferExpiryByFeedRead.FollowedOffers registry(Set<Long> gone) {
+		return new OfferExpiryByFeedRead.FollowedOffers() {
+			@Override
+			public boolean isAbsent(String datasourceConfigName, long gtin, long seenAt) {
+				return "darty.yml".equals(datasourceConfigName) && gone.contains(gtin);
+			}
+
+			@Override
+			public boolean isMerging(String datasourceConfigName) {
+				return false;
+			}
+		};
 	}
 
 	/** GOU-5438: 11 hours after the pass, so within the window of its offers, the price read again replaces the old one. */

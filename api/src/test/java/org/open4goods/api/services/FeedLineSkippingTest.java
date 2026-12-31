@@ -2,10 +2,12 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -24,9 +26,13 @@ import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.dto.LineRegistryPassReport;
+import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.api.services.store.DataFragmentStoreService;
+import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.services.BarcodeValidationService;
@@ -34,6 +40,8 @@ import org.open4goods.model.StandardiserService;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.product.InStock;
@@ -46,13 +54,23 @@ import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.feedservice.service.FeedLineFingerprint;
 import org.open4goods.services.feedservice.service.FeedLineRegistry.FeedLineRead;
 import org.open4goods.services.productrepository.config.IndexationConfig;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
+import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.services.ProductRepository.AggregationLookup;
 import org.slf4j.helpers.NOPLogger;
+import org.springframework.beans.BeanUtils;
+
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
+import co.elastic.clients.elasticsearch.core.bulk.OperationType;
 
 /**
  * Mode {@code on} of the feed line registry (GOU-5707) with the real aggregation of the prices: a line is skipped only
  * while its product shows its offer. Two groups of one merchant; the products are kept in memory, every write succeeds.
+ *
+ * <p>Then the removal of the absent offers (GOU-5708), with the real expiry by feed read: an offer whose line is
+ * skipped stays past 2 days, and goes when the registry no longer holds its GTIN.
  */
 class FeedLineSkippingTest {
 
@@ -67,6 +85,21 @@ class FeedLineSkippingTest {
 
 	/** Another product, so that no file is empty. */
 	private static final Row OTHER = new Row("3701741507403", "other", 50, true);
+
+	private static final Row THIRD = new Row("3560070824458", "third", 60, true);
+
+	private static final Row FOURTH = new Row("3017620422003", "fourth", 70, true);
+
+	private static final Row FIFTH = new Row("5449000000996", "fifth", 80, true);
+
+	/** A group of two files. */
+	private static final String FILES = "shop-files.yml";
+
+	private static final String FILE_A = "https://shop.example/files-a.csv";
+
+	private static final String FILE_B = "https://shop.example/files-b.csv";
+
+	private static final long DAY = Duration.ofDays(1).toMillis();
 
 	private static final long START = Instant.parse("2026-12-20T14:00:00Z").toEpochMilli();
 
@@ -88,6 +121,16 @@ class FeedLineSkippingTest {
 
 	private DataFragmentStoreService store;
 
+	private Clock clock;
+
+	private PriceAggregationService prices;
+
+	/** Expiry of offers by feed read: off for the tests of lot 3a, on for the removal of the absent offers. */
+	private OfferExpiryByFeedRead expiry;
+
+	/** What the ingestion does to the index while the offers of the absent GTINs are rewritten, once. */
+	private Runnable duringTheRemoval;
+
 	/** A row of a feed. */
 	private record Row(String gtin, String url, double price, boolean inStock) {
 	}
@@ -96,10 +139,22 @@ class FeedLineSkippingTest {
 	void setUp() throws Exception {
 		long day = FeedLineStamp.dayOf(START);
 		assertThat(FeedLineSkipIndex.dueForReread(Long.parseLong(GTIN), day, day + 3)).isFalse();
-		Clock clock = mock(Clock.class);
+		clock = mock(Clock.class);
 		when(clock.millis()).thenAnswer(call -> now.get());
+		journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
+		start(null, true);
+	}
 
-		PriceAggregationService prices = new PriceAggregationService(NOPLogger.NOP_LOGGER) {
+	/**
+	 * Starts the api over the files of the former one.
+	 *
+	 * @param byFeedRead expiry of offers by feed read; {@code null} for none, every pass then taken as proven, as lot 3a
+	 *                   tested the skipping
+	 * @param skipping   whether {@code feed.indexation.line-registry} is on
+	 */
+	private void start(OfferExpiryByFeedRead byFeedRead, boolean skipping) throws Exception {
+		expiry = byFeedRead == null ? OfferExpiryByFeedRead.OFF : byFeedRead;
+		prices = new PriceAggregationService(NOPLogger.NOP_LOGGER, null, expiry) {
 			@Override
 			public void onProduct(Product data, VerticalConfig vConf) {
 				refreshPrices(data, vConf, now.get());
@@ -122,10 +177,42 @@ class FeedLineSkippingTest {
 		config.setDataFragmentworkers(0);
 		store = new DataFragmentStoreService(mock(StandardiserService.class), aggregation, repository(), barcodes, config,
 				mock(DatasourceOfferActivityService.class));
-		journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
-		registry = new FeedLineRegistryService(dir.resolve("registry"), journal, barcodes, () -> new long[0], clock,
-				new FeedLineRegistryService.Skipping(() -> () -> true, mock(DatasourceOfferActivityService.class),
-						(group, pass) -> PassVerdict.COMPLETE, null));
+		Path folder = dir.resolve("registry");
+		DatasourceOfferActivityService activity = mock(DatasourceOfferActivityService.class);
+		if (!skipping) {
+			registry = new FeedLineRegistryService(folder, journal, barcodes, () -> new long[0], clock);
+		} else if (byFeedRead == null) {
+			registry = new FeedLineRegistryService(folder, journal, barcodes, () -> new long[0], clock,
+					new FeedLineRegistryService.Skipping(() -> () -> true, activity, (group, pass) -> PassVerdict.COMPLETE,
+							null));
+		} else {
+			// As ApiConfig wires it
+			registry = new FeedLineRegistryService(folder, journal, barcodes, () -> new long[0], clock,
+					new FeedLineRegistryService.Skipping(() -> () -> true, activity, byFeedRead::verdict,
+							new FeedLineAbsentOffers(folder, index(), mock(ElasticsearchClient.class), "products", byFeedRead)));
+			byFeedRead.follow(registry);
+		}
+	}
+
+	/** Mode on as lot 3b runs it: offers expire by feed read, which proves the passes; every read is settled at once. */
+	private void followOffers() throws Exception {
+		journal.setFragmentProgress(new FragmentProgress() {
+			@Override
+			public long queuedFragments() {
+				return 0;
+			}
+
+			@Override
+			public long aggregatedThrough() {
+				return 0;
+			}
+
+			@Override
+			public boolean lostSince(String feedKey, long since) {
+				return false;
+			}
+		});
+		start(new OfferExpiryByFeedRead(Mode.ON, 0.5, journal), true);
 	}
 
 	/** The offer of one group hides that of the other, then its line goes: the other line must bring its offer back. */
@@ -276,6 +363,213 @@ class FeedLineSkippingTest {
 		assertThat(PriceAggregationService.showsFragment(fragment(GROUP_1, row("a", 20)), product)).isFalse();
 	}
 
+	// ---- Removal of the absent offers (GOU-5708). The offer of GTIN is written on the first day, then its line is
+	// skipped: from the third day it is older than 2 days, and stays by its expiresAt as long as the registry holds it
+
+	/** The first day sends the catalogue, the second one skips it: a pass proven complete. */
+	private void twoDays(Row... catalogue) throws Exception {
+		followOffers();
+		assertThat(read(GROUP_1, pass(), catalogue)).contains(GTIN);
+		assertThat(lastReport(GROUP_1).kind()).as("no read before it to judge its volume").isEqualTo("PASS_INCOMPLETE");
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, pass(), catalogue)).doesNotContain(GTIN);
+		assertThat(lastReport(GROUP_1).kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(shown()).containsExactly("a 20.0");
+	}
+
+	@Test
+	void anOfferAbsentFromACompletePassGoesAtOnce() throws Exception {
+		twoDays(row("a", 20), OTHER);
+
+		now.addAndGet(DAY);
+		read(GROUP_1, pass(), OTHER, THIRD);
+		assertThat(lastReport(GROUP_1).kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport(GROUP_1).unfollowed()).isEqualTo(1);
+		assertThat(shown()).as("removed from the index by the registry").isEmpty();
+		assertThat(kept(OTHER.gtin())).containsExactly("other 50.0");
+		assertThat(handedOver()).isEmpty();
+	}
+
+	/** Criterion: feed down for more than 48 h. */
+	@Test
+	void theOffersOfAFeedDownGo48HoursAfterTheyWereLastSeen() throws Exception {
+		twoDays(row("a", 20), OTHER);
+
+		now.addAndGet(DAY);
+		read(GROUP_1, url(GROUP_1), pass(), FeedReadOutcome.FAILED, 0);
+		assertThat(lastReport(GROUP_1).kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(shown()).containsExactly("a 20.0");
+		assertThat(kept(GTIN)).as("older than 2 days, last seen 24 h ago").containsExactly("a 20.0");
+
+		now.addAndGet(DAY + Duration.ofHours(1).toMillis());
+		read(GROUP_1, url(GROUP_1), pass(), FeedReadOutcome.FAILED, 0);
+		assertThat(lastReport(GROUP_1).unfollowed()).isEqualTo(2);
+		assertThat(shown()).as("last seen 49 h ago").isEmpty();
+		assertThat(kept(OTHER.gtin())).isEmpty();
+	}
+
+	/** Criterion: a feed cut by its network. The offers it still gives stay, the others for 48 h after they were seen. */
+	@Test
+	void aFeedCutByItsNetworkKeepsTheOffersItGives() throws Exception {
+		twoDays(row("a", 20), OTHER);
+
+		// The line of OTHER is after the cut
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, url(GROUP_1), pass(), FeedReadOutcome.OK, 10_000, row("a", 20))).isEmpty();
+		assertThat(journal.passes(GROUP_1).getFirst().incompleteBy()).isEqualTo(PassIncompleteCause.NOT_EXHAUSTIVE);
+		assertThat(lastReport(GROUP_1).kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport(GROUP_1).unfollowed()).isZero();
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+		assertThat(kept(OTHER.gtin())).as("not given, last seen 24 h ago").containsExactly("other 50.0");
+
+		now.addAndGet(DAY + Duration.ofHours(1).toMillis());
+		assertThat(read(GROUP_1, url(GROUP_1), pass(), FeedReadOutcome.OK, 10_000, row("a", 20))).isEmpty();
+		assertThat(lastReport(GROUP_1).unfollowed()).isEqualTo(1);
+		assertThat(shown()).as("seen by each cut read, written 3 days ago").containsExactly("a 20.0");
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+		assertThat(kept(OTHER.gtin())).as("not given, last seen 49 h ago").isEmpty();
+	}
+
+	/** Criterion: a volume that falls. Its pass proves no absence. */
+	@Test
+	void aPassWhoseVolumeFallsRemovesNothingAtOnce() throws Exception {
+		twoDays(row("a", 20), OTHER, THIRD, FOURTH);
+
+		now.addAndGet(DAY);
+		read(GROUP_1, pass(), OTHER);
+		assertThat(journal.passes(GROUP_1).getFirst().incompleteBy()).isEqualTo(PassIncompleteCause.VOLUME_DROP);
+		assertThat(lastReport(GROUP_1).kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport(GROUP_1).unfollowed()).isZero();
+		assertThat(handedOver()).isEmpty();
+		assertThat(shown()).containsExactly("a 20.0");
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+		assertThat(kept(THIRD.gtin())).containsExactly("third 60.0");
+	}
+
+	/** Criterion: a product moved from one file of its merchant to another. Seen by the pass, its offer stays. */
+	@Test
+	void aProductMovedToAnotherFileOfItsGroupKeepsItsOffer() throws Exception {
+		followOffers();
+		DataSourceProperties files = group(FILES);
+		files.getCsvDatasource().setDatasourceUrls(new LinkedHashSet<>(List.of(FILE_A, FILE_B)));
+		for (int day = 0; day < 2; day++) {
+			now.addAndGet(DAY);
+			long pass = journal.startPass(List.of(files), List.of(files));
+			read(FILES, FILE_A, pass, FeedReadOutcome.OK, 2, row("a", 20), OTHER);
+			read(FILES, FILE_B, pass, FeedReadOutcome.OK, 2, THIRD, FOURTH);
+		}
+		assertThat(lastReport(FILES).kind()).isEqualTo("PASS_COMPLETE");
+
+		for (int day = 0; day < 2; day++) {
+			now.addAndGet(DAY);
+			long pass = journal.startPass(List.of(files), List.of(files));
+			read(FILES, FILE_A, pass, FeedReadOutcome.OK, 2, OTHER, FIFTH);
+			assertThat(read(FILES, FILE_B, pass, FeedReadOutcome.OK, 3, THIRD, FOURTH, row("a", 20))).doesNotContain(GTIN);
+			assertThat(lastReport(FILES).kind()).isEqualTo("PASS_COMPLETE");
+			assertThat(lastReport(FILES).unfollowed()).isZero();
+			// Its offer still carries the key of the file that no longer gives it: its date would make it expire
+			AggregatedPrice offer = products.get(Long.valueOf(GTIN)).getPrice().getOffers().iterator().next();
+			assertThat(offer.getFeedKey()).isEqualTo(FeedKeys.of(FILES, FILE_A));
+			assertThat(offer.getTimeStamp()).isLessThan(expiry.expiredBefore(FILES).orElseThrow());
+			assertThat(expiry.isExpired(offer, Long.valueOf(GTIN))).isFalse();
+			assertThat(kept(GTIN)).containsExactly("a 20.0");
+		}
+	}
+
+	/** Criterion: registry lost. The first complete pass that follows tells which older offers are gone. */
+	@Test
+	void afterALostRegistryTheNextCompletePassRemovesTheOlderOffersItDidNotSee() throws Exception {
+		twoDays(row("a", 20), OTHER);
+		long written = products.get(Long.valueOf(OTHER.gtin())).getPrice().getOffers().iterator().next().getTimeStamp();
+
+		now.addAndGet(Duration.ofHours(1).toMillis());
+		assertThat(registry.reset(GROUP_1)).isTrue();
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+
+		// Every line is sent again, GTIN is no longer in the feed
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, pass(), OTHER, THIRD)).containsExactly(OTHER.gtin(), THIRD.gtin());
+		assertThat(lastReport(GROUP_1).kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(lastReport(GROUP_1).startedFrom()).isEqualTo("missing");
+		AggregatedPrice offer = products.get(Long.valueOf(GTIN)).getPrice().getOffers().iterator().next();
+		assertThat(expiry.isExpired(offer, Long.valueOf(GTIN))).isTrue();
+		assertThat(kept(GTIN)).isEmpty();
+		assertThat(kept(OTHER.gtin())).containsExactly("other 50.0");
+		assertThat(products.get(Long.valueOf(OTHER.gtin())).getPrice().getOffers().iterator().next().getTimeStamp())
+				.isGreaterThan(written);
+	}
+
+	/** Criterion: back to off, with an offer skipped for more than 2 days. The 2 days apply to every offer again. */
+	@Test
+	void backToOffAnOfferSkippedForMoreThanTwoDaysGoes() throws Exception {
+		twoDays(row("a", 20), OTHER);
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, pass(), row("a", 20), OTHER)).doesNotContain(GTIN);
+		assertThat(kept(GTIN)).as("skipped for 2 days").containsExactly("a 20.0");
+		assertThat(Files.list(dir.resolve("registry")).map(file -> file.getFileName().toString()))
+				.anyMatch(name -> name.endsWith(".reg"));
+
+		// The api restarts with feed.indexation.line-registry: off
+		now.addAndGet(Duration.ofHours(1).toMillis());
+		start(new OfferExpiryByFeedRead(Mode.ON, 0.5, journal), false);
+		assertThat(Files.list(dir.resolve("registry")).map(file -> file.getFileName().toString()))
+				.noneMatch(name -> name.endsWith(".reg") || name.contains(FeedLineAbsentOffers.SUFFIX));
+		assertThat(expiry.honoursExpiresAt()).isFalse();
+		assertThat(kept(GTIN)).as("2 days for every offer").isEmpty();
+
+		// The next pass sends every line, its offers carry no end of validity
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, pass(), row("a", 20), OTHER)).containsExactly(GTIN, OTHER.gtin());
+		assertThat(shown()).containsExactly("a 20.0");
+		assertThat(products.get(Long.valueOf(GTIN)).getPrice().getOffers()).allMatch(offer -> offer.getExpiresAt() == null);
+	}
+
+	/** A line that changes and leaves its former offer on the product: that offer no longer waits for its 8 days. */
+	@Test
+	void aLineThatMovesToAnotherOfferEndsTheLongerValidityOfTheFormerOne() throws Exception {
+		twoDays(row("a", 20), OTHER);
+
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, pass(), new Row(GTIN, "moved", 20, false), OTHER)).contains(GTIN);
+		assertThat(shown()).as("out of stock on another URL, the former offer was written 2 days ago").isEmpty();
+	}
+
+	/** The guard of the write: a product the ingestion changed since it was read is left, then read again. */
+	@Test
+	void anOfferReadAgainWhileTheRegistryRewritesItsProductIsKept() throws Exception {
+		twoDays(row("a", 20), OTHER);
+
+		now.addAndGet(DAY);
+		duringTheRemoval = () -> {
+			now.addAndGet(1000);
+			store.aggregateAndstore(List.of(fragment(GROUP_1, row("a", 19))));
+		};
+		read(GROUP_1, pass(), OTHER, THIRD);
+		assertThat(lastReport(GROUP_1).unfollowed()).isEqualTo(1);
+		assertThat(shown()).containsExactly("a 19.0");
+		assertThat(handedOver()).as("left as it was read: tried again").containsExactly(Long.valueOf(GTIN));
+
+		tick();
+		assertThat(handedOver()).isEmpty();
+		assertThat(shown()).as("seen after the merge: not an offer of the absent line").containsExactly("a 19.0");
+	}
+
+	/** GTINs whose offers still wait to lose their longer validity. */
+	private List<Long> handedOver() throws Exception {
+		List<Long> gtins = new ArrayList<>();
+		try (var files = Files.newDirectoryStream(dir.resolve("registry"), "*" + FeedLineAbsentOffers.SUFFIX)) {
+			for (Path file : files) {
+				try (FeedLineRegistryFiles.RecordReader reader = new FeedLineRegistryFiles.RecordReader(file,
+						FeedLineRegistryFiles.HEADER, 0)) {
+					while (reader.next()) {
+						gtins.add(reader.gtin);
+					}
+				}
+			}
+		}
+		return gtins;
+	}
+
 	private static DataFragment told(DataFragment fragment, AtomicInteger counter) {
 		fragment.setOnWritten(counter::incrementAndGet);
 		return fragment;
@@ -291,7 +585,17 @@ class FeedLineSkippingTest {
 
 	/** Reads the only file of a group in a pass, each line aggregated alone, then merges it. @return the GTINs sent */
 	private List<String> read(String group, long pass, Row... rows) {
-		String key = FeedKeys.of(group, url(group));
+		return read(group, url(group), pass, FeedReadOutcome.OK, rows.length, rows);
+	}
+
+	/**
+	 * Reads a file of a group in a pass, then lets the schedulers run.
+	 *
+	 * @param linesRead lines of the file as its network gave it: 10 000 for a file cut at this cap
+	 * @return the GTINs sent
+	 */
+	private List<String> read(String group, String url, long pass, FeedReadOutcome outcome, long linesRead, Row... rows) {
+		String key = FeedKeys.of(group, url);
 		long startedAt = now.addAndGet(1000);
 		journal.readStarted(key, group, startedAt, pass, null);
 		FeedLineRead read = registry.readStarted(key, group, MERCHANT, startedAt, pass, null);
@@ -300,23 +604,37 @@ class FeedLineSkippingTest {
 			FeedLineFingerprint.Line line = FeedLineFingerprint.of(1, Map.of("ean", row.gtin(), "url", row.url(), "price",
 					String.valueOf(row.price()), "stock", String.valueOf(row.inStock())));
 			if (!read.skips(line, Market.FR)) {
-				DataFragment fragment = fragment(group, row);
+				DataFragment fragment = fragment(group, url, row);
 				read.sending(fragment, line);
 				sent.add(row.gtin());
 				assertThat(store.aggregateAndstore(List.of(fragment))).isEmpty();
 				read.accepted(row.gtin(), line);
 			}
 		}
-		journal.readEnded(key, startedAt, FeedReadOutcome.OK, rows.length, rows.length, null);
-		read.ended(FeedReadOutcome.OK, 0);
-		registry.commitWritten();
+		journal.readEnded(key, startedAt, outcome, linesRead, rows.length, null);
+		read.ended(outcome, 0);
+		tick();
 		return sent;
 	}
 
+	/** What the schedulers do: reads settled then judged, runs merged, offers of the GTINs no longer held rewritten. */
+	private void tick() {
+		journal.settleReads();
+		if (expiry != OfferExpiryByFeedRead.OFF) {
+			expiry.recordInvalidReads(GROUP_1, 0);
+			expiry.recordInvalidReads(FILES, 0);
+		}
+		registry.commitWritten();
+	}
+
 	private DataFragment fragment(String group, Row row) {
+		return fragment(group, url(group), row);
+	}
+
+	private DataFragment fragment(String group, String url, Row row) {
 		DataFragment fragment = new DataFragment();
 		fragment.setDatasourceName(MERCHANT);
-		fragment.setFeedKey(FeedKeys.of(group, url(group)));
+		fragment.setFeedKey(FeedKeys.of(group, url));
 		fragment.addReferentielAttribute(ReferentielKey.GTIN, row.gtin());
 		fragment.setUrl(row.url());
 		fragment.setPrice(new Price(row.price(), Currency.EUR));
@@ -333,6 +651,77 @@ class FeedLineSkippingTest {
 				.map(offer -> offer.getUrl() + " " + offer.getPrice()).toList();
 	}
 
+	/** @return the offers of a product that an aggregation keeps now, URL and price: the index is left as it is */
+	private List<String> kept(String gtin) {
+		Product product = copy(products.get(Long.valueOf(gtin)));
+		prices.refreshPrices(product, now.get());
+		return product.getPrice().getOffers().stream().map(offer -> offer.getUrl() + " " + offer.getPrice()).toList();
+	}
+
+	private LineRegistryPassReport lastReport(String group) {
+		return registry.reports().get(group).getFirst();
+	}
+
+	/** A product as read from the index: nothing shared with the one it holds. */
+	private static Product copy(Product indexed) {
+		Product product = new Product(indexed.getId());
+		product.setLastChange(indexed.getLastChange());
+		product.setOffersCount(indexed.getOffersCount());
+		AggregatedPrices price = BatchOfferMerger.copyOf(indexed.getPrice());
+		for (AggregatedPrices market : price.everyMarket()) {
+			for (Set<AggregatedPrice> offers : List.of(market.getOffers(), market.getFeedOffers())) {
+				List<AggregatedPrice> copies = offers.stream().map(offer -> {
+					AggregatedPrice copy = new AggregatedPrice();
+					BeanUtils.copyProperties(offer, copy);
+					return copy;
+				}).toList();
+				offers.clear();
+				offers.addAll(copies);
+			}
+		}
+		product.setPrice(price);
+		return product;
+	}
+
+	/**
+	 * The index as {@link FeedLineAbsentOffers} uses it: products read as copies, written by the guarded script of the
+	 * sweeps, which leaves a product whose {@code lastChange} moved since it was read.
+	 */
+	private ProductRepository index() throws Exception {
+		ProductRepository repository = mock(ProductRepository.class);
+		when(repository.multiGetForAggregation(any())).thenAnswer(call -> {
+			Map<Long, Product> found = new HashMap<>();
+			for (Long id : call.<Collection<Long>>getArgument(0)) {
+				if (products.containsKey(id)) {
+					found.put(id, copy(products.get(id)));
+				}
+			}
+			Runnable meanwhile = duringTheRemoval;
+			duringTheRemoval = null;
+			if (meanwhile != null) {
+				meanwhile.run();
+			}
+			return new AggregationLookup(found, Set.of());
+		});
+		ProductIndexWriter writer = mock(ProductIndexWriter.class);
+		when(writer.update(any(), any(), any(), anyInt(), any())).thenAnswer(call -> call
+				.<List<ScriptedUpdate>>getArgument(2).stream().map(this::guardedUpdate).toList());
+		when(repository.getIndexWriter()).thenReturn(writer);
+		return repository;
+	}
+
+	private BulkResponseItem guardedUpdate(ScriptedUpdate update) {
+		Product product = products.get(Long.valueOf(update.id()));
+		boolean unchanged = product != null
+				&& product.getLastChange() == update.params().get("lastChange").to(Long.class);
+		if (unchanged) {
+			product.setPrice(update.params().get("price").to(AggregatedPrices.class));
+			product.setOffersCount(update.params().get("offersCount").to(Integer.class));
+		}
+		return BulkResponseItem.of(item -> item.operationType(OperationType.Update).index("products").id(update.id())
+				.status(product == null ? 404 : 200).result(unchanged ? "updated" : "noop"));
+	}
+
 	/** A repository in memory, whose writes succeed at once. */
 	private ProductRepository repository() {
 		ProductRepository repository = mock(ProductRepository.class);
@@ -345,6 +734,8 @@ class FeedLineSkippingTest {
 		doAnswer(call -> {
 			Function<Product, Runnable> onWritten = call.getArgument(1);
 			call.<Collection<Product>>getArgument(0).forEach(product -> {
+				// As the aggregation dates each product it changes
+				product.setLastChange(now.get());
 				products.put(product.getId(), product);
 				run(onWritten.apply(product));
 			});
