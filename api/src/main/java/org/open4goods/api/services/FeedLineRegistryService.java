@@ -238,6 +238,21 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 					.forEach(FeedLineRegistryService::delete);
 			// Out of on, every offer lives 2 days again (GOU-5708): nothing is left to take away from them
 			files("*" + FeedLineAbsentOffers.SUFFIX + "*").forEach(FeedLineRegistryService::delete);
+		} else {
+			// The states left by the former api keep telling which offers are gone
+			for (Path file : files("*.reg")) {
+				Header header = FeedLineRegistryFiles.stateHeader(file, version);
+				if (header != null && FeedLineRegistryFiles.invalidState(file, header.group(), version) == null) {
+					Group group = groups.computeIfAbsent(header.group(), Group::new);
+					try {
+						if (file.equals(statePath(group))) {
+							view(group, file);
+						}
+					} catch (IOException | RuntimeException e) {
+						logger.warn("Feed line registry of {}: state not mapped: {}", group.name, e.getMessage());
+					}
+				}
+			}
 		}
 	}
 
@@ -822,10 +837,15 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 	 * @param run          the run in memory, {@code null} for observations left by a stop of the api
 	 * @param complete     whether every line the run sent is in its observations
 	 */
-	private void commitFile(Group group, Path observations, long runId, Kind kind, String datasourceName, Run run,
+	private void commitFile(Group group, Path observations, long runId, Kind ended, String datasourceName, Run run,
 			boolean complete) {
 		long start = System.nanoTime();
 		long now = clock.millis();
+		// Another run of the group is going on (GOU-5708): it may have skipped a line this one did not see, its
+		// observations are not merged yet. Nothing unseen is removed, a later merge will
+		boolean overlapped = skipping != null && (!group.runs.isEmpty()
+				|| observationFiles(group).stream().anyMatch(file -> !file.equals(observations)));
+		Kind kind = overlapped && ended == Kind.PASS_COMPLETE ? Kind.PASS_INCOMPLETE : ended;
 		Path state = statePath(group);
 		Path target = folder.resolve(group.safeName + ".reg.tmp");
 		Path absent = folder.resolve(group.safeName + "." + runId + FeedLineAbsentOffers.SUFFIX);
@@ -841,14 +861,12 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 			Header header = new Header(FeedLineRegistryFiles.STATE_MAGIC, version, now, 0,
 					group.name, datasourceName, completeBefore, 0);
 			long[] categoryIds = categories(false);
-			FeedLineRegistryMerge merge = new FeedLineRegistryMerge(kind, now - KEEP_UNSEEN.toMillis(), categoryIds,
-					skipping != null, complete);
+			FeedLineRegistryMerge merge = new FeedLineRegistryMerge(kind, overlapped ? 0 : now - KEEP_UNSEEN.toMillis(),
+					categoryIds, skipping != null, complete);
 			if (skipping != null) {
-				// The offers written by a run not merged yet are not those of the GTINs this merge lets go
-				long seenBefore = observationFiles(group).stream().filter(file -> !file.equals(observations))
-						.map(file -> runId(group, file)).filter(Objects::nonNull).mapToLong(Long::longValue).min().orElse(now);
-				merge.absentTo(absentTmp, new Header(FeedLineRegistryFiles.ABSENT_MAGIC, version, Math.min(now, seenBefore),
-						0, group.name, datasourceName));
+				// Only the offers seen before this merge are those of the GTINs it lets go
+				merge.absentTo(absentTmp, new Header(FeedLineRegistryFiles.ABSENT_MAGIC, version, now, 0, group.name,
+						datasourceName));
 			}
 			Counts counts = merge.run(observations, invalid == null ? state : null, otherStates(group, datasourceName),
 					target, header, folder.resolve(group.safeName));
@@ -888,7 +906,8 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 
 	/** Keeps what a merge left in the state of a group, for {@link #isAbsent}; nothing when the state proves no absence. */
 	private void view(Group group, Path state) throws IOException {
-		FeedLineStateView view = FeedLineStateView.open(state, FeedLineRegistryFiles.stateHeader(state, version));
+		Header header = FeedLineRegistryFiles.stateHeader(state, version);
+		FeedLineStateView view = header == null ? null : FeedLineStateView.open(state, header);
 		if (view == null) {
 			views.remove(group.name);
 		} else {
