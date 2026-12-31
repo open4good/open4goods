@@ -903,11 +903,14 @@ public class BatchService {
 	 * products by a search. Like the batch, each page gets the realtime offers written since the load just before it is
 	 * queued.
 	 *
-	 * @throws IllegalStateException if the products are not written in time; any failure of the read, of an EPREL search
-	 *                               or of the refresh is thrown too
+	 * @throws IllegalStateException if the products are not written in time, or if Elasticsearch refused some since the
+	 *                               start of the replay: the batch would read their former version. Those of the feeds
+	 *                               cannot be told apart and count too. Any failure of the read, of an EPREL search or of
+	 *                               the refresh is thrown as well.
 	 */
 	private void replayEprel(VerticalConfig vertical) {
 		long start = System.nanoTime();
+		IndexationRejections.Snapshot rejectionsAtStart = rejections();
 		List<Product> products;
 		try (Stream<Product> stream = dataRepository.getProductsMatchingVerticalId(vertical)) {
 			products = stream.filter(product -> offeredInCohort(product, vertical)).toList();
@@ -923,6 +926,11 @@ public class BatchService {
 		String notWritten = awaitProductsWritten();
 		if (notWritten != null) {
 			throw new IllegalStateException("EPREL replay: " + notWritten);
+		}
+		IndexationRejections.Snapshot rejected = rejections().since(rejectionsAtStart);
+		if (rejected.total() > 0) {
+			throw new IllegalStateException("EPREL replay: " + rejected.total()
+					+ " products rejected by Elasticsearch, not written: " + rejected.byCause());
 		}
 		dataRepository.refreshVertical(vertical.getId());
 		timings.info("EPREL replay of vertical {} : {} products in {} s", vertical.getId(), products.size(), seconds(start));

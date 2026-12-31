@@ -1559,12 +1559,12 @@ fabricant nommé par les autres sources. Sans marque revue en face, la marque é
 Un seul batch à la fois, complet ou d'une verticale (`BatchSlot`, en mémoire, GOU-5091) :
 
 - `POST /batch` et `POST /batch/{vertical}` répondent `409` pendant un batch ; `detail` nomme le batch en cours.
-- `POST /batch/{vertical}` lance le batch en tâche de fond et répond `202` (GOU-5867) ; voir « Batch d'une verticale à
-  la demande » ci-dessous. `POST /batch` (complet) dure autant que le batch et répond `200`.
+- `POST /batch/{vertical}` lance le batch en tâche de fond et répond `202` (GOU-5867) ; voir "Batch d'une verticale à
+  la demande" ci-dessous. `POST /batch` (complet) dure autant que le batch et répond `200`.
 - Le batch quotidien (`BatchService.scheduledBatch`, `batch.cron`, 13 h par défaut) n'est pas sauté : il attend la fin
   du batch en cours, avec un WARN dans les timings (`Batch waiting: ...`), et passe avant toute demande suivante. Il
   occupe pendant l'attente le fil du pool `@Scheduled` (5 fils) qu'il occupe ensuite pour tourner.
-- Les entrées publiques (`batch()`, `batch(vertical)`, `startBatch(vertical, eprelReplay)`, `scheduledBatch()`) prennent la place et le marqueur de
+- Les entrées publiques (`batch()`, `batch(vertical)`, `scheduledBatch()`) prennent la place et le marqueur de
   déploiement ; `runAllVerticals()` et `runVertical(vertical)` font le travail, sans verrou. Un traitement interne
   n'appelle jamais une entrée publique.
 - Le batch quotidien pose le marqueur dès l'attente : un redémarrage différé ne passe pas entre les deux batchs.
@@ -1575,9 +1575,9 @@ Un seul batch à la fois, complet ou d'une verticale (`BatchSlot`, en mémoire, 
 
 Batch d'une verticale à la demande (GOU-5867), clé admin :
 
-- `POST /batch/{vertical}?eprelReplay=false` : la place et le marqueur sont pris avant la réponse `202`, dont le corps
-  donne l'état du lancement et son `runId`. Verticale inconnue (`404`) et batch en cours (`409`) restent synchrones et ne
-  changent pas l'état du dernier lancement.
+- `POST /batch/{vertical}?eprelReplay=false` (`BatchService.startBatch`) : la place et le marqueur sont pris avant la
+  réponse `202`, dont le corps donne l'état du lancement et son `runId`. Verticale inconnue (`404`) et batch en cours
+  (`409`) restent synchrones et ne changent pas l'état du dernier lancement.
 - `GET /batch/status` : `commit` (SHA complet de `git.properties`), `startedAt` (démarrage de l'api), `running` (nom du
   batch en cours, complet compris) et `lastRun`, le dernier lancement à la demande (`OnDemandBatchStatus`). Les champs
   nuls et les listes vides sont absents.
@@ -1585,19 +1585,20 @@ Batch d'une verticale à la demande (GOU-5867), clé admin :
   cause dans `error` et `alerts`), `FAILED` (exception, rejeu EPREL raté, ou produits non écrits dans
   `batch-write-timeout`). L'état final est publié après la libération de la place et du marqueur : l'appelant peut
   lancer la verticale suivante aussitôt.
-- `rejected` est compté une fois les produits écrits, refus des flux compris. Il peut dépasser le `rejected=` de la ligne
-  `end in` (`endLine`), écrite dès la mise en file.
+- `rejected` est compté une fois les produits écrits, refus des flux compris. Il peut dépasser le `rejected=` de la
+  ligne `end in` (`endLine`), écrite dès la mise en file.
 - `alerts` : contrôles de `ImpactScoreBatchGuard` pour ce batch ; `CHECKS_NOT_RUN` quand ils n'ont pas pu tourner.
 - L'état est en mémoire, et un nouveau lancement le remplace : un `runId` absent vaut un échec. À l'arrêt de l'api, le
   batch n'est pas attendu.
 - `eprelReplay=true` : avant le batch, sous la même place et le même marqueur, tous les produits de la verticale avec
   offres dans la cohorte, exclus compris, sont cherchés de nouveau dans EPREL (`CompletionFacadeService.replayEprel`,
   `api.completion-concurrency` threads), sans condition de fraîcheur. Chaque page reçoit les offres temps réel récentes,
-  comme dans le batch, puis passe par la file complète. Le batch attend l'écriture, puis `ProductRepository.refreshVertical` :
-  il recharge ses produits par une recherche, qui ne voit une écriture qu'au bout de `refresh_interval` (80 s). Une
-  recherche EPREL en échec, une écriture trop longue ou un refresh en échec donne `FAILED`, et le batch ne part pas ; les
-  pages déjà écrites le restent. À préférer à `POST /completion/eprel/{vertical}`, qui ne prend ni la place ni le
-  marqueur et peut recouvrir les offres écrites pendant son passage.
+  comme dans le batch, puis passe par la file complète. Le batch attend l'écriture, puis
+  `ProductRepository.refreshVertical` : il recharge ses produits par une recherche, qui ne voit une écriture qu'au bout
+  de `refresh_interval` (80 s). Une recherche EPREL en échec, une écriture trop longue ou refusée (refus des flux
+  compris, le compteur est commun) ou un refresh en échec donne `FAILED`, et le batch ne part pas ; les pages déjà
+  écrites le restent. À préférer à `POST /completion/eprel/{vertical}`, qui ne prend ni la place ni le marqueur et peut
+  recouvrir les offres écrites pendant son passage.
 
 Arrêt de l'api (`IndexationShutdown`, GOU-5092) : après le serveur web puis les tâches planifiées, avant la destruction
 des beans (client Elasticsearch, lecteurs de flux), la file des fragments se ferme et se vide, puis les deux files de

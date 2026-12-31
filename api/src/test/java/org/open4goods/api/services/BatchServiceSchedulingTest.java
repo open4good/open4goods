@@ -44,6 +44,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.workers.IndexationQueue;
+import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -388,13 +389,22 @@ class BatchServiceSchedulingTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "search", "write", "refresh" })
+    @ValueSource(strings = { "search", "write", "refusal", "refresh" })
     void aFailedEprelReplayStartsNoBatch(String failure) throws Exception {
         ProductRepository repository = mock(ProductRepository.class);
         CompletionFacadeService completion = replayingBatch(repository);
         switch (failure) {
             case "search" -> doThrow(new IllegalStateException("EPREL down")).when(completion).replayEprel(any(), any());
             case "write" -> when(repository.awaitQueuedProductsWritten(any())).thenReturn(1L, 0L);
+            case "refusal" -> {
+                IndexationRejections rejections = new IndexationRejections();
+                rejections.record(4, new IllegalStateException("before the replay"));
+                when(repository.getFullIndexationRejections()).thenReturn(rejections);
+                doAnswer(call -> {
+                    rejections.record(1, new IllegalStateException("refused"));
+                    return null;
+                }).when(repository).addToFullindexationQueue(any());
+            }
             default -> doThrow(new IllegalStateException("no refresh")).when(repository).refreshVertical("tv");
         }
 
@@ -402,7 +412,12 @@ class BatchServiceSchedulingTest {
         OnDemandBatchStatus ended = endOfOnDemandBatch();
 
         assertThat(ended.state()).isEqualTo(OnDemandBatchStatus.State.FAILED);
-        assertThat(ended.error()).isNotBlank();
+        assertThat(ended.error()).contains(switch (failure) {
+            case "search" -> "EPREL down";
+            case "write" -> "up to 1 products queued before its end are not written";
+            case "refusal" -> "1 products rejected by Elasticsearch";
+            default -> "no refresh";
+        });
         verify(service, never()).runVertical(any());
         verify(repository, times("search".equals(failure) ? 0 : 1)).addToFullindexationQueue(any());
         assertThat(events).containsExactly("marker+", "marker-");

@@ -207,7 +207,8 @@ public class CompletionFacadeService {
 			eprelCompletionService.processProduct(vertical, product);
 			return null;
 		}).toList();
-		try (ExecutorService executor = Executors.newFixedThreadPool(Math.max(1, apiProperties.getCompletionConcurrency()))) {
+		try (ExecutorService executor = Executors.newFixedThreadPool(Math.max(1, apiProperties.getCompletionConcurrency()),
+				Thread.ofPlatform().daemon().name("eprel-replay-", 0).factory())) {
 			for (Future<Void> search : executor.invokeAll(searches)) {
 				search.get();
 			}
