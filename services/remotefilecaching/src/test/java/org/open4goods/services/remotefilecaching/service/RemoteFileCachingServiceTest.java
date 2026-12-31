@@ -547,7 +547,11 @@ class RemoteFileCachingServiceTest {
                 sizes.add(file.length());
             }
         }, failure, FEED)) {
-            File file = download(retryingService(3, Duration.ofMillis(5), Duration.ofMillis(7)), server.url(), cancellable);
+            RemoteFileCachingProperties properties = retries(3, Duration.ofMillis(5), Duration.ofMillis(7));
+            if (failure.silent()) {
+                properties.setReadTimeout(1000);
+            }
+            File file = download(service(properties), server.url(), cancellable);
 
             assertThat(file).hasContent("ean;name");
             assertThat(workFolder().toFile().listFiles()).containsExactly(file);
@@ -581,6 +585,24 @@ class RemoteFileCachingServiceTest {
         } finally {
             releaseLogs(appender);
         }
+    }
+
+    /** The port of a server that has stopped: nothing listens on it. */
+    @Test
+    void aRefusedConnectionIsTriedAgain() throws Exception {
+        String url;
+        try (ScriptedServer stopped = new ScriptedServer(() -> { }, FEED)) {
+            url = stopped.url();
+        }
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try {
+            assertThat(catchThrowable(() -> download(retryingService(3, Duration.ofMillis(5), Duration.ofMillis(7)), url, true)))
+                    .hasMessage("java.net.ConnectException");
+        } finally {
+            releaseLogs(appender);
+        }
+        assertThat(warnings(appender)).hasSize(2).allMatch(line -> line.contains("(java.net.ConnectException)"));
+        assertThat(workFolder()).isEmptyDirectory();
     }
 
     /** A pause of one hour: a new attempt would never end the test. */
@@ -679,12 +701,19 @@ class RemoteFileCachingServiceTest {
     }
 
     private RemoteFileCachingService retryingService(int attempts, Duration firstPause, Duration nextPause) {
+        return service(retries(attempts, firstPause, nextPause));
+    }
+
+    private RemoteFileCachingService service(RemoteFileCachingProperties properties) {
+        return new RemoteFileCachingService(cacheFolder().toString(), properties, workFolder().toFile());
+    }
+
+    private static RemoteFileCachingProperties retries(int attempts, Duration firstPause, Duration nextPause) {
         RemoteFileCachingProperties properties = new RemoteFileCachingProperties();
-        properties.setReadTimeout(300);
         properties.setDownloadAttempts(attempts);
         properties.setFirstRetryPause(firstPause);
         properties.setNextRetryPause(nextPause);
-        return new RemoteFileCachingService(cacheFolder().toString(), properties, workFolder().toFile());
+        return properties;
     }
 
     private static File download(RemoteFileCachingService service, String url, boolean cancellable) throws IOException {
