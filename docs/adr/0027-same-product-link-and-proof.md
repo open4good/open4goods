@@ -62,8 +62,9 @@ confidence, evidence, GTINs joined, head page, and what section 3 adds.
 
 ### 3. Offers: each page keeps its own, and carries those of its twins
 
-`price` and `offersCount` stay the offers of the GTIN. A joined page also carries **the fresh offers of its twins**,
-each with its GTIN, and their summary per market (best price, its date and condition, offers count, conditions).
+`price` and `offersCount` stay the offers of the GTIN. A joined page also carries **the fresh offers of its twins that
+are not out of stock**, each with its GTIN, and their summary per market (best price, its date and condition, offers
+count, conditions).
 
 - The best price of the group is the lower of the page's own `price.minPrice` and the summary of the twins. An
   own price changed in real time counts at once.
@@ -72,6 +73,10 @@ each with its GTIN, and their summary per market (best price, its date and condi
   global and vertical indexes. One pass covers every writer of prices (feeds, expiry sweep, purge) without a hook in
   each one. A real-time write that puts back an older copy is repaired by the next pass.
 - Readers still apply `OfferFreshnessService` to each offer: if the pass stops, twin offers expire, they do not stay.
+- An offer of a twin that its source says out of stock (`OUTOFSTOCK`, which a quantity of 0 gives) is not copied
+  (GOU-5853): it would become the best price of a page that has offers in stock. An unknown, presumed or missing stock
+  state is copied. The page's own offers do not change, so a page without offer of its own whose twins are all out of
+  stock shows no price.
 - `NEW` and second-hand offers keep their separate buckets.
 
 Options set aside:

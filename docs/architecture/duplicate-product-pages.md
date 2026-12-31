@@ -198,10 +198,11 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
 ### Offers of the twins
 
 In a vertical whose flag is on, each joined page carries in `modelGroup.twins.<MARKET>` the active offers of the other
-joined pages, each with its GTIN, and their summary: `minPrice` (price, date, condition), `offersCount`, `conditions`
-(GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are stored only. `price` and `offersCount` stay
-the offers of the page itself, and `gtin` is never set on them. front-api reads the twins when the caller sends
-`joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open data (`frontend/AGENTS.md`).
+joined pages, except those out of stock (GOU-5853), each with its GTIN, and their summary: `minPrice` (price, date,
+condition), `offersCount`, `conditions` (GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are
+stored only. `price` and `offersCount` stay the offers of the page itself, and `gtin` is never set on them. front-api
+reads the twins when the caller sends `joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open
+data (`frontend/AGENTS.md`).
 
 - **Batch**: computed right after the verdicts, from the offers loaded.
 - **Pass**: `TwinOffersSweepService` (api, every 10 minutes) computes them again from the index of the vertical and
