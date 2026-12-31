@@ -160,6 +160,11 @@ public final class SameProductGroups {
 		List<Page> pages = new ArrayList<>(members.stream().sorted(BY_ID)
 				.map(product -> SameProductProof.read(product, baseModel, citedModel, labelAttributes, bundleTerms))
 				.toList());
+		// Next to a page that cites the model whole, a shortened one is another appliance: BM34WFU48411 is white,
+		// BM34WFU48411A anthracite. Without a product number, the end left out is a country or version code (GOU-5887)
+		if (!citedModel.equals(baseModel) && pages.stream().anyMatch(page -> page.wholeTitle() != null)) {
+			pages.replaceAll(Page::citedWholeOnly);
+		}
 		// An appliance alone before a lot, then the master page when it may be proven
 		pages.sort(Comparator.comparing((Page page) -> page.lot() != null)
 				.thenComparing(page -> !isProvable(page) || !isMaster(page, masterId)));

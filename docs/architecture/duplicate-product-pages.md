@@ -141,6 +141,12 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   when only digits or fewer than 5 characters would be left. The numbers are read by `DuplicateGroupOutsiders`, for both
   uses. The candidate key does not change: two product numbers are two groups. The doubts below are read on the short
   model.
+- **Shortened model next to the whole one** (GOU-5887), only in a group with such a number: when a title of any page,
+  proven or not, holds the whole cited model, the pages that only cite it shortened are not proven. `BM34WFU48411`
+  (white) leaves `BM34WFU48411A` (anthracite). They are `UNPROVEN` without evidence, or `CONTRADICTED` when a measure
+  also differs (`BBIE12100X`, 72 L, from `BBIE12100XC`, 66 L). When no title holds the whole model, the shortened one
+  still proves (`BDIN38560C` for `BDIN38560CF 7690303877`). The start of a word written after a space does not complete
+  the model: `EW6S326A blanc` does not hold `EW6S326ABL`.
 - **Titles that disagree** (GOU-5550, GOU-5746): a page is never proven, and stays `UNPROVEN` with the title as
   evidence, when
   - one title cites **another model**: at least 4 characters of the base model at a word start, then any other
