@@ -287,6 +287,41 @@ still of version 2. After one, version 2 does not accept the scores of version 3
 A version 2 score lost that way comes back only from a copy of the index made before the
 batch in version 3.
 
+**Switching a vertical to version 3.** Check first, then switch, one vertical at a time.
+
+Already deployed before the switch:
+
+1. the tolerance above, in `front-api` and in `ui`. Without it, the whole vertical is
+   "Not rated" until the batch;
+2. a product page that reads the frozen scale. In version 3 the `scoring` of a criterion is
+   absent; a page that then falls back on `SIGMA` explains the note by a normal
+   distribution (`ProductImpactSubscoreExplanation.vue`). With the setting of section 9,
+   the page must not take a rated product without a rank for the only rated product of its
+   category either (`ProductImpactWhyThisScore.vue`);
+3. an MCP server that reads the version of the product, `impactScore.methodologyVersion`.
+   With the version and the weights of the category, it presents a version 2 score as one
+   of version 3 (`ProductViewMapper`). The statistics of a category that count the current
+   version alone find no rated product until the batch (`CategoryStatsService`);
+4. a scale that is not `provisional` (section 3), generated again from a production export.
+   The start refuses a provisional one;
+5. with the setting of section 9, a copy of the index: the batch replaces the version 2
+   scores of the products without offers.
+
+On the day, a weekday: the batch must run before the weekly open data export, on Saturday at
+20:00 (`open-data-config.generation-cron`).
+
+1. In one change, set `methodologyVersion: 3` in `impactscores/<vertical>.yml` and, if its
+   products without offers must be scored, add the vertical to
+   `impactscore.score-without-offers-verticals` in `api`, `front-api` and `ui`.
+2. Deploy the three services together, then run `POST /batch/{vertical}` at once.
+3. Check that the batch indexed the vertical: a line "not indexed" in the timings log means
+   that the version 2 scores are still the ones shown. Then check on a product page that
+   `impactScore.methodologyVersion` is 3.
+4. Wait for one cache period before reading the statistics and the brand scores.
+5. Without the setting of section 9, the rated pages without offers leave the sitemap at the
+   deployment. When many leave at once, `ui` logs an `ERROR` and keeps the previous state of
+   the vertical for its `lastmod`: it is expected.
+
 ## 9. Scoring the products without offers
 
 With a frozen scale, the score of a product does not depend on the others: it can be
