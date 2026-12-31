@@ -34,7 +34,7 @@
                 :label="option.label"
                 aria-hidden="true"
               />
-              <span>{{ option.label }}</span>
+              {{ option.label }}
             </span>
           </ProductVariantLink>
         </li>

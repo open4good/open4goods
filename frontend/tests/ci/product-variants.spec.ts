@@ -44,12 +44,12 @@ test('the swatches and the grid are whole in the server HTML, without JavaScript
   await expect(colors.getByRole('link')).toHaveCount(5)
   await expect(
     colors.getByRole('link', {
-      name: "Bleu nuit, 128 Go, 399,00 € d'occasion",
+      name: /Bleu nuit ?, 128 Go, 399,00 € d'occasion/,
     })
   ).toHaveAttribute('href', /8806095852393/)
   await expect(
     colors.getByRole('link', {
-      name: /Vert, 128 Go, sans offre d'occasion\. .*Vert, 256 Go, 470,00/,
+      name: /Vert ?, 128 Go, sans offre d'occasion\. .*Vert, 256 Go, 470,00/,
     })
   ).toHaveAttribute('href', /8806095851150/)
   await expect(
@@ -111,7 +111,7 @@ for (const width of [360, 1280]) {
     await page.keyboard.press('Enter')
     await expect(
       selector(page).getByRole('link', {
-        name: /Bleu nuit, 128 Go, 469,00 € neuf/,
+        name: /Bleu nuit ?, 128 Go, 469,00 € neuf/,
       })
     ).toBeVisible()
     await expect(selector(page)).not.toContainText('399,00')
@@ -144,20 +144,6 @@ for (const width of [360, 1280]) {
       )
     ).toBeLessThanOrEqual(0)
     expect(messages).toEqual([])
-    if (process.env.VARIANTS_SHOTS) {
-      await page.screenshot({
-        path: `${process.env.VARIANTS_SHOTS}/grille-${width}.png`,
-      })
-      await page.evaluate(() => window.scrollTo(0, 0))
-      await page.waitForTimeout(400)
-      await page.screenshot({
-        path: `${process.env.VARIANTS_SHOTS}/page-${width}.png`,
-        fullPage: width === 1280,
-      })
-      await selector(page).screenshot({
-        path: `${process.env.VARIANTS_SHOTS}/pastilles-${width}.png`,
-      })
-    }
   })
 }
 
@@ -166,12 +152,12 @@ test('the state chosen is kept on the next variant', async ({ page }) => {
   await waitForHydration(page)
   await selector(page).getByRole('button', { name: 'Neuf' }).click()
   await selector(page)
-    .getByRole('link', { name: /Bleu clair, 128 Go/ })
+    .getByRole('link', { name: /Bleu clair ?, 128 Go/ })
     .click()
   await expect(page).toHaveURL(/8806095851143/)
 
   await expect(
-    selector(page).getByRole('link', { name: /Bleu clair, 128 Go/ })
+    selector(page).getByRole('link', { name: /Bleu clair ?, 128 Go/ })
   ).toHaveAttribute('aria-current', 'page')
   await expect(
     selector(page).getByRole('button', { name: 'Neuf' })
