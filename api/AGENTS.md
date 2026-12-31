@@ -1152,7 +1152,7 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
     porte `expiresAt` : expirée si son GTIN n'est plus dans l'état et qu'elle date d'avant la dernière passe complète
     fusionnée. Registre perdu : rien n'expire avant la première passe complète qui suit.
   - Toute nouvelle règle qui lit `expiresAt` passe par `OfferExpiryByFeedRead.honoursExpiresAt`, posé par `ApiConfig`
-    en `on` seulement (`follow`). Limites connues : ADR 0030, « Left open after lot 3b ».
+    en `on` seulement (`follow`). Limites connues : ADR 0030, section "Left open after lot 3b".
 - **Une erreur du registre n'arrête jamais une lecture** : `FeedIndexingService` journalise la première et ignore les
   appels suivants de cette lecture.
 

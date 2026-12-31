@@ -64,7 +64,8 @@ class OfferExpiryConfigTest {
 
 	/**
 	 * GOU-5708: the feed line registry follows the offers in {@code feed.indexation.line-registry: on} only. In off and
-	 * measure, an {@code expiresAt} is not honoured, no Elasticsearch client is asked for, the registry says no offer gone.
+	 * measure, an {@code expiresAt} is not honoured, no Elasticsearch client is asked for, the registry says no offer gone
+	 * and its check of each minute neither reads nor writes a product.
 	 */
 	@ParameterizedTest
 	@EnumSource(FeedIndexingProperties.LineRegistry.class)
@@ -79,8 +80,9 @@ class OfferExpiryConfigTest {
 		ObjectProvider<ElasticsearchClient> client = Mockito.mock(ObjectProvider.class);
 		Mockito.when(client.getObject()).thenReturn(Mockito.mock(ElasticsearchClient.class));
 
+		ProductRepository products = Mockito.mock(ProductRepository.class);
 		FeedLineRegistryService registry = new ApiConfig(properties).feedLineRegistryService(indexing, journal,
-				new BarcodeValidationService(), Mockito.mock(ProductRepository.class),
+				new BarcodeValidationService(), products,
 				Mockito.mock(VerticalsConfigService.class), Mockito.mock(DataFragmentStoreService.class),
 				Mockito.mock(DatasourceOfferActivityService.class), expiry, client, "products");
 
@@ -93,6 +95,10 @@ class OfferExpiryConfigTest {
 		assertThat(expiry.follows(offer)).isEqualTo(on);
 		assertThat(registry.isAbsent("shop.yml", 1L, 1L)).isFalse();
 		Mockito.verify(client, Mockito.times(on ? 1 : 0)).getObject();
+		if (!on) {
+			registry.commitWritten();
+			Mockito.verifyNoInteractions(products);
+		}
 	}
 
 	/** In off nothing runs: no sweep bean, whatever way off is written. */

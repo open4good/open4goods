@@ -19,6 +19,12 @@ feed, up or down, and the cheaper offers of the other feeds of the merchant stay
 In `off`, the read counts as a new pass: a price rise stays hidden for 12 hours
 after the pass, and later than that the other feeds lose their offers.
 
+With `feed.indexation.line-registry: on` (GOU-5708), an offer whose unchanged feed
+line is skipped keeps the date of its last write: for it the feed line registry,
+not that date, tells whether the pass still gives it. The sweep of a group then
+waits for the registry to merge the pass. See
+[feed-line-registry.md](feed-line-registry.md).
+
 The rule, the complete pass, the valid read and the settings are described in the
 "Expiration des offres par lecture de flux" section of
 [api/AGENTS.md](../../api/AGENTS.md). This page covers reading the measure and
