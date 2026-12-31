@@ -1206,7 +1206,7 @@
       },
       "scoreUtility" : {
         "en" : "Refrigerant leaks can materially increase climate impact; a lower GWP limits that risk.",
-        "fr" : "Les fuites de fluide frigorigene peuvent fortement peser sur l'impact climatique; un PRG plus bas limite ce risque."
+        "fr" : "Les fuites de fluide frigorigène peuvent fortement peser sur l'impact climatique; un PRG plus bas limite ce risque."
       },
       "scoring" : {
         "degenerateDistributionPolicy" : "FALLBACK",
