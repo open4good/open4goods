@@ -263,6 +263,9 @@ Limits:
   the texts of version 3. `impactScore.methodologyVersion` and `currentMethodologyVersion`
   then differ. A reader must not explain such a score with the configuration:
   `ImpactScoreBreakdown.ofStored` is empty;
+- for the same reason, `impactScore.brandCriteria[].weight` of a version 2 score is the
+  weight of the version 3 matrix, not the one the score was computed with.
+  `effectiveWeight` is then `null`;
 - a product without offers that gets one back after the batch shows its version 2 score,
   without a rank, until the next batch. In a vertical that scores them too, it shows its
   version 3 score, without a rank either;

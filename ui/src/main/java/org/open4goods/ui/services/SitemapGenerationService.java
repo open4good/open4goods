@@ -503,7 +503,8 @@ public class SitemapGenerationService {
 
 	/**
 	 * The vertical's effective ImpactScore methodology version, environment override included: the sitemap keeps the
-	 * impact scores the site shows, those of that version only (design {@code docs/impactscore/v2-design.md}, 4.2).
+	 * impact scores the site shows, those that version accepts ({@link ImpactScoreConfig#currentMethodologyVersions(int)},
+	 * design {@code docs/impactscore/v2-design.md}, 4.2).
 	 *
 	 * @param vertical enabled vertical
 	 * @return the effective version, 1 without ImpactScore configuration

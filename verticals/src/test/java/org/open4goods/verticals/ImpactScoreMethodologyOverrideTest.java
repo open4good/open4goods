@@ -212,7 +212,7 @@ class ImpactScoreMethodologyOverrideTest {
         // A simulation or a test accepts them: each file is complete for its matrix
         VerticalsConfigService simulation = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(),
-                String.join(":3,", rated) + ":3", Set.of(), Set.of(), Set.of(), true);
+                String.join(":3,", rated) + ":3", Set.of(), Set.of(), true);
         for (String id : rated) {
             var config = simulation.getConfigById(id).getImpactScoreConfig();
             assertThat(config.effectiveMethodologyVersion()).as(id).isEqualTo(3);

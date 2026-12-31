@@ -89,6 +89,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Runs the real scoring chain on every real vertical configuration, in production service order.
@@ -879,7 +880,7 @@ class ImpactScoreRealVerticalsTest {
         assertThat(ids).hasSize(9);
         VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(),
-                ids.stream().map(id -> id + ":3").collect(java.util.stream.Collectors.joining(",")), Set.of(), Set.of(), Set.of(), true);
+                ids.stream().map(id -> id + ":3").collect(java.util.stream.Collectors.joining(",")), Set.of(), Set.of(), true);
         return ids.stream().map(service::getConfigById);
     }
 
@@ -1030,13 +1031,15 @@ class ImpactScoreRealVerticalsTest {
         config.setScoredWithoutOffers(true);
         BatchRun on = batchWithoutOffers(vertical, v3Products(vertical), folder.resolve("on"));
 
-        assertThat(on.cohort().stream().map(product -> stored(product, json)).toList()).as("the products with offers")
-                .isEqualTo(off.cohort().stream().map(product -> stored(product, json)).toList());
+        assertThat(on.cohort().stream().map(ImpactScoreRealVerticalsTest::stored).toList()).as("the products with offers")
+                .isEqualTo(off.cohort().stream().map(ImpactScoreRealVerticalsTest::stored).toList());
+        assertThat(v3Notes(on.cohort(), vertical)).as("their scores, to the last digit")
+                .isEqualTo(v3Notes(off.cohort(), vertical));
         assertThat(on.history()).as("the history and the scale of the day").isEqualTo(off.history());
         assertThat(on.snapshot()).as("the snapshot of the month").isEqualTo(off.snapshot());
         assertThat(on.repositoryCalls()).as("the batch reads and writes nothing more").isEqualTo(off.repositoryCalls());
-        assertThat(stored(on.elsewhere(), json)).as("a product moved to another vertical")
-                .isEqualTo(stored(off.elsewhere(), json));
+        assertThat(stored(on.elsewhere())).as("a product moved to another vertical")
+                .isEqualTo(stored(off.elsewhere()));
 
         Map<Long, Product> twins = on.cohort().stream()
                 .collect(java.util.stream.Collectors.toMap(Product::getId, product -> product));
@@ -1049,8 +1052,8 @@ class ImpactScoreRealVerticalsTest {
             Product before = off.withoutOffers().get(i);
             assertThat(json.toJson(product.getRanking())).isEqualTo(noRanking);
             if (product.isExcluded()) {
-                assertThat(stored(product, json)).as("excluded: no score, as without the setting")
-                        .isEqualTo(stored(before, json));
+                assertThat(stored(product)).as("excluded: no score, as without the setting")
+                        .isEqualTo(stored(before));
                 continue;
             }
             assertThat(before.ecoscore().getValue()).as("without the setting, the former score stays").isEqualTo(19.0);
@@ -1099,8 +1102,8 @@ class ImpactScoreRealVerticalsTest {
 
             product.setScores(new java.util.HashMap<>(before.getScores()));
             product.setImpactScoreMeta(before.getImpactScoreMeta());
-            assertThat(stored(product, json)).as("nothing but the scores, the assessment and the ranks")
-                    .isEqualTo(stored(before, json));
+            assertThat(stored(product)).as("nothing but the scores, the assessment and the ranks")
+                    .isEqualTo(stored(before));
         }
         assertThat(rated).isGreaterThan(3);
 
@@ -1181,13 +1184,22 @@ class ImpactScoreRealVerticalsTest {
                         .toList());
     }
 
-    /** The whole product, as the batch queues it for indexation. */
-    private static String stored(Product product, SerialisationService json) {
+    /**
+     * The whole product, as the batch queues it for indexation, whatever the order of its maps. The numbers keep 12
+     * digits: the last ones of a sum follow the order of the batch, which a set of products does not fix.
+     */
+    private static String stored(Product product) {
+        JsonMapper json = JsonMapper.builder()
+                .enable(tools.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
+        String sorted;
         try {
-            return json.toJson(product);
+            sorted = json.writeValueAsString(json.readValue(new SerialisationService().toJson(product), Object.class));
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+        return java.util.regex.Pattern.compile("-?\\d+\\.\\d+(E-?\\d+)?").matcher(sorted).replaceAll(number ->
+                new java.math.BigDecimal(number.group()).round(new java.math.MathContext(12)).stripTrailingZeros()
+                        .toString());
     }
 
     /**

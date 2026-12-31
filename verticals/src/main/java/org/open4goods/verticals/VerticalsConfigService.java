@@ -268,6 +268,15 @@ public class VerticalsConfigService {
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
+			boolean provisionalScalesAllowed) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
+				brandCriteriaVerticals, reservedPlacesVerticals, Set.of(), provisionalScalesAllowed);
+	}
+
+	/** Every setting at once, for the constructors above and the tests of this package. */
+	VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
 			Set<String> scoreWithoutOffersVerticals, boolean provisionalScalesAllowed) {
 		super();
 		this.provisionalScalesAllowed = provisionalScalesAllowed;
