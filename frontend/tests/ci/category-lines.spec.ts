@@ -29,10 +29,15 @@ test.describe('server HTML', () => {
     await expect(card.getByText('60 offres')).toBeVisible()
 
     const colors = card.getByRole('list', { name: 'Couleurs' })
-    await expect(colors.getByRole('link')).toHaveCount(4)
-    await expect(
-      colors.getByRole('link', { name: 'Samsung Galaxy S25 128 Go, Bleu' })
-    ).toHaveAttribute('href', /-bleu$/)
+    await expect(colors.getByRole('link')).toHaveCount(5)
+    // Two blues of one colour code, each with its name, its page and its tint.
+    const dark = colors.getByRole('link', { name: 'Go, Bleu nuit' })
+    const light = colors.getByRole('link', { name: 'Go, Bleu clair' })
+    await expect(dark).toHaveAttribute('href', /-bleu-nuit$/)
+    await expect(light).toHaveAttribute('href', /-bleu-clair$/)
+    const tint = (link: typeof dark) =>
+      link.locator('.product-color-swatch').getAttribute('style')
+    expect(await tint(dark)).not.toBe(await tint(light))
 
     // One colour is not a choice, and a page alone on its line keeps its own offer.
     for (const index of [2, 3]) {

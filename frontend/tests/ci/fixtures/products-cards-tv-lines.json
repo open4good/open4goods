@@ -150,10 +150,18 @@
                   "fullSlug": "/televiseurs/8806095860001-samsung-galaxy-s25-128-go-noir"
                 },
                 {
+                  "gtin": "8806095860005",
+                  "color": "BLUE",
+                  "shade": "bleu clair",
+                  "label": "Bleu clair",
+                  "fullSlug": "/televiseurs/8806095860005-samsung-galaxy-s25-128-go-bleu-clair"
+                },
+                {
                   "gtin": "8806095860002",
                   "color": "BLUE",
-                  "label": "Bleu",
-                  "fullSlug": "/televiseurs/8806095860002-samsung-galaxy-s25-128-go-bleu"
+                  "shade": "bleu nuit",
+                  "label": "Bleu nuit",
+                  "fullSlug": "/televiseurs/8806095860002-samsung-galaxy-s25-128-go-bleu-nuit"
                 },
                 {
                   "gtin": "8806095860003",

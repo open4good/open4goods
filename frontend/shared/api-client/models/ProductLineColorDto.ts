@@ -14,7 +14,7 @@
 
 import { mapValues } from '../runtime'
 /**
- * One colour of a line and the page to open for it.
+ * One colour of a line, or one of its shades, and the page to open for it.
  * @export
  * @interface ProductLineColorDto
  */
@@ -28,7 +28,11 @@ export interface ProductLineColorDto {
    */
   color?: string
   /**
-   * Label of the colour in the language of the edition, or its code
+   * Shade of the titles, in French, when it says more than the colour. Two entries may have the same colour and another shade
+   */
+  shade?: string | null
+  /**
+   * Label of the shade on a French edition, else of the colour in the language of the edition, or its code
    */
   label?: string
   /**
@@ -60,6 +64,7 @@ export function ProductLineColorDtoFromJSONTyped(
   return {
     gtin: json['gtin'] == null ? undefined : json['gtin'],
     color: json['color'] == null ? undefined : json['color'],
+    shade: json['shade'] == null ? undefined : json['shade'],
     label: json['label'] == null ? undefined : json['label'],
     fullSlug: json['fullSlug'] == null ? undefined : json['fullSlug'],
   }
@@ -80,6 +85,7 @@ export function ProductLineColorDtoToJSONTyped(
   return {
     gtin: value['gtin'],
     color: value['color'],
+    shade: value['shade'],
     label: value['label'],
     fullSlug: value['fullSlug'],
   }

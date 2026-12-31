@@ -14,7 +14,11 @@
         "
         data-list-product-link
       >
-        <ProductColorSwatch :color="color.color" :label="color.label" />
+        <ProductColorSwatch
+          :color="color.color"
+          :shade="color.shade"
+          :label="color.label"
+        />
       </NuxtLink>
     </li>
   </ul>
@@ -26,8 +30,8 @@ import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import ProductColorSwatch from '~/components/product/ProductColorSwatch.vue'
 
 /**
- * Colours of the line that a card stands for (GOU-5763), each leading to its page. Nothing without at least two
- * colours, so nothing on a card that is one page.
+ * Colours of the line that a card stands for (GOU-5763), one swatch per shade, each leading to its page. Nothing
+ * without at least two, so nothing on a card that is one page.
  */
 const props = defineProps<{
   product: ProductDto | ProductCardDto
@@ -38,13 +42,14 @@ const props = defineProps<{
 
 const colors = computed(() =>
   (props.product.offers?.line?.colors ?? []).flatMap(
-    ({ gtin, color, label, fullSlug }) =>
+    ({ gtin, color, shade, label, fullSlug }) =>
       gtin && fullSlug
         ? [
             {
               gtin,
               fullSlug,
               color: color ?? null,
+              shade,
               label: label ?? color ?? '',
             },
           ]
