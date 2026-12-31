@@ -205,6 +205,14 @@ and the alerts never send it.
 - `ProductController` passes `joinedOffers` through `SameProductViewService.applies`: where no joined offer can show, the
   one-hour caches of `SearchService` hold a single answer.
 
+`base.variants` (`ProductVariantsService.page`, GOU-5764) lists the pages of the model of a phone, by capacity then colour,
+for its swatches and its price grid. Product page only, with `joinedOffers=true`, when `variants.enabled` or
+`variants.enabled-verticals` lists the vertical, and only on a page whose proof is `CERTAIN`. It shares its single
+multiget (`id`, `vertical`, `modelGroup.lineKey`) with `base.productGroup`: never add a read of the variants elsewhere,
+and read nothing when both flags are off. New and used prices stay apart (`newPrice`, `usedPrice`); the entry of the page
+(`current`) has the prices of its buy box, offers of its exact duplicates included, which the page joins under the same
+flag (the lists do not). `color` is a code, `colorLabel` the text to show.
+
 `base.nearModel` (`ProductNearModelService`, GOU-5753) links a page that the batch left separate to another one of its
 model, on the product page only and when the caller sends `joinedOffers=true`. It has its own flag, whatever the joined
 view: `sameProduct.nearModel` in the vertical YAML or `same-product.near-model-verticals` (front-api only, empty by
