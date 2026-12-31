@@ -57,8 +57,10 @@ import co.elastic.clients.json.JsonData;
  * <p>Nothing is read nor written while a batch runs, complete or of one vertical (GOU-5871): the batch computes prices
  * again without always moving {@code lastChange}, and the guard of the script would let a product read before it
  * overwrite them. The call is skipped, not held, as it runs on a thread of the shared scheduler; the files wait. The
- * batch is asked for before each page is read, never between its read and its write. After a batch, the index is
- * refreshed before the next read, as {@link FeedReadSweepService} does.
+ * batch is asked for before each page is read, never between its read and its write. The products are read by id, in
+ * real time, not by a search: what a batch wrote is read even before the index shows it, a batch ended between two
+ * calls included. After a batch seen, the index is refreshed all the same before the next read, the precaution of
+ * {@link FeedReadSweepService}.
  */
 public class FeedLineAbsentOffers {
 
@@ -187,9 +189,8 @@ public class FeedLineAbsentOffers {
 	}
 
 	/**
-	 * Makes the products the last batch wrote visible before they are read, once per batch: a product read in its
-	 * previous version would pass the guard of the script and overwrite its prices. A refresh that fails is logged, and
-	 * the read goes on.
+	 * Makes the products the last batch wrote visible to the search before the next read, once per batch. The read by
+	 * id does not need it; a refresh that fails is logged, and the read goes on.
 	 */
 	private void refreshAfterBatch() {
 		if (refreshDue) {
@@ -197,8 +198,8 @@ public class FeedLineAbsentOffers {
 			try {
 				client.indices().refresh(refresh -> refresh.index(index));
 			} catch (IOException | ElasticsearchException e) {
-				logger.warn("Index {} not refreshed after the batch, its last products may be read in their previous version",
-						index, e);
+				logger.warn("Index {} not refreshed after the batch: the offers of the GTINs no longer held are read by id all "
+						+ "the same", index, e);
 			}
 		}
 	}

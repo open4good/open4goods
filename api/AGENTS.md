@@ -1184,8 +1184,10 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
     la minute est sautée, pas tenue (`BatchPause.awaitNoBatch` occuperait un des cinq fils du planificateur partagé).
     `BatchService.runningBatch()` est lu au début de chaque minute puis avant chaque page, jamais entre la lecture
     d'une page et son écriture ; un batch qui démarre en cours de minute l'arrête avant la page suivante. Après un
-    batch, l'index des produits est rafraîchi avant la première lecture. Le temps sauté ne compte pas dans les 24 h de
-    l'abandon (pauses gardées en mémoire, perdues au redémarrage). `ApiConfig` passe un `ObjectProvider<BatchService>`,
+    batch, l'index des produits est rafraîchi avant la première lecture : une précaution, les fiches étant lues par
+    identifiant, en temps réel, et non par une recherche (un batch fini entre deux minutes est donc lu à jour). Le
+    temps sauté ne compte pas dans les 24 h de l'abandon (pauses gardées en mémoire, perdues au redémarrage).
+    `ApiConfig` passe un `ObjectProvider<BatchService>`,
     demandé à chaque contrôle seulement et jamais hors `on` : `BatchService` dépend du registre par
     `FeedIndexingService`, une injection directe ferait un cycle. Deux lignes `INFO` par pause (`... paused`,
     `... resumed after a pause of N s`).
