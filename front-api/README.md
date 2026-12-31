@@ -168,9 +168,10 @@ the full DTO.
 In a vertical whose variants are on (`variants.enabled` of its YAML, or
 `variants.enabled-verticals`, ADR 0031 section 4), `POST /products/cards` and
 `POST /products/counts` hold one entry per model and capacity instead of one per
-page. It needs `joinedOffers=true`, one vertical with its own index and no text
-query: the words of a query may name a colour that the head of the line does not
-have. The admin view (`excludedCauses` filter) keeps one entry per page too.
+page. It needs `joinedOffers=true`, the `verticalId` of a vertical with its own
+index and no text query: the words of a query may name a colour that the head of
+the line does not have. The admin view (`excludedCauses` filter) keeps one entry
+per page too.
 
 - `LineOffersQuery` keeps the line heads and the pages alone on their line. The
   sort, the filters and the aggregations on the price, the number of offers, the
@@ -183,14 +184,24 @@ have. The admin view (`excludedCauses` filter) keeps one entry per page too.
   own filters.
 - `offers.line` (`ProductLineDto`) gives the same values to the card: number of
   offers, lowest price, new and second-hand prices with the page that has each,
-  and one page per colour. It comes from the source of the head
+  and one page per shade ("bleu nuit" and "bleu clair" are two entries of the
+  colour `BLUE`). It comes from the source of the head
   (`ProductVariantsService.card`), without any other read. `names` is then the
-  name of the line, without colour. `bestPrice`, `bestNewOffer` and the other
+  name of the line, without colour, with its memory when the model has several for
+  that capacity (`256 Go, 8 Go RAM`). `bestPrice`, `bestNewOffer` and the other
   offers stay those of the page.
 
 `POST /products`, `POST /products/search`, `GET /products/suggest`, the category
 top products and the brand scores keep one entry per page. The top products of a
 brand page keep one page per commercial model.
+
+In such a vertical, the searches with a text (`POST /products/cards`,
+`POST /products/search`, `GET /products/suggest`) keep one entry per page but show
+the offers of its exact duplicates (`modelGroup.twins`), like the page they open.
+`JoinedOffersQuery` then recognises a joined page by the start of its
+`modelGroup.lineKey`: it has no `duplicateGroup`. Never add these offers to
+`modelGroup.line`, which already holds them. The Google CSS feed does not use this
+rule (`SameProductViewService.isEnabled`).
 
 ## Counts per choice
 

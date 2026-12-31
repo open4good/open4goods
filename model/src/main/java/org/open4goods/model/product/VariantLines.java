@@ -234,6 +234,21 @@ public final class VariantLines {
 	}
 
 	/**
+	 * Memory that tells the line of a page from another one of the same model and storage: the stored one, else the one
+	 * its titles agree on.
+	 *
+	 * @param group link of the page
+	 * @return the memory of its line key, in the unit of the axis; {@code null} when the key holds none
+	 */
+	public static Double lineMemory(ProductModelGroup group) {
+		String model = group.getCandidateKey() + ProductDuplicateGroups.KEY_SEPARATOR;
+		String key = group.getLineKey();
+		String memory = key == null || !key.startsWith(model) ? ""
+				: StringUtils.substringAfter(key.substring(model.length()), ProductDuplicateGroups.KEY_SEPARATOR);
+		return memory.isEmpty() ? null : Double.valueOf(memory);
+	}
+
+	/**
 	 * Whether a variant stored on a page is a product of the line of that page.
 	 *
 	 * @param group   link of the page

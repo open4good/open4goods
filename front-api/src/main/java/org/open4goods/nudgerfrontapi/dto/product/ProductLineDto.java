@@ -28,7 +28,7 @@ public record ProductLineDto(
         Price newPrice,
         @Schema(description = "Lowest second-hand price of the line, refurbished included", nullable = true)
         Price usedPrice,
-        @Schema(description = "Colours of the line, each with the page to open. Empty when no colour is known")
+        @Schema(description = "Colours of the line, one entry per shade, each with the page to open. Empty when no colour is known")
         List<Color> colors
 ) {
 
@@ -48,13 +48,19 @@ public record ProductLineDto(
     }
 
     /** One colour of the line. */
-    @Schema(name = "ProductLineColorDto", description = "One colour of a line and the page to open for it.")
+    @Schema(name = "ProductLineColorDto", description = "One colour of a line, or one of its shades, and the page to "
+            + "open for it.")
     public record Color(
             @Schema(description = "GTIN of the page", example = "8806095000001")
             String gtin,
             @Schema(description = "Colour code of the attribute catalogue", example = "BLACK")
             String color,
-            @Schema(description = "Label of the colour in the language of the edition, or its code", example = "Noir")
+            @Schema(description = "Shade of the titles, in French, when it says more than the colour. Two entries may "
+                    + "have the same colour and another shade", example = "bleu nuit", nullable = true)
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            String shade,
+            @Schema(description = "Label of the shade on a French edition, else of the colour in the language of the "
+                    + "edition, or its code", example = "Bleu nuit")
             String label,
             @Schema(description = "Canonical path of the page", example = "/smartphones/8806095000001-samsung-galaxy-s25")
             String fullSlug

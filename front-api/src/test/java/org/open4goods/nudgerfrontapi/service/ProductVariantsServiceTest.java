@@ -17,19 +17,28 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.SameProductCorrections;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.VariantPrices.BestPrice;
+import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
@@ -130,8 +139,7 @@ class ProductVariantsServiceTest {
     /** GOU-5763: the card of a line head, from its stored summary and variants alone. */
     @Test
     void theCardOfALineShowsItsPricesItsOffersAndOnePagePerColour() {
-        VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
-                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver()).getConfigById(VERTICAL);
+        VerticalConfig smartphones = smartphones();
         Product head = page(PAGE);
         ProductModelGroup group = head.getModelGroup();
         group.setCandidateKey("smartphones|SAMSUNG|S25");
@@ -179,6 +187,57 @@ class ProductVariantsServiceTest {
         verifyNoInteractions(repository);
     }
 
+    /** GOU-5763: two blues of one model are two swatches, as on the mockup; a page that only says "bleu" adds none. */
+    @Test
+    void theCardShowsOneSwatchPerShade() {
+        VerticalConfig smartphones = smartphones();
+        Product head = page(PAGE);
+        ProductModelGroup group = head.getModelGroup();
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        group.setLine(new LineSummary(Map.of(Market.FR, new VariantPrices(best(699.0, 5, FRESH, null), null)),
+                List.of("BLACK", "BLUE")));
+        group.setVariants(new VariantList(6, List.of(shade(PAGE, "BLACK", "NOIRE", 720),
+                shade(PAGE + 1, "BLUE", "BLEU NUIT", 750), shade(PAGE + 2, "BLUE", "BLEU NUIT", 740),
+                shade(PAGE + 3, "BLUE", "BLEU CLAIR", 760), shade(PAGE + 4, "BLUE", "BLEU", 699),
+                shade(PAGE + 5, "BLUE", null, 710))));
+
+        assertThat(service.card(head, smartphones, Edition.FR_FR, null).colors())
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::shade, ProductLineDto.Color::label,
+                        ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", null, "Noir", String.valueOf(PAGE)),
+                        tuple("BLUE", "bleu clair", "Bleu clair", String.valueOf(PAGE + 3)),
+                        tuple("BLUE", "bleu nuit", "Bleu nuit", String.valueOf(PAGE + 2)));
+    }
+
+    /**
+     * GOU-5763: a model sold with 8 and 12 GB, and a blue page whose 8 GB is in its titles only. Its line has its price
+     * and its colour: the card must link to it and show its swatch.
+     */
+    @Test
+    void theCardKeepsAPageWhoseMemoryIsInItsTitlesOnly() {
+        VerticalConfig smartphones = smartphones();
+        Product black = phone(PAGE, "BLACK", 8.0, "Samsung Galaxy S25 128 Go 8 Go RAM Noir", 500);
+        Product blue = phone(BLUE, "BLUE", null, "Samsung Galaxy S25 128 Go 8 Go RAM Bleu", 400);
+        Product white = phone(GONE, "WHITE", 12.0, "Samsung Galaxy S25 128 Go 12 Go RAM Blanc", 700);
+        List<Product> model = List.of(black, blue, white);
+        Duration maxAge = new OfferFreshnessProperties().getMaxAge();
+        VariantLines.assign(model, smartphones, SameProductCorrections.NONE, NOW.toEpochMilli(), maxAge);
+        VariantSummaries.assign(model, smartphones, NOW.toEpochMilli(), maxAge);
+
+        assertThat(blue.getModelGroup().getLineKey()).isEqualTo(black.getModelGroup().getLineKey()).endsWith("|128|8");
+        Product head = Boolean.TRUE.equals(black.getModelGroup().getLineHead()) ? black : blue;
+        ProductLineDto card = service.card(head, smartphones, Edition.FR_FR, null);
+
+        assertThat(card.offersCount()).isEqualTo(2);
+        assertThat(card.newPrice().price()).isEqualTo(400.0);
+        assertThat(card.newPrice().fullSlug()).as("the page that sells at 400").contains("/" + BLUE + "-");
+        assertThat(card.colors()).extracting(ProductLineDto.Color::color).containsExactly("BLACK", "BLUE");
+        assertThat(service.card(white, smartphones, Edition.FR_FR, null).colors())
+                .extracting(ProductLineDto.Color::color).containsExactly("WHITE");
+    }
+
     @Test
     void aVariantThatLeftTheVerticalIsDroppedAndTheOthersKeepTheirFreshPrices() {
         Product page = page(PAGE);
@@ -221,6 +280,45 @@ class ProductVariantsServiceTest {
                 variant(BLUE, "Bleu", null))));
 
         assertThat(service.variants(page, vertical, Edition.FR_FR)).isNull();
+    }
+
+    private static VerticalConfig smartphones() {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver()).getConfigById(VERTICAL);
+    }
+
+    private static VariantList.Variant shade(long gtin, String color, String shade, double price) {
+        return new VariantList.Variant(String.valueOf(gtin), 128.0, 12.0, color, shade, Map.of("fr", gtin + "-galaxy-s25"),
+                Map.of(Market.FR, new VariantPrices(best(price, 1, FRESH, null), null)));
+    }
+
+    /** A page of the Galaxy S25 128 GB as the feeds give it, not linked yet. */
+    private static Product phone(long id, String color, Double memory, String title, double price) {
+        Product page = page(id);
+        page.setModelGroup(null);
+        page.setOfferNames(Set.of(title));
+        page.getNames().getUrl().put("fr", id + "-galaxy-s25");
+        page.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "SAMSUNG");
+        page.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", color));
+        capacity(page, "STORAGE_CAPACITY", 128.0);
+        capacity(page, "RAM_CAPACITY", memory);
+        AggregatedPrice offer = new AggregatedPrice();
+        offer.setDatasourceName("shop");
+        offer.setPrice(price);
+        offer.setCurrency(Currency.EUR);
+        offer.setProductState(ProductCondition.NEW);
+        offer.setTimeStamp(FRESH);
+        page.setPrice(new AggregatedPrices());
+        page.getPrice().addOffer(offer);
+        return page;
+    }
+
+    private static void capacity(Product page, String key, Double value) {
+        if (value != null) {
+            IndexedAttribute attribute = new IndexedAttribute(key, String.valueOf(value.intValue()));
+            attribute.setNumericValue(value);
+            page.getAttributes().getIndexed().put(key, attribute);
+        }
     }
 
     private static Product page(long id) {

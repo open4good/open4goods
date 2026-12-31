@@ -199,6 +199,9 @@ and the alerts never send it.
 - The list and the page may differ in one case: the best offer of the page itself has expired, others of its own are
   fresh, and its twins count. The list then ignores every offer of the page itself until `PriceExpirySweepService` (api,
   every 30 minutes) writes the new best offer.
+- The exact duplicates of a smartphone (ADR 0031) join the same way outside the lists with one entry per line:
+  `SameProductViewService.joinsDuplicates`, never `isEnabled`, which the Google CSS feed reads. An entry of a line shows
+  `modelGroup.line`, which already holds these offers: never add them on top.
 - `ProductController` passes `joinedOffers` through `SameProductViewService.applies`: where no joined offer can show, the
   one-hour caches of `SearchService` hold a single answer.
 

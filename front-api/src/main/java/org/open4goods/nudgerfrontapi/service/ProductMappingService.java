@@ -260,12 +260,13 @@ public class ProductMappingService {
      */
     public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
             boolean resolveProductReferences, boolean joinedOffers) {
-        return mapProduct(product, includes, edition, resolveProductReferences, joinedOffers, null);
+        return mapProduct(product, includes, edition, resolveProductReferences, joinedOffers, false, null);
     }
 
     /**
      * {@link #mapProduct(Product, Set, Edition, boolean)} for an entry of a list with one entry per line (ADR 0031,
-     * GOU-5763): the offers also hold the line that the product heads, and its names leave the colour out.
+     * GOU-5763): the offers also hold the line that the product heads, and its names leave the colour out, even without
+     * offer of the line on the market of the edition.
      *
      * @param product  line head, or page alone on its line
      * @param includes requested components
@@ -275,13 +276,13 @@ public class ProductMappingService {
      * @return the product
      */
     public ProductDto mapLine(Product product, Set<String> includes, Edition edition, ProductCondition bucket) {
-        return mapProduct(product, includes, edition, false, false, productVariantsService.card(product,
+        return mapProduct(product, includes, edition, false, false, true, productVariantsService.card(product,
                 resolveVerticalConfig(product.getVertical()), edition, bucket));
     }
 
     private ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
-            boolean resolveProductReferences, boolean joinedOffers, ProductLineDto line) {
-        boolean joined = joinedOffers && sameProductViewService.isEnabled(product.getVertical());
+            boolean resolveProductReferences, boolean joinedOffers, boolean lineEntry, ProductLineDto line) {
+        boolean joined = joinedOffers && sameProductViewService.joinsDuplicates(product.getVertical());
 
     	io.micrometer.core.instrument.Timer.Sample sample = io.micrometer.core.instrument.Timer.start(io.micrometer.core.instrument.Metrics.globalRegistry);
 
@@ -298,7 +299,7 @@ public class ProductMappingService {
                 ? mapIdentity(product, edition)
                 : null;
         ProductNamesDto names = components.contains(ProductDtoComponent.names)
-                ? mapNames(product, edition, vConfig, joined, line != null)
+                ? mapNames(product, edition, vConfig, joined, lineEntry)
                 : null;
         ProductAttributesDto attributes = components.contains(ProductDtoComponent.attributes)
                 // Only the page of a product resolves its references: the lists never carry the values of the twins

@@ -822,8 +822,8 @@ public class SearchService {
 				new MarketFieldConversion(Market.orDefault(market)).toIndexed(filters));
 		String index = searchIndex(normalizedVerticalId, normalizedFilters);
 		OffersView joined = joinedOffers
-				? listView(percentileVertical(normalizedVerticalId, normalizedFilters), index, market, sanitizedQuery,
-						normalizedFilters)
+				? listView(percentileVertical(normalizedVerticalId, normalizedFilters),
+						StringUtils.hasText(normalizedVerticalId), index, market, sanitizedQuery, normalizedFilters)
 				: null;
 
 		Pageable requestedPageable = pageable;
@@ -912,7 +912,7 @@ public class SearchService {
 		List<AggregationResponseDto> aggregations = extractAggregationResults(hits, descriptors);
 		if (requiresAdminExcludedAggregation) {
 			List<AggregationResponseDto> overrides = computeExcludedAggregations(adminAggregationQuery,
-					excludedAggregations, index);
+					excludedAggregations, index, joined);
 			aggregations = mergeAggregationOverrides(aggregations, overrides);
 		}
 		return new SearchResult(hits, List.copyOf(fields.toPublic(aggregations, requestedAggregations)),
@@ -949,7 +949,7 @@ public class SearchService {
 		// The scope leaves the excluded products out unless a count asks for them; the others then do it themselves
 		boolean excludedInScope = filtersByKey.values().stream().anyMatch(this::hasExcludedOverride);
 		OffersView joined = !joinedOffers ? null
-				: listView(vertical, index, fields.market(), null,
+				: listView(vertical, true, index, fields.market(), null,
 						filtersByKey.values().stream().filter(this::hasExcludedOverride).findFirst().orElse(null));
 		Map<String, Query> queries = new LinkedHashMap<>();
 		filtersByKey.forEach((key, filters) -> queries.put(key, Query.of(q -> q.bool(b -> {
@@ -1043,37 +1043,45 @@ public class SearchService {
 
 	/**
 	 * View of a list: its lines where they are on (ADR 0031), else its joined pages (ADR 0027, GOU-5504). A text query
-	 * keeps one page per GTIN, since its words may name a colour that the head of the line does not have, and so does the
-	 * admin view of the excluded products.
+	 * keeps one page per GTIN, since its words may name a colour that the head of the line does not have, with the offers
+	 * of its exact duplicates, like the page it opens. The admin view of the excluded products keeps the pages alone.
 	 *
 	 * @param verticalId single vertical of the list, {@code null} otherwise
+	 * @param named      whether the caller names it, else it comes from a filter: a full search, without lines
 	 * @param index      index of the search, {@code null} for the global one, where no field is computed
 	 * @return the view, {@code null} when the list keeps one page per GTIN
 	 */
-	private OffersView listView(String verticalId, String index, Market market, String query,
+	private OffersView listView(String verticalId, boolean named, String index, Market market, String query,
 			FilterRequestDto filters) {
 		if (index != null && sameProductViewService.hasLines(verticalId)) {
-			return StringUtils.hasText(query) || hasExcludedOverride(filters) ? null
-					: new LineOffersQuery(market, offerFreshnessService.freshSince(), offerFreshnessService.now(),
+			if (hasExcludedOverride(filters)) {
+				return null;
+			}
+			if (!named || StringUtils.hasText(query)) {
+				return new JoinedOffersQuery(market, offerFreshnessService.freshSince(), offerFreshnessService.now(),
+						List.of(verticalId), true, List.of(verticalId));
+			}
+			return new LineOffersQuery(market, offerFreshnessService.freshSince(), offerFreshnessService.now(),
 							verticalId, VariantLines.colourAttribute(verticalsConfigService.getConfigById(verticalId)),
 							null).forFilters(filters);
 		}
 		return index == null || !sameProductViewService.isEnabled(verticalId) ? null
 				: new JoinedOffersQuery(market, offerFreshnessService.freshSince(),
-						offerFreshnessService.now(), List.of(verticalId), true);
+						offerFreshnessService.now(), List.of(verticalId), true, List.of());
 	}
 
 	/**
-	 * Joined view of the global search and of the suggestions: clauses on the verticals whose joined view is on, no
-	 * computed field, so the ranking of Elasticsearch does not change.
+	 * Joined view of the global search and of the suggestions: clauses on the verticals whose pages show the offers of
+	 * their twins, no computed field, so the ranking of Elasticsearch does not change.
 	 *
 	 * @return the joined view, {@code null} when it is not asked for or on nowhere
 	 */
 	private JoinedOffersQuery joinedSearch(boolean joinedOffers, Market market) {
-		List<String> verticals = joinedOffers ? sameProductViewService.enabledVerticals() : List.of();
+		List<String> verticals = joinedOffers ? sameProductViewService.joinedVerticals() : List.of();
 		return verticals.isEmpty() ? null
 				: new JoinedOffersQuery(market, offerFreshnessService.freshSince(),
-						offerFreshnessService.now(), verticals, false);
+						offerFreshnessService.now(), verticals, false,
+						sameProductViewService.lineVerticals());
 	}
 
 	/** Fresh offers that the global search or a suggestion shows for a product. */
@@ -1082,7 +1090,7 @@ public class SearchService {
 	}
 
 	private boolean isJoined(Product product, boolean joinedOffers) {
-		return joinedOffers && sameProductViewService.isEnabled(product.getVertical());
+		return joinedOffers && sameProductViewService.joinsDuplicates(product.getVertical());
 	}
 
 	/**
@@ -2950,12 +2958,16 @@ public class SearchService {
 	 * vertical and exceeded the client buffer (GOU-4751).
 	 */
 	private List<AggregationResponseDto> computeExcludedAggregations(Query query, List<Agg> aggregations,
-			String index) {
+			String index, OffersView joined) {
 		if (query == null || aggregations == null || aggregations.isEmpty()) {
 			return List.of();
 		}
 
 		var builder = new NativeQueryBuilder().withQuery(query).withMaxResults(0);
+		if (joined != null) {
+			// The filters of the lines read computed fields, as in the search itself
+			builder.withRuntimeFields(joined.runtimeFields(List.of()));
+		}
 
 		List<AggregationDescriptor> descriptors = new ArrayList<>();
 		for (Agg agg : aggregations) {
