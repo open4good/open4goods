@@ -25,6 +25,8 @@ logging:
     org.open4goods.api.services.BatchService.timings: INFO
     # GOU-2556: progress lines and row counts of the weekly open data pass.
     org.open4goods.services.opendata: INFO
+    # GOU-5818: one line per vertical and per run with the size of the ImpactScore history files, one per open data copy.
+    org.open4goods.api.services.ImpactScoreHistoryWriter: INFO
     # GOU-3099: one line per pass of the expired price sweep (when enabled).
     org.open4goods.api.services.PriceExpirySweepService: INFO
     # GOU-5504: one line per pass of the twin offers sweep, only when a vertical has the joined view.

@@ -73,6 +73,13 @@ flowchart LR
   `ERROR`, health `openData` DOWN, métriques (voir l'exploitation). L'état n'est pas persisté : un redémarrage le remet
   à `IDLE`.
 
+## Copie datée des jeux impact (GOU-5818)
+
+Après un passage réussi ou partiel, avant la publication sur R2, `OpenDataService` appelle le crochet posé par `api`
+(`setPublishedHook`) : `ImpactScoreHistoryWriter.copyOpenData` copie les fichiers `impact-*` dans
+`<api.impactScoreHistoryFolder>/opendata/<YYYY-MM-DD>/`, sans purge (`docs/impactscore/snapshots.md`). Une exception
+du crochet est journalisée et ne change ni l'issue ni la publication du passage.
+
 ## Publication sur R2 (GOU-2289)
 
 `OpenDataPublisher`, appelé par `api` après un passage réussi, publie les fichiers locaux sur le bucket R2 par son API
