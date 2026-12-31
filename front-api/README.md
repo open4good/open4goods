@@ -148,7 +148,7 @@ does not apply.
 | Field | Content |
 | --- | --- |
 | `scaleRevision`, `scaleDate`, `lowValueRule` | The frozen scale of the category: its fingerprint, the day its bounds were read, the rule of the low values |
-| `criteria[]` | One entry per criterion weighted above 0, heaviest first: `criterion`, `weight`, then its scale (`scaleType` `bounds` with `worstValue` worth 0 and `bestValue` worth 5, or `grades` with the note of each class) and `lowValue`, the note counted for an unknown value |
+| `criteria[]` | One entry per criterion weighted above 0, heaviest first: `criterion`, `weight`, then its scale (`scaleType` `bounds` with `worstValue` worth 0 and `bestValue` worth 5, or `grades` with the note of each class) and `lowValue`, the note counted for an unknown value. A criterion read in a value table is served as `grades` when its numbers are codes (its attribute names them in `numericMapping`: panel family of a TV, one grade per value of the table, labelled in the language of the edition), and as `bounds` when they are measures (GWP of a refrigerant) |
 | `criteria[].reason`, `criteria[].sources[]` | Why the criterion has this weight, in the language of the edition, and its sources (`title`, `url`): the `v3.criteriaRationales` of the vertical. Absent when the vertical gives none |
 | `criteria[].type` | `brand` for a brand criterion: weight only, it has no scale |
 

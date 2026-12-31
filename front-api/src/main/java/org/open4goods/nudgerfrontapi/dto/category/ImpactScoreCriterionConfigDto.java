@@ -32,7 +32,8 @@ public record ImpactScoreCriterionConfigDto(
         @Schema(description = "Pages that support the weight. Absent when none is written", nullable = true)
         List<ImpactScoreCriterionSourceDto> sources,
         @Schema(description = "bounds: the note is the place of the value between worstValue and bestValue. grades: "
-                + "the note is read in grades, by class. Absent for a brand criterion", example = "bounds",
+                + "the note is read in grades, by class, or by value of a value table of codes (panel family of a "
+                + "TV). Absent for a brand criterion", example = "bounds",
                 allowableValues = {"bounds", "grades"}, nullable = true)
         String scaleType,
         @Schema(description = "Value worth 0, in the unit of the criterion, its direction applied: a value beyond it "
@@ -41,7 +42,8 @@ public record ImpactScoreCriterionConfigDto(
         @Schema(description = "Value worth 5, in the unit of the criterion: a value beyond it is worth 5 too. Only "
                 + "with scaleType bounds", example = "5", nullable = true)
         Double bestValue,
-        @Schema(description = "Note of each class, best first. Only with scaleType grades", nullable = true)
+        @Schema(description = "Note of each class, or of each value of a value table of codes, best first. Only "
+                + "with scaleType grades", nullable = true)
         List<ImpactScoreGradeDto> grades,
         @Schema(description = "Note counted, from 0 to 5, for a product whose value is unknown: a low value of the "
                 + "category (lowValueRule). Absent for a brand criterion", example = "2.0", minimum = "0",

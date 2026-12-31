@@ -11,6 +11,7 @@ import org.open4goods.model.localization.Edition;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionRationale;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreCriterionConfigDto;
@@ -42,7 +43,8 @@ final class ImpactScoreV3Mapping {
      * @param type       {@link #BOUNDS} or {@link #GRADES}
      * @param worstValue value worth 0, {@code null} for grades
      * @param bestValue  value worth 5, {@code null} for grades
-     * @param grades     note of each class, best first, {@code null} for bounds
+     * @param grades     note of each class, or of each value of a value table of codes, best first, {@code null} for
+     *                   bounds
      * @param lowValue   note counted for an unknown value
      */
     record Scale(String type, Double worstValue, Double bestValue, List<ImpactScoreGradeDto> grades, double lowValue) {
@@ -83,7 +85,7 @@ final class ImpactScoreV3Mapping {
                 .map(entry -> {
                     String key = entry.getKey();
                     ImpactScoreCriterionRationale rationale = config.criterionRationale(key);
-                    Scale scale = frozen.contains(key) ? scale(vertical, key) : null;
+                    Scale scale = frozen.contains(key) ? scale(vertical, key, edition) : null;
                     return new ImpactScoreCriterionConfigDto(key, entry.getValue(), frozen.contains(key) ? null : BRAND,
                             rationale == null ? null : text(edition.localise(rationale.getSentence())),
                             sources(rationale),
@@ -96,14 +98,16 @@ final class ImpactScoreV3Mapping {
 
     /**
      * The frozen scale of a criterion of {@link #frozenCriteria}. A criterion read as a class of its own attribute
-     * gives the note of each class; any other one gives the two values worth 0 and 5, found by asking the engine which
-     * bound is the best, so that the direction of the criterion is the one the scores were computed with.
+     * gives the note of each class, and one whose value table gives a code the note of each value of the table
+     * ({@link #isCode}); any other one gives the two values worth 0 and 5, found by asking the engine which bound is the
+     * best, so that the direction of the criterion is the one the scores were computed with.
      *
      * @param vertical the vertical, in version 3
      * @param key      the criterion
+     * @param edition  edition of the site, for the labels of the values of a value table
      * @return its scale
      */
-    static Scale scale(VerticalConfig vertical, String key) {
+    static Scale scale(VerticalConfig vertical, String key, Edition edition) {
         ImpactScoreConfig config = vertical.getImpactScoreConfig();
         ImpactScoreScale.Criterion frozen = config.frozenCriterion(key);
         AttributeConfig attribute = vertical.getAttributesConfig() == null ? null
@@ -113,10 +117,14 @@ final class ImpactScoreV3Mapping {
             throw new IllegalStateException("ImpactScore version 3 weighs " + key + ", which is not an attribute of "
                     + vertical.getId());
         }
-        if (isGraded(config, attribute)) {
-            List<ImpactScoreGradeDto> grades = attribute.getNumericMapping().entrySet().stream()
+        ImpactScoreCriterionValueTable table = config.criterionValueTable(key);
+        if (table == null ? isGraded(attribute) : isCode(attribute)) {
+            Map<String, Double> values = table == null ? attribute.getNumericMapping() : table.getValues();
+            List<ImpactScoreGradeDto> grades = values.entrySet().stream()
                     .filter(entry -> entry.getValue() != null)
-                    .map(entry -> new ImpactScoreGradeDto(entry.getKey(), config.relative(attribute, entry.getValue())))
+                    .map(entry -> new ImpactScoreGradeDto(
+                            table == null ? entry.getKey() : tableValueLabel(vertical, table, entry.getKey(), edition),
+                            config.relative(attribute, entry.getValue())))
                     .sorted(Comparator.comparingDouble(ImpactScoreGradeDto::relativeValue).reversed()
                             .thenComparing(ImpactScoreGradeDto::grade))
                     .toList();
@@ -128,13 +136,41 @@ final class ImpactScoreV3Mapping {
     }
 
     /**
-     * Whether the value of a criterion is the number its own class is mapped to: neither read from a value table, nor
-     * derived from other attributes, nor numeric. The three ways are those of the scale revision of the engine.
+     * Whether the value of a criterion without value table is the number its own class is mapped to: neither derived
+     * from other attributes, nor numeric. With the value table, the three ways are those of the scale revision of the
+     * engine.
      */
-    private static boolean isGraded(ImpactScoreConfig config, AttributeConfig attribute) {
-        return config.criterionValueTable(attribute.getKey()) == null && !attribute.isDerivedScore()
-                && attribute.getFilteringType() != AttributeType.NUMERIC && attribute.getNumericMapping() != null
-                && !attribute.getNumericMapping().isEmpty();
+    private static boolean isGraded(AttributeConfig attribute) {
+        return !attribute.isDerivedScore() && attribute.getFilteringType() != AttributeType.NUMERIC
+                && isCode(attribute);
+    }
+
+    /**
+     * Whether the numbers of a criterion are codes, each one named in its {@code numericMapping} (panel family: LCD 1,
+     * OLED 0), and not a measure (GWP of a refrigerant). For a criterion read in a value table, it tells the table of
+     * codes, served as grades, from the table of measures, served between two bounds: the bounds of a frozen scale come
+     * from the products, so they cannot tell it.
+     */
+    private static boolean isCode(AttributeConfig attribute) {
+        return attribute.getNumericMapping() != null && !attribute.getNumericMapping().isEmpty();
+    }
+
+    /**
+     * The label of a value of a value table: the one of the source attribute in the language of the edition, the code
+     * as the table writes it when the attribute has none.
+     *
+     * @param vertical the vertical
+     * @param table    the value table of a criterion
+     * @param code     a key of the table
+     * @param edition  edition of the site
+     * @return the label, never {@code null}
+     */
+    static String tableValueLabel(VerticalConfig vertical, ImpactScoreCriterionValueTable table, String code,
+            Edition edition) {
+        AttributeConfig source = vertical.getAttributesConfig() == null ? null
+                : vertical.getAttributesConfig().getAttributeConfigByKey(table.getSource());
+        String label = source == null ? null : source.valueLabel(code, edition.language());
+        return label == null ? code : label;
     }
 
     /** The sources of a rationale that have a title and an address, {@code null} when none. */

@@ -55,7 +55,7 @@ export interface ImpactScoreCriterionConfigDto {
    */
   sources?: Array<ImpactScoreCriterionSourceDto> | null
   /**
-   * bounds: the note is the place of the value between worstValue and bestValue. grades: the note is read in grades, by class. Absent for a brand criterion
+   * bounds: the note is the place of the value between worstValue and bestValue. grades: the note is read in grades, by class, or by value of a value table of codes (panel family of a TV). Absent for a brand criterion
    */
   scaleType?: ImpactScoreCriterionConfigDtoScaleTypeEnum | null
   /**
@@ -67,7 +67,7 @@ export interface ImpactScoreCriterionConfigDto {
    */
   bestValue?: number | null
   /**
-   * Note of each class, best first. Only with scaleType grades
+   * Note of each class, or of each value of a value table of codes, best first. Only with scaleType grades
    */
   grades?: Array<ImpactScoreGradeDto> | null
   /**
