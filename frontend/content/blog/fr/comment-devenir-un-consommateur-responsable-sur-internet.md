@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2024-12-19T06:13:53Z
-updatedAt: 2024-12-19T06:13:53Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/comment-devenir-un-consommateur-responsable-sur-internet/Articles-10-.png
@@ -32,7 +32,7 @@ Ainsi, **devenir un consommateur responsable sur internet **peut passer par des 
 
 Mais outre les achats de manière raisonnée, il est possible d'aller plus loin et** d'évaluer l'impact environnemental du produit envisagé à l'achat**. En effet, chaque acquisition d'un équipement neuf est lié à la fabrication de ce dernier. Et, selon les engagements pris par la marque, cette fabrication peut être plus ou moins responsable.
 
-Face à ce constat, vous pouvez notamment vous fier à des initiatives telles que **l'Impact Score de Nudger**. Nudger propose un système d'évaluation de l'impact environnemental des produits, en tenant notamment compte des** critères environnementaux, sociaux et de gouvernance des marques (ESG) **ainsi que des **caractères factuels liés à la fabrication et à l'usage du produit** (impact environnemental généré par la fabrication, consommation électrique de l'appareil...).
+Face à ce constat, vous pouvez notamment vous fier à des initiatives telles que **l'Impact Score de Nudger**. Il compare les produits d'une même catégorie sur leurs **caractéristiques** (consommation électrique, réparabilité, garantie...). Il ne prend en compte ni les critères ESG des marques, ni l'impact de la fabrication, qui n'est pas mesuré.
 
 Ce score d'impact vous permet alors de vous orienter vers l'appareil ayant le score le moins impactant de sa catégorie.
 

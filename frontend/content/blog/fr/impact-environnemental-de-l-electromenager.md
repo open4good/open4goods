@@ -39,7 +39,7 @@ Afin de se faire une idée plus précise, vous pouvez notamment vous tourner ver
 [**→ Je découvre Impact CO2**](https://impactco2.fr/outils/electromenager)
 
 
-Mais pour aller plus loin et disposer d'une vue d'ensemble de **l'impact environnemental des produits électroménagers**, il est possible d'avoir recours au comparateur de Nudger. Gratuitement, Nudger vous permet de comparer les produits de différentes catégories en se basant sur une **évaluation de différents critères** : classe énergétique, indice de réparabilité, performance RSE...
+Mais pour aller plus loin et disposer d'une vue d'ensemble de **l'impact environnemental des produits électroménagers**, il est possible d'avoir recours au comparateur de Nudger. Gratuitement, Nudger vous permet de comparer les produits de différentes catégories en se basant sur une **évaluation de différents critères** : classe énergétique, indice de réparabilité, garantie...
 
 
 ## Comment limiter son impact malgré l'utilisation de ces produits ?
