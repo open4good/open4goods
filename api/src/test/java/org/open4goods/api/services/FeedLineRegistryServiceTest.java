@@ -1,8 +1,6 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -35,9 +33,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.dto.LineRegistryPassReport;
+import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
-import org.open4goods.services.feedservice.config.FeedIndexingProperties.LineRegistry;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.feedservice.service.FeedLineColumns;
@@ -99,15 +97,6 @@ class FeedLineRegistryServiceTest {
 	void setUp() {
 		journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
 		registry = newRegistry();
-	}
-
-	@Test
-	void onIsRefusedAtStartup() {
-		assertThatThrownBy(() -> FeedLineRegistryService.requireAvailable(LineRegistry.ON))
-				.isInstanceOf(IllegalStateException.class).hasMessageContaining("line-registry: on is not available yet")
-				.hasMessageContaining("lot 3b").hasMessageContaining("off or measure");
-		assertThatCode(() -> FeedLineRegistryService.requireAvailable(LineRegistry.OFF)).doesNotThrowAnyException();
-		assertThatCode(() -> FeedLineRegistryService.requireAvailable(LineRegistry.MEASURE)).doesNotThrowAnyException();
 	}
 
 	/** In off the registry is never told a read: its folder is not even created. */
@@ -934,6 +923,9 @@ class FeedLineRegistryServiceTest {
 
 	private DatasourceOfferActivityService activity;
 
+	/** What the reads of the passes prove, see {@link OfferExpiryByFeedRead#verdict}. */
+	private PassVerdict verdict = PassVerdict.COMPLETE;
+
 	private boolean offerOfFragments = true;
 
 	/** Starts the api in mode on, over the files left by the former registry. */
@@ -942,7 +934,7 @@ class FeedLineRegistryServiceTest {
 			activity = new DatasourceOfferActivityService(dir.resolve("activity-0.json"), clock);
 		}
 		registry = new FeedLineRegistryService(dir.resolve("registry"), journal, barcodes, () -> categories.get(), clock,
-				new FeedLineRegistryService.Skipping(() -> writesEnded::get, activity));
+				new FeedLineRegistryService.Skipping(() -> writesEnded::get, activity, (group, pass) -> verdict, null));
 	}
 
 	/** One hour later, a pass of shop.yml with these lines in its first file. @return the GTINs sent */

@@ -150,6 +150,18 @@ public class OfferExpiryByFeedRead {
 	}
 
 	/**
+	 * Whether an offer whose {@code expiresAt} is in the future stays valid past 2 days
+	 * ({@link org.open4goods.model.price.OfferValidity}, GOU-5705): only while the feed line registry skips lines. In
+	 * every other mode of {@code feed.indexation.line-registry} the 2 days apply to every offer, in the realtime
+	 * aggregation, the batch and the sweeps alike: one setting, which cannot disagree with the skipping.
+	 *
+	 * @return true while the registry follows offers
+	 */
+	public boolean honoursExpiresAt() {
+		return followed != null;
+	}
+
+	/**
 	 * @param offer an offer
 	 * @return true when the feed line registry decides for the offer instead of its date: the registry skips lines and
 	 *         the offer carries an {@code expiresAt}, which only a line it may skip gives

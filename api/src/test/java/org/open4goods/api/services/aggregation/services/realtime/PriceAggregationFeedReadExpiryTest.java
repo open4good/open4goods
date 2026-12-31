@@ -734,9 +734,9 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(expiry.expiredBefore("darty.yml")).hasValue(dartyRead);
 		assertThat(expiry.expiredBefore(MANO)).hasValue(manoPass);
 		assertThat(dartyRead).isBetween(dartyPass, offers.get(1).getTimeStamp());
-		assertThat(offers).noneMatch(expiry::isExpired);
-		assertThat(expiry.isExpired(offer("darty.yml", ProductCondition.NEW, 9, night, FeedKeys.of("darty.yml", dartyUrl))))
-				.isTrue();
+		assertThat(offers).noneMatch(offer -> expiry.isExpired(offer, null));
+		assertThat(expiry.isExpired(offer("darty.yml", ProductCondition.NEW, 9, night, FeedKeys.of("darty.yml", dartyUrl)),
+				null)).isTrue();
 	}
 
 	/** GOU-5438: 11 hours after the pass, so within the window of its offers, the price read again replaces the old one. */

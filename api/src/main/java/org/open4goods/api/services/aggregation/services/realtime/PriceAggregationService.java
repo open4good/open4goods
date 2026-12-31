@@ -41,6 +41,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
 import org.open4goods.model.vertical.PriceOutliersConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
 
@@ -127,13 +128,6 @@ public class PriceAggregationService extends AbstractAggregationService {
 	private final OfferExpiryByFeedRead feedReadExpiry;
 
 	/**
-	 * Whether an offer whose {@code expiresAt} is in the future stays valid past
-	 * {@code ProductRepository.VALID_UNTIL_DURATION} ({@link OfferValidity}, GOU-5705). {@code false} applies the 2 days
-	 * to every offer, as the expired price sweep does while the expiry by feed read is off.
-	 */
-	private final boolean honourExpiresAt;
-
-	/**
 	 * Builds a price aggregation that drops no offer for its title.
 	 *
 	 * @param logger logger dedicated to aggregation diagnostics
@@ -163,33 +157,18 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 */
 	public PriceAggregationService(final Logger logger, final AttributeRealtimeAggregationService titleReader,
 			final OfferExpiryByFeedRead feedReadExpiry) {
-		this(logger, titleReader, feedReadExpiry, true);
-	}
-
-	/**
-	 * Builds a price aggregation that may ignore the {@code expiresAt} of the offers (GOU-5705).
-	 *
-	 * @param logger          logger dedicated to aggregation diagnostics
-	 * @param titleReader     reads an attribute in the offer titles; {@code null} drops no offer for its title
-	 * @param feedReadExpiry  expiry of offers by feed read, {@code null} read as {@link OfferExpiryByFeedRead#OFF}
-	 * @param honourExpiresAt {@code false} drops every offer older than {@code ProductRepository.VALID_UNTIL_DURATION},
-	 *                        whatever its {@code expiresAt}
-	 */
-	public PriceAggregationService(final Logger logger, final AttributeRealtimeAggregationService titleReader,
-			final OfferExpiryByFeedRead feedReadExpiry, final boolean honourExpiresAt) {
 		super(logger);
 		this.titleReader = titleReader;
 		this.feedReadExpiry = feedReadExpiry == null ? OfferExpiryByFeedRead.OFF : feedReadExpiry;
-		this.honourExpiresAt = honourExpiresAt;
 	}
 
 	/**
 	 * Whether an offer is still valid at {@code now} by its dates ({@link OfferValidity}): seen within
-	 * {@code ProductRepository.VALID_UNTIL_DURATION}, or, unless {@link #honourExpiresAt} is off, with an
-	 * {@code expiresAt} in the future.
+	 * {@code ProductRepository.VALID_UNTIL_DURATION}, or, while the feed line registry skips lines
+	 * ({@link OfferExpiryByFeedRead#honoursExpiresAt}, GOU-5708), with an {@code expiresAt} in the future.
 	 */
 	private boolean isValidAt(AggregatedPrice offer, long now) {
-		return OfferValidity.isValid(offer.getTimeStamp(), honourExpiresAt ? offer.getExpiresAt() : null,
+		return OfferValidity.isValid(offer.getTimeStamp(), feedReadExpiry.honoursExpiresAt() ? offer.getExpiresAt() : null,
 				now - ProductRepository.VALID_UNTIL_DURATION, now);
 	}
 
@@ -228,6 +207,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		}
 		data.getPrice().everyMarket().stream().flatMap(PriceAggregationService::shownAndFeedOffers)
 				.filter(offer -> offer.getExpiresAt() != null && offer.getTimeStamp() != null
+						&& fragment.getLastIndexationDate() != null
 						&& offer.getTimeStamp() < fragment.getLastIndexationDate()
 						&& group.equals(FeedKeys.datasourceConfigName(offer.getFeedKey())))
 				.forEach(offer -> offer.setExpiresAt(null));

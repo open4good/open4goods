@@ -24,6 +24,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.api.services.store.DataFragmentStoreService;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
@@ -123,7 +124,8 @@ class FeedLineSkippingTest {
 				mock(DatasourceOfferActivityService.class));
 		journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
 		registry = new FeedLineRegistryService(dir.resolve("registry"), journal, barcodes, () -> new long[0], clock,
-				new FeedLineRegistryService.Skipping(() -> () -> true, mock(DatasourceOfferActivityService.class)));
+				new FeedLineRegistryService.Skipping(() -> () -> true, mock(DatasourceOfferActivityService.class),
+						(group, pass) -> PassVerdict.COMPLETE, null));
 	}
 
 	/** The offer of one group hides that of the other, then its line goes: the other line must bring its offer back. */
