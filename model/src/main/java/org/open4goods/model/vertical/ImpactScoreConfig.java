@@ -97,6 +97,13 @@ public class ImpactScoreConfig {
 	private boolean reservedPlacesEnabled;
 
 	/**
+	 * Whether the batch also scores the products without offers, in version 3 only: the vertical is listed by
+	 * {@code impactscore.score-without-offers-verticals} (GOU-5820), set at load time. Never read from the file.
+	 */
+	@JsonIgnore
+	private boolean scoredWithoutOffers;
+
+	/**
 	 * Markets whose offers bring a product into the cohort, from {@link VerticalConfig#getImpactScoreCohortMarkets()},
 	 * set at load time. Never read from the file, and not part of {@link #getMethodologyRevision()}: a market entering
 	 * the cohort changes neither the criteria nor their weights (ADR 0025, section 9).
@@ -156,24 +163,43 @@ public class ImpactScoreConfig {
 	}
 
 	/**
-	 * Whether an ImpactScore of the given methodology version may be shown: only a score of the vertical's current
-	 * version is (design {@code docs/impactscore/v2-design.md}, 4.2).
+	 * The methodology versions a score may have to be current under an effective version: that version, and under
+	 * version 3 version 2 too. A deployment changes the configuration at once and the scores at the next batch only:
+	 * without version 2, a whole vertical would read "Not rated" in between ({@code docs/impactscore/v3-design.md}, 8).
+	 *
+	 * @param effectiveVersion {@link #effectiveMethodologyVersion()} of the vertical
+	 * @return the accepted versions, the effective one first
+	 */
+	public static List<Integer> currentMethodologyVersions(int effectiveVersion) {
+		return effectiveVersion == METHODOLOGY_V3 ? List.of(METHODOLOGY_V3, METHODOLOGY_V2) : List.of(effectiveVersion);
+	}
+
+	/**
+	 * Whether an ImpactScore of the given methodology version may be shown: only a score of one of the
+	 * {@link #currentMethodologyVersions(int)} is (design {@code docs/impactscore/v2-design.md}, 4.2). Not enough for a
+	 * product without offers: see {@link #isCurrentMethodology(ImpactScoreConfig, Product)}.
 	 *
 	 * @param config             the vertical's configuration, {@code null} when unknown (no rule applied)
 	 * @param methodologyVersion the version the product was assessed with ({@code Product.impactScoreMethodologyVersion()})
 	 * @return {@code true} when the score may be shown
 	 */
 	public static boolean isCurrentMethodology(ImpactScoreConfig config, int methodologyVersion) {
-		return config == null || config.effectiveMethodologyVersion() == methodologyVersion;
+		return config == null
+				|| currentMethodologyVersions(config.effectiveMethodologyVersion()).contains(methodologyVersion);
 	}
 
 	/**
-	 * Whether the ImpactScore of a product may be shown: a score of the vertical's current version and, for a product
-	 * without offers, of its current revision too (GOU-4734). "Offers" are those of a market of the cohort
-	 * ({@link #isInCohort}, GOU-4375). The batch only rescores the products with offers: one without offers keeps the
-	 * score of the matrix it was assessed with, so a revision change makes it stale. A product with offers is rescored
-	 * by the next batch and stays current meanwhile, so that a configuration deployed before its batch does not hide a
-	 * whole vertical.
+	 * Whether the ImpactScore of a product may be shown: a score of a version the vertical accepts
+	 * ({@link #currentMethodologyVersions(int)}) and, for a product without offers, of the revision
+	 * {@link #requiredRevisionWithoutOffers()} asks for (GOU-4734). "Offers" are those of a market of the cohort
+	 * ({@link #isInCohort}, GOU-4375). By default the batch only rescores the products with offers: one without offers
+	 * keeps the score of the matrix it was assessed with, so a revision change makes it stale. A product the next batch
+	 * rescores stays current meanwhile, so that a configuration deployed before its batch does not hide a whole
+	 * vertical: a product with offers, and any product when {@link #isScoredWithoutOffers()}. A revision belongs to one
+	 * version: under version 3, a score of version 2 is otherwise never current without offers.
+	 *
+	 * <p>{@code ProductRepository.currentImpactScoreQuery} and {@code currentImpactScoreSort} hold the same rule for
+	 * Elasticsearch.
 	 *
 	 * @param config  the vertical's configuration, {@code null} when unknown (no rule applied)
 	 * @param product the product, its methodology read from {@code impactScoreMeta}
@@ -186,8 +212,20 @@ public class ImpactScoreConfig {
 		if (config == null || config.isInCohort(product)) {
 			return true;
 		}
+		String required = config.requiredRevisionWithoutOffers();
 		ImpactScoreMeta meta = product.getImpactScoreMeta();
-		return meta != null && config.getMethodologyRevision().equals(meta.getMethodologyRevision());
+		return required == null || meta != null && required.equals(meta.getMethodologyRevision());
+	}
+
+	/**
+	 * The revision the score of a product without offers must have to be current: the only source of that rule, for
+	 * {@link #isCurrentMethodology(ImpactScoreConfig, Product)} and the Elasticsearch readers.
+	 *
+	 * @return {@link #getMethodologyRevision()}, or {@code null} for any revision when {@link #isScoredWithoutOffers()}:
+	 *         the next batch then replaces the score, as for a product with offers
+	 */
+	public String requiredRevisionWithoutOffers() {
+		return isScoredWithoutOffers() ? null : getMethodologyRevision();
 	}
 
 	/**
@@ -195,7 +233,7 @@ public class ImpactScoreConfig {
 	 * section 9). A product offered only on a market out of the cohort is treated as a product without offers.
 	 *
 	 * @param product the product
-	 * @return {@code true} when the batch scores it
+	 * @return {@code true} when the batch scores and ranks it
 	 */
 	public boolean isInCohort(Product product) {
 		return product.isOfferedIn(cohortMarkets);
@@ -767,6 +805,21 @@ public class ImpactScoreConfig {
 	 */
 	public void setReservedPlacesEnabled(boolean reservedPlacesEnabled) {
 		this.reservedPlacesEnabled = reservedPlacesEnabled;
+	}
+	/**
+	 * Whether the batch also scores the products without offers, out of the ranking. Never before version 3: the score
+	 * would depend on the products of the batch.
+	 *
+	 * @return {@code true} in version 3 when {@code impactscore.score-without-offers-verticals} lists the vertical
+	 */
+	public boolean isScoredWithoutOffers() {
+		return scoredWithoutOffers && isV3Active();
+	}
+	/**
+	 * @param scoredWithoutOffers true when {@code impactscore.score-without-offers-verticals} lists the vertical
+	 */
+	public void setScoredWithoutOffers(boolean scoredWithoutOffers) {
+		this.scoredWithoutOffers = scoredWithoutOffers;
 	}
 	public Integer getMethodologyVersionOverride() {
 		return methodologyVersionOverride;

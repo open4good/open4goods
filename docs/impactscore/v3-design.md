@@ -165,11 +165,11 @@ Before version 3 the rule does nothing: such a criterion counts as unknown.
   scale and the next batch, it tells which scale a score comes from. It is also the
   `scaleId` of the daily history ([snapshots.md](snapshots.md)).
 
-**No scale change unless the products without offers are scored again too.** The
-batch only scores the products with offers. One without offers keeps its note as
-long as its `methodologyRevision` is current, and a new scale alone does not
-change that revision: its note would come from the former scale, shown next to
-notes of the new one.
+**No scale change unless the products without offers are scored again too**
+(section 9). By default the batch only scores the products with offers. One without
+offers keeps its note as long as its `methodologyRevision` is current, and a new
+scale alone does not change that revision: its note would come from the former
+scale, shown next to notes of the new one.
 
 ## 6. Stored fields in version 3
 
@@ -196,8 +196,9 @@ product with offers that is not excluded, rated or not. Two cases differ:
 
 - an excluded product has no `impactScoreMeta`, no score and no rank: the batch clears
   them;
-- a product without offers is not scored: it keeps the assessment of its last batch
-  with offers, so possibly version 2.
+- a product without offers is not scored by default: it keeps the assessment of its
+  last batch with offers, so possibly version 2. In a vertical that scores them too
+  (section 9), its assessment is of version 3, and its ranking is empty.
 
 ## 7. Explaining a stored score
 
@@ -231,3 +232,142 @@ The reader loads the product with `scores`, `impactScoreMeta` and `attributes.al
 Without the attributes, "not applicable" reads as "unknown": the sum differs, and the
 result is empty. An empty result means "show the score without its detail", never "not
 rated".
+
+## 8. Between the deployment and the batch
+
+A deployment moves the configuration to version 3 at once. The scores follow at the next
+batch, or later when `ImpactScoreBatchGuard` stops it. In between, "current version only"
+(`v2-design.md`, 4.2) would show a whole vertical as "Not rated". So version 3 also
+accepts a version 2 score:
+
+| Stored assessment | Shown in version 3 |
+|---|---|
+| version 3 | as in version 2: with offers whatever the revision, without offers when the revision is the current one |
+| version 2, product with offers | yes, with its rank or its "Not rated" reason, until the batch rescores it |
+| version 2, product without offers | no, from the deployment on: its revision is not the current one, and no batch would replace the score |
+| version 2, product without offers, in a vertical that scores them too (section 9) | yes, whatever its revision, without a rank, until the batch rescores it |
+| version 1 or none | no |
+
+"With offers" means on a market of the cohort (`ImpactScoreConfig.isInCohort`), the test
+the batch uses to choose what it scores. Versions 1 and 2 accept only themselves.
+
+`ImpactScoreConfig.currentMethodologyVersions(int)` lists the accepted versions.
+`requiredRevisionWithoutOffers()` gives the revision asked of a product without offers,
+`null` when any will do. `isCurrentMethodology`, `ProductRepository.currentImpactScoreQuery`
+and `currentImpactScoreSort` read both; `ProductRepositorySitemapExportIT` compares the
+three with one table.
+
+Limits:
+
+- the page, the search and the statistics show version 2 scores next to the weights and
+  the texts of version 3. `impactScore.methodologyVersion` and `currentMethodologyVersion`
+  then differ. A reader must not explain such a score with the configuration:
+  `ImpactScoreBreakdown.ofStored` is empty;
+- for the same reason, `impactScore.brandCriteria[].weight` of a version 2 score is the
+  weight of the version 3 matrix, not the one the score was computed with.
+  `effectiveWeight` is then `null`;
+- a product without offers that gets one back after the batch shows its version 2 score,
+  without a rank, until the next batch. In a vertical that scores them too, it shows its
+  version 3 score, without a rank either;
+- in a vertical that scores them too, a product without offers whose version 2 score comes
+  from an older matrix is hidden in version 2. It shows that score between the deployment
+  and the batch;
+- the statistics of a vertical and the brand scores are cached: they can show version 2
+  figures for one cache period after the batch.
+
+**Back to version 2.** Before any batch in version 3, nothing changed: every score is
+still of version 2. After one, version 2 does not accept the scores of version 3:
+
+| Product | On the return to version 2 |
+|---|---|
+| with offers | "Not rated" until the vertical is batched again (`POST /batch/{vertical}`) |
+| without offers, by default | the batch in version 3 did not touch it: its version 2 score shows again at once, without a rank, and its page can be indexed again |
+| without offers, in a vertical that scored them too (section 9) | "Not rated" until it gets an offer: its version 2 score was replaced, and no batch in version 2 scores it |
+
+A version 2 score lost that way comes back only from a copy of the index made before the
+batch in version 3.
+
+**Switching a vertical to version 3.** Check first, then switch, one vertical at a time.
+
+Already deployed before the switch:
+
+1. the tolerance above, in `front-api` and in `ui`. Without it, the whole vertical is
+   "Not rated" until the batch;
+2. a product page that reads the frozen scale. In version 3 the `scoring` of a criterion is
+   absent; a page that then falls back on `SIGMA` explains the note by a normal
+   distribution (`ProductImpactSubscoreExplanation.vue`). With the setting of section 9,
+   the page must not take a rated product without a rank for the only rated product of its
+   category either (`ProductImpactWhyThisScore.vue`);
+3. an MCP server that reads the version of the product, `impactScore.methodologyVersion`.
+   With the version and the weights of the category, it presents a version 2 score as one
+   of version 3 (`ProductViewMapper`). The statistics of a category that count the current
+   version alone find no rated product until the batch (`CategoryStatsService`);
+4. a scale that is not `provisional` (section 3), generated again from a production export.
+   The start refuses a provisional one;
+5. with the setting of section 9 only, a copy of the index: the batch replaces the version 2
+   scores of the products without offers;
+6. with the setting of section 9 only, if the open data file holds the scores of version 3:
+   an export whose check also counts the products without offers, as the batch scores them
+   too, and a documentation that tells the reusers that the file holds more scores than
+   ranked products.
+
+On the day, a weekday: the batch must run before the weekly open data export, on Saturday at
+20:00 (`open-data-config.generation-cron`).
+
+1. In one change, set `methodologyVersion: 3` in `impactscores/<vertical>.yml` and, if its
+   products without offers must be scored, add the vertical to
+   `impactscore.score-without-offers-verticals` in `api`, `front-api` and `ui`.
+2. Deploy the three services together, then run `POST /batch/{vertical}` at once.
+3. Check that the batch indexed the vertical: a line "not indexed" in the timings log means
+   that the version 2 scores are still the ones shown. Then check on a product page that
+   `impactScore.methodologyVersion` is 3.
+4. Wait for one cache period before reading the statistics and the brand scores.
+
+To go back, revert the version and the setting in one change, deploy the three services, then
+run the batch at once (table above).
+
+Without the setting of section 9, the rated pages without offers leave the sitemap at the
+deployment. When many leave at once, `ui` logs an `ERROR` and keeps the previous state of the
+vertical for its `lastmod`: it is expected.
+
+## 9. Scoring the products without offers
+
+With a frozen scale, the score of a product does not depend on the others: it can be
+computed without entering the cohort. `impactscore.score-without-offers-verticals` lists
+the verticals, comma-separated, whose batch does it. It is empty by default: no product
+and no answer changes.
+
+- **Same value in `api`, `front-api` and `ui`**, profile by profile
+  (`BrandCriteriaVerticalsParityTest`): `api` scores, the two others tell which stored
+  scores are current.
+- **Version 3 only.** A listed vertical that is not in version 3 stops the start of the
+  three services. So a return to version 2 empties the list in the same change; an
+  override of the version alone (`impactscore.methodology-version-overrides`) is refused.
+
+After the cohort, the batch scores every product of the vertical that is not in it and not
+excluded (`BatchService.scoreWithoutOffers`):
+
+| Stored field | Product without offers |
+|---|---|
+| criteria of the matrix, `ECOSCORE`, `impactScoreMeta` | those it would have in the cohort, with the same `methodologyRevision` and `scaleRevision`. `ImpactScoreBreakdown.ofStored` explains the score |
+| `ranking`, `scores.<KEY>.ranking`, `lowestScoreId`, `highestScoreId` | empty: neither rank nor number of rated products |
+| count, minimum, maximum and average of a score | those of the cohort, which the product does not enter. Its score can be outside them. Without any product with offers: count 0, no minimum |
+| data quality, attributes out of the matrix, other `BRAND_*` scores | not recomputed: they follow the products of a batch. The last stored ones stay |
+| composites (`compositeScores`) | removed: they would sum up the former criteria |
+
+The scores and the ranks of the products with offers, the statistics of the vertical, the
+daily history and the monthly snapshot do not change. The canonical page of a product with
+offers can: a rated page without offers can be indexed, so it can stay the master of its
+duplicates until the next batch, as in version 2, and the head of a line of variants, chosen
+by clicks first (`ProductDuplicateGroups`, `VariantLines`).
+
+The batch already loads and indexes every product of the vertical: it reads and writes no
+more documents. Those it scores get larger by their criteria and their score.
+
+What a reader must expect:
+
+- a rated page without `position` nor `ratedCount` (`impactScore`): never "first of 0";
+- more rated pages than before: a product that never had an offer during a batch gets its
+  first score, and a rated page can be indexed without an offer;
+- `scores.ECOSCORE` without a rank is not the sign of an old score any more: read
+  `impactScoreMeta`.

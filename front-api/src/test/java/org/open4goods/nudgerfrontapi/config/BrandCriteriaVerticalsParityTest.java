@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,11 +84,32 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(api);
     }
 
+    /**
+     * GOU-5820: the api scores the products without offers, front-api and ui tell whether a stored score is current. A
+     * vertical listed by front-api and ui but not by the api would keep showing the scores of version 2 of its products
+     * without offers, with no batch to replace them. The value itself is free: turning a vertical on changes the three
+     * files, not this test.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void theThreeModulesListTheSameVerticalsScoredWithoutOffers(String profiles) {
+        String placeholder = "${" + VerticalsConfigService.SCORE_WITHOUT_OFFERS_VERTICALS_PROPERTY + "}";
+        Set<String> api = ImpactScoreMethodology.parseBrandCriteriaVerticals(
+                resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder));
+
+        assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(
+                resolve("classpath:/application.yml", profiles, placeholder))).as("front-api and api, %s", profiles)
+                .isEqualTo(api);
+        assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(
+                resolve("file:" + UI_APPLICATION_YML.toAbsolutePath(), profiles, placeholder)))
+                .as("ui and api, %s", profiles).isEqualTo(api);
+    }
+
     /** The beta list is every vertical whose YAML reserves places, and front-api starts with it. */
     @Test
     void theBetaListHoldsEveryVerticalThatReservesPlaces() {
         VerticalsConfigService frontApi = new AppConfig().verticalsConfigService(new PathMatchingResourcePatternResolver(),
-                new SerialisationService(), mock(GoogleTaxonomyService.class), "", "", RESERVED_PLACES_BETA);
+                new SerialisationService(), mock(GoogleTaxonomyService.class), "", "", RESERVED_PLACES_BETA, "");
 
         List<String> reserving = frontApi.getConfigsWithoutDefault().stream()
                 .filter(vertical -> vertical.getImpactScoreConfig() != null
@@ -212,7 +234,7 @@ class BrandCriteriaVerticalsParityTest {
 
     private static VerticalsConfigService frontApiService(String brandCriteriaVerticals) {
         return new AppConfig().verticalsConfigService(new PathMatchingResourcePatternResolver(),
-                new SerialisationService(), mock(GoogleTaxonomyService.class), "", brandCriteriaVerticals, "");
+                new SerialisationService(), mock(GoogleTaxonomyService.class), "", brandCriteriaVerticals, "", "");
     }
 
     private static String flag(String configLocation, String profiles) {

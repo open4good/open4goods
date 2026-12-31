@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -287,6 +288,50 @@ class BatchServiceScoringPersistenceTest {
 				.batch(withAustria);
 
 		assertThat(ids(captureScored(opened, withAustria))).containsExactlyInAnyOrder(french.getId(), austrian.getId());
+	}
+
+	/**
+	 * GOU-5820: with {@code impactscore.score-without-offers-verticals}, the products of the vertical out of the cohort
+	 * are scored apart, after it, and none keeps a rank; one that gets its first offer during the batch included.
+	 */
+	@Test
+	void theProductsWithoutOffersAreScoredApartInTheListedVerticals() {
+		VerticalConfig vertical = vertical();
+		vertical.getImpactScoreConfig().setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V3);
+		vertical.getImpactScoreConfig().setScoredWithoutOffers(true);
+		Product offered = scoredProduct();
+		Product withoutOffers = scoredProduct(9876543210987L);
+		withoutOffers.setOffersCount(0);
+		Product offeredMeanwhile = scoredProduct(2345678901234L);
+		offeredMeanwhile.setOffersCount(0);
+		Product excluded = scoredProduct(3456789012345L);
+		excluded.setOffersCount(0);
+		excluded.setExcluded(true);
+		Product moved = scoredProduct(4567890123456L);
+		moved.setOffersCount(0);
+		AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
+		doAnswer(call -> {
+			offeredMeanwhile.setOffersCount(1);
+			moved.setVertical("oven");
+			return null;
+		}).when(aggregation).aggregateProducts(eq(vertical), anySet());
+		CompletionFacadeService completion = mock(CompletionFacadeService.class);
+		ProductRepository repository = repository(vertical, offered, withoutOffers, offeredMeanwhile, excluded, moved);
+
+		batchService(aggregation, completion, repository).batch(vertical);
+
+		ArgumentCaptor<Set<Product>> scored = ArgumentCaptor.captor();
+		verify(aggregation, times(2)).score(eq(vertical), scored.capture());
+		assertThat(ids(scored.getAllValues().getFirst())).containsExactly(offered.getId());
+		assertThat(ids(scored.getAllValues().getLast()))
+				.containsExactlyInAnyOrder(withoutOffers.getId(), offeredMeanwhile.getId());
+		assertThat(ids(captureCompleted(completion, vertical))).as("no completion for them").containsExactly(offered.getId());
+		assertThat(offered.getRanking().getGlobalPosition()).isEqualTo(3);
+		assertThat(withoutOffers.getRanking().getGlobalPosition()).isZero();
+		assertThat(offeredMeanwhile.getRanking().getGlobalPosition()).as("ranked by the next batch").isZero();
+		assertThat(moved.getRanking().getGlobalPosition()).as("left to its new vertical").isEqualTo(3);
+		assertThat(excluded.getScores()).isEmpty();
+		assertThat(ids(captureIndexed(repository))).hasSize(5);
 	}
 
 	@Test

@@ -113,6 +113,15 @@ indexnow:
   max-urls: 5000
 
 ###############################################
+# ImpactScore version 3 (docs/impactscore/v3-design.md, 9)
+###############################################
+# Verticals in version 3 whose products without offers are scored too: the sitemap keeps their score of version 2 until
+# the batch. Blank: none. A vertical that is not in version 3 stops the start. Must equal the value of the api and of
+# front-api, profile by profile (BrandCriteriaVerticalsParityTest of front-api).
+impactscore:
+  score-without-offers-verticals: ""
+
+###############################################
 # Products indexes of the verticals (ADR 0026, GOU-4937)
 ###############################################
 # Verticals whose sitemap reads products-v-<id>. Must equal the value of the api, which creates the indexes
