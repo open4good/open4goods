@@ -184,7 +184,8 @@ per page too.
   own filters.
 - `offers.line` (`ProductLineDto`) gives the same values to the card: number of
   offers, lowest price, new and second-hand prices with the page that has each,
-  and one page per colour label of the edition, the cheapest: "Bleu nuit" and
+  and one page per colour label of the edition, the cheapest in the condition that
+  the filters ask for (in both when it has no offer there): "Bleu nuit" and
   "Bleu clair" are two entries of the colour `BLUE` in French, one "Blau" without
   `shade` in German. It comes from the source of the head
   (`ProductVariantsService.card`), without any other read. `names` is then the

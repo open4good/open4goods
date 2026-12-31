@@ -60,6 +60,8 @@ public class ProductVariantsService {
 
     private static final PageVariants NOTHING = new PageVariants(null, null);
 
+    private static final List<ProductCondition> BUCKETS = List.of(ProductCondition.NEW, ProductCondition.OCCASION);
+
     private final VerticalsConfigService verticalsConfigService;
     private final VariantsProperties properties;
     private final OfferFreshnessService freshness;
@@ -202,14 +204,14 @@ public class ProductVariantsService {
                 : group.getVariants().pages().stream().filter(page -> VariantLines.isInLine(group, page)).toList();
         ProductLineDto.Price newPrice = price(ProductCondition.NEW, line, pages, product, vConfig, edition);
         ProductLineDto.Price usedPrice = price(ProductCondition.OCCASION, line, pages, product, vConfig, edition);
-        List<ProductCondition> shown = Stream.of(ProductCondition.NEW, ProductCondition.OCCASION)
+        List<ProductCondition> shown = BUCKETS.stream()
                 .filter(condition -> bucket == null || bucket == condition).toList();
         int offersCount = shown.stream().map(line.prices()::of).filter(Objects::nonNull).map(BestPrice::offersCount)
                 .filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
         ProductLineDto.Price bestPrice = Stream.of(newPrice, usedPrice).filter(Objects::nonNull)
                 .filter(price -> shown.contains(price.condition()))
                 .min(Comparator.comparing(ProductLineDto.Price::price)).orElse(null);
-        return new ProductLineDto(offersCount, bestPrice, newPrice, usedPrice, colors(pages, vConfig, edition));
+        return new ProductLineDto(offersCount, bestPrice, newPrice, usedPrice, colors(pages, shown, vConfig, edition));
     }
 
     /** Lowest price of the line in a bucket, with the page that has it: the head when none is stored with it. */
@@ -229,14 +231,17 @@ public class ProductVariantsService {
      * One entry per label in the edition, which opens its cheapest page: the shades that a language names alike ("Schwarz")
      * share one, without shade when they differ. A page whose shade is unknown, or only names its colour, shows no swatch
      * next to the named shades of that colour: it may be one of them.
+     *
+     * @param shown conditions that the filters of the list ask for: the cheapest page is the one of these, then, for a
+     *              colour without any offer in them, the one of every condition
      */
-    private List<ProductLineDto.Color> colors(List<VariantList.Variant> pages, VerticalConfig vConfig,
-            Edition edition) {
+    private List<ProductLineDto.Color> colors(List<VariantList.Variant> pages, List<ProductCondition> shown,
+            VerticalConfig vConfig, Edition edition) {
         Colours colours = Colours.of(vConfig);
         Map<String, Map<String, ProductLineDto.Color>> byColor = new TreeMap<>();
         pages.stream().filter(page -> path(page, vConfig, edition) != null)
-                .sorted(Comparator.comparingDouble(page -> Math.min(freshPrice(page, ProductCondition.NEW, edition),
-                        freshPrice(page, ProductCondition.OCCASION, edition))))
+                .sorted(Comparator.<VariantList.Variant>comparingDouble(page -> freshPrice(page, shown, edition))
+                        .thenComparingDouble(page -> freshPrice(page, BUCKETS, edition)))
                 .forEach(page -> {
                     Colour colour = colours.read(page.color(), page.shade(), edition);
                     if (StringUtils.isNotBlank(colour.code())) {
@@ -254,6 +259,11 @@ public class ProductVariantsService {
     private static ProductLineDto.Color sameLabel(ProductLineDto.Color cheapest, ProductLineDto.Color other) {
         return Objects.equals(cheapest.shade(), other.shade()) ? cheapest
                 : new ProductLineDto.Color(cheapest.gtin(), cheapest.color(), null, cheapest.label(), cheapest.fullSlug());
+    }
+
+    private double freshPrice(VariantList.Variant page, List<ProductCondition> buckets, Edition edition) {
+        return buckets.stream().mapToDouble(bucket -> freshPrice(page, bucket, edition)).min()
+                .orElse(Double.POSITIVE_INFINITY);
     }
 
     /** Fresh price of a page of the line in a bucket, infinite without any. */

@@ -220,6 +220,34 @@ class ProductVariantsServiceTest {
                         tuple("BLUE", "bleu nuit", "Bleu nuit", String.valueOf(PAGE + 2)));
     }
 
+    /** GOU-5763: a list of new offers opens the page of a colour that sells new, not the cheapest second-hand one. */
+    @Test
+    void theSwatchesOpenThePageOfTheConditionFiltered() {
+        VerticalConfig smartphones = smartphones();
+        Product head = page(PAGE);
+        ProductModelGroup group = head.getModelGroup();
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        VariantPrices usedOnly = new VariantPrices(null, best(400.0, 1, FRESH, null));
+        group.setLine(new LineSummary(Map.of(Market.FR,
+                new VariantPrices(best(699.0, 1, FRESH, null), best(400.0, 2, FRESH, null))), List.of("BLACK", "BLUE")));
+        group.setVariants(new VariantList(3, List.of(shade(PAGE, "BLUE", null, 699),
+                variant(PAGE + 1, 128, 12.0, "BLUE", null, usedOnly),
+                variant(PAGE + 2, 128, 12.0, "BLACK", null, usedOnly))));
+
+        assertThat(service.card(head, smartphones, Edition.FR_FR, null).colors()).as("no filter: the cheapest")
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", String.valueOf(PAGE + 2)), tuple("BLUE", String.valueOf(PAGE + 1)));
+        assertThat(service.card(head, smartphones, Edition.FR_FR, ProductCondition.NEW).colors())
+                .as("new only: a colour without new offer stays")
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", String.valueOf(PAGE + 2)), tuple("BLUE", String.valueOf(PAGE)));
+        assertThat(service.card(head, smartphones, Edition.FR_FR, ProductCondition.OCCASION).colors())
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", String.valueOf(PAGE + 2)), tuple("BLUE", String.valueOf(PAGE + 1)));
+    }
+
     /** GOU-5763: German names no shade. Two blacks are one "Schwarz", that opens the cheapest page and has no shade. */
     @Test
     void theAustrianCardShowsOneSwatchPerLabel() {
