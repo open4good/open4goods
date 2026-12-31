@@ -191,6 +191,8 @@ the batch, prices refreshed by the 10-minute pass; the page reads nothing more w
   line key (50 characters at most, the Merchant Center limit). Each page of the line carries the full group, since
   each variant has its own URL (multi-page layout), with `hasVariant` listing the variant heads of the line. Two
   capacities are two groups, linked by nothing in the markup; the page links them for visitors.
+  The `Product` of the page publishes its `color`: the shade of its variant, written as in the CSS feed
+  ("Bleu nuit"), else the label of `COLOR` in the language of the edition, never the code (GOU-5841).
 - **Canonical.** A page joined as `SAME_PRODUCT` that is not its variant head points its canonical to that head and
   leaves the sitemap, as for washing machines today, when that head is indexable in the edition (the rule of the
   sitemap). A noindex head, a head without an address in the edition or missing from the stored list leaves the

@@ -125,6 +125,9 @@ public class BatchService {
 	/** ImpactScore history files (GOU-5818), {@code null} when disabled. */
 	private ImpactScoreHistoryWriter impactScoreHistoryWriter;
 
+	/** Index of the weekly points of the products, built from the files of the writer (GOU-5827). */
+	private ImpactScoreHistoryIndexer impactScoreHistoryIndexer;
+
 	/** File present while a batch runs, complete or of one vertical, read by the deployments (GOU-2106). */
 	private BatchRunningMarker batchRunningMarker;
 
@@ -255,6 +258,15 @@ public class BatchService {
 	 */
 	public void setImpactScoreHistoryWriter(ImpactScoreHistoryWriter impactScoreHistoryWriter) {
 		this.impactScoreHistoryWriter = impactScoreHistoryWriter;
+	}
+
+	/**
+	 * Sets the index updated after the history files of each vertical (GOU-5827).
+	 *
+	 * @param impactScoreHistoryIndexer the indexer, {@code null} to disable it
+	 */
+	public void setImpactScoreHistoryIndexer(ImpactScoreHistoryIndexer impactScoreHistoryIndexer) {
+		this.impactScoreHistoryIndexer = impactScoreHistoryIndexer;
 	}
 
 	/**
@@ -1119,6 +1131,9 @@ public class BatchService {
 			snapshotImpactScore(vertical, cohort);
 			if (impactScoreHistoryWriter != null) {
 				impactScoreHistoryWriter.write(vertical, cohort, scales);
+			}
+			if (impactScoreHistoryIndexer != null) {
+				impactScoreHistoryIndexer.index(vertical.getId());
 			}
 		} catch (Exception e) {
 			// Scores are cleared before being rebuilt: indexing now would persist partial results
