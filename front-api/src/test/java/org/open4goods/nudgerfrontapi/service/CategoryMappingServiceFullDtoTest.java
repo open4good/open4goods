@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import static org.open4goods.nudgerfrontapi.service.ProductDtoFixtures.MAPPER;
 
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,8 @@ import org.open4goods.nudgerfrontapi.dto.category.AttributeConfigDto;
 import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ImpactScoreCriterionRationale;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
@@ -614,5 +617,95 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(empty.reason()).isNull();
         assertThat(empty.sources()).isNull();
         assertThat(MAPPER.writeValueAsString(empty)).doesNotContain("\"reason\"", "\"sources\"", "\"\"");
+    }
+
+    /**
+     * A criterion read in a value table (GOU-5825): the panel family of a TV is a code, 1 or 0, so the category gives the
+     * note of each technology of the table and never "0 is worth 0, 1 or more are worth 5"; the GWP of a refrigerant is
+     * a measure, so it stays between its two bounds.
+     */
+    @Test
+    void inVersionThreeAValueTableOfCodesIsServedAsGradesAndATableOfMeasuresBetweenItsBounds() throws Exception {
+        VerticalsConfigService verticals = versionThree(Set.of());
+        VerticalConfig tv = verticals.getConfigById("tv");
+        AttributeConfig family = weighPanelFamily(verticals, tv);
+        ImpactScoreConfig config = tv.getImpactScoreConfig();
+        ImpactScoreCriterionValueTable table = config.criterionValueTable("DISPLAY_PANEL_FAMILY");
+
+        ImpactScoreCriterionConfigDto panel = criterion(tv, Edition.FR_FR, "DISPLAY_PANEL_FAMILY");
+        assertThat(panel.scaleType()).isEqualTo("grades");
+        assertThat(panel.worstValue()).isNull();
+        assertThat(panel.bestValue()).isNull();
+        assertThat(panel.lowValue()).isEqualTo(config.frozenCriterion("DISPLAY_PANEL_FAMILY").getLowValue());
+        assertThat(panel.grades()).as("one grade per value of the table, labelled in French, best first")
+                .extracting(ImpactScoreGradeDto::grade).containsExactly("LCD", "LED", "Mini LED", "NanoCell",
+                        "Neo QLED", "QLED", "QNED", "CRT", "OLED", "QD-OLED");
+        Map<String, Double> notes = new HashMap<>();
+        panel.grades().forEach(grade -> notes.put(grade.grade(), grade.relativeValue()));
+        assertThat(notes).containsEntry("OLED", 0.0).containsEntry("QD-OLED", 0.0).containsEntry("QLED", 5.0)
+                .containsEntry("CRT", 0.0);
+        // What the batch stores for a TV of each technology, asked to the engine
+        table.getValues().forEach((code, value) -> assertThat(notes.get(ImpactScoreV3Mapping.tableValueLabel(tv, table,
+                code, Edition.FR_FR))).as(code).isEqualTo(config.relative(family, value)));
+        assertThat(criterion(tv, Edition.DE_AT, "DISPLAY_PANEL_FAMILY").grades()).as("in German")
+                .extracting(ImpactScoreGradeDto::grade).contains("Mini-LED", "QD-OLED").doesNotContain("Mini LED");
+        assertThat(MAPPER.writeValueAsString(panel)).doesNotContain("worstValue", "bestValue");
+
+        // A table of measures: R32 is worth 675, between the two bounds of the scale
+        VerticalConfig airConditioner = verticals.getConfigById("air-conditioner");
+        ImpactScoreConfig measures = airConditioner.getImpactScoreConfig();
+        assertThat(measures.criterionValueTable("REFRIGERANT_GWP").getValues()).containsEntry("R32", 675.0);
+        ImpactScoreCriterionConfigDto gwp = criterion(airConditioner, Edition.FR_FR, "REFRIGERANT_GWP");
+        assertThat(gwp.scaleType()).isEqualTo("bounds");
+        assertThat(gwp.grades()).isNull();
+        assertThat(gwp.worstValue()).isEqualTo(measures.frozenCriterion("REFRIGERANT_GWP").getMax());
+        assertThat(gwp.bestValue()).isEqualTo(measures.frozenCriterion("REFRIGERANT_GWP").getMin());
+
+        // The bounds of a scale come from the products: a scale without the worst refrigerant puts every value of the
+        // table on a bound, and the GWP is still a measure
+        measures.frozenCriterion("REFRIGERANT_GWP").setMax(675.0);
+        assertThat(criterion(airConditioner, Edition.FR_FR, "REFRIGERANT_GWP").scaleType()).isEqualTo("bounds");
+
+        // Among the shipped categories, no other criterion is read in a value table
+        for (String id : RATED_VERTICALS) {
+            ImpactScoreConfig shipped = versionThree(Set.of()).getConfigById(id).getImpactScoreConfig();
+            assertThat(shipped.activeCriteriasPonderation().keySet().stream()
+                    .filter(key -> shipped.criterionValueTable(key) != null)).as(id)
+                    .isSubsetOf("REFRIGERANT_GWP");
+        }
+    }
+
+    private ImpactScoreCriterionConfigDto criterion(VerticalConfig vertical, Edition edition, String key) {
+        return service.toVerticalConfigFullDto(vertical, edition).impactScoreConfig().criteria().stream()
+                .filter(criterion -> key.equals(criterion.criterion())).findFirst().orElseThrow();
+    }
+
+    /**
+     * Weighs the panel family of the TVs as a version would (attribute of the catalogue, weight, value table reading
+     * the display technology, frozen bounds), in memory: no shipped version weighs it yet.
+     */
+    static AttributeConfig weighPanelFamily(VerticalsConfigService verticals, VerticalConfig tv) {
+        AttributeConfig family = verticals.getCatalogAttributeConfig("DISPLAY_PANEL_FAMILY");
+        List<AttributeConfig> attributes = new ArrayList<>(tv.getAttributesConfig().getConfigs());
+        attributes.add(family);
+        tv.setAttributesConfig(new AttributesConfig(attributes));
+        ImpactScoreConfig config = tv.getImpactScoreConfig();
+        config.getV3().getCriteriasPonderation().put("DISPLAY_PANEL_FAMILY", 0.05);
+        ImpactScoreCriterionValueTable table = new ImpactScoreCriterionValueTable();
+        table.setSource("DISPLAY_TECHNOLOGY");
+        Map<String, Double> values = new TreeMap<>();
+        List.of("LCD", "LED", "QLED", "NEO_QLED", "QNED", "MINI_LED", "NANOCELL").forEach(code -> values.put(code, 1.0));
+        // CRT has no label in the catalogue: its code is served
+        List.of("OLED", "QD_OLED", "CRT").forEach(code -> values.put(code, 0.0));
+        table.setValues(values);
+        config.getV3().getCriteriaValueTables().put("DISPLAY_PANEL_FAMILY", table);
+        ImpactScoreScale.Criterion frozen = new ImpactScoreScale.Criterion();
+        frozen.setMin(0.0);
+        frozen.setMax(1.0);
+        frozen.setLowValue(5.0);
+        config.getScale().getCriteria().put("DISPLAY_PANEL_FAMILY", frozen);
+        config.refreshMethodologyRevision();
+        config.refreshScaleRevision(tv.getAttributesConfig());
+        return family;
     }
 }
