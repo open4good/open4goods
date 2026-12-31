@@ -34,6 +34,9 @@ import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.backfill.BackfillEngine;
 import org.open4goods.api.services.backfill.BackfillService;
 import org.open4goods.api.services.VerticalsGenerationService;
+import org.open4goods.api.services.impactscore.HttpEvidence;
+import org.open4goods.api.services.impactscore.ProposalChecker;
+import org.open4goods.api.services.impactscore.WeightsProposalService;
 import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
 import org.open4goods.api.services.completion.ResourceCompletionService;
@@ -189,8 +192,14 @@ public class ApiConfig {
 
 	@Bean
 	VerticalsGenerationService verticalsGenerationService(ProductRepository pRepo, SerialisationService serialisationService, GoogleTaxonomyService gTaxoService, VerticalsConfigService verticalsConfigService, ResourcePatternResolver resourceResolver,
-			EvaluationService evaluationService, IcecatFeatureResolver icecatFeatureResolver, PromptService genAiService) throws SAXException {
-		return new VerticalsGenerationService(apiProperties.getVerticalsGenerationConfig(), pRepo, serialisationService, gTaxoService, verticalsConfigService, resourceResolver, evaluationService, icecatFeatureResolver, genAiService);
+			EvaluationService evaluationService, IcecatFeatureResolver icecatFeatureResolver) throws SAXException {
+		return new VerticalsGenerationService(apiProperties.getVerticalsGenerationConfig(), pRepo, serialisationService, gTaxoService, verticalsConfigService, resourceResolver, evaluationService, icecatFeatureResolver);
+	}
+
+	@Bean
+	WeightsProposalService weightsProposalService(PromptService genAiService) {
+		return new WeightsProposalService(apiProperties.getVerticalsGenerationConfig(), genAiService,
+				() -> new ProposalChecker(new HttpEvidence()));
 	}
 
 	@Bean

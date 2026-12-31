@@ -77,7 +77,17 @@ public class OpenAiProvider implements GenAiProvider {
         try {
             ChatResponse response = chatModel.call(prompt);
             String content = response.getResult().getOutput().getText();
-            Map<String, Object> metadata = extractAnnotationsFromResponse(response);
+            Map<String, Object> metadata = new LinkedHashMap<>(extractAnnotationsFromResponse(response));
+            if (response.getMetadata() != null && StringUtils.hasText(response.getMetadata().getModel())) {
+                metadata.put(ProviderResult.META_RESPONSE_MODEL, response.getMetadata().getModel());
+            }
+            String finishReason = response.getResult().getMetadata() != null
+                    ? response.getResult().getMetadata().getFinishReason()
+                    : null;
+            if (StringUtils.hasText(finishReason)) {
+                metadata.put(ProviderResult.META_FINISH_REASON, finishReason);
+            }
+            metadata.put(ProviderResult.META_TRUNCATED, ProviderResult.isTruncatedFinishReason(finishReason));
             return new ProviderResult(service(), options.getModel(), content, content, metadata);
         } catch (RuntimeException e) {
             Throwable rootCause = rootCause(e);
@@ -105,15 +115,17 @@ public class OpenAiProvider implements GenAiProvider {
             body.put("input", buildInput(request));
             body.put("tools", List.of(Map.of("type", "web_search")));
             if (StringUtils.hasText(request.getJsonSchema())) {
+                // The Responses API takes the output format under text.format, not response_format
                 JsonNode schemaNode = objectMapper.readTree(request.getJsonSchema());
-                body.put("response_format", Map.of(
+                body.put("text", Map.of("format", Map.of(
                         "type", "json_schema",
-                        "json_schema", Map.of(
-                                "name", "response",
-                                "schema", schemaNode,
-                                "strict", true
-                        )
-                ));
+                        "name", "response",
+                        "schema", schemaNode,
+                        "strict", true
+                )));
+            }
+            if (request.getOptions() != null && request.getOptions().getMaxTokens() != null) {
+                body.put("max_output_tokens", request.getOptions().getMaxTokens());
             }
             String payload = objectMapper.writeValueAsString(body);
             HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
@@ -129,7 +141,8 @@ public class OpenAiProvider implements GenAiProvider {
             String raw = response.body();
             logger.debug("OpenAI Responses API raw output length: {} chars", raw != null ? raw.length() : 0);
             String content = extractContent(raw);
-            Map<String, Object> metadata = extractAnnotationsFromRaw(raw);
+            Map<String, Object> metadata = new LinkedHashMap<>(extractAnnotationsFromRaw(raw));
+            metadata.putAll(responsesMetadata(raw));
             int citationCount = metadata.containsKey("citations") ? ((List<?>) metadata.get("citations")).size() : 0;
             logger.info("Extracted {} citations from OpenAI response", citationCount);
             return new ProviderResult(service(), model, raw, content, metadata);
@@ -264,17 +277,60 @@ public class OpenAiProvider implements GenAiProvider {
         if (outputText.isTextual()) {
             return outputText.asText();
         }
-        JsonNode output = root.path("output");
-        if (output.isArray() && output.size() > 0) {
-            JsonNode content = output.get(0).path("content");
-            if (content.isArray() && content.size() > 0) {
-                JsonNode text = content.get(0).path("text");
+        // With the web_search tool, the first output items are the search calls: read the message item
+        for (JsonNode item : root.path("output")) {
+            if (item.has("type") && !"message".equals(item.path("type").asText())) {
+                continue;
+            }
+            for (JsonNode part : item.path("content")) {
+                JsonNode text = part.path("text");
                 if (text.isTextual()) {
                     return text.asText();
                 }
             }
         }
         throw new IllegalStateException("Unable to extract content from OpenAI response.");
+    }
+
+    /**
+     * Reads, from a Responses API answer, the model that really answered, whether the answer is complete
+     * and the web search queries it ran.
+     *
+     * @param rawResponse the raw JSON answer
+     * @return the metadata, empty when the answer cannot be read
+     */
+    Map<String, Object> responsesMetadata(String rawResponse) {
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        try {
+            JsonNode root = objectMapper.readTree(rawResponse);
+            if (root.path("model").isTextual()) {
+                metadata.put(ProviderResult.META_RESPONSE_MODEL, root.path("model").asText());
+            }
+            String finishReason = root.path("incomplete_details").path("reason").isTextual()
+                    ? root.path("incomplete_details").path("reason").asText()
+                    : root.path("status").asText(null);
+            if (StringUtils.hasText(finishReason)) {
+                metadata.put(ProviderResult.META_FINISH_REASON, finishReason);
+            }
+            metadata.put(ProviderResult.META_TRUNCATED, "incomplete".equals(root.path("status").asText())
+                    || ProviderResult.isTruncatedFinishReason(finishReason));
+            List<String> queries = new ArrayList<>();
+            for (JsonNode item : root.path("output")) {
+                if ("web_search_call".equals(item.path("type").asText())) {
+                    JsonNode action = item.path("action");
+                    if (action.path("query").isTextual()) {
+                        queries.add(action.path("query").asText());
+                    }
+                    action.path("queries").forEach(q -> queries.add(q.asText()));
+                }
+            }
+            if (!queries.isEmpty()) {
+                metadata.put(ProviderResult.META_SEARCH_QUERIES, queries);
+            }
+        } catch (Exception e) {
+            logger.warn("Failed to read OpenAI response metadata: {}", e.getMessage());
+        }
+        return metadata;
     }
 
     private String resolveApiKey() {

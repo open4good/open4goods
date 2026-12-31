@@ -65,4 +65,16 @@ class VerticalsConfigServiceFallbackTest {
             .as("vertical from the YAML's aiResult")
             .isEqualTo("test_vertical");
     }
+
+    @Test
+    void auditListOfTheAiResultDoesNotReplaceTheCriteriaOfTheVertical() {
+        VerticalConfig verticalConfig = verticalsConfigService.getConfigById("test_json_fallback");
+
+        assertThat(verticalConfig.getImpactScoreConfig().getAiResult().getAvailableCriterias())
+            .as("V1 audit list of the YAML")
+            .containsExactly("TEST_CRITERIA");
+        assertThat(verticalConfig.getAvailableImpactScoreCriterias())
+            .as("criteria of the vertical, not the V1 audit list (GOU-5819)")
+            .contains("TEST_CRITERIA", "ANOTHER_CRITERIA");
+    }
 }

@@ -4,6 +4,9 @@ i18n:
   fr:
     verticalHomeUrl: "test-vertical-home"
     designation: []
+availableImpactScoreCriterias:
+  - TEST_CRITERIA
+  - ANOTHER_CRITERIA
 genAiConfig:
   enabled: false
 matchingCategories:

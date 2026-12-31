@@ -56,7 +56,8 @@ public class GeminiProvider implements GenAiProvider {
 
 		ChatResponse response = chatModel.call(buildPrompt(request, options));
 		String content = response.getResult().getOutput().getText();
-		Map<String, Object> metadata = extractGroundingMetadata(response);
+		Map<String, Object> metadata = new LinkedHashMap<>(extractGroundingMetadata(response));
+		addAnswerMetadata(response, metadata);
 		return new ProviderResult(service(), options.getModel(), content, content, metadata);
 	}
 
@@ -149,26 +150,42 @@ public class GeminiProvider implements GenAiProvider {
         try {
              response.getResult().getMetadata().entrySet().forEach(e -> metadata.put(e.getKey(), e.getValue()));
 
-             // DEBUG: Log available keys to help verify grounding integration
-             if (logger.isDebugEnabled()) {
-            	 logger.debug("Gemini Metadata Keys: {}", metadata.keySet());
-				 if (metadata.containsKey("groundingMetadata")) {
-					 logger.debug("Found groundingMetadata: {}", metadata.get("groundingMetadata"));
-				 } else if (metadata.containsKey("grounding_metadata")) {
-					 logger.debug("Found grounding_metadata: {}", metadata.get("grounding_metadata"));
-					 metadata.put("groundingMetadata", metadata.get("grounding_metadata"));
-				 } else {
-            		 logger.debug("No groundingMetadata found in response metadata.");
-            	 }
-
-				 // Check for search queries in metadata (indicates grounding was triggered)
-				 if (metadata.containsKey("webSearchQueries")) {
-					 logger.info("Web search queries executed: {}", metadata.get("webSearchQueries"));
-				 }
+             // Kept at every log level: the proposals keep their search evidence (GOU-5819)
+             if (!metadata.containsKey("groundingMetadata") && metadata.containsKey("grounding_metadata")) {
+                 metadata.put("groundingMetadata", metadata.get("grounding_metadata"));
              }
+             logger.debug("Gemini Metadata Keys: {}", metadata.keySet());
         } catch (Exception e) {
         	logger.warn("Error extractGroundingMetadata  ",e);
         }
 		return metadata;
+	}
+
+	/**
+	 * Adds the model that really answered, the finish reason, the truncation flag and the server-side
+	 * tool invocations (Google search calls and their answers) to the metadata. Spring AI keeps the last
+	 * two on the assistant message, not on the generation metadata.
+	 *
+	 * @param response the chat response
+	 * @param metadata the metadata to complete
+	 */
+	private void addAnswerMetadata(ChatResponse response, Map<String, Object> metadata) {
+		if (response.getMetadata() != null && StringUtils.hasText(response.getMetadata().getModel())) {
+			metadata.put(ProviderResult.META_RESPONSE_MODEL, response.getMetadata().getModel());
+		}
+		String finishReason = response.getResult().getMetadata() != null
+				? response.getResult().getMetadata().getFinishReason()
+				: null;
+		Map<String, Object> properties = response.getResult().getOutput().getMetadata();
+		if (!StringUtils.hasText(finishReason) && properties != null && properties.get("finishReason") != null) {
+			finishReason = String.valueOf(properties.get("finishReason"));
+		}
+		if (StringUtils.hasText(finishReason)) {
+			metadata.put(ProviderResult.META_FINISH_REASON, finishReason);
+		}
+		metadata.put(ProviderResult.META_TRUNCATED, ProviderResult.isTruncatedFinishReason(finishReason));
+		if (properties != null && properties.get("serverSideToolInvocations") != null) {
+			metadata.put("serverSideToolInvocations", properties.get("serverSideToolInvocations"));
+		}
 	}
 }
