@@ -174,7 +174,9 @@ public class BatchController {
                     + "ImpactScore checks, then queues them for full indexation with the newest realtime offers. "
                     + "No feed is fetched. This is the on-demand way to recompute the scores of a vertical. A "
                     + "single batch runs at a time, complete or of one vertical; the 13:00 batch waits for the end of this "
-                    + "one. The run is asynchronous: this call answers 202 immediately, with the runId of the run. Its end "
+                    + "one. It reads again what was in the full indexation queue when it started: it first waits until "
+                    + "these products are written and visible to the searches, and does not run (FAILED) when they are not in "
+                    + "time. The run is asynchronous: this call answers 202 immediately, with the runId of the run. Its end "
                     + "and its outcome are given by GET /batch/status.")
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Batch started in the background: its RUNNING state, with its runId"),

@@ -850,26 +850,37 @@ public class BatchService {
 	public OnDemandBatchStatus startBatch(VerticalConfig vertical, boolean eprelReplay) {
 		synchronized (onDemandStatus) {
 			slot.claim(nameOf(vertical));
-			batchRunningMarker.begin();
-			OnDemandBatchStatus started = OnDemandBatchStatus.running(UUID.randomUUID().toString(), vertical.getId(),
-					eprelReplay, Instant.now());
-			OnDemandBatchStatus previous = onDemandStatus.getAndSet(started);
+			OnDemandBatchStatus previous = onDemandStatus.get();
 			try {
+				batchRunningMarker.begin();
+				OnDemandBatchStatus started = OnDemandBatchStatus.running(UUID.randomUUID().toString(), vertical.getId(),
+						eprelReplay, Instant.now());
+				onDemandStatus.set(started);
 				onDemandExecutor.execute(() -> {
-					OnDemandBatchStatus ended = runOnDemand(started, vertical);
-					synchronized (onDemandStatus) {
-						batchRunningMarker.end();
-						slot.release();
-						onDemandStatus.set(ended);
+					OnDemandBatchStatus ended = null;
+					try {
+						ended = runOnDemand(started, vertical);
+					} finally {
+						endOnDemand(ended == null ? started.failed("Batch stopped, see the log of the api") : ended);
 					}
 				});
+				return started;
 			} catch (RuntimeException | Error e) {
-				batchRunningMarker.end();
-				slot.release();
-				onDemandStatus.set(previous);
+				endOnDemand(previous);
 				throw e;
 			}
-			return started;
+		}
+	}
+
+	/** Releases the marker, then the place, then publishes the state: whoever reads it can start the next batch. */
+	private void endOnDemand(OnDemandBatchStatus status) {
+		synchronized (onDemandStatus) {
+			try {
+				batchRunningMarker.end();
+			} finally {
+				slot.release();
+				onDemandStatus.set(status);
+			}
 		}
 	}
 
@@ -878,17 +889,21 @@ public class BatchService {
 		return onDemandStatus.get();
 	}
 
-	/** Runs a batch started by {@link #startBatch}, until its products are written. Never throws. */
+	/**
+	 * Runs a batch started by {@link #startBatch}, until its products are written. It first makes what was queued before
+	 * it readable, by a reference projection or by the previous batch: it writes its products whole, so an older version
+	 * loaded would erase that write. When this fails, or the EPREL replay, the batch does not run.
+	 */
 	private OnDemandBatchStatus runOnDemand(OnDemandBatchStatus started, VerticalConfig vertical) {
 		long start = System.nanoTime();
 		try {
+			IndexationRejections.Snapshot rejectionsAtStart = rejections();
+			makeQueuedProductsReadable(vertical, "its start");
+			if (started.eprelReplay()) {
+				replayEprel(vertical);
+			}
 			AtomicReference<VerticalOutcome> outcome = new AtomicReference<>();
-			BatchWrites writes = runUntilWritten(() -> {
-				if (started.eprelReplay()) {
-					replayEprel(vertical);
-				}
-				outcome.set(runVertical(vertical));
-			});
+			BatchWrites writes = runUntilWritten(() -> outcome.set(runVertical(vertical)), rejectionsAtStart);
 			return started.ended(outcome.get(), writes.rejected(), writes.notWritten());
 		} catch (Throwable t) {
 			logger.error("Batch of vertical {} on demand failed", vertical.getId(), t);
@@ -898,41 +913,53 @@ public class BatchService {
 	}
 
 	/**
-	 * Searches EPREL again for every product with offers of the vertical, excluded ones included, whatever the date of
-	 * its last search, then waits until they are written and visible to the searches: the batch that follows reads its
-	 * products by a search. Like the batch, each page gets the realtime offers written since the load just before it is
-	 * queued.
+	 * Waits until the products queued so far are written, then makes them visible to the searches a batch loads its
+	 * products with.
 	 *
-	 * @throws IllegalStateException if the products are not written in time, or if Elasticsearch refused some since the
-	 *                               start of the replay: the batch would read their former version. Those of the feeds
-	 *                               cannot be told apart and count too. Any failure of the read, of an EPREL search or of
-	 *                               the refresh is thrown as well.
+	 * @param moment what they were queued before, for the message
+	 * @throws IllegalStateException if they are not written in time; a failure of the refresh is thrown too
+	 */
+	private void makeQueuedProductsReadable(VerticalConfig vertical, String moment) {
+		String notWritten = awaitQueuedProducts(moment);
+		if (notWritten != null) {
+			throw new IllegalStateException("Batch not run: " + notWritten);
+		}
+		dataRepository.refreshVertical(vertical.getId());
+	}
+
+	/**
+	 * Searches EPREL again for every product with offers of the vertical, excluded ones included, whatever the date of
+	 * its last search, then waits until they are written and readable by the batch that follows. Like the batch, each
+	 * page gets the realtime offers written since the load just before it is queued.
+	 *
+	 * <p>The products Elasticsearch refuses do not stop it: they cannot be told apart from those of the feeds, and are
+	 * counted with those of the batch. Any failure of the read, of an EPREL search, of the wait or of the refresh is
+	 * thrown.
 	 */
 	private void replayEprel(VerticalConfig vertical) {
 		long start = System.nanoTime();
-		IndexationRejections.Snapshot rejectionsAtStart = rejections();
 		List<Product> products;
 		try (Stream<Product> stream = dataRepository.getProductsMatchingVerticalId(vertical)) {
 			products = stream.filter(product -> offeredInCohort(product, vertical)).toList();
 		}
-		for (int from = 0; from < products.size(); from += INDEXATION_PAGE_SIZE) {
-			List<Product> page = products.subList(from, Math.min(from + INDEXATION_PAGE_SIZE, products.size()));
-			Map<Product, Long> loadedVersions = new IdentityHashMap<>();
-			page.forEach(product -> loadedVersions.put(product, product.getLastChange()));
-			completionFacadeService.replayEprel(page, vertical);
-			offerMerger.apply(page, loadedVersions);
-			dataRepository.addToFullindexationQueue(page);
+		try {
+			for (int from = 0; from < products.size(); from += INDEXATION_PAGE_SIZE) {
+				List<Product> page = products.subList(from, Math.min(from + INDEXATION_PAGE_SIZE, products.size()));
+				Map<Product, Long> loadedVersions = new IdentityHashMap<>();
+				page.forEach(product -> loadedVersions.put(product, product.getLastChange()));
+				completionFacadeService.replayEprel(page, vertical);
+				offerMerger.apply(page, loadedVersions);
+				dataRepository.addToFullindexationQueue(page);
+			}
+		} catch (RuntimeException e) {
+			// The place and the marker are held until the pages already queued are written
+			String notWritten = awaitQueuedProducts("its end");
+			if (notWritten != null) {
+				timings.warn("EPREL replay of vertical {} stopped, but {}", vertical.getId(), notWritten);
+			}
+			throw e;
 		}
-		String notWritten = awaitProductsWritten();
-		if (notWritten != null) {
-			throw new IllegalStateException("EPREL replay: " + notWritten);
-		}
-		IndexationRejections.Snapshot rejected = rejections().since(rejectionsAtStart);
-		if (rejected.total() > 0) {
-			throw new IllegalStateException("EPREL replay: " + rejected.total()
-					+ " products rejected by Elasticsearch, not written: " + rejected.byCause());
-		}
-		dataRepository.refreshVertical(vertical.getId());
+		makeQueuedProductsReadable(vertical, "the end of the EPREL replay");
 		timings.info("EPREL replay of vertical {} : {} products in {} s", vertical.getId(), products.size(), seconds(start));
 	}
 
@@ -962,7 +989,7 @@ public class BatchService {
 		try {
 			batchRunningMarker.begin();
 			try {
-				runUntilWritten(batch);
+				runUntilWritten(batch, rejections());
 			} finally {
 				batchRunningMarker.end();
 			}
@@ -980,11 +1007,14 @@ public class BatchService {
 	private record BatchWrites(long rejected, String notWritten) {
 	}
 
-	/** Runs a batch, then waits for the write of its products, failure included. The caller holds the place and the marker. */
-	private BatchWrites runUntilWritten(Runnable batch) {
+	/**
+	 * Runs a batch, then waits for the write of its products, failure included. The caller holds the place and the marker.
+	 *
+	 * @param rejectionsAtStart the rejections counted at the start of the run
+	 */
+	private BatchWrites runUntilWritten(Runnable batch, IndexationRejections.Snapshot rejectionsAtStart) {
 		forgetClicksOfRun();
 		try {
-			IndexationRejections.Snapshot rejectionsAtStart = rejections();
 			String notWritten;
 			long rejected;
 			try {
@@ -1000,26 +1030,34 @@ public class BatchService {
 	}
 
 	/**
+	 * Waits for the products of a batch that ran, see {@link #awaitQueuedProducts}.
+	 *
+	 * @return {@code null} once they are written, else the reason, also logged in WARN
+	 */
+	private String awaitProductsWritten() {
+		String notWritten = awaitQueuedProducts("its end");
+		if (notWritten != null) {
+			timings.warn(Thread.currentThread().isInterrupted() ? "Batch over, {}" : "Batch over, but {}", notWritten);
+		}
+		return notWritten;
+	}
+
+	/**
 	 * Waits until the products queued so far are written, without those the feeds queue meanwhile, at most
 	 * {@code indexation-config.batch-write-timeout}.
 	 *
-	 * @return {@code null} once they are, else the reason, also logged in WARN
+	 * @param moment what they were queued before, for the message
+	 * @return {@code null} once they are, else the reason
 	 */
-	private String awaitProductsWritten() {
+	private String awaitQueuedProducts(String moment) {
 		IndexationConfig conf = apiProperties == null ? null : apiProperties.getIndexationConfig();
 		Duration timeout = (conf == null ? new IndexationConfig() : conf).getBatchWriteTimeout();
 		try {
 			long left = dataRepository.awaitQueuedProductsWritten(timeout);
-			if (left == 0) {
-				return null;
-			}
-			String notWritten = "up to " + left + " products queued before its end are not written (wait of "
+			return left == 0 ? null : "up to " + left + " products queued before " + moment + " are not written (wait of "
 					+ timeout.toSeconds() + " s at most)";
-			timings.warn("Batch over, but {}", notWritten);
-			return notWritten;
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			timings.warn("Batch over, wait for the write of its products interrupted: the api stops");
 			return "wait for the write of its products interrupted: the api stops";
 		}
 	}

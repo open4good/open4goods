@@ -2,12 +2,14 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,6 +26,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ImpactScoreGuardProperties;
 import org.open4goods.commons.services.ResourceService;
@@ -378,6 +381,29 @@ class BatchServiceScoringPersistenceTest {
 		assertThat(lines.list).extracting(ILoggingEvent::getFormattedMessage).contains(indexed.endLine());
 		assertThat(indexed.alerts()).as("checks that could not run are not silent").singleElement()
 				.satisfies(alert -> assertThat(alert.rule()).isEqualTo("CHECKS_NOT_RUN"));
+	}
+
+	/**
+	 * GOU-5867: a projection, or the batch of the vertical a product just left, ends with its products queued or not yet
+	 * visible to the searches. The batch writes its products whole: it must not load their former version.
+	 */
+	@Test
+	void aBatchOnDemandLoadsItsProductsOnceThoseQueuedBeforeItAreReadable() throws Exception {
+		VerticalConfig vertical = vertical();
+		vertical.setBatchUnclassifiedStock(true);
+		ProductRepository repository = repository(vertical, scoredProduct());
+		when(repository.getUnclassifiedProductsMatchingCategories(vertical)).thenReturn(Stream.empty());
+
+		onDemand(batchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class), repository), vertical);
+
+		InOrder order = inOrder(repository);
+		order.verify(repository).awaitQueuedProductsWritten(any());
+		order.verify(repository).refreshVertical("tv");
+		order.verify(repository).countItemsByVertical("tv");
+		order.verify(repository).getProductsMatchingVerticalId(vertical);
+		order.verify(repository).getUnclassifiedProductsMatchingCategories(vertical);
+		order.verify(repository).addToFullindexationQueue(anyCollection());
+		order.verify(repository).awaitQueuedProductsWritten(any());
 	}
 
 	private static OnDemandBatchStatus onDemand(BatchService service, VerticalConfig vertical) {

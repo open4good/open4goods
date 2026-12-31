@@ -44,7 +44,10 @@ public record OnDemandBatchStatus(
 		COMPLETED,
 		/** Scoring failure, or blocking ImpactScore check: the batch indexed nothing. */
 		NOT_INDEXED,
-		/** Failure of the EPREL replay (the batch did not run) or of the batch, or products not written in time. */
+		/**
+		 * The products queued before the batch could not be read again, or the EPREL replay failed: the batch did not run.
+		 * Or failure of the batch, or its products not written in time.
+		 */
 		FAILED
 	}
 

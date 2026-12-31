@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -226,7 +227,9 @@ class BatchServiceSchedulingTest {
         config.setBatchWriteTimeout(writeTimeout);
         ApiProperties properties = mock(ApiProperties.class);
         when(properties.getIndexationConfig()).thenReturn(config);
-        ProductRepository repository = new ProductRepository(config);
+        // No Elasticsearch behind it
+        ProductRepository repository = spy(new ProductRepository(config));
+        doNothing().when(repository).refreshVertical("tv");
         repository.index(new Product(1L));
         service = spy(new BatchService(null, null, mock(VerticalsConfigService.class), repository, null, null, null, null,
                 properties));
@@ -334,10 +337,16 @@ class BatchServiceSchedulingTest {
     void theFinalStateWaitsForTheProductsOfTheBatchAndCountsTheRefusedOnes() throws Exception {
         ProductRepository repository = queueingBatch(Duration.ofSeconds(TIMEOUT_S), false);
         IndexationQueue<Product> queue = repository.getFullProductQueue();
-        endOfVertical.countDown();
         service.startBatch(tv, false);
-        await().atMost(Duration.ofSeconds(TIMEOUT_S)).until(() -> queue.size() == 3);
-        IndexationQueue.Batch<Product> products = queue.take(3, 0);
+        IndexationQueue.Batch<Product> beforeTheBatch = queue.take(1, TimeUnit.SECONDS.toMillis(TIMEOUT_S));
+        assertThat(verticalStarted.await(200, TimeUnit.MILLISECONDS)).as("waits for the product queued before it").isFalse();
+        verify(repository, never()).refreshVertical(any());
+        queue.done(beforeTheBatch, 0);
+        assertThat(verticalStarted.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
+        verify(repository).refreshVertical("tv");
+        endOfVertical.countDown();
+        await().atMost(Duration.ofSeconds(TIMEOUT_S)).until(() -> queue.size() == 2);
+        IndexationQueue.Batch<Product> products = queue.take(2, 0);
         Thread.sleep(200);
 
         assertThat(service.getOnDemandStatus().state()).isEqualTo(OnDemandBatchStatus.State.RUNNING);
@@ -352,17 +361,62 @@ class BatchServiceSchedulingTest {
     }
 
     @Test
-    void aBatchOnDemandWhoseProductsAreNotWrittenInTimeHasFailed() {
-        queueingBatch(Duration.ofMillis(100), false);
+    void aBatchOnDemandWhoseProductsAreNotWrittenInTimeHasFailed() throws Exception {
+        IndexationQueue<Product> queue = queueingBatch(Duration.ofMillis(100), false).getFullProductQueue();
+        queue.done(queue.take(1, 0), 0);
         endOfVertical.countDown();
 
         service.startBatch(tv, false);
         OnDemandBatchStatus ended = endOfOnDemandBatch();
 
         assertThat(ended.state()).isEqualTo(OnDemandBatchStatus.State.FAILED);
-        assertThat(ended.error()).startsWith("up to 3 products queued before its end are not written");
+        assertThat(ended.error()).startsWith("up to 2 products queued before its end are not written");
         assertThat(ended.endLine()).isEqualTo("Batch of vertical tv : end");
         assertThat(events).endsWith("marker-");
+    }
+
+    /** What a projection or the previous batch queued cannot be read again: the batch would erase it. */
+    @ParameterizedTest
+    @ValueSource(strings = { "write", "refresh" })
+    void aBatchOnDemandThatCannotReadWhatWasQueuedBeforeItDoesNotRun(String failure) throws Exception {
+        ProductRepository repository = mock(ProductRepository.class);
+        CompletionFacadeService completion = replayingBatch(repository);
+        if ("write".equals(failure)) {
+            when(repository.awaitQueuedProductsWritten(any())).thenReturn(3L);
+        } else {
+            doThrow(new IllegalStateException("no refresh")).when(repository).refreshVertical("tv");
+        }
+
+        service.startBatch(tv, true);
+        OnDemandBatchStatus ended = endOfOnDemandBatch();
+
+        assertThat(ended.state()).isEqualTo(OnDemandBatchStatus.State.FAILED);
+        assertThat(ended.error()).contains("write".equals(failure)
+                ? "up to 3 products queued before its start are not written" : "no refresh");
+        verify(repository).awaitQueuedProductsWritten(any());
+        verify(repository, never()).getProductsMatchingVerticalId(any());
+        verify(completion, never()).replayEprel(any(), any());
+        verify(service, never()).runVertical(any());
+        assertThat(warnings).as("no end of a batch that did not run").isEmpty();
+        assertThat(events).containsExactly("marker+", "marker-");
+        assertThat(service.runningBatch()).isNull();
+    }
+
+    /** Even the report of the failure can fail: the place, the marker and the state are not left taken. */
+    @Test
+    void aFailureWhileReportingTheFailureReleasesThePlaceAndTheMarker() {
+        doThrow(new IllegalStateException() {
+            @Override
+            public String toString() {
+                throw new IllegalStateException("no text");
+            }
+        }).when(service).runVertical(tv);
+
+        service.startBatch(tv, false);
+
+        assertThat(endOfOnDemandBatch().state()).isEqualTo(OnDemandBatchStatus.State.FAILED);
+        assertThat(events).containsExactly("marker+", "marker-");
+        assertThat(service.runningBatch()).isNull();
     }
 
     /** The batch loads its products by a search: the EPREL ones must be written, then visible, before it. */
@@ -379,6 +433,9 @@ class BatchServiceSchedulingTest {
         assertThat(ended.state()).isEqualTo(OnDemandBatchStatus.State.COMPLETED);
         List<Product> offered = List.of(offered(1L));
         InOrder order = inOrder(completion, repository, service);
+        order.verify(repository).awaitQueuedProductsWritten(any());
+        order.verify(repository).refreshVertical("tv");
+        order.verify(repository).getProductsMatchingVerticalId(tv);
         order.verify(completion).replayEprel(offered, tv);
         order.verify(repository).newerOfferStates(eq(offered), any());
         order.verify(repository).addToFullindexationQueue(offered);
@@ -389,23 +446,14 @@ class BatchServiceSchedulingTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "search", "write", "refusal", "refresh" })
+    @ValueSource(strings = { "search", "write", "refresh" })
     void aFailedEprelReplayStartsNoBatch(String failure) throws Exception {
         ProductRepository repository = mock(ProductRepository.class);
         CompletionFacadeService completion = replayingBatch(repository);
         switch (failure) {
             case "search" -> doThrow(new IllegalStateException("EPREL down")).when(completion).replayEprel(any(), any());
-            case "write" -> when(repository.awaitQueuedProductsWritten(any())).thenReturn(1L, 0L);
-            case "refusal" -> {
-                IndexationRejections rejections = new IndexationRejections();
-                rejections.record(4, new IllegalStateException("before the replay"));
-                when(repository.getFullIndexationRejections()).thenReturn(rejections);
-                doAnswer(call -> {
-                    rejections.record(1, new IllegalStateException("refused"));
-                    return null;
-                }).when(repository).addToFullindexationQueue(any());
-            }
-            default -> doThrow(new IllegalStateException("no refresh")).when(repository).refreshVertical("tv");
+            case "write" -> when(repository.awaitQueuedProductsWritten(any())).thenReturn(0L, 1L, 0L);
+            default -> doNothing().doThrow(new IllegalStateException("no refresh")).when(repository).refreshVertical("tv");
         }
 
         service.startBatch(tv, true);
@@ -414,14 +462,37 @@ class BatchServiceSchedulingTest {
         assertThat(ended.state()).isEqualTo(OnDemandBatchStatus.State.FAILED);
         assertThat(ended.error()).contains(switch (failure) {
             case "search" -> "EPREL down";
-            case "write" -> "up to 1 products queued before its end are not written";
-            case "refusal" -> "1 products rejected by Elasticsearch";
+            case "write" -> "up to 1 products queued before the end of the EPREL replay are not written";
             default -> "no refresh";
         });
         verify(service, never()).runVertical(any());
         verify(repository, times("search".equals(failure) ? 0 : 1)).addToFullindexationQueue(any());
+        verify(repository, times(2)).awaitQueuedProductsWritten(any());
+        assertThat(warnings).as("no end of a batch that did not run").isEmpty();
         assertThat(events).containsExactly("marker+", "marker-");
         assertThat(service.runningBatch()).isNull();
+    }
+
+    /** Those of the feeds and of the other verticals are counted together: they warn, they do not stop the batch. */
+    @Test
+    void theProductsRefusedDuringTheEprelReplayAreCountedWithoutStoppingTheBatch() {
+        ProductRepository repository = mock(ProductRepository.class);
+        replayingBatch(repository);
+        IndexationRejections rejections = new IndexationRejections();
+        rejections.record(4, new IllegalStateException("before the batch"));
+        when(repository.getFullIndexationRejections()).thenReturn(rejections);
+        doAnswer(call -> {
+            rejections.record(1, new IllegalStateException("refused"));
+            return null;
+        }).when(repository).addToFullindexationQueue(any());
+        endOfVertical.countDown();
+
+        service.startBatch(tv, true);
+        OnDemandBatchStatus ended = endOfOnDemandBatch();
+
+        assertThat(ended.state()).isEqualTo(OnDemandBatchStatus.State.COMPLETED);
+        assertThat(ended.rejected()).isEqualTo(1);
+        assertThat(warnings).singleElement().asString().contains("1 products rejected by Elasticsearch");
     }
 
     /** A vertical of two products, one without offers, on a service whose EPREL replay and batch are recorded. */

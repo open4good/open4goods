@@ -2797,7 +2797,8 @@ public class ProductRepository implements DisposableBean {
 
 	/**
 	 * Makes the products written so far visible to the searches at once, instead of at the next {@code refresh_interval}
-	 * (80 s): in the global index, and in the index of the vertical when it has one (ADR 0026).
+	 * (80 s): in the global index, where a batch loads all its products from, with or without vertical, and in the index
+	 * of the vertical when it has one (ADR 0026).
 	 *
 	 * @param verticalId the vertical just written
 	 */
