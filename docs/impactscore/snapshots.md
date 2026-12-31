@@ -15,7 +15,7 @@ Le batch garde la note de chaque produit à chaque calcul, et l'échelle qui l'a
 
 - **Dossier** : `api.impactScoreHistoryFolder`, par défaut `<rootFolder>/impactscore-history` (en prod et en bêta `/opt/open4goods/impactscore-history`). Rien n'en est écrit dans le document produit ni dans le mapping Elasticsearch.
 - **Écriture** : `BatchService.batch(vertical)`, après les contrôles de l'ImpactScore et l'instantané mensuel (`ImpactScoreHistoryWriter`). Le jour est celui de Paris (`YYYY-MM-DD`). Chaque fichier est écrit dans un fichier temporaire du même dossier puis renommé : un second batch le même jour remplace les fichiers du jour. Un échec est journalisé (`ERROR`) et n'arrête jamais le batch. Chaque écriture journalise en `INFO` la taille des deux fichiers, le nombre de lignes et le `scaleId`.
-- **Aucune purge** : ces fichiers sont l'historique de la méthode. Volume attendu : environ 74 Mo par an pour les notes, 450 Mo par an pour les copies d'open data. Le dossier doit être compris dans les sauvegardes.
+- **Aucune purge** : ces fichiers sont l'historique de la méthode. Volume attendu : environ 74 Mo par an pour les notes, 450 Mo par an pour les copies d'open data. Le dossier doit être compris dans les sauvegardes : les fichiers sont écrits en `rw-r--r--`, pour que le compte de sauvegarde en lecture seule puisse les copier hors du serveur (open4good/fleet, `roles/nudger_backup`).
 
 ## `<vertical>/<YYYY-MM-DD>.csv.gz`
 
