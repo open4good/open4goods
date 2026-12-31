@@ -318,7 +318,8 @@ public class VerticalsGenerationController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Proposals and vote statistics"),
-            @ApiResponse(responseCode = "404", description = "Vertical not found")
+            @ApiResponse(responseCode = "404", description = "Vertical not found"),
+            @ApiResponse(responseCode = "409", description = "A vote already runs for this vertical, nothing is called")
     })
     public WeightsProposalService.VoteResult runWeightsVote(
             @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop')", required = true)
@@ -331,8 +332,12 @@ public class VerticalsGenerationController {
             @RequestParam(required = false) Integer runs,
             @Parameter(description = "Vote date (ISO), today by default; the same date resumes a vote")
             @RequestParam(required = false) String date) throws Exception {
-        return weightsProposalService.vote(requireVertical(vertical), candidates, models, runs,
-                date == null ? LocalDate.now() : LocalDate.parse(date));
+        try {
+            return weightsProposalService.vote(requireVertical(vertical), candidates, models, runs,
+                    date == null ? LocalDate.now() : LocalDate.parse(date));
+        } catch (WeightsProposalService.VoteAlreadyRunningException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        }
     }
 
     private VerticalConfig requireVertical(String vertical) throws ResourceNotFoundException {

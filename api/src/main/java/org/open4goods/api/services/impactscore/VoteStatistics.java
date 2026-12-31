@@ -6,6 +6,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BinaryOperator;
+
+import org.open4goods.services.prompt.service.provider.ProviderUsage;
 
 /**
  * Statistics of a weights vote (GOU-5819): per criterion, the median and the interquartile range of the accepted
@@ -17,10 +20,42 @@ import java.util.Set;
  * @param betweenModels  the mean share of weight moved between two runs of different models (null under two models)
  * @param movedVsActive  the share of weight moved from the active matrix to {@code medianWeights}
  * @param counts         per model, the number of accepted, rejected and incomplete runs
+ * @param usage          per model, what all its runs consumed, accepted or not
  */
 public record VoteStatistics(Map<String, CriterionSpread> criteria, Map<String, Double> medianWeights,
         Map<String, Double> withinModel, Double betweenModels, Double movedVsActive,
-        Map<String, Map<WeightsProposal.Status, Integer>> counts) {
+        Map<String, Map<WeightsProposal.Status, Integer>> counts, Map<String, ModelUsage> usage) {
+
+    /**
+     * The total of the runs of a model. A provider that reports no cost leaves {@code costUsd} null: it is worked out
+     * from the tokens and the searches, at the prices of the day.
+     *
+     * @param inputTokens      the tokens read
+     * @param outputTokens     the tokens written, reasoning included
+     * @param reasoningTokens  the reasoning part of {@code outputTokens}, or null when no run gives it
+     * @param searches         the web searches, or null when no run gives them
+     * @param costUsd          the cost, or null when no run gives it
+     * @param runsWithoutUsage the runs whose consumption is unknown: above 0, the total is a minimum
+     */
+    public record ModelUsage(long inputTokens, long outputTokens, Long reasoningTokens, Integer searches,
+            Double costUsd, int runsWithoutUsage) {
+
+        private static final ModelUsage NONE = new ModelUsage(0, 0, null, null, null, 0);
+
+        private ModelUsage plus(WeightsProposal run) {
+            Double cost = sum(costUsd, run.costUsd(), Double::sum);
+            ProviderUsage u = run.usage();
+            return u == null
+                    ? new ModelUsage(inputTokens, outputTokens, reasoningTokens, searches, cost, runsWithoutUsage + 1)
+                    : new ModelUsage(inputTokens + u.inputTokens(), outputTokens + u.outputTokens(),
+                            sum(reasoningTokens, u.reasoningTokens(), Long::sum),
+                            sum(searches, u.searches(), Integer::sum), cost, runsWithoutUsage);
+        }
+
+        private static <T> T sum(T a, T b, BinaryOperator<T> add) {
+            return a == null ? b : b == null ? a : add.apply(a, b);
+        }
+    }
 
     /**
      * @param n      accepted proposals
@@ -44,7 +79,10 @@ public record VoteStatistics(Map<String, CriterionSpread> criteria, Map<String, 
             Map<String, Double> active) {
         Map<String, Map<WeightsProposal.Status, Integer>> counts = new LinkedHashMap<>();
         Map<String, List<Map<String, Double>>> byModel = new LinkedHashMap<>();
+        Map<String, ModelUsage> usage = new LinkedHashMap<>();
         for (WeightsProposal proposal : proposals) {
+            usage.put(proposal.modelSpec(),
+                    usage.getOrDefault(proposal.modelSpec(), ModelUsage.NONE).plus(proposal));
             counts.computeIfAbsent(proposal.modelSpec(), k -> new LinkedHashMap<>())
                     .merge(proposal.status(), 1, Integer::sum);
             if (proposal.status() == WeightsProposal.Status.ACCEPTED) {
@@ -88,7 +126,7 @@ public record VoteStatistics(Map<String, CriterionSpread> criteria, Map<String, 
             between = cross.stream().mapToDouble(Double::doubleValue).average().orElse(0);
         }
         Double vsActive = medians.isEmpty() ? null : moved(medians, active, criteria);
-        return new VoteStatistics(spreads, medians, within, between, vsActive, counts);
+        return new VoteStatistics(spreads, medians, within, between, vsActive, counts, usage);
     }
 
     /**

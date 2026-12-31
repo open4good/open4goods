@@ -1,9 +1,13 @@
 package org.open4goods.api.services.impactscore;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
@@ -30,6 +34,7 @@ import org.open4goods.services.prompt.config.GenAiServiceType;
 import org.open4goods.services.prompt.config.PromptConfig;
 import org.open4goods.services.prompt.service.PromptService;
 import org.open4goods.services.prompt.service.provider.ProviderResult;
+import org.open4goods.services.prompt.service.provider.ProviderUsage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -68,6 +73,15 @@ public class WeightsProposalService {
      * @param statistics the vote statistics, also written as {@code <date>-vote.json}
      */
     public record VoteResult(String folder, List<WeightsProposal> proposals, VoteStatistics statistics) {
+    }
+
+    /** A vote already runs for the vertical. */
+    public static class VoteAlreadyRunningException extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        public VoteAlreadyRunningException(String message) {
+            super(message);
+        }
     }
 
     /**
@@ -122,9 +136,34 @@ public class WeightsProposalService {
      * @param runsPerModel runs per model; the configured count when null
      * @param date       the vote date, part of the file names
      * @return the proposals and their statistics
+     * @throws VoteAlreadyRunningException when a vote already runs for this vertical: two would pay each run twice
      * @throws IllegalStateException when the files of that date answer another prompt, or other criteria
      */
     public VoteResult vote(VerticalConfig vConf, Collection<String> candidates, List<String> models,
+            Integer runsPerModel, LocalDate date) throws Exception {
+        Path root = Path.of(config.getProposalsFolder());
+        Files.createDirectories(root);
+        // A file lock, not a flag: the vote can also run from the build host (WeightsVoteManualTest), and the system
+        // frees it when the process dies
+        try (FileChannel channel = FileChannel.open(root.resolve("." + vConf.getId() + ".lock"),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE); FileLock lock = tryLock(channel)) {
+            if (lock == null) {
+                throw new VoteAlreadyRunningException("A vote already runs for " + vConf.getId()
+                        + ": wait for its end, then send the same request to read its result");
+            }
+            return runVote(vConf, candidates, models, runsPerModel, date);
+        }
+    }
+
+    private static FileLock tryLock(FileChannel channel) throws IOException {
+        try {
+            return channel.tryLock();
+        } catch (OverlappingFileLockException e) {
+            return null;
+        }
+    }
+
+    private VoteResult runVote(VerticalConfig vConf, Collection<String> candidates, List<String> models,
             Integer runsPerModel, LocalDate date) throws Exception {
         if (models == null || models.isEmpty()) {
             models = config.getVoteModels();
@@ -190,19 +229,22 @@ public class WeightsProposalService {
             LOGGER.warn("Weights run {} #{} failed for {}: {}", spec, run, vConf.getId(), e.getMessage());
             return new WeightsProposal(vConf.getId(), date.toString(), run, WeightsProposal.Status.INCOMPLETE, spec,
                     null, PROMPT_KEY, fingerprint, version, active, candidates, Map.of(), List.of(),
-                    null, null, System.currentTimeMillis() - start, e.getMessage(), null, null);
+                    null, null, null, System.currentTimeMillis() - start, e.getMessage(), null, null);
         }
         long duration = System.currentTimeMillis() - start;
         Map<String, Object> metadata = result.getMetadata() == null ? Map.of() : result.getMetadata();
         Object responseModel = metadata.get(ProviderResult.META_RESPONSE_MODEL);
         Object cost = metadata.get(ProviderResult.META_COST_USD);
+        Map<String, Object> evidence = new LinkedHashMap<>(metadata);
+        Object usage = evidence.remove(ProviderResult.META_USAGE);
         @SuppressWarnings("unchecked")
-        Map<String, Object> plain = (Map<String, Object>) plain(metadata);
+        Map<String, Object> plain = (Map<String, Object>) plain(evidence);
         return checked(new WeightsProposal(vConf.getId(), date.toString(), run, WeightsProposal.Status.INCOMPLETE,
                 spec, responseModel != null ? responseModel.toString() : null, PROMPT_KEY, fingerprint, version,
                 active, candidates, Map.of(), List.of(),
                 new WeightsProposal.Evidence(List.of(), List.of(), List.of(), Map.of(), plain),
-                cost instanceof Number n ? n.doubleValue() : null, duration, null, null, result.getContent()),
+                cost instanceof Number n ? n.doubleValue() : null, usage instanceof ProviderUsage u ? u : null,
+                duration, null, null, result.getContent()),
                 checker, expected);
     }
 
@@ -220,8 +262,8 @@ public class WeightsProposalService {
         return new WeightsProposal(received.vertical(), received.date(), received.run(), status,
                 received.modelSpec(), received.responseModel(), received.promptKey(), received.promptFingerprint(),
                 received.methodologyVersion(), received.activeWeights(), received.candidates(), weights,
-                checked.rejections(), evidence(metadata, checked), received.costUsd(), received.durationMs(), null,
-                checked.answer(), received.rawContent());
+                checked.rejections(), evidence(metadata, checked), received.costUsd(), received.usage(),
+                received.durationMs(), null, checked.answer(), received.rawContent());
     }
 
     private WeightsProposal read(Path file) throws IOException {

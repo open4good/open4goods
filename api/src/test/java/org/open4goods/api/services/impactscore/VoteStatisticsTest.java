@@ -18,7 +18,7 @@ class VoteStatisticsTest {
 
     private static WeightsProposal proposal(String model, WeightsProposal.Status status, double a) {
         return new WeightsProposal("refrigerator", "2026-12-31", 1, status, model, null, "impactscore-generation",
-                "f", 2, Map.of(), List.of(), Map.of("A", a, "B", 1 - a), List.of(), null, null, 0L, null, null,
+                "f", 2, Map.of(), List.of(), Map.of("A", a, "B", 1 - a), List.of(), null, null, null, 0L, null, null,
                 null);
     }
 

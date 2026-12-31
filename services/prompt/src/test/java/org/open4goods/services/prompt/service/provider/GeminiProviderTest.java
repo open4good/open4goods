@@ -158,4 +158,52 @@ class GeminiProviderTest {
                 .containsEntry(ProviderResult.META_TRUNCATED, true)
                 .containsKey("serverSideToolInvocations");
     }
+
+    private static ProviderResult answer(PromptOptions options,
+            org.mockito.stubbing.Answer<ChatResponse> answer) {
+        GoogleGenAiChatModel chatModel = mock(GoogleGenAiChatModel.class);
+        when(chatModel.call(any(Prompt.class))).thenAnswer(answer);
+        return new GeminiProvider(chatModel).generateText(new ProviderRequest("k", "system", "user", options,
+                RetrievalMode.MODEL_WEB_SEARCH, null, true, Collections.emptyMap()));
+    }
+
+    @Test
+    void usageAddsTheReasoningAndTheToolResultsAndCountsTheQueries() {
+        var message = org.springframework.ai.chat.messages.AssistantMessage.builder().content("{}")
+                .properties(Map.of("serverSideToolInvocations", java.util.List.of(
+                        Map.of("type", "toolCall", "args", Map.of("queries", java.util.List.of("froid", "EPREL"))),
+                        Map.of("type", "toolResponse", "response", Map.of()),
+                        Map.of("type", "toolCall", "args", Map.of("queries", java.util.List.of("bruit"))))))
+                .build();
+        var usage = org.springframework.ai.google.genai.metadata.GoogleGenAiUsage.from(
+                com.google.genai.types.GenerateContentResponseUsageMetadata.builder().promptTokenCount(1000)
+                        .toolUsePromptTokenCount(500).candidatesTokenCount(200).thoughtsTokenCount(3000)
+                        .totalTokenCount(4700).build());
+        ChatResponse response = new ChatResponse(Collections.singletonList(new Generation(message)),
+                org.springframework.ai.chat.metadata.ChatResponseMetadata.builder().usage(usage).build());
+
+        PromptOptions options = new PromptOptions();
+        options.setTimeoutMs(60_000L);
+
+        org.assertj.core.api.Assertions.assertThat(answer(options, call -> response).getMetadata())
+                .containsEntry(ProviderResult.META_USAGE, new ProviderUsage(1500, 3200, 3000L, 3));
+    }
+
+    @Test
+    void callIsStoppedAtThePromptTimeout() throws Exception {
+        PromptOptions options = new PromptOptions();
+        options.setTimeoutMs(100L);
+        java.util.concurrent.CountDownLatch interrupted = new java.util.concurrent.CountDownLatch(1);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> answer(options, call -> {
+            try {
+                Thread.sleep(30_000);
+            } catch (InterruptedException e) {
+                interrupted.countDown();
+            }
+            return null;
+        })).isInstanceOf(IllegalStateException.class).hasMessageContaining("within 100 ms");
+
+        assertTrue(interrupted.await(5, java.util.concurrent.TimeUnit.SECONDS), "The call must not go on alone");
+    }
 }

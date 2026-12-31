@@ -5,7 +5,7 @@ The **Prompt Service** is part of the [open4goods](https://github.com/open4good/
 ## Features
 
 - Loads YAML prompt templates from a configurable folder.
-- Supports multiple AI backends (OpenAI and Gemini).
+- Supports multiple AI backends (OpenAI, Gemini, and Claude through its CLI).
 - Evaluates dynamic variables in prompt templates.
 - Returns both raw and parsed responses.
 
@@ -96,6 +96,13 @@ gen-ai-config:
     timeout-minutes: 20
     max-budget-usd: 2          # optional, per call
 ```
+
+The command starts in an empty temporary folder with `--safe-mode`. Do not enable it on a server that runs as root.
+
+### Consumption
+
+Each provider result carries a `ProviderUsage` under `ProviderResult.META_USAGE`: input and output tokens (reasoning
+included), reasoning tokens and web searches. A value the provider does not give is `null`.
 
 
 ### Testing

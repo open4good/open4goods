@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.apache.pdfbox.Loader;
@@ -34,19 +35,40 @@ public class HttpEvidence implements ProposalChecker.Evidence {
 
     static final String SPARQL_ENDPOINT = "https://publications.europa.eu/webapi/rdf/sparql";
     static final String CELEX_REPOSITORY = "http://publications.europa.eu/resource/celex/";
+    private static final int MAX_REDIRECTS = 5;
+    private static final Set<Integer> REDIRECTS = Set.of(301, 302, 303, 307, 308);
     private static final int MAX_BYTES = 20 * 1024 * 1024;
     private static final Pattern SCRIPTS = Pattern.compile("(?is)<(script|style|noscript)[^>]*>.*?</\\1>");
     private static final Pattern TAGS = Pattern.compile("(?s)<[^>]+>");
 
+    /** Tells whether an address may be called. */
+    @FunctionalInterface
+    interface AddressRule {
+        boolean allows(URI uri) throws IOException;
+    }
+
+    private final String celexRepository;
+    private final AddressRule rule;
+    // Redirects are followed by hand: each address is checked before it is called
     private final HttpClient client = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.NORMAL)
+            .followRedirects(HttpClient.Redirect.NEVER)
             .connectTimeout(Duration.ofSeconds(15))
             .build();
     private final ObjectMapper mapper = new ObjectMapper();
 
+    public HttpEvidence() {
+        this(CELEX_REPOSITORY, HttpEvidence::isPublic);
+    }
+
+    HttpEvidence(String celexRepository, AddressRule rule) {
+        this.celexRepository = celexRepository;
+        this.rule = rule;
+    }
+
     /**
      * {@inheritDoc} EUR-Lex answers robots with a challenge page (HTTP 202), so an EU text is read from the public
-     * repository of the Publications Office, in French and in English.
+     * repository of the Publications Office, in French and in English. When the Office fails for one of them, the
+     * text is unavailable for now: a quote may be in the language that did not answer, and EUR-Lex cannot tell.
      */
     @Override
     public ProposalChecker.Page fetch(String url) {
@@ -54,7 +76,10 @@ public class HttpEvidence implements ProposalChecker.Evidence {
         if (celex != null) {
             StringBuilder text = new StringBuilder();
             for (String language : List.of("fra", "eng")) {
-                ProposalChecker.Page page = get(CELEX_REPOSITORY + celex, language);
+                ProposalChecker.Page page = get(celexRepository + celex, language);
+                if (page.status() == 0 || page.status() == 429 || page.status() >= 500) {
+                    throw new IllegalStateException("Office des publications indisponible, HTTP " + page.status());
+                }
                 if (page.status() == 200) {
                     text.append(page.text()).append('\n');
                 }
@@ -69,22 +94,30 @@ public class HttpEvidence implements ProposalChecker.Evidence {
     private ProposalChecker.Page get(String url, String language) {
         try {
             URI uri = URI.create(url.trim());
-            if (!isPublic(uri)) {
-                LOGGER.warn("Cited page {} is not a public web page", url);
-                return new ProposalChecker.Page(0, "");
+            for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+                if (!rule.allows(uri)) {
+                    LOGGER.warn("Cited page {} leads to {}, not a public web page", url, uri);
+                    return new ProposalChecker.Page(0, "");
+                }
+                HttpRequest request = HttpRequest.newBuilder(uri)
+                        .timeout(Duration.ofSeconds(30))
+                        .header("User-Agent", "Mozilla/5.0 (compatible; open4goods-proposal-check)")
+                        .header("Accept",
+                                "application/xhtml+xml,text/html,application/pdf;q=0.9,text/plain;q=0.9,*/*;q=0.5")
+                        .header("Accept-Language", language)
+                        .GET().build();
+                HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+                try (InputStream in = response.body()) {
+                    Optional<String> location = response.headers().firstValue("Location");
+                    if (!REDIRECTS.contains(response.statusCode()) || location.isEmpty()) {
+                        return new ProposalChecker.Page(response.statusCode(),
+                                response.statusCode() < 400 ? text(in.readNBytes(MAX_BYTES)) : "");
+                    }
+                    uri = uri.resolve(location.get().trim());
+                }
             }
-            HttpRequest request = HttpRequest.newBuilder(uri)
-                    .timeout(Duration.ofSeconds(30))
-                    .header("User-Agent", "Mozilla/5.0 (compatible; open4goods-proposal-check)")
-                    .header("Accept", "application/xhtml+xml,text/html,application/pdf;q=0.9,text/plain;q=0.9,*/*;q=0.5")
-                    .header("Accept-Language", language)
-                    .GET().build();
-            HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            byte[] body;
-            try (InputStream in = response.body()) {
-                body = in.readNBytes(MAX_BYTES);
-            }
-            return new ProposalChecker.Page(response.statusCode(), response.statusCode() < 400 ? text(body) : "");
+            LOGGER.info("Cited page {} redirects more than {} times", url, MAX_REDIRECTS);
+            return new ProposalChecker.Page(0, "");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("interrupted", e);
@@ -104,11 +137,17 @@ public class HttpEvidence implements ProposalChecker.Evidence {
         }
         for (InetAddress address : InetAddress.getAllByName(uri.getHost())) {
             if (address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress()
-                    || address.isAnyLocalAddress()) {
+                    || address.isAnyLocalAddress() || isUniqueLocal(address)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** IPv6 private addresses, {@code fc00::/7}, which the JDK does not report as site local. */
+    private static boolean isUniqueLocal(InetAddress address) {
+        byte[] bytes = address.getAddress();
+        return bytes.length == 16 && (bytes[0] & 0xfe) == 0xfc;
     }
 
     /**

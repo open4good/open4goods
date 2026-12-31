@@ -3,6 +3,8 @@ package org.open4goods.api.services.impactscore;
 import java.util.List;
 import java.util.Map;
 
+import org.open4goods.services.prompt.service.provider.ProviderUsage;
+
 /**
  * One run of the weights generator, written as {@code proposals/<vertical>/<date>-<model>-<n>.json} (GOU-5819).
  * It sits beside the method in force and never replaces it.
@@ -23,6 +25,7 @@ import java.util.Map;
  * @param rejections         the reasoned rejections, empty when accepted
  * @param evidence           the queries and pages of the run
  * @param costUsd            the cost reported by the provider, or null
+ * @param usage              the tokens and searches reported by the provider, or null
  * @param durationMs         the duration of the call
  * @param error              the provider error of an incomplete run, or null
  * @param answer             the parsed answer, or null
@@ -31,8 +34,8 @@ import java.util.Map;
 public record WeightsProposal(String vertical, String date, int run, Status status, String modelSpec,
         String responseModel, String promptKey, String promptFingerprint, int methodologyVersion,
         Map<String, Double> activeWeights, List<String> candidates, Map<String, Double> weights,
-        List<ProposalChecker.Rejection> rejections, Evidence evidence, Double costUsd, long durationMs, String error,
-        WeightsAnswer answer, String rawContent) {
+        List<ProposalChecker.Rejection> rejections, Evidence evidence, Double costUsd,
+        ProviderUsage usage, long durationMs, String error, WeightsAnswer answer, String rawContent) {
 
     /** The outcome of a run. */
     public enum Status {

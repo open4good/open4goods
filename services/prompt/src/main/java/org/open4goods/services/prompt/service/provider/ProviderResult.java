@@ -19,6 +19,8 @@ public class ProviderResult {
     public static final String META_SEARCH_QUERIES = "webSearchQueries";
     /** Metadata key: the cost of the call in US dollars, when the provider reports it. */
     public static final String META_COST_USD = "costUsd";
+    /** Metadata key: the tokens and searches of the call, as a {@link ProviderUsage}. */
+    public static final String META_USAGE = "usage";
 
     private final GenAiServiceType provider;
     private final String model;

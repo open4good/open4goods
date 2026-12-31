@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.open4goods.services.prompt.config.GenAiServiceType;
 import org.open4goods.services.prompt.config.PromptOptions;
@@ -12,10 +16,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions;
+import org.springframework.ai.google.genai.metadata.GoogleGenAiUsage;
 import org.springframework.ai.google.genai.schema.JsonSchemaConverter;
 import org.springframework.ai.util.json.schema.JsonSchemaGenerator;
 import org.springframework.util.StringUtils;
@@ -54,11 +60,39 @@ public class GeminiProvider implements GenAiProvider {
 		GoogleGenAiChatOptions options = buildOptions(request.getOptions(), request.getRetrievalMode(),
 				request.isAllowWebSearch(), request.getJsonSchema());
 
-		ChatResponse response = chatModel.call(buildPrompt(request, options));
+		ChatResponse response = call(buildPrompt(request, options),
+				request.getOptions() == null ? null : request.getOptions().getTimeoutMs());
 		String content = response.getResult().getOutput().getText();
 		Map<String, Object> metadata = new LinkedHashMap<>(extractGroundingMetadata(response));
 		addAnswerMetadata(response, metadata);
 		return new ProviderResult(service(), options.getModel(), content, content, metadata);
+	}
+
+	/**
+	 * Calls the model, no longer than the prompt's {@code timeoutMs}, retries included. The Google client only takes
+	 * a timeout for all its calls, so the bound is set here, on a thread that is interrupted when it is reached.
+	 */
+	private ChatResponse call(Prompt prompt, Long timeoutMs) {
+		if (timeoutMs == null) {
+			return chatModel.call(prompt);
+		}
+		FutureTask<ChatResponse> task = new FutureTask<>(() -> chatModel.call(prompt));
+		Thread.ofVirtual().name("gemini-call").start(task);
+		try {
+			return task.get(timeoutMs, TimeUnit.MILLISECONDS);
+		} catch (TimeoutException e) {
+			task.cancel(true);
+			throw new IllegalStateException("Gemini gave no answer within " + timeoutMs + " ms", e);
+		} catch (InterruptedException e) {
+			task.cancel(true);
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Gemini call interrupted", e);
+		} catch (ExecutionException e) {
+			if (e.getCause() instanceof RuntimeException cause) {
+				throw cause;
+			}
+			throw new IllegalStateException("Gemini call failed: " + e.getCause().getMessage(), e.getCause());
+		}
 	}
 
 	private GoogleGenAiChatOptions buildOptions(PromptOptions options, RetrievalMode retrievalMode,
@@ -187,5 +221,46 @@ public class GeminiProvider implements GenAiProvider {
 		if (properties != null && properties.get("serverSideToolInvocations") != null) {
 			metadata.put("serverSideToolInvocations", properties.get("serverSideToolInvocations"));
 		}
+		Usage usage = response.getMetadata() == null ? null : response.getMetadata().getUsage();
+		if (usage != null && usage.getTotalTokens() != null && usage.getTotalTokens() > 0) {
+			metadata.put(ProviderResult.META_USAGE, usage(usage, searches(metadata.get("serverSideToolInvocations"))));
+		}
+	}
+
+	/** Gemini counts the reasoning and the tool results beside the answer and the prompt: they are added here. */
+	private static ProviderUsage usage(Usage usage, Integer searches) {
+		long input = orZero(usage.getPromptTokens());
+		long output = orZero(usage.getCompletionTokens());
+		Long reasoning = null;
+		if (usage instanceof GoogleGenAiUsage google) {
+			input += orZero(google.getToolUsePromptTokenCount());
+			reasoning = orZero(google.getThoughtsTokenCount());
+			output += reasoning;
+		}
+		return new ProviderUsage(input, output, reasoning, searches);
+	}
+
+	private static long orZero(Integer value) {
+		return value == null ? 0 : value;
+	}
+
+	/**
+	 * Counts the search queries, the unit Google bills, not the calls: one call may hold several.
+	 *
+	 * @param invocations the server-side tool invocations kept by Spring AI, or null
+	 * @return the number of queries, or null when the answer tells nothing about its tools
+	 */
+	private static Integer searches(Object invocations) {
+		if (!(invocations instanceof List<?> list)) {
+			return null;
+		}
+		int count = 0;
+		for (Object invocation : list) {
+			if (invocation instanceof Map<?, ?> map && map.get("args") instanceof Map<?, ?> args
+					&& args.get("queries") instanceof List<?> queries) {
+				count += queries.size();
+			}
+		}
+		return count;
 	}
 }

@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 import org.open4goods.services.prompt.config.GenAiServiceType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.FileSystemUtils;
 import org.springframework.util.StringUtils;
 
 import tools.jackson.databind.JsonNode;
@@ -25,7 +28,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Claude provider through the Claude Code CLI connected on the host ({@code claude -p}), with no API key of its
  * own (GOU-5819). It runs the CLI without a shell, sends the user prompt on the standard input, allows only the
- * WebSearch and WebFetch tools, and reads the {@code stream-json} output: the answer, the model that answered,
+ * WebSearch and WebFetch tools, starts in an empty folder in safe mode so that no {@code CLAUDE.md} nor setting of
+ * the host enters the prompt, and reads the {@code stream-json} output: the answer, the model that answered,
  * the cost, and every search query and fetched page.
  * <p>
  * Registered only when {@code gen-ai-config.claude-cli.enabled} is true (see
@@ -83,7 +87,8 @@ public class ClaudeCliProvider implements GenAiProvider {
 
     List<String> buildCommand(ProviderRequest request, String model) {
         List<String> command = new ArrayList<>(List.of(executable, "-p", "--output-format", "stream-json",
-                "--verbose", "--model", model, "--no-session-persistence", "--strict-mcp-config"));
+                "--verbose", "--model", model, "--no-session-persistence", "--strict-mcp-config",
+                "--safe-mode"));
         String tools = request.isAllowWebSearch() ? "WebSearch,WebFetch" : "";
         command.addAll(List.of("--tools", tools));
         if (!tools.isEmpty()) {
@@ -144,7 +149,10 @@ public class ClaudeCliProvider implements GenAiProvider {
         }
         if (result.path("is_error").asBoolean(false)) {
             throw new IllegalStateException("Claude CLI error (" + result.path("subtype").asText() + "): "
-                    + abbreviate(result.path("result").asText()));
+                    + abbreviate(result.path("result").asText())
+                    // A run stopped by its budget is paid all the same
+                    + (result.path("total_cost_usd").isNumber()
+                            ? ", cost " + result.path("total_cost_usd").asDouble() + " USD" : ""));
         }
         String content = result.hasNonNull("structured_output")
                 ? objectMapper.writeValueAsString(result.get("structured_output"))
@@ -163,7 +171,34 @@ public class ClaudeCliProvider implements GenAiProvider {
         if (result.path("total_cost_usd").isNumber()) {
             metadata.put(ProviderResult.META_COST_USD, result.path("total_cost_usd").asDouble());
         }
+        ProviderUsage usage = usage(result.path("modelUsage"), queries.size());
+        if (usage != null) {
+            metadata.put(ProviderResult.META_USAGE, usage);
+        }
         return new ProviderResult(service(), requestedModel, content, content, metadata);
+    }
+
+    /**
+     * Sums every model of the run, helper models included. The CLI does not tell the reasoning tokens apart.
+     *
+     * @param modelUsage the usage per model of the result line
+     * @param seenSearches the searches seen in the messages, used when the CLI counts none
+     * @return the usage, or null when the CLI gives none
+     */
+    private static ProviderUsage usage(JsonNode modelUsage, int seenSearches) {
+        if (modelUsage.isEmpty()) {
+            return null;
+        }
+        long input = 0;
+        long output = 0;
+        int searches = 0;
+        for (JsonNode model : modelUsage) {
+            input += model.path("inputTokens").asLong(0) + model.path("cacheReadInputTokens").asLong(0)
+                    + model.path("cacheCreationInputTokens").asLong(0);
+            output += model.path("outputTokens").asLong(0);
+            searches += model.path("webSearchRequests").asInt(0);
+        }
+        return new ProviderUsage(input, output, null, Math.max(searches, seenSearches));
     }
 
     /** The model with the most output tokens: the one that wrote the answer, not a helper model. */
@@ -185,7 +220,18 @@ public class ClaudeCliProvider implements GenAiProvider {
     }
 
     private static String runProcess(List<String> command, String stdin, Duration timeout) throws IOException {
-        Process process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        Path folder = Files.createTempDirectory("claude-cli-");
+        try {
+            return runProcess(command, stdin, timeout, folder);
+        } finally {
+            FileSystemUtils.deleteRecursively(folder);
+        }
+    }
+
+    private static String runProcess(List<String> command, String stdin, Duration timeout, Path folder)
+            throws IOException {
+        Process process = new ProcessBuilder(command).directory(folder.toFile())
+                .redirectError(ProcessBuilder.Redirect.DISCARD).start();
         CompletableFuture<byte[]> stdout = CompletableFuture.supplyAsync(() -> readAll(process.getInputStream()));
         try (OutputStream in = process.getOutputStream()) {
             in.write((stdin == null ? "" : stdin).getBytes(StandardCharsets.UTF_8));

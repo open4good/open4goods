@@ -23,6 +23,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -35,6 +41,7 @@ import org.open4goods.services.prompt.config.GenAiServiceType;
 import org.open4goods.services.prompt.config.PromptConfig;
 import org.open4goods.services.prompt.service.PromptService;
 import org.open4goods.services.prompt.service.provider.ProviderResult;
+import org.open4goods.services.prompt.service.provider.ProviderUsage;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -321,5 +328,67 @@ class WeightsProposalServiceTest {
                 .isEqualTo("2026-12-31-models-gemini-3-1.json");
         assertThat(WeightsProposalService.fileName(LocalDate.parse("2026-12-31"), "CLAUDE_CLI", 1))
                 .isEqualTo("2026-12-31-claude_cli-1.json");
+    }
+
+    @Test
+    void consumptionIsKeptPerRunAndTotalledPerModel() throws Exception {
+        PromptService promptService = promptService();
+        ProviderResult openAi = new ProviderResult(GenAiServiceType.OPEN_AI, "o", "{}", answer(WEIGHTS), Map.of(
+                ProviderResult.META_USAGE, new ProviderUsage(9000, 2500, 1800L, 4)));
+        ProviderResult cut = new ProviderResult(GenAiServiceType.OPEN_AI, "o", "{}", "", Map.of(
+                ProviderResult.META_TRUNCATED, true,
+                ProviderResult.META_USAGE, new ProviderUsage(1000, 32000, 32000L, 1)));
+        when(promptService.executeResolved(any(), eq(GenAiServiceType.OPEN_AI), eq("o"))).thenReturn(openAi, cut)
+                .thenThrow(new IllegalStateException("HTTP 500"));
+        when(promptService.executeResolved(any(), eq(GenAiServiceType.CLAUDE_CLI), eq("c")))
+                .thenReturn(new ProviderResult(GenAiServiceType.CLAUDE_CLI, "c", "{}", answer(WEIGHTS), Map.of(
+                        ProviderResult.META_COST_USD, 0.5,
+                        ProviderResult.META_USAGE, new ProviderUsage(100, 200, null, 2))));
+
+        WeightsProposalService.VoteResult vote = service(promptService).vote(refrigerator, List.of(CANDIDATE),
+                List.of("OPEN_AI:o", "CLAUDE_CLI:c"), 3, LocalDate.parse("2026-12-31"));
+
+        // A rejected answer is paid too; a failed call has an unknown consumption
+        assertThat(vote.statistics().usage())
+                .containsEntry("OPEN_AI:o", new VoteStatistics.ModelUsage(10000, 34500, 33800L, 5, null, 1))
+                .containsEntry("CLAUDE_CLI:c", new VoteStatistics.ModelUsage(300, 600, null, 6, 1.5, 0));
+        Path folder = proposals.resolve("refrigerator");
+        JsonNode run = MAPPER.readTree(folder.resolve("2026-12-31-o-1.json").toFile());
+        assertThat(run.path("usage").path("reasoningTokens").asLong()).isEqualTo(1800);
+        assertThat(run.path("usage").path("searches").asInt()).isEqualTo(4);
+        assertThat(MAPPER.readTree(folder.resolve("2026-12-31-vote.json").toFile()).path("usage").path("OPEN_AI:o")
+                .path("outputTokens").asLong()).isEqualTo(34500);
+    }
+
+    @Test
+    void secondVoteIsRefusedWhileTheFirstRuns() throws Exception {
+        PromptService promptService = promptService();
+        CountDownLatch calling = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(promptService.executeResolved(any(), eq(GenAiServiceType.GEMINI), eq("g"))).thenAnswer(call -> {
+            calling.countDown();
+            assertThat(release.await(30, TimeUnit.SECONDS)).isTrue();
+            return result(GenAiServiceType.GEMINI, "g", WEIGHTS, false);
+        });
+        LocalDate date = LocalDate.parse("2026-12-31");
+        WeightsProposalService service = service(promptService);
+        Callable<WeightsProposalService.VoteResult> vote = () -> service.vote(refrigerator, List.of(CANDIDATE),
+                List.of("GEMINI:g"), 1, date);
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Future<WeightsProposalService.VoteResult> first = executor.submit(vote);
+            try {
+                assertThat(calling.await(30, TimeUnit.SECONDS)).isTrue();
+                org.assertj.core.api.Assertions.assertThatThrownBy(vote::call)
+                        .isInstanceOf(WeightsProposalService.VoteAlreadyRunningException.class);
+            } finally {
+                release.countDown();
+            }
+            assertThat(first.get(30, TimeUnit.SECONDS).proposals()).hasSize(1);
+        }
+
+        // Once it ends, the same request reads its result without another call
+        assertThat(vote.call().proposals()).extracting(WeightsProposal::status)
+                .containsExactly(WeightsProposal.Status.ACCEPTED);
+        verify(promptService, times(1)).executeResolved(any(), any(), any());
     }
 }

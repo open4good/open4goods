@@ -15,6 +15,9 @@ jamais écrits par ce circuit : les modifier reste une PR relue (GOU-5819).
    `proposals/<verticale>/<date>-<modèle>-<n>.json`.
 5. Le vote écrit ses statistiques dans `proposals/<verticale>/<date>-vote.json`.
 
+Un seul vote à la fois par verticale : tant que le premier tourne, un second reçoit une réponse 409. Le verrou est le
+fichier `proposals/.<verticale>.lock` ; il se libère même si le serveur s'arrête en cours de vote.
+
 Code : `WeightsProposalService` (vote), `ProposalChecker` et `HttpEvidence` (contrôles), `VoteStatistics`,
 paquet `org.open4goods.api.services.impactscore`.
 
@@ -42,6 +45,7 @@ gardé dans le fichier (`activeWeights`) pour mesurer l'écart.
 | `weights` | les poids proposés, tels quels : une somme fausse n'est pas corrigée |
 | `rejections` | contrôle en échec, critère concerné, raison |
 | `evidence` | requêtes et pages rendues par le fournisseur, requêtes déclarées par le modèle, statut HTTP des pages contrôlées, métadonnées brutes |
+| `usage` | consommation : `inputTokens`, `outputTokens` (raisonnement compris), `reasoningTokens`, `searches` ; `null` pour ce que le fournisseur ne dit pas |
 | `costUsd`, `durationMs` | coût quand le fournisseur le donne (Claude), durée |
 | `answer`, `rawContent` | réponse lue ; réponse brute |
 
@@ -63,13 +67,14 @@ Une réponse en échec est gardée avec ses motifs. Rien n'est réparé.
 | `REPEALED_EU_TEXT` | le texte de l'Union européenne est abrogé, ou son numéro CELEX inconnu |
 | `DEAD_LINK` | la page ne répond pas ou n'existe pas |
 | `QUOTE_NOT_FOUND` | la citation n'est pas dans la page, ou est trop courte pour prouver quelque chose |
-| `CHECK_UNAVAILABLE` | la page ou le registre ne répond pas pour l'instant : passage `INCOMPLETE`, pas rejeté |
+| `CHECK_UNAVAILABLE` | la page ou le registre ne répond pas pour l'instant, même dans une seule langue pour un texte européen : passage `INCOMPLETE`, pas rejeté |
 
 - **Textes européens** : EUR-Lex renvoie une page anti-robot aux programmes. Le texte et sa validité sont donc lus à
   l'Office des publications (CELLAR et SPARQL), par le numéro CELEX. Pour une version consolidée, c'est l'acte de base
   qui est contrôlé.
 - **Citations** : comparées sans tenir compte des espaces, des majuscules ni des coupures de ligne, dans le texte
   d'une page HTML ou d'un PDF. Un site qui refuse les programmes (réponse 403) ne peut pas servir de preuve.
+- **Adresses** : seules les adresses publiques sont lues. Chaque redirection est vérifiée avant d'être suivie.
 
 Ces contrôles prouvent qu'une source existe et dit ce qui est cité. Ils ne prouvent pas que le poids est juste.
 
@@ -83,6 +88,9 @@ Ces contrôles prouvent qu'une source existe et dit ce qui est cité. Ils ne pro
   déplacée entre deux passages d'un même modèle (`withinModel`) et entre modèles (`betweenModels`) ; médianes ramenées
   à une somme de 1 (`medianWeights`) ; part déplacée par rapport à la matrice active (`movedVsActive`) ; passages
   acceptés, rejetés et incomplets par modèle.
+- **Consommation**, sur tous les passages, acceptés ou non : total par modèle dans `usage` de `<date>-vote.json`
+  (tokens, recherches, `costUsd`). Gemini et OpenAI ne donnent pas de coût : calcule-le avec leurs prix du jour.
+  `runsWithoutUsage` compte les passages dont la consommation est inconnue ; le total est alors un minimum.
 
 ## Réglages
 
@@ -97,9 +105,43 @@ Accès des fournisseurs :
 - **Gemini** : projet et identifiants Vertex ;
 - **OpenAI** : `spring.ai.openai.api-key` ;
 - **Claude** : la commande `claude` de l'hôte, déjà connectée à un compte. Éteint par défaut, s'allume par
-  `gen-ai-config.claude-cli.enabled: true` (`command`, `timeout-minutes`, `max-budget-usd`).
+  `gen-ai-config.claude-cli.enabled: true` (`command`, `timeout-minutes`, `max-budget-usd`). La commande part dans un
+  dossier temporaire vide, avec `--safe-mode` : elle ne charge ni les consignes ni les réglages de l'hôte.
 
-Un fournisseur absent donne des passages `INCOMPLETE` ; le vote continue avec les autres.
+**N'allume pas Claude sur l'API de la bêta** : elle tourne en root, et une page web lue par le modèle ne doit pas
+pouvoir agir avec ces droits. Lance ses passages depuis un autre hôte (section suivante).
+
+Un fournisseur absent donne des passages `INCOMPLETE` ; le vote continue avec les autres. Un appel à Gemini ou à OpenAI
+est arrêté au bout de `timeoutMs`, réglé dans le prompt. Un refus d'OpenAI garde son code HTTP et le début de sa réponse
+dans `error`.
+
+## Voter avec Claude hors du serveur
+
+`WeightsVoteManualTest` fait le même vote que le serveur, avec les mêmes contrôles et les mêmes fichiers. Il est éteint
+par défaut et **appelle le vrai modèle**. Depuis la racine du dépôt, sur un hôte où `claude auth status` répond
+`loggedIn: true` :
+
+```bash
+mvn test -pl api -am -Dtest=WeightsVoteManualTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dimpactscore.vote.vertical=refrigerator \
+  -Dimpactscore.vote.prompts=/chemin/open4goods-config/prompts \
+  -Dimpactscore.vote.output=/chemin/proposals \
+  -Dimpactscore.vote.runs=5
+```
+
+| Propriété `impactscore.vote.*` | Rôle | Par défaut |
+|---|---|---|
+| `vertical` | verticale ; sans elle, le test est ignoré | obligatoire |
+| `prompts` | dossier des prompts d'`open4goods-config` | obligatoire |
+| `output` | dossier des propositions, hors de `target` qu'un build efface | obligatoire |
+| `candidates`, `models` | listes séparées par des virgules ; seuls les modèles `CLAUDE_CLI` répondent ici | aucun, `CLAUDE_CLI:claude-opus-5-6` |
+| `runs`, `date` | passages par modèle ; date du vote | 1, aujourd'hui |
+| `command`, `timeout-minutes`, `max-budget-usd` | commande, délai et plafond **par passage** | `claude`, 20, 3 |
+
+Le test échoue si un passage reste `INCOMPLETE` : relance la même commande avec la même `date`, seuls ces passages sont
+refaits. Pour réunir ce vote et celui de la bêta, prends la même date et les mêmes `candidates`, copie les fichiers de
+propositions dans le même dossier, puis relance le vote avec tous les modèles et le même `runs` : les passages déjà
+faits sont relus, sans nouvel appel.
 
 ## Le prompt
 
