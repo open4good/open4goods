@@ -17,7 +17,7 @@ Comptez **100 à 150 litres pour une personne seule, puis environ 50 litres de p
 | 3 à 4 personnes | 250 à 350 L | combiné |
 | 5 personnes et plus | 350 L et plus | combiné ou multiporte |
 
-Ce sont des repères : vos habitudes de courses et de congélation peuvent décaler le curseur d'une tranche. Pour chaque foyer, la suite vous montre les modèles les mieux notés à l'Impact Score, la note sur 20 de Nudger. Elle repose surtout sur la consommation d'énergie (plus de la moitié de la note), puis la garantie, le bruit, le poids et la qualité des données.
+Ce sont des repères : vos habitudes de courses et de congélation peuvent décaler le curseur d'une tranche. Pour chaque foyer, la suite vous montre les modèles les mieux notés à l'Impact Score, la note sur 20 de Nudger. Elle repose surtout sur la classe énergie (plus de la moitié de la note), puis la garantie, le bruit et le poids.
 
 ## Les critères qui changent le choix
 

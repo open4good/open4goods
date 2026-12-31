@@ -17,7 +17,7 @@ Bei gleichem Nutzinhalt trennt der Verbrauch die beiden nicht grundsätzlich: Ve
 | Statisch | Von Hand | Je nach Fach unterschiedlich | Kleines Budget, 1 bis 2 Personen |
 | Umluft (No Frost) | Automatisch | Gleichmäßig | Großer Nutzinhalt, viel Tiefkühlkost |
 
-Für jeden Typ zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20. Sie beruht vor allem auf dem Energieverbrauch, dann auf Garantie, Lautstärke und Datenqualität.
+Für jeden Typ zeigen wir unten die Modelle mit dem besten ImpactScore, der Note von 20. Sie beruht vor allem auf der Energieeffizienzklasse (mehr als die Hälfte der Note), dann auf Garantie, Lautstärke und Gewicht.
 
 ## Welche Kriterien ändern die Wahl?
 
