@@ -85,7 +85,8 @@ final class ImpactScoreV3Mapping {
                     ImpactScoreCriterionRationale rationale = config.criterionRationale(key);
                     Scale scale = frozen.contains(key) ? scale(vertical, key) : null;
                     return new ImpactScoreCriterionConfigDto(key, entry.getValue(), frozen.contains(key) ? null : BRAND,
-                            rationale == null ? null : edition.localise(rationale.getSentence()), sources(rationale),
+                            rationale == null ? null : text(edition.localise(rationale.getSentence())),
+                            sources(rationale),
                             scale == null ? null : scale.type(), scale == null ? null : scale.worstValue(),
                             scale == null ? null : scale.bestValue(), scale == null ? null : scale.grades(),
                             scale == null ? null : scale.lowValue());
@@ -142,9 +143,14 @@ final class ImpactScoreV3Mapping {
             return null;
         }
         List<ImpactScoreCriterionSourceDto> sources = rationale.getSources().stream()
-                .filter(source -> source != null && source.getTitle() != null && source.getUrl() != null
+                .filter(source -> source != null && text(source.getTitle()) != null && source.getUrl() != null
                         && source.getUrl().startsWith("https://"))
-                .map(source -> new ImpactScoreCriterionSourceDto(source.getTitle(), source.getUrl())).toList();
+                .map(source -> new ImpactScoreCriterionSourceDto(source.getTitle().trim(), source.getUrl())).toList();
         return sources.isEmpty() ? null : sources;
+    }
+
+    /** A text to serve, {@code null} when there is none: an empty text is absent from the JSON, never served empty. */
+    static String text(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }
