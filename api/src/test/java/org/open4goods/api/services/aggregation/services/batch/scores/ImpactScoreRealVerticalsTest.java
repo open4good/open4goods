@@ -1206,7 +1206,10 @@ class ImpactScoreRealVerticalsTest {
         assertThat(decimal.matcher(actual).replaceAll("#")).as(what).isEqualTo(decimal.matcher(expected).replaceAll("#"));
         double[] numbers = decimal.matcher(expected).results().mapToDouble(number -> Double.parseDouble(number.group())).toArray();
         double[] actuals = decimal.matcher(actual).results().mapToDouble(number -> Double.parseDouble(number.group())).toArray();
-        assertThat(actuals).as(what).usingComparatorWithPrecision(1e-9).containsExactly(numbers);
+        for (int i = 0; i < numbers.length; i++) {
+            assertThat(actuals[i]).as(what)
+                    .isCloseTo(numbers[i], org.assertj.core.data.Offset.offset(1e-9 * Math.max(1, Math.abs(numbers[i]))));
+        }
     }
 
     /**

@@ -793,8 +793,8 @@ public class ProductRepository implements DisposableBean {
 	 * {@code docs/impactscore/v2-design.md}, section 4.2), so that the sitemap keeps no product the site shows as
 	 * not rated: in version 1, a score without {@code impactScoreMeta.methodologyVersion} (legacy) or of version 1;
 	 * from version 2, a score of that version only, and in version 3 one of version 2 too until the batch
-	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}); without offers, a score of the current revision only
-	 * ({@link #currentImpactScoreQuery(int, String, Collection)}).
+	 * ({@link ImpactScoreConfig#currentMethodologyVersions(int)}); without offers, a score of
+	 * {@code currentMethodologyRevision} only ({@link #currentImpactScoreQuery(int, String, Collection)}).
 	 *
 	 * @param vertical                   vertical id
 	 * @param market                     market of the edition, whose offers count

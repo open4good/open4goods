@@ -318,9 +318,13 @@ On the day, a weekday: the batch must run before the weekly open data export, on
    that the version 2 scores are still the ones shown. Then check on a product page that
    `impactScore.methodologyVersion` is 3.
 4. Wait for one cache period before reading the statistics and the brand scores.
-5. Without the setting of section 9, the rated pages without offers leave the sitemap at the
-   deployment. When many leave at once, `ui` logs an `ERROR` and keeps the previous state of
-   the vertical for its `lastmod`: it is expected.
+
+To go back, revert the version and the setting in one change, deploy the three services, then
+run the batch at once (table above).
+
+Without the setting of section 9, the rated pages without offers leave the sitemap at the
+deployment. When many leave at once, `ui` logs an `ERROR` and keeps the previous state of the
+vertical for its `lastmod`: it is expected.
 
 ## 9. Scoring the products without offers
 
@@ -348,8 +352,9 @@ excluded (`BatchService.scoreWithoutOffers`):
 | composites (`compositeScores`) | removed: they would sum up the former criteria |
 
 The products with offers, their ranks, the statistics of the vertical, the daily history
-and the monthly snapshot do not change. The batch reads and writes nothing more: it already
-loads and indexes every product of the vertical.
+and the monthly snapshot do not change. The batch already loads and indexes every product of
+the vertical: it reads and writes no more documents. Those it scores get larger by their
+criteria and their score.
 
 What a reader must expect:
 
