@@ -506,8 +506,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Décision** : accord de Goulven du 31/12/2026 (GOU-5787), mise en œuvre GOU-5789. Critères, poids et formule ne
   changent pas. Ces réglages entrent dans la prochaine version de la méthode, après une simulation complète sur un export
   de prod.
-- **Motif, garantie** : l'échelle suivait la moyenne et l'écart-type de la catégorie. Comme presque tous les produits ont
-  2 ans, 3 ans suffisait à prendre la note maximale, et la note de 2 ans dépendait des autres produits.
+- **Motif, garantie** : l'échelle suivait la moyenne et l'écart-type de la catégorie. Comme la plupart des produits ont
+  2 ans, 3 ans valaient déjà 5 sur 5 pour les lave-linge, les lave-vaisselle et les réfrigérateurs, 4,84 pour les
+  congélateurs et 3,98 pour les caves à vin (données ouvertes). La note de 2 ans dépendait des autres produits.
 - **Motif, froid** : le bruit, le poids et la consommation annuelle allaient du plus petit au plus grand produit. Un seul
   produit extrême déplaçait toutes les notes, et une fiche déclarée à 0 dB prenait la meilleure note de bruit.
 - **Règle, garantie** : 0 an vaut 0, 5 ans valent 5, au-delà rien de plus. Lave-linge, lave-vaisselle, réfrigérateurs,
@@ -533,10 +534,15 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Limites de la mesure** : les données ouvertes datent du 27/12/2026, sauf celles des congélateurs, du 20/12/2026. La
   veille simple des lave-vaisselle n'a pas été relue : ce critère y manque, avant comme après. Aucun 0 dB n'y figure pour
   les congélateurs et les caves à vin. La mesure est à rejouer sur un export de prod avant le merge.
-- **Limites de la règle** : quand deux sources donnent un bruit sous le même nom d'attribut et que l'une vaut 0, les deux
-  peuvent être écartées ensemble, selon l'ordre de lecture. Un appareil réellement donné à 0 dB perd le critère. Une
-  garantie de 6 ans ou plus vaut 5 ans. La plus longue garantie des sources est toujours celle retenue.
-- **Affichage** : la carte d'un critère, sur la fiche produit, lit l'échelle de l'attribut et non celle de la note. Elle
+- **Limites de la règle** : quand plusieurs sources donnent un bruit sous le même nom d'attribut, une seule valeur est
+  élue avant le contrôle de la borne (EPREL d'abord, puis Icecat, puis la plus fréquente ; à égalité, l'ordre
+  alphabétique, où 0 passe devant). Si c'est 0, tout l'attribut est écarté, l'autre source comprise. La perte se répète à
+  chaque calcul, pour une fiche nouvelle comme pour une fiche déjà en base. Un appareil réellement donné à 0 dB perd le
+  critère. Une garantie de 6 ans ou plus vaut 5 ans. La plus longue garantie des sources est toujours celle retenue.
+- **Sites de marque** : la plage de bruit de Bosch et de Smeg (`brand-sites/*.yml`) part de 1 dB au lieu de 15, pour ne
+  pas être plus étroite que celle des trois catégories. Son maximum de 90 dB reste.
+- **Affichage** (à traiter dans la nouvelle version, avant la prod) : la carte d'un critère, sur la fiche produit, lit
+  l'échelle de l'attribut et non celle de la note (`CategoryMappingService.mapScoreScoringConfig`). Elle
   décrira l'ancienne échelle pour ces critères, comme elle le fait déjà pour les autres critères de `criteriaScoring`.
 - **Produits sans offre** : le calcul ne les renote pas. Ils gardent une note de l'ancienne échelle jusqu'au retour d'une
   offre.

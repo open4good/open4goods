@@ -387,7 +387,7 @@ class VerticalYamlValidationTest {
         // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
         // GOU-4773
         Map.entry("verticals/impactscores/dishwasher.yml", "4a3f3d5a853843381ed0c00ee11691e3b1b5d90b2a8ef253ca29b46ebac1ff4c"),
-        Map.entry("verticals/impactscores/freezer.yml", "22ebdbbdd0273e4783382b2235ffaa4d17091cbfebad6b06ce6da4d4cbcaa7f6"),
+        Map.entry("verticals/impactscores/freezer.yml", "69f7693fd95cba50a1a8c001714c111cc240d2ffde3ac55e6b8af96c1ff31fe0"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773, then GOU-5422 WARRANTY out of the V2 matrix (decision of 28/12)
         Map.entry("verticals/impactscores/oven.yml", "1223e81ced622d9f2a3d5f2eb79d96b9d3bd182da1d21091c230b502c5db4da7"),
@@ -397,7 +397,7 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/tv.yml", "153a92886b32cdc619f18eba220163684b96ec26a5565e72c42fe9099b9423fa"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
         Map.entry("verticals/impactscores/washing-machine.yml", "8fb83e954f3ae2df8abe861e595ae49cb73c92aaf72ff94f01c9b7a7c54030ed"),
-        Map.entry("verticals/impactscores/wine-cooler.yml", "6dd28b4582eb56634c21d0880bab5ddf0c8843ba9a5674444a353f84f393ccb2"),
+        Map.entry("verticals/impactscores/wine-cooler.yml", "586977ad4c1fd48af371ba4e0babab1a1235e1ba9023f07ff0f3368a2a5abeee"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT;
         // GOU-5666: Boulanger excluded in smartphones only
         Map.entry("attributes/WEIGHT.yml", "2eb8bcc1eb688a546a991a6fe6fc61ff300e32bfe949de66479baa99dd030f33"),

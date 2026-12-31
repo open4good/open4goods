@@ -39,7 +39,7 @@ v2:
       minBetterThan: 0.0
   criteriaScoring:
     # GOU-5789 (decision of 31/12/2026): fixed scale, 0 to 5 years or more. Under the SIGMA scale of the attribute, 3 years
-    # took the full score as soon as almost every product has 2.
+    # took 3.98 out of 5 (open data of December 2026), because most products have 2.
     WARRANTY:
       normalization:
         method: MINMAX_FIXED
