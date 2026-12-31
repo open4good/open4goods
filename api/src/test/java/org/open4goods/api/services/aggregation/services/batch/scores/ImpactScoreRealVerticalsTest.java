@@ -60,6 +60,7 @@ import org.open4goods.commons.services.textgen.BlablaService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -69,6 +70,7 @@ import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
@@ -104,6 +106,11 @@ class ImpactScoreRealVerticalsTest {
     private static final long JUST_BELOW = 2003L;
     private static final long JUST_ABOVE = 2004L;
     private static final long FEW = 2007L;
+
+    /** Ids of the version 3 products that are not simply rated. */
+    private static final long V3_ONE_CRITERION = 3200L;
+    private static final long V3_EXCLUDED = 3201L;
+    private static final long V3_OTHER_TYPE = 3202L;
 
     /**
      * ImpactScore, rank and position of {@link #products(VerticalConfig)} on every real vertical, recorded with the
@@ -856,6 +863,176 @@ class ImpactScoreRealVerticalsTest {
         });
     }
 
+    /** The nine rated verticals started in version 3, each with its provisional scale. */
+    static Stream<VerticalConfig> version3Verticals() throws Exception {
+        List<String> ids = realVerticals().map(VerticalConfig::getId).toList();
+        VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(),
+                ids.stream().map(id -> id + ":3").collect(java.util.stream.Collectors.joining(",")), Set.of(), Set.of(), true);
+        return ids.stream().map(service::getConfigById);
+    }
+
+    /**
+     * GOU-5820: a vertical started in version 3, from its shipped block and scale to the history of the day. The score is
+     * the published formula on known values and low values; a criterion that does not apply leaves it; an excluded
+     * product and one below the thresholds have none; a second batch gives the same scores.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("version3Verticals")
+    void version3RatesAVerticalFromItsFrozenScale(VerticalConfig vertical, @TempDir Path folder) throws Exception {
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        assertThat(config.isV3Active()).isTrue();
+        Map<String, Double> weights = new TreeMap<>(config.activeCriteriasPonderation());
+        List<Product> products = v3Products(vertical);
+        ProductRepository repository = mock(ProductRepository.class);
+        when(repository.getProductsMatchingVerticalId(vertical)).thenAnswer(call -> products.stream());
+        BatchService batch = batchService(vertical, folder.resolve("logs"), repository);
+        batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(folder.resolve("history"), null, null,
+                Clock.fixed(Instant.parse("2027-01-15T10:00:00Z"), ZoneOffset.UTC)));
+
+        batch.batch(vertical);
+
+        Set<String> unknown = new TreeSet<>();
+        for (Product product : products) {
+            if (product.getId() == V3_EXCLUDED) {
+                assertThat(product.ecoscore()).as("excluded").isNull();
+                continue;
+            }
+            ImpactScoreMeta meta = product.getImpactScoreMeta();
+            assertThat(meta.getMethodologyVersion()).isEqualTo(3);
+            assertThat(meta.getMethodologyRevision()).isEqualTo(config.getMethodologyRevision());
+            if (product.getId() == V3_ONE_CRITERION) {
+                assertThat(product.ecoscore()).as("one known criterion").isNull();
+                assertThat(meta.getStatus()).isEqualTo(ImpactScoreMeta.Status.NOT_RATED.name());
+                continue;
+            }
+            double total = 0;
+            double known = 0;
+            double sum = 0;
+            for (Map.Entry<String, Double> weight : weights.entrySet()) {
+                String criterion = weight.getKey();
+                Score score = product.getScores().get(criterion);
+                if (product.getId() == V3_OTHER_TYPE && config.isNotApplicable(criterion, product)) {
+                    assertThat(score).as("%s does not apply, although declared", criterion).isNull();
+                    continue;
+                }
+                total += weight.getValue();
+                if (score == null) {
+                    unknown.add(criterion);
+                    sum += weight.getValue() * config.getScale().getCriteria().get(criterion).getLowValue();
+                } else {
+                    known += weight.getValue();
+                    sum += weight.getValue() * score.getRelativ().getValue();
+                }
+            }
+            assertThat(product.ecoscore()).as("ImpactScore of product %s", product.getId()).isNotNull();
+            assertThat(product.ecoscore().getValue()).as("ImpactScore of product %s", product.getId())
+                    .isCloseTo(4.0 * sum / total, within(1e-9));
+            assertThat(meta.getRealWeightCoverage()).isCloseTo(known / total, within(1e-9));
+        }
+        // CLASSE_ENERGY_HDR of a television among them: unknown, never "not applicable" nor the best value
+        assertThat(unknown).as("each criterion is unknown on one product").containsExactlyElementsOf(weights.keySet());
+        assertThat(products.stream().anyMatch(p -> p.getId() == V3_OTHER_TYPE))
+                .isEqualTo("air-conditioner".equals(vertical.getId()));
+
+        JsonNode scale = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(folder.resolve("history/" + vertical.getId() + "/2027-01-15.scale.json").toFile());
+        assertThat(scale.get("scaleId").asString()).isEqualTo(config.getScaleRevision());
+        assertThat(scale.get("methodologyRevision").asString()).isEqualTo(config.getMethodologyRevision());
+        weights.keySet().forEach(criterion -> {
+            ImpactScoreScale.Criterion frozen = config.getScale().getCriteria().get(criterion);
+            JsonNode applied = scale.get("criteria").get(criterion);
+            assertThat(applied.get("lowerBound").asDouble()).as(criterion).isEqualTo(frozen.getMin());
+            assertThat(applied.get("upperBound").asDouble()).as(criterion).isEqualTo(frozen.getMax());
+            assertThat(applied.get("lowValue").asDouble()).as(criterion).isEqualTo(frozen.getLowValue());
+        });
+
+        List<String> first = v3Notes(products);
+        batch.batch(vertical);
+        assertThat(v3Notes(products)).as("a second batch").isEqualTo(first);
+    }
+
+    /** GOU-5820: with a frozen scale, neither an extreme product nor a missing one changes the score of the others. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("version3Verticals")
+    void aProductMoreOrLessChangesNoOtherScoreInVersion3(VerticalConfig vertical, @TempDir Path logs) throws Exception {
+        List<Product> cohort = v3Products(vertical);
+        aggregationFacadeService(logs).getScoringAggregator().score(cohort, vertical);
+        List<String> expected = v3Notes(cohort);
+
+        List<Product> more = v3Products(vertical);
+        Product extreme = new Product(9999L);
+        vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()
+                .forEach(criterion -> giveValue(extreme, vertical, criterion, 400));
+        more.add(extreme);
+        aggregationFacadeService(logs).getScoringAggregator().score(more, vertical);
+        assertThat(extreme.ecoscore()).as("rated between the frozen bounds").isNotNull();
+        assertThat(extreme.ecoscore().getValue()).isBetween(0.0, 20.0);
+        assertThat(v3Notes(more.subList(0, more.size() - 1))).as("one extreme product more").isEqualTo(expected);
+
+        List<Product> less = new ArrayList<>(v3Products(vertical));
+        less.removeFirst();
+        aggregationFacadeService(logs).getScoringAggregator().score(less, vertical);
+        assertThat(v3Notes(less)).as("one product less").isEqualTo(expected.subList(1, expected.size()));
+    }
+
+    /** ImpactScore and known criteria of each product, without anything that depends on the others (ranks, counts). */
+    private static List<String> v3Notes(List<Product> products) {
+        return products.stream().map(product -> {
+            StringBuilder note = new StringBuilder().append(product.getId());
+            new TreeMap<>(product.getScores()).forEach((name, score) -> note.append(' ').append(name).append('=')
+                    .append(score.getValue()).append('/').append(score.getRelativ() == null ? null
+                            : score.getRelativ().getValue()));
+            return note.toString();
+        }).toList();
+    }
+
+    /**
+     * Products of a vertical in version 3, all with offers: three with every value, one without each criterion (nor those
+     * derived from it), one with a single criterion, one excluded, and for the air conditioners one of type
+     * {@code OTHER} that declares its hourly consumption all the same.
+     */
+    private static List<Product> v3Products(VerticalConfig vertical) {
+        List<String> criteria = new ArrayList<>(
+                new TreeSet<>(vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()));
+        Map<Long, Set<String>> cohort = new java.util.LinkedHashMap<>();
+        for (long i = 0; i < 3; i++) {
+            cohort.put(3000L + i, Set.copyOf(criteria));
+        }
+        for (int i = 0; i < criteria.size(); i++) {
+            String without = criteria.get(i);
+            Set<String> others = new TreeSet<>(criteria);
+            others.removeIf(criterion -> criterion.equals(without) || vertical.getAttributesConfig()
+                    .getAttributeConfigByKey(criterion).getScoreSources().contains(without));
+            cohort.put(3100L + i, others);
+        }
+        cohort.put(V3_ONE_CRITERION, Set.of(criteria.getFirst()));
+        cohort.put(V3_EXCLUDED, Set.copyOf(criteria));
+        if (!vertical.getImpactScoreConfig().getV3().getNotApplicable().isEmpty()) {
+            cohort.put(V3_OTHER_TYPE, Set.copyOf(criteria));
+        }
+        List<Product> products = new ArrayList<>();
+        cohort.forEach((id, given) -> {
+            Product product = new Product(id);
+            int index = products.size();
+            given.forEach(criterion -> giveValue(product, vertical, criterion, index));
+            product.setVertical(vertical.getId());
+            product.setOffersCount(1);
+            if (id == V3_EXCLUDED) {
+                product.setExcluded(true);
+                product.setExcludedCauses(new java.util.HashSet<>(Set.of("REFURBISHED")));
+            }
+            if (id == V3_OTHER_TYPE) {
+                ProductAttribute type = new ProductAttribute();
+                type.setName("DUCTEDTYPE");
+                type.setValue("OTHER");
+                product.getAttributes().getAll().put("DUCTEDTYPE", type);
+            }
+            products.add(product);
+        });
+        return products;
+    }
+
     /**
      * The products of {@link #products(VerticalConfig)} offered in France, plus one without any criterion (not rated)
      * and one excluded.
@@ -1045,36 +1222,41 @@ class ImpactScoreRealVerticalsTest {
             int valueIndex = entry.getKey() == TIED + 1 ? 0 : index;
             Product product = new Product(entry.getKey());
             for (String criterion : entry.getValue()) {
-                AttributeConfig attribute = vertical.getAttributesConfig().getAttributeConfigByKey(criterion);
-                // A criterion with a value table is read from its source only (GOU-3096): one of the table keys
-                ImpactScoreCriterionValueTable table = vertical.getImpactScoreConfig().criterionValueTable(criterion);
-                if (table != null) {
-                    List<String> keys = new ArrayList<>(table.getValues().keySet());
-                    product.getAttributes().getIndexed().put(table.getSource(),
-                            new IndexedAttribute(table.getSource(), keys.get(valueIndex % keys.size())));
-                    continue;
-                }
-                // A derived criterion is read from its sources only: the first one (GOU-2041), or all of them for a
-                // screen area density (GOU-1884) or an oven electric equivalent, here an electric oven (GOU-4622)
-                if (attribute.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT) {
-                    String energy = attribute.getScoreSources().get(2);
-                    product.getAttributes().getIndexed().put(energy, new IndexedAttribute(energy, "ELECTRIC"));
-                }
-                List<String> keys = !attribute.isDerivedScore() ? List.of(criterion)
-                        : attribute.scoreDerivationMethod() == ScoreDerivationMethod.SCREEN_AREA_DENSITY
-                                || attribute.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT
-                                ? attribute.getScoreSources().subList(0, 2)
-                                : List.of(attribute.getScoreSources().getFirst());
-                for (String key : keys) {
-                    AttributeConfig valued = vertical.getAttributesConfig().getAttributeConfigByKey(key);
-                    product.getAttributes().getIndexed().put(key, new IndexedAttribute(key, value(valued, valueIndex)));
-                }
+                giveValue(product, vertical, criterion, valueIndex);
             }
             products.add(product);
             designed.put(entry.getKey(), new TreeSet<>(entry.getValue()));
             index++;
         }
         return products;
+    }
+
+    /** Gives a product a readable value of a criterion, in the attributes the scoring reads it from. */
+    private static void giveValue(Product product, VerticalConfig vertical, String criterion, int valueIndex) {
+        AttributeConfig attribute = vertical.getAttributesConfig().getAttributeConfigByKey(criterion);
+        // A criterion with a value table is read from its source only (GOU-3096): one of the table keys
+        ImpactScoreCriterionValueTable table = vertical.getImpactScoreConfig().criterionValueTable(criterion);
+        if (table != null) {
+            List<String> keys = new ArrayList<>(table.getValues().keySet());
+            product.getAttributes().getIndexed().put(table.getSource(),
+                    new IndexedAttribute(table.getSource(), keys.get(valueIndex % keys.size())));
+            return;
+        }
+        // A derived criterion is read from its sources only: the first one (GOU-2041), or all of them for a
+        // screen area density (GOU-1884) or an oven electric equivalent, here an electric oven (GOU-4622)
+        if (attribute.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT) {
+            String energy = attribute.getScoreSources().get(2);
+            product.getAttributes().getIndexed().put(energy, new IndexedAttribute(energy, "ELECTRIC"));
+        }
+        List<String> keys = !attribute.isDerivedScore() ? List.of(criterion)
+                : attribute.scoreDerivationMethod() == ScoreDerivationMethod.SCREEN_AREA_DENSITY
+                        || attribute.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT
+                        ? attribute.getScoreSources().subList(0, 2)
+                        : List.of(attribute.getScoreSources().getFirst());
+        for (String key : keys) {
+            AttributeConfig valued = vertical.getAttributesConfig().getAttributeConfigByKey(key);
+            product.getAttributes().getIndexed().put(key, new IndexedAttribute(key, value(valued, valueIndex)));
+        }
     }
 
     /** A criterion counted by the V2 {@code DATA_QUALITY}, read from the configuration (design 2.3). */

@@ -1511,9 +1511,11 @@ class VerticalYamlValidationTest {
     void versionThreeRequiresItsBlockAndItsScale() {
         VerticalConfig tv = verticalsConfigService.getConfigById("tv");
         ImpactScoreConfig config = impactScoreWithV3(tv);
-        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).as("configured, not scored yet")
-            .containsExactly("methodologyVersion 3 is not one of [1, 2]");
-        assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false)).isEmpty();
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
+        config.setMethodologyVersion(4);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv))
+            .containsExactly("methodologyVersion 4 is not one of [1, 2, 3]");
+        config.setMethodologyVersion(3);
 
         config.setScale(null);
         assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))

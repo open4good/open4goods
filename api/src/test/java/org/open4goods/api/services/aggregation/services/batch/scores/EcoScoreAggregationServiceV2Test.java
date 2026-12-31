@@ -10,20 +10,25 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService.Coverage;
+import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.slf4j.LoggerFactory;
 
 /**
  * GOU-1879: ImpactScore methodology V2 on a synthetic matrix (design {@code docs/impactscore/v2-design.md}, 2.2 and
- * 2.4). Weights A 0.5, B 0.3, C 0.2, D 0 and a coverage threshold of 0.5.
+ * 2.4). Weights A 0.5, B 0.3, C 0.2, D 0 and a coverage threshold of 0.5. GOU-5820: the same matrix in version 3
+ * ({@code docs/impactscore/v3-design.md}).
  */
 class EcoScoreAggregationServiceV2Test {
 
@@ -337,6 +342,91 @@ class EcoScoreAggregationServiceV2Test {
                 .isNull();
     }
 
+    @Test
+    void anUnknownCriterionCountsAtItsPublishedLowValueInV3() {
+        Product complete = product(1L, Map.of("A", 4.0, "B", 2.0, "C", 1.0));
+        Product heavyOnly = product(2L, Map.of("A", 3.0));
+
+        score(List.of(complete, heavyOnly), verticalV3());
+
+        // Every value known: 4 x (0.5 x 4 + 0.3 x 2 + 0.2 x 1), as in V2
+        assertThat(complete.ecoscore().getValue()).isCloseTo(11.2, within(1e-9));
+        // Low values of B and C, 1.5 and 0.5: 4 x (0.5 x 3 + 0.3 x 1.5 + 0.2 x 0.5), not 12 as in V2
+        assertThat(heavyOnly.ecoscore().getValue()).isCloseTo(8.2, within(1e-9));
+        assertThat(heavyOnly.getScores()).as("a low value is not a score of the product").doesNotContainKeys("B", "C");
+        ImpactScoreMeta meta = heavyOnly.getImpactScoreMeta();
+        assertThat(meta.getMethodologyVersion()).isEqualTo(3);
+        assertThat(meta.getRealWeightCoverage()).as("known values only").isCloseTo(0.5, within(1e-9));
+        assertThat(meta.getRealCriteria()).containsExactly("A");
+        assertThat(meta.getTotalCriteriaCount()).isEqualTo(3);
+    }
+
+    @Test
+    void lowValuesNeverHelpAProductOverTheThresholdInV3() {
+        Product below = product(1L, Map.of("B", 5.0));
+        Product none = product(2L, Map.of());
+
+        score(List.of(below, none), verticalV3());
+
+        assertThat(below.ecoscore()).isNull();
+        assertThat(below.getImpactScoreMeta().getNotRatedReason())
+                .isEqualTo(ImpactScoreMeta.NotRatedReason.LOW_COVERAGE.name());
+        assertThat(none.ecoscore()).isNull();
+        assertThat(none.getImpactScoreMeta().getNotRatedReason())
+                .isEqualTo(ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA.name());
+    }
+
+    @Test
+    void aCriterionThatDoesNotApplyLeavesTheScoreAndTheCoverageInV3() {
+        // B does not apply, even when a value is there: 4 x (0.5 x 3 + 0.2 x 0.5) / 0.7
+        Product declared = other(product(1L, Map.of("A", 3.0, "B", 5.0)));
+        Product missing = other(product(2L, Map.of("A", 3.0)));
+        // Without it, C alone covers 0.2 / 0.7, below the threshold
+        Product light = other(product(3L, Map.of("B", 5.0, "C", 5.0)));
+
+        score(List.of(declared, missing, light), verticalV3());
+
+        for (Product product : List.of(declared, missing)) {
+            assertThat(product.ecoscore().getValue()).isCloseTo(4.0 * 1.6 / 0.7, within(1e-9));
+            assertThat(product.getImpactScoreMeta().getRealWeightCoverage()).isCloseTo(0.5 / 0.7, within(1e-9));
+            assertThat(product.getImpactScoreMeta().getTotalCriteriaCount()).isEqualTo(2);
+            assertThat(product.getImpactScoreMeta().getRealCriteria()).containsExactly("A");
+        }
+        assertThat(light.getImpactScoreMeta().getNotRatedReason())
+                .isEqualTo(ImpactScoreMeta.NotRatedReason.LOW_COVERAGE.name());
+    }
+
+    @Test
+    void aBrandCriterionKeepsItsRuleInV3() {
+        VerticalConfig vertical = verticalV3();
+        vertical.getImpactScoreConfig().getV3().setBrandCriteriasPonderation(Map.of("BRAND_RELIABILITY", 0.1));
+        vertical.getImpactScoreConfig().setBrandCriteriaEnabled(true);
+        Product known = product(1L, Map.of("A", 4.0, "B", 2.0, "C", 1.0, "BRAND_RELIABILITY", 5.0));
+        Product unknown = product(2L, Map.of("A", 4.0, "B", 2.0, "C", 1.0));
+
+        score(List.of(known, unknown), vertical);
+
+        assertThat(known.ecoscore().getValue()).isCloseTo(0.9 * 11.2 + 0.1 * 20.0, within(1e-9));
+        assertThat(unknown.ecoscore().getValue()).as("no low value for a brand").isCloseTo(11.2, within(1e-9));
+    }
+
+    @Test
+    void noPlaceIsReservedInV3() {
+        VerticalConfig vertical = verticalV3();
+        ImpactScoreReservedPlaces reserved = new ImpactScoreReservedPlaces();
+        reserved.setPlaces(1);
+        reserved.setMinRealWeightCoverage(0.9);
+        vertical.getImpactScoreConfig().getV2().setReservedPlaces(reserved);
+        vertical.getImpactScoreConfig().setReservedPlacesEnabled(true);
+        Product best = product(1L, Map.of("A", 5.0, "B", 5.0));
+        Product complete = product(2L, Map.of("A", 1.0, "B", 1.0, "C", 1.0));
+
+        score(List.of(best, complete), vertical);
+
+        assertThat(best.getRanking().getGlobalPosition()).isEqualTo(1);
+        assertThat(complete.getRanking().getGlobalPosition()).isEqualTo(2);
+    }
+
     private static void assertRated(Product product, double expected, double coverage, int realCount) {
         Score impactScore = product.ecoscore();
         assertThat(impactScore).as("ImpactScore of %s", product.getId()).isNotNull();
@@ -405,6 +495,42 @@ class EcoScoreAggregationServiceV2Test {
         vertical.setId("v2-test");
         vertical.setImpactScoreConfig(impactScoreConfig);
         return vertical;
+    }
+
+    /**
+     * {@link #vertical()} in version 3: same weights, low values A 1, B 1.5, C 0.5; B does not apply when {@code TYPE} is
+     * {@code OTHER}.
+     */
+    private static VerticalConfig verticalV3() {
+        VerticalConfig vertical = vertical();
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        ImpactScoreV3Config v3 = new ImpactScoreV3Config();
+        v3.setCriteriasPonderation(new LinkedHashMap<>(config.getV2().getCriteriasPonderation()));
+        ImpactScoreNotApplicableRule rule = new ImpactScoreNotApplicableRule();
+        rule.setCriterion("B");
+        rule.setAttribute("TYPE");
+        rule.setValues(List.of("OTHER"));
+        v3.setNotApplicable(List.of(rule));
+        config.setV3(v3);
+        config.setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V3);
+        ImpactScoreScale scale = new ImpactScoreScale();
+        Map.of("A", 1.0, "B", 1.5, "C", 0.5).forEach((key, lowValue) -> {
+            ImpactScoreScale.Criterion criterion = new ImpactScoreScale.Criterion();
+            criterion.setMin(0.0);
+            criterion.setMax(10.0);
+            criterion.setLowValue(lowValue);
+            scale.getCriteria().put(key, criterion);
+        });
+        config.setScale(scale);
+        return vertical;
+    }
+
+    private static Product other(Product product) {
+        ProductAttribute type = new ProductAttribute();
+        type.setName("TYPE");
+        type.setValue("OTHER");
+        product.getAttributes().getAll().put("TYPE", type);
+        return product;
     }
 
     private static Product product(long id, Map<String, Double> relativeValues) {

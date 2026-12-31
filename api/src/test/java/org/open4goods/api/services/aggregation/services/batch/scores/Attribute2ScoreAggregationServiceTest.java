@@ -1,6 +1,7 @@
 package org.open4goods.api.services.aggregation.services.batch.scores;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.offset;
 
 import java.util.HashMap;
@@ -10,6 +11,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.product.Product;
@@ -17,7 +21,14 @@ import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreScale;
+import org.open4goods.model.vertical.ImpactScoreV2Config;
+import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.scoring.ScoreMissingValuePolicy;
+import org.open4goods.model.vertical.scoring.ScoreScaleConfig;
+import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -235,6 +246,62 @@ class Attribute2ScoreAggregationServiceTest {
         VerticalConfig verticalConfig = new VerticalConfig();
         verticalConfig.setAttributesConfig(attributesConfig);
         return verticalConfig;
+    }
+
+    @ParameterizedTest
+    @EnumSource(ScoreMissingValuePolicy.class)
+    void anUnreadableValueIsUnknownInV3WhateverThePolicy(ScoreMissingValuePolicy policy) {
+        // GOU-5820: neither a virtual score nor the bound of the policy, so the criterion counts at its low value
+        VerticalConfig vertical = buildVerticalConfig(false);
+        ScoreScoringConfig scoring = new ScoreScoringConfig();
+        scoring.setMissingValuePolicy(policy);
+        ScoreScaleConfig scale = new ScoreScaleConfig();
+        scale.setMin(0.0);
+        scale.setMax(5.0);
+        scoring.setScale(scale);
+        vertical.getAttributesConfig().getAttributeConfigByKey("REPAIR").setScoring(scoring);
+        vertical.setImpactScoreConfig(repairInV3());
+        // 20 is above the frozen maximum
+        Product low = productWithAttribute(1L, "REPAIR", "4.0");
+        Product high = productWithAttribute(2L, "REPAIR", "20.0");
+        Product unreadable = productWithAttribute(3L, "REPAIR", "invalid");
+        Product missing = new Product(4L);
+
+        new ScoringBatchedAggregator(List.of(service)).score(List.of(low, high, unreadable, missing), vertical);
+
+        assertThat(low.getScores().get("REPAIR").getRelativ().getValue()).as("4 between 0 and 10").isEqualTo(2.0);
+        assertThat(high.getScores().get("REPAIR").getRelativ().getValue()).as("clamped").isEqualTo(5.0);
+        assertThat(unreadable.getScores()).doesNotContainKey("REPAIR");
+        assertThat(missing.getScores()).doesNotContainKey("REPAIR");
+    }
+
+    /** Version 3 on the criterion {@code REPAIR} alone, frozen between 0 and 10. */
+    private static ImpactScoreConfig repairInV3() {
+        ImpactScoreConfig config = new ImpactScoreConfig();
+        config.setV2(new ImpactScoreV2Config());
+        ImpactScoreV3Config v3 = new ImpactScoreV3Config();
+        v3.setCriteriasPonderation(Map.of("REPAIR", 1.0));
+        config.setV3(v3);
+        config.setMethodologyVersion(ImpactScoreConfig.METHODOLOGY_V3);
+        ImpactScoreScale.Criterion criterion = new ImpactScoreScale.Criterion();
+        criterion.setMin(0.0);
+        criterion.setMax(10.0);
+        criterion.setLowValue(1.0);
+        ImpactScoreScale scale = new ImpactScoreScale();
+        scale.getCriteria().put("REPAIR", criterion);
+        config.setScale(scale);
+        return config;
+    }
+
+    @Test
+    void aWeightedCriterionWithoutFrozenBoundsStopsTheScoringInV3() {
+        VerticalConfig vertical = buildVerticalConfig(false);
+        vertical.setImpactScoreConfig(repairInV3());
+        vertical.getImpactScoreConfig().getScale().getCriteria().clear();
+        List<Product> products = List.of(productWithAttribute(1L, "REPAIR", "4.0"));
+
+        assertThatThrownBy(() -> new ScoringBatchedAggregator(List.of(service)).score(products, vertical))
+                .as("never the bounds of the batch instead").hasStackTraceContaining("no frozen scale for REPAIR");
     }
 
     @Test
