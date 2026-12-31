@@ -53,9 +53,9 @@ class WeightsVoteManualTest {
 
     @Test
     void vote() throws Exception {
-        VerticalConfig vertical = new VerticalsConfigService(new SerialisationService(),
-                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
-                .getConfigById(required("vertical"));
+        VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        VerticalConfig vertical = verticals.getConfigById(required("vertical"));
         assertThat(vertical).as("Unknown vertical").isNotNull();
         PromptServiceConfig prompts = new PromptServiceConfig();
         prompts.setEnabled(true);
@@ -71,8 +71,9 @@ class WeightsVoteManualTest {
                 new ProviderRegistry(List.of(claude)));
 
         WeightsProposalService.VoteResult vote = new WeightsProposalService(config, promptService,
-                () -> new ProposalChecker(new HttpEvidence())).vote(vertical, list("candidates", ""),
-                        list("models", "CLAUDE_CLI:claude-opus-5-6"), Integer.valueOf(property("runs", "1")),
+                () -> new ProposalChecker(new HttpEvidence()), verticals).vote(vertical, list("candidates", ""),
+                        list("excluded", ""), list("models", "CLAUDE_CLI:claude-opus-5-6"),
+                        Integer.valueOf(property("runs", "1")),
                         LocalDate.parse(property("date", LocalDate.now().toString())));
 
         // Standard output: the test log settings hide our INFO lines

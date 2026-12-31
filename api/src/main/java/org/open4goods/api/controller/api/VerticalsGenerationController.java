@@ -293,31 +293,42 @@ public class VerticalsGenerationController {
     @GetMapping(path = "/verticals/{vertical}/impactscore/proposal-prompt")
     @Operation(
             summary = "Resolved prompt of the ImpactScore weights proposal (dry run)",
-            description = "Returns the resolved impactscore-generation prompt for the active criteria of the vertical "
-                    + "and the given candidates, with the JSON schema of the answer, without calling any model."
+            description = "Returns the resolved impactscore-generation prompt for the active criteria of the vertical, "
+                    + "without the excluded ones, and the given candidates, with the JSON schema of the answer, "
+                    + "without calling any model."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Resolved PromptConfig"),
+            @ApiResponse(responseCode = "400", description = "Unknown candidate, or excluded key that is not active"),
             @ApiResponse(responseCode = "404", description = "Vertical not found")
     })
     public PromptConfig getWeightsProposalPrompt(
             @Parameter(description = "Vertical identifier (e.g. 'tv', 'laptop')", required = true)
             @PathVariable String vertical,
             @Parameter(description = "Candidate criteria to weight beside the active ones")
-            @RequestParam(required = false) List<String> candidates) throws Exception {
-        return weightsProposalService.resolvePrompt(requireVertical(vertical), candidates);
+            @RequestParam(required = false) List<String> candidates,
+            @Parameter(description = "Active criteria to take out of the vote; a key that is not active is refused")
+            @RequestParam(required = false) List<String> excluded) throws Exception {
+        try {
+            return weightsProposalService.resolvePrompt(requireVertical(vertical), candidates, excluded);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
     }
 
     @PostMapping(path = "/verticals/{vertical}/impactscore/proposals")
     @Operation(
             summary = "Run the ImpactScore weights vote and write the proposals",
-            description = "Asks each model runs times for the weights of the active criteria and the candidates, "
+            description = "Asks each model runs times for the weights of the active criteria, "
+                    + "without the excluded ones, and the candidates, "
                     + "checks every answer (JSON, criteria, sum, sources, EU texts in force, links, quotes) and writes "
                     + "proposals/{vertical}/{date}-{model}-{n}.json plus {date}-vote.json. Runs already written for "
                     + "that date are kept; incomplete ones are run again. No impactscores/*.yml file is written."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Proposals and vote statistics"),
+            @ApiResponse(responseCode = "400", description = "Unknown candidate, or excluded key that is not active: "
+                    + "nothing is called"),
             @ApiResponse(responseCode = "404", description = "Vertical not found"),
             @ApiResponse(responseCode = "409", description = "A vote already runs for this vertical, nothing is called")
     })
@@ -326,6 +337,8 @@ public class VerticalsGenerationController {
             @PathVariable String vertical,
             @Parameter(description = "Candidate criteria to weight beside the active ones")
             @RequestParam(required = false) List<String> candidates,
+            @Parameter(description = "Active criteria to take out of the vote; a key that is not active is refused")
+            @RequestParam(required = false) List<String> excluded,
             @Parameter(description = "Models as PROVIDER:model (GEMINI, OPEN_AI, CLAUDE_CLI); configured list by default")
             @RequestParam(required = false) List<String> models,
             @Parameter(description = "Runs per model; configured count by default")
@@ -333,10 +346,12 @@ public class VerticalsGenerationController {
             @Parameter(description = "Vote date (ISO), today by default; the same date resumes a vote")
             @RequestParam(required = false) String date) throws Exception {
         try {
-            return weightsProposalService.vote(requireVertical(vertical), candidates, models, runs,
+            return weightsProposalService.vote(requireVertical(vertical), candidates, excluded, models, runs,
                     date == null ? LocalDate.now() : LocalDate.parse(date));
         } catch (WeightsProposalService.VoteAlreadyRunningException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
     }
 

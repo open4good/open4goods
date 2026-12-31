@@ -19,8 +19,10 @@ import org.open4goods.services.prompt.service.provider.ProviderUsage;
  * @param promptKey          the prompt
  * @param promptFingerprint  16 hex characters of the SHA-256 of the resolved prompt and its JSON schema
  * @param methodologyVersion the effective ImpactScore version the active matrix comes from
- * @param activeWeights      the active matrix (product criteria) given to the model
+ * @param activeWeights      the active matrix (product criteria) the vote is compared with: without the excluded
+ *                           criteria, rescaled to a sum of 1
  * @param candidates         the candidate criteria given to the model
+ * @param excluded           the active criteria taken out of the vote, empty in the files older than GOU-5862
  * @param weights            the proposed weights, empty when the answer cannot be read
  * @param rejections         the reasoned rejections, empty when accepted
  * @param evidence           the queries and pages of the run
@@ -33,9 +35,13 @@ import org.open4goods.services.prompt.service.provider.ProviderUsage;
  */
 public record WeightsProposal(String vertical, String date, int run, Status status, String modelSpec,
         String responseModel, String promptKey, String promptFingerprint, int methodologyVersion,
-        Map<String, Double> activeWeights, List<String> candidates, Map<String, Double> weights,
-        List<ProposalChecker.Rejection> rejections, Evidence evidence, Double costUsd,
+        Map<String, Double> activeWeights, List<String> candidates, List<String> excluded,
+        Map<String, Double> weights, List<ProposalChecker.Rejection> rejections, Evidence evidence, Double costUsd,
         ProviderUsage usage, long durationMs, String error, WeightsAnswer answer, String rawContent) {
+
+    public WeightsProposal {
+        excluded = excluded == null ? List.of() : excluded;
+    }
 
     /** The outcome of a run. */
     public enum Status {
