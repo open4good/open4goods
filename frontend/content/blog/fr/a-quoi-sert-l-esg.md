@@ -6,7 +6,7 @@ language: fr
 tags:
   - "ESG"
 date: 2025-08-06T03:37:30Z
-updatedAt: 2025-08-06T03:37:30Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/a-quoi-sert-l-esg/Articles-6-.png
@@ -90,4 +90,4 @@ En tant qu'acheteur, avoir accès à ces informations vous permet de faire un ch
 
 Alors, en clair, si vous vous demandiez à quoi sert l'ESG, vous pouvez retenir que ce n'est évidemment pas une baguette magique. Mais c'est un outil précieux pour détecter les entreprises viables et durables et pour consommer, travailler et investir en cohérence avec ce qu'on défend.
 
-Et c'est pourquoi Nudger a fait le choix d'intégrer l'évaluation ESG au sein de son Impact Score !
+L'Impact Score de Nudger, lui, ne note pas l'ESG des marques : il compare les produits d'une même catégorie sur leurs caractéristiques (énergie, réparabilité, garantie).

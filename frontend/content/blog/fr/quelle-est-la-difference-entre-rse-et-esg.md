@@ -6,7 +6,7 @@ language: fr
 tags:
   - "ESG"
 date: 2025-12-15T05:09:13Z
-updatedAt: 2025-12-15T05:09:13Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/quelle-est-la-difference-entre-rse-et-esg/Articles-46-.png
@@ -50,7 +50,7 @@ Il permet d'évaluer la performance extra-financière d'une entreprise selon tro
 - **S - Social** : conditions de travail, droits humains, égalité, sécurité, relations avec les parties prenantes.
 - **G - Gouvernance** : transparence, éthique, indépendance du conseil d'administration, lutte contre la corruption.
 
-Ces critères sont utilisés par les investisseurs, les banques, les agences de notation et les plateformes d'évaluation comme Nudger pour **comparer les entreprises entre elles** et mesurer leur niveau de maturité sur les enjeux de durabilité.
+Ces critères sont utilisés par les investisseurs, les banques et les agences de notation pour **comparer les entreprises entre elles** et mesurer leur niveau de maturité sur les enjeux de durabilité.
 
 L'ESG transforme ainsi des engagements parfois abstraits en **indicateurs concrets et comparables**.
 
@@ -95,7 +95,7 @@ Sur le plan RSE, les deux semblent engagées. Mais sur le plan **ESG**, seule la
 
 Comprendre la différence entre RSE et ESG permet de mieux décrypter les discours des marques, de distinguer les engagements sincères des effets d'annonce et de faire des choix plus éclairés.
 
-C'est aussi là que des outils comme **Nudger** entrent en jeu : en s'appuyant sur des critères ESG, ils rendent lisible ce qui est complexe et/ou parfois invisible.
+L'Impact Score de Nudger, lui, ne note pas l'ESG des marques : il compare les produits d'une même catégorie sur leurs caractéristiques (énergie, réparabilité, garantie).
 
 
 La RSE et l'ESG ne s'opposent pas, ils se complètent. La **RSE** est une **démarche stratégique et volontaire** portée par l'entreprise. L'**ESG** est un **outil d'évaluation et de mesure** utilisé pour analyser ces engagements.

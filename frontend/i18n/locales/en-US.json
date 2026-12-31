@@ -1487,7 +1487,6 @@
     "title": "Method version history",
     "intro": "The Impact Score evolves. Each method version is dated; a score is only compared with scores of the same version.",
     "noDate": "Since the beginning",
-    "partial": "In force by category; version 1 remains in force for the others",
     "scopeLabel": "Categories concerned:",
     "changeLabel": "Change:",
     "reasonLabel": "Reason:",
@@ -1498,7 +1497,7 @@
     "entries": {
       "v2": {
         "title": "Version 2",
-        "scope": "Refrigerators and dishwashers (since 16 November 2026), washing machines, ovens and smartphones (since 25 November 2026), air conditioners (since 1 December 2026) and televisions (since 9 December 2026). Other categories remain on version 1; both versions coexist, category by category.",
+        "scope": "Refrigerators and dishwashers (since 16 November 2026), washing machines, ovens and smartphones (since 25 November 2026), air conditioners (since 1 December 2026) and televisions (since 9 December 2026). Freezers and wine coolers have been on version 2 since they opened in December 2026. All rated categories are therefore on version 2.",
         "changes": [
           {
             "change": "A score is computed only from criteria that are actually provided; the weight of missing criteria is spread over the provided criteria.",
@@ -1538,7 +1537,7 @@
       },
       "v1": {
         "title": "Version 1",
-        "scope": "All categories rated at the start. It remains in force for categories not yet moved to version 2.",
+        "scope": "All categories rated at the start. It is no longer in force: all rated categories have moved to version 2.",
         "changes": [
           {
             "change": "First method: score out of 20, weighted average of criteria per category, normalised against the category's products; an average value is assigned to missing criteria.",
@@ -4376,7 +4375,7 @@
       "title": "Share Nudger",
       "subtitle": "Links, presentation text and open data to talk about Nudger."
     },
-    "intro": "Nudger is a product comparison site that ranks offers by their environmental impact (ImpactScore), not only by price. The service is free, without targeted advertising, and the data behind it is open.",
+    "intro": "Nudger is a product comparison site: it compares products of the same category on public criteria of use and durability (ImpactScore), not only on price. The service is free, without targeted advertising, and the data behind it is open.",
     "share": {
       "title": "Talk about Nudger",
       "homeLabel": "Simple link:",
@@ -4410,7 +4409,7 @@
       "opendataLink": "Open data",
       "opensourceLink": "Open Source",
       "lines": {
-        "l1": "Nudger ({domain}) is an eco-friendly product comparison site: it ranks offers by their environmental impact.",
+        "l1": "Nudger ({domain}) is a product comparison site: it compares products of the same category on public criteria of use and durability.",
         "l2": "Each product gets an ImpactScore, with its criteria shown (repairability, consumption, durability).",
         "l3": "The service is free, without targeted advertising; Nudger earns an affiliate commission when you buy from a merchant.",
         "l4": "The GTIN/EAN catalogue and the ISBN export are published every week as open data (ODbL 1.0): {domain}/opendata.",
@@ -4455,7 +4454,7 @@
       "defaultSort": {
         "title": "Default product ranking",
         "p1": "In a category, products are ranked by default by their Impact Score, from highest to lowest. This is the sort marked as default in the sort list. The product selections highlighted on category pages follow the same criterion.",
-        "p2": "The Impact Score is calculated from the characteristics of the product, data about its brand and how complete the available information is. It uses neither the price, nor the merchant, nor any commission.",
+        "p2": "The Impact Score is calculated from the characteristics of the product. It uses neither the price, nor the merchant, nor any commission. Complete information does not earn points: it only decides whether the product is rated.",
         "p3": "Products that do not have an Impact Score yet come after rated products. When two products have the same Impact Score, their barcode (GTIN) breaks the tie, so the order stays the same from one page to the next.",
         "hubTop": "On a category page, the \"Top 5\" block takes the first rated products of this ranking, with one line per model: same brand and same model, whatever the colour or the storage. The line shows the best ranked variant and the order of the ranking does not change.",
         "methodLink": "Read the Impact Score method"

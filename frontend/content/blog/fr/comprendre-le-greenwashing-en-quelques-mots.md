@@ -8,7 +8,7 @@ tags:
   - "ESG"
   - "Impact environnemental"
 date: 2025-10-22T06:11:52Z
-updatedAt: 2026-11-09T09:18:07Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/comprendre-le-greenwashing-en-quelques-mots/Articles-32-.png
@@ -68,7 +68,7 @@ La meilleure arme contre le greenwashing, c'est l'information. Avant d'acheter, 
 - **Se renseigner sur les pratiques** : d'où viennent les matières premières ? Comment sont traités les employés ? Quelles sont les politiques de transparence ?
 - **Privilégier la durabilité** : un produit qui dure longtemps est souvent le plus écologique, même sans grande étiquette verte.
 
-Des outils de comparaison peuvent aider. **Nudger** intègre le score ESG des marques parmi les critères de son Impact Score (sur 20). Ce score ne remplace pas la lecture des labels officiels et des fiches du fabricant.
+Des outils de comparaison peuvent aider. L'Impact Score de **Nudger** (sur 20) compare les produits d'une même catégorie sur des critères mesurables : énergie, réparabilité, garantie. Il ne note pas les engagements des marques. Ce score ne remplace pas la lecture des labels officiels et des fiches du fabricant.
 
 
 Ainsi, si vous ne deviez retenir que quelques mots, le **greenwashing**, c'est l'art de paraître écolo sans vraiment l'être. Derrière des campagnes bien pensées peuvent en réalité se cacher des pratiques inchangées, voire néfastes.
@@ -129,7 +129,7 @@ La meilleure arme contre le greenwashing, c'est l'information. Avant d'acheter, 
 - **Se renseigner sur les pratiques** : d'où viennent les matières premières ? Comment sont traités les employés ? Quelles sont les politiques de transparence ?
 - **Privilégier la durabilité** : un produit qui dure longtemps est souvent le plus écologique, même sans grande étiquette verte.
 
-Et bien sûr, des outils comme **Nudger** vous aident à y voir plus clair. En évaluant les entreprises selon des critères ESG (Environnement, Social, Gouvernance), Nudger vous donne une vision objective de leur impact réel, au-delà des discours marketing.
+Et bien sûr, des outils comme **Nudger** vous aident à y voir plus clair. Nudger compare les produits sur des critères mesurables, au-delà des discours marketing. Il n'évalue pas les entreprises.
 
 
 Ainsi, si vous ne deviez retenir que quelques mots, le **greenwashing**, c'est l'art de paraître écolo sans vraiment l'être. Derrière des campagnes bien pensées peuvent en réalité se cacher des pratiques inchangées, voire néfastes.

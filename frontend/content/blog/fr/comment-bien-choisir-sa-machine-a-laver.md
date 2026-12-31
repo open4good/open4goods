@@ -7,7 +7,7 @@ tags:
   - "lave-linges"
   - "washing-machine"
 date: 2026-05-07T07:31:44Z
-updatedAt: 2026-11-20T09:00:00Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/comment-bien-choisir-sa-machine-a-laver/Articles-67-.png
@@ -21,7 +21,7 @@ Pour **1 ou 2 personnes, visez 6 à 7 kg ; pour 3 ou 4 personnes, 8 à 9 kg ; au
 | 3 ou 4 personnes | 8 à 9 kg | 816 |
 | 5 personnes et plus, grosses lessives | 10 kg et plus | 448 |
 
-Ce sont des repères : une capacité s'entend en linge sec, pour le programme coton, et la même machine n'accueille que 3,5 kg de synthétiques ou 2 kg de laine. Pour chaque foyer, la suite vous montre les modèles les mieux notés à l'Impact Score, la note sur 20 de Nudger. Elle repose surtout sur la consommation d'énergie, puis sur la durabilité, le bruit et la qualité des données.
+Ce sont des repères : une capacité s'entend en linge sec, pour le programme coton, et la même machine n'accueille que 3,5 kg de synthétiques ou 2 kg de laine. Pour chaque foyer, la suite vous montre les modèles les mieux notés à l'Impact Score, la note sur 20 de Nudger. Elle repose surtout sur la consommation d'énergie, puis sur la consommation d'eau, la réparabilité et la garantie ; le bruit et le poids comptent peu.
 
 ## Quelle machine à laver pour 1 ou 2 personnes : moins de 8 kg
 
