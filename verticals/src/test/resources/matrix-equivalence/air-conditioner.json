@@ -1143,7 +1143,7 @@
       },
       "name" : {
         "default" : "Refrigerant",
-        "fr" : "Fluide refrigerant"
+        "fr" : "Fluide réfrigérant"
       },
       "parser" : {
         "lowerCase" : false,
@@ -1183,7 +1183,7 @@
       "key" : "REFRIGERANT_GWP",
       "name" : {
         "default" : "Refrigerant GWP",
-        "fr" : "PRG du refrigerant"
+        "fr" : "PRG du réfrigérant"
       },
       "parser" : {
         "lowerCase" : false,
@@ -1202,7 +1202,7 @@
       },
       "scoreTitle" : {
         "en" : "Refrigerant GWP",
-        "fr" : "PRG du refrigerant"
+        "fr" : "PRG du réfrigérant"
       },
       "scoreUtility" : {
         "en" : "Refrigerant leaks can materially increase climate impact; a lower GWP limits that risk.",

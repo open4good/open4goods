@@ -4,7 +4,7 @@ impactBetterIs: "LOWER"
 faIcon: "mdi-molecule"
 name:
   default: "Refrigerant GWP"
-  fr: "PRG du refrigerant"
+  fr: "PRG du réfrigérant"
   de: "GWP des Kältemittels"
 filteringType: "NUMERIC"
 asScore: true
@@ -17,7 +17,7 @@ scoring:
   missingValuePolicy: "NEUTRAL"
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
-  fr: "PRG du refrigerant"
+  fr: "PRG du réfrigérant"
   de: "GWP des Kältemittels"
   en: "Refrigerant GWP"
 # Since the ImpactScore V2 of air conditioners (GOU-3096), the score reads the reference GWP of the refrigerant
