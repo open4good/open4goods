@@ -120,6 +120,14 @@ indexnow:
 product-index:
   vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
 
+###############################################
+# Variants of one model (ADR 0031, GOU-5765)
+###############################################
+# Verticals whose exact duplicates leave the sitemap whatever variants.google of their YAML: the front-api points
+# their canonical to their variant head. Must equal variants.google-verticals of the front-api, profile by profile.
+variants:
+  google-verticals: ""
+
 ---
 # "default" profile: disable Spring Boot Admin client registration.
 spring:

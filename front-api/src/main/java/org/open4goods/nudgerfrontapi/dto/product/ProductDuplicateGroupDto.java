@@ -10,7 +10,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Pages of the same product under several GTINs (same brand and base model). The master page "
         + "keeps its own canonical and lists the other GTINs; every other page of the group points its rel=canonical "
         + "to the master page, stays served and is never noindex. Absent when the product is alone, when its group "
-        + "has no indexable page or when the vertical does not enable masterCanonical.")
+        + "has no indexable page or when the vertical does not enable masterCanonical. Also the exact duplicates of a "
+        + "smartphone line, in a category whose variants go to Google: the variant head is the master page.")
 public record ProductDuplicateGroupDto(
         @Schema(description = "Whether this page is the master page of its group", example = "false")
         boolean master,

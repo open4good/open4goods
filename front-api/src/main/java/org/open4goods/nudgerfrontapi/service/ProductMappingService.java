@@ -82,6 +82,8 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductGroupDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductGroupVariantDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPdfDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPriceHistoryDto;
@@ -160,6 +162,7 @@ public class ProductMappingService {
     private final EditionIndexingService editionIndexingService;
     private final SameProductViewService sameProductViewService;
     private final ProductNearModelService productNearModelService;
+    private final ProductVariantsService productVariantsService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -179,7 +182,8 @@ public class ProductMappingService {
             BrandPageService brandPageService,
             EditionIndexingService editionIndexingService,
             SameProductViewService sameProductViewService,
-            ProductNearModelService productNearModelService) {
+            ProductNearModelService productNearModelService,
+            ProductVariantsService productVariantsService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -199,6 +203,7 @@ public class ProductMappingService {
         this.editionIndexingService = editionIndexingService;
         this.sameProductViewService = sameProductViewService;
         this.productNearModelService = productNearModelService;
+        this.productVariantsService = productVariantsService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -264,7 +269,8 @@ public class ProductMappingService {
         ProductBaseDto base = components.contains(ProductDtoComponent.base)
                 // Its own flag, not the one of the joined view; the lists never read the other page
                 ? mapBase(product, vConfig, edition, joinedOffers && resolveProductReferences
-                        && sameProductViewService.isNearModelEnabled(product.getVertical()))
+                        && sameProductViewService.isNearModelEnabled(product.getVertical()),
+                        joinedOffers && resolveProductReferences)
                 : null;
         ProductIdentityDto identity = components.contains(ProductDtoComponent.identity)
                 ? mapIdentity(product, edition)
@@ -511,9 +517,10 @@ public class ProductMappingService {
      * vertical etc.).
      *
      * @param nearModels whether the caller asks for the near model of the page, in a vertical where it is on
+     * @param productPage whether the caller is the page of the product, the only one that reads its product group
      */
     private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition,
-            boolean nearModels) {
+            boolean nearModels, boolean productPage) {
         ProductDuplicateGroupDto duplicateGroup = productDuplicateGroupService.map(product, vConfig, edition);
         VerticalConfig methodologyVertical = methodologyVertical(product, vConfig);
         Score ecoscore = currentEcoscore(product, methodologyVertical);
@@ -535,7 +542,18 @@ public class ProductMappingService {
                 editionIndexingService.isIndexable(product, vConfig, edition),
                 editionIndexingService.productAlternates(product, vConfig, edition),
                 nearModels ? withProvenGtins(duplicateGroup, product) : duplicateGroup,
-                nearModels ? productNearModelService.map(product, vConfig, edition) : null);
+                nearModels ? productNearModelService.map(product, vConfig, edition) : null,
+                productPage ? mapProductGroup(productVariantsService.group(product, vConfig, edition)) : null);
+    }
+
+    /** The Google product group of the line of a page (GOU-5765), {@code null} without any. */
+    private static ProductGroupDto mapProductGroup(ProductVariantsService.Group group) {
+        if (group == null) {
+            return null;
+        }
+        return new ProductGroupDto(group.id(), group.name(), group.storage(), group.memory(),
+                group.variants().stream().map(variant -> new ProductGroupVariantDto(variant.gtin(), variant.url(),
+                        variant.color(), variant.shade(), variant.current())).toList());
     }
 
     /**

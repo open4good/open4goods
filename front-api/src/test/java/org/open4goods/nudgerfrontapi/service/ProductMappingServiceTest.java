@@ -87,6 +87,7 @@ import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
+import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
 import org.open4goods.nudgerfrontapi.controller.api.ProductController;
 import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
 import org.open4goods.nudgerfrontapi.dto.product.ProductAggregatedPriceDto;
@@ -174,7 +175,9 @@ class ProductMappingServiceTest {
                         affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()),
                 brandPageService, new EditionIndexingService(apiProperties, offerFreshnessService, seoMetaService,
                         duplicateGroupService),
-                viewService, new ProductNearModelService(repository, viewService));
+                viewService, new ProductNearModelService(repository, viewService),
+                new ProductVariantsService(verticalsConfigService, new VariantsProperties(), offerFreshnessService,
+                        repository));
     }
 
     @Test

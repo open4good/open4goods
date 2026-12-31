@@ -1,11 +1,15 @@
 package org.open4goods.model.product;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -144,6 +148,79 @@ public final class VariantLines {
 	public static boolean isGoogleEnabled(VerticalConfig vertical, Set<String> extraGoogleVerticals) {
 		return isConcerned(vertical) && ((vertical.getVariants() != null && vertical.getVariants().isGoogle())
 				|| (extraGoogleVerticals != null && extraGoogleVerticals.contains(vertical.getId())));
+	}
+
+	/**
+	 * Length of {@link #productGroupId(String)}: under the 50 characters Merchant Center accepts for
+	 * {@code item_group_id}.
+	 */
+	public static final int PRODUCT_GROUP_ID_LENGTH = 32;
+
+	/**
+	 * ID of the Google product group of a line ({@code productGroupID} of the JSON-LD, {@code item_group_id} of the
+	 * CSS feed): the first hexadecimal characters of the SHA-256 of the line key. Same key, same ID, from one pass to
+	 * the next and from one reader to the other.
+	 *
+	 * @param lineKey {@link ProductModelGroup#getLineKey()}, may be {@code null}
+	 * @return the ID, {@value #PRODUCT_GROUP_ID_LENGTH} characters; {@code null} without key
+	 */
+	public static String productGroupId(String lineKey) {
+		if (StringUtils.isBlank(lineKey)) {
+			return null;
+		}
+		try {
+			byte[] digest = MessageDigest.getInstance("SHA-256").digest(lineKey.getBytes(StandardCharsets.UTF_8));
+			return HexFormat.of().formatHex(digest).substring(0, PRODUCT_GROUP_ID_LENGTH);
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException("SHA-256 is missing from the JVM", e);
+		}
+	}
+
+	/**
+	 * The variant head a page points its canonical to (ADR 0031, § 6): the page is joined as
+	 * {@link Relation#SAME_PRODUCT}, is not the head of its joined pages, its vertical sends its variants to Google
+	 * and is still that of the batch, and the variants stored on the page give the slugs of the head.
+	 *
+	 * @param product              page, may be {@code null}
+	 * @param vertical             vertical of the page, may be {@code null}
+	 * @param extraGoogleVerticals vertical ids enabled in one environment whatever their YAML flag, may be {@code null}
+	 * @return the head as stored in {@link ProductModelGroup#getVariants()}, {@code null} when the page keeps its own
+	 *         canonical
+	 */
+	public static VariantList.Variant canonicalHead(Product product, VerticalConfig vertical,
+			Set<String> extraGoogleVerticals) {
+		ProductModelGroup group = product == null ? null : product.getModelGroup();
+		if (group == null || group.getRelation() != Relation.SAME_PRODUCT || group.getHeadId() == null
+				|| product.getId() == null || group.getHeadId().equals(product.getId()) || vertical == null
+				|| !vertical.getId().equals(product.getVertical()) || !vertical.getId().equals(group.getVertical())
+				|| !isGoogleEnabled(vertical, extraGoogleVerticals) || group.getVariants() == null
+				|| group.getVariants().pages() == null) {
+			return null;
+		}
+		long headId = group.getHeadId();
+		return group.getVariants().pages().stream()
+				.filter(variant -> isGtinOf(variant.gtin(), headId) && variant.url() != null
+						&& !variant.url().isEmpty())
+				.findFirst().orElse(null);
+	}
+
+	/** Whether a GTIN is that of a page id: compared as numbers, the id has lost the leading zeros of the GTIN. */
+	private static boolean isGtinOf(String gtin, long id) {
+		try {
+			return gtin != null && Long.parseLong(gtin.trim()) == id;
+		} catch (NumberFormatException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Whether a page points its canonical to its variant head, and so leaves the sitemap and the CSS feed.
+	 *
+	 * @see #canonicalHead(Product, VerticalConfig, Set)
+	 */
+	public static boolean isCanonicalisedVariant(Product product, VerticalConfig vertical,
+			Set<String> extraGoogleVerticals) {
+		return canonicalHead(product, vertical, extraGoogleVerticals) != null;
 	}
 
 	/** The axes of the vertical, {@code null} without a primary axis. */

@@ -894,7 +894,12 @@ page read it.
   its dimensions (`COVER_SIZE_UNKNOWN`) and measure at least 500 × 500 px (`COVER_TOO_SMALL`, Google refuses smaller
   ones from 31/01/2027). With `masterCanonical` active, a page whose canonical points to its master page
   (`ProductDuplicateGroupService`, the rule of the page) is not sent (`NON_MASTER_DUPLICATE`): its master GTIN is.
-- Mapping (`CssProductInputMapper`): `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
+  In a vertical whose YAML sets `variants.google` (ADR 0031, § 6, GOU-5765), a page joined as `SAME_PRODUCT` that
+  is not its variant head is not sent either (`NOT_VARIANT_HEAD`): its head is. The offers of the page are not added
+  to those of its head in the feed. The environment list `variants.google-verticals` does not reach the feed.
+- Mapping (`CssProductInputMapper`): `item_group_id` = `VariantLines.productGroupId` of the line key and `color` =
+  the shade of the titles, only for a page of a proven line in a vertical whose YAML sets `variants.google`
+  (GOU-5765); `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
   `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`, followed by
   `front.css.cpp-link-tracking-params` ("CSS visits in Plausible" below). `headlineOfferPrice`, `headlineOfferCondition`
   and `headlineOfferShippingPrice` are those of the headline offer of the page (GOU-4562, "Headline offer"), the

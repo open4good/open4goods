@@ -35,6 +35,7 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductDuplicateGroups;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.vertical.BuyingGuide;
@@ -52,6 +53,7 @@ import org.open4goods.ui.services.SitemapLastModState.VerticalReport;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import ch.qos.logback.classic.Level;
@@ -141,6 +143,7 @@ public class SitemapGenerationService {
 	private final Clock clock;
 	private final IndexNowService indexNowService;
 	private final Map<String, SitemapGenerationChanges> lastGenerationChanges = new ConcurrentHashMap<>();
+	private Set<String> googleVariantVerticals = Set.of();
 
 	public SitemapGenerationService(ProductRepository aggregatedDataRepository, UiConfig uiConfig,
 			VerticalsConfigService verticalConfigService, MeterRegistry meterRegistry,
@@ -170,6 +173,18 @@ public class SitemapGenerationService {
 				.description("Epoch second of the last successful sitemap generation")
 				.baseUnit("seconds")
 				.register(meterRegistry);
+	}
+
+	/**
+	 * Verticals whose variants go to Google in this environment whatever {@code variants.google} of their YAML: their
+	 * exact duplicates leave the sitemap, as the front-api points their canonical to their variant head (ADR 0031,
+	 * § 6, GOU-5765). Must equal {@code variants.google-verticals} of the front-api, profile by profile.
+	 *
+	 * @param verticals vertical ids, empty by default
+	 */
+	@Value("${" + VariantLines.GOOGLE_VERTICALS_PROPERTY + ":}")
+	void setGoogleVariantVerticals(Set<String> verticals) {
+		this.googleVariantVerticals = verticals == null ? Set.of() : Set.copyOf(verticals);
 	}
 
 	/**
@@ -340,7 +355,9 @@ public class SitemapGenerationService {
 				for (Product product : (Iterable<Product>) products::iterator) {
 					// Single index rule: a duplicate page canonicalised to its master leaves the sitemap
 					// (GOU-2733), otherwise D2 decides (GOU-2705)
-					if (ProductDuplicateGroups.isCanonicalisedDuplicate(product, vertical, null)) {
+					// The exact duplicates of a smartphone line too, under variants.google (GOU-5765)
+					if (ProductDuplicateGroups.isCanonicalisedDuplicate(product, vertical, null)
+							|| VariantLines.isCanonicalisedVariant(product, vertical, googleVariantVerticals)) {
 						canonicalisedDuplicates++;
 						continue;
 					}

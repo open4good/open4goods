@@ -14,6 +14,14 @@ impactscore:
 same-product:
   enabled-verticals: washing-machine,dishwasher,tv,refrigerator
 
+# GOU-5765: the variants of the smartphones go to Google in beta (ADR 0031, § 6): ProductGroup in the JSON-LD and
+# canonical of the exact duplicates to their variant head. Must equal variants.google-verticals of the ui
+# application-beta.yml, whose sitemap leaves those duplicates out. The CSS feed does not read this list:
+# item_group_id and NOT_VARIANT_HEAD wait for variants.google of the YAML.
+# Prod stays the blank application.yml value.
+variants:
+  google-verticals: smartphones
+
 # GOU-4879: read-only service login of QA (docs/operations/beta-service-login.md). Without the rendered
 # front.security.service-login.token-sha256, POST /auth/service answers 404.
 front:

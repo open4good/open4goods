@@ -33,8 +33,9 @@ import org.springframework.util.StringUtils;
  * its best offer is fresh ({@link OfferFreshnessService}), and drops a variant whose page left the vertical since the
  * last pass.
  *
- * <p>Wired to no answer yet: the variants of a vertical are off ({@code variants.enabled}) until the lot that shows
- * them.</p>
+ * <p>The lists and the page read no variant yet: they are off ({@code variants.enabled}) until the lot that shows
+ * them. The Google product group ({@link #group}) feeds {@code base.productGroup} of a product page under
+ * {@code variants.google} (GOU-5765).</p>
  */
 @Service
 public class ProductVariantsService {
@@ -42,6 +43,8 @@ public class ProductVariantsService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProductVariantsService.class);
 
     private static final String[] VERTICAL_FIELDS = { "id", "vertical" };
+
+    private static final String[] LINE_FIELDS = { "id", "vertical", "modelGroup.lineKey" };
 
     private final VerticalsConfigService verticalsConfigService;
     private final VariantsProperties properties;
@@ -97,6 +100,19 @@ public class ProductVariantsService {
     }
 
     /**
+     * The Google product group of a line (ADR 0031, § 6): its pages differ by colour only.
+     *
+     * @param id       {@link VariantLines#productGroupId(String)} of the line key
+     * @param name     commercial name of the model, as a title writes it
+     * @param storage  storage of the line, in the unit of the vertical
+     * @param memory   memory of the line, {@code null} when unknown
+     * @param variants the variant heads of the line that have a path in the edition, the one of the page read
+     *                 included, in the order of the grid
+     */
+    public record Group(String id, String name, Double storage, Double memory, List<Variant> variants) {
+    }
+
+    /**
      * @param verticalId vertical of a page or of a list, may be {@code null}
      * @return whether its variants are on, the rule of the api ({@link VariantLines#isEnabled})
      */
@@ -135,6 +151,39 @@ public class ProductVariantsService {
      * @return the products, {@code null} without any or when the vertical of the page changed since the batch
      */
     public Variants variants(Product product, VerticalConfig vConfig, Edition edition) {
+        return variants(product, vConfig, edition, null);
+    }
+
+    /**
+     * The Google product group of the line of a page, when its vertical sends its variants to Google
+     * ({@link VariantLines#isGoogleEnabled}, {@code variants.google-verticals}). Reads the line key of the other
+     * products in the request that drops those that left the vertical.
+     *
+     * @param product page read, its source with {@code modelGroup}
+     * @param vConfig the vertical of the product
+     * @param edition edition of the site
+     * @return the group, {@code null} when the flag is off, on a page not proven to be its model and capacity
+     *         ({@link Confidence#CERTAIN}), or when the line has less than two variant heads with a path
+     */
+    public Group group(Product product, VerticalConfig vConfig, Edition edition) {
+        ProductModelGroup group = linked(product);
+        if (group == null || group.getConfidence() != Confidence.CERTAIN || !StringUtils.hasText(group.getLineKey())
+                || !VariantLines.isGoogleEnabled(vConfig, properties.getGoogleVerticals())) {
+            return null;
+        }
+        Variants line = variants(product, vConfig, edition, group.getLineKey());
+        List<Variant> variants = line == null ? List.of()
+                : line.variants().stream().filter(variant -> variant.url() != null).toList();
+        Variant current = variants.stream().filter(Variant::current).findFirst().orElse(null);
+        if (current == null || variants.size() < 2) {
+            return null;
+        }
+        return new Group(VariantLines.productGroupId(group.getLineKey()), group.getName(), current.storage(),
+                current.memory(), variants);
+    }
+
+    /** The products of the model, of the line {@code lineKey} only when it is set. */
+    private Variants variants(Product product, VerticalConfig vConfig, Edition edition, String lineKey) {
         ProductModelGroup group = linked(product);
         VariantList stored = group == null ? null : group.getVariants();
         if (stored == null || stored.pages() == null || stored.pages().isEmpty()) {
@@ -146,9 +195,12 @@ public class ProductVariantsService {
                 .filter(id -> id > 0 && id != currentId).distinct().toList();
         Set<Long> inVertical;
         try {
-            inVertical = others.isEmpty() ? Set.of() : repository.multiGetFields(others, VERTICAL_FIELDS).values()
-                    .stream().filter(other -> product.getVertical().equals(other.getVertical()))
-                    .map(Product::getId).collect(Collectors.toSet());
+            inVertical = others.isEmpty() ? Set.of()
+                    : repository.multiGetFields(others, lineKey == null ? VERTICAL_FIELDS : LINE_FIELDS).values()
+                            .stream().filter(other -> product.getVertical().equals(other.getVertical()))
+                            .filter(other -> lineKey == null || (other.getModelGroup() != null
+                                    && lineKey.equals(other.getModelGroup().getLineKey())))
+                            .map(Product::getId).collect(Collectors.toSet());
         } catch (RuntimeException e) {
             LOGGER.warn("Variants of product {} not read, page served without them: {}", product.getId(),
                     e.toString());
@@ -169,7 +221,9 @@ public class ProductVariantsService {
             variants.add(new Variant(variant.gtin(), variant.storage(), variant.memory(), variant.color(),
                     variant.shade(), url, prices, id == currentId));
         }
-        return variants.isEmpty() ? null : new Variants(Math.max(variants.size(), stored.count() - dropped), variants);
+        return variants.isEmpty() ? null
+                : new Variants(lineKey == null ? Math.max(variants.size(), stored.count() - dropped) : variants.size(),
+                        variants);
     }
 
     /** The link of a page whose vertical is still that of the batch; {@code null} otherwise. */

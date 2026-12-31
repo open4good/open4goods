@@ -3398,7 +3398,8 @@
         "releaseYear": "Release year",
         "color": "Color",
         "energySdr": "Energy label (SDR)",
-        "energyHdr": "Energy label (HDR)"
+        "energyHdr": "Energy label (HDR)",
+        "storageUnit": "GB"
       }
     },
     "alternativeGtins": {
@@ -4289,7 +4290,8 @@
           "PLACEHOLDER_IMAGE": "\"no image\" placeholder icon",
           "COVER_SIZE_UNKNOWN": "cover of unknown size",
           "COVER_TOO_SMALL": "cover under 500 x 500 px",
-          "NON_MASTER_DUPLICATE": "non-master duplicate"
+          "NON_MASTER_DUPLICATE": "non-master duplicate",
+          "NOT_VARIANT_HEAD": "exact duplicate of another page of the line"
         }
       },
       "columns": {

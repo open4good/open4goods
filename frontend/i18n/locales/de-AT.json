@@ -3390,7 +3390,8 @@
         "releaseYear": "Erscheinungsjahr",
         "color": "Farbe",
         "energySdr": "Energielabel (SDR)",
-        "energyHdr": "Energielabel (HDR)"
+        "energyHdr": "Energielabel (HDR)",
+        "storageUnit": "GB"
       }
     },
     "eprel": {
@@ -4289,7 +4290,8 @@
           "PLACEHOLDER_IMAGE": "Symbol „kein Bild“",
           "COVER_SIZE_UNKNOWN": "Titelbild mit unbekannten Abmessungen",
           "COVER_TOO_SMALL": "Titelbild unter 500 x 500 px",
-          "NON_MASTER_DUPLICATE": "Duplikat ohne Master-Status"
+          "NON_MASTER_DUPLICATE": "Duplikat ohne Master-Status",
+          "NOT_VARIANT_HEAD": "Exaktes Duplikat einer anderen Seite der Produktlinie"
         }
       },
       "columns": {

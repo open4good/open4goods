@@ -91,7 +91,13 @@ public enum CssExclusionReason {
      * The page points its canonical to the master page of its duplicate group ({@code masterCanonical}): only the
      * master GTIN is sent, never two CSS products for one product (GOU-4566).
      */
-    NON_MASTER_DUPLICATE;
+    NON_MASTER_DUPLICATE,
+
+    /**
+     * The page is joined as the same product as another page of its smartphone line and is not its variant head
+     * ({@code variants.google} of the YAML, ADR 0031, § 6, GOU-5765): only the head is sent, with its own offers.
+     */
+    NOT_VARIANT_HEAD;
 
     /**
      * Reasons that reject a product for its headline offer (GOU-4897): the synchronisation always sends the delete of

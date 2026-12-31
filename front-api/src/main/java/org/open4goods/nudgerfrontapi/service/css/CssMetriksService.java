@@ -398,6 +398,7 @@ public class CssMetriksService {
             case COVER_SIZE_UNKNOWN -> "couverture de dimensions inconnues";
             case COVER_TOO_SMALL -> "couverture sous 500 × 500 px";
             case NON_MASTER_DUPLICATE -> "doublon non maître";
+            case NOT_VARIANT_HEAD -> "doublon exact d'une autre fiche de la ligne";
         };
     }
 

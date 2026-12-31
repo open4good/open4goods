@@ -16,6 +16,7 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.resource.ImageInfo;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceType;
@@ -128,7 +129,10 @@ public class CssEligibilityService {
         if (product.isExcluded()) {
             reasons.add(CssExclusionReason.CATALOGUE_EXCLUDED);
         }
-        ProductDuplicateGroupDto group = duplicateGroupService.map(product, verticalConfig, LANGUAGE);
+        if (VariantLines.isCanonicalisedVariant(product, verticalConfig, null)) {
+            reasons.add(CssExclusionReason.NOT_VARIANT_HEAD);
+        }
+        ProductDuplicateGroupDto group = duplicateGroupService.masterDuplicate(product, verticalConfig, LANGUAGE);
         if (group != null && !group.master()) {
             reasons.add(CssExclusionReason.NON_MASTER_DUPLICATE);
         }
