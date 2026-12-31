@@ -691,6 +691,11 @@ never on a build that is deployed.
   in `styles-on-demand`, a sheet linked in the server HTML, they were a second blocking request on an article,
   `tests/ci/blocking-stylesheets.spec.ts`). `CategoryProductCardGrid` remains for `ProductAlternatives` and
   `NudgeToolStepRecommendations`; `CategoryProductListView` is no longer rendered by a page (removal: another card).
+- Card of a line (GOU-5763, `front-api/README.md`, "One entry per line"): where front-api sends `offers.line`, a list
+  card shows its lowest price ("dès", without merchant), its number of offers and, from two colours, `ProductLineColors`.
+  Each price and each swatch leads to the page that has it. `ProductPriceRows`, `formatBestPrice`, `formatOffersCount` and
+  the hero alternative read the line before the offers of the page: a reader that skips it shows another price than the one
+  the list sorts by. Without `offers.line`, nothing changes. `tests/ci/category-lines.spec.ts` checks both.
 - Cards rendered many times per page are plain HTML, not Vuetify components (GOU-5558, render CPU of a
   sub-category -20 to -26 %): `ProductCard`, `ProductPriceRows` and `CompareToggleButton` write the markup and classes
   of `v-btn` and `v-icon` themselves (icons from `@mdi/js` paths) and copy in scoped styles what `v-card` and `v-chip`
