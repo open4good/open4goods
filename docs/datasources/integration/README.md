@@ -261,7 +261,8 @@ de l'indice de durabilité) sont chargés en mémoire à chaque passage et appar
 la verticale, comme le font les completions.
 
 Les scores ne sont pas recalculés par la projection. Le batch quotidien
-(`BatchService.batch()`, 13 h) les recalcule, ou `POST /batch/{vertical}` à la demande.
+(`BatchService.batch()`, 13 h) les recalcule, ou `POST /batch/{vertical}` à la demande (réponse 202, issue dans
+`GET /batch/status`).
 
 ### 3.3 Configuration
 

@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -166,6 +167,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private volatile CompiledSuffixes compiledSuffixes;
 	/** EPREL models per brand and EPREL groups, read by the title references (GOU-3283). */
 	private final Map<BrandModelsKey, BrandModels> brandModelCache = new ConcurrentHashMap<>();
+	/** Reads of the models of a brand that failed since the start, see {@link #failedBrandModelReads()}. */
+	private final LongAdder failedBrandModelReads = new LongAdder();
 	/** Curated table of lever 9 (GOU-4048), loaded again when its location changes, see {@link #curatedTable()}. */
 	private volatile LoadedCuratedTable loadedCuratedTable;
 
@@ -185,6 +188,14 @@ public class EprelCompletionService extends AbstractCompletionService {
 		this.eprelSearchService = eprelSearchService;
 		this.aggregator = aggregationFacade.getStandardAggregator();
 		this.clock = clock;
+	}
+
+	/**
+	 * @return reads of the EPREL models of a brand that failed since the start: the rules that need them found nothing for
+	 *         the product, which can then have lost a right match until its next search
+	 */
+	public long failedBrandModelReads() {
+		return failedBrandModelReads.sum();
 	}
 
 	/**
@@ -2055,6 +2066,7 @@ public class EprelCompletionService extends AbstractCompletionService {
         catch (RuntimeException e)
         {
             // A fallback rule: a failed read leaves the product to the other rules and is retried next time.
+            failedBrandModelReads.increment();
             logger.warn("EPREL models of brand {} in {} not read: {}", brand, key.groups(), e.getMessage());
             return new BrandModels(List.of(), SharedModelCodes.NONE, now);
         }

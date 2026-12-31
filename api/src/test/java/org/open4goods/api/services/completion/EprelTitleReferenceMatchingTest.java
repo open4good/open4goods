@@ -304,8 +304,13 @@ class EprelTitleReferenceMatchingTest {
 		Product second = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
 
 		service.processProduct(vertical(SMARTPHONES), first);
+		long failedReads = service.failedBrandModelReads();
 		failing.set(false);
 		service.processProduct(vertical(SMARTPHONES), second);
+
+		// The EPREL replay writes nothing after such a read (GOU-5867)
+		assertThat(failedReads).isPositive();
+		assertThat(service.failedBrandModelReads()).isEqualTo(failedReads);
 
 		assertThat(first.getExternalIds().getEprel()).isNull();
 		assertThat(second.getExternalIds().getEprel()).isEqualTo("2648894");
