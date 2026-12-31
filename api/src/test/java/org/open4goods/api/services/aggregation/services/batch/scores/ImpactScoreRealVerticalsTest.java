@@ -906,6 +906,9 @@ class ImpactScoreRealVerticalsTest {
             ImpactScoreMeta meta = product.getImpactScoreMeta();
             assertThat(meta.getMethodologyVersion()).isEqualTo(3);
             assertThat(meta.getMethodologyRevision()).isEqualTo(config.getMethodologyRevision());
+            ImpactScoreMeta.NotRatedReason predicted = ImpactScoreCoverage.notRatedReasonFromAttributes(product, vertical);
+            assertThat(predicted == null ? null : predicted.name()).as("read by the exclusion before any score")
+                    .isEqualTo(meta.getNotRatedReason());
             if (product.getId() == V3_ONE_CRITERION) {
                 assertThat(product.ecoscore()).as("one known criterion").isNull();
                 assertThat(meta.getStatus()).isEqualTo(ImpactScoreMeta.Status.NOT_RATED.name());
