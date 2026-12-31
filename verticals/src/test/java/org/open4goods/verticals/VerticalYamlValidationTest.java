@@ -382,25 +382,26 @@ class VerticalYamlValidationTest {
         // score, no methodologyRevision change). Earlier changes are noted on their file.
         // GOU-5744: v2.reservedPlaces in every file but air-conditioner, which says why not (approval b4eb9aad, 30/12); the
         // order of the first places, no score, and off until impactscore.reserved-places-verticals lists the vertical.
+        // GOU-5820: v3 block in every file, dormant: read only when the effective version is 3 (decisions of 31/12).
         // GOU-5385: dishwasher, tv and washing-machine, ranges and official sources of v2.criteriaChecks only.
         // GOU-5238: dishwasher, oven, refrigerator, tv and washing-machine take auditTextsByEdition, the published audit
         // texts of fr-BE (ADR 0025, D5: same method, same scores), then those of de-AT (GOU-4380).
         // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
-        Map.entry("verticals/impactscores/air-conditioner.yml", "1ba6747bd629b973c6ddbec8a47c6cdd2fa71975fe666112c26c20713725d89d"),
+        Map.entry("verticals/impactscores/air-conditioner.yml", "61bcc215be25c8c2777b71a2a747d89d7720d831eaf3d544997a9f025b9d98c7"),
         // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/dishwasher.yml", "6abbb60674298d624e073ee971d4b0c47fbd164445f16ea338bed38502e26bfd"),
-        Map.entry("verticals/impactscores/freezer.yml", "812669e801c766a367364c521f47df7d8074d4688280bdaa7454c431f4ad0cc7"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "0af14c43eb3d0fcc9a94064c3a79a93514964349ec7ad488ed8d589618d2a585"),
+        Map.entry("verticals/impactscores/freezer.yml", "9b28b3498e9918ef2399b42f356c589b05ac1df85318de012844db2144589351"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773, then GOU-5422 WARRANTY out of the V2 matrix (decision of 28/12)
-        Map.entry("verticals/impactscores/oven.yml", "1223e81ced622d9f2a3d5f2eb79d96b9d3bd182da1d21091c230b502c5db4da7"),
-        Map.entry("verticals/impactscores/refrigerator.yml", "5b8e9d00bad89de8d9aa097d097b5d766ffcd33187a632181e6d6d0ae319ad63"),
-        Map.entry("verticals/impactscores/smartphones.yml", "197e6d62203c690473e43ac25bbe89837fc201253c222d1b69fc5a421a043bee"),
+        Map.entry("verticals/impactscores/oven.yml", "e77753c5838866b648d56007024991600054f32e499d44c4ba8d205c24b4d593"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "8ec9d134a21df2772162215af5c822aa906af592a8f1772e86e890a40cf74099"),
+        Map.entry("verticals/impactscores/smartphones.yml", "e0e9ac16aaf59d14a2a3a52504ea9325a6bfd59a1676a2f2c1bc5c5be2ac70a7"),
         // GOU-5744 v2.excludedModels, the hotel televisions (decision of 30/12)
-        Map.entry("verticals/impactscores/tv.yml", "153a92886b32cdc619f18eba220163684b96ec26a5565e72c42fe9099b9423fa"),
+        Map.entry("verticals/impactscores/tv.yml", "bfdf32f1e648517a62d4e7faacad4f78adb08d20a6dc0f3401b68e556680ee03"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
-        Map.entry("verticals/impactscores/washing-machine.yml", "70cbf7844505667a59deeb1c4e5ea6a4ac63e81c92ff199927d7d652f6b7ce44"),
-        Map.entry("verticals/impactscores/wine-cooler.yml", "c16dfe827f3b1bffd8974ba0304b9478f9f94d66b26eb94f7bd6c333383b9e73"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "49521819f95ab51630d62ee9a3856628745bdf6056aee39d007b6b3ff9a5e8c8"),
+        Map.entry("verticals/impactscores/wine-cooler.yml", "db7c1f43d55c889127680073ca8b4fe413a780504cb32a7289a0822151039ae0"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT;
         // GOU-5666: Boulanger excluded in smartphones only
         Map.entry("attributes/WEIGHT.yml", "2eb8bcc1eb688a546a991a6fe6fc61ff300e32bfe949de66479baa99dd030f33"),
@@ -1139,11 +1140,12 @@ class VerticalYamlValidationTest {
     }
 
     @Test
-    void methodologyVersionOutsideOneAndTwoIsRefused() {
+    void unknownMethodologyVersionIsRefused() {
         VerticalConfig tv = verticalsConfigService.getConfigById("tv");
         ImpactScoreConfig config = impactScoreWithV2(tv, v2 -> { });
-        config.setMethodologyVersion(3);
-        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).anyMatch(error -> error.contains("methodologyVersion 3"));
+        config.setMethodologyVersion(4);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv))
+            .containsExactly("methodologyVersion 4 is not one of [1, 2, 3]");
     }
 
     @Test
@@ -1512,10 +1514,6 @@ class VerticalYamlValidationTest {
         VerticalConfig tv = verticalsConfigService.getConfigById("tv");
         ImpactScoreConfig config = impactScoreWithV3(tv);
         assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
-        config.setMethodologyVersion(4);
-        assertThat(ImpactScoreMethodology.blockingErrors(config, tv))
-            .containsExactly("methodologyVersion 4 is not one of [1, 2, 3]");
-        config.setMethodologyVersion(3);
 
         config.setScale(null);
         assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))

@@ -300,8 +300,11 @@ class Attribute2ScoreAggregationServiceTest {
         vertical.getImpactScoreConfig().getScale().getCriteria().clear();
         List<Product> products = List.of(productWithAttribute(1L, "REPAIR", "4.0"));
 
-        assertThatThrownBy(() -> new ScoringBatchedAggregator(List.of(service)).score(products, vertical))
-                .as("never the bounds of the batch instead").hasStackTraceContaining("no frozen scale for REPAIR");
+        // The attribute is logged and skipped, then the ImpactScore needs its low value: the run stops there
+        ScoringBatchedAggregator chain = new ScoringBatchedAggregator(List.of(service,
+                new EcoScoreAggregationService(LoggerFactory.getLogger(Attribute2ScoreAggregationServiceTest.class))));
+        assertThatThrownBy(() -> chain.score(products, vertical)).as("never the bounds of the batch instead")
+                .hasStackTraceContaining("no frozen scale for REPAIR");
     }
 
     @Test

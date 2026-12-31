@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -105,7 +106,7 @@ final class ImpactScoreScaleGenerator {
 		scale.setSource(origin.source());
 		scale.setExportDate(origin.exportDate());
 		scale.setLowValueRule(origin.rule());
-		scale.setCriteria(criteria);
+		scale.setCriteria(new LinkedHashMap<>(criteria));
 		config.setScale(scale);
 
 		new ScoringBatchedAggregator(List.of(new CleanScoreAggregationService(LOGGER),

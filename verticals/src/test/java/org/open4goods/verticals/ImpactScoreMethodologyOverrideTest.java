@@ -168,9 +168,8 @@ class ImpactScoreMethodologyOverrideTest {
     @Test
     void versionThreeStartsOnlyWithAScaleGeneratedFromProduction() {
         // GOU-5820: the shipped scales come from the open data, so no environment can switch a vertical on them
-        List<String> rated = load(null).getConfigsWithoutDefault().stream()
-                .filter(vertical -> !vertical.getImpactScoreConfig().getCriteriasPonderation().isEmpty())
-                .map(VerticalConfig::getId).sorted().toList();
+        List<String> rated = load(null).getConfigsWithoutDefault().stream().map(VerticalConfig::getId)
+                .filter(id -> !"laptop".equals(id)).sorted().toList();
         assertThat(rated).hasSize(9);
         for (String id : rated) {
             assertThatThrownBy(() -> load(id + ":3")).as(id).isInstanceOf(IllegalStateException.class)

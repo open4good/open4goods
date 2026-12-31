@@ -865,7 +865,9 @@ class ImpactScoreRealVerticalsTest {
 
     /** The nine rated verticals started in version 3, each with its provisional scale. */
     static Stream<VerticalConfig> version3Verticals() throws Exception {
-        List<String> ids = realVerticals().map(VerticalConfig::getId).toList();
+        List<String> ids = realVerticals().map(VerticalConfig::getId).filter(id -> ImpactScoreRealVerticalsTest.class
+                .getResource("/verticals/impactscores/scales/" + id + ".v3.yml") != null).toList();
+        assertThat(ids).hasSize(9);
         VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(),
                 ids.stream().map(id -> id + ":3").collect(java.util.stream.Collectors.joining(",")), Set.of(), Set.of(), true);
@@ -892,6 +894,7 @@ class ImpactScoreRealVerticalsTest {
 
         batch.batch(vertical);
 
+        int rated = 0;
         Set<String> unknown = new TreeSet<>();
         for (Product product : products) {
             if (product.getId() == V3_EXCLUDED) {
@@ -925,11 +928,19 @@ class ImpactScoreRealVerticalsTest {
                     sum += weight.getValue() * score.getRelativ().getValue();
                 }
             }
+            assertThat(meta.getRealWeightCoverage()).isCloseTo(known / total, within(1e-9));
+            if (known / total < config.minRealWeightCoverage()) {
+                // Without its heaviest criterion: the low value does not make it rated
+                assertThat(product.ecoscore()).as("below the threshold, product %s", product.getId()).isNull();
+                assertThat(meta.getNotRatedReason()).isEqualTo(ImpactScoreMeta.NotRatedReason.LOW_COVERAGE.name());
+                continue;
+            }
+            rated++;
             assertThat(product.ecoscore()).as("ImpactScore of product %s", product.getId()).isNotNull();
             assertThat(product.ecoscore().getValue()).as("ImpactScore of product %s", product.getId())
                     .isCloseTo(4.0 * sum / total, within(1e-9));
-            assertThat(meta.getRealWeightCoverage()).isCloseTo(known / total, within(1e-9));
         }
+        assertThat(rated).as("the three complete products and at least one with an unknown criterion").isGreaterThan(3);
         // CLASSE_ENERGY_HDR of a television among them: unknown, never "not applicable" nor the best value
         assertThat(unknown).as("each criterion is unknown on one product").containsExactlyElementsOf(weights.keySet());
         assertThat(products.stream().anyMatch(p -> p.getId() == V3_OTHER_TYPE))
@@ -947,9 +958,9 @@ class ImpactScoreRealVerticalsTest {
             assertThat(applied.get("lowValue").asDouble()).as(criterion).isEqualTo(frozen.getLowValue());
         });
 
-        List<String> first = v3Notes(products);
+        List<String> first = v3Notes(products, vertical);
         batch.batch(vertical);
-        assertThat(v3Notes(products)).as("a second batch").isEqualTo(first);
+        assertThat(v3Notes(products, vertical)).as("a second batch").isEqualTo(first);
     }
 
     /** GOU-5820: with a frozen scale, neither an extreme product nor a missing one changes the score of the others. */
@@ -958,7 +969,7 @@ class ImpactScoreRealVerticalsTest {
     void aProductMoreOrLessChangesNoOtherScoreInVersion3(VerticalConfig vertical, @TempDir Path logs) throws Exception {
         List<Product> cohort = v3Products(vertical);
         aggregationFacadeService(logs).getScoringAggregator().score(cohort, vertical);
-        List<String> expected = v3Notes(cohort);
+        List<String> expected = v3Notes(cohort, vertical);
 
         List<Product> more = v3Products(vertical);
         Product extreme = new Product(9999L);
@@ -968,21 +979,27 @@ class ImpactScoreRealVerticalsTest {
         aggregationFacadeService(logs).getScoringAggregator().score(more, vertical);
         assertThat(extreme.ecoscore()).as("rated between the frozen bounds").isNotNull();
         assertThat(extreme.ecoscore().getValue()).isBetween(0.0, 20.0);
-        assertThat(v3Notes(more.subList(0, more.size() - 1))).as("one extreme product more").isEqualTo(expected);
+        assertThat(v3Notes(more.subList(0, more.size() - 1), vertical)).as("one extreme product more").isEqualTo(expected);
 
         List<Product> less = new ArrayList<>(v3Products(vertical));
         less.removeFirst();
         aggregationFacadeService(logs).getScoringAggregator().score(less, vertical);
-        assertThat(v3Notes(less)).as("one product less").isEqualTo(expected.subList(1, expected.size()));
+        assertThat(v3Notes(less, vertical)).as("one product less").isEqualTo(expected.subList(1, expected.size()));
     }
 
-    /** ImpactScore and known criteria of each product, without anything that depends on the others (ranks, counts). */
-    private static List<String> v3Notes(List<Product> products) {
+    /**
+     * ImpactScore of each product and note of its criteria. The ranks depend on the other products, and so do the
+     * scores out of the matrix, which no frozen scale covers.
+     */
+    private static List<String> v3Notes(List<Product> products, VerticalConfig vertical) {
+        Set<String> criteria = new TreeSet<>(vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet());
         return products.stream().map(product -> {
-            StringBuilder note = new StringBuilder().append(product.getId());
-            new TreeMap<>(product.getScores()).forEach((name, score) -> note.append(' ').append(name).append('=')
-                    .append(score.getValue()).append('/').append(score.getRelativ() == null ? null
-                            : score.getRelativ().getValue()));
+            StringBuilder note = new StringBuilder().append(product.getId()).append(' ')
+                    .append(product.ecoscore() == null ? null : product.ecoscore().getValue());
+            criteria.forEach(criterion -> {
+                Score score = product.getScores().get(criterion);
+                note.append(' ').append(criterion).append('=').append(score == null ? null : score.getRelativ().getValue());
+            });
             return note.toString();
         }).toList();
     }

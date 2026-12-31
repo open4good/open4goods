@@ -410,7 +410,7 @@ v2:
     CLASSE_ENERGY: {officialSource: true}
     NOISE_LEVEL: {officialSource: true}
 # ImpactScore version 3 (GOU-5820, docs/impactscore/v3-design.md), dormant: read only when the effective version is 3.
-# Weights of the v2 block, provisional until the vote on the criteria (GOU-5823). criteriaScoring chooses the bounds of
+# Weights of the v2 block, provisional. criteriaScoring chooses the bounds of
 # scales/refrigerator.v3.yml when that file is generated; the batch reads the file, never these methods.
 v3:
   criteriasPonderation:

@@ -23,6 +23,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreLowValueRule;
+import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.ImpactScoreV3Config;
@@ -148,6 +149,7 @@ class ImpactScoreScaleGeneratorTest {
 		ImpactScoreV2Config v2 = new ImpactScoreV2Config();
 		v2.setCriteriasPonderation(Map.of("A", 0.7, "B", 0.3));
 		v2.setMinRealWeightCoverage(0.5);
+		v2.setPositionLabels(List.of(new ImpactScorePositionLabel("best", 0.0)));
 		ScoreNormalizationParams zeroToTen = new ScoreNormalizationParams();
 		zeroToTen.setFixedMin(0.0);
 		zeroToTen.setFixedMax(10.0);

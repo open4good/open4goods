@@ -60,11 +60,11 @@ v2:
     POWER_CONSUMPTION_OFF: {min: 0.0, max: 3.0, officialSource: true}
     CLASSE_ENERGY: {officialSource: true}
 # ImpactScore version 3 (GOU-5820, docs/impactscore/v3-design.md), dormant: read only when the effective version is 3.
-# Weights of the v2 block, provisional until the vote on the criteria (GOU-5823). criteriaScoring chooses the bounds of
+# Weights of the v2 block, provisional. criteriaScoring chooses the bounds of
 # scales/air-conditioner.v3.yml when that file is generated; the batch reads the file, never these methods.
 v3:
   criteriasPonderation:
-    # Without POWER_CONSUMPTION_OFF, provisional until GOU-5823: the other weights keep their proportions.
+    # Without POWER_CONSUMPTION_OFF, provisional: the other weights keep their proportions.
     CLASSE_ENERGY: 0.4177310
     POWER_CONSUMPTION_TYPICAL: 0.3164292
     REFRIGERANT_GWP: 0.1265962
