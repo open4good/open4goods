@@ -152,6 +152,15 @@ const fieldMetadataMap = computed<Record<string, FieldMetadataDto>>(
 const resolveTableProductName = (product: ProductCardDto) =>
   resolveProductShortName(product, locale.value)
 
+/** Name of a line without its brand, which has its own column (GOU-5763). */
+const resolveLineModel = (product: ProductCardDto) => {
+  const name = resolveTableProductName(product)
+  const brand = `${product.identity?.brand ?? ''} `
+  return name.toLowerCase().startsWith(brand.toLowerCase())
+    ? name.slice(brand.length).trim()
+    : name
+}
+
 const extractAttributeKeyFromMapping = (
   mapping: string | undefined
 ): string | null => {
@@ -399,7 +408,7 @@ const rows = computed<CategoryProductTableRow[]>(() => {
       compare: null,
       brand: product.identity?.brand,
       model:
-        (product.offers?.line && resolveTableProductName(product)) ||
+        (product.offers?.line && resolveLineModel(product)) ||
         (product.identity?.model ??
           product.identity?.bestName ??
           product.identity?.brand),
