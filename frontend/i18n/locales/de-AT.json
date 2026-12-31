@@ -4375,7 +4375,7 @@
       "title": "Nudger weiterempfehlen",
       "subtitle": "Links, Vorstellungstext und offene Daten, um über Nudger zu sprechen."
     },
-    "intro": "Nudger ist ein Produktvergleich, der Angebote nach ihrer Umweltwirkung (ImpactScore) einordnet, nicht nur nach dem Preis. Der Dienst ist kostenlos und ohne gezielte Werbung, und die Daten, die ihn speisen, sind offen.",
+    "intro": "Nudger ist ein Produktvergleich: Er vergleicht Produkte derselben Kategorie anhand öffentlicher Kriterien zu Nutzung und Haltbarkeit (ImpactScore), nicht nur nach dem Preis. Der Dienst ist kostenlos und ohne gezielte Werbung, und die Daten, die ihn speisen, sind offen.",
     "share": {
       "title": "Über Nudger sprechen",
       "homeLabel": "Einfacher Link:",
@@ -4409,7 +4409,7 @@
       "opendataLink": "Open Data",
       "opensourceLink": "Open Source",
       "lines": {
-        "l1": "Nudger ({domain}) ist ein Produktvergleich, der Angebote nach ihrer Umweltwirkung einordnet.",
+        "l1": "Nudger ({domain}) ist ein Produktvergleich: Er vergleicht Produkte derselben Kategorie anhand öffentlicher Kriterien zu Nutzung und Haltbarkeit.",
         "l2": "Jedes Produkt erhält einen ImpactScore, mit angezeigten Kriterien (Reparierbarkeit, Verbrauch, Haltbarkeit).",
         "l3": "Der Dienst ist kostenlos und ohne gezielte Werbung; Nudger erhält eine Affiliate-Provision, wenn Sie bei einem Händler kaufen.",
         "l4": "Der GTIN/EAN-Katalog und der ISBN-Export werden jede Woche als offene Daten (ODbL 1.0) veröffentlicht: {domain}/opendata.",
