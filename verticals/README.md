@@ -764,9 +764,12 @@ and their `COLOR`. A word missing here gives no name: the page stays a line of i
   carries `base.productGroup`, which the frontend renders as a `ProductGroup` (`productGroupID` =
   `VariantLines.productGroupId`, 32 hexadecimal characters of the SHA-256 of the line key; `variesBy` color;
   `hasVariant` = the variant heads of the line). A page joined as `SAME_PRODUCT` that is not its variant head points
-  its canonical to it (`base.duplicateGroup`, `master: false`) and leaves the sitemap; two colours or two capacities
-  keep their own. The CSS feed sends `item_group_id` and `color` and leaves out the non-head pages
-  (`NOT_VARIANT_HEAD`), by the YAML flag only.
+  its canonical to it (`base.duplicateGroup`, `master: false`) and leaves the sitemap, when that head is indexable in
+  the edition (the rule of the sitemap); otherwise, or when the head has no address in the edition or is missing from
+  a list cut at 60 variants (`WARN` with the model), it keeps its own canonical (GOU-5783). Two colours or two
+  capacities keep their own. Every page of a line publishes the name of its line head (`VariantLines.lineName`). The
+  CSS feed sends `item_group_id` and `color`, leaves out the non-head pages (`NOT_VARIANT_HEAD`) and sends their
+  head with their offers, by the YAML flag only.
 - `variants.enabled-verticals` (api and front-api, same value, empty everywhere) turns a vertical on in one
   environment; `variants.google-verticals` (front-api and ui, same value; `smartphones` in beta, empty in prod)
   likewise for the page and the sitemap, not for the CSS feed. `BrandCriteriaVerticalsParityTest` checks both

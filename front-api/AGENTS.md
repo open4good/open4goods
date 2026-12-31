@@ -173,7 +173,9 @@ Rules in README "Commercial name of technical models".
 `base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
 the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`
 (`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`, whose exact duplicates
-get it from `VariantLines.canonicalHead` when `variants.google` or `variants.google-verticals` is on (GOU-5765).
+get it from `VariantLines.canonicalHead` when `variants.google` or `variants.google-verticals` is on (GOU-5765), and
+only when that head is indexable in the edition (`EditionIndexingService.isIndexable`, read through an
+`ObjectProvider` to break the cycle; the ui sitemap applies the same rule, GOU-5783).
 `masterFullSlug` follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the same rule,
 `SearchService` leaves the non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
 `docs/architecture/duplicate-product-pages.md`.
@@ -205,10 +207,11 @@ and the alerts never send it.
 `base.variants` (`ProductVariantsService.page`, GOU-5764) lists the pages of the model of a phone, by capacity then colour,
 for its swatches and its price grid. Product page only, with `joinedOffers=true`, when `variants.enabled` or
 `variants.enabled-verticals` lists the vertical, and only on a page whose proof is `CERTAIN`. It shares its single
-multiget (`id`, `vertical`, `modelGroup.lineKey`) with `base.productGroup`: never add a read of the variants elsewhere,
-and read nothing when both flags are off. New and used prices stay apart (`newPrice`, `usedPrice`); the entry of the page
+multiget (`VariantLines.LINE_NAME_FIELDS`) with `base.productGroup`: never add a read of the variants elsewhere, and
+read nothing when both flags are off. New and used prices stay apart (`newPrice`, `usedPrice`); the entry of the page
 (`current`) has the prices of its buy box, offers of its exact duplicates included, which the page joins under the same
-flag (the lists do not). `color` is a code, `colorLabel` the text to show.
+flag (the lists do not). `color` is a code, `shade` a French phrase of the
+vocabulary for the tint of the swatch, `colorLabel` the text to show.
 
 `base.nearModel` (`ProductNearModelService`, GOU-5753) links a page that the batch left separate to another one of its
 model, on the product page only and when the caller sends `joinedOffers=true`. It has its own flag, whatever the joined

@@ -36,6 +36,7 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.TwinPrices;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.VariantPrices.BestPrice;
@@ -156,7 +157,7 @@ class ProductVariantsServiceTest {
         ProductVariantsService.PageVariants both = service.page(page, vertical, Edition.FR_FR);
         assertThat(both.group()).isEqualTo(google.group());
         assertThat(both.model()).isNotNull();
-        verify(repository, times(1)).multiGetFields(List.of(BLUE, BIG, GONE), "id", "vertical", "modelGroup.lineKey");
+        verify(repository, times(1)).multiGetFields(List.of(BLUE, BIG, GONE), VariantLines.LINE_NAME_FIELDS);
     }
 
     @Test
@@ -233,7 +234,8 @@ class ProductVariantsServiceTest {
         assertThat(model.lines().getFirst().variants().getFirst().variant().current()).isTrue();
         assertThat(model.count()).isEqualTo(3);
         assertThat(service.page(page, vertical, Edition.FR_FR).group()).as("its Google group too").isNotNull();
-        verify(repository, times(2)).multiGetFields(List.of(BLUE, BIG, GONE), "id", "vertical", "modelGroup.lineKey");
+        verify(repository, times(2)).multiGetFields(List.of(Long.parseLong(joined), BLUE, BIG, GONE),
+                VariantLines.LINE_NAME_FIELDS);
     }
 
     /** The memory names a line only when one storage comes with several; unknown, it stays unsaid. */
@@ -299,11 +301,24 @@ class ProductVariantsServiceTest {
         return prices == null ? null : prices.newPrice().price();
     }
 
+    /** The shade tells two swatches of one colour apart, whatever the edition; a word that only names it says nothing. */
+    @Test
+    void theShadeIsServedAsTheVocabularyWritesItWhenItSaysMoreThanTheColour() {
+        assertThat(first("BLUE", "BLEU OCEAN", Edition.FR_FR).shade()).isEqualTo("bleu océan");
+        assertThat(first("BLUE", "BLEU OCEAN", Edition.DE_AT).shade()).isEqualTo("bleu océan");
+        assertThat(first("BLACK", "NOIRE", Edition.FR_FR).shade()).as("only the colour").isNull();
+        assertThat(first("BLUE", null, Edition.FR_FR).shade()).isNull();
+    }
+
     private String label(String color, String shade, Edition edition) {
+        return first(color, shade, edition).colorLabel();
+    }
+
+    private ProductVariantsService.ModelVariant first(String color, String shade, Edition edition) {
         Product page = page(PAGE);
         page.getModelGroup().setVariants(new VariantList(2, List.of(variant(PAGE, 128, 12.0, color, shade, null),
                 variant(BLUE, 128, 12.0, "RED", null, null))));
-        return shown(page, edition).lines().getFirst().variants().getFirst().colorLabel();
+        return shown(page, edition).lines().getFirst().variants().getFirst();
     }
 
     private static AggregatedPrice offer(String merchant, double price) {
@@ -342,6 +357,7 @@ class ProductVariantsServiceTest {
         product.setVertical(vertical);
         product.setModelGroup(new ProductModelGroup());
         product.getModelGroup().setLineKey(id == BIG ? "smartphones|SAMSUNG|S25|256" : LINE);
+        product.getModelGroup().setName("Galaxy S25");
         return product;
     }
 

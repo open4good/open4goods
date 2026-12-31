@@ -38,6 +38,7 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.TwinAttribute;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantPrices;
 import org.open4goods.model.product.VariantSummaries;
@@ -197,7 +198,8 @@ class ProductIndexModelGroupIT {
         };
         assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
         String verticalIndex = concreteIndex(VerticalIndexManager.alias(VERTICAL));
-        Product night = lined(page(8_806_095_852_393L, "Samsung Galaxy S25 128 Go Bleu nuit"), "BLEU NUIT", true);
+        Product night = lined(page(8_806_095_852_393L, "Samsung Galaxy S25 128 Go Bleu nuit",
+                offer("darty.com", 779, 1)), "BLEU NUIT", true);
         Product light = lined(page(8_806_095_851_143L, "Samsung Galaxy S25 128 Go Bleu clair"), "BLEU CLAIR", false);
         // GOU-5760: the summary of the line on its head, the variants on every page
         night.getModelGroup().setLine(new LineSummary(Map.of(Market.FR, new VariantPrices(
@@ -223,6 +225,23 @@ class ProductIndexModelGroupIT {
         assertThat(projected.getVertical()).isEqualTo(VERTICAL);
         assertThat(projected.getModelGroup().getLineKey()).isEqualTo("smartphones|SAMSUNG|S25|128");
         assertThat(projected.getModelGroup().getVariants()).as("projected out").isNull();
+        // GOU-5783: the name of the line, and the offers of the exact duplicates of a head, read by the front-api
+        ProductRepository reader = new ProductRepository(operations, List.of(VERTICAL));
+        Product named = reader.multiGetFields(List.of(night.getId()), VariantLines.LINE_NAME_FIELDS)
+                .get(night.getId());
+        assertThat(named.getModelGroup().getLineKey()).isEqualTo("smartphones|SAMSUNG|S25|128");
+        assertThat(named.getModelGroup().getName()).isEqualTo("Galaxy S25");
+        Product duplicate = reader.multiGetFields(List.of(night.getId()), VariantLines.DUPLICATE_OFFER_FIELDS)
+                .get(night.getId());
+        assertThat(duplicate.getVertical()).isEqualTo(VERTICAL);
+        assertThat(duplicate.gtin()).isEqualTo(night.gtin());
+        assertThat(duplicate.getModelGroup().getVertical()).isEqualTo("smartphones");
+        assertThat(duplicate.getModelGroup().getRelation()).isEqualTo(Relation.VARIANT);
+        assertThat(duplicate.getModelGroup().getHeadId()).isEqualTo(night.getId());
+        assertThat(duplicate.getModelGroup().getGtins()).containsExactly(night.gtin());
+        assertThat(duplicate.getModelGroup().getVariants()).isEqualTo(variants);
+        assertThat(duplicate.getPrice().getOffers()).extracting(AggregatedPrice::getPrice).containsExactly(779.0);
+        assertThat(duplicate.getModelGroup().getTwins()).as("projected out").isNull();
         for (String index : indexes()) {
             assertThat(idsWith(index, "modelGroup.lineKey", "smartphones|SAMSUNG|S25|128")).as(index)
                     .containsExactly(id(light.getId()), id(night.getId()));

@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.function.LongPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.function.Predicate;
@@ -43,6 +44,8 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.matrix.VariantAxis;
 import org.open4goods.model.vertical.matrix.VariantAxis.Role;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Commercial names, proof and lines of a vertical with variants (ADR 0031, GOU-5759), stored on each page with a name
@@ -58,6 +61,8 @@ import org.open4goods.model.vertical.matrix.VariantAxis.Role;
  * and the scores are only read.</p>
  */
 public final class VariantLines {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(VariantLines.class);
 
 	/**
 	 * Comma-separated vertical ids whose variants are enabled in one environment whatever their YAML flag. Read by the
@@ -177,17 +182,36 @@ public final class VariantLines {
 	}
 
 	/**
-	 * The variant head a page points its canonical to (ADR 0031, § 6): the page is joined as
-	 * {@link Relation#SAME_PRODUCT}, is not the head of its joined pages, its vertical sends its variants to Google
-	 * and is still that of the batch, and the variants stored on the page give the slugs of the head.
+	 * Fields of a page {@link #lineName} reads on the other pages of its line, for a reader that loads part of the
+	 * source (GOU-5783).
+	 */
+	public static final String[] LINE_NAME_FIELDS = { "id", "vertical", "modelGroup.lineKey", "modelGroup.name" };
+
+	/**
+	 * Fields of a page joined as the same product that the Google CSS feed reads to send its offers with its head
+	 * (GOU-5783): those of {@link #variantHead} and of {@link TwinOffers#of}.
+	 */
+	public static final String[] DUPLICATE_OFFER_FIELDS = { "id", "vertical", "excluded",
+			"attributes.referentielAttributes.GTIN", "price", "modelGroup.vertical", "modelGroup.relation",
+			"modelGroup.headId", "modelGroup.gtins", "modelGroup.variants" };
+
+	/**
+	 * The variant head of a page joined as {@link Relation#SAME_PRODUCT} (ADR 0031, § 6): the page is not the head of
+	 * its joined pages, its vertical sends its variants to Google and is still that of the batch, and the variants
+	 * stored on the page give the slugs of the head. Whatever the indexability of the head: the CSS feed reads this
+	 * rule, the canonical {@link #canonicalHead}.
+	 *
+	 * <p>The batch keeps the head of a page in its list when it cuts the list at {@link VariantSummaries#MAX_VARIANTS}
+	 * (the variant of the page is its head). A head missing from a cut list is logged at {@code WARN} with the
+	 * model.</p>
 	 *
 	 * @param product              page, may be {@code null}
 	 * @param vertical             vertical of the page, may be {@code null}
 	 * @param extraGoogleVerticals vertical ids enabled in one environment whatever their YAML flag, may be {@code null}
-	 * @return the head as stored in {@link ProductModelGroup#getVariants()}, {@code null} when the page keeps its own
-	 *         canonical
+	 * @return the head as stored in {@link ProductModelGroup#getVariants()}, {@code null} when the page is its own
+	 *         head or has none to point to
 	 */
-	public static VariantList.Variant canonicalHead(Product product, VerticalConfig vertical,
+	public static VariantList.Variant variantHead(Product product, VerticalConfig vertical,
 			Set<String> extraGoogleVerticals) {
 		ProductModelGroup group = product == null ? null : product.getModelGroup();
 		if (group == null || group.getRelation() != Relation.SAME_PRODUCT || group.getHeadId() == null
@@ -198,10 +222,33 @@ public final class VariantLines {
 			return null;
 		}
 		long headId = group.getHeadId();
-		return group.getVariants().pages().stream()
+		VariantList.Variant head = group.getVariants().pages().stream()
 				.filter(variant -> isGtinOf(variant.gtin(), headId) && variant.url() != null
 						&& !variant.url().isEmpty())
 				.findFirst().orElse(null);
+		if (head == null && group.getVariants().count() > group.getVariants().pages().size()) {
+			LOGGER.warn("Variant head {} of page {} is not in its list cut at {} variants, model {}: the page keeps "
+					+ "its own canonical", headId, product.getId(), VariantSummaries.MAX_VARIANTS,
+					group.getCandidateKey());
+		}
+		return head;
+	}
+
+	/**
+	 * The variant head a page points its canonical to (ADR 0031, § 6, GOU-5783): its {@link #variantHead}, when that
+	 * head is indexable in the edition read. Otherwise the page keeps its own canonical and stays in the sitemap.
+	 *
+	 * @param product              page, may be {@code null}
+	 * @param vertical             vertical of the page, may be {@code null}
+	 * @param extraGoogleVerticals vertical ids enabled in one environment whatever their YAML flag, may be {@code null}
+	 * @param indexableHead        whether the page of an id is indexable in the edition read, the rule of the sitemap
+	 * @return the head as stored in {@link ProductModelGroup#getVariants()}, {@code null} when the page keeps its own
+	 *         canonical
+	 */
+	public static VariantList.Variant canonicalHead(Product product, VerticalConfig vertical,
+			Set<String> extraGoogleVerticals, LongPredicate indexableHead) {
+		VariantList.Variant head = variantHead(product, vertical, extraGoogleVerticals);
+		return head != null && indexableHead.test(product.getModelGroup().getHeadId()) ? head : null;
 	}
 
 	/** Whether a GTIN is that of a page id: compared as numbers, the id has lost the leading zeros of the GTIN. */
@@ -214,13 +261,49 @@ public final class VariantLines {
 	}
 
 	/**
-	 * Whether a page points its canonical to its variant head, and so leaves the sitemap and the CSS feed.
+	 * Whether a page points its canonical to its variant head, and so leaves the sitemap.
 	 *
-	 * @see #canonicalHead(Product, VerticalConfig, Set)
+	 * @see #canonicalHead(Product, VerticalConfig, Set, LongPredicate)
 	 */
 	public static boolean isCanonicalisedVariant(Product product, VerticalConfig vertical,
-			Set<String> extraGoogleVerticals) {
-		return canonicalHead(product, vertical, extraGoogleVerticals) != null;
+			Set<String> extraGoogleVerticals, LongPredicate indexableHead) {
+		return canonicalHead(product, vertical, extraGoogleVerticals, indexableHead) != null;
+	}
+
+	/**
+	 * Whether a page is the head of pages joined as the same product, in a vertical whose variants go to Google: the
+	 * Google CSS feed sends it with the offers of these pages ({@link #variantHead}, ADR 0031, § 6, GOU-5783).
+	 *
+	 * @param product              page, may be {@code null}
+	 * @param vertical             vertical of the page, may be {@code null}
+	 * @param extraGoogleVerticals vertical ids enabled in one environment whatever their YAML flag, may be {@code null}
+	 * @return {@code true} for the head of two GTINs at least, its vertical still that of the batch
+	 */
+	public static boolean isDuplicateHead(Product product, VerticalConfig vertical, Set<String> extraGoogleVerticals) {
+		ProductModelGroup group = product == null ? null : product.getModelGroup();
+		return group != null && group.getRelation() == Relation.SAME_PRODUCT && product.getId() != null
+				&& product.getId().equals(group.getHeadId()) && group.getGtins() != null && group.getGtins().size() > 1
+				&& vertical != null && vertical.getId().equals(product.getVertical())
+				&& vertical.getId().equals(group.getVertical()) && isGoogleEnabled(vertical, extraGoogleVerticals);
+	}
+
+	/**
+	 * The name of the Google product group of a line (GOU-5783): one source for every page of the line, so that all
+	 * of them publish the same {@code ProductGroup.name}. The name of the line head ({@link
+	 * ProductModelGroup#getLineHeadId()}); without it (the head left the line or the vertical since the batch), the
+	 * name of the first of the variants, in the order given.
+	 *
+	 * @param lineHeadId head of the line, may be {@code null}
+	 * @param variantIds ids of the variant heads of the line, in the order of the grid
+	 * @param names      name of a page of the line by id, {@code null} for a page not read or of another line
+	 * @return the name, {@code null} without any
+	 */
+	public static String lineName(Long lineHeadId, List<Long> variantIds, Function<Long, String> names) {
+		String name = lineHeadId == null ? null : names.apply(lineHeadId);
+		if (StringUtils.isNotBlank(name)) {
+			return name;
+		}
+		return variantIds.stream().map(names).filter(StringUtils::isNotBlank).findFirst().orElse(null);
 	}
 
 	/** The axes of the vertical, {@code null} without a primary axis. */
