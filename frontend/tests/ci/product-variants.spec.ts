@@ -135,6 +135,11 @@ for (const width of [360, 1280]) {
       'true'
     )
 
+    // The tabs of the buy box drive them too
+    await page.getByRole('tab', { name: /Neuf/ }).click()
+    await expect(selector(page)).toContainText('469,00')
+    await expect(grid(page)).toContainText('Prix neuf')
+
     // The page never scrolls sideways
     expect(
       await page.evaluate(

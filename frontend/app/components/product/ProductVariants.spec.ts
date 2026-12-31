@@ -197,6 +197,55 @@ describe('Swatches and price grid of a phone (GOU-5764)', () => {
     expect(grid.findAll('.product-variant-link--lowest')).toHaveLength(0)
   })
 
+  // In Austria, the shades « bleu nuit » and « bleu clair » are both « Blau »
+  it('never gives one name to two links when two shades share their label', async () => {
+    const shades = structuredClone(VARIANTS)
+    shades.lines!.forEach(line =>
+      line.variants!.forEach(variant => {
+        if (variant.colorLabel) variant.colorLabel = 'Blau'
+      })
+    )
+    const wrapper = await mountBoth(product(shades), 'de-AT')
+    wrapper.findAll('[aria-hidden="true"]').forEach(node => {
+      node.element.remove()
+    })
+
+    for (const part of [
+      '[data-test="product-variants-capacity"]',
+      '[data-test="product-variants-color"]',
+      '[data-test="product-variant-grid"]',
+    ]) {
+      const names = wrapper
+        .get(part)
+        .findAll('a')
+        .map(link => words(link.text()))
+      expect(names.length).toBeGreaterThan(1)
+      expect(new Set(names).size).toBe(names.length)
+    }
+  })
+
+  it('names two memories of one storage apart, in the swatches and in the grid', async () => {
+    const [first, second] = structuredClone(VARIANTS.lines!)
+    const wrapper = await mountBoth(
+      product({
+        ...VARIANTS,
+        lines: [
+          { ...first, storage: 256, memory: 8 },
+          { ...second, storage: 256, memory: 12 },
+        ],
+      })
+    )
+
+    expect(wrapper.findAll('thead th').map(cell => cell.text())).toEqual([
+      'Prix neuf',
+      '8 + 256 Go',
+      '12 + 256 Go',
+    ])
+    const capacities = wrapper.get('[data-test="product-variants-capacity"]')
+    expect(capacities.findAll('a')).toHaveLength(2)
+    expect(capacities.text()).toContain('12 + 256 Go')
+  })
+
   it('separates two memories of one storage', async () => {
     const [first, second] = structuredClone(VARIANTS.lines!)
     const wrapper = await mountBoth(

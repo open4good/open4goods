@@ -174,6 +174,40 @@ describe('buildVariantView (GOU-5764)', () => {
     expect(lowest).toEqual([null, null, null])
   })
 
+  it('keeps the price of the page in its cell and calls no dearer price the lowest', () => {
+    const { grid, lowest, colorChoices } = view(
+      model({
+        128: [
+          variant('1', 'Bleu', [450], true),
+          variant('2', 'Bleu', [399]),
+          variant('3', 'Vert', [420]),
+        ],
+        256: [variant('4', 'Bleu', [539])],
+      }),
+      'new'
+    )
+
+    expect(colorChoices[0]).toMatchObject({ price: 450, current: true })
+    expect(grid!.map(([cell]) => cell?.price)).toEqual([450, 420])
+    expect(lowest[0]).toBe(399)
+  })
+
+  it('shows the cheapest variant beyond 60, even in the colour of a dearer page', () => {
+    const { grid } = view(
+      model(
+        {
+          128: [variant('1', 'Bleu', [450], true), variant('2', 'Bleu', [399])],
+          256: [variant('3', 'Bleu', [539])],
+        },
+        true
+      ),
+      'new'
+    )
+
+    expect(grid![0]![0]).toMatchObject({ price: 399, current: false })
+    expect(grid![0]![0]!.target.variant.gtin).toBe('2')
+  })
+
   it('lists the states with a price, new first', () => {
     expect(variantBuckets(S25)).toEqual(['new', 'occasion'])
     expect(variantBuckets(model({ 128: [variant('1', 'Vert')] }))).toEqual([])

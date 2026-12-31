@@ -44,7 +44,10 @@ export interface VariantView {
   lineChoices: VariantChoice[]
   /** One row per colour, one cell per line, `null` where no variant exists; `null` when the model has one axis. */
   grid: Array<Array<VariantChoice | null>> | null
-  /** Lowest price of each line; `null` when the variants are not all known. */
+  /**
+   * Lowest price of each line; `null` when the variants are not all known. No cell shows it when the page itself is
+   * dearer than another page of its colour and capacity: the cell of the page keeps the price of its buy box.
+   */
   lowest: Array<number | null>
 }
 
@@ -170,12 +173,20 @@ export const buildVariantView = (
     placed.some(item => item.line === line && colorKey(item) === color)
       ? choose(line, color)
       : null
-  /** Beyond 60 variants, a line shows the cheapest variant known. */
-  const lineCell = (line: ProductVariantLineDto) =>
-    choose(
-      line,
-      colorKey(placed.filter(item => item.line === line).sort(byPrice)[0]!)
-    )
+  /** Beyond 60 variants, a line shows the cheapest variant known, even when it shares its colour with the page. */
+  const lineCell = (line: ProductVariantLineDto): VariantChoice | null => {
+    const [cheapest] = placed.filter(item => item.line === line).sort(byPrice)
+    return cheapest && price(cheapest) !== null
+      ? {
+          target: cheapest,
+          price: price(cheapest),
+          current: cheapest === own,
+          redirected: false,
+        }
+      : cheapest
+        ? choose(line, colorKey(cheapest))
+        : null
+  }
 
   const { linesOnly } = variants
   const hasGrid = lines.length > 1 && (linesOnly || colors.length > 1)
