@@ -1,0 +1,183 @@
+{
+  "gtin": 8806095491998,
+  "slug": "tv-samsung-qe55q60d",
+  "fullSlug": "/televiseurs/tv-samsung-qe55q60d",
+  "base": {
+    "vertical": "tv"
+  },
+  "identity": {
+    "brand": "SAMSUNG",
+    "model": "QE55Q60D"
+  },
+  "names": {
+    "displayName": "Samsung QE55Q60D"
+  },
+  "scores": {
+    "scores": {
+      "ECOSCORE": {
+        "id": "ECOSCORE",
+        "name": "ImpactScore",
+        "value": 11.157894736842106,
+        "metadatas": {
+          "scaleRevision": "3f9a1c2e"
+        }
+      },
+      "CLASSE_ENERGY_SDR": {
+        "id": "CLASSE_ENERGY_SDR",
+        "name": "Classe énergétique SDR",
+        "virtual": false,
+        "value": 70.0,
+        "on20": 12,
+        "relativ": {
+          "value": 3.0
+        }
+      },
+      "POWER_CONSUMPTION_SDR": {
+        "id": "POWER_CONSUMPTION_SDR",
+        "name": "Consommation en marche (SDR)",
+        "virtual": false,
+        "value": 58.4,
+        "on20": 16,
+        "relativ": {
+          "value": 4.0
+        }
+      },
+      "WARRANTY": {
+        "id": "WARRANTY",
+        "name": "Garantie",
+        "virtual": false,
+        "value": 2.0,
+        "on20": 8,
+        "relativ": {
+          "value": 2.0
+        }
+      },
+      "BRAND_RELIABILITY": {
+        "id": "BRAND_RELIABILITY",
+        "virtual": false,
+        "value": 150.0,
+        "relativ": {
+          "value": 3.0
+        }
+      }
+    },
+    "impactScore": {
+      "status": "RATED",
+      "methodologyVersion": 3,
+      "currentMethodologyVersion": 3,
+      "methodologyRevision": "0123abcd",
+      "realWeightCoverage": 0.7778,
+      "realCriteriaCount": 3,
+      "totalCriteriaCount": 4,
+      "position": 40,
+      "ratedCount": 900,
+      "betterThanPercent": 95,
+      "level": "excellent",
+      "scaleRevision": "3f9a1c2e",
+      "possibleMin": 9.9,
+      "possibleMax": 14.1,
+      "criteria": [
+        {
+          "criterion": "CLASSE_ENERGY_SDR",
+          "status": "known",
+          "value": 70.0,
+          "grade": "C",
+          "relativeValue": 3.0,
+          "weight": 0.3,
+          "points": 3.789474,
+          "maxPoints": 6.315789
+        },
+        {
+          "criterion": "POWER_CONSUMPTION_SDR",
+          "status": "known",
+          "value": 58.4,
+          "relativeValue": 4.0,
+          "weight": 0.25,
+          "points": 4.210526,
+          "maxPoints": 5.263158
+        },
+        {
+          "criterion": "REPAIRABILITY_OR_DURABILITY_INDEX",
+          "status": "unknown",
+          "relativeValue": 1.5,
+          "weight": 0.2,
+          "points": 1.263158,
+          "maxPoints": 4.210526
+        },
+        {
+          "criterion": "WARRANTY",
+          "status": "known",
+          "value": 2.0,
+          "relativeValue": 2.0,
+          "weight": 0.15,
+          "points": 1.263158,
+          "maxPoints": 3.157895
+        },
+        {
+          "criterion": "BRAND_RELIABILITY",
+          "status": "known",
+          "type": "brand",
+          "value": 150.0,
+          "relativeValue": 3.0,
+          "weight": 0.05,
+          "points": 0.631579,
+          "maxPoints": 1.052632
+        },
+        {
+          "criterion": "POWER_CONSUMPTION_STANDBY_NETWORKD",
+          "status": "notApplicable",
+          "weight": 0.05
+        }
+      ]
+    }
+  },
+  "attributes": {
+    "indexedAttributes": {
+      "DIAGONALE_POUCES": {
+        "name": "Diagonale",
+        "value": "55",
+        "numericValue": 55.0
+      },
+      "CLASSE_ENERGY_SDR": {
+        "name": "Classe énergétique (SDR)",
+        "value": "C"
+      },
+      "POWER_CONSUMPTION_SDR": {
+        "name": "Consommation électrique (SDR)",
+        "value": "58.4",
+        "numericValue": 58.4
+      },
+      "WARRANTY": {
+        "name": "Durée de garantie",
+        "value": "2",
+        "numericValue": 2.0
+      }
+    }
+  },
+  "offers": {
+    "offersCount": 1,
+    "hasOccasions": false,
+    "bestPrice": {
+      "datasourceName": "darty.com",
+      "condition": "NEW",
+      "price": 499.0,
+      "affiliationToken": "H4sI%2Btv%3D"
+    },
+    "bestNewOffer": {
+      "datasourceName": "darty.com",
+      "condition": "NEW",
+      "price": 499.0,
+      "affiliationToken": "H4sI%2Btv%3D"
+    },
+    "offersByCondition": {
+      "NEW": [
+        {
+          "datasourceName": "darty.com",
+          "condition": "NEW",
+          "price": 499.0,
+          "affiliationToken": "H4sI%2Btv%3D"
+        }
+      ]
+    }
+  }
+}

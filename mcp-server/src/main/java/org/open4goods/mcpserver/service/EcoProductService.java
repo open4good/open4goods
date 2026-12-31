@@ -181,8 +181,10 @@ public class EcoProductService {
     private static final int SHEET_OFFERS = 3;
     private static final int USED_OFFERS = 5;
     /**
-     * Principles of {@code explain_impact_score}, given as they are for every category and without category: a sentence
-     * holds whatever the matrix of a category, and names no criterion that only some categories weigh.
+     * Principles of {@code explain_impact_score}, given as they are without category and for every category before
+     * methodology 3: a sentence holds whatever the matrix of a category, and names no criterion that only some
+     * categories weigh. For a category in version 3, {@link #principles} puts the rule of that version in place of the
+     * rule of methodology 2.
      */
     private static final String PRINCIPLES = "L'ImpactScore note sur 20 l'impact environnemental d'un produit par "
             + "rapport aux autres produits de sa catégorie. Il combine plusieurs critères pondérés (consommation "

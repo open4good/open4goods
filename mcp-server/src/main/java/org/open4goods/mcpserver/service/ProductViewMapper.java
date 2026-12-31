@@ -312,6 +312,10 @@ public class ProductViewMapper {
      * given. The api weights every criterion in the whole matrix and gives a missing one the fallback of its
      * missing-value policy, which front-api does not expose: the matrix weights did not reproduce the score (12.5 shown,
      * 11.67 or 12.71 from the weights on beta), so an agent would explain a figure that does not add up.</li>
+     * <li>methodology 3 (GOU-5825): nothing is weighted here. The criteria are those front-api gives with the score
+     * ({@code impactScore.criteria}, {@link #detailedCriteria}), with their status and their points. A category in
+     * version 3 without that detail (a score of the version before, still shown until the batch, or a score
+     * front-api does not explain) gives no criteria: the weights of the matrix did not make that score.</li>
      * </ul>
      * <p>A brand criterion ({@code impactScoreConfig.brandCriteria}) is a brand datum, out of the coverage: an entry
      * of type {@code brand} with its source, as in {@link #criteriaWeights}, when the product has its value; without
@@ -321,7 +325,8 @@ public class ProductViewMapper {
      *
      * @param product front-api product
      * @param details configuration of the product category (matrix, methodology and attribute names)
-     * @return the criteria, empty without matrix or when the product has no score of it
+     * @return the criteria, empty without matrix, when the product has no score of it, or in methodology 3 without
+     *         front-api's detail
      */
     public List<CriterionView> criteria(Product product, Optional<CategoryDetails> details) {
         Map<String, Score> scores = product.scores() == null || product.scores().scores() == null ? Map.of()
@@ -437,8 +442,9 @@ public class ProductViewMapper {
 
     /**
      * @param details configuration of a category
-     * @return the criteria of its ImpactScore matrix, heaviest first, with their weight in percent in methodology 2
-     *         only (see {@link #criteria})
+     * @return the criteria of its ImpactScore matrix, heaviest first, with their weight in percent from methodology 2
+     *         (see {@link #criteria}) and, in methodology 3, the reason of the weight and the frozen scale front-api
+     *         gives ({@code impactScoreConfig.criteria})
      */
     public List<CriterionWeightView> criteriaWeights(Optional<CategoryDetails> details) {
         Map<String, Double> weights = matrix(details);

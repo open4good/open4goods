@@ -171,7 +171,9 @@ public final class ToolResults {
      * In methodology 2, a criterion the product does not fill in has no score and no weight: its weight is spread
      * over the others, so the ImpactScore is the sum of {@code weightPercent × scoreOn20 / 100}. In methodology 1,
      * an imputed score counts and no weight is given: the api's fallback for a missing criterion is not exposed, so
-     * the matrix weights do not reproduce the score.
+     * the matrix weights do not reproduce the score. In methodology 3 (GOU-5825), every criterion that applies counts:
+     * an unknown one at the low value of the category ({@code status} {@code unknown}), and the ImpactScore is the sum
+     * of {@code points}; a criterion that does not apply has neither score, weight nor points.
      *
      * <p>A brand criterion (GOU-4451) has {@code type} {@value #BRAND_CRITERION}, its source, edition and note, as in
      * {@code explain_impact_score}: it is listed only when the product has its value, never as a missing criterion
@@ -180,6 +182,9 @@ public final class ToolResults {
      * @param scoreOn20     score of the product on this criterion against its category, out of 20
      * @param weightPercent weight applied to this criterion for this product, in percent (from methodology 2)
      * @param imputed       true when the score is imputed, not measured (methodology 1 only)
+     * @param status        methodology 3: {@code known}, {@code unknown} or {@code notApplicable}
+     * @param points        methodology 3: points given to the ImpactScore, out of 20
+     * @param maxPoints     methodology 3: points of the best value
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,

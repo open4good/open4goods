@@ -1,0 +1,173 @@
+{
+  "id": "tv",
+  "enabled": true,
+  "verticalHomeTitle": "Téléviseurs",
+  "verticalHomeUrl": "televiseurs",
+  "impactScoreConfig": {
+    "criteriasPonderation": {
+      "CLASSE_ENERGY_SDR": 0.3,
+      "POWER_CONSUMPTION_SDR": 0.25,
+      "REPAIRABILITY_OR_DURABILITY_INDEX": 0.2,
+      "WARRANTY": 0.15,
+      "POWER_CONSUMPTION_STANDBY_NETWORKD": 0.05,
+      "BRAND_RELIABILITY": 0.05
+    },
+    "methodologyVersion": 3,
+    "methodologyRevision": "0123abcd",
+    "minRealWeightCoverage": 0.4,
+    "positionLabels": [
+      {
+        "level": "excellent",
+        "minBetterThan": 0.9
+      },
+      {
+        "level": "good",
+        "minBetterThan": 0.5
+      }
+    ],
+    "yamlPrompt": "INTERNAL PROMPT MUST NOT LEAK",
+    "aiJsonResponse": "INTERNAL RESPONSE MUST NOT LEAK",
+    "brandCriteriaEnabled": true,
+    "brandCriteriasPonderation": {
+      "BRAND_RELIABILITY": 0.05
+    },
+    "brandCriteria": [
+      {
+        "criterion": "BRAND_RELIABILITY",
+        "source": "FNAC_DARTY_SERVICE_BAROMETER",
+        "edition": "2026",
+        "publishedAt": "2026-03-12",
+        "url": "https://www.fnacdarty.com/barometre-sav",
+        "weight": 0.05
+      }
+    ],
+    "scaleRevision": "3f9a1c2e",
+    "scaleDate": "2026-12-27",
+    "lowValueRule": "P25_ELSE_MEAN",
+    "criteria": [
+      {
+        "criterion": "CLASSE_ENERGY_SDR",
+        "weight": 0.3,
+        "reason": "La consommation en usage pèse le plus sur la durée de vie d'un téléviseur.",
+        "sources": [
+          {
+            "title": "Règlement (UE) 2019/2013",
+            "url": "https://eur-lex.europa.eu/eli/reg_del/2019/2013/oj"
+          }
+        ],
+        "scaleType": "grades",
+        "grades": [
+          {
+            "grade": "A",
+            "relativeValue": 5.0
+          },
+          {
+            "grade": "B",
+            "relativeValue": 4.17
+          },
+          {
+            "grade": "C",
+            "relativeValue": 3.33
+          },
+          {
+            "grade": "D",
+            "relativeValue": 2.5
+          },
+          {
+            "grade": "E",
+            "relativeValue": 1.67
+          },
+          {
+            "grade": "F",
+            "relativeValue": 0.83
+          },
+          {
+            "grade": "G",
+            "relativeValue": 0.0
+          }
+        ],
+        "lowValue": 0.83
+      },
+      {
+        "criterion": "POWER_CONSUMPTION_SDR",
+        "weight": 0.25,
+        "scaleType": "bounds",
+        "worstValue": 180.0,
+        "bestValue": 28.0,
+        "lowValue": 1.2
+      },
+      {
+        "criterion": "REPAIRABILITY_OR_DURABILITY_INDEX",
+        "weight": 0.2,
+        "scaleType": "bounds",
+        "worstValue": 0.0,
+        "bestValue": 10.0,
+        "lowValue": 1.5
+      },
+      {
+        "criterion": "WARRANTY",
+        "weight": 0.15,
+        "reason": "Le fabricant s'engage plus longtemps sur la tenue de l'appareil.",
+        "scaleType": "bounds",
+        "worstValue": 0.0,
+        "bestValue": 5.0,
+        "lowValue": 2.0
+      },
+      {
+        "criterion": "BRAND_RELIABILITY",
+        "weight": 0.05,
+        "type": "brand"
+      },
+      {
+        "criterion": "POWER_CONSUMPTION_STANDBY_NETWORKD",
+        "weight": 0.05,
+        "scaleType": "bounds",
+        "worstValue": 2.0,
+        "bestValue": 0.0,
+        "lowValue": 2.5
+      }
+    ]
+  },
+  "attributesConfig": {
+    "configs": [
+      {
+        "key": "DIAGONALE_POUCES",
+        "name": "Diagonale",
+        "unit": "pouces",
+        "filteringType": "NUMERIC"
+      },
+      {
+        "key": "CLASSE_ENERGY_SDR",
+        "name": "Classe énergétique (SDR)",
+        "scoreTitle": "Classe énergétique SDR",
+        "filteringType": "TEXT"
+      },
+      {
+        "key": "POWER_CONSUMPTION_SDR",
+        "name": "Consommation électrique (SDR)",
+        "scoreTitle": "Consommation en marche (SDR)",
+        "unit": "W",
+        "filteringType": "NUMERIC"
+      },
+      {
+        "key": "REPAIRABILITY_OR_DURABILITY_INDEX",
+        "name": "Indice de réparabilité ou de durabilité",
+        "suffix": "",
+        "filteringType": "NUMERIC"
+      },
+      {
+        "key": "WARRANTY",
+        "name": "Durée de garantie",
+        "scoreTitle": "Garantie",
+        "suffix": " an(s)",
+        "filteringType": "NUMERIC"
+      },
+      {
+        "key": "POWER_CONSUMPTION_STANDBY_NETWORKD",
+        "name": "Consommation en veille connectée",
+        "unit": "W",
+        "filteringType": "NUMERIC"
+      }
+    ]
+  }
+}

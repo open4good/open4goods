@@ -108,6 +108,15 @@ Agents repeat these figures as facts (ADR 0022, amendment "what agents repeat as
   datum, never presented as a product measure. A product without its value does not list it, not even as missing. Never list a composite score
   (`ENERGY_CONSUMPTION`, `DURABILITY`) as a criterion. `get_product`,
   `compare_products` and `explain_impact_score` share the criteria ids.
+- A score of methodology 3 (GOU-5825) is never computed nor explained from the matrix: its criteria, points, known
+  criteria and possible score are front-api's (`scores.impactScore.criteria[]`, `possibleMin`, `possibleMax`), and the
+  scale of a category is front-api's `impactScoreConfig.criteria[]`. The version of a score is the product's
+  (`impactScore.methodologyVersion`), never the category's: between the deployment of a version and its batch front-api
+  still shows scores of the version before. A category in version 3 without that detail gives the score alone, never
+  the weights of the matrix. No tool compares a methodology version: a filter on `scores.ECOSCORE.value` makes
+  front-api apply its own rule of the scores shown.
+- No level word for a score of methodology 3: `impactScore.positionLevel` and `explain_impact_score.positionLevels`
+  are absent, `betterThanPercent` tells the position ("mieux classé que X % des produits notés de la catégorie").
 - Prices keep their cents (`round2`). The high price mark is the usual price of the history
   (`ProductViewMapper.usualPrice`, GOU-3000), never front-api's `average`, which a short-lived expensive offer pulls
   up. Since GOU-3215, the median of the shown offer's merchant in front-api's merchant history

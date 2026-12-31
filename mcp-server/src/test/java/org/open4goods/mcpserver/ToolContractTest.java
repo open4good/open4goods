@@ -54,6 +54,8 @@ class ToolContractTest {
     private static final String HISENSE = "6901101830371";
     private static final String NO_OFFER = "4242005000001";
     private static final String UNKNOWN = "4242005000002";
+    /** A television rated in methodology 3, in a category of version 3 (GOU-5825). */
+    private static final String TV_V3 = "8806095491998";
     private static final List<String> TOOLS = List.of("list_categories", "search_products", "get_category_stats",
             "list_category_filters", "get_product", "compare_products", "find_used_alternatives", "price_advice",
             "explain_impact_score", "find_better_alternatives");
@@ -131,6 +133,30 @@ class ToolContractTest {
             assertThat(List.of("type", "source", "edition", "sourceUrl", "note"))
                     .allMatch(field -> criterion.path("properties").has(field));
         }
+        // GOU-5825: the fields of methodology 3 are all optional, absent before version 3.
+        assertThat(List.of("knownCriteria", "totalCriteria", "possibleMin", "possibleMax"))
+                .allMatch(field -> impactScore.path("properties").has(field));
+        assertThat(impactScore.path("properties").path("positionLevel").path("description").asString())
+                .contains("Absent pour une note de méthodologie 3");
+        for (JsonNode criterion : List.of(property(sheet, property(sheet, sheet, "criteria"), "items"),
+                property(comparison, property(comparison, compared, "criteria"), "items"))) {
+            assertThat(List.of("status", "points", "maxPoints"))
+                    .allMatch(field -> criterion.path("properties").has(field));
+            assertThat(criterion.path("properties").path("status").path("description").asString())
+                    .contains("known", "unknown", "notApplicable");
+        }
+        assertThat(names(methodology.path("required"))).containsExactlyInAnyOrder("principles", "methodologyUrl");
+        assertThat(List.of("scaleRevision", "scaleDate", "lowValueRule", "positionLevels"))
+                .allMatch(field -> methodology.path("properties").has(field));
+        JsonNode weight = property(methodology, property(methodology, methodology, "criteria"), "items");
+        assertThat(List.of("reason", "reasonSources", "unit", "scaleType", "worstValue", "bestValue", "grades",
+                "lowScoreOn20")).allMatch(field -> weight.path("properties").has(field));
+        assertThat(names(property(methodology, property(methodology, weight, "grades"), "items").path("required")))
+                .containsExactlyInAnyOrder("grade", "scoreOn20");
+        assertThat(tools.get("get_product").path("description").asString()).contains("en méthodologie 3",
+                "in methodology 3");
+        assertThat(tools.get("explain_impact_score").path("description").asString())
+                .contains("raison de chaque poids", "the reason of each weight");
         // GOU-3093: the descriptions name the storage in GB and the one line per model.
         assertThat(tools.get("search_products").path("description").asString())
                 .contains("pouces, Go)", "une ligne par modèle", "variantGtins");
@@ -318,6 +344,11 @@ class ToolContractTest {
         }
         answers.add(call("find_better_alternatives", Map.of("gtin", RATED, "maxPrice", 900, "limit", 50,
                 "includeLinks", false)));
+        // GOU-5825: a category and a score of methodology 3, with every field of version 3
+        answers.add(call("get_product", Map.of("gtin", TV_V3)));
+        answers.add(call("compare_products", Map.of("gtins", List.of(TV_V3, RATED))));
+        answers.add(call("explain_impact_score", Map.of("categoryId", "tv")));
+        answers.add(call("find_better_alternatives", Map.of("gtin", TV_V3)));
 
         answers.forEach(this::assertStructured);
     }
@@ -446,6 +477,7 @@ class ToolContractTest {
         String body = switch (path) {
             case "/category" -> fixture("categories.json");
             case "/category/washing-machine" -> fixture("category-washing-machine.json");
+            case "/category/tv" -> fixture("category-tv-v3.json");
             case "/category/washing-machine/impact-score-stats" -> fixture("impact-score-stats-washing-machine.json");
             case "/stats/categories" -> fixture("stats-categories.json");
             case "/products/fields/filters/washing-machine" -> fixture("fields-washing-machine.json");
@@ -487,6 +519,7 @@ class ToolContractTest {
             case UNCLASSIFIED -> fixture("product-not-covered.json");
             case UNCOVERED_CATEGORY -> fixture("product-uncovered-category.json");
             case HISENSE -> fixture("product-hisense.json");
+            case TV_V3 -> fixture("product-tv-v3.json");
             // Rated, without any offer nor history.
             case NO_OFFER -> "{\"gtin\":" + NO_OFFER + ",\"base\":{\"vertical\":\"washing-machine\"},"
                     + "\"scores\":{\"scores\":{\"ECOSCORE\":{\"value\":12.0}},\"impactScore\":{\"status\":\"RATED\","

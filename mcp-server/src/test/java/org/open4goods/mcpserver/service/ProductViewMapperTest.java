@@ -20,6 +20,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.Base;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Cardinality;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.BrandCriterionSource;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.CriterionDetail;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreConfig;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Eprel;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
@@ -428,6 +429,54 @@ class ProductViewMapperTest {
         assertThat(withoutBrand).extracting("id", "weightPercent", "type").containsExactly(
                 tuple("ENERGY", 60.0, null), tuple("WATER", 40.0, null));
         assertThat(weightedSum(withoutBrand)).isCloseTo(13.6, offset(0.01));
+    }
+
+    /**
+     * GOU-5825: the criteria of a score of methodology 3 are front-api's detail, nothing is computed from the matrix.
+     * Without the configuration of the category, a criterion keeps the name front-api gives its score, and a brand
+     * criterion is still a brand entry.
+     */
+    @Test
+    void criteriaOfVersionThreeAreFrontApiDetailEvenWithoutTheCategory() {
+        List<CriterionDetail> detail = new ArrayList<>(List.of(
+                new CriterionDetail("NOISE", "notApplicable", null, null, 0.2, null, null),
+                new CriterionDetail("ENERGY", "known", null, 4.0, 0.5, 8.0, 10.0),
+                new CriterionDetail("WATER", "unknown", null, 1.25, 0.4, 2.0, 8.0),
+                new CriterionDetail("BRAND_RELIABILITY", "known", "brand", 3.0, 0.1, 1.2, 2.0),
+                new CriterionDetail(null, "known", null, 5.0, 0.1, 2.0, 2.0)));
+        detail.add(null);
+        ImpactScoreStatus status = new ImpactScoreStatus("RATED", null, 3, 3, 17, 949, 98, "excellent", 1, 2, 9.2, 17.2,
+                detail);
+        Product product = new Product(1L, null, new Base("air-conditioner", null), null, null,
+                new Scores(Map.of("ECOSCORE", new Score("ECOSCORE", null, null, 11.2, null, null),
+                        "ENERGY", new Score("ENERGY", "Énergie", false, null, 16.0, new Cardinality(4.0))), status),
+                null, null, null);
+
+        List<CriterionView> criteria = mapper.criteria(product, Optional.empty());
+
+        assertThat(criteria).extracting("id", "name", "status", "scoreOn20", "weightPercent", "points", "maxPoints",
+                "type").containsExactly(
+                        tuple("ENERGY", "Énergie", "known", 16.0, 50.0, 8.0, 10.0, null),
+                        tuple("WATER", "WATER", "unknown", 5.0, 40.0, 2.0, 8.0, null),
+                        tuple("BRAND_RELIABILITY", "Fiabilité de la marque", "known", 12.0, 10.0, 1.2, 2.0, "brand"),
+                        tuple("NOISE", "NOISE", "notApplicable", null, null, null, null, null));
+        assertThat(criteria.stream().filter(criterion -> criterion.points() != null).mapToDouble(CriterionView::points)
+                .sum()).isCloseTo(11.2, offset(0.001));
+
+        ImpactScoreView view = mapper.impactScore(product, true);
+        assertThat(view).isEqualTo(new ImpactScoreView(true, 11.2, 17, 949, 98, null, null, null, 3, 1, 2, 9.2, 17.2));
+        assertThat(ProductViewMapper.amongTheBestInVersionThree(product)).isTrue();
+        assertThat(ProductViewMapper.amongTheBestInVersionThree(product("dishwasher",
+                new ImpactScoreStatus("RATED", null, 2, 2, 17, 949, 98, "excellent")))).as("a score of version 2 keeps "
+                        + "its level in the view").isFalse();
+
+        // A category in version 3, no detail (the score of the version before, or one front-api does not explain):
+        // the score alone, never the weights of the matrix.
+        Map<String, Double> matrix = Map.of("ENERGY", 0.5, "WATER", 0.4, "NOISE", 0.1);
+        Map<String, Score> scores = Map.of("ECOSCORE", new Score("ECOSCORE", null, null, 11.8, null, null),
+                "ENERGY", new Score("ENERGY", "Énergie", false, null, 16.0, new Cardinality(4.0)));
+        assertThat(mapper.criteria(scored(scores), category(matrix, 3))).isEmpty();
+        assertThat(mapper.criteria(scored(scores), category(matrix, 2))).as("unchanged in version 2").hasSize(3);
     }
 
     private static double weightedSum(List<CriterionView> criteria) {
