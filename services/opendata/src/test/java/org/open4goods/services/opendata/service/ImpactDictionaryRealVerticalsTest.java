@@ -245,7 +245,9 @@ class ImpactDictionaryRealVerticalsTest {
     /**
      * GOU-5828: a vertical started in version 3 appends its columns after every column it publishes today, which keep
      * their name, their place and their description, with a new {@code datasetVersion}. The score comes with its rank,
-     * its coverage, its status and the revisions of its computation, then one note per weighted criterion.
+     * its coverage, its status and the revisions of its computation, then one note per weighted criterion. Until a
+     * vertical is published in version 3, its list of that version in {@code published-dataset-columns.json} describes
+     * no published file and is edited freely; from then on it is frozen like the others.
      */
     @Test
     void version3ShouldAppendItsColumnsAfterEveryPublishedOne() throws IOException {
@@ -278,7 +280,9 @@ class ImpactDictionaryRealVerticalsTest {
 
             int version = OpenDataService.datasetVersion(id, true);
             assertThat(version).isEqualTo(OpenDataService.datasetVersion(id, false) + 1);
-            assertThat(header).as("columns of %s in version 3, datasetVersion %s", id, version)
+            assertThat(header).as("columns of %s in version 3, datasetVersion %s; this list of"
+                    + " published-dataset-columns.json is edited freely until the vertical is published in version 3",
+                    id, version)
                     .isEqualTo(frozen.get(id).get(version));
         }
         // A criterion the V3 matrix leaves keeps its columns: the standby consumption of the air conditioners

@@ -1031,7 +1031,7 @@ class ImpactScoreRealVerticalsTest {
      * derived from it), one with a single criterion, one excluded, and for the air conditioners one of type
      * {@code OTHER} that declares its hourly consumption all the same.
      */
-    private static List<Product> v3Products(VerticalConfig vertical) {
+    static List<Product> v3Products(VerticalConfig vertical) {
         List<String> criteria = new ArrayList<>(
                 new TreeSet<>(vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()));
         Map<Long, Set<String>> cohort = new java.util.LinkedHashMap<>();
@@ -1098,7 +1098,12 @@ class ImpactScoreRealVerticalsTest {
      * not the subject); the other services are mocks.
      */
     private static BatchService batchService(VerticalConfig vertical, Path logs, ProductRepository repository) {
-        AggregationFacadeService scoring = aggregationFacadeService(logs);
+        return batchService(vertical, aggregationFacadeService(logs), repository);
+    }
+
+    /** The same batch on a given scoring chain; also for the open data sample ({@code ImpactScoreOpenDataSampleTest}). */
+    static BatchService batchService(VerticalConfig vertical, AggregationFacadeService scoring,
+            ProductRepository repository) {
         AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
         when(aggregation.score(eq(vertical), anySet()))
                 .thenAnswer(call -> scoring.getScoringAggregator().score(call.getArgument(1), vertical));
@@ -1368,7 +1373,7 @@ class ImpactScoreRealVerticalsTest {
     }
 
     /** Real brand referential where ACME has a reliability of 150 in the only family of the vertical, in force. */
-    private static BrandService barometerBrandService(String verticalId) throws Exception {
+    static BrandService barometerBrandService(String verticalId) throws Exception {
         String referential = """
                 { "version": 3,
                   "serviceBarometerEditions": [ { "edition": "current", "publishedAt": "%s", "publisherBrands": ["PROLINE"],
@@ -1438,7 +1443,7 @@ class ImpactScoreRealVerticalsTest {
                 mock(VerticalsConfigService.class));
     }
 
-    private static AggregationFacadeService aggregationFacadeService(Path logs, BrandService brandService,
+    static AggregationFacadeService aggregationFacadeService(Path logs, BrandService brandService,
             BrandReliabilityFlag flag) {
         return aggregationFacadeService(logs, brandService, mock(ProductRepository.class),
                 mock(VerticalsConfigService.class), flag);

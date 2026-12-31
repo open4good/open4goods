@@ -1032,7 +1032,8 @@ public class OpenDataService implements HealthIndicator {
             throw new OpenDataGenerationException(String.format(Locale.ROOT,
                     "Dataset %s refused: %d ImpactScores published, %d rated products with offers store a score of another"
                             + " version, other weights or another scale than methodology revision %s and scale revision"
-                            + " %s (minimum ratio %.2f); run the generation again after the next score batch",
+                            + " %s (minimum ratio %.2f); the weekly pass after the next score batch publishes it, or run"
+                            + " a whole pass then (POST /opendata/generate)",
                     manifest.id(), score.publishedScores(), score.unexplainedScores(), score.methodologyRevision(),
                     score.scaleRevision(), ratio));
         }

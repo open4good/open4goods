@@ -551,28 +551,30 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 
 ## Open data : la note et son détail publiés avec la version 3 (31/12/2026)
 
-- **Décision** : Goulven, 31/12/2026. Mise en œuvre : GOU-5828. Livrée éteinte : aucune catégorie n'est en version 3, et
-  aucun fichier publié ne change.
-- **Règle** : le jeu `impact-<catégorie>` d'une catégorie en version 3 publie, pour chaque produit, sa note sur 20, son
-  rang, l'effectif classé, sa part connue, son statut et sa raison, les critères sans objet, la version et les deux
-  révisions du calcul, sa date, et la note de 0 à 5 de chaque critère. L'échelle de la catégorie est publiée avec :
-  poids, bornes, valeurs basses, règles "sans objet", seuils. Le jeu d'une catégorie en version 1 ou 2 reste aux valeurs
-  brutes.
-- **Motif** : en version 3, la note d'un produit ne dépend plus des autres produits. Elle se refait depuis le fichier et
-  l'échelle, ce qui n'était pas possible avant.
+- **Décision** : Goulven, 31/12/2026 : la note, la position, la part connue, les échelles et la version sont publiées en
+  open data, avec la nouvelle version de la méthode.
 - **Remplace, pour les catégories en version 3 seulement** : "valeurs brutes uniquement" du 15/11/2026 (ni score agrégé,
   ni sous-score, ni percentile, ni rang). Cette règle n'est pas dans ce registre : elle est dans
   [`opendata-impact-dictionary.md`](../architecture/opendata-impact-dictionary.md) et
-  [`opendata.md`](../architecture/opendata.md).
-- **Colonnes existantes** : nom et place gardés. Les colonnes de la note ferment le fichier, avec un `datasetVersion`
-  de plus.
-- **Ce qui est publié est ce qui est enregistré** : l'export recopie l'évaluation du dernier calcul, il ne calcule
-  aucune note. Une note enregistrée que la méthode et l'échelle en vigueur ne redonnent pas n'est pas publiée : sa
-  ligne reste vide, et le manifest du jeu compte ces produits. Quand ils sont trop nombreux, ou qu'il n'y a aucune note
-  à publier, le jeu n'est pas publié et le fichier précédent reste en ligne : c'est le cas entre le passage d'une
-  catégorie à la version 3, ou un changement de poids ou d'échelle, et le calcul suivant.
-- **Jamais publié** : la valeur basse comme valeur d'un produit (elle est dans l'échelle, pas dans la colonne d'un
-  critère) ; la note d'une autre version de la méthode ; `DATA_QUALITY`.
+  [`opendata.md`](../architecture/opendata.md). Le jeu d'une catégorie en version 1 ou 2 reste aux valeurs brutes.
+- **Mise en œuvre (GOU-5828)**, livrée éteinte : aucune catégorie n'est en version 3, et aucun fichier publié ne change.
+  - **Motif** : en version 3, la note d'un produit ne dépend plus des autres produits. Elle se refait depuis le fichier
+    et l'échelle de sa catégorie, ce qui n'était pas possible avant.
+  - **Colonnes** : avec la note, son rang et la part connue, le jeu `impact-<catégorie>` donne l'effectif classé, le
+    statut et sa raison, les critères sans objet, la version et les deux révisions du calcul, sa date, et la note de 0 à
+    5 de chaque critère. Les colonnes existantes gardent nom et place ; celles de la note ferment le fichier, avec un
+    `datasetVersion` de plus.
+  - **Échelles** : poids, bornes, valeurs basses, règles "sans objet" et seuils, dans un fichier par catégorie. Ce
+    fichier n'est pas encore livré.
+  - **Ce qui est publié est ce qui est enregistré** : l'export recopie l'évaluation du dernier calcul, il ne calcule
+    aucune note. Une évaluation qui n'est pas de la révision de méthode en vigueur, notée ou non, n'est pas publiée, ni
+    une note que l'échelle en vigueur ne redonne pas, ni celle d'un produit exclu depuis : la ligne reste vide.
+  - **Refus du jeu** : le manifest compte les produits notés, avec offres, laissés sans note. Quand ils sont trop
+    nombreux, ou qu'il n'y a aucune note à publier, le jeu n'est pas publié et le fichier précédent reste en ligne :
+    c'est le cas entre le passage d'une catégorie à la version 3, ou un changement de poids ou d'échelle, et le calcul
+    suivant.
+  - **Jamais publié** : la valeur basse comme valeur d'un produit (elle est dans l'échelle, pas dans la colonne d'un
+    critère) ; la note d'une autre version de la méthode ; `DATA_QUALITY`.
 - **Clés** : `methodologyVersion: 3` de la catégorie. Rien d'autre à activer.
 - **Retour arrière** : revenir à `methodologyVersion: 2`. Au passage suivant, le jeu reprend ses colonnes et son
   `datasetVersion` d'avant.
