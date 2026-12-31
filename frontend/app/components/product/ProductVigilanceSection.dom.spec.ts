@@ -653,7 +653,7 @@ describe('ProductVigilanceSection', () => {
         expect(
           linesOf({ ...OTHER_PAGE, confidence: 'UNPROVEN', difference })
         ).toEqual([
-          'Aucun marchand ne confirme le modèle exact de cette fiche.',
+          "Nous n'avons pas pu vérifier qu'il s'agit du même appareil.",
           LINK_LINE,
         ])
       }

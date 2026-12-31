@@ -2,7 +2,7 @@ import type { ProductDto, ProductNearModelDto } from '~~/shared/api-client'
 
 /** What the "similar model" notice says of the two pages, besides the link (GOU-5754). */
 export type NearModelStatement =
-  /** No merchant confirms the model of this page: nothing is compared. */
+  /** Nothing proves the same appliance (no title cites the model, or the titles disagree): nothing is compared. */
   | { kind: 'unproven' }
   /** The pages differ, and what separates them cannot be told. */
   | { kind: 'different' }
