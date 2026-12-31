@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.yml.OfferExpiryProperties;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.services.BatchPause;
+import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedReadSweepService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
@@ -92,6 +95,26 @@ class OfferExpiryConfigTest {
 					sweepScheduler.set(context.getBean(FeedReadSweepService.SCHEDULER, ThreadPoolTaskScheduler.class));
 				});
 		assertThat(sweepScheduler.get().getScheduledThreadPoolExecutor().isTerminated()).isTrue();
+	}
+
+	/** GOU-5871: the pause follows the batch of the batch service, asked for at the first check only (no cycle). */
+	@Test
+	void thePauseFollowsTheBatchService() {
+		BatchService batchService = Mockito.mock(BatchService.class);
+		Mockito.when(batchService.runningBatch()).thenReturn("full batch", (String) null);
+		AtomicInteger created = new AtomicInteger();
+		runner().withPropertyValues("api.offer-expiry.by-feed-read=on")
+				.withBean(BatchService.class, () -> {
+					created.incrementAndGet();
+					return batchService;
+				}, definition -> definition.setLazyInit(true)).run(context -> {
+					assertThat(context).hasSingleBean(FeedReadSweepService.class);
+					assertThat(created).hasValue(0);
+					AtomicInteger checks = new AtomicInteger();
+					assertThat(context.getBean(BatchPause.class).awaitNoBatch("Sweep", () -> false, checks::incrementAndGet))
+							.isPositive();
+					assertThat(checks).hasValue(1);
+				});
 	}
 
 	/** GOU-4953: an unreadable measure starts empty, is kept aside, and never prevents the api from starting. */

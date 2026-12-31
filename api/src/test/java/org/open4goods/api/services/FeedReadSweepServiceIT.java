@@ -11,12 +11,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -517,6 +519,159 @@ class FeedReadSweepServiceIT {
 				.satisfies(offer -> assertThat(offer.getTimeStamp()).isEqualTo(NOW - HOUR));
 	}
 
+	/**
+	 * GOU-5871: a batch starts after the first of three pages. The sweep waits before the second page, settling the reads,
+	 * then goes on from there: same counters as without a batch, the pause left out of its duration. What the batch wrote
+	 * during the pause, without moving {@code lastChange} nor being visible to the search yet, is not overwritten.
+	 */
+	@Test
+	void aBatchPausesTheSweepBetweenTwoPages() throws Exception {
+		String group = "paused.example.yml";
+		String feedKey = FeedKeys.of(group, URL_A);
+		List<Long> ids = List.of(3_000_000_000_101L, 3_000_000_000_102L, 3_000_000_000_103L, 3_000_000_000_104L,
+				3_000_000_000_105L);
+		FeedReadJournalService journal = journalOfExpiredProducts(group, ids);
+		GroupSweep withoutBatch = service(new ProductRepository(withoutWorkers(), operations), journal, Mode.DRY_RUN)
+				.sweep(group, READ, NOW);
+
+		for (Mode mode : List.of(Mode.DRY_RUN, Mode.ON)) {
+			BatchSlot slot = new BatchSlot();
+			List<List<Long>> pages = new ArrayList<>();
+			ProductRepository repository = new ProductRepository(withoutWorkers(), operations) {
+				@Override
+				public int applyNewerOfferStates(Collection<Product> products) {
+					assertThat(slot.running()).as("no page read during the batch").isNull();
+					pages.add(products.stream().map(Product::getId).toList());
+					if (pages.size() == 1) {
+						slot.claim("full batch");
+					}
+					return super.applyNewerOfferStates(products);
+				}
+			};
+			String endedMeanwhile = FeedKeys.of("other.example.yml", URL_A);
+			AtomicInteger checks = new AtomicInteger();
+			long batchMs = 400;
+			long started = System.nanoTime();
+			BatchPause pause = new BatchPause(() -> {
+				// The third check of the pause: the batch wrote its products, then ends
+				if (slot.running() != null && checks.incrementAndGet() == 3) {
+					assertThat(journal.lastRead(endedMeanwhile).orElseThrow().settledAt()).isNotNull();
+					operations.save(product(ids.get(4), LAST_CHANGE,
+							offer("fnac.com", mode == Mode.ON ? 639.0 : 649.0, NOW - HOUR, null),
+							offer("merchant.example", 599.0, NOW - 20 * HOUR, feedKey),
+							// Reaches 48 h during the pause
+							offer("darty.com", 629.0, NOW - 48 * HOUR + batchMs / 4, null)),
+							IndexCoordinates.of(Product.INDEX_ALIAS));
+					slot.release();
+				} else if (checks.get() == 1) {
+					read(journal, endedMeanwhile, READ, null);
+				}
+				return slot.running();
+			}, Duration.ofMillis(batchMs / 2));
+
+			GroupSweep sweep = service(repository, client, journal, mode, pause).sweep(group, READ, NOW);
+
+			long elapsedMs = Duration.ofNanos(System.nanoTime() - started).toMillis();
+			assertThat(checks).hasValue(3);
+			assertThat(pages).extracting(List::size).containsExactly(2, 2, 1);
+			assertThat(pages.stream().flatMap(List::stream)).containsExactlyInAnyOrderElementsOf(ids);
+			assertThat(List.of(sweep.products(), sweep.offers(), sweep.offersShown(), sweep.expired(), sweep.expiredShown()))
+					.containsExactly(withoutBatch.products(), withoutBatch.offers(), withoutBatch.offersShown(),
+							withoutBatch.expired(), withoutBatch.expiredShown())
+					.containsExactly(5L, 5L, 5L, 5L, 5L);
+			assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed()))
+					.containsExactly(mode == Mode.ON ? 5L : 0L, 0L, 0L);
+			assertThat(sweep.durationMs()).isLessThanOrEqualTo(elapsedMs - batchMs + 1);
+		}
+		assertThat(get(ids.get(4)).getPrice().getOffers()).singleElement().satisfies(offer -> {
+			assertThat(offer.getDatasourceName()).isEqualTo("fnac.com");
+			assertThat(offer.getPrice()).isEqualTo(639.0);
+		});
+	}
+
+	/**
+	 * GOU-5871: a sweep due during a batch starts at its end, against the pass complete by then. The api stopping during
+	 * the wait, before a sweep or between two of its pages, records nothing: the sweep runs after the restart.
+	 */
+	@Test
+	void aSweepDueDuringABatchWaitsForItsEnd() throws Exception {
+		String group = "due.example.yml";
+		FeedReadJournalService journal = journalOfExpiredProducts(group,
+				List.of(3_000_000_000_111L, 3_000_000_000_112L, 3_000_000_000_113L));
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+
+		for (int pausedAt : List.of(1, 3)) {
+			// Asked before the group, before its first page, then before its second one
+			AtomicReference<FeedReadSweepService> running = new AtomicReference<>();
+			AtomicInteger asked = new AtomicInteger();
+			running.set(service(repository, client, journal, Mode.DRY_RUN, new BatchPause(() -> {
+				if (asked.incrementAndGet() < pausedAt) {
+					return null;
+				}
+				running.get().stop();
+				return "full batch";
+			}, Duration.ofMillis(5))));
+			assertThat(running.get().sweepSettledReads(() -> NOW)).isEmpty();
+			assertThat(asked).hasValue(pausedAt);
+			assertThat(running.get().report()).isEmpty();
+		}
+
+		AtomicInteger checks = new AtomicInteger();
+		BatchPause pause = new BatchPause(() -> {
+			if (checks.incrementAndGet() == 2) {
+				// A newer read of its only feed ends during the batch
+				read(journal, FeedKeys.of(group, URL_A), READ + HOUR / 2, null);
+			}
+			return checks.get() < 4 ? "full batch" : null;
+		}, Duration.ofMillis(5));
+		assertThat(service(repository, client, journal, Mode.DRY_RUN, pause).sweepSettledReads(() -> NOW)).singleElement()
+				.satisfies(sweep -> {
+					assertThat(sweep.expiredBefore()).isEqualTo(READ + HOUR / 2);
+					assertThat(sweep.expired()).isEqualTo(3);
+				});
+	}
+
+	/**
+	 * GOU-5871: the groups go from the fewest offers at their last sweep to the most, those never swept last, by name when
+	 * equal. A group not ready does not hold back the next ones.
+	 */
+	@Test
+	void theSmallestGroupsAreSweptFirst() throws Exception {
+		Map<String, List<Long>> products = Map.of(
+				"a-large.example.yml", List.of(3_000_000_000_121L, 3_000_000_000_122L, 3_000_000_000_123L),
+				"b-never-swept.example.yml", List.of(3_000_000_000_124L),
+				"c-small.example.yml", List.of(3_000_000_000_125L),
+				"d-small.example.yml", List.of(3_000_000_000_126L));
+		for (Map.Entry<String, List<Long>> group : products.entrySet()) {
+			journalOfExpiredProducts(group.getKey(), group.getValue());
+		}
+		long[] clock = { READ };
+		FeedReadJournalService journal = journal(clock);
+		FeedReadSweepService service = service(new ProductRepository(withoutWorkers(), operations), journal, Mode.DRY_RUN);
+		for (String swept : List.of("a-large.example.yml", "c-small.example.yml", "d-small.example.yml")) {
+			readByPass(journal, swept);
+		}
+		assertThat(service.sweepSettledReads(() -> NOW)).hasSize(3);
+		readByPass(journal, "b-never-swept.example.yml");
+		for (String swept : List.of("a-large.example.yml", "d-small.example.yml")) {
+			read(journal, FeedKeys.of(swept, URL_A), READ + HOUR / 2, null);
+		}
+		journal.settleReads();
+		// Settled less than the sweep delay ago
+		clock[0] = NOW;
+		read(journal, FeedKeys.of("c-small.example.yml", URL_A), READ + HOUR / 2, null);
+
+		assertThat(service.sweepSettledReads(() -> NOW)).extracting(GroupSweep::datasourceConfigName)
+				.containsExactly("d-small.example.yml", "a-large.example.yml", "b-never-swept.example.yml");
+		clock[0] = NOW - HOUR;
+		for (String swept : products.keySet()) {
+			read(journal, FeedKeys.of(swept, URL_A), READ + 3 * HOUR / 4, null);
+		}
+		journal.settleReads();
+		assertThat(service.sweepSettledReads(() -> NOW)).extracting(GroupSweep::datasourceConfigName).containsExactly(
+				"b-never-swept.example.yml", "c-small.example.yml", "d-small.example.yml", "a-large.example.yml");
+	}
+
 	/** The client of the tests, whose bulks fail once the given action has run. */
 	private static ElasticsearchClient failingBulk(Runnable before) {
 		return new ElasticsearchClient(client._transport()) {
@@ -619,8 +774,13 @@ class FeedReadSweepServiceIT {
 
 	private static FeedReadSweepService service(ProductRepository repository, ElasticsearchClient writer,
 			FeedReadJournalService journal, Mode mode) {
+		return service(repository, writer, journal, mode, new BatchPause(() -> null));
+	}
+
+	private static FeedReadSweepService service(ProductRepository repository, ElasticsearchClient writer,
+			FeedReadJournalService journal, Mode mode, BatchPause pause) {
 		return new FeedReadSweepService(repository, writer, Product.INDEX_ALIAS, 2, mode, SWEEP_DELAY, journal,
-				new OfferExpiryByFeedRead(mode, 0.7, journal));
+				new OfferExpiryByFeedRead(mode, 0.7, journal), pause);
 	}
 
 	private static Product product(long id, long lastChange, AggregatedPrice... offers) {

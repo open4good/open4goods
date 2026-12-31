@@ -33,6 +33,8 @@ logging:
     org.open4goods.api.services.TwinOffersSweepService: INFO
     # GOU-4803, GOU-4952: one line per merchant sweep (expired, moved offers, cameBack), in dry-run and on.
     org.open4goods.api.services.FeedReadSweepService: INFO
+    # GOU-5871: start and end of each pause of this sweep during a batch.
+    org.open4goods.api.services.BatchPause: INFO
     # GOU-3418: one eprel_match line per vertical at the end of the batch (byGtin, byModel), also in eprel-match.log.
     org.open4goods.api.services.EprelMatchMetrics: INFO
     # GOU-4723: one line per vertical index (action CREATED, MAPPING_UPDATED or REBUILT), per copy and per reconciliation,

@@ -1283,6 +1283,9 @@ s'arrête à la page suivante, ou à son écriture si elle échoue, sans rien en
    passent. Un groupe dont la dernière lecture de la passe est réglée depuis moins de `sweep-delay` est laissé à un
    contrôle suivant, sans retarder les autres (GOU-5311) : ses dernières fiches, sorties des files et écrites, ne sont
    visibles à la recherche qu'après le `refresh_interval` (80 s), et leurs offres fraîches seraient comptées expirées.
+   **Ordre** (GOU-5871) : du groupe qui avait le moins d'`offers` à son dernier balayage à celui qui en avait le plus,
+   puis les groupes jamais balayés ; à égalité, par nom. L'ordre ne vaut qu'entre les groupes prêts au même contrôle :
+   un groupe prêt une fois un gros balayage commencé attend sa fin.
 3. Balayage d'un groupe, à l'heure courante : `prefix` `<datasourceConfigName> | ` sur `price.offerFeedKeys` (fichiers
    retirés compris), pages `search_after` (tri `stableSortTieBreak`), mêmes champs lus que `PriceExpirySweepService`.
    Chaque page prend ensuite l'état d'offres plus récent encore dans les files d'indexation (`applyNewerOfferStates`,
@@ -1316,6 +1319,22 @@ confondues (lot en échec, `product lookup failed`, fiches rejetées par Elastic
 puis remise par le marchand). Le dernier balayage de chaque groupe et les fiches retenues pour `cameBack` sont écrits
 après chaque balayage dans `offer-expiry-measure.json`, à côté du journal (`JsonStateFile`, écriture atomique) : un
 redémarrage les garde. Fichier absent ou illisible (alors renommé `.corrupt-<ms>`) : mesure vide, l'api démarre. Lecture et décision : [runbook](../docs/operations/offer-expiry-by-feed-read.md).
+
+**Pause pendant un batch** (`BatchPause`, GOU-5871), complet ou d'une verticale, en `dry-run` comme en `on` :
+- Signal : `BatchService.runningBatch()`, la place de `BatchSlot`, libérée même si le batch échoue. Pas
+  `BatchRunningMarker`, que tiennent aussi les lectures de flux, les sauvegardes, l'open data et le nettoyage. Un batch
+  en attente compte : rien ne passe entre deux batchs qui s'enchaînent.
+- Le contrôle se fait avant chaque groupe, avant de lire sa dernière passe complète et l'heure, puis avant la recherche
+  de chaque page, jamais entre la lecture d'une page et son écriture. Le balayage reprend à la même page avec ses
+  compteurs. `settleReads()` continue chaque seconde. L'arrêt de l'api met fin à la pause : rien n'est enregistré, le
+  balayage est refait après le redémarrage.
+- Après la pause, l'index des produits est rafraîchi (`_refresh`). Le batch écrit des prix sans toujours avancer
+  `lastChange` : une fiche lue dans sa version d'avant passerait la garde du script et écraserait ces prix.
+- Les offres restent comptées à l'heure du début du balayage. Les prix écrits en `on` sont calculés à cette heure plus la
+  durée des pauses, pour ne pas garder une offre qui a dépassé les 2 jours entre-temps. `durationMs` ne compte pas les pauses.
+- Journal : une ligne `INFO` au début (`... paused: <batch> in progress`) et une à la fin (`... resumed after a pause of
+  N s`), logger `BatchPause`. `BatchPause` sert à tout traitement long qui doit laisser passer le batch ; le bean
+  (`OfferExpiryConfig`) ne demande `BatchService` qu'à chaque contrôle, donc sans dépendance circulaire.
 
 Pas de plafond de fiches par passage, contrairement à `PriceExpirySweepService` : le balayage d'un gros groupe occupe
 son fil le temps de lire toutes ses fiches, les autres groupes attendent.
