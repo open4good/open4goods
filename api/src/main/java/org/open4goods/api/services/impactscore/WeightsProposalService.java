@@ -102,12 +102,18 @@ public class WeightsProposalService {
      * @return the resolved prompt, with the JSON schema of {@link WeightsAnswer}
      */
     public PromptConfig resolvePrompt(VerticalConfig vConf, Collection<String> candidates) throws Exception {
-        return promptService.resolvePrompt(PROMPT_KEY, context(vConf, candidates), WeightsAnswer.class);
+        return resolvePrompt(vConf, candidates, LocalDate.now());
+    }
+
+    private PromptConfig resolvePrompt(VerticalConfig vConf, Collection<String> candidates, LocalDate date)
+            throws Exception {
+        return promptService.resolvePrompt(PROMPT_KEY, context(vConf, candidates, date), WeightsAnswer.class);
     }
 
     /**
      * Runs the vote: each model {@code runs} times. A run whose file exists, accepted or rejected, is not run
-     * again; an incomplete one is. A provider failure is written as incomplete and the vote goes on.
+     * again; an incomplete one is, from its saved answer when only a check could not run. A provider failure is
+     * written as incomplete and the vote goes on.
      *
      * @param vConf      the vertical
      * @param candidates candidate criteria
@@ -116,6 +122,7 @@ public class WeightsProposalService {
      * @param runsPerModel runs per model; the configured count when null
      * @param date       the vote date, part of the file names
      * @return the proposals and their statistics
+     * @throws IllegalStateException when the files of that date answer another prompt, or other criteria
      */
     public VoteResult vote(VerticalConfig vConf, Collection<String> candidates, List<String> models,
             Integer runsPerModel, LocalDate date) throws Exception {
@@ -134,7 +141,7 @@ public class WeightsProposalService {
         if (expected.isEmpty()) {
             throw new IllegalStateException("No active criterion nor candidate for vertical " + vConf.getId());
         }
-        PromptConfig resolved = resolvePrompt(vConf, candidateList);
+        PromptConfig resolved = resolvePrompt(vConf, candidateList, date);
         String fingerprint = fingerprint(resolved);
         Path folder = Path.of(config.getProposalsFolder(), vConf.getId());
         Files.createDirectories(folder);
@@ -146,13 +153,19 @@ public class WeightsProposalService {
         for (String spec : models) {
             for (int run = 1; run <= runs; run++) {
                 Path file = folder.resolve(fileName(date, spec, run));
-                WeightsProposal done = readDone(file);
-                if (done != null) {
+                WeightsProposal done = read(file);
+                if (done != null && !fingerprint.equals(done.promptFingerprint())) {
+                    throw new IllegalStateException(file.getFileName() + " answers another prompt or other criteria ("
+                            + done.promptFingerprint() + ", now " + fingerprint + "): use another date");
+                }
+                if (done != null && done.status() != WeightsProposal.Status.INCOMPLETE) {
                     proposals.add(done);
                     continue;
                 }
-                WeightsProposal proposal = runOnce(vConf, resolved, spec, run, date, fingerprint, version, active,
-                        candidateList, expected, checker);
+                WeightsProposal proposal = done != null && done.rawContent() != null
+                        ? checked(done, checker, expected)
+                        : runOnce(vConf, resolved, spec, run, date, fingerprint, version, active, candidateList,
+                                expected, checker);
                 Files.writeString(file, mapper.writeValueAsString(proposal), StandardCharsets.UTF_8);
                 LOGGER.info("Weights proposal {} for {}: {}", file.getFileName(), vConf.getId(), proposal.status());
                 proposals.add(proposal);
@@ -181,32 +194,44 @@ public class WeightsProposalService {
         }
         long duration = System.currentTimeMillis() - start;
         Map<String, Object> metadata = result.getMetadata() == null ? Map.of() : result.getMetadata();
+        Object responseModel = metadata.get(ProviderResult.META_RESPONSE_MODEL);
+        Object cost = metadata.get(ProviderResult.META_COST_USD);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> plain = (Map<String, Object>) plain(metadata);
+        return checked(new WeightsProposal(vConf.getId(), date.toString(), run, WeightsProposal.Status.INCOMPLETE,
+                spec, responseModel != null ? responseModel.toString() : null, PROMPT_KEY, fingerprint, version,
+                active, candidates, Map.of(), List.of(),
+                new WeightsProposal.Evidence(List.of(), List.of(), List.of(), Map.of(), plain),
+                cost instanceof Number n ? n.doubleValue() : null, duration, null, null, result.getContent()),
+                checker, expected);
+    }
+
+    /** The proposal with the outcome of the checks on its saved answer; no model is called. */
+    private static WeightsProposal checked(WeightsProposal received, ProposalChecker checker, Set<String> expected) {
+        Map<String, Object> metadata = received.evidence().providerMetadata();
         boolean truncated = Boolean.TRUE.equals(metadata.get(ProviderResult.META_TRUNCATED));
-        ProposalChecker.Result checked = checker.check(result.getContent(), truncated, expected);
+        ProposalChecker.Result checked = checker.check(received.rawContent(), truncated, expected);
         WeightsProposal.Status status = checked.accepted() ? WeightsProposal.Status.ACCEPTED
                 : checked.checkUnavailable() ? WeightsProposal.Status.INCOMPLETE : WeightsProposal.Status.REJECTED;
         Map<String, Double> weights = new LinkedHashMap<>();
         if (checked.answer() != null && checked.answer().criteria != null) {
             checked.answer().criteria.forEach(c -> weights.put(c.criterion, c.weight));
         }
-        Object responseModel = metadata.get(ProviderResult.META_RESPONSE_MODEL);
-        Object cost = metadata.get(ProviderResult.META_COST_USD);
-        return new WeightsProposal(vConf.getId(), date.toString(), run, status, spec,
-                responseModel != null ? responseModel.toString() : null, PROMPT_KEY, fingerprint, version, active,
-                candidates, weights, checked.rejections(), evidence(metadata, checked), cost instanceof Number n
-                        ? n.doubleValue() : null, duration, null, checked.answer(), result.getContent());
+        return new WeightsProposal(received.vertical(), received.date(), received.run(), status,
+                received.modelSpec(), received.responseModel(), received.promptKey(), received.promptFingerprint(),
+                received.methodologyVersion(), received.activeWeights(), received.candidates(), weights,
+                checked.rejections(), evidence(metadata, checked), received.costUsd(), received.durationMs(), null,
+                checked.answer(), received.rawContent());
     }
 
-    private WeightsProposal readDone(Path file) throws IOException {
+    private WeightsProposal read(Path file) throws IOException {
         if (!Files.exists(file)) {
             return null;
         }
-        WeightsProposal proposal = mapper.readValue(Files.readString(file, StandardCharsets.UTF_8),
-                WeightsProposal.class);
-        return proposal.status() == WeightsProposal.Status.INCOMPLETE ? null : proposal;
+        return mapper.readValue(Files.readString(file, StandardCharsets.UTF_8), WeightsProposal.class);
     }
 
-    private WeightsProposal.Evidence evidence(Map<String, Object> metadata, ProposalChecker.Result checked) {
+    private static WeightsProposal.Evidence evidence(Map<String, Object> metadata, ProposalChecker.Result checked) {
         Set<String> queries = new LinkedHashSet<>();
         Set<String> pages = new LinkedHashSet<>();
         collect(metadata, null, queries, pages);
@@ -218,10 +243,8 @@ public class WeightsProposalService {
             checked.answer().criteria.stream().filter(c -> c.sources != null).flatMap(c -> c.sources.stream())
                     .map(s -> s.url).filter(StringUtils::isNotBlank).forEach(pages::add);
         }
-        @SuppressWarnings("unchecked")
-        Map<String, Object> plain = (Map<String, Object>) plain(metadata);
         return new WeightsProposal.Evidence(new ArrayList<>(queries), declared, new ArrayList<>(pages),
-                checked.pages(), plain);
+                checked.pages(), metadata);
     }
 
     /** Walks the provider metadata and keeps the search queries and the page addresses, whatever the provider. */
@@ -256,7 +279,7 @@ public class WeightsProposalService {
         return node.toString();
     }
 
-    Map<String, Object> context(VerticalConfig vConf, Collection<String> candidates) {
+    Map<String, Object> context(VerticalConfig vConf, Collection<String> candidates, LocalDate date) {
         Map<String, Object> context = new LinkedHashMap<>(
                 VerticalsGenerationService.languageVariables(config.getLanguage(), config.getMarket()));
         String language = (String) context.get("LANGUAGE_CODE");
@@ -267,7 +290,7 @@ public class WeightsProposalService {
             LOGGER.warn("VERTICAL_NAME is missing in {} for vertical {}", language, vConf.getId());
         }
         context.put("VERTICAL_NAME", verticalName);
-        context.put("CURRENT_DATE", LocalDate.now().toString());
+        context.put("CURRENT_DATE", date.toString());
         Map<String, Double> active = activeProductWeights(vConf);
         List<String> keys = new ArrayList<>(active.keySet());
         if (candidates != null) {
@@ -275,7 +298,7 @@ public class WeightsProposalService {
         }
         StringBuilder criteria = new StringBuilder();
         for (String key : keys) {
-            criteria.append(describe(vConf, key, active.get(key))).append('\n');
+            criteria.append(describe(vConf, key, active.containsKey(key))).append('\n');
         }
         context.put("CRITERIA", criteria.toString());
         context.put("CRITERIA_JSON", "[" + String.join(", ", keys.stream().map(k -> "\"" + k + "\"").toList())
@@ -286,19 +309,18 @@ public class WeightsProposalService {
     }
 
     /**
-     * One line of the criteria list: key, status and current weight, description, direction and bounds.
+     * One line of the criteria list: key, status, description, direction and bounds. The current weight stays out
+     * of it, so it does not suggest the answer.
      */
-    static String describe(VerticalConfig vConf, String key, Double activeWeight) {
+    static String describe(VerticalConfig vConf, String key, boolean active) {
         AttributeConfig attribute = vConf.getAttributesConfig() == null ? null
                 : vConf.getAttributesConfig().getAttributeConfigByKey(key);
         StringBuilder line = new StringBuilder("- ").append(key);
-        line.append(activeWeight != null
-                ? String.format(Locale.ROOT, " (actif, poids actuel %.3f)", activeWeight)
-                : " (candidat, hors de la matrice actuelle)");
+        line.append(active ? " (actif)" : " (candidat)");
         line.append(" : ");
         String description = attribute == null || attribute.getScoreDescription() == null ? null
                 : attribute.getScoreDescription().get("fr");
-        line.append(StringUtils.isBlank(description) ? key : description.trim());
+        line.append(StringUtils.appendIfMissing(StringUtils.isBlank(description) ? key : description.trim(), "."));
         if (attribute != null && attribute.getImpactBetterIs() != null) {
             line.append(switch (attribute.getImpactBetterIs().name()) {
                 case "LOWER" -> " Meilleur quand la valeur est plus basse.";
@@ -311,8 +333,9 @@ public class WeightsProposalService {
         if (scoring == null && attribute != null) {
             scoring = attribute.getScoring();
         }
-        if (scoring != null) {
-            line.append(" Bornes : ").append(bounds(scoring)).append('.');
+        String bounds = scoring == null ? "" : bounds(scoring);
+        if (!bounds.isEmpty()) {
+            line.append(" Bornes : ").append(bounds).append('.');
         }
         return line.toString();
     }
@@ -332,9 +355,6 @@ public class WeightsProposalService {
                     parts.add("table " + p.getMapping());
                 }
             }
-        }
-        if (scoring.getMissingValuePolicy() != null) {
-            parts.add("valeur absente " + scoring.getMissingValuePolicy().name());
         }
         return String.join(", ", parts);
     }

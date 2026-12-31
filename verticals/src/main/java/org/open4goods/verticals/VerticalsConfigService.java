@@ -483,9 +483,13 @@ public class VerticalsConfigService {
 
 						if (impactScores.containsKey(config.getId())) {
 							ImpactScoreConfig isConfig = impactScores.get(config.getId());
-							// The V1 audit list (aiResult.available_criterias) no longer overrides the criteria of the
-							// vertical (GOU-5819): the weights proposal reads the active matrix and its candidates.
 							config.setImpactScoreConfig(isConfig);
+
+							// If we have an AI result (likely from JSON), we sync available criteria to match the JSON definition
+							// This ensures that criteria defined in JSON take precedence over YAML/default
+							if (isConfig.getAiResult() != null && isConfig.getAiResult().getAvailableCriterias() != null) {
+								config.setAvailableImpactScoreCriterias(isConfig.getAiResult().getAvailableCriterias());
+							}
 						}
 						if (config.getImpactScoreConfig() != null) {
 							config.getImpactScoreConfig().setCohortMarkets(config.getImpactScoreCohortMarkets());

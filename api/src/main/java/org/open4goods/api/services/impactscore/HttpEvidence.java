@@ -2,13 +2,16 @@ package org.open4goods.api.services.impactscore;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -30,6 +33,7 @@ public class HttpEvidence implements ProposalChecker.Evidence {
     private static final Logger LOGGER = LoggerFactory.getLogger(HttpEvidence.class);
 
     static final String SPARQL_ENDPOINT = "https://publications.europa.eu/webapi/rdf/sparql";
+    static final String CELEX_REPOSITORY = "http://publications.europa.eu/resource/celex/";
     private static final int MAX_BYTES = 20 * 1024 * 1024;
     private static final Pattern SCRIPTS = Pattern.compile("(?is)<(script|style|noscript)[^>]*>.*?</\\1>");
     private static final Pattern TAGS = Pattern.compile("(?s)<[^>]+>");
@@ -40,13 +44,40 @@ public class HttpEvidence implements ProposalChecker.Evidence {
             .build();
     private final ObjectMapper mapper = new ObjectMapper();
 
+    /**
+     * {@inheritDoc} EUR-Lex answers robots with a challenge page (HTTP 202), so an EU text is read from the public
+     * repository of the Publications Office, in French and in English.
+     */
     @Override
     public ProposalChecker.Page fetch(String url) {
+        String celex = ProposalChecker.celexOf(url);
+        if (celex != null) {
+            StringBuilder text = new StringBuilder();
+            for (String language : List.of("fra", "eng")) {
+                ProposalChecker.Page page = get(CELEX_REPOSITORY + celex, language);
+                if (page.status() == 200) {
+                    text.append(page.text()).append('\n');
+                }
+            }
+            if (!text.isEmpty()) {
+                return new ProposalChecker.Page(200, text.toString());
+            }
+        }
+        return get(url, "fr,en;q=0.8");
+    }
+
+    private ProposalChecker.Page get(String url, String language) {
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url.trim()))
+            URI uri = URI.create(url.trim());
+            if (!isPublic(uri)) {
+                LOGGER.warn("Cited page {} is not a public web page", url);
+                return new ProposalChecker.Page(0, "");
+            }
+            HttpRequest request = HttpRequest.newBuilder(uri)
                     .timeout(Duration.ofSeconds(30))
                     .header("User-Agent", "Mozilla/5.0 (compatible; open4goods-proposal-check)")
-                    .header("Accept", "text/html,application/xhtml+xml,application/pdf,text/plain;q=0.9,*/*;q=0.5")
+                    .header("Accept", "application/xhtml+xml,text/html,application/pdf;q=0.9,text/plain;q=0.9,*/*;q=0.5")
+                    .header("Accept-Language", language)
                     .GET().build();
             HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
             byte[] body;
@@ -56,11 +87,28 @@ public class HttpEvidence implements ProposalChecker.Evidence {
             return new ProposalChecker.Page(response.statusCode(), response.statusCode() < 400 ? text(body) : "");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new ProposalChecker.Page(0, "");
+            throw new IllegalStateException("interrupted", e);
+        } catch (HttpTimeoutException e) {
+            throw new IllegalStateException("timeout", e);
         } catch (IOException | IllegalArgumentException e) {
             LOGGER.info("Cited page {} does not answer: {}", url, e.getMessage());
             return new ProposalChecker.Page(0, "");
         }
+    }
+
+    /** A model wrote the address: only a public http(s) host is called, never the server's own network. */
+    static boolean isPublic(URI uri) throws IOException {
+        if (uri.getHost() == null || !("http".equalsIgnoreCase(uri.getScheme())
+                || "https".equalsIgnoreCase(uri.getScheme()))) {
+            return false;
+        }
+        for (InetAddress address : InetAddress.getAllByName(uri.getHost())) {
+            if (address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress()
+                    || address.isAnyLocalAddress()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -87,8 +135,9 @@ public class HttpEvidence implements ProposalChecker.Evidence {
             return Optional.empty();
         }
         // A recommendation has no in-force flag: its repeal is the link from the repealing act
-        String query = "PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> SELECT ?inForce ?repealedBy "
-                + "WHERE { ?work cdm:resource_legal_id_celex ?c . FILTER(str(?c) = \"" + celex + "\") "
+        String query = "PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> "
+                + "PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> SELECT ?inForce ?repealedBy "
+                + "WHERE { ?work cdm:resource_legal_id_celex \"" + celex + "\"^^xsd:string . "
                 + "OPTIONAL { ?work cdm:resource_legal_in-force ?inForce } "
                 + "OPTIONAL { ?repealedBy cdm:resource_legal_repeals_resource_legal ?work } }";
         try {

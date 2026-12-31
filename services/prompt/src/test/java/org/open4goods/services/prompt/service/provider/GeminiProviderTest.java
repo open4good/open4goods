@@ -137,4 +137,25 @@ class GeminiProviderTest {
         assertTrue(capturedOptions.getResponseSchema().contains("\"type\" : \"OBJECT\""),
                 "Gemini 3.1 should keep structured output enabled with grounding");
     }
+
+    @Test
+    void answerKeepsTheRealModelTheTruncationAndTheSearches() {
+        GoogleGenAiChatModel chatModel = mock(GoogleGenAiChatModel.class);
+        var message = org.springframework.ai.chat.messages.AssistantMessage.builder().content("{\"criteria\":[")
+                .properties(Map.of("serverSideToolInvocations", java.util.List.of(Map.of("queries", "froid"))))
+                .build();
+        Generation generation = new Generation(message,
+                org.springframework.ai.chat.metadata.ChatGenerationMetadata.builder().finishReason("MAX_TOKENS").build());
+        when(chatModel.call(any(Prompt.class))).thenReturn(new ChatResponse(Collections.singletonList(generation),
+                org.springframework.ai.chat.metadata.ChatResponseMetadata.builder().model("gemini-3.1-pro-0925").build()));
+
+        ProviderResult result = new GeminiProvider(chatModel).generateText(new ProviderRequest("k", "system", "user",
+                new PromptOptions(), RetrievalMode.MODEL_WEB_SEARCH, null, true, Collections.emptyMap()));
+
+        org.assertj.core.api.Assertions.assertThat(result.getMetadata())
+                .containsEntry(ProviderResult.META_RESPONSE_MODEL, "gemini-3.1-pro-0925")
+                .containsEntry(ProviderResult.META_FINISH_REASON, "MAX_TOKENS")
+                .containsEntry(ProviderResult.META_TRUNCATED, true)
+                .containsKey("serverSideToolInvocations");
+    }
 }

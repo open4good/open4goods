@@ -249,7 +249,7 @@ class ProposalCheckerTest {
         WeightsAnswer answer = valid();
         answer.criteria.get(1).sources = List.of(source(" ", "consomme"));
 
-        assertThat(checks(check(answer))).containsExactly(Check.DEAD_LINK);
+        assertThat(checks(check(answer))).containsExactlyInAnyOrder(Check.DEAD_LINK, Check.NO_SOURCE);
     }
 
     @Test
@@ -273,9 +273,60 @@ class ProposalCheckerTest {
     }
 
     @Test
+    void weightWithoutSourceIsRejectedButZeroIsNot() {
+        WeightsAnswer answer = valid();
+        answer.criteria.get(1).sources = List.of();
+
+        ProposalChecker.Result result = check(answer);
+
+        assertThat(checks(result)).containsExactly(Check.NO_SOURCE);
+        assertThat(result.rejections().get(0).criterion()).isEqualTo("NOISE_LEVEL");
+
+        answer.criteria.get(0).weight = 1.0;
+        answer.criteria.get(1).weight = 0.0;
+        assertThat(check(answer).accepted()).isTrue();
+    }
+
+    @Test
+    void quoteOfOneWordIsRejected() {
+        WeightsAnswer answer = valid();
+        answer.criteria.get(1).sources = List.of(source(STUDY, "consomme"));
+
+        assertThat(checks(check(answer))).containsExactly(Check.QUOTE_NOT_FOUND);
+    }
+
+    @Test
+    void pageThatDoesNotAnswerForNowLeavesTheRunIncomplete() {
+        WeightsAnswer answer = valid();
+        answer.criteria.get(1).sources = List.of(source("https://example.org/busy", "consomme environ 100 kWh par an"));
+        evidence.pages.put("https://example.org/busy", new Page(503, ""));
+
+        assertThat(checks(check(answer))).containsExactly(Check.CHECK_UNAVAILABLE);
+
+        // The same checker reads the page again once it answers
+        evidence.pages.put("https://example.org/busy", evidence.pages.get(STUDY));
+        assertThat(check(answer).accepted()).isTrue();
+    }
+
+    @Test
+    void onlyPublicWebAddressesAreRead() throws Exception {
+        for (String url : List.of("http://127.0.0.1:8081/x", "http://192.168.1.1/", "http://169.254.169.254/latest",
+                "file:///etc/passwd")) {
+            assertThat(HttpEvidence.isPublic(java.net.URI.create(url))).as(url).isFalse();
+        }
+        assertThat(HttpEvidence.isPublic(java.net.URI.create("https://1.1.1.1/"))).isTrue();
+    }
+
+    @Test
     void celexIsReadFromTheFieldOrTheEurLexAddress() {
         assertThat(ProposalChecker.celexOf(source(LABEL, ""))).isEqualTo("32019R2016");
-        assertThat(ProposalChecker.celexOf(source("https://eur-lex.europa.eu/eli/reg/2019/2016/oj", ""))).isNull();
+        assertThat(ProposalChecker.celexOf("https://eur-lex.europa.eu/eli/reg_del/2019/2016/oj"))
+                .isEqualTo("32019R2016");
+        assertThat(ProposalChecker.celexOf("https://eur-lex.europa.eu/eli/dir/2009/125")).isEqualTo("32009L0125");
+        // A consolidated text has no legal status of its own: the act is checked
+        assertThat(ProposalChecker.celexOf(
+                "https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:02019R2016-20230930")).isEqualTo("32019R2016");
+        assertThat(ProposalChecker.celexOf("https://example.org/eli/reg/2019/2016/oj")).isNull();
         WeightsAnswer.Source declared = source(ADEME, "");
         declared.celex = " 32021h2279 ";
         assertThat(ProposalChecker.celexOf(declared)).isEqualTo("32021H2279");
@@ -304,6 +355,9 @@ class ProposalCheckerTest {
                 + "<body><p>Classe&nbsp;A &amp; <b>moins</b> de 100&#160;kWh</p></body></html>";
 
         assertThat(ProposalChecker.normalize(HttpEvidence.text(html.getBytes(java.nio.charset.StandardCharsets.UTF_8))))
-                .isEqualTo("classe a & moins de 100 kwh");
+                .isEqualTo("classea&moinsde100kwh");
+        // An inline tag or a PDF line break does not break a quote
+        assertThat(ProposalChecker.normalize(HttpEvidence.text("<p>kg CO<sub>2</sub>e par an</p>".getBytes())))
+                .contains(ProposalChecker.normalize("kg CO2e par\nan"));
     }
 }

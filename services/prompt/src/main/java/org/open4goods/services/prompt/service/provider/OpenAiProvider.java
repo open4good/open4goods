@@ -152,15 +152,16 @@ public class OpenAiProvider implements GenAiProvider {
         }
     }
 
-    private List<Map<String, Object>> buildInput(ProviderRequest request) {
+    /** Builds the Responses API input, whose text parts are typed {@code input_text}. */
+    List<Map<String, Object>> buildInput(ProviderRequest request) {
         Map<String, Object> user = Map.of(
                 "role", "user",
-                "content", List.of(Map.of("type", "text", "text", request.getUserPrompt()))
+                "content", List.of(Map.of("type", "input_text", "text", request.getUserPrompt()))
         );
         if (StringUtils.hasText(request.getSystemPrompt())) {
             Map<String, Object> system = Map.of(
                     "role", "system",
-                    "content", List.of(Map.of("type", "text", "text", request.getSystemPrompt()))
+                    "content", List.of(Map.of("type", "input_text", "text", request.getSystemPrompt()))
             );
             return List.of(system, user);
         }
@@ -271,7 +272,7 @@ public class OpenAiProvider implements GenAiProvider {
         }
     }
 
-    private String extractContent(String rawResponse) throws Exception {
+    String extractContent(String rawResponse) throws Exception {
         JsonNode root = objectMapper.readTree(rawResponse);
         JsonNode outputText = root.path("output_text");
         if (outputText.isTextual()) {
@@ -318,7 +319,8 @@ public class OpenAiProvider implements GenAiProvider {
             for (JsonNode item : root.path("output")) {
                 if ("web_search_call".equals(item.path("type").asText())) {
                     JsonNode action = item.path("action");
-                    if (action.path("query").isTextual()) {
+                    // "queries" repeats the deprecated "query"
+                    if (action.path("query").isTextual() && action.path("queries").isEmpty()) {
                         queries.add(action.path("query").asText());
                     }
                     action.path("queries").forEach(q -> queries.add(q.asText()));

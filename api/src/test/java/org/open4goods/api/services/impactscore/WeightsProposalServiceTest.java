@@ -68,9 +68,16 @@ class WeightsProposalServiceTest {
 
     /** Every page holds the quote; every EU text is in force. */
     private static ProposalChecker checker() {
+        return checker(new java.util.concurrent.atomic.AtomicBoolean(true));
+    }
+
+    private static ProposalChecker checker(java.util.concurrent.atomic.AtomicBoolean online) {
         return new ProposalChecker(new ProposalChecker.Evidence() {
             @Override
             public ProposalChecker.Page fetch(String url) {
+                if (!online.get()) {
+                    throw new IllegalStateException("timeout");
+                }
                 return new ProposalChecker.Page(200, "<p>" + QUOTE + "</p>");
             }
 
@@ -241,7 +248,48 @@ class WeightsProposalServiceTest {
     }
 
     @Test
-    void promptListsActiveWeightsCandidatesDirectionAndBounds() throws Exception {
+    void runWhosePagesDidNotAnswerIsCheckedAgainWithoutCallingTheModel() throws Exception {
+        PromptService promptService = promptService();
+        when(promptService.executeResolved(any(), eq(GenAiServiceType.GEMINI), eq("g")))
+                .thenReturn(result(GenAiServiceType.GEMINI, "g", WEIGHTS, false));
+        java.util.concurrent.atomic.AtomicBoolean online = new java.util.concurrent.atomic.AtomicBoolean(false);
+        VerticalsGenerationConfig config = new VerticalsGenerationConfig();
+        config.setProposalsFolder(proposals.toString());
+        WeightsProposalService service = new WeightsProposalService(config, promptService, () -> checker(online));
+        LocalDate date = LocalDate.parse("2026-12-31");
+
+        WeightsProposal first = service.vote(refrigerator, List.of(CANDIDATE), List.of("GEMINI:g"), 1, date)
+                .proposals().get(0);
+        online.set(true);
+        WeightsProposal second = service.vote(refrigerator, List.of(CANDIDATE), List.of("GEMINI:g"), 1, date)
+                .proposals().get(0);
+
+        assertThat(first.status()).isEqualTo(WeightsProposal.Status.INCOMPLETE);
+        assertThat(second.status()).isEqualTo(WeightsProposal.Status.ACCEPTED);
+        assertThat(second.costUsd()).isEqualTo(0.12);
+        assertThat(second.evidence().searchQueries()).containsExactly("étiquette énergie réfrigérateur");
+        verify(promptService, times(1)).executeResolved(any(), any(), any());
+    }
+
+    @Test
+    void voteRefusesToMixTwoPrompts() throws Exception {
+        PromptService promptService = promptService();
+        when(promptService.executeResolved(any(), eq(GenAiServiceType.GEMINI), eq("g")))
+                .thenReturn(result(GenAiServiceType.GEMINI, "g", WEIGHTS, false));
+        WeightsProposalService service = service(promptService);
+        LocalDate date = LocalDate.parse("2026-12-31");
+        service.vote(refrigerator, List.of(CANDIDATE), List.of("GEMINI:g"), 1, date);
+        PromptConfig changed = new PromptConfig();
+        changed.setUserPrompt("another prompt");
+        when(promptService.resolvePrompt(any(), anyMap(), any())).thenReturn(changed);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> service.vote(refrigerator, List.of(CANDIDATE), List.of("GEMINI:g"), 1, date))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("use another date");
+    }
+
+    @Test
+    void promptListsActiveCriteriaCandidatesDirectionAndBounds() throws Exception {
         PromptService promptService = promptService();
 
         service(promptService).resolvePrompt(refrigerator, List.of(CANDIDATE, "CLASSE_ENERGY"));
@@ -253,9 +301,10 @@ class WeightsProposalServiceTest {
         assertThat(context.getValue()).containsEntry("LANGUAGE", "FRENCH").containsEntry("MARKET", "FR")
                 .containsEntry("METHODOLOGY_VERSION", 2).containsKey("VERTICAL_NAME");
         String criteria = (String) context.getValue().get("CRITERIA");
-        assertThat(criteria).contains("- CLASSE_ENERGY (actif, poids actuel ")
-                .contains("- " + CANDIDATE + " (candidat, hors de la matrice actuelle)")
-                .contains("Bornes : normalisation").doesNotContain("BRAND_");
+        assertThat(criteria).contains("- CLASSE_ENERGY (actif) : ").contains("- " + CANDIDATE + " (candidat) : ")
+                .contains("Bornes : normalisation").contains("du produit. Meilleur quand")
+                // Neither the brand criteria, nor what would suggest the answer or weigh the availability of data
+                .doesNotContain("BRAND_").doesNotContain("poids actuel").doesNotContain("absente");
         // A candidate already active is listed once
         assertThat(criteria.lines().filter(l -> l.startsWith("- CLASSE_ENERGY ")).count()).isEqualTo(1);
         List<String> keys = new ArrayList<>(new LinkedHashSet<>(
