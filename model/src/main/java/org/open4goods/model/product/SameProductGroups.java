@@ -157,8 +157,10 @@ public final class SameProductGroups {
 		List<String> labelAttributes = config == null ? List.of() : config.getLabelAttributes();
 		List<String> rescaledAttributes = config == null ? List.of() : config.getRescaledLabelAttributes();
 		List<String> bundleTerms = config == null ? List.of() : config.getBundleTerms();
+		SameProductColors colors = SameProductColors.of(config == null ? Map.of() : config.getColors());
 		List<Page> pages = new ArrayList<>(members.stream().sorted(BY_ID)
-				.map(product -> SameProductProof.read(product, baseModel, citedModel, labelAttributes, bundleTerms))
+				.map(product -> SameProductProof.read(product, baseModel, citedModel, labelAttributes, bundleTerms,
+						colors))
 				.toList());
 		// Next to a page that cites the model whole, a shortened one is another appliance: BM34WFU48411 is white,
 		// BM34WFU48411A anthracite. Without a product number, the end left out is a country or version code (GOU-5887)
@@ -250,6 +252,10 @@ public final class SameProductGroups {
 			return new Verdict(page, Confidence.CONTRADICTED, with(titleEvidence(page), correction));
 		}
 		List<Evidence> contradictions = contradictions(page, proven, rescaledAttributes);
+		if (isColorOnly(contradictions) && !isProvable(page)) {
+			// "Same model, another colour" needs the proof of the model
+			contradictions = List.of();
+		}
 		List<Evidence> evidence = new ArrayList<>(titleEvidence(page));
 		evidence.addAll(page.doubts());
 		evidence.addAll(contradictions);
@@ -303,11 +309,22 @@ public final class SameProductGroups {
 		return group.stream().map(Verdict::page).toList();
 	}
 
-	/** Contradictions with the first witness that has some. */
+	/**
+	 * Contradictions with the first witness that has more than a colour, else with the first that has one: "same model,
+	 * another colour" is only said of a page that nothing else separates (GOU-5890).
+	 */
 	private static List<Evidence> contradictions(Page page, List<Page> witnesses, List<String> rescaledAttributes) {
-		return witnesses.stream()
+		List<List<Evidence>> contradictions = witnesses.stream()
 				.map(witness -> SameProductProof.contradictions(page, witness, rescaledAttributes))
-				.filter(evidence -> !evidence.isEmpty()).findFirst().orElse(List.of());
+				.filter(evidence -> !evidence.isEmpty()).toList();
+		return contradictions.stream()
+				.filter(evidence -> !isColorOnly(evidence)).findFirst()
+				.orElseGet(() -> contradictions.isEmpty() ? List.of() : contradictions.getFirst());
+	}
+
+	/** Whether the pages differ by their colour and by nothing else: the colour is the last contradiction read. */
+	private static boolean isColorOnly(List<Evidence> contradictions) {
+		return !contradictions.isEmpty() && SameProductColors.COLOR.equals(contradictions.getFirst().name());
 	}
 
 	/** First correction with the given decision between a page and others, as evidence; {@code null} without one. */

@@ -186,7 +186,20 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   - **two label scales**: when only one of the two energy classes has a `+` (`A+++` before 2021, `D` since), the
     attributes of `sameProduct.rescaledLabelAttributes` (class and consumption) are not compared; the others, such as the
     capacity, are. Ovens and air conditioners declare none: their label still runs from A+++ to D.
-- **`UNPROVEN`**: no title cites the model, or the titles disagree, and nothing contradicts a joined page.
+- **Colour** (GOU-5890), in a vertical that lists `sameProduct.colors` (dishwasher, washing machine, refrigerator,
+  oven: white, grey, black and bright colours; `tv`: white and black only): two pages whose titles give two colours are
+  `CONTRADICTED`, evidence `MEASURE` named `COLOR` with the family of each page and the other GTIN
+  (`SameProductColors`, model).
+  - A word may belong to two families: `anthracite` is grey and black, and contradicts neither. A title with several
+    colour words keeps the families of the word that covers all the others (`gris anthracite`: grey and black);
+    without one it says nothing (`inox et noir`).
+  - The pages agree as soon as one family is common to a title of each. A page without a read colour is not
+    contradicted. When several families are read on a page, the evidence names the most frequent one.
+  - The colour comes after the other evidence, and a joined page that differs by more than its colour is preferred as
+    witness: when the first evidence from another page is `COLOR`, the two pages are the same model in another colour.
+  - It never replaces the proof: a page whose titles do not cite the model stays `UNPROVEN` when only its colour differs.
+  - The pages of the second colour are not joined with each other: a candidate group has one group of joined pages.
+- **`UNPROVEN`**: no title cites the model, or the titles disagree, and nothing but a colour contradicts a joined page.
 - **Order**: the master page first when it cites the model without doubt, then by GTIN. A doubtful page leaves without
   breaking the group. Only the pages joined by the rule are witnesses against the next ones.
 - **Head** (`headId`, `head`): the master page when it is joined, else the first joined page by the master order. A
@@ -265,6 +278,8 @@ gives it in `base.nearModel` (`ProductNearModelService`), on the product page on
   - `MEASURE`: name and unit from `texts/edition_<language>.properties` (`near-model.<KEY>`). `LABEL`: name, unit and
     value labels from the attribute matrix, the name without its brackets when they repeat the unit
     (`DIAGONALE_POUCES` only). The numbers are in the format of the edition.
+  - `MEASURE` / `COLOR`: the colours differ and nothing else does, so the site says "same model, another colour". Name
+    and families from the same texts (`near-model.COLOR.<FAMILY>`).
   - `TITLE` / `BUNDLE`: the stored title of each page, in the French editions only. The batch does not store which page
     sells the lot, sometimes both do, so nothing tells it.
   - `CORRECTION` / `SEPARATE`: the fact only, never its proof.

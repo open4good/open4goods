@@ -13,6 +13,9 @@ its titles (`VariantTitles`) is wrong.
   stay separate (GOU-5876, such as the Candy `/1-47` and `/FR`, two EPREL records with almost equal values). Its
   `comment` then says "two manufacturer references, not proven to be the same appliance", never "different appliance".
   The page only says that the manufacturer lists two references (`product.vigilance.nearModel.separate`).
+- Two colours of one model need no line: the rule separates them from the titles (GOU-5890). The Amica line
+  (`5906006943363`, steel, and `5906006943370`, white) stays because the first page still carries the label of an older
+  model: without the line, the page would show a wrong energy class as the difference.
 - Loader and validation: `SameProductCorrectionTable` (api). Location: `same-product.corrections-location`; blank, no
   correction is applied.
 - Rule: [duplicate product pages](../architecture/duplicate-product-pages.md#same-product-proof),
