@@ -1179,6 +1179,15 @@ Le worker de `feedservice` le nourrit par `FeedLineRegistry` (empreinte `FeedLin
   - `FeedLineAbsentOffers` (chaque minute, 20 000 fiches au plus) retire `expiresAt` aux offres du groupe vues avant la
     fusion, recalcule les prix et écrit par le script de `PriceExpirySweepService`, gardé par `lastChange` ; une fiche
     changée entre-temps est reprise à la minute suivante.
+  - **Pendant un batch** (GOU-5871), complet ou d'une verticale, `FeedLineAbsentOffers` ne lit ni n'écrit aucune fiche :
+    la minute est sautée, pas tenue (`BatchPause.awaitNoBatch` occuperait un des cinq fils du planificateur partagé).
+    `BatchService.runningBatch()` est lu au début de chaque minute puis avant chaque page, jamais entre la lecture
+    d'une page et son écriture ; un batch qui démarre en cours de minute l'arrête avant la page suivante. Après un
+    batch, l'index des produits est rafraîchi avant la première lecture. Le temps sauté ne compte pas dans les 24 h de
+    l'abandon (pauses gardées en mémoire, perdues au redémarrage). `ApiConfig` passe un `ObjectProvider<BatchService>`,
+    demandé à chaque contrôle seulement et jamais hors `on` : `BatchService` dépend du registre par
+    `FeedIndexingService`, une injection directe ferait un cycle. Deux lignes `INFO` par pause (`... paused`,
+    `... resumed after a pause of N s`).
   - Un fragment agrégé ramène l'`expiresAt` des offres plus anciennes de son groupe sur la fiche à 2 jours après sa
     lecture (`PriceAggregationService.shortenFormerOffers`) : ligne en rupture avec un autre lien, changée d'état ou de
     langue, ou dont le prix a disparu sur le même lien sans rupture annoncée. Il ne le retire pas : le fragment peut

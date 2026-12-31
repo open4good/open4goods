@@ -130,6 +130,12 @@ available; each environment turns it on by its own change.
       `price` and `offersCount` by the script of the expired price sweep, guarded by `lastChange`. A product changed
       since it was read is left as it is and tried again the next minute, for 24 h at most; the file is kept until
       every product is done, across restarts.
+      While a batch runs, complete or of one vertical, nothing is read nor written (GOU-5871): the batch computes
+      prices again without always moving `lastChange`, and a product read before it would pass the guard and overwrite
+      them. The call of the minute is skipped, not held, as it runs on a thread of the shared scheduler. The batch is
+      asked for before each page is read, never between its read and its write; after it, the index is refreshed
+      before the first read. The time skipped is left out of the 24 h. `BatchService`, built from the feed reads that
+      hold the registry, is asked for at each check only (`ObjectProvider`), and never outside `on`.
     - **By line.** A fragment aggregated for a product brings the `expiresAt` of the older offers of its group on that
       product back to 2 days after its read (`PriceAggregationService.shortenFormerOffers`): the line that goes out of
       stock with a new URL, changes condition, leaves the main language, or loses its price on the same URL without
