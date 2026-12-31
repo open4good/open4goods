@@ -58,9 +58,76 @@ const editionGuides = search =>
       }
     : { guides: [], guideTitles: {} }
 /**
+ * As `base.variants` of front-api (GOU-5764), off when the fixtures were recorded: code, French and German colour, then
+ * new and second-hand price. None in fr-BE, which stands for a site with the variants off.
+ */
+const S25_VARIANTS = {
+  128: [
+    ['8806095851143', 'BLUE', 'Bleu clair', 'Blau', 449.98, 408],
+    ['8806095852393', 'BLUE', 'Bleu nuit', 'Blau', 469, 399],
+    ['8806095815565', 'SILVER', 'Argent', 'Silber', undefined, 415],
+    ['8806095851136', 'GREEN', 'Vert', 'Grün'],
+  ],
+  256: [
+    ['8806095852256', 'BLUE', 'Bleu clair', 'Blau', 539, 455],
+    ['8806095815534', 'BLUE', 'Bleu nuit', 'Blau', 525],
+    ['8806095852263', 'SILVER', 'Argent', 'Silber', 549],
+    ['8806095851150', 'GREEN', 'Vert', 'Grün', 559, 470],
+  ],
+  512: [
+    ['8806095815541', 'BLUE', 'Bleu nuit', 'Blau', 629],
+    ['8806095815558', undefined, undefined, undefined, 649, 580],
+  ],
+}
+const s25Slug = gtin => `/smartphones/${gtin}-galaxy-s25-smartphone`
+const withS25Variants = (body, isFrance, search) => ({
+  ...body,
+  base: {
+    ...body.base,
+    ...(!search.includes('fr-BE') && {
+      variants: {
+        count: 10,
+        linesOnly: false,
+        lines: Object.entries(S25_VARIANTS).map(([storage, variants]) => ({
+          storage: Number(storage),
+          variants: variants.map(
+            ([gtin, color, french, german, newPrice, usedPrice]) => ({
+              gtin,
+              fullSlug: s25Slug(gtin),
+              color,
+              // As the vocabulary of smartphones.yml, where "argent" and "vert" only name the colour
+              shade: color === 'BLUE' ? french.toLowerCase() : undefined,
+              colorLabel: search.includes('de-AT') ? german : french,
+              newPrice,
+              usedPrice,
+              current: Number(gtin) === body.gtin,
+            })
+          ),
+        })),
+      },
+    }),
+  },
+})
+// The next variant, reached by a swatch: the recorded page under another GTIN.
+const [s25] = fixtures.get('GET /products/8806095851143')
+fixtures.set('GET /products/8806095852393', [
+  {
+    ...s25,
+    body: {
+      ...s25.body,
+      gtin: 8806095852393,
+      slug: s25Slug(8806095852393).split('/').pop(),
+      fullSlug: s25Slug(8806095852393),
+      base: { ...s25.body.base, gtin: 8806095852393 },
+    },
+  },
+])
+/**
  * Used offers of the first cards (GOU-5775): the recorded ones are all new. In order: new and used, used alone,
  * refurbished alone, new and refurbished. A card without a new offer keeps its price and its merchant, which
- * edition-ssr-calls.spec.ts reads on the first three.
+ * edition-ssr-calls.spec.ts reads on the first three. The last two, new and used then new alone, have on each line
+ * the trend and the menu of the other offers, which take the room of the merchant (GOU-5786); their new price has
+ * four digits. A trend shows only when it names the merchant of the offer: the recorded ones name none.
  */
 const withUsedOffers = (card, index) => {
   const { bestNewOffer, newTrend, offersByCondition, ...offers } = card.offers
@@ -74,11 +141,43 @@ const withUsedOffers = (card, index) => {
       shortPrice: String(price),
     }),
   })
+  const trend = ({ price, datasourceName }) => ({
+    ...newTrend,
+    trend: 'PRICE_DECREASE',
+    actualPrice: price,
+    lastPrice: price + 20,
+    variation: -20,
+    lastPriceDatasourceName: datasourceName,
+  })
+  const withOthers = offer => [
+    offer,
+    { ...offer, price: offer.price + 30, url: `${offer.url}-other` },
+  ]
+  const dearNew = { ...bestNewOffer, price: 1469.99, shortPrice: '1470' }
+  const usedOffer = used('OCCASION', 395.99)
+  const crowdedNew = {
+    bestPrice: dearNew,
+    bestNewOffer: dearNew,
+    newTrend: trend(dearNew),
+    offersByCondition: { NEW: withOthers(dearNew) },
+  }
   const variants = [
     { ...offers, ...fresh, bestOccasionOffer: used('OCCASION', 1299.99) },
     { ...offers, bestOccasionOffer: used('OCCASION') },
     { ...offers, bestOccasionOffer: used('REFURBISHED') },
     { ...offers, ...fresh, bestOccasionOffer: used('REFURBISHED', 119.9) },
+    {
+      ...offers,
+      ...crowdedNew,
+      bestPrice: usedOffer,
+      bestOccasionOffer: usedOffer,
+      occasionTrend: trend(usedOffer),
+      offersByCondition: {
+        ...crowdedNew.offersByCondition,
+        OCCASION: withOthers(usedOffer),
+      },
+    },
+    { ...offers, ...crowdedNew },
   ]
   return variants[index] ? { ...card, offers: variants[index] } : card
 }
@@ -90,6 +189,8 @@ const EDITION_DATA = {
       data: body.products.data.map(withUsedOffers),
     },
   }),
+  '/products/8806095851143': withS25Variants,
+  '/products/8806095852393': withS25Variants,
   // The titles of the guides come from the list, the detail of a category has none (GOU-5359).
   '/category': (body, isFrance, search) =>
     isFrance

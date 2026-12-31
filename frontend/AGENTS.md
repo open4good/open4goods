@@ -329,7 +329,9 @@ never on a build that is deployed.
   names the rightmost elements. It also opens two pages of `/blog` without JavaScript: the server HTML
   must fit before hydration (GOU-4882). On the cards of the alternatives, of a guide widget and of a category, in
   French and German, it fails when the state of a price ("Occasion", "Gebraucht") takes two lines, when the prices
-  of a card are not aligned, or when a price is cut or its merchant under 40 px (GOU-5775).
+  of a card are not aligned, or when a price is cut or its merchant under 40 px (GOU-5775). The last two cards of
+  the stub have the trend and the menu on each line: there, the merchant goes under the price when the line has less
+  than 40 px left for it (GOU-5786).
 - `tests/ci/hydration-api-failure.spec.ts` (GOU-5437) cuts `/api/categories*` in the browser (connection, 404, 429, 500,
   empty answer) on a sub-category, a guide and `/ecoscore`, and fails when the page differs from the one without
   JavaScript, or when a category call is sent at all. It also removes the category from the payload, so that the
@@ -808,6 +810,19 @@ Every downstream call should be wrapped in a thin service that:
 `attributes.twinAttributes` holds the values read under another barcode of the same product (`twinGtin`). Only the table of
 `ProductAttributesSection` shows them, with a mention. Never merge them into `indexedAttributes`: the structured data, the
 hero and the comparison read it.
+
+## Variants of a phone (GOU-5764)
+
+`base.variants` (front-api, GOU-5764; absent where the variants of a category are off, or before front-api is deployed)
+feeds the swatches at the top of a phone page (`ProductVariantSelector`) and the price grid of its price section
+(`ProductVariantGrid`). Both draw the rule of `utils/_product-variants.ts` (nearest variant with an offer, cells, lowest
+price) with `ProductVariantLink`: never write it again in a component. New and second-hand prices never mix:
+`useVariantBucket` holds one state for the swatches, the grid and the tabs of the buy box, the state of the headline
+offer until the reader chooses. The price section hydrates late: the composable keeps the server state until each
+component is mounted. The label of a colour stays visible beside its dot: `shade` only tints it, and
+stays out when two shades share one label. `otherPage` links another page of the colour and capacity read, cheaper or
+alone in sale, whose place among the swatches and the cells is taken by the page read. The selector and the grid load on
+demand (`defineAsyncComponent`): import neither directly, every product page would download them.
 
 ## Similar model (GOU-5754)
 
