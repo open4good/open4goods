@@ -260,7 +260,7 @@ gives it in `base.nearModel` (`ProductNearModelService`), on the product page on
 - **Cost**: one request for the other pages, limited to the useful fields, and none when the flag is off, when the caller
   does not ask for it or when the verdict gives no link.
 - **Flags**: `sameProduct.nearModel` (vertical YAML, `false` everywhere) or `same-product.near-model-verticals`
-  (front-api only, empty everywhere), whatever `sameProduct.enabled`. `smartphones` and `laptop` are never concerned.
+  (front-api only; `washing-machine,dishwasher,tv,refrigerator` in beta, empty in prod), whatever `sameProduct.enabled`. `smartphones` and `laptop` are never concerned.
   Rollback: turn the flag off.
 
 ## Follow-up after activation
