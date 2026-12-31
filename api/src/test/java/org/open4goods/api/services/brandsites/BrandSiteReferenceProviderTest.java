@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -202,12 +203,13 @@ class BrandSiteReferenceProviderTest {
 						if (config != null && config.getFilteringType() == AttributeType.NUMERIC) {
 							assertThat(site.range(key).isPresent() || vertical.getParsers().boundsFor(key) != null)
 									.as("range of %s for %s in %s", key, brand, id).isTrue();
-							// The vertical decides where it has bounds: the file, shared by the categories, is never narrower
+							// The vertical decides where it has bounds: the file, shared by the categories, is never narrower. An
+							// open side of the vertical (NOISE_LEVEL without maximum, GOU-5789) leaves the one of the file.
 							NumericBoundsConfig bounds = vertical.getParsers().boundsFor(key);
 							if (bounds != null && site.range(key).isPresent()) {
-								assertThat(site.range(key).get().contains(bounds.getMin())
-										&& site.range(key).get().contains(bounds.getMax()))
-										.as("range of %s for %s against %s", key, brand, id).isTrue();
+								assertThat(Stream.of(bounds.getMin(), bounds.getMax()).filter(Objects::nonNull))
+										.as("range of %s for %s against %s", key, brand, id)
+										.isNotEmpty().allMatch(site.range(key).get()::contains);
 							}
 						}
 					}
