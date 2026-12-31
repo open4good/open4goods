@@ -124,6 +124,23 @@ class OpenDataPublisherTest {
         assertThat(meterRegistry.get("opendata.publication.bucket.size").gauge().value()).isEqualTo(storage.totalBytes());
     }
 
+    /** GOU-5828: the scale file of an impact dataset in ImpactScore version 3 is sent after its zip, before its manifest. */
+    @Test
+    void publishesTheScaleFileOfADatasetBeforeItsManifest() throws Exception {
+        Path scale = Files.writeString(config.openDataDirectory().resolve("impact-oven-scale.json"), "{ \"scaleRevision\" : \"5e6f7a8b\" }\n");
+        OpenDataPublisher.Dataset gtin = datasets.get(0);
+        datasets = List.of(new OpenDataPublisher.Dataset(gtin.manifest(), gtin.zipFile(), gtin.manifestFile(), null, scale),
+                datasets.get(1));
+
+        assertThat(publisher.publish(datasets, globalManifest)).isTrue();
+
+        assertThat(storage.operations).containsSubsequence("head isbn-open-data.zip", "put impact-oven-scale.json",
+                "put gtin-manifest.json", "put manifest.json");
+        Stored sent = storage.objects.get("impact-oven-scale.json");
+        assertThat(sent.content()).isEqualTo(Files.readAllBytes(scale));
+        assertThat(sent.headers()).isEqualTo(new ObjectHeaders("application/json", null, "public, max-age=300", null));
+    }
+
     @Test
     void sha256MismatchOfTheTemporaryObjectLeavesThePublicVersionIntact() {
         storage.corruptUploads = true;

@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -32,9 +34,11 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreBreakdown;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.ImpactScoreV3Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.opendata.model.ColumnManifest;
+import org.open4goods.services.opendata.model.ImpactScaleFile;
 import org.open4goods.services.opendata.model.ImpactScoreManifest;
 
 /**
@@ -457,7 +461,48 @@ final class ImpactDataset {
      */
     ImpactScoreManifest scoreManifest() {
         return scored == null ? null : new ImpactScoreManifest(scored.effectiveMethodologyVersion(),
-                scored.getMethodologyRevision(), scored.getScaleRevision(), publishedScores, unexplainedScores);
+                scored.getMethodologyRevision(), scored.getScaleRevision(), publishedScores, unexplainedScores, null);
+    }
+
+    /**
+     * @return the scale file of the dataset, {@code null} before version 3: the weights of the active matrix, the low
+     *         values, the bounds, the thresholds and the "not applicable" rules, read where
+     *         {@link ImpactScoreBreakdown} reads them. With the rows, it gives each score again.
+     */
+    ImpactScaleFile scale() {
+        if (scored == null) {
+            return null;
+        }
+        Map<String, ImpactScaleFile.Criterion> criteria = new TreeMap<>();
+        scored.activeCriteriasPonderation().forEach((key, weight) -> {
+            if (weight == null || weight <= 0.0) {
+                return;
+            }
+            String column = header[scoreColumn + SCORE_HEADER.length + scoredCriteria.indexOf(key)];
+            if (scored.isOutOfCoverage(key)) {
+                criteria.put(key, new ImpactScaleFile.Criterion(weight, column, ImpactScaleFile.Criterion.OUT_OF_TOTAL,
+                        null, null, null, null, null));
+                return;
+            }
+            ImpactScoreScale.Criterion frozen = scored.frozenCriterion(key);
+            AttributeConfig attribute = attributeConfig(verticalConfig, key);
+            criteria.put(key, new ImpactScaleFile.Criterion(weight, column, ImpactScaleFile.Criterion.LOW_VALUE,
+                    frozen.getLowValue(), attribute == null ? null : attribute.getImpactBetterIs().name(),
+                    frozen.getMin(), frozen.getMax(), frozen.getKnownCount()));
+        });
+        ImpactScoreScale scale = scored.getScale();
+        List<ImpactScaleFile.NotApplicable> rules = Stream
+                .ofNullable(scored.getV3() == null ? null : scored.getV3().getNotApplicable()).flatMap(List::stream)
+                .map(rule -> new ImpactScaleFile.NotApplicable(rule.getCriterion(), rule.getAttribute(),
+                        rule.getValues().stream().sorted().toList()))
+                .sorted(Comparator.comparing(ImpactScaleFile.NotApplicable::criterion)
+                        .thenComparing(ImpactScaleFile.NotApplicable::attribute))
+                .toList();
+        return new ImpactScaleFile(vertical, scored.effectiveMethodologyVersion(), scored.getMethodologyRevision(),
+                scored.getScaleRevision(), scale.getSource(), scale.getExportDate(),
+                scale.getLowValueRule() == null ? null : scale.getLowValueRule().name(), scale.getRatedCount(),
+                new ImpactScaleFile.Thresholds(scored.minRealWeightCoverage(), scored.minRealCriteriaCount()), criteria,
+                rules);
     }
 
     /**
