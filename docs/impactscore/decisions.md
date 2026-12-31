@@ -516,10 +516,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   - téléviseurs : aucune note n'y gagne, et l'attribut sert au coût annuel (`UsageCostAggregationService`), qui se calcule
     même sans la puissance en marche. Un millier de téléviseurs sans EPREL afficheraient un coût limité à la veille ;
   - lave-vaisselle : aucune note ne change non plus. Lave-linge et climatiseurs n'ont pas cet attribut.
-- **Sens du libellé** : quand EPREL permet de trancher, c'est bien la veille : même valeur que la veille d'EPREL pour 185
-  téléviseurs sur 189 et 53 lave-vaisselle sur 53. Pour les lave-linge, on ne peut pas trancher : EPREL déclare la même
-  valeur pour la veille et l'arrêt (19 fiches lues sur 21), et aucune note n'en dépend. Les trois climatiseurs n'ont pas
-  de valeur EPREL à comparer.
+- **Sens du libellé** : Icecat sépare l'arrêt (2034) et la veille (2036), et rien ne contredit ces deux noms. Quand EPREL
+  donne deux valeurs différentes, 2034 est l'arrêt pour 57 fiches sur 57 ; pour 2036, il n'y a que trois cas : deux fois
+  la veille, une fois l'arrêt. Ailleurs, 2036 est égal à la veille d'EPREL pour presque tous les téléviseurs et
+  lave-vaisselle lus, mais EPREL n'y donne pas l'arrêt. Lave-linge et climatiseurs ne permettent pas de trancher.
 - **Effets** (`ImpactScoreSimulationTest`, données ouvertes du 27/12/2026, règles des téléviseurs de GOU-5744 comprises ;
   **à refaire sur un export de prod**) :
 
@@ -535,7 +535,10 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Téléviseurs qui perdent leur note** : neuf, à 50,6 % du poids renseigné avant et 47,0 % après, pour un seuil de 50 %.
 - **Valeur déjà stockée** : elle disparaît au calcul suivant, qui reconstruit les attributs avant de noter. Une fiche sans
   offre perd la valeur mais garde son ancienne note.
-- **Limite** : quand Icecat donne l'arrêt et la veille d'une même fiche, une seule des deux était gardée. Les données
-  ouvertes ne disent pas laquelle : les pertes sont donc un maximum.
+- **Limites** :
+  - quand Icecat donne l'arrêt et la veille d'une même fiche, une seule des deux était gardée, et les données ouvertes ne
+    disent pas laquelle : pour ces fiches, l'effet est surestimé ;
+  - la simulation ne note pas exactement les mêmes produits que le site (1 986 téléviseurs contre 2 117 en ligne). Les
+    pertes parmi les autres ne sont pas mesurées.
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
 - **Retour arrière** : revert de la PR, puis le calcul suivant.
