@@ -516,7 +516,7 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   - téléviseurs : aucune note n'y gagne, et l'attribut sert au coût annuel (`UsageCostAggregationService`), qui se calcule
     même sans la puissance en marche. Un millier de téléviseurs sans EPREL afficheraient un coût limité à la veille ;
   - lave-vaisselle : aucune note ne change non plus. Lave-linge et climatiseurs n'ont pas cet attribut.
-- **Sens du libellé** : Icecat sépare l'arrêt (2034) et la veille (2036), et rien ne contredit ces deux noms. Quand EPREL
+- **Sens du libellé** : Icecat sépare l'arrêt (2034) et la veille (2036), mais peu de fiches permettent de le vérifier. Quand EPREL
   donne deux valeurs différentes, 2034 est l'arrêt pour 57 fiches sur 57 ; pour 2036, il n'y a que trois cas : deux fois
   la veille, une fois l'arrêt. Ailleurs, 2036 est égal à la veille d'EPREL pour presque tous les téléviseurs et
   lave-vaisselle lus, mais EPREL n'y donne pas l'arrêt. Lave-linge et climatiseurs ne permettent pas de trancher.
