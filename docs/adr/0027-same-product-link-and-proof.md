@@ -33,7 +33,7 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 |---|---|---|
 | `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept, unless GOU-5887 below) and its titles agree (GOU-5550), and nothing contradicts the pages already joined | joined |
 | `UNPROVEN` | nothing contradicts, no title cites the model, or the titles of the page disagree: another model, a lot for some titles only, measures that differ (GOU-5550) | separate |
-| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page, or the titles sell two different colours (GOU-5890) | separate |
+| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page, or the most frequent colours of the titles differ (GOU-5890, GOU-5894) | separate |
 
 - A shared EPREL number proves nothing: it is often found through the model name.
 - The titles are compared with the model **without its product number** (8 digits or more at the end, written apart)
@@ -57,7 +57,10 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 - **Two colours of one model are two articles** (GOU-5890): each has its own price, so the pages do not share their
   offers. The colour is read in the titles, not in the `COLOR` attribute, which is often wrong (the Bomann `VS7258-Inox`
   is `BLACK`). Words and families are declared per vertical, never in code; a dark grey (`anthracite`) belongs to grey and
-  to black. A page without a read colour is not contradicted. The verdict stays `CONTRADICTED` with an evidence
+  to black. A page without a read colour is not contradicted. The most frequent family of each page is compared, several
+  on a tie (GOU-5894): one wrong title kept a white page and a steel one joined, with the price of the other. Separating
+  by mistake leaves each page its own price; joining by mistake shows a wrong one. The verdict stays `CONTRADICTED`
+  with an evidence
   `MEASURE` named `COLOR`; it comes last, so it is the first cross-page evidence only when nothing else differs: same
   model, another colour. Televisions only read white and black, since merchants say grey, black or blue of the same one.
   Rejected: one line of the corrections table per pair (no end to it), and pages kept joined without the offers of the

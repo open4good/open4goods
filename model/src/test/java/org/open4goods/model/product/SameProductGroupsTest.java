@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -250,9 +252,42 @@ class SameProductGroupsTest {
 			EBO 7911     | Four EBO 7911 noirmont | Four EBO 7911 blanc |
 			""")
 	void twoPagesWithoutACommonColourAreNotJoined(String model, String titles, String otherTitles, String colors) {
+		assertColors(model, titles.split(";"), otherTitles.split(";"), colors);
+	}
+
+	/**
+	 * One wrong title does not make two colours agree; a tie agrees with each of its families (GOU-5894). Number of
+	 * titles by colour word.
+	 */
+	@ParameterizedTest(name = "{0} / {1} -> {2}")
+	@CsvSource(delimiter = '|', textBlock = """
+			blanc 5, gris 1       | gris 5          | WHITE/GREY
+			blanc 4, noir 2       | noir 5          | WHITE/BLACK
+			blanc 3, noir 1       | noir 1, gris 2  | WHITE/GREY
+			blanc 1, noir 1       | noir 1          |
+			blanc 1, noir 1       | gris 2          | WHITE/GREY
+			anthracite 2, blanc 1 | noir 3          |
+			anthracite 2, blanc 1 | gris 3          |
+			anthracite 2, noir 1  | gris 3          | BLACK/GREY
+			blanc 5, gris 1       | hublot 2        |
+			""")
+	void theMostFrequentColourOfEachPageIsCompared(String titles, String otherTitles, String colors) {
+		assertColors("KB 7346", titlesByColor("KB 7346", titles), titlesByColor("KB 7346", otherTitles), colors);
+	}
+
+	/** {@code blanc 2, gris 1}: two distinct titles in white, one in grey. */
+	private static String[] titlesByColor(String model, String counts) {
+		return Stream.of(counts.split(", ")).map(count -> count.split(" "))
+				.flatMap(count -> IntStream.rangeClosed(1, Integer.parseInt(count[1]))
+						.mapToObj(shop -> "Bomann " + model + " " + count[0] + " boutique" + shop))
+				.toArray(String[]::new);
+	}
+
+	/** Judge the two pages in both orders; {@code colors} is null when they are joined. */
+	private static void assertColors(String model, String[] titles, String[] otherTitles, String colors) {
 		for (boolean swapped : List.of(false, true)) {
-			Product first = sold(A, model, 400, (swapped ? otherTitles : titles).split(";"));
-			Product second = sold(B, model, 410, (swapped ? titles : otherTitles).split(";"));
+			Product first = sold(A, model, 400, swapped ? otherTitles : titles);
+			Product second = sold(B, model, 410, swapped ? titles : otherTitles);
 			group("washing-machine|HISENSE|" + model.replaceAll("\\W", ""), first, second);
 
 			SameProductGroups.assign(List.of(first, second), colored(), SameProductCorrections.NONE, NOW, MAX_AGE);

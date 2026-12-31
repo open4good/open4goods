@@ -79,7 +79,8 @@ sameProduct:
   rescaledLabelAttributes:
     - "ENERGY_CONSUMPTION_100_CYCLES"
     - "CLASSE_ENERGY"
-  # Colours read in the offer titles: two pages without a common family are not joined (GOU-5890).
+  # Colours read in the offer titles: two pages whose most frequent families differ are not joined
+  # (GOU-5890, GOU-5894).
   colors:
     WHITE: ["blanc", "blanche", "white", "weiss", "bianco", "blanco"]
     GREY: ["gris", "grise", "grey", "gray", "inox", "inoxydable", "acier", "argent", "argente", "argentee", "silver", "metal", "titane", "platine", "graphite", "anthracite", "ardoise", "charbon", "carbone"]
