@@ -1590,6 +1590,8 @@ Un seul batch à la fois, complet ou d'une verticale (`BatchSlot`, en mémoire, 
 - Le batch quotidien (`BatchService.scheduledBatch`, `batch.cron`, 13 h par défaut) n'est pas sauté : il attend la fin
   du batch en cours, avec un WARN dans les timings (`Batch waiting: ...`), et passe avant toute demande suivante. Il
   occupe pendant l'attente le fil du pool `@Scheduled` (5 fils) qu'il occupe ensuite pour tourner.
+- Un second départ du même batch, `batch.evening-cron`, est éteint par défaut (`-`) ; en bêta, il part à 20 h du
+  dimanche au jeudi (GOU-5869).
 - Les entrées publiques (`batch()`, `batch(vertical)`, `scheduledBatch()`) prennent la place et le marqueur de
   déploiement ; `runAllVerticals()` et `runVertical(vertical)` font le travail, sans verrou. Un traitement interne
   n'appelle jamais une entrée publique.

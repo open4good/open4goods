@@ -6,6 +6,11 @@ api:
   price-expiry-sweep:
     enabled: true
 
+# GOU-5869: second full batch at 20:00 (server time), Sunday to Thursday, beta only, so that the 10:00 release does not
+# wait for the 13:00 batch. Not on Saturday: the open data generation starts at 20:00. Rollback: "-", then restart.
+batch:
+  evening-cron: "0 0 20 ? * SUN-THU"
+
 # GOU-5534: the brand sites reader (ADR 0028) in beta first. It writes the brand-sites store only, no product. Cron
 # stays the application.yml value.
 brand-sites:
