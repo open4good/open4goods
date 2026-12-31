@@ -104,8 +104,9 @@ available; each environment turns it on by its own change.
 10. **Removal of the absent offers (`on`, GOU-5708).** One rule: an offer keeps its `expiresAt` as long as the registry
     holds its GTIN in its group. When the registry lets the GTIN go, its offers lose their `expiresAt` and come back to
     the rules of every offer: 2 days after they were seen, and the read of their feed where
-    `api.offer-expiry.by-feed-read` is `on`. While the registry is `on`, nothing is thus removed faster than without
-    it; going back to `off` is another matter, see below.
+    `api.offer-expiry.by-feed-read` is `on`. While the registry is `on`, no offer is thus removed faster than without
+    it. One can be hidden for a pass, though: the offer of a skipped line, when a second line of the same condition
+    appears for its product ("Left open after lot 3b"). Going back to `off` is another matter, see below.
     - **A pass must be proven.** The read journal alone proves no pass: `VOLUME_DROP`, `NO_REFERENCE` and
       `NOT_EXHAUSTIVE` are judged later, and never with `by-feed-read` at `off`. A run whose writes have ended asks
       `OfferExpiryByFeedRead.verdict`: complete only when the pass is the last complete and valid one of its group by
@@ -131,7 +132,8 @@ available; each environment turns it on by its own change.
       every product is done, across restarts.
     - **By line.** A fragment aggregated for a product brings the `expiresAt` of the older offers of its group on that
       product back to 2 days after its read (`PriceAggregationService.shortenFormerOffers`): the line that goes out of
-      stock with a new URL, changes condition, or leaves the main language, no longer keeps its former offer 8 days.
+      stock with a new URL, changes condition, leaves the main language, or loses its price on the same URL without
+      saying it is out of stock, no longer keeps its former offer 8 days.
       The `expiresAt` is not taken away: the fragment may also be a second line of the product, used or out of stock,
       while the first one, unchanged and skipped, is still on sale. Nothing tells the two cases apart at the
       aggregation, and dropping the former offer at once removed an offer on sale until the next pass. Cost: where
@@ -168,7 +170,15 @@ available; each environment turns it on by its own change.
 - **A group whose passes are never proven** (feed always cut at its cap, `by-feed-read` not `on`) and whose registry
   is lost keeps the offers absent since before the loss until their `expiresAt`, 8 days at most: no entry is left to
   age 48 h, and no pass sets the date.
-- **Former offer of a changed line.** Up to 2 days after the read of the changed line (decision 10, "By line"). To take
+- **Second line of the same condition.** A second line appears for a product whose first line, unchanged, is skipped,
+  and both are of the same condition (new at 20 EUR skipped, new at 30 EUR read). The aggregation keeps one offer per
+  datasource and condition among those of the latest run (`PriceAggregationService.FEED_RUN_WINDOW`, 12 h): the
+  skipped offer, older, is set aside, and the product shows the new line alone, at 30 EUR, until the next pass, which
+  skips no line of a product with several and writes both. Without the registry both lines are read by the same pass,
+  and the product never shows the dearer one alone. Not corrected in lot 3b; fixed by the tests
+  `FeedLineSkippingTest.aSecondLineOfTheSameCondition...`. To be counted in beta before prod.
+- **Former offer of a changed line.** Up to 2 days after the read of the changed line (decision 10, "By line"): out of
+  stock with a new URL, other condition, other language, or price gone on the same URL with no out of stock said. To take
   it away at the merge, which knows whether the former line was replaced or is still skipped, the merge would hand
   over the GTINs that lost an entry and had no line skipped, with the start of the run as the date; left out, as the
   hand-over of every changed line is a read of the index per price change.
