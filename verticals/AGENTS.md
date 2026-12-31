@@ -33,8 +33,8 @@ The `verticals` module stores YAML configuration describing product verticals.
 `docs/impactscore/tableaux.md` holds, for each open vertical, the weights, scales, classes, thresholds, sources and
 bounds of the ImpactScore. `ImpactScoreTables` (tests) writes them from the loaded configuration.
 
-- A PR that changes one of these values in `src/main/resources` regenerates the file, else `ImpactScoreTablesTest`
-  fails. The failure prints the command, also in the document. Never edit a table by hand.
+- A PR that changes one of these values in `src/main/resources`, or the French name, title or unit of an attribute in
+  the tables, regenerates the file, else `ImpactScoreTablesTest` fails. The failure prints the command, also in the document. Never edit a table by hand.
 - The test compares the generated blocks only, never the prose around them (root `AGENTS.md`, "No test pile-up", c).
 - A new table is one entry of `ImpactScoreTables.TABLES`; any Markdown file of `docs/impactscore/` may ask for a table
   with the markers `<!-- impactscore:<table> <vertical> -->` and `<!-- /impactscore -->`. An open vertical needs its
