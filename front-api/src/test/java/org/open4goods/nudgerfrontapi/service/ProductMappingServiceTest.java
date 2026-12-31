@@ -1496,9 +1496,9 @@ class ProductMappingServiceTest {
         String answer = productJson(gtin, "?joinedOffers=true");
         assertThat(answer).contains("\"variants\":{\"count\":2,\"linesOnly\":false,\"lines\":[{\"storage\":128.0,"
                 + "\"variants\":[{\"gtin\":\"8806095852393\",\"fullSlug\":\"/smartphones/8806095852393-galaxy-s25\","
-                + "\"color\":\"BLUE\",\"colorLabel\":\"Bleu nuit\",\"newPrice\":480.0,\"current\":true},"
+                + "\"color\":\"BLUE\",\"shade\":\"bleu nuit\",\"colorLabel\":\"Bleu nuit\",\"newPrice\":480.0,\"current\":true},"
                 + "{\"gtin\":\"8806095851143\",\"fullSlug\":\"/smartphones/8806095851143-galaxy-s25\","
-                + "\"color\":\"BLUE\",\"colorLabel\":\"Bleu clair\",\"current\":false}]}]}");
+                + "\"color\":\"BLUE\",\"shade\":\"bleu clair\",\"colorLabel\":\"Bleu clair\",\"current\":false}]}]}");
         assertThat(service.getProduct(gtin, null, Edition.FR_FR, true).offers().bestNewOffer().price())
                 .as("the buy box shows the price of the swatch").isEqualTo(480.0);
         verify(repository, times(2)).multiGetFields(anyCollection(), any(String[].class));

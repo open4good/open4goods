@@ -569,7 +569,8 @@ public class ProductMappingService {
     private static ProductVariantDto mapVariant(ProductVariantsService.ModelVariant shown) {
         ProductVariantsService.Variant variant = shown.variant();
         VariantPrices prices = variant.prices();
-        return new ProductVariantDto(variant.gtin(), variant.url(), shown.color(), shown.colorLabel(),
+        return new ProductVariantDto(variant.gtin(), variant.url(), shown.color(), shown.shade(),
+                shown.colorLabel(),
                 prices == null || prices.newPrice() == null ? null : prices.newPrice().price(),
                 prices == null || prices.usedPrice() == null ? null : prices.usedPrice().price(), variant.current());
     }

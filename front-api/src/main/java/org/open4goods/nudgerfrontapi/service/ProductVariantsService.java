@@ -127,9 +127,10 @@ public class ProductVariantsService {
      *
      * @param variant    the product; the one of the page has the path and the prices of the page read
      * @param color      colour code of its shade, else of the product, {@code null} when unknown
+     * @param shade      shade as the vocabulary of the vertical writes it, {@code null} when it only names the colour
      * @param colorLabel colour in the language of the edition, {@code null} when unknown
      */
-    public record ModelVariant(Variant variant, String color, String colorLabel) {
+    public record ModelVariant(Variant variant, String color, String shade, String colorLabel) {
     }
 
     /**
@@ -308,7 +309,7 @@ public class ProductVariantsService {
         String color = shade == null ? variant.color() : shade.getValue();
         String label = colours.axis() == null ? null : colours.axis().valueLabel(color, edition.language());
         boolean named = shade != null && !variant.shade().equals(color) && !colours.names().contains(variant.shade());
-        return new ModelVariant(variant, color,
+        return new ModelVariant(variant, color, named ? shade.getKey() : null,
                 named && Locale.FRENCH.getLanguage().equals(edition.language()) ? StringUtils.capitalize(shade.getKey())
                         : label);
     }

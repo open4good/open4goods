@@ -301,11 +301,24 @@ class ProductVariantsServiceTest {
         return prices == null ? null : prices.newPrice().price();
     }
 
+    /** The shade tells two swatches of one colour apart, whatever the edition; a word that only names it says nothing. */
+    @Test
+    void theShadeIsServedAsTheVocabularyWritesItWhenItSaysMoreThanTheColour() {
+        assertThat(first("BLUE", "BLEU OCEAN", Edition.FR_FR).shade()).isEqualTo("bleu océan");
+        assertThat(first("BLUE", "BLEU OCEAN", Edition.DE_AT).shade()).isEqualTo("bleu océan");
+        assertThat(first("BLACK", "NOIRE", Edition.FR_FR).shade()).as("only the colour").isNull();
+        assertThat(first("BLUE", null, Edition.FR_FR).shade()).isNull();
+    }
+
     private String label(String color, String shade, Edition edition) {
+        return first(color, shade, edition).colorLabel();
+    }
+
+    private ProductVariantsService.ModelVariant first(String color, String shade, Edition edition) {
         Product page = page(PAGE);
         page.getModelGroup().setVariants(new VariantList(2, List.of(variant(PAGE, 128, 12.0, color, shade, null),
                 variant(BLUE, 128, 12.0, "RED", null, null))));
-        return shown(page, edition).lines().getFirst().variants().getFirst().colorLabel();
+        return shown(page, edition).lines().getFirst().variants().getFirst();
     }
 
     private static AggregatedPrice offer(String merchant, double price) {
