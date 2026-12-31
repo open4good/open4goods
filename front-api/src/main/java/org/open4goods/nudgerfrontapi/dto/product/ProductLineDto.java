@@ -28,7 +28,8 @@ public record ProductLineDto(
         Price newPrice,
         @Schema(description = "Lowest second-hand price of the line, refurbished included", nullable = true)
         Price usedPrice,
-        @Schema(description = "Colours of the line, one entry per shade, each with the page to open. Empty when no colour is known")
+        @Schema(description = "Colours of the line, one entry per label, each with its cheapest page. Empty when no colour "
+                + "is known")
         List<Color> colors
 ) {
 
@@ -56,7 +57,7 @@ public record ProductLineDto(
             @Schema(description = "Colour code of the attribute catalogue", example = "BLACK")
             String color,
             @Schema(description = "Shade of the titles, in French, when it says more than the colour. Two entries may "
-                    + "have the same colour and another shade", example = "bleu nuit", nullable = true)
+                    + "have the same colour and another shade. Absent when the pages of the label have several", example = "bleu nuit", nullable = true)
             @JsonInclude(JsonInclude.Include.NON_NULL)
             String shade,
             @Schema(description = "Label of the shade on a French edition, else of the colour in the language of the "

@@ -220,6 +220,29 @@ class ProductVariantsServiceTest {
                         tuple("BLUE", "bleu nuit", "Bleu nuit", String.valueOf(PAGE + 2)));
     }
 
+    /** GOU-5763: German names no shade. Two blacks are one "Schwarz", that opens the cheapest page and has no shade. */
+    @Test
+    void theAustrianCardShowsOneSwatchPerLabel() {
+        VerticalConfig smartphones = smartphones();
+        Product head = page(PAGE);
+        ProductModelGroup group = head.getModelGroup();
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHead(true);
+        group.setLine(new LineSummary(Map.of(Market.AT, new VariantPrices(best(699.0, 5, FRESH, null), null)),
+                List.of("BLACK", "BLUE")));
+        group.setVariants(new VariantList(5, List.of(austrian(PAGE, "BLACK", "NOIRE", 720),
+                austrian(PAGE + 1, "BLACK", "NOIR MINUIT", 699), austrian(PAGE + 2, "BLUE", "BLEU NUIT", 750),
+                austrian(PAGE + 3, "BLUE", "BLEU NUIT", 740), austrian(PAGE + 4, "GREEN", null, 800))));
+
+        assertThat(service.card(head, smartphones, Edition.DE_AT, null).colors())
+                .extracting(ProductLineDto.Color::color, ProductLineDto.Color::shade, ProductLineDto.Color::label,
+                        ProductLineDto.Color::gtin)
+                .containsExactly(tuple("BLACK", null, "Schwarz", String.valueOf(PAGE + 1)),
+                        tuple("BLUE", "bleu nuit", "Blau", String.valueOf(PAGE + 3)),
+                        tuple("GREEN", null, "Grün", String.valueOf(PAGE + 4)));
+    }
+
     /**
      * GOU-5763: a model sold with 8 and 12 GB, and a blue page whose 8 GB is in its titles only. Its line has its price
      * and its colour: the card must link to it and show its swatch.
@@ -454,6 +477,11 @@ class ProductVariantsServiceTest {
     private static VariantList.Variant shade(long gtin, String color, String shade, double price) {
         return new VariantList.Variant(String.valueOf(gtin), 128.0, 12.0, color, shade, Map.of("fr", gtin + "-galaxy-s25"),
                 Map.of(Market.FR, new VariantPrices(best(price, 1, FRESH, null), null)));
+    }
+
+    private static VariantList.Variant austrian(long gtin, String color, String shade, double price) {
+        return new VariantList.Variant(String.valueOf(gtin), 128.0, 12.0, color, shade, Map.of("de", gtin + "-galaxy-s25"),
+                Map.of(Market.AT, new VariantPrices(best(price, 1, FRESH, null), null)));
     }
 
     /** A page of the Galaxy S25 128 GB as the feeds give it, not linked yet. */

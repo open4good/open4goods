@@ -102,7 +102,7 @@ import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
 import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
-import { isInListedLine } from '~/utils/_product-line'
+import { isInListedLine, lineGtins } from '~/utils/_product-line'
 import { formatPrice } from '~/utils/_product-pricing'
 import { getLazyHydrationCachedData } from '~/utils/_lazy-hydration-cached-data'
 
@@ -683,10 +683,11 @@ const searchAlternatives = async (
   const pageData = Array.isArray(response.products?.data)
     ? response.products.data
     : []
+  const ownLine = lineGtins(props.product)
   const products = pageData.filter(
     candidate =>
       candidate.gtin !== props.product?.gtin &&
-      !isInListedLine(candidate, props.product?.gtin)
+      !isInListedLine(candidate, ownLine)
   )
   const shown = products.slice(0, props.maxResults)
   return shown.length === UNEVEN_COUNT ? shown.slice(0, -1) : shown

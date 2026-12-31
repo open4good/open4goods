@@ -30,7 +30,7 @@ import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import ProductColorSwatch from '~/components/product/ProductColorSwatch.vue'
 
 /**
- * Colours of the line that a card stands for (GOU-5763), one swatch per shade, each leading to its page. Nothing
+ * Colours of the line that a card stands for (GOU-5763), one swatch per colour name, each leading to its page. Nothing
  * without at least two, so nothing on a card that is one page.
  */
 const props = defineProps<{

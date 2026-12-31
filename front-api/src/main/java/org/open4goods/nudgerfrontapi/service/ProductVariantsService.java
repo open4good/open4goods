@@ -226,8 +226,9 @@ public class ProductVariantsService {
     }
 
     /**
-     * One entry per shade, which opens its cheapest page. A page whose shade is unknown, or only names its colour, shows
-     * no swatch next to the shades of that colour: it may be one of them.
+     * One entry per label in the edition, which opens its cheapest page: the shades that a language names alike ("Schwarz")
+     * share one, without shade when they differ. A page whose shade is unknown, or only names its colour, shows no swatch
+     * next to the named shades of that colour: it may be one of them.
      */
     private List<ProductLineDto.Color> colors(List<VariantList.Variant> pages, VerticalConfig vConfig,
             Edition edition) {
@@ -239,19 +240,20 @@ public class ProductVariantsService {
                 .forEach(page -> {
                     Colour colour = colours.read(page.color(), page.shade(), edition);
                     if (StringUtils.isNotBlank(colour.code())) {
+                        String label = colour.label() == null ? colour.code() : colour.label();
                         byColor.computeIfAbsent(colour.code(), code -> new TreeMap<>())
-                                .putIfAbsent(StringUtils.defaultString(colour.shade()), new ProductLineDto.Color(page.gtin(),
-                                        colour.code(), colour.shade(),
-                                        colour.label() == null ? colour.code() : colour.label(),
-                                        path(page, vConfig, edition)));
+                                .merge(label, new ProductLineDto.Color(page.gtin(), colour.code(), colour.shade(), label,
+                                        path(page, vConfig, edition)), ProductVariantsService::sameLabel);
                     }
                 });
-        return byColor.values().stream().flatMap(shades -> {
-            if (shades.size() > 1) {
-                shades.remove("");
-            }
-            return shades.values().stream();
-        }).toList();
+        return byColor.values().stream().flatMap(labels -> labels.values().stream()
+                .filter(color -> labels.size() == 1 || color.shade() != null)).toList();
+    }
+
+    /** The cheapest page of a label, without shade when another page of that label has another one. */
+    private static ProductLineDto.Color sameLabel(ProductLineDto.Color cheapest, ProductLineDto.Color other) {
+        return Objects.equals(cheapest.shade(), other.shade()) ? cheapest
+                : new ProductLineDto.Color(cheapest.gtin(), cheapest.color(), null, cheapest.label(), cheapest.fullSlug());
     }
 
     /** Fresh price of a page of the line in a bucket, infinite without any. */

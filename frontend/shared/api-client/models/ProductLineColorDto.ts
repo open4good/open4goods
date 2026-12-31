@@ -28,7 +28,7 @@ export interface ProductLineColorDto {
    */
   color?: string
   /**
-   * Shade of the titles, in French, when it says more than the colour. Two entries may have the same colour and another shade
+   * Shade of the titles, in French, when it says more than the colour. Two entries may have the same colour and another shade. Absent when the pages of the label have several
    */
   shade?: string | null
   /**

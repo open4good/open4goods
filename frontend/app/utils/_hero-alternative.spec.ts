@@ -244,4 +244,30 @@ describe('pickHeroAlternative', () => {
       )
     ).toBeNull()
   })
+
+  it('leaves out the line of the page, whatever the colours it shows (GOU-5763)', () => {
+    const variants = {
+      lines: [
+        { variants: [{ gtin: '111' }] },
+        {
+          variants: [
+            { gtin: reference.gtin, current: true },
+            { gtin: '0222', current: false },
+          ],
+        },
+      ],
+    }
+    const inLine = buildHeroAlternativeReference(
+      fridge({ base: { variants } } as Partial<ProductDto>),
+      reference.verticalId
+    )!
+
+    expect(inLine.lineGtins).toContain(222)
+    const head = card({ gtin: '222' })
+    expect(pickHeroAlternative([head], reference)).toBe(head)
+    expect(pickHeroAlternative([head], inLine)).toBeNull()
+    // Another capacity of the model stays an alternative.
+    const other = card({ gtin: '111' })
+    expect(pickHeroAlternative([other], inLine)).toBe(other)
+  })
 })

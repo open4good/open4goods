@@ -8,7 +8,7 @@ import type {
 } from '~~/shared/api-client'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
-import { isInListedLine } from '~/utils/_product-line'
+import { isInListedLine, lineGtins } from '~/utils/_product-line'
 
 /**
  * Rule of the "better rated, cheaper, same use" card of the product hero.
@@ -151,6 +151,8 @@ export const resolveCandidateNewPrice = (
 /** The reference values of the product of the page, read once. */
 export interface HeroAlternativeReference {
   gtin: string
+  /** Barcodes of the pages of its line: another colour of it is no alternative. */
+  lineGtins: number[]
   verticalId: string
   score: number
   newPrice: number
@@ -218,6 +220,7 @@ export const buildHeroAlternativeReference = (
 
   return {
     gtin: String(product.gtin),
+    lineGtins: lineGtins(product),
     verticalId: vertical,
     score,
     newPrice,
@@ -245,7 +248,7 @@ export const pickHeroAlternative = (
         return false
       }
       // Another colour of the product of the page.
-      if (isInListedLine(candidate, reference.gtin)) {
+      if (isInListedLine(candidate, reference.lineGtins)) {
         return false
       }
       if (!candidate.fullSlug?.trim()) {

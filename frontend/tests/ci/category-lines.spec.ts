@@ -61,6 +61,23 @@ test.describe('server HTML', () => {
   })
 })
 
+test('"from" stays on the line of the price at 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 900 })
+  await page.goto(LINES, { waitUntil: 'networkidle' })
+
+  for (const card of [cards(page).nth(0), cards(page).nth(1)]) {
+    const from = (await card
+      .locator('.product-price-rows__from')
+      .boundingBox())!
+    const amount = (await card
+      .locator('.product-price-rows__amount')
+      .boundingBox())!
+    expect(from.x + from.width).toBeLessThanOrEqual(amount.x)
+    expect(from.y).toBeGreaterThanOrEqual(amount.y)
+    expect(from.y).toBeLessThan(amount.y + amount.height)
+  }
+})
+
 for (const width of [390, 1440]) {
   test(`the swatches can be reached and tapped at ${width} px`, async ({
     page,

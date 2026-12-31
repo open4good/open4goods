@@ -25,7 +25,7 @@
             v-ripple
             :to="badge.to"
             :rel="nofollowLinks ? 'nofollow' : undefined"
-            class="v-btn v-btn--slim text-action-secondary v-btn--density-compact v-btn--size-default v-btn--variant-text product-price-rows__content"
+            class="v-btn v-btn--slim text-action-secondary v-btn--density-compact v-btn--size-default v-btn--variant-text product-price-rows__content product-price-rows__content--line"
             :aria-label="
               t('category.lines.priceLink', {
                 name: resolveProductCardName(product, locale),
@@ -727,6 +727,10 @@ const trackOfferClick = (
 
     :deep(.v-btn__overlay)
       border-radius: inherit
+
+  // The price of a line has no merchant to send under it: "from" stays next to the amount.
+  &__content--line :deep(.v-btn__content)
+    flex-wrap: nowrap
 
   &__favicon
     border-radius: 2px
