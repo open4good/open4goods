@@ -96,7 +96,7 @@ class FakeApi:
         self.minutes: dict[str, int] = {}
         self.restart_during: str | None = None
         self.down_until: datetime | None = None
-        self.status_route = True
+        self.status_route, self.old_status = True, 405
         self.source = {"id": "tco-certified", "enabled": True, "state": "IDLE", "lastReports": []}
         self.reports: dict[bool, dict | None] = {False: {"modifiedProducts": 12}, True: {"modifiedProducts": 0}}
         self.stuck = False
@@ -113,7 +113,9 @@ class FakeApi:
         if method == "POST":
             self.posts.append(path)
             return self.launch(path)
-        if path == "/batch/status" and self.status_route:
+        if path == "/batch/status" and not self.status_route:
+            return self.old_status, None
+        if path == "/batch/status":
             self.settle()
             body = {"commit": self.commit, "startedAt": "2026-12-31T08:00:00Z", "lastRun": self.last_run}
             return 200, body | ({"running": self.running} if self.running else {})
@@ -175,6 +177,7 @@ class BetaBatchTest(unittest.TestCase):
         self.fake = Path(folder.name)
         self.logs = self.fake / "opt" / "logs"
         self.logs.mkdir(parents=True)
+        (self.logs / "batch-timings.log").touch()
         secret = self.fake / "etc" / "secrets" / "api" / "admin-key"
         secret.parent.mkdir(parents=True)
         secret.write_text(ADMIN_KEY)
@@ -352,6 +355,33 @@ class BetaBatchTest(unittest.TestCase):
         self.assertIn("a pourtant : Batch of vertical wine-cooler : end in 55 s", self.summary)
         self.assertIn("| wine-cooler | issue inconnue |", self.summary)
 
+    def test_unreadable_timings_are_a_warning_and_leave_a_lost_batch_unknown(self) -> None:
+        (self.logs / "batch-timings.log").unlink()
+        self.assertEqual(self.run_batch(), 0)
+        self.assertIn("- Avertissement : journal des durées illisible sur l'hôte bêta : 45 min comptées", self.summary)
+        self.api.restart_during = "wine-cooler"
+        self.assertEqual(self.run_batch(), 1)
+        self.assertIn("Journal des durées illisible : issue du batch inconnue", self.summary)
+        self.assertNotIn("Aucune ligne de fin", self.summary)
+        (self.logs / "batch-timings.log").touch()
+        self.assertEqual(self.run_batch(), 1)
+        self.assertIn("Aucune ligne de fin au journal", self.summary)
+        self.assertNotIn("Avertissement", self.summary)
+
+    def test_api_texts_lose_the_addresses_and_keep_the_rest(self) -> None:
+        texts = {
+            "connect to BETA.invalid failed": "connect to [hôte] failed",
+            "http://es.internal:9200/products down": "[hôte]/products down",
+            "es-node:9200, 10.1.2.3:9300 and 10.1.2.3": "[hôte], [hôte] and [hôte]",
+            "/[2001:db8::1]:9200 fe80::1%eth0 ::1": "/[[hôte]]:9200 [hôte]%eth0 [hôte]",
+            "/2001:db8:0:0:0:0:0:1:9200 ::ffff:10.1.2.3": "/[hôte] [hôte]",
+        }
+        for text, expected in texts.items():
+            self.assertEqual(beta_batch.clean(text), expected)
+        for text in ("Batch of vertical tv : end in 60 s ; load 1 s, rejected=0", "2026-12-31T15:00:00.123Z", "at 12:45:00",
+                     "Foo::bar 3: 4", "score 12.5 -> 13.1"):
+            self.assertEqual(beta_batch.clean(text), text)
+
     @mock.patch.object(beta_batch, "POLL", timedelta(minutes=5))
     def test_a_batch_without_end_stops_at_the_budget_of_the_run(self) -> None:
         self.api.minutes["wine-cooler"] = 10_000
@@ -393,7 +423,8 @@ class BetaBatchTest(unittest.TestCase):
 
     def test_an_api_without_the_status_route_is_refused(self) -> None:
         self.api.status_route = False
-        self.assert_refused("GOU-5867")
+        for self.api.old_status in (405, 404):
+            self.assert_refused("GOU-5867")
 
     def test_a_running_batch_and_an_unknown_vertical_are_refused(self) -> None:
         self.api.running = "scheduled full batch"
@@ -481,6 +512,7 @@ class BetaBatchTest(unittest.TestCase):
         self.assertRegex(self.summary, r"\| False \| 2026-12-31T14:00:00.000Z \| .* \| 12 \| aucune \| aucune \|")
         self.assertRegex(self.summary, r"\| True \| .* \| 0 \| aucune \| aucune \|")
         self.assertNotIn("old failure", self.summary)
+        self.assertIn("contrôle l'état de la source, pas ce que le batch relit", self.summary)
 
         self.api.reports[True] = {"modifiedProducts": 4}
         self.assertEqual(self.run_batch(verticals="laptop", REFERENCE_SOURCE="tco-certified"), 0)

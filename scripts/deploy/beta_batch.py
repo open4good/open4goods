@@ -23,6 +23,7 @@ import tempfile
 import time as time_module
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta, timezone
+from ipaddress import IPv6Address
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -61,7 +62,7 @@ FULL_SHA = re.compile(r"[0-9a-f]{40}")
 ISSUE = re.compile(r"GOU-[0-9]{1,6}")
 TIMING = re.compile(r"(\S+) .*? : (Batch of vertical (\S+) : end in ([0-9]+) s\b.*)")
 
-WRONG_HOST, NO_KEY = 90, 91
+WRONG_HOST, NO_KEY, NO_TIMINGS = 90, 91, 93
 GUARD = f"""[ "$(uname -n | cut -d. -f1 | tr '[:lower:]' '[:upper:]')" = NUDGER-BETA ] || exit {WRONG_HOST}
 """
 CALL = GUARD + f"""key=/etc/open4goods/secrets/api/admin-key
@@ -70,7 +71,8 @@ date -u +%Y-%m-%dT%H:%M:%SZ
 {{ printf 'Authorization: '; tr -d '\\r\\n' < "$key"; echo; }} \\
   | curl -sS --max-time 60 -X @METHOD@ -H @- -w '\\n%{{http_code}}' 'http://127.0.0.1:8081@PATH@'
 """
-TIMINGS = GUARD + """for f in /opt/open4goods/logs/batch-timings.log*; do zcat -f "$f"; done 2>/dev/null \\
+TIMINGS = GUARD + f"""for f in /opt/open4goods/logs/batch-timings.log*; do [ -r "$f" ] || exit {NO_TIMINGS}; done
+for f in /opt/open4goods/logs/batch-timings.log*; do zcat -f "$f"; done 2>/dev/null \\
   | grep -E ' : Batch of vertical [a-z0-9-]+ : end in [0-9]+ s' || true
 """
 
@@ -83,14 +85,33 @@ class Failure(Exception):
     """Something launched did not end as expected, or its outcome is unknown."""
 
 
+class TimingsUnreadable(Failure):
+    """batch-timings.log cannot be read on the host: no duration, no end line."""
+
+
 class Unreachable(Exception):
     """No usable answer from the host or the api: worth another try for a read."""
 
 
+def without_ipv6(match: re.Match) -> str:
+    # Java can write the port after an address without brackets.
+    for address in (match[0], match[0].rpartition(":")[0]):
+        try:
+            IPv6Address(address)
+            return "[hôte]"
+        except ValueError:
+            pass
+    return match[0]
+
+
 def clean(text: object) -> str:
-    """One line of api text, without address nor markup."""
+    """One line of api text, without markup nor address: URL, IP, name with a port, name of the beta secret."""
     line = " ".join(str(text).split())
+    secret = os.environ.get("DEPLOY_SSH_HOST")
+    if secret:
+        line = re.sub(re.escape(secret), "[hôte]", line, flags=re.IGNORECASE)
     line = re.sub(r"https?://[^\s/]+", "[hôte]", line)
+    line = re.sub(r"(?<![\w:.])[0-9A-Fa-f]*:[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*(?!\w)", without_ipv6, line)
     line = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b(?::\d+)?|(?<![\w.-])[A-Za-z][\w.-]*:\d{4,5}\b", "[hôte]", line)
     line = line.replace("<", "&lt;").replace("|", "\\|")
     return line if len(line) <= 500 else line[:500] + "..."
@@ -224,6 +245,8 @@ class Host:
             raise Refusal("l'hôte distant n'est pas NUDGER-BETA")
         if done.returncode == NO_KEY:
             raise Failure("clé admin de l'api absente ou illisible sur l'hôte bêta")
+        if done.returncode == NO_TIMINGS:
+            raise TimingsUnreadable("journal des durées illisible sur l'hôte bêta")
         if done.returncode == 255:
             raise Unreachable("coupure SSH")
         if done.returncode != 0:
@@ -281,7 +304,7 @@ class BetaBatch:
             raise Failure(f"durée maximale du run atteinte ({minutes(RUN_BUDGET)}) ; un batch lancé continue dans l'api")
         self.clock.sleep(POLL)
 
-    def get(self, path: str, missing: str = "") -> Answer:
+    def get(self, path: str) -> Answer:
         def read() -> Answer:
             answer = self.host.call("GET", path)
             if answer.status >= 500:
@@ -289,14 +312,15 @@ class BetaBatch:
             return answer
 
         answer = self.retry(read)
-        if answer.status == 404 and missing:
-            raise Refusal(missing)
+        # 405 before GOU-5867: POST /batch/{vertical} already matched this path.
+        if path == "/batch/status" and answer.status in (404, 405):
+            raise Refusal("l'api bêta en marche n'a pas encore `GET /batch/status` (GOU-5867)")
         if answer.status != 200:
             raise Failure(f"GET {path} : HTTP {answer.status}")
         return answer
 
     def status(self) -> tuple[dict, datetime]:
-        answer = self.get("/batch/status", missing="l'api bêta en marche n'a pas encore `GET /batch/status` (GOU-5867)")
+        answer = self.get("/batch/status")
         status = answer.json()
         if not FULL_SHA.fullmatch(str(status.get("commit", ""))):
             raise Failure("GET /batch/status ne donne pas le SHA de l'api en marche")
@@ -478,23 +502,29 @@ class BetaBatch:
         try:
             lines = timing_lines(self.host.run(TIMINGS))
         except (Unreachable, Failure):
-            return " Journal des durées illisible"
+            return " Journal des durées illisible : issue du batch inconnue"
         ends = [line for at, name, _, line in lines if name == vertical and at >= since]
         return f" Le journal des durées a pourtant : {clean(ends[-1])}" if ends else " Aucune ligne de fin au journal"
 
     def run(self) -> None:
         inputs = self.inputs
-        lines = timing_lines(self.retry(lambda: self.host.run(TIMINGS)))
+        try:
+            lines = timing_lines(self.retry(lambda: self.host.run(TIMINGS)))
+        except TimingsUnreadable as unreadable:
+            lines = []
+            self.warnings.append(f"{unreadable} : {minutes(UNKNOWN_DURATION)} comptées par verticale")
         needed = {vertical: forecast(vertical, lines, inputs.eprel_replay) for vertical in inputs.verticals}
         for vertical, duration in needed.items():
             print(f"{vertical} : {minutes(duration)} prévues", flush=True)
         total = sum(needed.values(), PROJECTION_MARGIN if inputs.source else timedelta())
         self.check(total)
         if inputs.source:
+            # The dry run checks the state of the source (records left to project), not what the batch will read. The api
+            # does that: each batch on demand first waits for the queued products, then refreshes the index (GOU-5867).
             self.project(False, total)
             left = self.project(True, total).get("modifiedProducts", 0)
             if left:
-                self.warnings.append(f"le passage à blanc après la projection annonce encore {left} fiches à modifier")
+                self.warnings.append(f"le passage à blanc après la projection annonce encore {left} fiches à modifier (état de la source)")
         for vertical in inputs.verticals:
             if self.rows:
                 self.clock.sleep(BETWEEN_VERTICALS)
@@ -521,8 +551,8 @@ class BetaBatch:
                 cells = (report["dryRun"], report["startedAt"], report.get("finishedAt", ""), report.get("unchanged", 0),
                          report.get("modifiedProducts", 0), outcomes or "aucune", error)
                 lines.append("| " + " | ".join(clean(cell) for cell in cells) + " |")
-            if not self.passes:
-                lines += ["", "Aucun rapport."]
+            lines += ["", "Le passage à blanc contrôle l'état de la source, pas ce que le batch relit : l'api attend l'écriture des "
+                      "fiches avant chaque batch, qui finit sinon en FAILED." if self.passes else "Aucun rapport."]
         if self.rows:
             lines += ["", "### Verticales lancées", "", "| Verticale | État | SHA en marche | Ligne de fin |",
                       "| --- | --- | --- | --- |"]

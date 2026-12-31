@@ -45,7 +45,7 @@ La fin prévue additionne :
 
 | Part                    | Durée comptée                                                                                      |
 | ----------------------- | -------------------------------------------------------------------------------------------------- |
-| Chaque verticale        | Sa dernière ligne `end in N s` de `batch-timings.log` ou de ses archives, plus 50 %. 45 min sans durée connue. |
+| Chaque verticale        | Sa dernière ligne `end in N s` de `batch-timings.log` ou de ses archives, plus 50 %. 45 min sans durée connue ; si le journal est illisible, un avertissement le dit. |
 | Projection              | 10 min. Écriture et passage à blanc de `tco-certified` ont pris environ 4 min en tout.             |
 | Rejeu EPREL             | 30 min par verticale. Pas mesuré seul : les 10 verticales ont pris 5 h 51 le jour bêta le plus chargé en recherches EPREL, 1 h 13 le plus léger, soit 28 min de plus chacune. À revoir après les premiers rejeux. |
 
@@ -56,10 +56,12 @@ rouge et liste les verticales non lancées.
 
 1. **Projection**, si demandée : `POST /reference-datasets/<source>/project?dryRun=false`, puis attente d'un rapport
    postérieur à l'appel, sans erreur ni abandon. Un passage à blanc suit : s'il annonce encore des fiches à modifier, le run
-   affiche un avertissement (un flux a pu écrire entre-temps). La projection ne pose pas `api-batch.marker` : un
-   déploiement peut la couper. Sans rapport, le run échoue et aucun batch ne part.
+   affiche un avertissement (un flux a pu écrire entre-temps). Il contrôle l'état de la source, **pas ce que le batch
+   relira**. La projection ne pose pas `api-batch.marker` : un déploiement peut la couper, passage à blanc compris. Sans
+   rapport, le run échoue et aucun batch ne part.
 2. **Batchs**, l'un après l'autre : `POST /batch/<verticale>` répond 202 avec un `runId`, puis `GET /batch/status` est lu
-   toutes les 10 s jusqu'à l'état final.
+   toutes les 10 s jusqu'à l'état final. C'est l'api qui garantit que le batch lit les fiches projetées : elle attend
+   l'écriture des fiches en file et rafraîchit l'index avant chaque batch à la demande, qui finit sinon en `FAILED`.
 
 Le run échoue, et ne lance pas la suite, dès qu'une verticale ne finit pas en `COMPLETED` avec sa ligne
 `Batch of vertical <id> : end in ... rejected=N`. Un `rejected` supérieur à 0, dans cette ligne ou dans
@@ -75,9 +77,11 @@ ImpactScore, verticales non lancées. Copier les alertes utiles sur la carte : l
 - **Annuler le run n'arrête pas le batch**, qui tourne dans l'api. Le lancement suivant est refusé jusqu'à sa fin.
 - **Coupures** : une lecture est réessayée pendant 10 min. Un lancement coupé n'est refait que si l'api montre qu'elle
   n'a rien reçu.
-- **`runId` inconnu** : l'état du batch est en mémoire, un redémarrage de l'api l'efface et le run échoue. Le message
-  d'échec cite la ligne de fin du journal des durées si elle existe : l'indexation était alors en file, et seules les
-  alertes sont perdues sauf redémarrage forcé. Sans cette ligne, le batch a été coupé : le relancer.
+- **`runId` inconnu** : l'état du batch est en mémoire, un redémarrage de l'api l'efface et le run échoue,
+  même si le batch a réussi. Le message d'échec dit ce que contient le journal des durées :
+  - ligne de fin présente : le batch est allé au bout, sauf redémarrage forcé. Seules ses alertes sont perdues ;
+  - aucune ligne de fin : le batch a été coupé, le relancer ;
+  - journal illisible : issue inconnue. Lire le journal sur l'hôte (Ops) avant de relancer.
 - **Redémarrage différé** : un déploiement arrivé pendant un batch redémarre l'api dans la minute qui suit sa fin. Le
   script attend 70 s entre deux verticales pour le laisser passer. Un run lancé juste après la fin d'un autre batch peut
   encore être coupé par lui.
@@ -87,4 +91,5 @@ ImpactScore, verticales non lancées. Copier les alertes utiles sur la carte : l
 
 Le `curl` lancé sur l'hôte lit la clé dans `/etc/open4goods/secrets/api/admin-key` et la reçoit par son entrée standard.
 Elle n'est ni un secret de ce workflow, ni un argument, ni dans un log. Les logs et résumés de ce dépôt sont publics : le
-script ne recopie aucun message de SSH et retire les adresses des textes de l'api.
+script ne recopie aucun message de SSH et retire des textes de l'api les URL, les adresses IP, les noms suivis d'un port
+et le nom de l'hôte bêta. Un autre nom d'hôte cité seul, sans port, n'est pas reconnu.
