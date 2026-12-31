@@ -116,13 +116,15 @@ class VerticalsGenerationControllerTest {
     void weightsVoteForwardsModelsRunsCandidatesAndDate() throws Exception {
         VerticalConfig vertical = vertical("refrigerator");
         when(verticalsConfigService.getConfigById("refrigerator")).thenReturn(vertical);
-        when(weightsProposalService.vote(vertical, List.of("REPAIRABILITY_INDEX"), List.of("GEMINI:gemini-3.1-pro-preview"),
-                2, LocalDate.parse("2026-12-31"))).thenReturn(new WeightsProposalService.VoteResult(
+        when(weightsProposalService.vote(vertical, List.of("REPAIRABILITY_INDEX"), List.of("WEIGHT", "WARRANTY"),
+                List.of("GEMINI:gemini-3.1-pro-preview"), 2, LocalDate.parse("2026-12-31")))
+                .thenReturn(new WeightsProposalService.VoteResult(
                         "/tmp/proposals/refrigerator", List.of(),
                         new VoteStatistics(Map.of(), Map.of(), Map.of(), null, null, Map.of(), Map.of())));
 
         mockMvc.perform(post("/verticals/refrigerator/impactscore/proposals")
                         .param("candidates", "REPAIRABILITY_INDEX")
+                        .param("excluded", "WEIGHT,WARRANTY")
                         .param("models", "GEMINI:gemini-3.1-pro-preview")
                         .param("runs", "2")
                         .param("date", "2026-12-31"))
@@ -133,10 +135,25 @@ class VerticalsGenerationControllerTest {
     @Test
     void secondWeightsVoteAnswers409() throws Exception {
         when(verticalsConfigService.getConfigById("refrigerator")).thenReturn(vertical("refrigerator"));
-        when(weightsProposalService.vote(any(), any(), any(), any(), any()))
+        when(weightsProposalService.vote(any(), any(), any(), any(), any(), any()))
                 .thenThrow(new WeightsProposalService.VoteAlreadyRunningException("A vote already runs"));
 
         mockMvc.perform(post("/verticals/refrigerator/impactscore/proposals")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void refusedCriterionAnswers400WithItsReason() throws Exception {
+        VerticalConfig vertical = vertical("tv");
+        when(verticalsConfigService.getConfigById("tv")).thenReturn(vertical);
+        when(weightsProposalService.vote(any(), any(), eq(List.of("CLASSE_ENERGY_HRD")), any(), any(), any()))
+                .thenThrow(new IllegalArgumentException("Cannot exclude [CLASSE_ENERGY_HRD]"));
+        when(weightsProposalService.resolvePrompt(vertical, null, List.of("CLASSE_ENERGY_HRD")))
+                .thenThrow(new IllegalArgumentException("Cannot exclude [CLASSE_ENERGY_HRD]"));
+
+        mockMvc.perform(post("/verticals/tv/impactscore/proposals").param("excluded", "CLASSE_ENERGY_HRD"))
+                .andExpect(status().isBadRequest()).andExpect(status().reason("Cannot exclude [CLASSE_ENERGY_HRD]"));
+        mockMvc.perform(get("/verticals/tv/impactscore/proposal-prompt").param("excluded", "CLASSE_ENERGY_HRD"))
+                .andExpect(status().isBadRequest()).andExpect(status().reason("Cannot exclude [CLASSE_ENERGY_HRD]"));
     }
 
     private VerticalConfig vertical(String id) {
