@@ -101,6 +101,8 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductScoreDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductSourceDto;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.TwinAttribute;
@@ -110,6 +112,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.format.support.FormattingConversionService;
 import org.springframework.http.MediaType;
@@ -135,6 +138,7 @@ class ProductMappingServiceTest {
     private AffiliationPartnerService affiliationPartnerService;
     private BrandPageService brandPageService;
     private SameProductProperties sameProductProperties;
+    private final VariantsProperties variantsProperties = new VariantsProperties();
 
     @BeforeEach
     void setUp() {
@@ -165,7 +169,8 @@ class ProductMappingServiceTest {
         ProductSeoMetaService seoMetaService = new ProductSeoMetaService(offerFreshnessService,
                 new ProductCommercialNameService(commercialNameProperties));
         ProductDuplicateGroupService duplicateGroupService = new ProductDuplicateGroupService(masterCanonicalProperties);
-        SameProductViewService viewService = new SameProductViewService(verticalsConfigService, sameProductProperties);
+        SameProductViewService viewService = new SameProductViewService(verticalsConfigService, sameProductProperties,
+                variantsProperties);
         return new ProductMappingService(repository, apiProperties,
                 verticalsConfigService, searchService, affiliationService, icecatService, cacheManager,
                 productTimelineService, seoMetaService, offerFreshnessService,
@@ -178,7 +183,7 @@ class ProductMappingServiceTest {
                 brandPageService, new EditionIndexingService(apiProperties, offerFreshnessService, seoMetaService,
                         duplicateGroupService),
                 viewService, new ProductNearModelService(repository, viewService),
-                new ProductVariantsService(verticalsConfigService, new VariantsProperties(), offerFreshnessService,
+                new ProductVariantsService(verticalsConfigService, variantsProperties, offerFreshnessService,
                         repository));
     }
 
@@ -2735,6 +2740,33 @@ class ProductMappingServiceTest {
         group.setVertical("tablets");
         assertThat(service.mapLine(product, components, Edition.FR_FR, null).names().cardName())
                 .isEqualTo(page.names().cardName());
+    }
+
+    /** GOU-5763: a smartphone found by a text shows the offers of its exact duplicates, once its lines are on. */
+    @Test
+    void aSmartphoneFoundByATextShowsTheOffersOfItsExactDuplicates() {
+        VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+                .getConfigById("smartphones");
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        Product page = productWithOffers(8806095000001L, offer("darty.com", 500, ProductCondition.NEW),
+                offer("fnac.com", 510, ProductCondition.NEW));
+        page.setVertical("smartphones");
+        Product duplicate = productWithOffers(8806095000002L, offer("boulanger.com", 480, ProductCondition.NEW));
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setTwins(TwinOffers.of(page, List.of(page, duplicate), System.currentTimeMillis(),
+                new OfferFreshnessProperties().getMaxAge()));
+        page.setModelGroup(group);
+
+        ProductDto off = service.mapProduct(page, null, Edition.FR_FR, false, true);
+        variantsProperties.setEnabledVerticals(Set.of("smartphones"));
+        ProductDto on = service.mapProduct(page, null, Edition.FR_FR, false, true);
+
+        assertThat(off.offers().bestPrice().price()).isEqualTo(500);
+        assertThat(off.offers().offersCount()).isEqualTo(2);
+        assertThat(on.offers().bestPrice().price()).isEqualTo(480);
+        assertThat(on.offers().offersCount()).isEqualTo(3);
     }
 
     private static VerticalConfig verticalWithBrandCriterion() {
