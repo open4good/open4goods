@@ -22,6 +22,7 @@ import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
+import org.open4goods.model.vertical.ImpactScoreScale;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreMissingValuePolicy;
 import org.slf4j.Logger;
@@ -220,6 +221,9 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 				Score s = new Score(ECOSCORE_SCORENAME, score);
 				s.setAbsolute(new Cardinality());
 				s.getAbsolute().setValue(score);
+				if (vConf.getImpactScoreConfig().isV3Active()) {
+					s.getMetadatas().put(ImpactScoreScale.REVISION_METADATA, vConf.getImpactScoreConfig().getScaleRevision());
+				}
 				data.getScores().put(s.getName(), s);
 				
 			} catch (ValidationException e) {

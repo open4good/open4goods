@@ -63,7 +63,9 @@ import org.open4goods.model.vertical.referential.IcecatReferential;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationParams;
+import org.open4goods.model.vertical.scoring.ScoreScaleConfig;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
+import org.open4goods.model.vertical.scoring.ScoreTransform;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -1580,6 +1582,30 @@ class VerticalYamlValidationTest {
             "v3.notApplicable has a rule without criterion");
         assertV3Refused(config -> config.getV3().setCriteriaValueTables(Map.of("NOISE_LEVEL", panelTable())),
             "v3.criteriaValueTables NOISE_LEVEL is not weighted by v3.criteriasPonderation");
+    }
+
+    @Test
+    void aCriterionWhoseBoundsCannotBePublishedAsTheyAreIsRefusedInV3() throws Exception {
+        // Its own configuration: the shared one keeps its attributes
+        VerticalConfig tv = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+            new PathMatchingResourcePatternResolver()).getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV3(tv);
+        ScoreScoringConfig scoring = tv.getAttributesConfig().getAttributeConfigByKey("POWER_CONSUMPTION_SDR").getScoring();
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
+
+        scoring.setTransform(ScoreTransform.LOG);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).singleElement().asString()
+            .contains("POWER_CONSUMPTION_SDR has a transform, LOG");
+
+        scoring.setTransform(ScoreTransform.NONE);
+        ScoreScaleConfig tenPoints = new ScoreScaleConfig();
+        tenPoints.setMin(0.0);
+        tenPoints.setMax(10.0);
+        scoring.setScale(tenPoints);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).singleElement().asString()
+            .contains("POWER_CONSUMPTION_SDR is rated from 0.0 to 10.0");
+        config.setMethodologyVersion(2);
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).as("version 2 accepts both").isEmpty();
     }
 
     @Test

@@ -68,7 +68,7 @@ Class `model/.../product/ImpactScoreMeta`:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `methodologyVersion` | `Integer` | Methodology applied (1 or 2). Missing = legacy score, treated as version 1 |
+| `methodologyVersion` | `Integer` | Methodology applied (1, 2 or 3). Missing = legacy score, treated as version 1 |
 | `methodologyRevision` | `String` | Short fingerprint (SHA-256, 8 hex) of the active matrix, computed at load time like `promptRevision`. Feeds the version history (lot 4) |
 | `scoredAt` | `long` (epoch ms) | Instant of the batch that assessed the product (same convention as `lastChange`) |
 | `status` | `String` (`RATED`, `NOT_RATED`) | Outcome |
@@ -166,7 +166,7 @@ Current matrix readers to move to `activeCriteriasPonderation()`:
 
 Validation (`VerticalYamlValidationTest`, and at load time for the override):
 
-- `methodologyVersion` in {1, 2};
+- `methodologyVersion` in {1, 2, 3} (3: [v3-design.md](v3-design.md));
 - a `v2` block, when present, is complete: matrix sums to 1 (± 1e-6), no
   `DATA_QUALITY` and no `ECOSCORE`, existing `asScore` criteria;
   `0 < minRealWeightCoverage <= 1`; `1 <= minRealCriteriaCount <= criteria
@@ -839,7 +839,7 @@ version). Uses:
 - production: rollback without a release (`tv:1`), by Ops, then the next
   batch.
 
-Empty by default. A value outside {1, 2}, or V2 without a `v2` block, fails
+Empty by default. A value outside {1, 2, 3}, or V2 without a `v2` block, fails
 startup.
 
 Implementation (GOU-1882): rendered by `scripts/deploy/render-service-secrets.sh`

@@ -242,7 +242,8 @@ URL is the default of `runtimeConfig.metriksApiUrl` set in `nuxt.config.ts`
 empty in `beta` and `prod`: an empty value is not rendered (warning, the
 previous render stays), and the property defaults to empty, so every vertical
 follows its `methodologyVersion`. To force a version: `tv:2` (beta pilot) or
-`tv:1` (production rollback), comma-separated pairs, versions 1 or 2. To clear
+`tv:1` (production rollback), comma-separated pairs, versions 1 to 3 (3 needs a
+scale file generated from a production export). To clear
 a rendered override, set it to `none`, render, then it may be emptied. A
 malformed value, an unknown vertical, or version 2 on a vertical without `v2`
 block fails the startup of the three services.

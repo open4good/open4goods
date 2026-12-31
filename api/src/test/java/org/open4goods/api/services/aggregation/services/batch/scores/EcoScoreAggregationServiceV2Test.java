@@ -431,6 +431,7 @@ class EcoScoreAggregationServiceV2Test {
         Score impactScore = product.ecoscore();
         assertThat(impactScore).as("ImpactScore of %s", product.getId()).isNotNull();
         assertThat(impactScore.getVirtual()).isFalse();
+        assertThat(impactScore.getMetadatas()).as("no scale revision before version 3").isEmpty();
         assertThat(impactScore.getValue()).isCloseTo(expected, within(1e-9));
         assertThat(impactScore.getAbsolute().getValue()).isEqualTo(impactScore.getValue());
         assertThat(impactScore.getRelativ().getValue()).isCloseTo(expected / 4.0, within(1e-9));

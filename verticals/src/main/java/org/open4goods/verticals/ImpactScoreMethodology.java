@@ -25,6 +25,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.model.vertical.scoring.ScoreScaleConfig;
+import org.open4goods.model.vertical.scoring.ScoreTransform;
 
 /**
  * Rules of the ImpactScore methodology version of a vertical: parsing of the environment override
@@ -309,7 +310,8 @@ public final class ImpactScoreMethodology {
 	}
 
 	/**
-	 * Errors of the {@code v3} block: its matrix, brand criteria and value tables follow the rules of {@code v2}; the
+	 * Errors of the {@code v3} block: its matrix, brand criteria and value tables follow the rules of {@code v2}; its
+	 * criteria are rated from 0 to 5 on their own value ({@link #publishableScaleErrors}); the
 	 * scoring choices and the "not applicable" rules name criteria of its matrix; the minimal criteria count of the
 	 * {@code v2} block, which V3 keeps, fits its matrix.
 	 */
@@ -319,6 +321,7 @@ public final class ImpactScoreMethodology {
 		List<String> errors = new ArrayList<>(matrixErrors("v3", weights, vertical));
 		errors.addAll(brandCriteriaErrors("v3", v3.getBrandCriteriasPonderation(), weights));
 		errors.addAll(valueTableErrors("v3", v3.getCriteriaValueTables(), weights, vertical));
+		errors.addAll(publishableScaleErrors(weights, vertical));
 		Integer minCount = config.getV2() == null ? null : config.getV2().getMinRealCriteriaCount();
 		long criteria = weightedCriteria(weights).size();
 		if (minCount != null && minCount > criteria) {
@@ -368,6 +371,7 @@ public final class ImpactScoreMethodology {
 	private static List<String> scaleErrors(ImpactScoreConfig config, VerticalConfig vertical,
 			boolean provisionalScaleAllowed) {
 		List<String> errors = new ArrayList<>();
+		ScoreScaleConfig range = new ScoreScaleConfig();
 		String id = vertical == null ? null : vertical.getId();
 		ImpactScoreScale scale = config.getScale();
 		if (scale == null) {
@@ -395,11 +399,36 @@ public final class ImpactScoreMethodology {
 				errors.add("the scale of " + criterion + " needs min below max, got " + bounds.getMin() + " and "
 						+ bounds.getMax());
 			}
-			ScoreScaleConfig range = outputRange(criterion, vertical);
 			if (!isFinite(bounds.getLowValue()) || bounds.getLowValue() < range.getMin()
 					|| bounds.getLowValue() > range.getMax()) {
 				errors.add("the scale of " + criterion + " needs a lowValue in [" + range.getMin() + ", " + range.getMax()
 						+ "], got " + bounds.getLowValue());
+			}
+		}
+		return errors;
+	}
+
+	/**
+	 * Errors of the criteria whose frozen bounds could not be published as they are: V3 refuses an attribute with a
+	 * {@code transform}, whose bounds would not be in the unit of the value, or with an output range other than 0 to 5.
+	 */
+	private static List<String> publishableScaleErrors(Map<String, Double> weights, VerticalConfig vertical) {
+		List<String> errors = new ArrayList<>();
+		ScoreScaleConfig published = new ScoreScaleConfig();
+		for (String criterion : weightedCriteria(weights)) {
+			AttributeConfig attribute = vertical == null || vertical.getAttributesConfig() == null ? null
+					: vertical.getAttributesConfig().getAttributeConfigByKey(criterion);
+			if (attribute == null || attribute.getScoring() == null) {
+				continue;
+			}
+			if (attribute.getScoring().getTransform() != ScoreTransform.NONE) {
+				errors.add("v3.criteriasPonderation " + criterion + " has a transform, " + attribute.getScoring().getTransform()
+						+ ": its frozen bounds would not be in the unit of its value");
+			}
+			ScoreScaleConfig range = attribute.getScoring().getScale();
+			if (!Objects.equals(range.getMin(), published.getMin()) || !Objects.equals(range.getMax(), published.getMax())) {
+				errors.add("v3.criteriasPonderation " + criterion + " is rated from " + range.getMin() + " to " + range.getMax()
+						+ ", version 3 only publishes notes from " + published.getMin() + " to " + published.getMax());
 			}
 		}
 		return errors;
@@ -417,14 +446,6 @@ public final class ImpactScoreMethodology {
 
 	private static boolean isFinite(Double value) {
 		return value != null && Double.isFinite(value);
-	}
-
-	/** The range of the relative notes of a criterion: the {@code scoring.scale} of its attribute, 0 to 5 by default. */
-	private static ScoreScaleConfig outputRange(String criterion, VerticalConfig vertical) {
-		AttributeConfig attribute = vertical == null || vertical.getAttributesConfig() == null ? null
-				: vertical.getAttributesConfig().getAttributeConfigByKey(criterion);
-		return attribute == null || attribute.getScoring() == null ? new ScoreScaleConfig()
-				: attribute.getScoring().getScale();
 	}
 
 	/**

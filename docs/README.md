@@ -60,6 +60,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [External GTIN/ISBN datasources: integration plans](datasources/integration/README.md)
 - [ImpactScore tables per category, generated from the configuration, in French (GOU-5829)](impactscore/tableaux.md)
 - [ImpactScore V2 design (versioned methodology, coverage, switch, simulation)](impactscore/v2-design.md)
+- [ImpactScore V3 design (frozen scales, published low value, "not applicable"), not active](impactscore/v3-design.md)
 - [ImpactScore V1/V2 simulation of 2026-11-13 (GOU-1887)](impactscore/v2-simulation-2026-11-13.md)
 - [ImpactScore method decisions, in French](impactscore/decisions.md)
 - [ImpactScore operation: batch, checks, EPREL metrics](ImpactScore_Computation.md)

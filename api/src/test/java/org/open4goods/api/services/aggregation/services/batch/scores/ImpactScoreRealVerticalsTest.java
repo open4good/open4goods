@@ -145,6 +145,7 @@ class ImpactScoreRealVerticalsTest {
             assertThat(impactScore).as("ImpactScore of product %s", product.getId()).isNotNull();
             assertThat(impactScore.getVirtual()).isFalse();
             assertThat(impactScore.getAggregates()).as("ImpactScore must not be a composite").isEmpty();
+            assertThat(impactScore.getMetadatas()).as("no scale revision before version 3").isEmpty();
             assertThat(impactScore.getValue()).isBetween(0.0, 20.0);
             assertThat(impactScore.getAbsolute().getValue()).isEqualTo(impactScore.getValue());
             assertThat(impactScore.getRelativ().getValue()).isCloseTo(impactScore.getValue() / 4.0, within(1e-9));
@@ -899,6 +900,7 @@ class ImpactScoreRealVerticalsTest {
         for (Product product : products) {
             if (product.getId() == V3_EXCLUDED) {
                 assertThat(product.ecoscore()).as("excluded").isNull();
+                assertThat(product.getImpactScoreMeta()).as("excluded: the former assessment is cleared").isNull();
                 continue;
             }
             ImpactScoreMeta meta = product.getImpactScoreMeta();
@@ -939,6 +941,8 @@ class ImpactScoreRealVerticalsTest {
             assertThat(product.ecoscore()).as("ImpactScore of product %s", product.getId()).isNotNull();
             assertThat(product.ecoscore().getValue()).as("ImpactScore of product %s", product.getId())
                     .isCloseTo(4.0 * sum / total, within(1e-9));
+            assertThat(product.ecoscore().getMetadatas())
+                    .containsExactly(Map.entry("scaleRevision", config.getScaleRevision()));
         }
         assertThat(rated).as("the three complete products and at least one with an unknown criterion").isGreaterThan(3);
         // CLASSE_ENERGY_HDR of a television among them: unknown, never "not applicable" nor the best value
@@ -1038,6 +1042,9 @@ class ImpactScoreRealVerticalsTest {
             if (id == V3_EXCLUDED) {
                 product.setExcluded(true);
                 product.setExcludedCauses(new java.util.HashSet<>(Set.of("REFURBISHED")));
+                ImpactScoreMeta former = new ImpactScoreMeta();
+                former.setMethodologyVersion(2);
+                product.setImpactScoreMeta(former);
             }
             if (id == V3_OTHER_TYPE) {
                 ProductAttribute type = new ProductAttribute();

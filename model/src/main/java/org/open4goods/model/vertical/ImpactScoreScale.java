@@ -11,6 +11,12 @@ import java.util.Map;
  */
 public class ImpactScoreScale {
 
+	/**
+	 * Metadata of the ImpactScore of a product rated in version 3: the {@link ImpactScoreConfig#getScaleRevision()} it was
+	 * computed with. Between a deployment that changes the scale and the next batch, it differs from the loaded one.
+	 */
+	public static final String REVISION_METADATA = "scaleRevision";
+
 	/** Id of the vertical the scale belongs to. */
 	private String vertical;
 
