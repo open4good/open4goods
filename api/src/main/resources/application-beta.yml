@@ -75,7 +75,9 @@ feed:
       enabled: true
     # GOU-5708: a feed line unchanged since its offer was written is skipped, and the registry decides when its offer
     # goes (GET /feeds/line-registry, docs/operations/feed-line-registry.md). Beta only, prod by its own card.
-    # Rollback: measure or off, then restart; every offer lives 2 days again.
+    # Rollback: measure or off, restart, then start a full pass at once (POST /feeds). Every offer lives 2 days again,
+    # and where by-feed-read is on, an offer the last complete pass skipped goes at the next aggregation of its
+    # product until a pass writes it again (runbook, "Turn off").
     line-registry: on
     # GOU-5439: at 11:30 and 18:30 (Paris), these feeds are read again when Awin imported them since their last OK read.
     # They hold the offers of most product pages. Beta only, prod needs the owner's approval. Rollback: empty the list.
