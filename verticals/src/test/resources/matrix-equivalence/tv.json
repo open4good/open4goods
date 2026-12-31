@@ -1400,6 +1400,9 @@
         "CRYSTAL" : "LED",
         "DLED" : "LED",
         "IPS" : "LCD",
+        "MICRO LED" : "MICRO_LED",
+        "MICRO-LED" : "MICRO_LED",
+        "MICROLED" : "MICRO_LED",
         "MINI LED" : "MINI_LED",
         "NEO QLED" : "NEO_QLED",
         "OLED EVO" : "OLED",
@@ -1417,7 +1420,7 @@
         "lowerCase" : false,
         "normalize" : true,
         "removeParenthesis" : false,
-        "tokenMatch" : [ "QD-OLED", "MICRO_LED", "OLED EVO", "OLED", "NEO QLED", "QLED", "QNED MINILED", "QNED", "MINI LED", "NANOCELL", "PLASMA", "LCD", "LED", "QD_OLED", "NEO_QLED", "MINI_LED" ],
+        "tokenMatch" : [ "QD-OLED", "MICRO_LED", "OLED EVO", "OLED", "NEO QLED", "QLED", "QNED MINILED", "QNED", "MINI LED", "NANOCELL", "PLASMA", "LCD", "MICRO LED", "MICRO-LED", "MICROLED", "LED", "QD_OLED", "NEO_QLED", "MINI_LED" ],
         "trim" : true,
         "upperCase" : true
       },
