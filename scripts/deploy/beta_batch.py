@@ -459,8 +459,10 @@ class BetaBatch:
         if not end:
             raise Failure(f"{row.vertical} : COMPLETED sans sa ligne `end in ... rejected=N`")
         print(row.line, flush=True)
-        if int(end[1]) > 0:
-            self.warnings.append(f"{row.vertical} : {end[1]} produits refusés par Elasticsearch (rejected)")
+        # The count of the state comes later than the one of the line, once the products are written: it can be higher.
+        refused = max(int(end[1]), last.get("rejected") or 0)
+        if refused:
+            self.warnings.append(f"{row.vertical} : {refused} produits refusés par Elasticsearch (rejected)")
 
     def trace(self, vertical: str, since: datetime) -> str:
         """What batch-timings.log, which survives a restart, says of a batch whose state is lost."""

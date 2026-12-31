@@ -270,10 +270,13 @@ class BetaBatchTest(unittest.TestCase):
         self.assertEqual(self.api.posts, ["/batch/wine-cooler?eprelReplay=true"])
 
     def test_rejected_products_are_a_warning(self) -> None:
-        self.api.outcomes["wine-cooler"] = {"rejected": 3, "endLine": "Batch of vertical wine-cooler : end in 9 s, rejected=3"}
-        self.assertEqual(self.run_batch(), 0)
-        self.assertIn("::warning title=Batch bêta::wine-cooler : 3 produits refusés", self.out)
-        self.assertIn("- Avertissement : wine-cooler : 3 produits", self.summary)
+        end = "Batch of vertical wine-cooler : end in 9 s, rejected="
+        # The state counts the products refused after the line.
+        for line, state in ((3, 3), (0, 3)):
+            self.api.outcomes["wine-cooler"] = {"rejected": state, "endLine": f"{end}{line}"}
+            self.assertEqual(self.run_batch(), 0)
+            self.assertIn("::warning title=Batch bêta::wine-cooler : 3 produits refusés", self.out)
+            self.assertIn("- Avertissement : wine-cooler : 3 produits", self.summary)
 
     def test_any_other_end_fails_and_lists_the_verticals_not_launched(self) -> None:
         ends = {

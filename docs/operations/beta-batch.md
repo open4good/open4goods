@@ -62,7 +62,8 @@ rouge et liste les verticales non lancées.
    toutes les 10 s jusqu'à l'état final.
 
 Le run échoue, et ne lance pas la suite, dès qu'une verticale ne finit pas en `COMPLETED` avec sa ligne
-`Batch of vertical <id> : end in ... rejected=N`. Un `rejected` supérieur à 0 est un avertissement.
+`Batch of vertical <id> : end in ... rejected=N`. Un `rejected` supérieur à 0, dans cette ligne ou dans
+l'état, est un avertissement.
 
 **Résumé**, écrit même en échec : SHA en marche, rapports de projection, ligne de fin de chaque verticale, alertes
 ImpactScore, verticales non lancées. Copier les alertes utiles sur la carte : le batch suivant ne les redit pas.
@@ -76,8 +77,8 @@ ImpactScore, verticales non lancées. Copier les alertes utiles sur la carte : l
   n'a rien reçu.
 - **`runId` inconnu** : l'état du batch est en mémoire, un redémarrage de l'api l'efface et le run échoue. Un déploiement
   différé redémarre l'api dans la minute qui suit la fin du batch : si l'état final n'a pas été lu avant, le message
-  d'échec cite la ligne de fin du journal des durées, quand elle existe. Le batch est alors allé au bout, seules ses
-  alertes sont perdues.
+  d'échec cite la ligne de fin du journal des durées, quand elle existe. Sauf redémarrage forcé, le batch est allé au
+  bout et seules ses alertes sont perdues.
 - Le batch d'une verticale ne nettoie pas les fiches sorties des verticales : seul le batch complet le fait.
 
 ## Clé admin
