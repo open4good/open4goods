@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-06-12T07:32:36Z
-updatedAt: 2025-06-12T07:32:36Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/comment-choisir-un-smartphone-durable/Articles-11-.png
@@ -89,6 +89,6 @@ Veillez donc à vous pencher sur la politique RSE de la marque avant de vous lan
 
 Mais alors, maintenant que vous connaissez tous ces critères, peut-être vous demandez-vous comment trouver un smartphone durable ? Eh bien, vous pouvez naturellement vous tourner vers l'iniative Nudger !
 
-Nudger vous aide à évaluer l'impact environnemental du modèle de votre choix par rapport aux autres modèles de sa catégorie en se penchant sur des critères variés présentés dans cet article (indice de réparabilité, évaluation ESG de la marque...), mais également de nombreux autres.
+Nudger vous aide à évaluer l'impact environnemental du modèle de votre choix par rapport aux autres modèles de sa catégorie en se penchant sur quatre critères : l'indice de réparabilité, la garantie, la classe énergie et le poids.
 
 Envie d'essayer ? Rendez-vous sur notre page d'accueil pour découvrir notre moteur de recherche !
