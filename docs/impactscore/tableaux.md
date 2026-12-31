@@ -19,6 +19,8 @@ dans [v2-design.md](v2-design.md), les décisions dans [decisions.md](decisions.
   référence de modèle peut compter deux fois quand elle s'écrit de deux façons.
 - **Sources** : d'où vient chaque donnée, et comment une valeur est choisie quand les sources ne sont pas d'accord. À
   rang égal, la valeur donnée par le plus de sources l'emporte. Le rang ne dit pas qu'une source couvre la catégorie.
+  Une source listée peut être éteinte par un autre réglage : la lecture des sites des fabricants s'active marque par
+  marque.
 - **Valeurs écartées** : une source dont la valeur sort de ces bornes ne compte pas ; sans autre source, la donnée
   n'est ni affichée ni notée. Une donnée absente du tableau n'a pas de borne.
 - **Valeurs signalées** : un contrôle après le calcul des notes. Une valeur hors de ces bornes lève une alerte interne,
