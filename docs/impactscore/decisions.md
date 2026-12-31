@@ -514,8 +514,12 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   qui l'avaient.
 - **`POWER_CONSUMPTION_STANDBY` n'est pas alimenté à la place** :
   - téléviseurs : aucune note n'y gagne, et l'attribut sert au coût annuel (`UsageCostAggregationService`), qui se calcule
-    même sans la puissance en marche. Un millier de téléviseurs sans EPREL afficheraient un coût de moins de 1 euro par an ;
-  - lave-vaisselle : 4 notes bougeraient, de 0,08 point au plus. Lave-linge et climatiseurs n'ont pas cet attribut.
+    même sans la puissance en marche. Un millier de téléviseurs sans EPREL afficheraient un coût limité à la veille ;
+  - lave-vaisselle : aucune note ne change non plus. Lave-linge et climatiseurs n'ont pas cet attribut.
+- **Sens du libellé** : quand EPREL permet de trancher, c'est bien la veille : même valeur que la veille d'EPREL pour 185
+  téléviseurs sur 189 et 53 lave-vaisselle sur 53. Pour les lave-linge, on ne peut pas trancher : EPREL déclare la même
+  valeur pour la veille et l'arrêt (19 fiches lues sur 21), et aucune note n'en dépend. Les trois climatiseurs n'ont pas
+  de valeur EPREL à comparer.
 - **Effets** (`ImpactScoreSimulationTest`, données ouvertes du 27/12/2026, règles des téléviseurs de GOU-5744 comprises ;
   **à refaire sur un export de prod**) :
 
@@ -527,7 +531,7 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   | Climatiseurs | 111 / 111 | 3 | 3 | 2 | 32 / 32 |
 
   Les dix meilleures notes ne changent dans aucune des quatre catégories. Avec les dix premières places réservées
-  (éteintes en prod), un téléviseur sur dix change.
+  (éteintes en prod), un des dix téléviseurs change.
 - **Téléviseurs qui perdent leur note** : neuf, à 50,6 % du poids renseigné avant et 47,0 % après, pour un seuil de 50 %.
 - **Valeur déjà stockée** : elle disparaît au calcul suivant, qui reconstruit les attributs avant de noter. Une fiche sans
   offre perd la valeur mais garde son ancienne note.
