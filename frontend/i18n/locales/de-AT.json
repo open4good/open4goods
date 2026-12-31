@@ -2889,7 +2889,6 @@
       "trendPeriodMinutes": "{count} Minute | {count} Minuten",
       "thumbnailLabel": "{type} {index} von {total} auswählen: {label}",
       "videoBadge": "Video",
-      "viewOffersCount": "Alle {count} Angebote ansehen",
       "verdict": {
         "title": "Nudger-Urteil",
         "sentence": "{price}, {impact}.",
@@ -3237,7 +3236,7 @@
         "title": "Wettbewerbsniveau",
         "lowDescription": "Es sind wenige Angebote verfügbar, der Vergleich ist begrenzt.",
         "count": "{count} Angebote",
-        "cta": "Alle {count} Angebote ansehen",
+        "cta": "Angebot ansehen | Alle {count} Angebote ansehen",
         "low": "Geringer Wettbewerb",
         "correct": "Ausreichender Wettbewerb",
         "good": "Guter Wettbewerb",

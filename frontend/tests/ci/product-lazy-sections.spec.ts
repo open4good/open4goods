@@ -195,7 +195,10 @@ test('a direct link to a section and the section bar land on it, and its buttons
   // Direct link: the section is in the viewport once hydrated, and its button answers at once.
   const vigilance = page.locator('#vigilance')
   await expect(vigilance).toBeInViewport()
-  await vigilance.getByRole('button', { name: /offres/i }).click()
+  // The product has one offer: singular (GOU-5777).
+  await vigilance
+    .getByRole('button', { name: "Voir l'offre", exact: true })
+    .click()
   await expect(page.locator('#offers-list')).toBeInViewport()
 
   // Section bar (it has no tab for « Moments clés »): reached on the first click.

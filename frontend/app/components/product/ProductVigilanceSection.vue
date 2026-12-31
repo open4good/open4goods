@@ -173,9 +173,11 @@
                   @click="emit('click:offers')"
                 >
                   {{
-                    t('product.price.competition.cta', {
-                      count: competitionCount + 0,
-                    })
+                    t(
+                      'product.price.competition.cta',
+                      { count: competitionCount },
+                      competitionCount
+                    )
                   }}
                 </v-btn>
               </div>
@@ -185,7 +187,7 @@
       </v-col>
 
       <!-- Similar Model Card: half a row, out of `activeCardCount`, so that the other cards keep their width. -->
-      <v-col v-if="nearModel" cols="12" md="6">
+      <v-col v-if="hasNearModel && nearModel" cols="12" md="6">
         <v-card
           class="product-vigilance__card product-vigilance__card--near-model h-100"
           color="info"
@@ -253,6 +255,11 @@ import { normalizeTimestamp } from '~/utils/date-parsing'
 import { capitalizeFirstLetter } from '~/utils/_product-title'
 import { collectConflictingAttributes } from '~/utils/_product-conflicts'
 import { resolveNearModelNotice } from '~/utils/_near-model'
+import {
+  getDataQualityAverageOn20,
+  getDataQualityOn20,
+} from '~/utils/_product-verdict'
+import { useProductVigilance } from '~/composables/useProductVigilance'
 import type {
   AttributeConfigDto,
   ProductAttributeDto,
@@ -272,16 +279,19 @@ const props = defineProps({
     type: Array as PropType<AttributeConfigDto[]>,
     default: () => [],
   },
-  onMarketEndDate: {
-    type: [String, Number, Date] as PropType<
-      string | number | Date | null | undefined
-    >,
-    default: null,
-  },
 })
 
 const { t, n, locale } = useI18n()
 const product = toRef(props, 'product')
+
+// Same alerts as the teaser at the top of the page (GOU-5777).
+const {
+  isEndOfLife,
+  hasConflictingAttributes,
+  isLowDataQuality,
+  isLowCompetition,
+  hasNearModel,
+} = useProductVigilance(product)
 
 const attributeConfigNameByKey = computed(() => {
   return props.attributeConfigs.reduce<Map<string, string>>((map, config) => {
@@ -298,16 +308,11 @@ const attributeConfigNameByKey = computed(() => {
 
 // --- End of Life Logic ---
 const supportStartDate = computed<Date | null>(() => {
-  const normalized = normalizeTimestamp(props.onMarketEndDate)
+  const normalized = normalizeTimestamp(product.value.eprel?.onMarketEndDate)
   if (!normalized) return null
   const date = new Date(normalized)
   if (isNaN(date.getTime())) return null
   return date
-})
-
-const isEndOfLife = computed(() => {
-  if (!supportStartDate.value) return false
-  return supportStartDate.value < new Date()
 })
 
 const formattedSupportStartDate = computed(() => {
@@ -387,10 +392,6 @@ const resolveAttributeLabel = (
   return label
 }
 
-const hasConflictingAttributes = computed(
-  () => conflictingAttributes.value.length > 0
-)
-
 const showAllConflicts = ref(false)
 
 const emit = defineEmits<{
@@ -405,65 +406,25 @@ const displayedConflictingAttributes = computed(() => {
 })
 
 // --- Data Quality Logic ---
-const dataQualityScore = computed(
-  () => product.value.scores?.scores?.['DATA_QUALITY']
-)
-
-const dataQualityScoreValueNum = computed(() => {
-  return (dataQualityScore.value?.value ?? 0) * 4
-})
-
 // Locale decimal separator ("8,0" in French), one decimal.
 const formatOn20 = (value: number) =>
   n(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-const dataQualityScoreValue = computed(() => {
-  // Convert 0-5 scale to 0-20
-  return formatOn20(dataQualityScoreValueNum.value)
-})
+const dataQualityScoreValue = computed(() =>
+  formatOn20(getDataQualityOn20(product.value) ?? 0)
+)
 
-const dataQualityAvgNum = computed(() => {
-  return (
-    (dataQualityScore.value?.relativ?.avg ??
-      dataQualityScore.value?.absolute?.avg ??
-      0) * 4
-  )
-})
-
-const dataQualityAvg = computed(() => {
-  // Convert 0-5 scale to 0-20
-  return formatOn20(dataQualityAvgNum.value)
-})
-
-const isLowDataQuality = computed(() => {
-  if (!dataQualityScore.value) return false
-  // Alert if score is strictly lower than average
-  return dataQualityScoreValueNum.value < dataQualityAvgNum.value
-})
+const dataQualityAvg = computed(() =>
+  formatOn20(getDataQualityAverageOn20(product.value) ?? 0)
+)
 
 // --- Competition Vigilance Logic ---
-const allOffers = computed(() => {
-  const byCondition = product.value.offers?.offersByCondition ?? {}
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const list: any[] = []
-
-  for (const [condition, offers] of Object.entries(byCondition)) {
-    if (Array.isArray(offers)) {
-      offers.forEach(offer => {
-        list.push({ ...offer, condition })
-      })
-    }
-  }
-
-  return list
-})
-
-const isLowCompetition = computed(() => {
-  const count = allOffers.value.length
-  return count > 0 && count <= 2
-})
-
-const competitionCount = computed(() => allOffers.value.length)
+const competitionCount = computed(() =>
+  Object.values(product.value.offers?.offersByCondition ?? {}).reduce(
+    (count, offers) => count + (Array.isArray(offers) ? offers.length : 0),
+    0
+  )
+)
 
 // --- Similar Model Logic (GOU-5754) ---
 const nearModel = computed(() => resolveNearModelNotice(product.value))
