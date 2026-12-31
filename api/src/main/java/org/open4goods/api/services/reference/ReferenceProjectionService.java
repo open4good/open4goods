@@ -43,6 +43,8 @@ import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.exceptions.ValidationException;
+import org.open4goods.model.resource.Resource;
 import org.open4goods.model.product.SourceAttribution;
 import org.open4goods.model.product.SourceAttribution.Scope;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -103,6 +105,9 @@ public class ReferenceProjectionService {
 
 	/** Reports kept per source. */
 	static final int MAX_REPORTS = 5;
+
+	/** Tag of a brand image followed by its rank on the page: the resources of a product have no order. */
+	public static final String BRAND_IMAGE_RANK_TAG = "brand-image-";
 
 	/** Fields read to build a brand and model catalogue ({@link ReferenceMatcher#catalogue}). */
 	static final String[] CATALOGUE_FIELDS = { "id", "vertical", "attributes.referentielAttributes", "akaModels",
@@ -276,7 +281,7 @@ public class ReferenceProjectionService {
 		ReferenceProjectionReport report = new ReferenceProjectionReport(sourceId, dryRun, importReport);
 		try {
 			ReferenceSourceProperties source = properties.source(sourceId);
-			String refusal = refusal(source, dryRun);
+			String refusal = refusal(providers.get(sourceId), source, dryRun);
 			if (!dryRun && !source.isEnabled() && retractsWhenDisabled(sourceId)) {
 				retractDisabled(providers.get(sourceId), report);
 			} else if (refusal != null) {
@@ -303,7 +308,7 @@ public class ReferenceProjectionService {
 	}
 
 	/** Why a source cannot be projected, {@code null} when it can. */
-	private static String refusal(ReferenceSourceProperties source, boolean dryRun) {
+	private static String refusal(ReferenceDatasetProvider provider, ReferenceSourceProperties source, boolean dryRun) {
 		if (!dryRun && !source.isEnabled()) {
 			return "the source is disabled (reference-datasets.<id>.enabled): dry runs only";
 		}
@@ -314,6 +319,10 @@ public class ReferenceProjectionService {
 		if (!source.allows(ProjectionPart.ATTRIBUTES)) {
 			return "the project whitelist " + source.getProject() + " allows nothing this projection writes"
 					+ " (only attributes, P0-10)";
+		}
+		if (source.allows(ProjectionPart.RESOURCES) && !provider.emitsImages()) {
+			return "the project whitelist " + source.getProject() + " holds resources, accepted for the brand sites only"
+					+ " (ADR 0028)";
 		}
 		return null;
 	}
@@ -632,9 +641,9 @@ public class ReferenceProjectionService {
 		pass.readVersions.putIfAbsent(product.getId(), product.getLastChange());
 		// The record replaces the whole previous contribution of the source: an attribute it no longer emits must
 		// not keep its stale value against another source (GOU-4166). The attribution and the datasource code are
-		// written back below. A skip only depends on the product barcode, so a product purged then skipped was
-		// never queued in this pass and is not indexed.
-		product.removeDatasourceData(pass.datasource);
+		// written back below. The images it still lists stay, with their analysis (GOU-5536). A skip only depends on
+		// the product barcode, so a product purged then skipped was never queued in this pass and is not indexed.
+		product.removeDatasourceData(pass.datasource, record.images());
 		String contentHash = contentHash(pass, record);
 		// Before the aggregation, which dates the elected values from it (AttributeProvenance)
 		product.getSourceAttributions().put(pass.datasource, new SourceAttribution(id, record.recordUrl(),
@@ -854,8 +863,10 @@ public class ReferenceProjectionService {
 	}
 
 	/**
-	 * The synthetic fragment of a record: GTIN of the product, the attributes of the record, and nothing else. The
-	 * whitelist allows attributes only (P0-10): no price, category, name, brand or resource ever reaches the product.
+	 * The synthetic fragment of a record: GTIN of the product, the attributes of the record, its images for a brand
+	 * site, and nothing else (P0-10): no price, category, name or brand ever reaches the product. An image is never
+	 * {@code PRIMARY}; the first one of the page is tagged as such, for the choice of a cover. An address another source
+	 * already gave stays to that source.
 	 */
 	static DataFragment fragment(String datasource, Product product, ReferenceRecord record) {
 		DataFragment fragment = new DataFragment();
@@ -866,6 +877,18 @@ public class ReferenceProjectionService {
 		fragment.addReferentielAttribute(ReferentielKey.GTIN, String.valueOf(product.getId()));
 		record.attributes().forEach((name, value) -> fragment.addAttribute(name, value,
 				SourcedAttribute.UNDETERMINED_LANGUAGE, null));
+		Set<String> ofOthers = product.getResources().stream().filter(r -> !datasource.equals(r.getDatasourceName()))
+				.map(Resource::getUrl).collect(Collectors.toSet());
+		for (int rank = 0; rank < record.images().size(); rank++) {
+			String url = record.images().get(rank);
+			if (!ofOthers.contains(url)) {
+				try {
+					fragment.addResource(url, Set.of(BRAND_IMAGE_RANK_TAG + rank));
+				} catch (ValidationException e) {
+					LOGGER.warn("Image {} of {} left out: {}", url, record.sourceRecordId(), e.getMessage());
+				}
+			}
+		}
 		return fragment;
 	}
 

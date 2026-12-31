@@ -5,6 +5,9 @@ sites:
   - id: fr
     hosts:
       - https://www.bosch-home.fr
+    # Checked on 2026-12-30: no robots.txt (404), WebP images of 0.2 to 0.3 MB.
+    image-hosts:
+      - https://media3.bsh-group.com
     sitemaps:
       - https://www.bosch-home.fr/fr/sherpa-sitemap-1.xml
     # /fr/product/<category path>/<REFERENCE>; the category segments are lower case.

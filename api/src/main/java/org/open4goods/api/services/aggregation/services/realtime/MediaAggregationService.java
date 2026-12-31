@@ -60,6 +60,10 @@ public class MediaAggregationService extends AbstractAggregationService {
 
 			Resource old = existing.get(r.getUrl());
 			if (old != null) {
+				// A merchant that sends an image of the brand keeps it once the brand is disabled (GOU-5536)
+				if (Product.MANUFACTURER_DATASOURCE.equals(old.getDatasourceName())) {
+					old.setDatasourceName(r.getDatasourceName());
+				}
 				old.setTags(r.getTags());
 				old.setHardTags(r.getHardTags());
 			} else {

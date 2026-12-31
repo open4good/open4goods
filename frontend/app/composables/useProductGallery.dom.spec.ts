@@ -1,8 +1,36 @@
 import { describe, expect, it } from 'vitest'
-import type { ProductDto } from '~~/shared/api-client'
+import type { ProductDto, ProductSourceDto } from '~~/shared/api-client'
 import { useProductGallery } from './useProductGallery'
 
+const t = (key: string, named: Record<string, unknown>) =>
+  [key, named.brand].filter(Boolean).join(' ')
+
 describe('useProductGallery', () => {
+  it('names the brand of its images, never the technical source (GOU-5536)', () => {
+    const captions = (sources: ProductSourceDto[]) =>
+      useProductGallery(
+        {
+          resources: {
+            images: [
+              { url: '/images/a.webp', datasourceName: 'manufacturer' },
+              { url: '/images/b.webp', datasourceName: 'shop.example' },
+              { url: '/images/c.webp' },
+            ],
+          },
+          datasources: { sources },
+        } as ProductDto,
+        'Product',
+        t
+      ).galleryItems.value.map(item => item.caption)
+
+    expect(captions([{ name: 'manufacturer', attribution: 'Bosch' }])).toEqual([
+      'product.sources.brandSite Bosch',
+      'shop.example',
+      'Product',
+    ])
+    expect(captions([])[0]).toBe('product.sources.anyBrandSite')
+  })
+
   it('normalizes already transformed ipx URLs before rendering', () => {
     const product = {
       resources: {
@@ -15,7 +43,7 @@ describe('useProductGallery', () => {
       },
     } as ProductDto
 
-    const { galleryItems } = useProductGallery(product, 'Product')
+    const { galleryItems } = useProductGallery(product, 'Product', t)
 
     expect(galleryItems.value[0]?.previewUrl).toBe('/images/product.png')
     expect(galleryItems.value[0]?.thumbnailUrl).toBe('/images/product.png')
@@ -37,7 +65,7 @@ describe('useProductGallery', () => {
       },
     } as ProductDto
 
-    const { galleryItems } = useProductGallery(product, 'Product')
+    const { galleryItems } = useProductGallery(product, 'Product', t)
 
     expect(galleryItems.value[0]?.originalUrl).toBe('/images/no-image.png')
   })
@@ -59,7 +87,8 @@ describe('useProductGallery', () => {
       {
         resources: { coverImagePath, images, videos },
       } as unknown as ProductDto,
-      'Product'
+      'Product',
+      t
     ).galleryItems.value
 
   it('lists the cover once, first and with its own dimensions (GOU-5540)', () => {
