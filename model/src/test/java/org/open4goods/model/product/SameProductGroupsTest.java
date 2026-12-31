@@ -17,14 +17,18 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
+import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.Price;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.ProductModelGroup.Evidence;
 import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
@@ -449,6 +453,48 @@ class SameProductGroupsTest {
 		assertThat(french.minPrice()).isEqualTo(new TwinPrices.MinPrice(470.0, NOW - hours(120), NEW, NOW + hours(24)));
 	}
 
+	/** GOU-5853: the quantity of 0 of the feed gives the status, as {@code AggregatedPrice} reads it. */
+	@Test
+	void aTwinOfferOutOfStockIsNotCopiedAndTheSummaryFollows() {
+		Product page = joinedPage(A, inStock(offer(500, NEW, Market.FR, 1), InStock.OUTOFSTOCK));
+		DataFragment row = DataFragment.newOffer("https://fnac.example/219", "fnac.com");
+		row.setPrice(new Price(219.99, Currency.EUR));
+		row.setProductState(OCCASION);
+		row.setQuantityInStock(0);
+		row.setInStock(InStock.INSTOCK);
+		row.setLastIndexationDate(NOW - hours(1));
+		row.setMarket(Market.FR);
+		AggregatedPrice outOfStock = new AggregatedPrice(row);
+		assertThat(outOfStock.getStockStatus()).isEqualTo(InStock.OUTOFSTOCK);
+		Product twin = joinedPage(B, outOfStock, inStock(offer(349, NEW, Market.FR, 2), InStock.INSTOCK),
+				inStock(offer(300, NEW, Market.BE, 1), InStock.OUTOFSTOCK));
+
+		Map<Market, TwinPrices> twins = TwinOffers.of(page, List.of(page, twin), NOW, MAX_AGE);
+
+		assertThat(twins).as("no copy on a market whose only offer is out of stock").containsOnlyKeys(Market.FR);
+		TwinPrices french = twins.get(Market.FR);
+		assertThat(french.offers()).extracting(AggregatedPrice::getPrice).containsExactly(349.0);
+		assertThat(french.minPrice()).isEqualTo(new TwinPrices.MinPrice(349.0, NOW - hours(2), NEW, null));
+		assertThat(french.offersCount()).isEqualTo(1);
+		assertThat(french.conditions()).containsExactly(NEW);
+
+		// The own offers do not change, and an own offer out of stock still counts as one
+		assertThat(page.getPrice().getOffers()).hasSize(1);
+		assertThat(TwinOffers.hasOwnOffer(page, NOW, MAX_AGE)).isTrue();
+		assertThat(TwinOffers.of(twin, List.of(page, twin), NOW, MAX_AGE)).as("nothing left").isNull();
+	}
+
+	@ParameterizedTest
+	@NullSource
+	@EnumSource(value = InStock.class, mode = EnumSource.Mode.EXCLUDE, names = "OUTOFSTOCK")
+	void aTwinOfferNotSaidOutOfStockIsCopied(InStock status) {
+		Product page = joinedPage(A);
+		Product twin = joinedPage(B, inStock(offer(349, NEW, Market.FR, 1), status));
+
+		assertThat(TwinOffers.of(page, List.of(page, twin), NOW, MAX_AGE).get(Market.FR).offers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getStockStatus()).isEqualTo(status));
+	}
+
 	@Test
 	void aCopyLosesWhatServesTheAggregationAndTheSourceNeverHasAGtin() {
 		AggregatedPrice source = offer(479, NEW, Market.FR, 3);
@@ -547,6 +593,11 @@ class SameProductGroupsTest {
 		offer.setProductState(condition);
 		offer.setMarket(market);
 		offer.setTimeStamp(NOW - hours(ageInHours));
+		return offer;
+	}
+
+	private static AggregatedPrice inStock(AggregatedPrice offer, InStock status) {
+		offer.setStockStatus(status);
 		return offer;
 	}
 

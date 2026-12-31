@@ -172,7 +172,7 @@ Dans une verticale à la vue réunie active, il pose aussi sur chaque fiche réu
     partir du deuxième passage de suite. Pas de réparation automatique, le batch suivant réécrit le groupe ;
   - une fiche n'est pas lue (batch en cours, fiche supprimée ou passée dans une autre verticale) : groupe sauté une fois,
     puis calculé sans elle si elle manque encore au passage suivant.
-- Une jumelle exclue depuis le batch ne donne plus ses offres.
+- Une jumelle exclue depuis le batch ne donne plus ses offres. Une offre en rupture (`OUTOFSTOCK`) n'est jamais copiée.
 - Un log par passage, `Twin offers sweep: ...` : fiches lues, groupes, têtes sans offre propre, écritures, échecs. WARN en
   cas d'échec (écriture refaite au passage suivant), de plafond atteint ou de lecture incomplète d'une verticale
   (laissée au passage suivant), ERROR si une verticale n'est pas lue (les autres continuent).

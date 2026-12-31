@@ -38,6 +38,7 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.TwinAttribute;
+import org.open4goods.model.product.TwinPrices;
 import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.product.VariantPrices;
@@ -523,6 +524,35 @@ class ProductIndexModelGroupIT {
             // The twin loses the expired offer: the field is removed, not emptied
             assertThat((Map<String, Object>) source(index, TWIN).get("modelGroup")).doesNotContainKey("twins");
             assertThat(idsWith(index, "modelGroup.twins.FR.minPrice.price", "459")).containsExactly(id(HEAD));
+        }
+        assertThat(pass(NOW).changed).isZero();
+    }
+
+    /** GOU-5853: the copy stored before the rule leaves at the first pass, the offer stays on its own page. */
+    @Test
+    void thePassRemovesTheStoredCopyOfAnOfferOutOfStock() throws IOException {
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        AggregatedPrice outOfStock = offer("fnac.com", 219, 1);
+        outOfStock.setQuantityInStock(0);
+        outOfStock.setStockStatus(InStock.OUTOFSTOCK);
+        Product twin = page(TWIN, "WFQP901418VM blanc", outOfStock);
+        indexed(ENABLED, head, twin);
+        assertThat(head.getModelGroup().getTwins()).as("not copied by the batch").isNull();
+        head.getModelGroup().setTwins(Map.of(Market.FR, new TwinPrices(
+                new TwinPrices.MinPrice(219.0, outOfStock.getTimeStamp(), outOfStock.getProductState(), null), 1,
+                List.of(outOfStock.getProductState()), List.of(outOfStock.forTwin(twin.gtin())))));
+        store(head);
+        for (String index : indexes()) {
+            assertThat(idsWith(index, "modelGroup.twins.FR.minPrice.price", "219")).containsExactly(id(HEAD));
+        }
+
+        TwinOffersSweepService.SweepReport report = pass(NOW);
+
+        assertThat(report.changed).isEqualTo(1);
+        assertThat(report.updated).isEqualTo(1);
+        for (String index : indexes()) {
+            assertThat((Map<String, Object>) source(index, HEAD).get("modelGroup")).doesNotContainKey("twins");
+            assertThat(source(index, TWIN).get("price")).asString().contains("price=219.0", "stockStatus=OUTOFSTOCK");
         }
         assertThat(pass(NOW).changed).isZero();
     }
