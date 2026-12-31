@@ -134,7 +134,7 @@ PR.
 
 | Donnée lue | Minimum | Maximum | Unité | Autre règle |
 | --- | --- | --- | --- | --- |
-| Diagonale (en pouces) | 1 | 120 | " |  |
+| Diagonale (en pouces) | 1 | 120 | pouces |  |
 | Durée de garantie | 0,5 | 10 | an(s) | valeur EPREL de 5 ans ou plus écartée si elle égale la durée de support, de mises à jour ou de pièces |
 | Durée garantie du support | 0 | 12 | an(s) |  |
 | Consommation électrique (arrêt/veille/réseau) |  |  | W | écartée si elle ne dépasse pas : Consommation en veille |
@@ -236,7 +236,7 @@ PR.
 | Indice de réparabilité européen (sur 5) | Indice de réparabilité européen | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | EPREL seul s'il donne une durée, sinon la durée la plus longue ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Classe énergétique | Classe énergétique | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source (non lues : 1 autre) | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source (non lues : 1 autre source) | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
 
 <!-- /impactscore -->
 
@@ -318,7 +318,7 @@ Sans objet dans cette catégorie.
 | Empreinte des poids et des tables de valeurs | `11f13b05` |
 | Part connue minimale, en poids des critères | 70 % |
 | Nombre minimal de critères connus | 2 |
-| Fiche EPREL exigée | non |
+| Fiche EPREL exigée | non, mais sans elle un produit n'entre que s'il atteint les deux minimums ci-dessus |
 | Caractéristiques exigées | Classe énergétique |
 | Catégories EPREL exclues | aucune |
 | Références de modèles exclues | 0 |
