@@ -132,8 +132,8 @@ const expectReadablePriceRows = async (section: Locator) => {
             found.push(`${name}: price or merchant over the trend`)
           }
           if (
-            content.firstElementChild!.getBoundingClientRect().bottom <
-            price.top
+            content.firstElementChild!.getBoundingClientRect().bottom <=
+            price.top + 0.5
           ) {
             found.push(`${name}: price under the logo`)
           }
