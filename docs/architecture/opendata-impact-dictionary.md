@@ -34,8 +34,8 @@ La valeur d'une colonne d'information peut venir d'Icecat ou d'un marchand, sans
 | `power_consumption_typical_source` | - | Sources qui confirment la valeur publiée de Consommation électrique (typique/max), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `POWER_CONSUMPTION_TYPICAL` |
 | `power_consumption_off_w` | W | Consommation électrique (arrêt/veille) | Attribut `POWER_CONSUMPTION_OFF` (EPREL, Icecat, marchands) |
 | `power_consumption_off_source` | - | Sources qui confirment la valeur publiée de Consommation électrique (arrêt/veille), par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `POWER_CONSUMPTION_OFF` |
-| `refrigerant_gwp` | - | PRG du refrigerant | Attribut `REFRIGERANT_GWP` (EPREL, Icecat, marchands) |
-| `refrigerant_gwp_source` | - | Sources qui confirment la valeur publiée de PRG du refrigerant, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `REFRIGERANT_GWP` |
+| `refrigerant_gwp` | - | PRG du réfrigérant | Attribut `REFRIGERANT_GWP` (EPREL, Icecat, marchands) |
+| `refrigerant_gwp_source` | - | Sources qui confirment la valeur publiée de PRG du réfrigérant, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `REFRIGERANT_GWP` |
 | `repairability_index` | - | Indice de réparabilité | Attribut `REPAIRABILITY_INDEX` (EPREL, Icecat, marchands) |
 | `repairability_index_source` | - | Sources qui confirment la valeur publiée de Indice de réparabilité, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `REPAIRABILITY_INDEX` |
 | `warranty_year` | Year(s) | Durée de garantie | Attribut `WARRANTY` (EPREL, Icecat, marchands) |
