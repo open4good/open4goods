@@ -38,6 +38,7 @@ import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
@@ -68,6 +69,11 @@ import org.springframework.data.elasticsearch.core.TotalHitsRelation;
 import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
 
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -261,6 +267,67 @@ class SearchServiceTest {
         assertThat(result.productMatches().get(0).bestPrice()).isEqualTo(12.0);
         assertThat(result.productMatches().get(1).bestPrice()).isNull();
         assertThat(result.productMatches().get(1).bestPriceCurrency()).isNull();
+    }
+
+    /** The read of the suggestions is partial: it must hold all the rule of the shown score reads (GOU-5874). */
+    @Test
+    void suggest_showsTheImpactScoreThePageShows() {
+        VerticalConfig tv = new VerticalConfig();
+        tv.setId("tv");
+        ImpactScoreConfig config = tv.getImpactScoreConfig();
+        config.setV2(new ImpactScoreV2Config());
+        config.setMethodologyVersionOverride(2);
+        config.setCohortMarkets(Set.of(Market.FR, Market.BE));
+        when(verticalsConfigService.getConfigById("tv")).thenReturn(tv);
+        String revision = config.getMethodologyRevision();
+        List<Product> products = List.of(
+                suggested(1L, 2, "older", Market.FR, 1), // next batch: still shown
+                suggested(2L, 2, "older", Market.BE, 1),
+                suggested(3L, 2, revision, Market.FR, 0),
+                suggested(4L, 2, "older", Market.FR, 0),
+                suggested(5L, 1, revision, Market.FR, 1));
+        when(repository.search(any())).thenAnswer(call -> {
+            NativeQuery query = call.getArgument(0);
+            return hits(products.stream().map(product -> read(product, query.getSourceFilter().getIncludes())).toList());
+        });
+
+        assertThat(searchService.suggest("televiseur", Edition.FR_FR, false).productMatches())
+                .extracting(SearchService.ProductSuggestHit::ecoscoreValue)
+                .containsExactly(12.0, 12.0, 12.0, null, null)
+                .containsExactlyElementsOf(products.stream()
+                        .map(product -> ProductIndexability.shownImpactScore(product, tv))
+                        .map(score -> score == null ? null : score.getValue()).toList());
+    }
+
+    private static Product suggested(long gtin, int version, String revision, Market market, int offers) {
+        Product product = rated(gtin, "tv", 12.0, 1);
+        product.getImpactScoreMeta().setMethodologyVersion(version);
+        product.getImpactScoreMeta().setMethodologyRevision(revision);
+        product.setPrice(new AggregatedPrices());
+        product.setOffersCount(market, offers);
+        return product;
+    }
+
+    /** With the parameter names, Jackson picks the copy constructors of the products, which fail. */
+    private static final JsonMapper PRODUCTS = JsonMapper.builder().disable(MapperFeature.DETECT_PARAMETER_NAMES)
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+
+    /** The product as Elasticsearch returns it: only the fields of the source filter. */
+    private static Product read(Product product, String[] includes) {
+        ObjectNode source = PRODUCTS.valueToTree(product);
+        ObjectNode kept = PRODUCTS.createObjectNode();
+        for (String include : includes) {
+            JsonNode value = source.at("/" + include.replace('.', '/'));
+            if (!value.isMissingNode() && !value.isNull()) {
+                String[] path = include.split("\\.");
+                ObjectNode parent = kept;
+                for (int i = 0; i < path.length - 1; i++) {
+                    parent = parent.withObjectProperty(path[i]);
+                }
+                parent.set(path[path.length - 1], value);
+            }
+        }
+        return PRODUCTS.treeToValue(kept, Product.class);
     }
 
     @Test
