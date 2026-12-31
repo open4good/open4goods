@@ -91,6 +91,13 @@ ranks, front-api sorts and explains. A list "best ImpactScore first" of one
 vertical goes through `ReservedPlaces`, in Elasticsearch or in memory. `reservedPlaces` and `placement` are absent from
 the JSON while the rule does not apply.
 
+ImpactScore version 3 (GOU-5825, `docs/impactscore/v3-design.md`, README "ImpactScore, methodology version 3"): the
+scale of a category and the reason of each weight are mapped only by `ImpactScoreV3Mapping`. A note comes from
+`ImpactScoreConfig.relative` (which throws before version 3 and for a brand criterion: test `isV3Active()` first), a
+bound and a low value from `frozenCriterion`: never write a scale formula here. Every version 3 field is absent from
+the JSON while the vertical is not in version 3 (`@JsonInclude(NON_NULL)`): a dormant `v3` block changes no character
+of an answer, and the test named in the README keeps it so.
+
 Rate limiting is configured via `front.rate-limit.*` mapped by
 `RateLimitProperties`:
 

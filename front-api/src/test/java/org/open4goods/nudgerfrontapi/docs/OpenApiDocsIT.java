@@ -161,6 +161,17 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.ProductNearModelDto.properties.difference").exists())
                 .andExpect(jsonPath("$.components.schemas.ProductNearModelDifferenceDto.properties.kind.enum.length()")
                         .value(4))
+                // GOU-5825: ImpactScore version 3, the frozen scale of the category, additive
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.scaleRevision").exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.scaleDate").exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.lowValueRule").exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.criteria.type[0]")
+                        .value("array"))
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreCriterionConfigDto.properties.scaleType.enum.length()")
+                        .value(2))
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreCriterionConfigDto.properties.reason").exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreCriterionSourceDto.properties.url").exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreGradeDto.properties.relativeValue").exists())
                 // GOU-4498: the Metriks machine endpoint exists in this context but stays out of the frontend contract
                 .andExpect(jsonPath("$.paths['/api/metriks/css']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.MetriksResponse").doesNotExist());

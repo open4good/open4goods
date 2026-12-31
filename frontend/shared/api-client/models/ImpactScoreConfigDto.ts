@@ -13,13 +13,6 @@
  */
 
 import { mapValues } from '../runtime'
-import type { ImpactScorePositionLabelDto } from './ImpactScorePositionLabelDto'
-import {
-  ImpactScorePositionLabelDtoFromJSON,
-  ImpactScorePositionLabelDtoFromJSONTyped,
-  ImpactScorePositionLabelDtoToJSON,
-  ImpactScorePositionLabelDtoToJSONTyped,
-} from './ImpactScorePositionLabelDto'
 import type { ImpactScoreReservedPlacesDto } from './ImpactScoreReservedPlacesDto'
 import {
   ImpactScoreReservedPlacesDtoFromJSON,
@@ -27,6 +20,13 @@ import {
   ImpactScoreReservedPlacesDtoToJSON,
   ImpactScoreReservedPlacesDtoToJSONTyped,
 } from './ImpactScoreReservedPlacesDto'
+import type { ImpactScorePositionLabelDto } from './ImpactScorePositionLabelDto'
+import {
+  ImpactScorePositionLabelDtoFromJSON,
+  ImpactScorePositionLabelDtoFromJSONTyped,
+  ImpactScorePositionLabelDtoToJSON,
+  ImpactScorePositionLabelDtoToJSONTyped,
+} from './ImpactScorePositionLabelDto'
 import type { ImpactScoreAuditDto } from './ImpactScoreAuditDto'
 import {
   ImpactScoreAuditDtoFromJSON,
@@ -41,6 +41,13 @@ import {
   ImpactScoreBrandSourceDtoToJSON,
   ImpactScoreBrandSourceDtoToJSONTyped,
 } from './ImpactScoreBrandSourceDto'
+import type { ImpactScoreCriterionConfigDto } from './ImpactScoreCriterionConfigDto'
+import {
+  ImpactScoreCriterionConfigDtoFromJSON,
+  ImpactScoreCriterionConfigDtoFromJSONTyped,
+  ImpactScoreCriterionConfigDtoToJSON,
+  ImpactScoreCriterionConfigDtoToJSONTyped,
+} from './ImpactScoreCriterionConfigDto'
 
 /**
  *
@@ -69,11 +76,11 @@ export interface ImpactScoreConfigDto {
    */
   positionLabels?: Array<ImpactScorePositionLabelDto>
   /**
-   * Fingerprint of the active matrix (weights, sense, bounds).
+   * Fingerprint of the active methodology: version, weights, value tables. In version 3 the bounds and the low values have their own fingerprint, scaleRevision.
    */
   methodologyRevision?: string | null
   /**
-   * Useful texts of the stored AI audit; null when the vertical has no audit.
+   * Useful texts of the stored AI audit of methodology version 1; null when the vertical has no audit, and in methodology version 3, whose rules it does not describe.
    */
   audit?: ImpactScoreAuditDto
   /**
@@ -92,7 +99,34 @@ export interface ImpactScoreConfigDto {
    * First places reserved to the products whose criteria are filled in enough: the ranking and the lists sorted by descending ImpactScore start with them, then resume the order of the scores. Absent when the vertical reserves none (impactscore.reserved-places-verticals), so that the JSON is unchanged
    */
   reservedPlaces?: ImpactScoreReservedPlacesDto
+  /**
+   * Fingerprint of the frozen scale of methodology version 3: bounds, low values, "not applicable" rules and thresholds. A product explains its score only when its own scaleRevision equals this one. Absent before version 3, so that the JSON is unchanged
+   */
+  scaleRevision?: string | null
+  /**
+   * Date of the data the frozen scale was computed from, ISO date. Absent before version 3
+   */
+  scaleDate?: string | null
+  /**
+   * Rule that gave the low value of each criterion, counted for a product whose value is unknown. P25: the first quartile of the notes of the rated products; WORST_QUARTER_MEAN: the mean of their lowest quarter; P25_ELSE_MEAN: P25, or the mean of the lowest quarter when P25 equals the best note. Absent before version 3
+   */
+  lowValueRule?: ImpactScoreConfigDtoLowValueRuleEnum | null
+  /**
+   * The weighted criteria in methodology version 3, heaviest first: weight, reason, and the scale the scores are computed with. Absent before version 3
+   */
+  criteria?: Array<ImpactScoreCriterionConfigDto> | null
 }
+
+/**
+ * @export
+ */
+export const ImpactScoreConfigDtoLowValueRuleEnum = {
+  P25: 'P25',
+  WorstQuarterMean: 'WORST_QUARTER_MEAN',
+  P25ElseMean: 'P25_ELSE_MEAN',
+} as const
+export type ImpactScoreConfigDtoLowValueRuleEnum =
+  (typeof ImpactScoreConfigDtoLowValueRuleEnum)[keyof typeof ImpactScoreConfigDtoLowValueRuleEnum]
 
 /**
  * Check if a given object implements the ImpactScoreConfigDto interface.
@@ -175,6 +209,32 @@ export function ImpactScoreConfigDtoFromJSONTyped(
       json['reservedPlaces'] == null
         ? undefined
         : ImpactScoreReservedPlacesDtoFromJSON(json['reservedPlaces']),
+    scaleRevision:
+      json['scaleRevision'] === undefined
+        ? undefined
+        : json['scaleRevision'] === null
+          ? null
+          : json['scaleRevision'],
+    scaleDate:
+      json['scaleDate'] === undefined
+        ? undefined
+        : json['scaleDate'] === null
+          ? null
+          : json['scaleDate'],
+    lowValueRule:
+      json['lowValueRule'] === undefined
+        ? undefined
+        : json['lowValueRule'] === null
+          ? null
+          : json['lowValueRule'],
+    criteria:
+      json['criteria'] === undefined
+        ? undefined
+        : json['criteria'] === null
+          ? null
+          : (json['criteria'] as Array<any>).map(
+              ImpactScoreCriterionConfigDtoFromJSON
+            ),
   }
 }
 
@@ -212,5 +272,14 @@ export function ImpactScoreConfigDtoToJSONTyped(
             ImpactScoreBrandSourceDtoToJSON
           ),
     reservedPlaces: ImpactScoreReservedPlacesDtoToJSON(value['reservedPlaces']),
+    scaleRevision: value['scaleRevision'],
+    scaleDate: value['scaleDate'],
+    lowValueRule: value['lowValueRule'],
+    criteria:
+      value['criteria'] == null
+        ? undefined
+        : (value['criteria'] as Array<any>).map(
+            ImpactScoreCriterionConfigDtoToJSON
+          ),
   }
 }
