@@ -2,11 +2,14 @@ package org.open4goods.api.services.aggregation.services.batch.scores;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.product.Product;
@@ -18,7 +21,11 @@ import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreNormalizationMethod;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * GOU-1883: robust bounds of the consumption criteria (design {@code docs/impactscore/v2-design.md}, 2.6). The
@@ -62,6 +69,24 @@ class RobustBoundsV2Test {
         assertThat(Math.abs(withOutlier[50] - withoutOutlier[50])).as("MINMAX_OBSERVED, V1 unchanged").isGreaterThan(0.3);
     }
 
+    /**
+     * GOU-5789: in the shipped configurations, a year of warranty is worth one point out of five, whatever the other
+     * products have, and more than 5 years gives the best rating, not more.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "washing-machine", "dishwasher", "refrigerator", "freezer", "wine-cooler" })
+    void warrantyIsRatedOnZeroToFiveYears(String verticalId) {
+        VerticalConfig vertical = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver()).getConfigById(verticalId);
+        double[] years = { 0, 1, 2, 2, 2, 2, 2, 2, 3, 5, 6, 10 };
+        List<Product> products = new ArrayList<>();
+        for (int i = 0; i < years.length; i++) {
+            products.add(product(i + 1, "WARRANTY", years[i]));
+        }
+
+        assertThat(relativ(products, vertical, "WARRANTY")).containsExactly(0, 1, 2, 2, 2, 2, 2, 2, 3, 5, 5, 5);
+    }
+
     @Test
     void overrideIsIgnoredWithoutV2Block() {
         double[] observed = relativ(cohort(180.0), 1, false);
@@ -83,18 +108,25 @@ class RobustBoundsV2Test {
     }
 
     private static double[] relativ(List<Product> products, int methodologyVersion, boolean withV2Block) {
+        return relativ(products, vertical(methodologyVersion, withV2Block), CRITERION);
+    }
+
+    private static double[] relativ(List<Product> products, VerticalConfig vertical, String criterion) {
         Attribute2ScoreAggregationService service = new Attribute2ScoreAggregationService(
                 LoggerFactory.getLogger(RobustBoundsV2Test.class));
-        VerticalConfig vertical = vertical(methodologyVersion, withV2Block);
         service.init(products);
         products.forEach(product -> service.onProduct(product, vertical));
         service.done(products, vertical);
-        return products.stream().mapToDouble(p -> p.getScores().get(CRITERION).getRelativ().getValue()).toArray();
+        return products.stream().mapToDouble(p -> p.getScores().get(criterion).getRelativ().getValue()).toArray();
     }
 
     private static Product product(long id, double value) {
+        return product(id, CRITERION, value);
+    }
+
+    private static Product product(long id, String criterion, double value) {
         Product product = new Product(id);
-        product.getAttributes().getIndexed().put(CRITERION, new IndexedAttribute(CRITERION, String.valueOf(value)));
+        product.getAttributes().getIndexed().put(criterion, new IndexedAttribute(criterion, String.valueOf(value)));
         return product;
     }
 

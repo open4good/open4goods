@@ -378,24 +378,26 @@ class VerticalYamlValidationTest {
         // GOU-5744: v2.reservedPlaces in every file but air-conditioner, which says why not (approval b4eb9aad, 30/12); the
         // order of the first places, no score, and off until impactscore.reserved-places-verticals lists the vertical.
         // GOU-5385: dishwasher, tv and washing-machine, ranges and official sources of v2.criteriaChecks only.
+        // GOU-5789: v2.criteriaScoring of washing-machine, dishwasher, refrigerator, freezer and wine-cooler, the warranty on
+        // 0 to 5 years, then the noise, weight and annual kWh of the last three on quantiles (decision of 31/12, GOU-5787).
         // GOU-5238: dishwasher, oven, refrigerator, tv and washing-machine take auditTextsByEdition, the published audit
         // texts of fr-BE (ADR 0025, D5: same method, same scores), then those of de-AT (GOU-4380).
         // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
         Map.entry("verticals/impactscores/air-conditioner.yml", "1ba6747bd629b973c6ddbec8a47c6cdd2fa71975fe666112c26c20713725d89d"),
         // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/dishwasher.yml", "6abbb60674298d624e073ee971d4b0c47fbd164445f16ea338bed38502e26bfd"),
-        Map.entry("verticals/impactscores/freezer.yml", "812669e801c766a367364c521f47df7d8074d4688280bdaa7454c431f4ad0cc7"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "4a3f3d5a853843381ed0c00ee11691e3b1b5d90b2a8ef253ca29b46ebac1ff4c"),
+        Map.entry("verticals/impactscores/freezer.yml", "69f7693fd95cba50a1a8c001714c111cc240d2ffde3ac55e6b8af96c1ff31fe0"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773, then GOU-5422 WARRANTY out of the V2 matrix (decision of 28/12)
         Map.entry("verticals/impactscores/oven.yml", "1223e81ced622d9f2a3d5f2eb79d96b9d3bd182da1d21091c230b502c5db4da7"),
-        Map.entry("verticals/impactscores/refrigerator.yml", "5b8e9d00bad89de8d9aa097d097b5d766ffcd33187a632181e6d6d0ae319ad63"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "c8c411e11f33ce5f623c81b6109c009f607353085a2d19195c4af2934e8d356d"),
         Map.entry("verticals/impactscores/smartphones.yml", "197e6d62203c690473e43ac25bbe89837fc201253c222d1b69fc5a421a043bee"),
         // GOU-5744 v2.excludedModels, the hotel televisions (decision of 30/12)
         Map.entry("verticals/impactscores/tv.yml", "153a92886b32cdc619f18eba220163684b96ec26a5565e72c42fe9099b9423fa"),
         // GOU-5390 water maximum of v2.criteriaChecks from 200 to 100 L (approval 2fd9edf2, 28/12)
-        Map.entry("verticals/impactscores/washing-machine.yml", "70cbf7844505667a59deeb1c4e5ea6a4ac63e81c92ff199927d7d652f6b7ce44"),
-        Map.entry("verticals/impactscores/wine-cooler.yml", "c16dfe827f3b1bffd8974ba0304b9478f9f94d66b26eb94f7bd6c333383b9e73"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "8fb83e954f3ae2df8abe861e595ae49cb73c92aaf72ff94f01c9b7a7c54030ed"),
+        Map.entry("verticals/impactscores/wine-cooler.yml", "586977ad4c1fd48af371ba4e0babab1a1235e1ba9023f07ff0f3368a2a5abeee"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files; GOU-5336: scoreUtility of WEIGHT;
         // GOU-5666: Boulanger excluded in smartphones only
         Map.entry("attributes/WEIGHT.yml", "2eb8bcc1eb688a546a991a6fe6fc61ff300e32bfe949de66479baa99dd030f33"),
@@ -944,11 +946,17 @@ class VerticalYamlValidationTest {
      */
     private static final Map<String, Integer> MIN_REAL_CRITERIA_COUNT = Map.of("laptop", 3);
 
-    /** Gate 2 fixed bounds, by vertical: criterion to upper bound in W (lower bound 0). */
-    private static final Map<String, Map<String, Double>> GATE_TWO_FIXED_BOUNDS = Map.of(
-        "dishwasher", Map.of("POWER_CONSUMPTION_STANDBY", 1.0, "POWER_CONSUMPTION_OFF", 1.0),
+    /**
+     * Fixed bounds, by vertical: criterion to upper bound, in the unit of the criterion (lower bound 0). Gate 2 for the
+     * watts; the warranty on 0 to 5 years since GOU-5789 (decision of 31/12/2026), televisions and smartphones aside.
+     */
+    private static final Map<String, Map<String, Double>> FIXED_BOUNDS = Map.of(
+        "dishwasher", Map.of("POWER_CONSUMPTION_STANDBY", 1.0, "POWER_CONSUMPTION_OFF", 1.0, "WARRANTY", 5.0),
         "tv", Map.of("POWER_CONSUMPTION_OFF", 1.0, "POWER_CONSUMPTION_STANDBY_NETWORKD", 2.0),
-        "washing-machine", Map.of("POWER_CONSUMPTION_OFF", 1.0),
+        "washing-machine", Map.of("POWER_CONSUMPTION_OFF", 1.0, "WARRANTY", 5.0),
+        "refrigerator", Map.of("WARRANTY", 5.0),
+        "freezer", Map.of("WARRANTY", 5.0),
+        "wine-cooler", Map.of("WARRANTY", 5.0),
         // GOU-4311: the official 0-10 scale, the laptop indices lie between 8.7 and 10
         "laptop", Map.of("REPAIRABILITY_INDEX", 10.0));
 
@@ -974,7 +982,7 @@ class VerticalYamlValidationTest {
                 .extracting(ImpactScorePositionLabel::getLevel, ImpactScorePositionLabel::getMinBetterThan)
                 .containsExactly(tuple("excellent", 0.90), tuple("good", 0.50), tuple("fair", 0.10), tuple("poor", 0.0));
 
-            Map<String, Double> fixedBounds = GATE_TWO_FIXED_BOUNDS.getOrDefault(config.getId(), Map.of());
+            Map<String, Double> fixedBounds = FIXED_BOUNDS.getOrDefault(config.getId(), Map.of());
             v2.getCriteriaScoring().forEach((key, scoring) -> {
                 assertThat(v2.getCriteriasPonderation()).as("override of %s.%s on a weighted criterion", config.getId(), key)
                     .containsKey(key);
@@ -998,6 +1006,12 @@ class VerticalYamlValidationTest {
             .getCriteriaScoring()).containsKey("ENERGY_EFFICIENCY_INDEX");
         assertThat(verticalsConfigService.getConfigById("air-conditioner").getImpactScoreConfig().getV2()
             .getCriteriaScoring()).as("air conditioners: bounds unchanged").isEmpty();
+        // GOU-5789: the cold appliances leave the observed bounds; a refrigerator has no kWh criterion in V2
+        Map.of("refrigerator", Set.of("WARRANTY", "NOISE_LEVEL", "WEIGHT"),
+            "freezer", Set.of("WARRANTY", "NOISE_LEVEL", "WEIGHT", "ENERGY_CONSUMPTION_ANNUAL"),
+            "wine-cooler", Set.of("WARRANTY", "NOISE_LEVEL", "WEIGHT", "ENERGY_CONSUMPTION_ANNUAL"))
+            .forEach((id, criteria) -> assertThat(verticalsConfigService.getConfigById(id).getImpactScoreConfig().getV2()
+                .getCriteriaScoring().keySet()).as("scales of %s", id).isEqualTo(criteria));
     }
 
     /**

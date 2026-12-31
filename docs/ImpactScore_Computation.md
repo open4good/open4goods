@@ -33,7 +33,7 @@ This document details the computation of the **Impact Score** (often referred to
 
 The Impact Score is a **Weighted Sum** of **Relativized Sub-scores**.
 
-- **Sub-scores**: Individual criteria (e.g., Repairability, Warranty) are first normalized to a **0-5 scale** (by default) using **Sigma Scoring**. When a distribution is too discrete (few distinct values), the system automatically switches to **Percentile Scoring** to preserve meaningful separation.
+- **Sub-scores**: Individual criteria are first normalized to a **0-5 scale** (by default). In V2, **Sigma Scoring** only remains for the warranty of televisions, smartphones and air conditioners; every other criterion uses observed, fixed or quantile bounds (`v2.criteriaScoring`, [v2-design.md](impactscore/v2-design.md), 2.6). When a distribution is too discrete (few distinct values), the system automatically switches to **Percentile Scoring** to preserve meaningful separation.
 - **Impact Score**: These normalized sub-scores are summed according to configured weights to produce the final Impact Score.
 
 ## Step-by-Step Computation

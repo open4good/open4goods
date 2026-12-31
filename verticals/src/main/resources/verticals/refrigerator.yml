@@ -48,6 +48,10 @@ parsers:
     DEPTH:
       min: 20.0
       max: 90.0
+    # GOU-5789 (decision of 31/12/2026): a declared 0 dB is refused, no maximum. Not in attributes/NOISE_LEVEL.yml, which the
+    # other categories share.
+    NOISE_LEVEL:
+      min: 1.0
 
 order: 8
 # Refrigerators run continuously; annual energy labels are based on 24h/day operation.

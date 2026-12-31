@@ -100,7 +100,8 @@ sites:
         name: Charnière de porte
     # Plausible ranges of the numeric keys that no vertical bounds (parsers.bounds): a value outside is not projected.
     ranges:
-      NOISE_LEVEL: { min: 15, max: 90 }
+      # GOU-5789: from 1, as the refrigerators, freezers and wine coolers, whose bounds have no maximum
+      NOISE_LEVEL: { min: 1, max: 90 }
       ENERGY_CONSUMPTION_ANNUAL: { min: 30, max: 1000 }
       ENERGY_CONSUMPTION_100_CYCLES: { min: 15, max: 300 }
       ENERGY_CONSUMPTION_PER_CYCLE: { min: 0.2, max: 3 }

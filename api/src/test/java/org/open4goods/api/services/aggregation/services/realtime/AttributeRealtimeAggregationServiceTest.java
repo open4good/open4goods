@@ -2136,7 +2136,17 @@ class AttributeRealtimeAggregationServiceTest {
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|2.5|2.5",
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|2.9|2.9", // DAAN TECH Bob
 			"dishwasher|WATER_CONSUMPTION|WATERCONS|25|25",
-			"dishwasher|WATER_CONSUMPTION|WATERCONS|26|" })
+			"dishwasher|WATER_CONSUMPTION|WATERCONS|26|",
+			// GOU-5789: a minimum without maximum, in the three cold categories only
+			"refrigerator|NOISE_LEVEL|NOISE|0|", // SARO 4017337069217
+			"refrigerator|NOISE_LEVEL|NOISE|0.9|",
+			"refrigerator|NOISE_LEVEL|NOISE|1|1",
+			"refrigerator|NOISE_LEVEL|NOISE|250|250",
+			"freezer|NOISE_LEVEL|NOISE|0|",
+			"freezer|NOISE_LEVEL|NOISE|39|39",
+			"wine-cooler|NOISE_LEVEL|NOISE|0|",
+			"wine-cooler|NOISE_LEVEL|NOISE|38|38",
+			"dishwasher|NOISE_LEVEL|NOISE|0|0" })
 	void onProductKeepsOnlyThePlausibleValuesOfAnImpactScoreCriterion(String vertical, String key, String rawName,
 			String raw, Double expected) throws Exception {
 		Product product = new Product(123L);
@@ -2146,6 +2156,32 @@ class AttributeRealtimeAggregationServiceTest {
 
 		IndexedAttribute indexed = product.getAttributes().getIndexed().get(key);
 		assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-5789: a 0 dB of EPREL, first of the ranked sources, does not vote: the merchant value is retained, whatever the
+	 * order of the raw attributes. Alone or facing another 0 dB, no value is.
+	 */
+	@ParameterizedTest(name = "{0}: EPREL {1}, merchant {2} -> {3}")
+	@CsvSource({
+			"refrigerator, 0, 39, 39",
+			"freezer, 0, 39, 39",
+			"wine-cooler, 0, 39 dB, 39",
+			"refrigerator, 0, 0,",
+			"refrigerator, 38, 0, 38",
+			"refrigerator, 38, 39, 38" })
+	void onProductKeepsTheOtherSourceOfANoiseLevelDeclaredAtZero(String vertical, String eprel, String merchant,
+			Double expected) throws Exception {
+		List<String[]> attributes = List.of(new String[] { "NOISE", eprel, "eprel" },
+				new String[] { "NIVEAU SONORE", merchant, "some-merchant.com" });
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			IndexedAttribute indexed = product.getAttributes().getIndexed().get("NOISE_LEVEL");
+			assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+		}
 	}
 
 	/**

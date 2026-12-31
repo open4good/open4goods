@@ -52,6 +52,14 @@ v2:
     - level: poor
       minBetterThan: 0.0
   criteriaScoring:  # bornes robustes V2 (GOU-1883, valeurs de GOU-1877)
+    # GOU-5789 (decision of 31/12/2026): fixed scale, 0 to 5 years or more. Under the SIGMA scale of the attribute, 3 years
+    # took the full score as soon as almost every product has 2.
+    WARRANTY:
+      normalization:
+        method: MINMAX_FIXED
+        params:
+          fixedMin: 0.0
+          fixedMax: 5.0
     WATER_CONSUMPTION:
       normalization:
         method: MINMAX_QUANTILE
