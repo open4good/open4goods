@@ -208,6 +208,32 @@ describe('buildVariantView (GOU-5764)', () => {
     expect(grid![0]![0]!.target.variant.gtin).toBe('2')
   })
 
+  // A pass of 10 minutes that crosses a batch may leave the page under two of its barcodes
+  it('marks one variant as the page when two entries stand for it', () => {
+    const result = view(
+      model({
+        128: [
+          variant('1', 'Bleu', [450], true),
+          variant('1', 'Vert', [450], true),
+          variant('2', 'Rose', [470]),
+        ],
+        256: [variant('3', 'Bleu', [539])],
+        512: [variant('1', 'Bleu', [450], true)],
+      }),
+      'new'
+    )
+
+    expect(result.colors.map(({ key }) => key)).toEqual(['Bleu', 'Rose'])
+    expect(result.lines.map(({ storage }) => storage)).toEqual([128, 256])
+    for (const choices of [
+      result.colorChoices,
+      result.lineChoices,
+      result.grid!.flat(),
+    ]) {
+      expect(choices.filter(choice => choice?.current)).toHaveLength(1)
+    }
+  })
+
   it('lists the states with a price, new first', () => {
     expect(variantBuckets(S25)).toEqual(['new', 'occasion'])
     expect(variantBuckets(model({ 128: [variant('1', 'Vert')] }))).toEqual([])

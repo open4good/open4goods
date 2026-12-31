@@ -86,12 +86,16 @@ export const buildVariantView = (
   variants: ProductVariantsDto | null | undefined,
   bucket: OfferBucket
 ): VariantView | null => {
-  const placed = placeVariants(variants ?? {})
-  const own = placed.find(({ variant }) => variant.current)
+  const all = placeVariants(variants ?? {})
+  const own = all.find(({ variant }) => variant.current)
   if (!variants || !own) {
     return null
   }
-  const lines = variants.lines ?? []
+  // The page may be listed under two of its barcodes until the next pass: one entry stands for it.
+  const placed = all.filter(item => item === own || !item.variant.current)
+  const lines = (variants.lines ?? []).filter(line =>
+    placed.some(item => item.line === line)
+  )
   const price = ({ variant }: PlacedVariant) => variantPrice(variant, bucket)
   const byPrice = (a: PlacedVariant, b: PlacedVariant) =>
     (price(a) ?? Infinity) - (price(b) ?? Infinity) || 0
