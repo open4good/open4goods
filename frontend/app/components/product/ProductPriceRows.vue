@@ -719,7 +719,9 @@ const trackOfferClick = (
       display: flex
       align-items: center
       justify-content: flex-start
-      gap: 0.35rem
+      // In a narrow card, the merchant goes under the price instead of being cut to a letter or two (GOU-5786).
+      flex-wrap: wrap
+      gap: 0 0.35rem
       width: 100%
       text-align: left
 
@@ -751,7 +753,8 @@ const trackOfferClick = (
     color: rgb(var(--v-theme-text-secondary))
 
   &__merchant
-    flex: 1 1 0
+    // Width under which it leaves the line of the price: the minimum of mobile-overflow.spec.ts.
+    flex: 1 1 2.5rem
     min-width: 0
     font-size: 0.75rem
     font-weight: 600
