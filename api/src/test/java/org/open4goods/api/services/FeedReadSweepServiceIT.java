@@ -556,8 +556,11 @@ class FeedReadSweepServiceIT {
 				// The third check of the pause: the batch wrote its products, then ends
 				if (slot.running() != null && checks.incrementAndGet() == 3) {
 					assertThat(journal.lastRead(endedMeanwhile).orElseThrow().settledAt()).isNotNull();
-					operations.save(product(ids.get(4), LAST_CHANGE, offer("fnac.com", 649.0, NOW - HOUR, null),
-							offer("merchant.example", 599.0, NOW - 20 * HOUR, feedKey)),
+					operations.save(product(ids.get(4), LAST_CHANGE,
+							offer("fnac.com", mode == Mode.ON ? 639.0 : 649.0, NOW - HOUR, null),
+							offer("merchant.example", 599.0, NOW - 20 * HOUR, feedKey),
+							// Reaches 48 h during the pause
+							offer("darty.com", 629.0, NOW - 48 * HOUR + batchMs / 4, null)),
 							IndexCoordinates.of(Product.INDEX_ALIAS));
 					slot.release();
 				} else if (checks.get() == 1) {
@@ -580,8 +583,10 @@ class FeedReadSweepServiceIT {
 					.containsExactly(mode == Mode.ON ? 5L : 0L, 0L, 0L);
 			assertThat(sweep.durationMs()).isLessThanOrEqualTo(elapsedMs - batchMs + 1);
 		}
-		assertThat(get(ids.get(4)).getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
-				.containsExactly("fnac.com");
+		assertThat(get(ids.get(4)).getPrice().getOffers()).singleElement().satisfies(offer -> {
+			assertThat(offer.getDatasourceName()).isEqualTo("fnac.com");
+			assertThat(offer.getPrice()).isEqualTo(639.0);
+		});
 	}
 
 	/**

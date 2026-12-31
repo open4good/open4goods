@@ -61,7 +61,8 @@ import co.elastic.clients.json.JsonData;
  * group whose last complete pass ({@link OfferExpiryByFeedRead#expiredBefore}) is newer than its last sweep: one sweep per
  * group and pass, whatever its number of feeds. A pass completed or a sweep cut just before a restart is thus swept after
  * it (GOU-4953). The groups go from the smallest to the largest by the offers of their last sweep, those never swept
- * after them: a large merchant does not hold back the others (GOU-5871). The sweep reads the products whose {@code price.offerFeedKeys} holds a feed of the
+ * after them: a large merchant does not hold back the others (GOU-5871). The sweep reads the products whose
+ * {@code price.offerFeedKeys} holds a feed of the
  * group, configured or not any more, by pages ({@code search_after}), and counts the offers of the group, in
  * {@code price.offers} and {@code price.feedOffers}, still within 48 h, and among them those seen before the start of
  * the pass: expired. In mode on, the products with an expired offer lose it, get their prices recomputed
