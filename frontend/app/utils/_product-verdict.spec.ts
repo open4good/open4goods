@@ -5,7 +5,6 @@ import {
   getDataQualityOn20,
   getPriceVerdict,
   getReliabilityVerdict,
-  isDataQualityBelowCategoryAverage,
 } from './_product-verdict'
 import usualPriceCases from './_usual-price-cases.json'
 
@@ -39,7 +38,6 @@ describe('data quality verdict', () => {
 
     expect(getDataQualityOn20(product)).toBeNull()
     expect(getReliabilityVerdict(product).score).toBeNull()
-    expect(isDataQualityBelowCategoryAverage(product)).toBe(false)
   })
 })
 

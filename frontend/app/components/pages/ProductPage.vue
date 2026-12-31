@@ -76,6 +76,7 @@
             <ProductVigilanceTeaser
               v-if="product"
               :product="product"
+              :impact-score-config="categoryDetail?.impactScoreConfig"
               class="mt-4"
               @click:alerts="scrollToSection(sectionIds.vigilance)"
             />
@@ -191,6 +192,7 @@
           >
             <ProductVigilanceSection
               :product="product"
+              :impact-score-config="categoryDetail?.impactScoreConfig"
               :attribute-configs="
                 categoryDetail?.attributesConfig?.configs ?? []
               "
@@ -1699,7 +1701,10 @@ const hideHeroPricingPanel = computed(() => {
 const alternativesHydrated = ref(false)
 const hasAlternatives = ref(true)
 
-const { hasAlerts: showVigilanceSection } = useProductVigilance(product)
+const { hasAlerts: showVigilanceSection } = useProductVigilance(
+  product,
+  computed(() => categoryDetail.value?.impactScoreConfig)
+)
 
 const sectionIds = {
   hero: 'hero',

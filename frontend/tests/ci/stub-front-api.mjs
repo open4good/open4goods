@@ -125,7 +125,9 @@ fixtures.set('GET /products/8806095852393', [
 /**
  * Used offers of the first cards (GOU-5775): the recorded ones are all new. In order: new and used, used alone,
  * refurbished alone, new and refurbished. A card without a new offer keeps its price and its merchant, which
- * edition-ssr-calls.spec.ts reads on the first three.
+ * edition-ssr-calls.spec.ts reads on the first three. The last two, new and used then new alone, have on each line
+ * the trend and the menu of the other offers, which take the room of the merchant (GOU-5786); their new price has
+ * four digits. A trend shows only when it names the merchant of the offer: the recorded ones name none.
  */
 const withUsedOffers = (card, index) => {
   const { bestNewOffer, newTrend, offersByCondition, ...offers } = card.offers
@@ -139,11 +141,43 @@ const withUsedOffers = (card, index) => {
       shortPrice: String(price),
     }),
   })
+  const trend = ({ price, datasourceName }) => ({
+    ...newTrend,
+    trend: 'PRICE_DECREASE',
+    actualPrice: price,
+    lastPrice: price + 20,
+    variation: -20,
+    lastPriceDatasourceName: datasourceName,
+  })
+  const withOthers = offer => [
+    offer,
+    { ...offer, price: offer.price + 30, url: `${offer.url}-other` },
+  ]
+  const dearNew = { ...bestNewOffer, price: 1469.99, shortPrice: '1470' }
+  const usedOffer = used('OCCASION', 395.99)
+  const crowdedNew = {
+    bestPrice: dearNew,
+    bestNewOffer: dearNew,
+    newTrend: trend(dearNew),
+    offersByCondition: { NEW: withOthers(dearNew) },
+  }
   const variants = [
     { ...offers, ...fresh, bestOccasionOffer: used('OCCASION', 1299.99) },
     { ...offers, bestOccasionOffer: used('OCCASION') },
     { ...offers, bestOccasionOffer: used('REFURBISHED') },
     { ...offers, ...fresh, bestOccasionOffer: used('REFURBISHED', 119.9) },
+    {
+      ...offers,
+      ...crowdedNew,
+      bestPrice: usedOffer,
+      bestOccasionOffer: usedOffer,
+      occasionTrend: trend(usedOffer),
+      offersByCondition: {
+        ...crowdedNew.offersByCondition,
+        OCCASION: withOthers(usedOffer),
+      },
+    },
+    { ...offers, ...crowdedNew },
   ]
   return variants[index] ? { ...card, offers: variants[index] } : card
 }
@@ -199,6 +233,11 @@ const EDITION_DATA = {
         fullSlug:
           '/televiseurs/8718863041000-television-philips-40pfs600912-2024',
       },
+    },
+    // Under the coverage of the first places of the televisions, on in `/category/tv` above (GOU-5788).
+    scores: {
+      ...body.scores,
+      impactScore: { ...body.scores.impactScore, realWeightCoverage: 0.695 },
     },
   }),
   '/products/7333394156125': body => ({

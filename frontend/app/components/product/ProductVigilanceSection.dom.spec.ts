@@ -4,7 +4,11 @@ import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
-import { ProductDtoFromJSON, type ProductDto } from '~~/shared/api-client'
+import {
+  ProductDtoFromJSON,
+  type ImpactScoreConfigDto,
+  type ProductDto,
+} from '~~/shared/api-client'
 import { projectProductForPage } from '~~/server/utils/product-page-projection'
 import { setsToArrays } from '~~/server/utils/sets-to-arrays'
 import tvFixture from '~~/tests/ci/fixtures/product-tv.json'
@@ -38,10 +42,6 @@ const i18nMessages = {
           description: 'Description des conflits',
           showMore: 'Voir plus',
           showLess: 'Voir moins',
-        },
-        quality: {
-          title: 'Qualité des données',
-          description: 'Score: {score}, Moyenne: {avg}',
         },
       },
       price: {
@@ -180,50 +180,6 @@ describe('ProductVigilanceSection', () => {
     )
   })
 
-  it('renders HTML in data quality description', async () => {
-    const i18n = createI18n<object, string>({
-      legacy: false,
-      locale: 'fr-FR',
-      messages: {
-        'fr-FR': {
-          product: {
-            vigilance: {
-              quality: {
-                description: 'Score: <strong>{score}</strong>/20, {avg}/20',
-              },
-            },
-          },
-        },
-      },
-    })
-
-    const wrapper = mount(ProductVigilanceSection, {
-      props: {
-        product: {
-          scores: {
-            scores: {
-              DATA_QUALITY: {
-                value: 2, // number of filled criteria, never displayed
-                relativ: { value: 2.5, avg: 4 }, // out of 5
-              },
-            },
-          },
-        },
-      },
-      global: {
-        plugins: [vuetify, i18n],
-        stubs: {
-          ProductAttributeSourcingLabel,
-        },
-      },
-    })
-
-    const description = wrapper.find(
-      '.product-vigilance__card--quality .product-vigilance__card-description'
-    )
-    expect(description.html()).toContain('<strong>10,0</strong>/20, 16,0/20')
-  })
-
   describe('same alerts as the teaser, with the real messages (GOU-5777)', () => {
     const ALERTS = {
       eol: { eprel: { onMarketEndDate: Date.UTC(2020, 0, 1) } },
@@ -234,14 +190,7 @@ describe('ProductVigilanceSection', () => {
           },
         },
       },
-      // 3701542105884: many filled criteria, still under the average.
-      quality: {
-        scores: {
-          scores: {
-            DATA_QUALITY: { value: 9, relativ: { value: 4.09, avg: 4.26 } },
-          },
-        },
-      },
+      quality: { scores: { impactScore: { realWeightCoverage: 0.795 } } },
       competition: { offers: { offersByCondition: { NEW: [{ price: 100 }] } } },
       'near-model': {
         base: {
@@ -255,13 +204,18 @@ describe('ProductVigilanceSection', () => {
       },
     }
 
+    const IMPACT_SCORE_CONFIG: ImpactScoreConfigDto = {
+      reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
+    }
+
     const mountWithMessages = (
       component: typeof ProductVigilanceSection | typeof ProductVigilanceTeaser,
       product: object,
-      locale = 'fr-FR'
+      locale = 'fr-FR',
+      impactScoreConfig = IMPACT_SCORE_CONFIG
     ) =>
       mount(component as typeof ProductVigilanceSection, {
-        props: { product: product as ProductDto },
+        props: { product: product as ProductDto, impactScoreConfig },
         global: {
           plugins: [
             vuetify,
@@ -312,28 +266,19 @@ describe('ProductVigilanceSection', () => {
     it.each([
       ['no data', {}],
       [
-        'few filled criteria but a score above the average',
+        'the threshold reached, few criteria for the category (GOU-5788)',
         {
           scores: {
+            impactScore: { realWeightCoverage: 0.8 },
             scores: {
-              DATA_QUALITY: { value: 2, relativ: { value: 4.5, avg: 3 } },
+              DATA_QUALITY: { value: 9, relativ: { value: 4.09, avg: 4.26 } },
             },
           },
         },
       ],
       [
-        'an average known on the absolute scale only',
-        {
-          scores: {
-            scores: {
-              DATA_QUALITY: {
-                value: 2,
-                relativ: { value: 2.5 },
-                absolute: { avg: 9 },
-              },
-            },
-          },
-        },
+        'an unknown coverage',
+        { scores: { impactScore: { realWeightCoverage: null } } },
       ],
     ])('shows neither card nor teaser: %s', (_name, product) => {
       expect(cardsOf(product)).toEqual([])
@@ -341,6 +286,40 @@ describe('ProductVigilanceSection', () => {
         false
       )
     })
+
+    it('shows neither card nor teaser in a category without reserved places (GOU-5788)', () => {
+      for (const component of [
+        ProductVigilanceSection,
+        ProductVigilanceTeaser,
+      ]) {
+        const wrapper = mountWithMessages(
+          component,
+          ALERTS.quality,
+          'fr-FR',
+          {}
+        )
+        expect(
+          wrapper
+            .find('.product-vigilance__card, .product-vigilance-teaser')
+            .exists()
+        ).toBe(false)
+      }
+    })
+
+    it.each(['fr-FR', 'en-US', 'de-AT'])(
+      'gives both percents, never rounded up, in %s (GOU-5788)',
+      locale => {
+        const text = mountWithMessages(
+          ProductVigilanceSection,
+          ALERTS.quality,
+          locale
+        )
+          .find('.product-vigilance__card--quality')
+          .text()
+        expect(text.match(/\d+(?=\s?%)/g)).toEqual(['79', '80'])
+        expect(text).not.toMatch(/[{}]|\/20/)
+      }
+    )
 
     it.each([
       ['fr-FR', "Voir l'offre", 'Voir les 2 offres'],
