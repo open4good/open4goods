@@ -500,3 +500,38 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   deux étapes.
 - **Retour arrière** : l'ordre inverse. Vider la propriété de front-api (listes et phrases suivent au redémarrage), puis
   celle de api (les rangs suivent au calcul suivant).
+
+## Consommation à l'arrêt : la veille d'Icecat n'est plus lue (31/12/2026)
+
+- **Décision** : en attente de l'accord du CTO (GOU-5758). Poids des critères, bornes et formule ne changent pas.
+- **Motif** : `POWER_CONSUMPTION_OFF` lisait la veille d'Icecat, "Consommation d'énergie (mode veille)". Exemple : le
+  Haier H65M92FUX, 0,5 W chez Icecat et 0 W à l'arrêt dans EPREL.
+- **Règle** : la veille d'Icecat (caractéristique 2036) et son libellé ne remplissent plus l'arrêt, dans toutes les
+  catégories. L'arrêt vient d'EPREL, puis de l'arrêt d'Icecat (2034, "Consommation électrique (arrêt)"), puis des
+  marchands. Les deux chemins sont à retirer ensemble : l'agrégation cherche l'identifiant Icecat avant le libellé, et un
+  marchand donne le libellé sans identifiant.
+- **Clés** : synonyme retiré de `attributes/POWER_CONSUMPTION_OFF.yml` ; `icecatFeatureId: 2036` retiré des dix matrices
+  qui l'avaient.
+- **`POWER_CONSUMPTION_STANDBY` n'est pas alimenté à la place** :
+  - téléviseurs : aucune note n'y gagne, et l'attribut sert au coût annuel (`UsageCostAggregationService`), qui se calcule
+    même sans la puissance en marche. Un millier de téléviseurs sans EPREL afficheraient un coût de moins de 1 euro par an ;
+  - lave-vaisselle : 4 notes bougeraient, de 0,08 point au plus. Lave-linge et climatiseurs n'ont pas cet attribut.
+- **Effets** (`ImpactScoreSimulationTest`, données ouvertes du 27/12/2026, règles des téléviseurs de GOU-5744 comprises ;
+  **à refaire sur un export de prod**) :
+
+  | Catégorie | Notés avant / après | Valeurs retirées | Plus de 0,05 point | Plus de 0,5 | 80 % du poids renseigné |
+  |---|---:|---:|---:|---:|---:|
+  | Téléviseurs | 1 986 / 1 977 | 1 312 | 607 | 3 | 1 470 / 542 |
+  | Lave-linge | 2 040 / 2 040 | 0 | 0 | 0 | 1 782 / 1 782 |
+  | Lave-vaisselle | 1 283 / 1 283 | 55 | 7 | 0 | 1 256 / 1 256 |
+  | Climatiseurs | 111 / 111 | 3 | 3 | 2 | 32 / 32 |
+
+  Les dix meilleures notes ne changent dans aucune des quatre catégories. Avec les dix premières places réservées
+  (éteintes en prod), un téléviseur sur dix change.
+- **Téléviseurs qui perdent leur note** : neuf, à 50,6 % du poids renseigné avant et 47,0 % après, pour un seuil de 50 %.
+- **Valeur déjà stockée** : elle disparaît au calcul suivant, qui reconstruit les attributs avant de noter. Une fiche sans
+  offre perd la valeur mais garde son ancienne note.
+- **Limite** : quand Icecat donne l'arrêt et la veille d'une même fiche, une seule des deux était gardée. Les données
+  ouvertes ne disent pas laquelle : les pertes sont donc un maximum.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : revert de la PR, puis le calcul suivant.
