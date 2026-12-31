@@ -23,6 +23,7 @@ import org.open4goods.api.services.metriks.GoogleSearchConsoleService;
 import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
+import org.open4goods.api.services.ImpactScoreHistoryIndexer;
 import org.open4goods.api.services.ImpactScoreHistoryWriter;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
@@ -126,6 +127,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.support.ResourcePatternResolver;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.scheduling.TaskScheduler;
@@ -281,6 +283,13 @@ public class ApiConfig {
 				java.time.Clock.systemUTC());
 	}
 
+	/** Index of the weekly ImpactScore points of each product, built from the files of the history (GOU-5827). */
+	@Bean
+	ImpactScoreHistoryIndexer impactScoreHistoryIndexer(ElasticsearchOperations elasticsearchOperations) {
+		return new ImpactScoreHistoryIndexer(java.nio.file.Path.of(apiProperties.getImpactScoreHistoryFolder()),
+				new ImpactScoreHistoryRepository(elasticsearchOperations));
+	}
+
 	/**
 	 * Dated copy of the ImpactScore open data after each pass that published its files (GOU-5818).
 	 */
@@ -294,7 +303,7 @@ public class ApiConfig {
 	}
 
 	@Bean
-	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository, ImpactScoreHistoryWriter impactScoreHistoryWriter,
+	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository, ImpactScoreHistoryWriter impactScoreHistoryWriter, ImpactScoreHistoryIndexer impactScoreHistoryIndexer,
 			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget, FeedReadJournalService feedReadJournalService,
 			SameProductSettings sameProductSettings, GoogleSearchConsoleService googleSearchConsoleService) {
 		BatchService batchService = new BatchService(aggregationFacadeService, completionFacadeService, verticalsConfigService, productRepository,  feedIndexingService, feedService, serialisationService, resourceService, apiProperties);
@@ -304,6 +313,7 @@ public class ApiConfig {
 		batchService.setEprelMatchMetrics(eprelMatchMetrics);
 		batchService.setImpactScoreSnapshotRepository(impactScoreSnapshotRepository);
 		batchService.setImpactScoreHistoryWriter(impactScoreHistoryWriter);
+		batchService.setImpactScoreHistoryIndexer(impactScoreHistoryIndexer);
 		batchService.setFrozenForReindex(!reindexTarget.isBlank());
 		batchService.setSameProduct(sameProductSettings);
 		batchService.setPageClicks(new ProductPageClicks(googleSearchConsoleService));

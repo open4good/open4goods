@@ -14,10 +14,22 @@
 
 import * as runtime from '../runtime'
 import {
+  type ImpactScoreHistory,
+  ImpactScoreHistoryFromJSON,
+  ImpactScoreHistoryToJSON,
+} from '../models/ImpactScoreHistory'
+import {
   type ImpactScoreSnapshot,
   ImpactScoreSnapshotFromJSON,
   ImpactScoreSnapshotToJSON,
 } from '../models/ImpactScoreSnapshot'
+
+export interface ImpactScoreHistoryRequest {
+  /**
+   * Barcode of the product.
+   */
+  gtin: number
+}
 
 export interface SnapshotsRequest {
   /**
@@ -38,6 +50,91 @@ export interface SnapshotsRequest {
  *
  */
 export class ImpactScoreApi extends runtime.BaseAPI {
+  /**
+   * Creates request options for impactScoreHistory without sending the request
+   */
+  async impactScoreHistoryRequestOpts(
+    requestParameters: ImpactScoreHistoryRequest
+  ): Promise<runtime.RequestOpts> {
+    if (requestParameters['gtin'] == null) {
+      throw new runtime.RequiredError(
+        'gtin',
+        'Required parameter "gtin" was null or undefined when calling impactScoreHistory().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/products/{gtin}/impact-score-history`
+    urlPath = urlPath.replace(
+      '{gtin}',
+      encodeURIComponent(String(requestParameters['gtin']))
+    )
+
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * One point per week, and the last change of the displayed score with its cause. A product without history, or not known, gets an empty list, never a 404.
+   * ImpactScore history of a product
+   */
+  async impactScoreHistoryRaw(
+    requestParameters: ImpactScoreHistoryRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<ImpactScoreHistory>> {
+    const requestOptions =
+      await this.impactScoreHistoryRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      ImpactScoreHistoryFromJSON(jsonValue)
+    )
+  }
+
+  /**
+   * One point per week, and the last change of the displayed score with its cause. A product without history, or not known, gets an empty list, never a 404.
+   * ImpactScore history of a product
+   */
+  async impactScoreHistory(
+    requestParameters: ImpactScoreHistoryRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<ImpactScoreHistory> {
+    const response = await this.impactScoreHistoryRaw(
+      requestParameters,
+      initOverrides
+    )
+    return await response.value()
+  }
+
   /**
    * Creates request options for snapshots without sending the request
    */

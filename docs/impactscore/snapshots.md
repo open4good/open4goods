@@ -53,3 +53,29 @@ python3 scripts/impactscore/convert_history_jsonl.py \
 ```
 
 La date est `--date`, ou le nom du dossier de l'export.
+
+# Historique d'un produit, pour sa fiche (GOU-5827)
+
+Les fichiers quotidiens restent la seule source. Un index à part en tire un document par GTIN ; rien n'est ajouté au document produit.
+
+- **Stockage** : index Elasticsearch `impactscore-history` (créé au premier écrit), id = GTIN sans zéros de tête (`ImpactScoreHistory`). Seul `verticalId` est interrogeable, les points et la cause sont stockés sans être indexés.
+- **Contenu** : **un point par semaine** ISO (le dernier jour noté) avec la note, le nombre de produits classés derrière, l'effectif, la version et le `scaleId` ; le premier jour de la note affichée ; le dernier changement et sa cause.
+- **Écriture** : `BatchService.batch(vertical)`, juste après l'écriture des fichiers du jour (`ImpactScoreHistoryIndexer`). Tous les fichiers de la verticale sont relus à chaque fois : un fichier corrigé ou repris est pris en compte au batch suivant. Un échec est journalisé (`ERROR`) et n'arrête jamais le batch.
+- **Reconstruction complète** : `POST /batch/impactscore-history/rebuild` (api, clé d'administration) supprime l'index et le réécrit depuis tous les fichiers. La fiche n'affiche plus d'historique pendant l'opération.
+- **Lecture** : `GET /products/{gtin}/impact-score-history` (front-api). Un produit sans historique reçoit une liste vide, jamais une 404.
+
+## Cause du dernier changement
+
+Un changement se lit sur la note affichée, à une décimale.
+
+| Cause | Quand | Phrase sur la fiche |
+|---|---|---|
+| `NEW_VERSION` | la version de la méthode a changé | la méthode est passée en version N, le produit n'a pas changé |
+| `PRODUCT_DATA` | même version, même révision et même `scaleId` | une donnée du produit a été corrigée |
+| `UNKNOWN` | l'échelle a bougé ou n'est pas connue | aucune : le produit n'a peut-être pas changé |
+
+En version 2, le `scaleId` change presque chaque jour : la cause y est donc le plus souvent `UNKNOWN`.
+
+## Sur la fiche
+
+La phrase est dans le HTML du serveur. La courbe est repliée ; ses points et ECharts se chargent à l'ouverture. Elle n'est proposée qu'à partir de trois points dans la version en cours, et trace une ligne par version, jamais de trait de l'une à l'autre.

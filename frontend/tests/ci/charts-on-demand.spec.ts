@@ -97,6 +97,30 @@ test('the product page draws its impact and price charts', async ({
   })
 })
 
+// GOU-5827: the sentence is in the server HTML, the curve of the score is folded and comes on demand.
+test('the product page draws the history of its score when it is opened', async ({
+  page: firstPage,
+}) => {
+  await replayOnFreeze(firstPage, async ({ page }) => {
+    const { errors } = watch(page)
+    const response = await page.goto(
+      '/lave-vaisselles/7333394156125-lave-vaisselle-electrolux-e62lc100s911572168',
+      { waitUntil: 'load' }
+    )
+    expect(await response!.text()).toContain(
+      'Note passée de 12,4 à 11,8 le 19 janvier 2027 : la méthode est passée en version 3.'
+    )
+    await waitForHydration(page)
+    await scrollThrough(page)
+
+    const history = page.getByTestId('impact-history')
+    await expect(history.locator('canvas')).toHaveCount(0)
+    await history.getByRole('button').click()
+    await expectDrawn(page, '.impact-history__chart')
+    expect(errors).toEqual([])
+  })
+})
+
 // GOU-5324: the price history was hidden up to 768 px, although the button of the page promises it.
 for (const width of [390, 768]) {
   test.describe(`${width} px touch screen`, () => {
