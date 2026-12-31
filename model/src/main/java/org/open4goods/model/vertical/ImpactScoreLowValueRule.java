@@ -12,6 +12,6 @@ public enum ImpactScoreLowValueRule {
 	/** The mean of the lowest quarter of the known values. */
 	WORST_QUARTER_MEAN,
 
-	/** The first quartile, or the mean of all the known values when the first quartile is the best known one. */
+	/** The first quartile, or the mean of the lowest quarter when the first quartile equals the best known value. */
 	P25_ELSE_MEAN
 }

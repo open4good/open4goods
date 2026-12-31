@@ -254,6 +254,29 @@ class ImpactScoreMethodologyOverrideTest {
     }
 
     @Test
+    void emptyDormantV3BlockDoesNotStopTheStartup() {
+        // Neither a matrix nor a rule filled in: a validation error, never an exception
+        var tv = loadFrom(new Resources(Map.of("tv.yml", """
+
+                v3:
+                  criteriasPonderation:
+                  criteriaScoring:
+                    WARRANTY: {}
+                  criteriaValueTables:
+                    WARRANTY: {}
+                  notApplicable:
+                    - {attribute: TYPE, values: [OTHER]}
+                    -
+                """))).getConfigById("tv");
+
+        assertThat(tv.getImpactScoreConfig().effectiveMethodologyVersion()).isEqualTo(2);
+        assertThat(ImpactScoreMethodology.validate(tv.getImpactScoreConfig(), tv)).contains(
+                "v3.criteriasPonderation is empty", "v3.criteriaScoring WARRANTY has no normalization method",
+                "v3.criteriaValueTables WARRANTY has no source", "v3.notApplicable has a rule without criterion",
+                "v3.notApplicable has an empty rule");
+    }
+
+    @Test
     void scaleFileIsReadOrFailsTheStartup() {
         VerticalsConfigService service = loadFrom(new Resources(Map.of(
                 SCALES + "tv.v3.yml", """

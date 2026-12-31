@@ -1240,10 +1240,10 @@ class VerticalYamlValidationTest {
         assertThat(ImpactScoreMethodology.validate(config, tv)).containsExactlyInAnyOrder(
             "v2.criteriaChecks POWER_CONSUMPTION_SDR: min 3.0 is above max 1.0",
             "v2.criteriaChecks POWER_CONSUMPTION_OFF checks nothing",
-            "v2.criteriaChecks NOT_WEIGHTED is not weighted by v2.criteriasPonderation");
+            "v2.criteriaChecks NOT_WEIGHTED is not weighted by v2.criteriasPonderation nor by v3.criteriasPonderation");
         assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
         assertThat(ImpactScoreMethodology.dormantV2Errors(config, tv)).isEmpty();
-        assertThat(ImpactScoreMethodology.criteriaCheckErrors(config.getV2()))
+        assertThat(ImpactScoreMethodology.criteriaCheckErrors(config))
             .containsExactlyInAnyOrderElementsOf(ImpactScoreMethodology.validate(config, tv));
     }
 
@@ -1576,6 +1576,8 @@ class VerticalYamlValidationTest {
             "not a raw attribute name");
         assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable("WARRANTY", "TYPE", " "))),
             "no value or a blank value");
+        assertV3Refused(config -> config.getV3().setNotApplicable(List.of(notApplicable(null, "TYPE", "OTHER"))),
+            "v3.notApplicable has a rule without criterion");
         assertV3Refused(config -> config.getV3().setCriteriaValueTables(Map.of("NOISE_LEVEL", panelTable())),
             "v3.criteriaValueTables NOISE_LEVEL is not weighted by v3.criteriasPonderation");
     }
@@ -1594,10 +1596,16 @@ class VerticalYamlValidationTest {
         config.refreshMethodologyRevision();
         assertThat(config.getMethodologyRevision()).isEqualTo(revision);
         assertThat(config.criterionValueTable("DIAGONALE_POUCES")).isNull();
+        // Its post-batch check too is written in advance, and read once version 3 is active
+        ImpactScoreCriterionCheck check = new ImpactScoreCriterionCheck();
+        check.setOfficialSource(true);
+        config.getV2().getCriteriaChecks().put("DIAGONALE_POUCES", check);
+        assertThat(config.criteriaChecks()).doesNotContainKey("DIAGONALE_POUCES");
         assertThat(ImpactScoreMethodology.validate(config, tv)).isEmpty();
 
         config.setMethodologyVersion(3);
         assertThat(config.criterionValueTable("DIAGONALE_POUCES")).isNotNull();
+        assertThat(config.criteriaChecks()).containsEntry("DIAGONALE_POUCES", check);
         assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false)).isEmpty();
 
         config.setMethodologyVersion(2);
