@@ -658,7 +658,7 @@ class RemoteFileCachingServiceTest {
             }
 
             assertThat(download.get(5, TimeUnit.SECONDS)).isInstanceOf(IOException.class);
-            assertThat(interrupted).hasValue(!cancel);
+            assertThat(interrupted.get()).isEqualTo(!cancel);
             assertThat(server.requests).hasValue(1);
             assertThat(warnings(appender)).hasSize(1);
             assertThat(workFolder()).isEmptyDirectory();
