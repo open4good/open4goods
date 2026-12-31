@@ -11,6 +11,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
@@ -333,9 +334,22 @@ public class ImpactScoreHistoryWriter {
 			try (OutputStream out = Files.newOutputStream(tmp)) {
 				content.write(out);
 			}
+			makeReadable(tmp);
 			Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
 		} finally {
 			Files.deleteIfExists(tmp);
+		}
+	}
+
+	/**
+	 * Sets {@code rw-r--r--}: temporary files are created as 0600, which the read-only account that copies the history
+	 * off the host cannot read (GOU-5834). No-op on file systems without POSIX permissions.
+	 */
+	private static void makeReadable(Path path) throws IOException {
+		try {
+			Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-r--r--"));
+		} catch (UnsupportedOperationException e) {
+			logger.debug("POSIX permissions not supported for {}", path);
 		}
 	}
 
