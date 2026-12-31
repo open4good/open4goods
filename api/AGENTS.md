@@ -1330,6 +1330,11 @@ redémarrage les garde. Fichier absent ou illisible (alors renommé `.corrupt-<m
   balayage est refait après le redémarrage.
 - Après la pause, l'index des produits est rafraîchi (`_refresh`). Le batch écrit des prix sans toujours avancer
   `lastChange` : une fiche lue dans sa version d'avant passerait la garde du script et écraserait ces prix.
+- En `on`, l'index est rafraîchi avant la première page de **chaque groupe balayé**, batch vu ou non (GOU-5892) : un batch
+  commencé et fini entre deux contrôles ne provoque pas de pause. Un seul rafraîchissement par groupe (la pause d'avant
+  le groupe n'en fait pas en plus), sauf si un batch démarre pendant celui-ci. S'il échoue (shard en échec compris),
+  `WARN` `Sweep of group ... not started, index ... not refreshed` : rien n'est lu ni noté, le contrôle suivant reprend
+  le groupe. En `dry-run`, seule une pause rafraîchit l'index.
 - Les offres restent comptées à l'heure du début du balayage. Les prix écrits en `on` sont calculés à cette heure plus la
   durée des pauses, pour ne pas garder une offre qui a dépassé les 2 jours entre-temps. `durationMs` ne compte pas les pauses.
 - Journal : une ligne `INFO` au début (`... paused: <batch> in progress`) et une à la fin (`... resumed after a pause of
