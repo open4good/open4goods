@@ -6,14 +6,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.function.Predicate;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.completion.SameProductCorrectionTable.Entry;
 import org.open4goods.api.services.completion.SameProductCorrectionTable.Rejection;
+import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductDuplicateGroups;
+import org.open4goods.model.product.ProductModelGroup.Confidence;
+import org.open4goods.model.product.ProductModelGroup.Relation;
+import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.SameProductCorrections.Correction;
 import org.open4goods.model.product.SameProductCorrections.Decision;
 import org.open4goods.model.product.SameProductCorrections.NameCorrection;
+import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.vertical.VerticalConfig;
 
 /**
  * Corrections table of the same product rule (ADR 0027, GOU-5502): the table shipped with the api, and the entries
@@ -23,6 +35,9 @@ class SameProductCorrectionTableTest {
 
 	private static final String HEADER = String.join(",", SameProductCorrectionTable.COLUMNS);
 	private static final String TAIL = ",https://example.org/a,2026-12-29,Dev (GOU-1),QA (GOU-2),";
+
+	private static final long NOW = 1_798_675_200_000L;
+	private static final Duration MAX_AGE = Duration.ofDays(2);
 
 	private static final Predicate<String> HAS_VARIANTS = "smartphones"::equals;
 
@@ -37,6 +52,30 @@ class SameProductCorrectionTableTest {
 			assertThat(table.find(4002516740599L, 4002516740612L)).map(Correction::decision).contains(Decision.SEPARATE);
 			assertThat(table.find(4002516740599L, 4002516740605L)).map(Correction::decision).contains(Decision.SEPARATE);
 		}
+	}
+
+	/** GOU-5876: the old Candy reference leaves, the two pages of the new one stay joined (real pages and titles). */
+	@Test
+	void shippedTableSeparatesTheOldCandyReferenceAndKeepsTheTwoPagesOfTheNewOneJoined() throws IOException {
+		Product refurbished = candy(658606288195L, "CS1410TXME/FR", "Lave-linge hublot Candy cs1410txme/fr reconditionne",
+				3);
+		Product current = candy(8059019095486L, "CS1410TXME/FR", "Lave-linge hublot CANDY CS1410TXME/FR", 1);
+		Product old = candy(8059019006918L, "CS1410TXME/1-47", "Lave-Linge Hublot CANDY CS1410TXME/1-47", 0);
+		List<Product> pages = List.of(old, current, refurbished);
+
+		assign(pages, SameProductCorrections.NONE);
+		assertThat(old.getModelGroup().getGtins()).as("joined by the rule alone").hasSize(3);
+
+		try (var input = getClass().getResourceAsStream("/same-product/same-product-corrections.csv")) {
+			assign(pages, SameProductCorrectionTable.read(input, HAS_VARIANTS));
+		}
+		assertThat(List.of(current, refurbished)).allSatisfy(page -> {
+			assertThat(page.getModelGroup().getRelation()).isEqualTo(Relation.SAME_PRODUCT);
+			assertThat(page.getModelGroup().getGtins()).containsExactlyInAnyOrder(current.gtin(), refurbished.gtin());
+		});
+		assertThat(old.getModelGroup().getRelation()).isEqualTo(Relation.UNCERTAIN);
+		assertThat(old.getModelGroup().getConfidence()).isEqualTo(Confidence.CONTRADICTED);
+		assertThat(old.getModelGroup().getGtins()).containsExactly(old.gtin());
 	}
 
 	@Test
@@ -109,6 +148,34 @@ class SameProductCorrectionTableTest {
 				.isInstanceOf(IllegalArgumentException.class);
 		assertThat(SameProductCorrectionTable.load("classpath:same-product/absent.csv", HAS_VARIANTS).entries()).isEmpty();
 		assertThat(SameProductCorrectionTable.load(" ", HAS_VARIANTS).entries()).isEmpty();
+	}
+
+	/** The two steps of the batch: the duplicate groups, then the verdicts. */
+	private static void assign(List<Product> pages, SameProductCorrections corrections) {
+		VerticalConfig vertical = new VerticalConfig();
+		vertical.setId("washing-machine");
+		ProductDuplicateGroups.assign(pages, vertical, NOW, MAX_AGE);
+		SameProductGroups.assign(pages, vertical, corrections, NOW, MAX_AGE);
+	}
+
+	private static Product candy(long id, String model, String title, int offers) {
+		Product product = new Product(id);
+		product.setVertical("washing-machine");
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "CANDY");
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, model);
+		product.setOfferNames(new LinkedHashSet<>(List.of(title)));
+		for (int i = 0; i < offers; i++) {
+			AggregatedPrice offer = new AggregatedPrice();
+			offer.setPrice(400.0 + i);
+			offer.setDatasourceName("shop-" + i);
+			offer.setTimeStamp(NOW);
+			product.getPrice().getOffers().add(offer);
+			if (i == 0) {
+				product.getPrice().setMinPrice(offer);
+			}
+		}
+		product.setOffersCount(offers);
+		return product;
 	}
 
 	private static SameProductCorrectionTable read(String... lines) throws IOException {

@@ -9,6 +9,10 @@ its titles (`VariantTitles`) is wrong.
 - Table: [`api/src/main/resources/same-product/same-product-corrections.csv`](../../api/src/main/resources/same-product/same-product-corrections.csv).
   First pair (GOU-5746): Samsung The Frame `QE55LS03` of 2019 (`QE55LS03RAU`) against `QE55LS03AAU` of 2021,
   that the rule cannot separate, since a title may leave out the last 3 characters of the model.
+- A `SEPARATE` line also serves doubt: two references of the manufacturer that nothing proves to be the same appliance
+  stay separate (GOU-5876, such as the Candy `/1-47` and `/FR`, two EPREL records with almost equal values). Its
+  `comment` then says "two manufacturer references, not proven to be the same appliance", never "different appliance".
+  The page only says that the manufacturer lists two references (`product.vigilance.nearModel.separate`).
 - Loader and validation: `SameProductCorrectionTable` (api). Location: `same-product.corrections-location`; blank, no
   correction is applied.
 - Rule: [duplicate product pages](../architecture/duplicate-product-pages.md#same-product-proof),
@@ -52,6 +56,8 @@ that cannot be read, gives an empty table (error log), and the batch runs with t
   `modelGroup.candidateKey`). A `SAME` pair across two groups does nothing: fix the brand or the `MODEL` first.
 - `SAME` joins the page to every page already joined with the other one. `SEPARATE` with one joined page keeps the
   page out of the group, even with a `SAME` pair with another one.
+- The master page of the duplicate group is judged first. When `SEPARATE` lines set one page apart from several others
+  and that page becomes the master, the others stay apart from each other too, unless a `SAME` line joins them.
 - The verdict carries a `CORRECTION` evidence with the proof URL. The batch log line
   `Same product proof of vertical ...`, or `Variant lines of vertical ...`, counts these pages (`corrected by the
   table`). For `NAME`, the evidence is named `NAME`.
