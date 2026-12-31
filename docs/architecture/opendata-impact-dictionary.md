@@ -22,6 +22,14 @@ Chaque fichier contient tous les produits connus de la catégorie, y compris ceu
 
 Pour chaque critère, et pour chaque colonne d'information : une colonne de valeur `{critere}` (suffixée de l'unité quand elle existe, ex. `warranty_year`) et une colonne `{critere}_source` (sources qui confirment la valeur publiée, par ordre alphabétique, séparées par ` | ` ; vide quand aucune source ne porte cette valeur ; la fiche produit liste aussi les sources contraires). Comparaison : texte normalisé ; pour `WARRANTY` (années) et `WEIGHT` (kg), la valeur brute de la source est d'abord convertie dans l'unité publiée ("24 mois" = 2, "52000 g" = 52, "5,20 kg" = 5.2), comparée à 2 décimales. Les parsers d'agrégation sont dans le module `api`, inaccessible d'ici : cette conversion en reprend les unités courantes (GOU-2313). Date de la source : non disponible dans l'index, voir `last_updated`.
 
+### Lire `{critere}` et `{critere}_source`
+
+- `{critere}` porte **la valeur retenue** pour le produit : une seule valeur, même quand plusieurs sources en donnent.
+- `{critere}_source` nomme **les sources qui confirment cette valeur**, pas toutes celles qui ont décrit le produit. Une source qui donne une autre valeur n'y figure pas, et aucune valeur propre à une source n'est écrite.
+- **Un désaccord entre sources ne se lit donc pas dans ce fichier.** Une source absente de `{critere}_source` peut n'avoir rien déclaré pour ce critère, ou avoir déclaré autre chose : le fichier ne distingue pas les deux cas. La fiche du produit (`nudger_url`) liste aussi les sources contraires.
+
+Exemple, fichier `impact-freezer` du 20/12/2026 : sur 820 lignes avec une garantie, 579 citent EPREL comme source de la classe énergie, et 37 d'entre elles ne le citent pas pour la garantie. Rien dans le fichier ne dit si EPREL n'indique pas de garantie pour ces produits ou en indique une autre.
+
 La valeur d'une colonne d'information peut venir d'Icecat ou d'un marchand, sans étiquette EPREL : la colonne `_source` le dit.
 
 ## air-conditioner (`impact-air-conditioner.zip`)
