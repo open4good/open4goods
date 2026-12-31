@@ -375,7 +375,7 @@ public class VerticalsConfigService {
 			impactScoreConfig.setMethodologyVersionOverride(methodologyVersionOverrides.get(vertical.getId()));
 			impactScoreConfig.setBrandCriteriaEnabled(brandCriteriaVerticals.contains(vertical.getId()));
 			if (impactScoreConfig.isV3Active()) {
-				impactScoreConfig.applyScale(readScale(vertical.getId()), vertical.getAttributesConfig());
+				impactScoreConfig.setScale(readScale(vertical.getId()));
 			}
 			List<String> errors = ImpactScoreMethodology.blockingErrors(impactScoreConfig, vertical);
 			if (!errors.isEmpty()) {
@@ -398,6 +398,7 @@ public class VerticalsConfigService {
 						+ "blocking, no score change): {}", vertical.getId(), String.join("; ", checks));
 			}
 			impactScoreConfig.refreshMethodologyRevision();
+			impactScoreConfig.refreshScaleRevision(vertical.getAttributesConfig());
 			if (impactScoreConfig.getMethodologyVersionOverride() != null) {
 				logger.warn("ImpactScore methodology of vertical {} forced to version {} by the environment",
 						vertical.getId(), impactScoreConfig.getMethodologyVersionOverride());

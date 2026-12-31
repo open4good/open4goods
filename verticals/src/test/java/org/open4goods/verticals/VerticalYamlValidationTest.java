@@ -1515,7 +1515,7 @@ class VerticalYamlValidationTest {
             .containsExactly("methodologyVersion 3 is not one of [1, 2]");
         assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false)).isEmpty();
 
-        config.applyScale(null, tv.getAttributesConfig());
+        config.setScale(null);
         assertThat(ImpactScoreMethodology.activeBlockErrors(config, tv, false))
             .containsExactly("methodology version 3 requires the scale file scales/tv.v3.yml");
 
@@ -1659,7 +1659,7 @@ class VerticalYamlValidationTest {
             bounds.setLowValue(2.0);
             scale.getCriteria().put(key, bounds);
         });
-        config.applyScale(scale, vertical.getAttributesConfig());
+        config.setScale(scale);
         return config;
     }
 

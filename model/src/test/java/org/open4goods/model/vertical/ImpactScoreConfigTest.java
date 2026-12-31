@@ -373,7 +373,8 @@ class ImpactScoreConfigTest {
         for (int version : List.of(1, 2)) {
             ImpactScoreConfig with = configWithV3();
             with.setMethodologyVersion(version);
-            with.applyScale(scale(), null);
+            with.setScale(scale());
+            with.refreshScaleRevision(null);
             ImpactScoreConfig without = configWithV3();
             without.setMethodologyVersion(version);
             without.setV3(null);
@@ -439,7 +440,8 @@ class ImpactScoreConfigTest {
         a.setKey("A");
         a.setNumericMapping(new HashMap<>(Map.of("G", 0.0)));
         attribute.accept(a);
-        changed.applyScale(changedScale, new AttributesConfig(List.of(a)));
+        changed.setScale(changedScale);
+        changed.refreshScaleRevision(new AttributesConfig(List.of(a)));
         return changed.getScaleRevision();
     }
 

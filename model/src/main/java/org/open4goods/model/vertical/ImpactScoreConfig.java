@@ -575,17 +575,15 @@ public class ImpactScoreConfig {
 	}
 
 	/**
-	 * Sets the frozen scale and computes {@link #getScaleRevision()}.
+	 * Recomputes {@link #getScaleRevision()} from {@link #getScale()}, once the scale is validated.
 	 *
-	 * @param scale            the scale of the vertical, {@code null} for none
 	 * @param attributesConfig the attributes of the vertical, once merged
 	 */
-	public void applyScale(ImpactScoreScale scale, AttributesConfig attributesConfig) {
-		this.scale = scale;
-		this.scaleRevision = scale == null ? null : scaleFingerprint(scale, attributesConfig);
+	public void refreshScaleRevision(AttributesConfig attributesConfig) {
+		scaleRevision = scale == null ? null : scaleFingerprint(attributesConfig);
 	}
 
-	private String scaleFingerprint(ImpactScoreScale scale, AttributesConfig attributesConfig) {
+	private String scaleFingerprint(AttributesConfig attributesConfig) {
 		StringBuilder canonical = new StringBuilder("scale|coverage=").append(decimal(minRealWeightCoverage()))
 				.append("|count=").append(minRealCriteriaCount());
 		new TreeMap<>(activeCriteriasPonderation()).forEach((key, weight) -> {
@@ -659,6 +657,13 @@ public class ImpactScoreConfig {
 	 */
 	public ImpactScoreScale getScale() {
 		return scale;
+	}
+	/**
+	 * @param scale the scale of the vertical, {@code null} for none; {@link #refreshScaleRevision} follows
+	 */
+	public void setScale(ImpactScoreScale scale) {
+		this.scale = scale;
+		this.scaleRevision = null;
 	}
 	public boolean isBrandCriteriaEnabled() {
 		return brandCriteriaEnabled;
