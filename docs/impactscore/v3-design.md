@@ -304,8 +304,12 @@ Already deployed before the switch:
    version alone find no rated product until the batch (`CategoryStatsService`);
 4. a scale that is not `provisional` (section 3), generated again from a production export.
    The start refuses a provisional one;
-5. with the setting of section 9, a copy of the index: the batch replaces the version 2
-   scores of the products without offers.
+5. with the setting of section 9 only, a copy of the index: the batch replaces the version 2
+   scores of the products without offers;
+6. with the setting of section 9 only, if the open data file holds the scores of version 3:
+   an export whose check also counts the products without offers, as the batch scores them
+   too, and a documentation that tells the reusers that the file holds more scores than
+   ranked products.
 
 On the day, a weekday: the batch must run before the weekly open data export, on Saturday at
 20:00 (`open-data-config.generation-cron`).
@@ -351,10 +355,14 @@ excluded (`BatchService.scoreWithoutOffers`):
 | data quality, attributes out of the matrix, other `BRAND_*` scores | not recomputed: they follow the products of a batch. The last stored ones stay |
 | composites (`compositeScores`) | removed: they would sum up the former criteria |
 
-The products with offers, their ranks, the statistics of the vertical, the daily history
-and the monthly snapshot do not change. The batch already loads and indexes every product of
-the vertical: it reads and writes no more documents. Those it scores get larger by their
-criteria and their score.
+The scores and the ranks of the products with offers, the statistics of the vertical, the
+daily history and the monthly snapshot do not change. The canonical page of a product with
+offers can: a rated page without offers can be indexed, so it can stay the master of its
+duplicates until the next batch, as in version 2, and the head of a line of variants, chosen
+by clicks first (`ProductDuplicateGroups`, `VariantLines`).
+
+The batch already loads and indexes every product of the vertical: it reads and writes no
+more documents. Those it scores get larger by their criteria and their score.
 
 What a reader must expect:
 
