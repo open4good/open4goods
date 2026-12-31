@@ -11,20 +11,24 @@ dans [v2-design.md](v2-design.md), les décisions dans [decisions.md](decisions.
   poids est réparti sur les critères connus, en proportion de leurs poids.
 - **Échelles** : la conversion d'une valeur en note de critère. Une valeur au-delà d'une borne reçoit la note de cette
   borne. Quand le sens est "plus bas = mieux", la borne basse reçoit la meilleure note. Les bornes "de la catégorie"
-  sont recalculées à chaque calcul des notes, sur les produits de la catégorie. Avec ces bornes, si tous les produits
-  ont la même valeur, la note est au milieu de l'échelle.
+  sont recalculées à chaque calcul des notes, sur les produits de la catégorie qui ont une offre et ne sont pas exclus.
+  Si ces deux bornes sont égales, chaque produit reçoit le milieu de l'échelle. Avec les centiles, cela arrive aussi
+  quand quelques produits ont une autre valeur.
 - **Classes et tables de valeurs** : le nombre retenu pour une donnée qui n'est pas un nombre, comme une classe
   énergétique ou un fluide frigorigène. L'échelle s'applique ensuite à ce nombre (unité "points" pour une classe).
 - **Seuils et périmètre** : ce qu'il faut pour qu'un produit soit noté. La marque et le modèle sont toujours exigés. Une
   référence de modèle peut compter deux fois quand elle s'écrit de deux façons.
-- **Sources** : d'où vient chaque donnée, et comment une valeur est choisie quand les sources ne sont pas d'accord. À
-  rang égal, la valeur donnée par le plus de sources l'emporte. Le rang ne dit pas qu'une source couvre la catégorie.
-  Une source listée peut être éteinte par un autre réglage : la lecture des sites des fabricants s'active marque par
-  marque.
+- **Sources** : d'où vient chaque donnée, et comment une valeur est choisie quand les sources ne sont pas d'accord.
+  Là où "le premier rang l'emporte", la valeur donnée par le plus de sources départage deux valeurs de même rang. Pour
+  le poids, une lecture est plus sûre quand elle est plausible pour la catégorie et que son unité est écrite. Le rang ne
+  dit pas qu'une source couvre la catégorie. Une source listée peut être éteinte par un autre réglage : la lecture des
+  sites des fabricants s'active marque par marque.
 - **Valeurs écartées** : une source dont la valeur sort de ces bornes ne compte pas ; sans autre source, la donnée
   n'est ni affichée ni notée. Une donnée absente du tableau n'a pas de borne.
-- **Valeurs signalées** : un contrôle après le calcul des notes. Une valeur hors de ces bornes lève une alerte interne,
-  mais elle compte quand même dans la note.
+- **Valeurs signalées** : un contrôle des produits notés, après le calcul des notes. Une valeur hors de ces bornes lève
+  une alerte interne, mais elle compte quand même dans la note. Un minimum ou un maximum vide veut dire qu'il n'y a pas
+  de borne de ce côté. "Source officielle attendue" : l'alerte est levée seulement si une valeur d'EPREL ou d'un
+  registre existe pour le produit et n'a pas été retenue. Un produit sans valeur officielle n'est pas signalé.
 - **Critères calculés** : les critères tirés d'une ou de plusieurs autres données.
 
 ## Régénérer
@@ -238,7 +242,7 @@ PR.
 | Indice de réparabilité européen (sur 5) | Indice de réparabilité européen | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | EPREL seul s'il donne une durée, sinon la durée la plus longue ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Classe énergétique | Classe énergétique | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source (non lues : 1 autre source) | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source (non lues : 1 autre source) | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
 
 <!-- /impactscore -->
 
@@ -336,7 +340,7 @@ Sans objet dans cette catégorie.
 | Classe énergétique | Classe énergétique | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | la durée la plus longue l'emporte, quel que soit le rang ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Niveau sonore | Niveau sonore | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
 
 <!-- /impactscore -->
 
@@ -437,7 +441,7 @@ Sans objet dans cette catégorie.
 | Classe énergétique | Classe énergétique | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | la durée la plus longue l'emporte, quel que soit le rang ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Niveau sonore | Niveau sonore | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
 
 <!-- /impactscore -->
 
@@ -539,7 +543,7 @@ Sans objet dans cette catégorie.
 | Consommation annuelle d'énergie | Consommation d'énergie annuelle | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | la durée la plus longue l'emporte, quel que soit le rang ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Niveau sonore | Niveau sonore | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
 
 <!-- /impactscore -->
 
@@ -651,7 +655,7 @@ Sans objet dans cette catégorie.
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | la durée la plus longue l'emporte, quel que soit le rang ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Classe énergétique | Classe énergétique | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Niveau sonore | Niveau sonore | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
 | Consommation électrique (arrêt) | Consommation électrique (arrêt/veille) | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Consommation électrique (mode veille) | Consommation en veille | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 
@@ -771,7 +775,7 @@ Sans objet dans cette catégorie.
 | Indice de réparabilité ou de durabilité (note officielle sur 10) | Indice de réparabilité | registre `fr-indice-reparabilite`, EPREL, site du fabricant, toute autre source (non lues : Icecat) | le premier rang l'emporte |
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | la durée la plus longue l'emporte, quel que soit le rang ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Niveau sonore | Niveau sonore | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
 | Consommation électrique (arrêt) | Consommation électrique (arrêt/veille) | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 
 <!-- /impactscore -->
@@ -878,7 +882,7 @@ Sans objet dans cette catégorie.
 | Consommation d'énergie par cycle (équivalent électrique) | Capacité du four | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Consommation d'énergie par cycle (équivalent électrique) | Énergie | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Classe énergétique | Classe énergétique | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
 
 <!-- /impactscore -->
 
@@ -985,7 +989,7 @@ Sans objet dans cette catégorie.
 | PRG du refrigerant | Fluide refrigerant | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
 | Garantie | Durée de garantie | EPREL, site du fabricant, Icecat, toute autre source | la durée la plus longue l'emporte, quel que soit le rang ; en dernier recours seulement : Icecat, jusqu'à 5 ans |
 | Consommation électrique (arrêt) | Consommation électrique (arrêt/veille) | EPREL, site du fabricant, Icecat, toute autre source | le premier rang l'emporte |
-| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant donne une valeur |
+| Poids de l'objet | Poids | EPREL, site du fabricant, Icecat, toute autre source | la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du fabricant donne une valeur, le rang passe en premier |
 
 <!-- /impactscore -->
 

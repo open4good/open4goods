@@ -113,7 +113,8 @@ final class ImpactScoreTables {
         VerticalConfig vertical = openVerticals.get(verticalId);
         if (table == null || vertical == null) {
             throw new IllegalStateException(openingMarker(name, verticalId) + ": tables " + TABLES.keySet()
-                    + ", open verticals " + openVerticals.keySet());
+                    + ", open verticals " + openVerticals.keySet()
+                    + ". A vertical was closed? Remove its section by hand, then regenerate.");
         }
         return table.apply(vertical);
     }
@@ -368,9 +369,11 @@ final class ImpactScoreTables {
     /** How the aggregation chooses between the sources: by rank, unless the attribute has a parser of its own. */
     private static String election(VerticalConfig vertical, AttributeConfig attribute) {
         return switch (parser(attribute)) {
-        case "", "UnitAwareNumericParser" -> "le premier rang l'emporte";
-        case "WeightParser" -> "la lecture la plus sûre l'emporte ; le rang ne décide que si le site du fabricant "
-                + "donne une valeur";
+        case "" -> "le premier rang l'emporte";
+        case "UnitAwareNumericParser" -> "le rang décide, puis l'ordre alphabétique des sources";
+        // The sources reach the parser by rank, and its sort by confidence is stable
+        case "WeightParser" -> "la lecture la plus sûre l'emporte ; à égalité, le rang décide ; si le site du "
+                + "fabricant donne une valeur, le rang passe en premier";
         case "WarrantyParser" -> warrantyElection(vertical.getParsers().getWarranty());
         default -> throw new IllegalStateException(
                 "No description of the parser of " + attribute.getKey() + ": " + parser(attribute));

@@ -82,7 +82,10 @@ class ImpactScoreTablesTest {
         assertThat(tables.openVerticals()).isNotEmpty();
         List<String> markers = tables.openVerticals().stream().flatMap(vertical -> ImpactScoreTables.TABLES.keySet()
                 .stream().map(table -> ImpactScoreTables.openingMarker(table, vertical))).toList();
-        assertThat(Files.readString(DOCS.resolve("tableaux.md")).lines()).containsAll(markers);
+        assertThat(Files.readString(DOCS.resolve("tableaux.md")).lines())
+                .as("A vertical was opened? Add its section to docs/impactscore/tableaux.md by hand, with the empty "
+                        + "blocks of another one, then regenerate: " + REGENERATE)
+                .containsAll(markers);
     }
 
     @Test
@@ -118,8 +121,10 @@ class ImpactScoreTablesTest {
     void aMarkerThatAsksForNothingKnownIsRefused() {
         assertThatThrownBy(() -> tables.fill(block("poidss", "tv", ""))).hasMessageContaining("poidss");
         assertThatThrownBy(() -> tables.fill(block("poids", "not-a-vertical", ""))).hasMessageContaining("not-a-vertical");
-        // Hidden vertical
-        assertThatThrownBy(() -> tables.fill(block("poids", "laptop", ""))).hasMessageContaining("laptop");
+        VerticalConfig closed = loadProductionConfiguration().getConfigById("oven");
+        closed.setEnabled(false);
+        assertThatThrownBy(() -> new ImpactScoreTables(List.of(closed)).fill(block("poids", "oven", "")))
+                .hasMessageContaining("Remove its section by hand, then regenerate");
         assertThatThrownBy(() -> tables.fill("<!-- impactscore:poids tv -->\n" + block("poids", "oven", "")))
                 .hasMessageContaining("2 impactscore markers but 1");
     }

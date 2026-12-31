@@ -35,10 +35,11 @@ bounds of the ImpactScore. `ImpactScoreTables` (tests) writes them from the load
 
 - A PR that changes one of these values in `src/main/resources`, or the French name, title or unit of an attribute in
   the tables, regenerates the file, else `ImpactScoreTablesTest` fails. The failure prints the command, also in the document. Never edit a table by hand.
-- The test compares the generated blocks only, never the prose around them (root `AGENTS.md`, "No test pile-up", c).
+- Exception to rule (c) of "No test pile-up" (root `AGENTS.md`): this test reads documentation. It compares the
+  generated blocks only, never the prose around them.
 - A new table is one entry of `ImpactScoreTables.TABLES`; any Markdown file of `docs/impactscore/` may ask for a table
-  with the markers `<!-- impactscore:<table> <vertical> -->` and `<!-- /impactscore -->`. An open vertical needs its
-  section in `tableaux.md`.
+  with the markers `<!-- impactscore:<table> <vertical> -->` and `<!-- /impactscore -->`. Opening or closing a
+  vertical: add or remove its section in `tableaux.md` by hand, then regenerate.
 
 ## Buying guides (ADR 0025)
 
