@@ -18,177 +18,179 @@
           {{ badge.label }}
         </span>
 
-        <!-- Price Area (Clickable). Plain HTML with the classes of `v-btn` (GOU-5558). -->
-        <a
-          v-ripple
-          :href="badge.url"
-          target="_blank"
-          :rel="AFFILIATE_LINK_REL"
-          :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
-          class="v-btn v-btn--slim text-action-secondary v-btn--density-compact v-btn--size-default v-btn--variant-text product-price-rows__content"
-          @click.stop="trackOfferClick(badge.offer, badge.url, 'price-row')"
-        >
-          <span class="v-btn__overlay" /><span class="v-btn__underlay" />
-          <span class="v-btn__content">
-            <!-- Merchant Favicon -->
-            <img
-              v-if="badge.favicon"
-              :src="badge.favicon"
-              :alt="badge.merchantName"
-              class="product-price-rows__favicon"
-              width="16"
-              height="16"
-            />
-            <i
-              v-else
-              class="v-icon notranslate product-price-rows__fallback-icon"
-              style="font-size: 16px; height: 16px; width: 16px"
-            >
-              <svg
-                class="v-icon__svg"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                role="img"
-                aria-hidden="true"
-              >
-                <path
-                  :d="badge.appearance === 'new' ? mdiTagOutline : mdiRecycle"
-                />
-              </svg>
-            </i>
-
-            <!-- Price -->
-            <span class="product-price-rows__amount">
-              {{ badge.price }}
-            </span>
-
-            <!-- Merchant name -->
-            <span
-              v-if="badge.merchantName"
-              class="product-price-rows__merchant"
-              data-testid="price-row-merchant"
-            >
-              {{ badge.merchantName }}
-            </span>
-          </span>
-        </a>
-
-        <!-- Trend: its tooltip is created on the first hover or keyboard focus. -->
-        <i
-          v-if="badge.trendIcon"
-          class="v-icon notranslate v-icon--size-small product-price-rows__trend"
-          :class="badge.trendColor ? `text-${badge.trendColor}` : undefined"
-          :tabindex="badge.trendDescription ? 0 : undefined"
-          :role="badge.trendDescription ? 'img' : undefined"
-          :aria-label="badge.trendDescription || undefined"
-          @mouseenter="activateTrendTooltip(badge, $event)"
-          @focus="activateTrendTooltip(badge, $event)"
-          @mouseleave="trendTooltips.close(badge.key)"
-          @blur="trendTooltips.close(badge.key)"
-        >
-          <svg
-            class="v-icon__svg"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            role="img"
-            aria-hidden="true"
+        <div class="product-price-rows__offer">
+          <!-- Price Area (Clickable). Plain HTML with the classes of `v-btn` (GOU-5558). -->
+          <a
+            v-ripple
+            :href="badge.url"
+            target="_blank"
+            :rel="AFFILIATE_LINK_REL"
+            :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
+            class="v-btn v-btn--slim text-action-secondary v-btn--density-compact v-btn--size-default v-btn--variant-text product-price-rows__content"
+            @click.stop="trackOfferClick(badge.offer, badge.url, 'price-row')"
           >
-            <path :d="badge.trendIcon" />
-          </svg>
-        </i>
-        <v-tooltip
-          v-if="
-            badge.trendDescription && trendTooltips.activators.has(badge.key)
-          "
-          v-model="trendTooltips.open[badge.key]"
-          :activator="trendTooltips.activators.get(badge.key)"
-          location="bottom"
-          :text="badge.trendDescription"
-        />
-
-        <!-- Alternatives Dropdown: the menu is created on the first opening. -->
-        <button
-          v-if="badge.alternatives.length"
-          v-ripple.center
-          type="button"
-          class="v-btn v-btn--icon v-btn--density-compact v-btn--variant-text product-price-rows__more-btn"
-          style="width: 20px; height: 20px"
-          aria-haspopup="menu"
-          :aria-expanded="Boolean(menus.open[badge.key])"
-          @click.stop.prevent="menus.activate(badge.key, $event)"
-          @keydown.down.up.prevent="openMenuByArrow(badge.key, $event)"
-        >
-          <span class="v-btn__overlay" /><span class="v-btn__underlay" />
-          <span class="v-btn__content">
-            <i class="v-icon notranslate v-icon--size-default">
-              <svg
-                class="v-icon__svg"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                role="img"
-                aria-hidden="true"
+            <span class="v-btn__overlay" /><span class="v-btn__underlay" />
+            <span class="v-btn__content">
+              <!-- Merchant Favicon -->
+              <img
+                v-if="badge.favicon"
+                :src="badge.favicon"
+                :alt="badge.merchantName"
+                class="product-price-rows__favicon"
+                width="16"
+                height="16"
+              />
+              <i
+                v-else
+                class="v-icon notranslate product-price-rows__fallback-icon"
+                style="font-size: 16px; height: 16px; width: 16px"
               >
-                <path :d="mdiChevronDown" />
-              </svg>
-            </i>
-          </span>
-        </button>
-        <v-menu
-          v-if="menus.activators.has(badge.key)"
-          v-model="menus.open[badge.key]"
-          :activator="menus.activators.get(badge.key)"
-          location="bottom end"
-          :close-on-content-click="true"
-        >
-          <v-list
-            :ref="list => setMenuList(badge.key, list)"
-            density="compact"
-            nav
-            class="product-price-rows__menu-list"
-          >
-            <v-list-item
-              v-for="alt in badge.alternatives"
-              :key="alt.id"
-              :href="alt.url"
-              target="_blank"
-              :rel="AFFILIATE_LINK_REL"
-              :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
-              class="product-price-rows__menu-item"
-              @click="
-                trackOfferClick(alt.offer, alt.url, 'price-row-alternative')
-              "
-            >
-              <template #prepend>
-                <img
-                  v-if="alt.favicon"
-                  :src="alt.favicon"
-                  :alt="alt.merchantName"
-                  width="16"
-                  height="16"
-                  class="mr-2"
-                />
-                <v-icon v-else :icon="mdiStore" size="16" class="mr-2" />
-              </template>
-
-              <div
-                class="d-flex justify-space-between align-center w-100 gap-4"
-              >
-                <span
-                  class="font-weight-semibold text-truncate"
-                  style="max-width: 100px"
+                <svg
+                  class="v-icon__svg"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  role="img"
+                  aria-hidden="true"
                 >
-                  {{ alt.merchantName }}
-                </span>
-                <span v-if="alt.conditionLabel" class="text-body-small">
-                  {{ alt.conditionLabel }}
-                </span>
-                <span class="font-weight-bold text-action-secondary">
-                  {{ alt.priceLabel }}
-                </span>
-              </div>
-            </v-list-item>
-          </v-list>
-        </v-menu>
+                  <path
+                    :d="badge.appearance === 'new' ? mdiTagOutline : mdiRecycle"
+                  />
+                </svg>
+              </i>
+
+              <!-- Price -->
+              <span class="product-price-rows__amount">
+                {{ badge.price }}
+              </span>
+
+              <!-- Merchant name -->
+              <span
+                v-if="badge.merchantName"
+                class="product-price-rows__merchant"
+                data-testid="price-row-merchant"
+              >
+                {{ badge.merchantName }}
+              </span>
+            </span>
+          </a>
+
+          <!-- Trend: its tooltip is created on the first hover or keyboard focus. -->
+          <i
+            v-if="badge.trendIcon"
+            class="v-icon notranslate v-icon--size-small product-price-rows__trend"
+            :class="badge.trendColor ? `text-${badge.trendColor}` : undefined"
+            :tabindex="badge.trendDescription ? 0 : undefined"
+            :role="badge.trendDescription ? 'img' : undefined"
+            :aria-label="badge.trendDescription || undefined"
+            @mouseenter="activateTrendTooltip(badge, $event)"
+            @focus="activateTrendTooltip(badge, $event)"
+            @mouseleave="trendTooltips.close(badge.key)"
+            @blur="trendTooltips.close(badge.key)"
+          >
+            <svg
+              class="v-icon__svg"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              role="img"
+              aria-hidden="true"
+            >
+              <path :d="badge.trendIcon" />
+            </svg>
+          </i>
+          <v-tooltip
+            v-if="
+              badge.trendDescription && trendTooltips.activators.has(badge.key)
+            "
+            v-model="trendTooltips.open[badge.key]"
+            :activator="trendTooltips.activators.get(badge.key)"
+            location="bottom"
+            :text="badge.trendDescription"
+          />
+
+          <!-- Alternatives Dropdown: the menu is created on the first opening. -->
+          <button
+            v-if="badge.alternatives.length"
+            v-ripple.center
+            type="button"
+            class="v-btn v-btn--icon v-btn--density-compact v-btn--variant-text product-price-rows__more-btn"
+            style="width: 20px; height: 20px"
+            aria-haspopup="menu"
+            :aria-expanded="Boolean(menus.open[badge.key])"
+            @click.stop.prevent="menus.activate(badge.key, $event)"
+            @keydown.down.up.prevent="openMenuByArrow(badge.key, $event)"
+          >
+            <span class="v-btn__overlay" /><span class="v-btn__underlay" />
+            <span class="v-btn__content">
+              <i class="v-icon notranslate v-icon--size-default">
+                <svg
+                  class="v-icon__svg"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  role="img"
+                  aria-hidden="true"
+                >
+                  <path :d="mdiChevronDown" />
+                </svg>
+              </i>
+            </span>
+          </button>
+          <v-menu
+            v-if="menus.activators.has(badge.key)"
+            v-model="menus.open[badge.key]"
+            :activator="menus.activators.get(badge.key)"
+            location="bottom end"
+            :close-on-content-click="true"
+          >
+            <v-list
+              :ref="list => setMenuList(badge.key, list)"
+              density="compact"
+              nav
+              class="product-price-rows__menu-list"
+            >
+              <v-list-item
+                v-for="alt in badge.alternatives"
+                :key="alt.id"
+                :href="alt.url"
+                target="_blank"
+                :rel="AFFILIATE_LINK_REL"
+                :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
+                class="product-price-rows__menu-item"
+                @click="
+                  trackOfferClick(alt.offer, alt.url, 'price-row-alternative')
+                "
+              >
+                <template #prepend>
+                  <img
+                    v-if="alt.favicon"
+                    :src="alt.favicon"
+                    :alt="alt.merchantName"
+                    width="16"
+                    height="16"
+                    class="mr-2"
+                  />
+                  <v-icon v-else :icon="mdiStore" size="16" class="mr-2" />
+                </template>
+
+                <div
+                  class="d-flex justify-space-between align-center w-100 gap-4"
+                >
+                  <span
+                    class="font-weight-semibold text-truncate"
+                    style="max-width: 100px"
+                  >
+                    {{ alt.merchantName }}
+                  </span>
+                  <span v-if="alt.conditionLabel" class="text-body-small">
+                    {{ alt.conditionLabel }}
+                  </span>
+                  <span class="font-weight-bold text-action-secondary">
+                    {{ alt.priceLabel }}
+                  </span>
+                </div>
+              </v-list-item>
+            </v-list>
+          </v-menu>
+        </div>
       </div>
     </template>
   </div>
@@ -568,8 +570,12 @@ const trackOfferClick = (
 
 <style scoped lang="sass">
 .product-price-rows
-  display: flex
-  flex-direction: column
+  --price-rows-label-min: 4rem
+  // The rows share the label column: as wide as the longest of « Neuf » and « Occasion » in the language, so the word
+  // stays on one line and the prices stay aligned (GOU-5775).
+  display: grid
+  grid-template-columns: minmax(var(--price-rows-label-min), max-content) minmax(0, 1fr)
+  column-gap: 0.25rem
   border: 1px solid rgba(var(--v-theme-border-primary), 0.15)
   border-radius: 8px
   overflow: hidden
@@ -577,7 +583,9 @@ const trackOfferClick = (
   backdrop-filter: blur(4px)
 
   &__row
-    display: flex
+    display: grid
+    grid-column: 1 / -1
+    grid-template-columns: subgrid
     align-items: center
     padding: 0.25rem 0.5rem
     gap: 0.25rem
@@ -606,18 +614,31 @@ const trackOfferClick = (
     font-weight: 700
     letter-spacing: 0.05em
     opacity: 0.85
-    width: 4rem /* Fixed width for alignment */
+    white-space: nowrap
     flex-shrink: 0
 
-  // « Reconditionné » is wider than the column of « Neuf » and « Occasion »: in a narrow card, the price goes under it.
+  &__offer
+    display: flex
+    align-items: center
+    gap: inherit
+    min-width: 0
+
+  // « Meilleur prix » is alone in its card: it keeps its two lines.
+  &__row--default .product-price-rows__label
+    width: min-content
+    white-space: normal
+
+  // « Reconditionné » is wider than the column of « Neuf » and « Occasion »: it stays out of it and, in a narrow card,
+  // the price goes under it.
   &__row--refurbished
+    display: flex
     flex-wrap: wrap
 
-    .product-price-rows__label
-      width: auto
+    .product-price-rows__offer
+      display: contents
 
     .product-price-rows__content
-      flex-basis: 8rem
+      flex-basis: 11.5rem
 
   &__content
     flex: 1
@@ -677,7 +698,9 @@ const trackOfferClick = (
      min-width: 200px
 
 .product-price-rows--compact
+  --price-rows-label-min: 3.25rem
   border-radius: 6px
+  column-gap: 0.3rem
 
   .product-price-rows__row
     min-height: 20px
@@ -686,7 +709,6 @@ const trackOfferClick = (
 
   .product-price-rows__label
     font-size: 0.55rem
-    width: 3.25rem
 
   .product-price-rows__amount
     font-size: 0.9rem

@@ -57,7 +57,39 @@ const editionGuides = search =>
         },
       }
     : { guides: [], guideTitles: {} }
+/**
+ * Used offers of the first cards (GOU-5775): the recorded ones are all new. In order: new and used, used alone,
+ * refurbished alone, new and refurbished. A card without a new offer keeps its price and its merchant, which
+ * edition-ssr-calls.spec.ts reads on the first three.
+ */
+const withUsedOffers = (card, index) => {
+  const { bestNewOffer, newTrend, offersByCondition, ...offers } = card.offers
+  const fresh = { bestNewOffer, newTrend, offersByCondition }
+  const used = (condition, price) => ({
+    ...bestNewOffer,
+    condition,
+    ...(price && {
+      datasourceName: 'electrodepot.fr',
+      price,
+      shortPrice: String(price),
+    }),
+  })
+  const variants = [
+    { ...offers, ...fresh, bestOccasionOffer: used('OCCASION', 1299.99) },
+    { ...offers, bestOccasionOffer: used('OCCASION') },
+    { ...offers, bestOccasionOffer: used('REFURBISHED') },
+    { ...offers, ...fresh, bestOccasionOffer: used('REFURBISHED', 119.9) },
+  ]
+  return variants[index] ? { ...card, offers: variants[index] } : card
+}
 const EDITION_DATA = {
+  '/products/cards': body => ({
+    ...body,
+    products: {
+      ...body.products,
+      data: body.products.data.map(withUsedOffers),
+    },
+  }),
   // The titles of the guides come from the list, the detail of a category has none (GOU-5359).
   '/category': (body, isFrance, search) =>
     isFrance
