@@ -83,7 +83,10 @@ const PRICE_ROWS = [
   },
 ]
 
-/** « OCCASION » was cut as « OCCASIO / N »: one line per label, prices aligned, price and merchant readable. */
+/**
+ * « OCCASION » was cut as « OCCASIO / N »: one line per label, prices aligned, price and merchant readable. The
+ * merchant goes under the price only when the line has less than 40 px left for it (GOU-5786).
+ */
 const expectReadablePriceRows = async (section: Locator) => {
   const failures = await section
     .locator('.product-price-rows')
@@ -117,8 +120,30 @@ const expectReadablePriceRows = async (section: Locator) => {
           ) {
             found.push(`${name}: price cut`)
           }
-          const merchant = part('merchant').clientWidth
-          if (merchant < 40) found.push(`${name}: merchant on ${merchant} px`)
+          const merchant = part('merchant')
+          if (merchant.clientWidth < 40) {
+            found.push(`${name}: merchant on ${merchant.clientWidth} px`)
+          }
+          const content = part('content').querySelector('.v-btn__content')!
+          const line = content.getBoundingClientRect()
+          const price = amount.getBoundingClientRect()
+          const shop = merchant.getBoundingClientRect()
+          if (Math.max(price.right, shop.right) > line.right + 0.5) {
+            found.push(`${name}: price or merchant over the trend`)
+          }
+          if (
+            content.firstElementChild!.getBoundingClientRect().bottom <
+            price.top
+          ) {
+            found.push(`${name}: price under the logo`)
+          }
+          const left =
+            line.right -
+            price.right -
+            parseFloat(getComputedStyle(content).columnGap)
+          if (shop.top >= price.bottom - 0.5 && left >= 40) {
+            found.push(`${name}: merchant under the price, ${left} px left`)
+          }
           if (!row.matches('.product-price-rows__row--refurbished')) {
             lefts.push(amount.getBoundingClientRect().left)
           }
@@ -163,6 +188,13 @@ for (const width of WIDTHS) {
             .first()
         ).toBeVisible()
 
+        if (scope === '#alternatives') {
+          // New and used, then new alone: the crowded cards of the stub.
+          const crowded = section.locator(
+            '.product-price-rows__row:has(.product-price-rows__trend):has(.product-price-rows__more-btn)'
+          )
+          await expect(crowded).toHaveCount(3)
+        }
         await expectReadablePriceRows(section)
         await expectNoOverflow(page)
       })
