@@ -8,6 +8,7 @@ import java.util.function.Function;
 
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.MarketPriceFields;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.springframework.data.elasticsearch.core.query.RuntimeField;
 
@@ -26,15 +27,18 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * Without twins, the values of the page count as before.</p>
  *
  * <p>A page moved to another vertical since the batch ignores its twins. {@code modelGroup.vertical} is not searchable:
- * the clauses read {@code duplicateGroup.vertical}, which the batch writes with it, from the same vertical.</p>
+ * the clauses read {@code duplicateGroup.vertical}, which the batch writes with it, from the same vertical. The exact
+ * duplicates of a line (ADR 0031) have no duplicate group: the clauses read the start of their {@code lineKey}.</p>
  *
  * @param market     market of the edition
  * @param freshSince oldest timestamp of a fresh offer
  * @param now        current instant: a best offer whose {@code expiresAt} is after it is fresh too (GOU-5705)
- * @param verticals  verticals whose joined view is on
+ * @param verticals  verticals whose pages show the offers of their twins
  * @param scoped     whether the query already holds one of these verticals; otherwise each clause checks the vertical
+ * @param lineVerticals those of {@code verticals} whose twins are the exact duplicates of a line (GOU-5763)
  */
-record JoinedOffersQuery(Market market, long freshSince, long now, List<String> verticals, boolean scoped)
+record JoinedOffersQuery(Market market, long freshSince, long now, List<String> verticals, boolean scoped,
+        List<String> lineVerticals)
         implements OffersView {
 
     /** Runtime fields, under the name of the field they replace. */
@@ -44,6 +48,8 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
             MarketPriceFields.CONDITIONS, "joinedConditions");
 
     private static final String GROUP_VERTICAL = "duplicateGroup.vertical";
+
+    private static final String LINE_KEY = "modelGroup.lineKey";
 
     /** Above it, a filter on the number of offers behaves as this number: one clause per number. */
     private static final int MAX_FILTERED_COUNT = 100;
@@ -62,6 +68,10 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
             boolean own = u && doc.containsKey(params.own) && doc[params.own].size() > 0;
             boolean twins = t && doc.containsKey(params.twins) && doc[params.twins].size() > 0;
             """;
+
+    /** The same for the exact duplicates of a line, whose key starts with the vertical. */
+    private static final String USABLE_LINE_SCRIPT = USABLE_SCRIPT.replace("value == params.vertical",
+            "value.startsWith(params.vertical)");
 
     private static final Map<String, RuntimeScript> RUNTIME_SCRIPTS = Map.of(
             MarketPriceFields.MIN_PRICE, new RuntimeScript("double", """
@@ -87,6 +97,7 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     JoinedOffersQuery {
         market = Market.orDefault(market);
         verticals = List.copyOf(verticals);
+        lineVerticals = List.copyOf(lineVerticals);
     }
 
     /**
@@ -190,7 +201,9 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
     }
 
     private Query linkedIn(String vertical) {
-        Query linked = term(GROUP_VERTICAL, vertical);
+        Query linked = lineVerticals.contains(vertical)
+                ? Query.of(q -> q.prefix(p -> p.field(LINE_KEY).value(VariantLines.lineKeyPrefix(vertical))))
+                : term(GROUP_VERTICAL, vertical);
         return scoped ? linked : Query.of(q -> q.bool(b -> b.filter(linked, term("vertical", vertical))));
     }
 
@@ -233,13 +246,16 @@ record JoinedOffersQuery(Market market, long freshSince, long now, List<String> 
      */
     @Override
     public List<RuntimeField> runtimeFields(Collection<String> used) {
+        String vertical = verticals.getFirst();
+        boolean lines = lineVerticals.contains(vertical);
         return RUNTIME_NAMES.entrySet().stream().filter(entry -> used.contains(entry.getValue())).map(entry -> {
             RuntimeScript script = RUNTIME_SCRIPTS.get(entry.getKey());
-            return new RuntimeField(entry.getValue(), script.type(), USABLE_SCRIPT + script.source(), Map.of(
+            return new RuntimeField(entry.getValue(), script.type(),
+                    (lines ? USABLE_LINE_SCRIPT : USABLE_SCRIPT) + script.source(), Map.of(
                     "since", freshSince,
                     "now", now,
-                    "group", GROUP_VERTICAL,
-                    "vertical", verticals.getFirst(),
+                    "group", lines ? LINE_KEY : GROUP_VERTICAL,
+                    "vertical", lines ? VariantLines.lineKeyPrefix(vertical) : vertical,
                     "ownSeen", MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_TIMESTAMP),
                     "twinsSeen", MarketPriceFields.twinsPath(market, MarketPriceFields.MIN_PRICE_TIMESTAMP),
                     "ownExpires", MarketPriceFields.path(market, MarketPriceFields.MIN_PRICE_EXPIRES_AT),

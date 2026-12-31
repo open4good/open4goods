@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.product.VariantLines;
@@ -71,7 +72,7 @@ public class SameProductViewService {
      * @return whether the answer may hold joined offers
      */
     public boolean applies(boolean asked, String verticalId) {
-        return asked && (StringUtils.hasText(verticalId) ? isEnabled(verticalId) : !enabledVerticals().isEmpty());
+        return asked && (StringUtils.hasText(verticalId) ? isEnabled(verticalId) : !joinedVerticals().isEmpty());
     }
 
     /**
@@ -87,6 +88,18 @@ public class SameProductViewService {
     }
 
     /**
+     * Whether a page of a vertical shows the offers of its exact duplicates outside the lists with one entry per line:
+     * the joined view, or the lines, whose pages join the same way (ADR 0031). Not the rule of the Google CSS feed, which
+     * reads {@link #isEnabled}.
+     *
+     * @param verticalId vertical of a page, may be {@code null}
+     * @return whether its page, its card in a text search and its suggestion add the offers of its twins
+     */
+    public boolean joinsDuplicates(String verticalId) {
+        return isEnabled(verticalId) || hasLines(verticalId);
+    }
+
+    /**
      * {@link #applies} for the cards and the counts, the only answers that group the pages of a line: the full search
      * keeps one product per page, for the score distributions and the brand shares.
      *
@@ -96,6 +109,22 @@ public class SameProductViewService {
      */
     public boolean appliesToCards(boolean asked, String verticalId) {
         return applies(asked, verticalId) || asked && hasLines(verticalId);
+    }
+
+    /**
+     * @return the ids of the verticals for which {@link #joinsDuplicates} is true
+     */
+    public List<String> joinedVerticals() {
+        return Stream.concat(enabledVerticals().stream(), lineVerticals().stream()).distinct().toList();
+    }
+
+    /**
+     * @return the ids of the verticals whose lines are on
+     */
+    public List<String> lineVerticals() {
+        return verticalsConfigService.getConfigsWithoutDefault().stream()
+                .filter(vertical -> VariantLines.isEnabled(vertical, variants.getEnabledVerticals()))
+                .map(VerticalConfig::getId).toList();
     }
 
     /**

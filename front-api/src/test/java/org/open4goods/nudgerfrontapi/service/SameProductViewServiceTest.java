@@ -45,5 +45,18 @@ class SameProductViewServiceTest {
         assertThat(lines.applies(true, "smartphones")).as("the full search keeps one product per page").isFalse();
         assertThat(lines.hasLines("tv")).as("no variant axis").isFalse();
         assertThat(lines.hasLines(null)).isFalse();
+
+        // Their exact duplicates join on the page and in the searches with a text, not in the Google CSS feed
+        assertThat(lines.isEnabled("smartphones")).isFalse();
+        assertThat(lines.joinsDuplicates("smartphones")).isTrue();
+        assertThat(lines.joinsDuplicates("tv")).isFalse();
+        assertThat(lines.joinedVerticals()).containsExactlyInAnyOrder("smartphones", "dishwasher");
+        assertThat(lines.lineVerticals()).containsExactly("smartphones");
+        assertThat(service.joinsDuplicates("smartphones")).isFalse();
+        assertThat(service.joinedVerticals()).containsExactly("dishwasher");
+
+        SameProductViewService onlyLines = new SameProductViewService(verticals, new SameProductProperties(), variants);
+        assertThat(onlyLines.applies(true, null)).as("global search").isTrue();
+        assertThat(new SameProductViewService(verticals, new SameProductProperties()).applies(true, null)).isFalse();
     }
 }

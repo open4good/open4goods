@@ -884,7 +884,7 @@ class SearchServiceVerticalIndexIT {
         record Search(String query, FilterRequestDto filter, boolean lines, boolean asked) {
         }
         for (Edition edition : List.of(Edition.FR_FR, Edition.FR_BE)) {
-            for (Search search : List.of(new Search(null, filter, false, true), new Search("phone", filter, true, true),
+            for (Search search : List.of(new Search(null, filter, false, true), new Search("phone", filter, false, true),
                     new Search(null, admin, true, true), new Search(null, filter, true, false))) {
                 List<String> requests = new ArrayList<>();
                 List<Object> answers = new ArrayList<>();
@@ -904,10 +904,139 @@ class SearchServiceVerticalIndexIT {
                 assertThat(answers.subList(2, 4)).isEqualTo(answers.subList(0, 2));
             }
         }
+        // Off, the global search and the suggestions keep their requests too, whatever the parameter
+        SearchService off = phoneList(spied, false, new HashMap<>());
+        List<String> requests = new ArrayList<>();
+        for (boolean joinedOffers : List.of(false, true)) {
+            clearInvocations(spied);
+            off.globalSearch("phone", Edition.FR_FR, filter, Sort.by(PRICE), null, joinedOffers);
+            off.suggest("phone", Edition.FR_FR, joinedOffers);
+            requests.add(requests(spied, (int) mockingDetails(spied).getInvocations().stream()
+                    .filter(call -> call.getMethod().getName().equals("search")).count()));
+        }
+        assertThat(requests.get(1)).isEqualTo(requests.get(0)).doesNotContain("twins", "lineKey");
+
         ProductSearchResponseDto pages = phoneList(operations, false, new HashMap<>()).searchProducts(
                 PageRequest.of(0, 50), Set.of(), null, Edition.FR_FR, PHONES, null, null, true);
         assertThat(pages.products().data()).extracting(product -> product.gtin() - BASE)
                 .containsExactlyInAnyOrder(50L, 51L, 52L, 54L, 55L, 56L, 57L, 58L);
+    }
+
+    /**
+     * GOU-5763: a phone found by its name shows the offers of its exact duplicates, like the page it opens: 480 EUR
+     * where the page alone has 500, three offers and not one counted twice.
+     */
+    @Test
+    void theSearchesWithATextShowTheOffersOfTheExactDuplicates() {
+        long now = System.currentTimeMillis();
+        long seen = now - Duration.ofHours(1).toMillis();
+        Product page = phone(70, "BLACK", "quasar", 128, true, seen, offer(500, seen), offer(510, seen));
+        Product duplicate = phone(71, "BLACK", "quasar", 128, false, seen, offer(480, seen));
+        // Without own offer left, sold by its duplicate
+        Product empty = phone(72, "BLUE", "pulsar", 128, true, now - Duration.ofDays(20).toMillis(),
+                offer(90, now - Duration.ofDays(20).toMillis()));
+        Product seller = phone(73, "BLUE", "pulsar", 128, false, seen, offer(300, seen));
+        // Its line belongs to the vertical it left: the offers of that one do not follow it
+        Product moved = phone(74, "RED", "magnetar", 128, true, seen, offer(700, seen));
+        for (List<Product> same : List.of(List.of(page, duplicate), List.of(empty, seller), List.of(moved, duplicate))) {
+            same.getFirst().getModelGroup().setTwins(TwinOffers.of(same.getFirst(), same, now,
+                    new OfferFreshnessProperties().getMaxAge()));
+        }
+        duplicate.getModelGroup().setTwins(TwinOffers.of(duplicate, List.of(page, duplicate), now,
+                new OfferFreshnessProperties().getMaxAge()));
+        moved.getModelGroup().setVertical("tablets");
+        moved.getModelGroup().setLineKey("tablets|SAMSUNG|magnetar|128");
+        List<Product> pages = List.of(page, duplicate, empty, seller, moved);
+        try {
+            save(pages, Product.INDEX_ALIAS);
+            save(pages, "products-v-smartphones");
+            SearchService service = phoneList(operations, true, new HashMap<>());
+            service.initializeSuggestIndex();
+            OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties());
+            AggregatedPrices shown = freshness.freshPrices(page, Market.FR, true);
+            assertThat(shown.getMinPrice().getPrice()).isEqualTo(480.0);
+            assertThat(shown.getOffers()).hasSize(3);
+
+            FilterRequestDto budget = filters(new Filter(PRICE, FilterOperator.range, null, null, 490.0, null, null));
+            FilterRequestDto three = filters(new Filter(COUNT, FilterOperator.range, null, 3.0, 3.0, null, null));
+            FilterRequestDto four = filters(new Filter(COUNT, FilterOperator.range, null, 4.0, null, null, null));
+            assertThat(textIds(service, "quasar", budget)).containsExactlyInAnyOrder(70L, 71L);
+            assertThat(textIds(service, "quasar", three)).containsExactlyInAnyOrder(70L, 71L);
+            assertThat(textIds(service, "quasar", four)).as("no offer counts twice").isEmpty();
+            assertThat(textIds(service, "pulsar", null)).containsExactlyInAnyOrder(72L, 73L);
+            assertThat(textIds(service, "magnetar", budget)).isEmpty();
+            // The price that sorts, computed by Elasticsearch: 300, 300, 480, 480, 700
+            assertThat(service.searchProducts(PageRequest.of(0, 50, Sort.by(PRICE)), Set.of(), null, Edition.FR_FR, PHONES,
+                    "phone", filters(new Filter(PRICE, FilterOperator.range, null, 210.5, null, null, null)), true)
+                    .products().data()).extracting(product -> product.gtin() - BASE)
+                    .containsSubsequence(72L, 70L, 74L).containsSubsequence(73L, 71L, 74L);
+
+            assertThat(service.globalSearch("quasar", Edition.FR_FR, budget, Sort.by(PRICE), null, true).verticalGroups())
+                    .singleElement().satisfies(group -> assertThat(group.results())
+                            .extracting(hit -> hit.product().gtin() - BASE).containsExactlyInAnyOrder(70L, 71L));
+            assertThat(service.suggest("phone quasar", Edition.FR_FR, true).productMatches()).hasSize(2)
+                    .extracting(SearchService.ProductSuggestHit::bestPrice).containsOnly(480.0);
+            assertThat(service.suggest("phone pulsar", Edition.FR_FR, true).productMatches()).hasSize(2);
+
+            // Off: each page alone, as today
+            SearchService off = phoneList(operations, false, new HashMap<>());
+            off.initializeSuggestIndex();
+            assertThat(textIds(off, "quasar", budget)).containsExactly(71L);
+            assertThat(textIds(off, "pulsar", null)).containsExactly(73L);
+            assertThat(off.suggest("phone quasar", Edition.FR_FR, true).productMatches())
+                    .extracting(SearchService.ProductSuggestHit::bestPrice).containsExactlyInAnyOrder(500.0, 480.0);
+        } finally {
+            for (String index : List.of(Product.INDEX_ALIAS, "products-v-smartphones")) {
+                pages.forEach(one -> operations.delete(String.valueOf(one.getId()), IndexCoordinates.of(index)));
+                operations.indexOps(IndexCoordinates.of(index)).refresh();
+            }
+        }
+    }
+
+    /**
+     * GOU-5763: a full search names no vertical and keeps one entry per page, even when its filters leave the smartphones
+     * alone; the exclusion causes of an administrator follow the filters that the lines compute.
+     */
+    @Test
+    void theFullSearchKeepsItsPagesAndTheExclusionCausesFollowTheFiltersOfTheLines() {
+        long seen = System.currentTimeMillis() - Duration.ofHours(1).toMillis();
+        Product excluded = phone(75, "BLACK", "blazar", 128, true, seen, offer(300, seen));
+        excluded.setModelGroup(null);
+        excluded.setExcluded(true);
+        excluded.setExcludedCauses(new HashSet<>(Set.of("some_cause")));
+        AggregationRequestDto causes = new AggregationRequestDto(List.of(new Agg("causes", "excludedCauses",
+                AggType.terms, null, null, 20, null)));
+        SearchService lines = phoneList(operations, true, new HashMap<>());
+        try {
+            save(List.of(excluded), "products-v-smartphones");
+            for (FilterRequestDto filter : Arrays.asList(null,
+                    filters(new Filter(PRICE, FilterOperator.range, null, null, 900.0, null, null)),
+                    filters(new Filter(CONDITIONS, FilterOperator.term, List.of("NEW"), null, null, null, null)),
+                    filters(new Filter(COLOUR, FilterOperator.term, List.of("BLACK"), null, null, null, null)))) {
+                assertThat(buckets(lines.searchProducts(PageRequest.of(0, 50), Set.of(), causes, Edition.FR_FR, PHONES,
+                        null, filter, true), 0)).as("%s", filter).contains(tuple("some_cause", 1L));
+            }
+        } finally {
+            operations.delete(String.valueOf(excluded.getId()), IndexCoordinates.of("products-v-smartphones"));
+            operations.indexOps(IndexCoordinates.of("products-v-smartphones")).refresh();
+        }
+
+        FilterRequestDto phones = filters(new Filter("vertical", FilterOperator.term, List.of(PHONES), null, null, null,
+                null));
+        Map<Long, ProductCondition> mapped = new HashMap<>();
+        List<Long> pages = phoneList(operations, true, mapped).searchProducts(PageRequest.of(0, 50), Set.of(), null,
+                Edition.FR_FR, null, null, phones, true).products().data().stream().map(ProductDto::gtin).toList();
+        assertThat(mapped).as("no line").isEmpty();
+        assertThat(pages).containsExactlyInAnyOrderElementsOf(phoneList(operations, false, new HashMap<>())
+                .searchProducts(PageRequest.of(0, 50), Set.of(), null, Edition.FR_FR, null, null, phones, true).products()
+                .data().stream().map(ProductDto::gtin).toList());
+        assertThat(lineIds(PageRequest.of(0, 50), new FilterRequestDto(List.of(), List.of()))).hasSizeLessThan(pages.size());
+    }
+
+    /** Ids, from {@link #BASE}, that a text finds in the category. */
+    private static List<Long> textIds(SearchService service, String query, FilterRequestDto filter) {
+        return service.searchProducts(PageRequest.of(0, 50), Set.of(), null, Edition.FR_FR, PHONES, query, filter, true)
+                .products().data().stream().map(product -> product.gtin() - BASE).toList();
     }
 
     /** Ids, from {@link #BASE}, of the lines of the smartphones. */

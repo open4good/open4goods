@@ -2722,6 +2722,19 @@ class ProductMappingServiceTest {
         assertThat(line.offers().offersCount()).isEqualTo(page.offers().offersCount());
         assertThat(page.names().cardName()).isNotEqualTo("Samsung Galaxy S25 128 Go");
         assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(page)).doesNotContain("\"line\"");
+
+        // Without an offer in Belgium, the entry still names its line and not the colour of its head
+        ProductDto belgian = service.mapLine(product, components, Edition.FR_BE, null);
+        assertThat(belgian.offers() == null ? null : belgian.offers().line()).isNull();
+        assertThat(belgian.names().cardName()).isEqualTo("Samsung Galaxy S25 128 Go");
+        // Two memories for this capacity: the name tells their lines apart
+        group.setLineKey("smartphones|SAMSUNG|S25|128|8");
+        assertThat(service.mapLine(product, components, Edition.FR_FR, null).names().cardName())
+                .isEqualTo("Samsung Galaxy S25 128 Go, 8 Go RAM");
+        // Moved since the batch: the line it had there no longer names it
+        group.setVertical("tablets");
+        assertThat(service.mapLine(product, components, Edition.FR_FR, null).names().cardName())
+                .isEqualTo(page.names().cardName());
     }
 
     private static VerticalConfig verticalWithBrandCriterion() {
