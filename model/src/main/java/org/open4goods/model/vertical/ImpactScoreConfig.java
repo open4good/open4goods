@@ -598,7 +598,8 @@ public class ImpactScoreConfig {
 	 * @param rawValue  the value, in the unit of {@code scores.<KEY>.value}: for a class its value in
 	 *                  {@code numericMapping}, for a value table the value of the table
 	 * @return the note, from 0 to 5, 5 for the best
-	 * @throws IllegalStateException when the scale does not hold the criterion
+	 * @throws IllegalStateException before version 3, where no scale is loaded, and when the scale does not hold the
+	 *                               criterion
 	 */
 	public double relative(AttributeConfig criterion, double rawValue) {
 		ImpactScoreScale.Criterion bounds = frozenCriterion(criterion.getKey());

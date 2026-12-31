@@ -947,8 +947,8 @@ class ImpactScoreRealVerticalsTest {
             assertThat(product.ecoscore()).as("ImpactScore of product %s", product.getId()).isNotNull();
             assertThat(product.ecoscore().getValue()).as("ImpactScore of product %s", product.getId())
                     .isCloseTo(4.0 * sum / total, within(1e-9));
-            assertThat(ImpactScoreBreakdown.of(product, config).score()).as("a reader finds the same score, to the bit")
-                    .isEqualTo(product.ecoscore().getValue());
+            assertThat(ImpactScoreBreakdown.ofStored(product, config))
+                    .as("the batch stores what a reader needs to explain product %s", product.getId()).isPresent();
             assertThat(product.ecoscore().getMetadatas())
                     .containsExactly(Map.entry("scaleRevision", config.getScaleRevision()));
         }
@@ -975,6 +975,14 @@ class ImpactScoreRealVerticalsTest {
         List<String> first = v3Notes(products, vertical);
         batch.batch(vertical);
         assertThat(v3Notes(products, vertical)).as("a second batch").isEqualTo(first);
+
+        // An EPREL completion run outside the batch changes the type, not the score
+        products.stream().filter(product -> product.getId() == V3_OTHER_TYPE).forEach(product -> {
+            assertThat(ImpactScoreBreakdown.ofStored(product, config)).isPresent();
+            product.getAttributes().getAll().get("DUCTEDTYPE").setValue("SINGLE_DUCT");
+            assertThat(ImpactScoreBreakdown.ofStored(product, config)).as("the detail is no longer the one of the score")
+                    .isEmpty();
+        });
     }
 
     /** GOU-5820: with a frozen scale, neither an extreme product nor a missing one changes the score of the others. */
