@@ -196,6 +196,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 	@Override
 	public void onDataFragment(final DataFragment fragment, final Product aggregatedData, final VerticalConfig vConf) throws AggregationSkipException {
 
+		unfollowFormerOffers(fragment, aggregatedData);
 		if (isOffer(fragment)) {
 			AggregatedPrice aggPrice = new AggregatedPrice(fragment);
 			if (!dropOfferOfAnotherNature(fragment, aggPrice, aggregatedData, vConf)) {
@@ -208,6 +209,28 @@ public class PriceAggregationService extends AbstractAggregationService {
 		}
 
 		onProduct(aggregatedData, vConf);
+	}
+
+	/**
+	 * Takes the longer validity away from the offers that the feeds of a fragment gave its product before it (GOU-5708,
+	 * ADR 0030). An offer lives past 2 days by its {@code expiresAt} because its unchanged line is skipped. A line of
+	 * its datasource configuration read since for the same product means that it was not: the offer is replaced by this
+	 * fragment, or its line changed and left it there (out of stock on another URL, another condition, another
+	 * language). It then lives 2 days after it was seen, as before, unless a read gives it again.
+	 *
+	 * @param fragment the incoming data fragment
+	 * @param data     its product
+	 */
+	private static void unfollowFormerOffers(final DataFragment fragment, final Product data) {
+		String group = FeedKeys.datasourceConfigName(fragment.getFeedKey());
+		if (group == null) {
+			return;
+		}
+		data.getPrice().everyMarket().stream().flatMap(PriceAggregationService::shownAndFeedOffers)
+				.filter(offer -> offer.getExpiresAt() != null && offer.getTimeStamp() != null
+						&& offer.getTimeStamp() < fragment.getLastIndexationDate()
+						&& group.equals(FeedKeys.datasourceConfigName(offer.getFeedKey())))
+				.forEach(offer -> offer.setExpiresAt(null));
 	}
 
 	/**
@@ -534,7 +557,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 			if (!isValidAt(df, now)) {
 				dedicatedLogger.info("price too old for datafragment {}, removing it", df);
 
-			} else if (feedReadExpiry.isExpired(df)) {
+			} else if (feedReadExpiry.isExpired(df, data.getId())) {
 				// Every feed of its merchant was read again without it since it was seen (GOU-4803, GOU-4952)
 				dedicatedLogger.info("offer of feed {} absent from every feed of its datasource configuration, removing it", df.getFeedKey());
 			} else {
@@ -550,7 +573,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		// Dry run and on: the current offer of each other feed of a pair, kept apart (GOU-4803). Off: none, those of an
 		// earlier dry run dropped
 		Set<AggregatedPrice> feedOffers = feedReadExpiry.storesOfferPerFeed()
-				? otherFeedOffers(aggPrices, prices, now)
+				? otherFeedOffers(data, aggPrices, prices, now)
 				: new HashSet<>();
 
 		// Facade, high and low prices against the other offers of the same condition (GOU-4683)
@@ -1077,7 +1100,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * @param now    current time, epoch millis
 	 * @return the offers to keep in {@code price.feedOffers}
 	 */
-	private Set<AggregatedPrice> otherFeedOffers(AggregatedPrices prices, Set<AggregatedPrice> shown, long now) {
+	private Set<AggregatedPrice> otherFeedOffers(Product data, AggregatedPrices prices, Set<AggregatedPrice> shown,
+			long now) {
 		Map<String, String> shownFeed = new HashMap<>();
 		shown.forEach(offer -> shownFeed.put(pricMerchanteKey(offer), String.valueOf(offer.getFeedKey())));
 		Map<String, List<AggregatedPrice>> byFeed = new HashMap<>();
@@ -1088,7 +1112,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 			for (AggregatedPrice offer : offers) {
 				String pair = pricMerchanteKey(offer);
 				String feed = String.valueOf(offer.getFeedKey());
-				if (isValidAt(offer, now) && !feedReadExpiry.isExpired(offer) && !feed.equals(shownFeed.get(pair))) {
+				if (isValidAt(offer, now) && !feedReadExpiry.isExpired(offer, data.getId())
+						&& !feed.equals(shownFeed.get(pair))) {
 					byFeed.computeIfAbsent(pair + "\n" + feed, key -> new ArrayList<>()).add(offer);
 				}
 			}

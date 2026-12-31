@@ -59,6 +59,11 @@ final class FeedLineStamp {
 		return (stamp & DAY) >>> DAY_SHIFT;
 	}
 
+	/** @return whether an observation is a line skipped by its run */
+	static boolean isSkipped(long stamp) {
+		return (stamp & SKIPPED) != 0;
+	}
+
 	static boolean isOffer(long stamp) {
 		return (stamp & OFFER) != 0;
 	}

@@ -30,7 +30,9 @@ final class FeedLineRegistryMerge {
 		/** Pass cut or failed: they are kept {@code 48 h} after they were last seen. */
 		PASS_INCOMPLETE,
 		/** Read outside a pass: they are kept, and not counted as absent. */
-		OFF_PASS
+		OFF_PASS,
+		/** No read at all (GOU-5708): a group no longer read loses its entries {@code 48 h} after they were last seen. */
+		NO_READ
 	}
 
 	/** Counts of a commit, filled by {@link #run}. */
@@ -58,6 +60,12 @@ final class FeedLineRegistryMerge {
 		/** Changed or new lines of the GTINs of the state with several lines, in the run or in the state. */
 		long multiLineChangedLines;
 		long multiLineChangedInCategory;
+		/** Lines of the state seen again and sent all the same, their write not confirmed or their weekly day come (GOU-5708). */
+		long identicalSent;
+		/** GTINs of the state left without any entry: the registry no longer follows their offers (GOU-5708). */
+		long unfollowed;
+		/** Oldest date seen among the entries of the new state, {@link Long#MAX_VALUE} when it has none. */
+		long oldestSeen = Long.MAX_VALUE;
 	}
 
 	private static final Comparator<RecordReader> ORDER = (a, b) -> compare(a.gtin, a.fingerprint, b.gtin, b.fingerprint);
@@ -84,6 +92,24 @@ final class FeedLineRegistryMerge {
 	private long[] stateStamp = new long[8];
 	private int stated;
 
+	/** File of the GTINs left without any entry and its header, {@code null} to write none. */
+	private Path absent;
+	private Header absentHeader;
+	private RecordWriter absentWriter;
+
+	/**
+	 * Writes the GTINs that the merge leaves without any entry to a file, created at the first one (GOU-5708).
+	 *
+	 * @param file   file of these GTINs, one record each
+	 * @param header its header
+	 * @return this merge
+	 */
+	FeedLineRegistryMerge absentTo(Path file, Header header) {
+		this.absent = file;
+		this.absentHeader = header;
+		return this;
+	}
+
 	/**
 	 * @param kind       what becomes of the entries not seen
 	 * @param keepSince  for {@link Kind#PASS_INCOMPLETE}: entries last seen before are removed
@@ -103,7 +129,7 @@ final class FeedLineRegistryMerge {
 	/**
 	 * Writes the new state of a group.
 	 *
-	 * @param observations observations of the run
+	 * @param observations observations of the run, {@code null} for {@link Kind#NO_READ}
 	 * @param state        valid state of the group, {@code null} to start from nothing
 	 * @param others       valid states of the other groups of the same datasource
 	 * @param target       file of the new state, replaced
@@ -113,7 +139,7 @@ final class FeedLineRegistryMerge {
 	 */
 	Counts run(Path observations, Path state, List<Path> others, Path target, Header header, Path tmpPrefix)
 			throws IOException {
-		List<Path> chunks = sortChunks(observations, tmpPrefix);
+		List<Path> chunks = observations == null ? List.of() : sortChunks(observations, tmpPrefix);
 		List<RecordReader> readers = new ArrayList<>();
 		try {
 			PriorityQueue<RecordReader> queue = new PriorityQueue<>(Math.max(1, chunks.size()), ORDER);
@@ -157,10 +183,17 @@ final class FeedLineRegistryMerge {
 					merge(gtin, writer, inOtherGroup(otherReaders, gtin));
 				}
 				writer.finishState(new Header(header.magic(), header.version(), header.first(), writer.records(),
-						header.group(), header.datasourceName()));
+						header.group(), header.datasourceName(), header.third(),
+						skipping && writer.records() > 0 ? counts.oldestSeen : 0));
 				counts.entries = writer.records();
 			}
+			if (absentWriter != null) {
+				absentWriter.finish();
+			}
 		} finally {
+			if (absentWriter != null) {
+				absentWriter.close();
+			}
 			for (RecordReader reader : readers) {
 				reader.close();
 			}
@@ -221,18 +254,20 @@ final class FeedLineRegistryMerge {
 		int both = 0;
 		int o = 0;
 		int s = 0;
+		long before = writer.records();
 		while (o < observed || s < stated) {
 			int order = o == observed ? 1 : s == stated ? -1 : Long.compare(observedFp[o], stateFp[s]);
 			if (order == 0) {
 				both++;
-				writer.write(gtin, observedFp[o], confirmed(FeedLineStamp.merged(observedStamp[o++], stateStamp[s++]), trusted));
+				counts.identicalSent += FeedLineStamp.isSkipped(observedStamp[o]) ? 0 : 1;
+				write(writer, gtin, observedFp[o], confirmed(FeedLineStamp.merged(observedStamp[o++], stateStamp[s++]), trusted));
 			} else if (order < 0) {
-				writer.write(gtin, observedFp[o], confirmed(FeedLineStamp.merged(observedStamp[o++], 0), trusted));
+				write(writer, gtin, observedFp[o], confirmed(FeedLineStamp.merged(observedStamp[o++], 0), trusted));
 			} else {
 				// An entry of the state not seen by the run
 				if (keepsUnseen(s, replaced)) {
-					writer.write(gtin, stateFp[s], confirmed(stateStamp[s], trusted && complete));
-					if (kind == Kind.PASS_INCOMPLETE) {
+					write(writer, gtin, stateFp[s], confirmed(stateStamp[s], trusted && complete));
+					if (kind == Kind.PASS_INCOMPLETE || kind == Kind.NO_READ) {
 						counts.keptAbsent++;
 					}
 				} else {
@@ -240,6 +275,9 @@ final class FeedLineRegistryMerge {
 				}
 				s++;
 			}
+		}
+		if (writer.records() == before) {
+			unfollowed(gtin);
 		}
 		int onlyObserved = observed - both;
 		int onlyStated = stated - both;
@@ -291,10 +329,26 @@ final class FeedLineRegistryMerge {
 		}
 	}
 
+	private void write(RecordWriter writer, long gtin, long fingerprint, long stamp) throws IOException {
+		writer.write(gtin, fingerprint, stamp);
+		counts.oldestSeen = Math.min(counts.oldestSeen, FeedLineStamp.seenAt(stamp));
+	}
+
+	/** A GTIN of the state left without any entry: its offers are handed over, to lose their longer validity. */
+	private void unfollowed(long gtin) throws IOException {
+		counts.unfollowed++;
+		if (absent != null) {
+			if (absentWriter == null) {
+				absentWriter = new RecordWriter(absent, absentHeader);
+			}
+			absentWriter.write(gtin, 0, 0);
+		}
+	}
+
 	/** Whether an entry of the state that the run did not see stays in the new state. */
 	private boolean keepsUnseen(int entry, boolean replaced) {
-		return !replaced && (kind == Kind.OFF_PASS
-				|| kind == Kind.PASS_INCOMPLETE && FeedLineStamp.seenAt(stateStamp[entry]) >= keepSince);
+		return !replaced && (kind == Kind.OFF_PASS || kind != Kind.PASS_COMPLETE
+				&& FeedLineStamp.seenAt(stateStamp[entry]) >= keepSince);
 	}
 
 	/** Entries of the current GTIN that the run did not see and that stay in the new state. */
