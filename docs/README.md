@@ -58,6 +58,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Ranking and listing disclosure, art. D111-6 C. conso (GOU-1995)](business/ranking-and-listing-disclosure.md)
 - [Editorial line for blog and guides, in French (GOU-3060)](business/editorial-line.md)
 - [External GTIN/ISBN datasources: integration plans](datasources/integration/README.md)
+- [ImpactScore tables per category, generated from the configuration, in French (GOU-5829)](impactscore/tableaux.md)
 - [ImpactScore V2 design (versioned methodology, coverage, switch, simulation)](impactscore/v2-design.md)
 - [ImpactScore V1/V2 simulation of 2026-11-13 (GOU-1887)](impactscore/v2-simulation-2026-11-13.md)
 - [ImpactScore method decisions, in French](impactscore/decisions.md)
