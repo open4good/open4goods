@@ -79,7 +79,6 @@ describe('ProductHeroPricing', () => {
           bestPriceTitle: 'Best price',
           buyBox: { atMerchant: 'at {merchant}' },
           viewSingleOffer: 'View the offer',
-          viewOffersCount: 'View the {count} offers',
           offersCountLabel: '{count} offers',
           offerConditions: {
             occasion: 'Second-hand',
@@ -121,7 +120,6 @@ describe('ProductHeroPricing', () => {
         hero: {
           bestPriceTitle: 'Meilleur prix',
           viewSingleOffer: "Voir l'offre",
-          viewOffersCount: 'Voir les {count} offres',
           offersCountLabel: '{count} offres',
           offerConditions: {
             occasion: 'Occasion',
