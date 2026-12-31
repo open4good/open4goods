@@ -271,6 +271,9 @@ export default defineNuxtConfig({
     //'/articles/**': { static: true },
     '/ecoscore': { redirect: { to: '/impact-score', statusCode: 301 } },
     '/eco-score': { redirect: { to: '/impact-score', statusCode: 301 } },
+    // Former footer links, still visited: exact paths only, other /feedback/* stay 404 (GOU-5774)
+    '/feedback/idea': { redirect: { to: '/feedback', statusCode: 301 } },
+    '/feedback/issue': { redirect: { to: '/feedback', statusCode: 301 } },
     // Page withdrawn: the donation claim is not substantiated (GOU-1993)
     '/compensation-ecologique': { redirect: { to: '/impact-score', statusCode: 301 } },
     // Docs of the former method (score out of 5, sigma scoring), withdrawn (GOU-5254)
