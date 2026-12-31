@@ -3,6 +3,7 @@ package org.open4goods.nudgerfrontapi.service;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -191,21 +192,56 @@ public class ProductVariantsService {
         return new ProductLineDto.Price(bucket, best.price(), edition.market().currency(), page);
     }
 
-    /** One entry per colour: two shades of one code show the same swatch, which opens the cheapest page. */
+    /**
+     * One entry per shade, which opens its cheapest page. A page whose shade is unknown, or only names its colour, shows
+     * no swatch next to the shades of that colour: it may be one of them.
+     */
     private List<ProductLineDto.Color> colors(List<VariantList.Variant> pages, VerticalConfig vConfig,
             Edition edition) {
         String key = VariantLines.colourAttribute(vConfig);
         AttributeConfig attribute = key == null ? null : vConfig.getAttributesConfig().getAttributeConfigByKey(key);
-        Map<String, VariantList.Variant> byColor = new TreeMap<>();
-        pages.stream().filter(page -> StringUtils.hasText(page.color()) && path(page, vConfig, edition) != null)
+        Map<String, Map<String, ProductLineDto.Color>> byColor = new TreeMap<>();
+        pages.stream().filter(page -> path(page, vConfig, edition) != null)
                 .sorted(Comparator.comparingDouble(page -> Math.min(freshPrice(page, ProductCondition.NEW, edition),
                         freshPrice(page, ProductCondition.OCCASION, edition))))
-                .forEach(page -> byColor.putIfAbsent(page.color(), page));
-        return byColor.values().stream().map(page -> {
-            String label = attribute == null ? null : attribute.valueLabel(page.color(), edition.language());
-            return new ProductLineDto.Color(page.gtin(), page.color(), label == null ? page.color() : label,
-                    path(page, vConfig, edition));
+                .forEach(page -> {
+                    ProductLineDto.Color color = color(page, attribute, vConfig, edition);
+                    if (StringUtils.hasText(color.color())) {
+                        byColor.computeIfAbsent(color.color(), code -> new TreeMap<>())
+                                .putIfAbsent(color.shade() == null ? "" : color.shade(), color);
+                    }
+                });
+        return byColor.values().stream().flatMap(shades -> {
+            if (shades.size() > 1) {
+                shades.remove("");
+            }
+            return shades.values().stream();
         }).toList();
+    }
+
+    /**
+     * The colour of a page. Its shade is a phrase of the French titles, as the vocabulary of the vertical writes it
+     * ({@code bleu nuit}), dropped when it only names the colour ({@code noire}, {@code black}); the French editions show
+     * it, the others the label of the colour.
+     */
+    private static ProductLineDto.Color color(VariantList.Variant page, AttributeConfig attribute,
+            VerticalConfig vConfig, Edition edition) {
+        Map.Entry<String, String> known = page.shade() == null || vConfig.getVariants() == null ? null
+                : vConfig.getVariants().getShades().entrySet().stream()
+                        .filter(entry -> plain(entry.getKey()).equals(page.shade())).findFirst().orElse(null);
+        String code = known == null ? page.color() : known.getValue();
+        boolean named = known != null && !page.shade().equals(code) && (attribute == null
+                || attribute.getMappings().keySet().stream().noneMatch(word -> plain(word).equals(page.shade())));
+        String label = attribute == null || code == null ? null : attribute.valueLabel(code, edition.language());
+        if (named && Locale.FRENCH.getLanguage().equals(edition.language())) {
+            label = StringUtils.capitalize(known.getKey());
+        }
+        return new ProductLineDto.Color(page.gtin(), code, named ? known.getKey() : null, label == null ? code : label,
+                path(page, vConfig, edition));
+    }
+
+    private static String plain(String words) {
+        return org.apache.commons.lang3.StringUtils.stripAccents(words).toUpperCase(Locale.ROOT);
     }
 
     /** Fresh price of a page of the line in a bucket, infinite without any. */
