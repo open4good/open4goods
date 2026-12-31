@@ -236,16 +236,28 @@ The sweep has no cap on products per pass. It runs on its own thread
 shared `TaskScheduler`.
 
 The groups due at the same check go from the fewest `offers` at their last sweep
-to the most, then those never swept (GOU-5871). A group that becomes due once a
-large sweep has started waits for its end.
+to the most, then those never swept (GOU-5871).
 
-No sweep reads or writes a product while a batch runs, complete or of one
-vertical. A sweep due waits for the end of the batch. A running one stops between
-two pages, then goes on from there. A feed read, a backup, the open data or the
+No sweep reads a new page of products while a batch runs, complete or of one
+vertical. A sweep due waits for the end of the batch. A running one finishes the
+page it has started, its write included, stops before the next one, then goes on
+from there. A feed read, a backup, the open data or the
 resource cleanup pauses nothing. An api stopped during a pause records nothing: the
 sweep runs again, from its first page, after the restart. The offers are still
 counted as of the start of the sweep, so a pause does not change what is expired;
 an offer the batch itself removed meanwhile is no longer counted.
+
+Known limits of the order and of the pause:
+
+- A group that becomes due once a large sweep has started waits for its end.
+- A sweep cut by a write error (`on` only) records a partial `offers` count: at the
+  next pass its group is swept earlier than its size calls for.
+- A short batch, started and ended between two checks (`sweep-interval`, 5
+  minutes), triggers neither a pause nor the index refresh that follows one. In
+  `on`, a sweep that starts less than 80 s after its end can read products as they
+  were before it, and put back an offer this batch had just dropped, until the next
+  aggregation of the product. Settle this before switching to `on`: batches of one
+  vertical on demand are becoming common.
 
 Switching modes needs a restart, which loses the reads waiting to settle. A pass
 already swept in `dry-run` is not swept again in `on`. Reads

@@ -75,9 +75,9 @@ import co.elastic.clients.json.JsonData;
  * search yet ({@code refresh_interval}, 80 s) is in neither: a group is swept only {@code sweep-delay} after the last read
  * that completes its pass was settled (GOU-5311).
  *
- * <p>Nothing is read nor written while a batch runs, complete or of one vertical ({@link BatchPause}, GOU-5871): a sweep due
- * waits for its end, and a running one waits before its next page, then goes on from there with its counters. The reads
- * are still settled meanwhile.
+ * <p>No new page is read while a batch runs, complete or of one vertical ({@link BatchPause}, GOU-5871): a sweep due waits
+ * for its end, and a running one finishes the page it has started, its write included, waits before the next one, then
+ * goes on from there with its counters. The reads are still settled meanwhile.
  *
  * <p>Measure, one INFO line and one {@link GroupSweep} per group ({@code GET /feeds/expiry}). {@code cameBack} counts
  * the products left without any offer of the group by its previous sweep and to which the pass gave one
