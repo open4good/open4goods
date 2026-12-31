@@ -802,10 +802,13 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(offersLeft(dryRun, product(skipped))).isEqualTo(1);
 	}
 
-	/** A line read for a product ends the longer validity of the older offers of its feeds on that product. */
+	/**
+	 * A line read for a product leaves the older offers of its feeds on that product 2 days from this read, not their 8
+	 * days: the line of such an offer changed, or it is another line of the product and the first one is still on sale.
+	 */
 	@ParameterizedTest
 	@EnumSource(Mode.class)
-	void aLineReadEndsTheLongerValidityOfTheFormerOffersOfItsGroup(Mode mode) {
+	void aLineReadLeavesTheFormerOffersOfItsGroupTwoDaysFromThisRead(Mode mode) {
 		long written = hoursAgo(72);
 		AggregatedPrice former = offer("darty.com", ProductCondition.REFURBISHED, 399, written, FEED_A);
 		former.setExpiresAt(written + 192 * HOUR);
@@ -826,7 +829,12 @@ class PriceAggregationFeedReadExpiryTest {
 		aggregation.refreshPrices(product, NOW_REAL);
 
 		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getPrice, AggregatedPrice::getExpiresAt)
-				.containsExactlyInAnyOrder(tuple(499.0, hoursAgo(1) + 192 * HOUR), tuple(299.0, written + 192 * HOUR));
+				.containsExactlyInAnyOrder(tuple(399.0, hoursAgo(1) + 48 * HOUR), tuple(499.0, hoursAgo(1) + 192 * HOUR),
+						tuple(299.0, written + 192 * HOUR));
+
+		aggregation.refreshPrices(product, NOW_REAL + 47 * HOUR + 1);
+		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getPrice)
+				.as("2 days after the read of the line").containsExactlyInAnyOrder(499.0, 299.0);
 	}
 
 	/** The registry removes at once what a pass did not see only for a pass this proves, each feed read by the pass. */

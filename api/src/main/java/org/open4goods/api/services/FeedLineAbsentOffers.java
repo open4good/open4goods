@@ -55,7 +55,7 @@ public class FeedLineAbsentOffers {
 
 	private static final Logger logger = LoggerFactory.getLogger(FeedLineAbsentOffers.class);
 
-	/** End of the name of the files of GTINs, after the name of their group and the id of their run. */
+	/** End of the name of the files of GTINs, after the name of their group, the id of their run and the date of their merge. */
 	static final String SUFFIX = ".absent";
 
 	/** Products read and written at once. */

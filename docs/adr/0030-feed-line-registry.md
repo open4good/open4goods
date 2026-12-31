@@ -104,28 +104,39 @@ available; each environment turns it on by its own change.
 10. **Removal of the absent offers (`on`, GOU-5708).** One rule: an offer keeps its `expiresAt` as long as the registry
     holds its GTIN in its group. When the registry lets the GTIN go, its offers lose their `expiresAt` and come back to
     the rules of every offer: 2 days after they were seen, and the read of their feed where
-    `api.offer-expiry.by-feed-read` is `on`. Nothing is thus removed faster than without the registry.
+    `api.offer-expiry.by-feed-read` is `on`. While the registry is `on`, nothing is thus removed faster than without
+    it; going back to `off` is another matter, see below.
     - **A pass must be proven.** The read journal alone proves no pass: `VOLUME_DROP`, `NO_REFERENCE` and
       `NOT_EXHAUSTIVE` are judged later, and never with `by-feed-read` at `off`. A run whose writes have ended asks
       `OfferExpiryByFeedRead.verdict`: complete only when the pass is the last complete and valid one of its group by
       the rules of the expiry by feed read, each feed read by the pass itself, in mode `on`. It waits for this verdict
       up to 15 minutes (`VERDICT_WAIT`), then is merged as incomplete. A run that did not record every line it sent
-      (`recordLost`, pass resumed after a stop) is never complete. In every other case, feed cut or failed included, an
-      entry goes 48 h after it was last seen.
+      (`recordLost`, pass resumed after a stop) is never complete. Neither is a run that did not read itself each feed
+      of its pass (`FeedReadJournalService.feedsToRead`): a run opened again under the id of its pass after its merge
+      (api stopped right after it, pass resumed at its last file), after a reset of its group or the loss of its files
+      holds the feeds read since alone, although the journal still proves the pass. In every other case, feed cut or
+      failed included, an entry goes 48 h after it was last seen.
     - **A group no longer read** (feed down before its read starts, frozen, out of the configuration) is merged by the
       clock, without any read (`NO_READ`), once its oldest entry was not seen for 48 h. The header of a state keeps that
       date.
     - **Overlapping runs.** A merge made while another run of the group goes on, or left on disk, removes nothing: the
       other run may have skipped a line this one did not see. The pass is then reported `PASS_INCOMPLETE`.
-    - **Hand-over.** The GTINs a merge leaves without any entry are written to `<group>.<run>.absent`.
+    - **Hand-over.** The GTINs a merge leaves without any entry are written to `<group>.<run>.<merge>.absent`, moved
+      in place before the new state: after a stop between the two, the GTINs are handed over all the same and the
+      observations left are merged again.
       `FeedLineAbsentOffers` reads these files every minute, 20,000 products at most: it takes the `expiresAt` away
       from the offers of the group seen before the merge, computes the prices again (`refreshPrices`) and writes
       `price` and `offersCount` by the script of the expired price sweep, guarded by `lastChange`. A product changed
       since it was read is left as it is and tried again the next minute, for 24 h at most; the file is kept until
       every product is done, across restarts.
-    - **By line.** A fragment aggregated for a product takes the `expiresAt` away from the older offers of its group on
-      that product (`PriceAggregationService.unfollowFormerOffers`): the line that goes out of stock with a new URL,
-      changes condition, or leaves the main language, no longer keeps its former offer 8 days.
+    - **By line.** A fragment aggregated for a product brings the `expiresAt` of the older offers of its group on that
+      product back to 2 days after its read (`PriceAggregationService.shortenFormerOffers`): the line that goes out of
+      stock with a new URL, changes condition, or leaves the main language, no longer keeps its former offer 8 days.
+      The `expiresAt` is not taken away: the fragment may also be a second line of the product, used or out of stock,
+      while the first one, unchanged and skipped, is still on sale. Nothing tells the two cases apart at the
+      aggregation, and dropping the former offer at once removed an offer on sale until the next pass. Cost: where
+      `by-feed-read` is `on`, the former offer of a changed line stays up to 2 days after the read, instead of leaving
+      with the sweep of the pass.
     - **The registry decides, not the date.** In `by-feed-read: on`, an offer that carries an `expiresAt` is older than
       the passes that skip its line. `OfferExpiryByFeedRead.isExpired` and `FeedReadSweepService` ask the registry
       instead of comparing its date: the offer has expired when its GTIN is no longer in the state and it was seen
@@ -138,9 +149,13 @@ available; each environment turns it on by its own change.
     - **One setting.** `OfferExpiryByFeedRead.honoursExpiresAt` is true only while the registry skips lines
       (`follow`, called by `ApiConfig` in `on`). The realtime aggregation, the batch and the sweeps read it:
       `api.price-expiry-sweep.honour-expires-at` no longer exists. Back to `off` or `measure`, after a restart, the 2
-      days apply to every offer again, and the files of `on`, `.absent` included, are deleted.
+      days apply to every offer again, and the files of `on`, `.absent` included, are deleted. Where `by-feed-read` is
+      `on`, the date of an offer decides again as well: an offer skipped by the last complete pass, even once, is older
+      than that pass and goes at the next aggregation of its product, until a pass writes it again. A pass has to
+      follow the restart at once.
     - **Measures.** In `on`, a report also gives `skipped` (lines skipped), `identicalSent` (lines known and sent all the
-      same) and `unfollowed` (GTINs handed over). They are absent from the reports of `measure`.
+      same) and `unfollowed` (GTINs handed over). They are absent from the reports of `measure`. Of the `NO_READ`
+      reports of a group, only the last one is kept: a group no longer read is merged once per file.
 
 ## Left open after lot 3b
 
@@ -150,6 +165,13 @@ available; each environment turns it on by its own change.
   2 days stays in the document until the next aggregation of its product, and the public site reads its `expiresAt`.
   The first pass after the restart writes every line again; start one right after.
 - **After a restart**, a group whose state file is unreadable tells nothing until its next merge.
+- **A group whose passes are never proven** (feed always cut at its cap, `by-feed-read` not `on`) and whose registry
+  is lost keeps the offers absent since before the loss until their `expiresAt`, 8 days at most: no entry is left to
+  age 48 h, and no pass sets the date.
+- **Former offer of a changed line.** Up to 2 days after the read of the changed line (decision 10, "By line"). To take
+  it away at the merge, which knows whether the former line was replaced or is still skipped, the merge would hand
+  over the GTINs that lost an entry and had no line skipped, with the start of the run as the date; left out, as the
+  hand-over of every changed line is a read of the index per price change.
 - **A feed read less often than every 48 h** loses its entries between two reads: its lines are never skipped, and its
   offers live 2 days, as without the registry.
 - **Margin of `expiresAt`.** A line can wait 7 days for its weekly reread. If the pass of that day is missed, the next one

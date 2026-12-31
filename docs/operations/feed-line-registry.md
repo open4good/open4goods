@@ -18,9 +18,12 @@ The rules are in the "Registre des lignes de flux" section of [api/AGENTS.md](..
 | Its GTIN is absent from a pass proven complete and valid, with `api.offer-expiry.by-feed-read: on` | at the merge of that pass, a few minutes after its last write |
 | Its feed is cut by the network, falls in volume, fails, or the pass was resumed after a restart | 48 h after its line was last seen |
 | Its group is no longer read at all | 48 h after its line was last seen |
-| Its line changed and left it on the product (new URL, other condition) | 2 days after it was written |
+| Its line changed and left it on the product (out of stock, new URL, other condition) | 2 days after the read of the changed line |
+| A second line of its product appears while its own line is still skipped | it stays; the next pass writes both again |
 | `by-feed-read` is `off` or `dry-run` | 48 h after its line was last seen, never at once |
 | The registry of its group was lost or reset | with the first complete pass that follows, if `by-feed-read` is `on`; else at its `expiresAt` |
+| The registry was lost and no pass of its group is ever proven (feed always cut) | at its `expiresAt`, 8 days at most |
+| The api was stopped right after a merge and resumes the pass, or the group was reset during a pass | nothing goes at once: the run did not read every file of the pass |
 
 A product of one of our categories, a GTIN with several lines at its merchant and one GTIN in seven each day are never
 skipped: their offers are written at each pass, as in `off`.
@@ -40,8 +43,12 @@ skipped: their offers are written at each pass, as in `off`.
 2. From then on the 2 days apply to every offer, whatever its `expiresAt`. An offer skipped for more than 2 days leaves:
    the best offer of a product within a few passes of the expired price sweep (20,000 products every 30 minutes), the
    others at the next aggregation of their product.
-3. Start a full pass right after the restart (`POST /feeds` or wait for the nightly one): it writes every offer still in
-   the feeds again. Until it ends, products may show fewer offers than the feeds hold.
+3. Where `api.offer-expiry.by-feed-read` is `on`, the date of an offer decides again too: an offer the last complete
+   pass skipped, even once, is older than that pass. It leaves at the next aggregation of its product, although still on
+   sale.
+4. Start a full pass right after the restart (`POST /feeds`), without waiting for the nightly one where `by-feed-read`
+   is `on`: it writes every offer still in the feeds again. Until it ends, products show fewer offers than the feeds
+   hold.
 
 Going back to `on` later starts from nothing: every line is sent once.
 
@@ -62,7 +69,7 @@ After a reset in `on`, the offers the feed no longer gives are removed by the fi
 
 | Field | Reading |
 |---|---|
-| `kind` | `PASS_COMPLETE`: what the pass did not see was removed. `PASS_INCOMPLETE`: kept 48 h. `OFF_PASS`: a read by hand, nothing removed. `NO_READ`: a group merged by the clock, without any read |
+| `kind` | `PASS_COMPLETE`: what the pass did not see was removed. `PASS_INCOMPLETE`: kept 48 h. `OFF_PASS`: a read by hand, nothing removed. `NO_READ`: a group merged by the clock, without any read; only the last one of a group is kept |
 | `lines`, `identical` | lines recorded, and those already known |
 | `skipped` | `on` only: lines not sent to the aggregation. The gain of the pass is `skipped / lines` |
 | `identicalSent` | `on` only: lines known and sent all the same (write not confirmed yet, weekly reread, GTIN of several lines, category). Close to `identical` for several passes means the confirmations do not work: nothing is gained |

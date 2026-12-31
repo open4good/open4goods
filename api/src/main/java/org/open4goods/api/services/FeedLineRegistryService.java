@@ -13,7 +13,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -237,8 +239,10 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 					FeedLineRegistryFiles.OBSERVATIONS_MAGIC, FeedLineRegistryFiles.CONFIRMED_VERSION) != null)
 					.forEach(FeedLineRegistryService::delete);
 			// Out of on, every offer lives 2 days again (GOU-5708): nothing is left to take away from them
-			files("*" + FeedLineAbsentOffers.SUFFIX + "*").forEach(FeedLineRegistryService::delete);
+			files("*" + FeedLineAbsentOffers.SUFFIX + "{,.new,.tmp}").forEach(FeedLineRegistryService::delete);
 		} else {
+			// Files a stop left half written: the GTINs of a merge not ended, whose observations are merged again
+			files("*" + FeedLineAbsentOffers.SUFFIX + "{.new,.tmp}").forEach(FeedLineRegistryService::delete);
 			// The states left by the former api keep telling which offers are gone
 			for (Path file : files("*.reg")) {
 				Header header = FeedLineRegistryFiles.stateHeader(file, version);
@@ -282,6 +286,9 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 		private final String datasourceName;
 
 		private final boolean afterRestart;
+
+		/** Keys of the feeds whose read this run was told. */
+		private final Set<String> feedsRead = new HashSet<>();
 
 		/** Lines this run may skip, {@code null} to skip none. */
 		private volatile FeedLineSkipIndex skippable;
@@ -423,6 +430,15 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 			return !afterRestart && !recordLost && openReads == 0;
 		}
 
+		/**
+		 * Whether the run itself read each of these feeds (GOU-5708). A run opened again under the id of its pass, after
+		 * its merge, a reset of its group or the loss of its observations, holds the lines of the feeds read since alone:
+		 * the others would pass for absent.
+		 */
+		private synchronized boolean read(Collection<String> feedKeys) {
+			return feedsRead.containsAll(feedKeys);
+		}
+
 		private synchronized void close() {
 			flushWritten();
 			closed = true;
@@ -462,6 +478,7 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 				run.writesEnded = null;
 				run.openReads++;
 				run.files++;
+				run.feedsRead.add(feedKey);
 				if (notReimported) {
 					run.filesNotReimported++;
 				}
@@ -684,15 +701,16 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 	/**
 	 * What a run whose writes have ended is, empty while its pass waits for its verdict (GOU-5708). The read journal
 	 * alone does not prove a pass: a read cut by its network or falling in volume is judged later, and never while
-	 * offers do not expire by feed read. A pass removes at once what it did not see only when it is proven, and when
-	 * every line it sent is in its observations: a line seen but not recorded would pass for absent.
+	 * offers do not expire by feed read. A pass removes at once what it did not see only when it is proven, when every
+	 * line it sent is in its observations and when this run read each feed of the pass: a line seen but not recorded,
+	 * or recorded by a former run of the same pass, would pass for absent.
 	 */
 	private Optional<Kind> kindOf(Group group, Run run) {
 		Kind kind = endedAs(group, run).orElse(Kind.PASS_INCOMPLETE);
 		if (kind != Kind.PASS_COMPLETE) {
 			return Optional.of(kind);
 		}
-		if (!run.complete()) {
+		if (!run.complete() || !journal.feedsToRead(group.name, run.id).filter(run::read).isPresent()) {
 			return Optional.of(Kind.PASS_INCOMPLETE);
 		}
 		long now = clock.millis();
@@ -848,8 +866,9 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 		Kind kind = overlapped && ended == Kind.PASS_COMPLETE ? Kind.PASS_INCOMPLETE : ended;
 		Path state = statePath(group);
 		Path target = folder.resolve(group.safeName + ".reg.tmp");
-		Path absent = folder.resolve(group.safeName + "." + runId + FeedLineAbsentOffers.SUFFIX);
-		Path absentTmp = folder.resolve(absent.getFileName() + ".tmp");
+		// Named by its merge too: a run opened again under the same id never replaces GTINs still waiting
+		Path absent = folder.resolve(group.safeName + "." + runId + "." + now + FeedLineAbsentOffers.SUFFIX);
+		Path absentTmp = folder.resolve(absent.getFileName() + ".new");
 		String invalid = FeedLineRegistryFiles.invalidState(state, group.name, version);
 		if (invalid != null && !"missing".equals(invalid)) {
 			logger.warn("Feed line registry of {}: state not read ({}), started again from nothing", group.name, invalid);
@@ -870,12 +889,14 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 			}
 			Counts counts = merge.run(observations, invalid == null ? state : null, otherStates(group, datasourceName),
 					target, header, folder.resolve(group.safeName));
+			if (Files.exists(absentTmp)) {
+				// Before the state: a stop between the two hands these GTINs over all the same, and the observations left
+				// are merged again
+				Files.move(absentTmp, absent, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			}
 			Files.move(target, state, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
 			if (skipping != null) {
 				view(group, state);
-				if (Files.exists(absentTmp)) {
-					Files.move(absentTmp, absent, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-				}
 			}
 			SampleComparison sample = compareSample(group, run, kind, categoryIds);
 			LineRegistryPassReport report = report(group, runId, kind, now, datasourceName, run, invalid,
@@ -885,7 +906,11 @@ public class FeedLineRegistryService implements FeedLineRegistry, OfferExpiryByF
 			synchronized (reports) {
 				List<LineRegistryPassReport> kept = new ArrayList<>(KEPT_REPORTS);
 				kept.add(report);
-				reports.getOrDefault(group.name, List.of()).stream().limit(KEPT_REPORTS - 1L).forEach(kept::add);
+				// A group no longer read is merged by the clock once per file: only the last of these reports is kept, so
+				// that they leave those of its passes in place
+				reports.getOrDefault(group.name, List.of()).stream()
+						.filter(older -> kind != Kind.NO_READ || !Kind.NO_READ.name().equals(older.kind()))
+						.limit(KEPT_REPORTS - 1L).forEach(kept::add);
 				reports.put(group.name, List.copyOf(kept));
 				reportsFile.write(new ReportsFile(new TreeMap<>(reports)));
 			}

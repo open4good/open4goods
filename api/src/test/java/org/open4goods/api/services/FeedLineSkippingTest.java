@@ -132,7 +132,11 @@ class FeedLineSkippingTest {
 	private Runnable duringTheRemoval;
 
 	/** A row of a feed. */
-	private record Row(String gtin, String url, double price, boolean inStock) {
+	private record Row(String gtin, String url, double price, boolean inStock, ProductCondition condition) {
+
+		Row(String gtin, String url, double price, boolean inStock) {
+			this(gtin, url, price, inStock, ProductCondition.NEW);
+		}
 	}
 
 	@BeforeEach
@@ -476,6 +480,39 @@ class FeedLineSkippingTest {
 		}
 	}
 
+	/**
+	 * The api is stopped right after the merge of a pass of two files, then resumes the pass at its last file
+	 * (GOU-5539). The journal still proves the pass, but the run opened again read this file alone: the offers of the
+	 * first file, skipped, stay.
+	 */
+	@Test
+	void aPassResumedAfterItsMergeKeepsTheOffersOfTheFilesItDoesNotReadAgain() throws Exception {
+		followOffers();
+		DataSourceProperties files = group(FILES);
+		files.getCsvDatasource().setDatasourceUrls(new LinkedHashSet<>(List.of(FILE_A, FILE_B)));
+		long pass = 0;
+		for (int day = 0; day < 3; day++) {
+			now.addAndGet(DAY);
+			pass = journal.startPass(List.of(files), List.of(files));
+			read(FILES, FILE_A, pass, FeedReadOutcome.OK, 2, row("a", 20), OTHER);
+			read(FILES, FILE_B, pass, FeedReadOutcome.OK, 2, THIRD, FOURTH);
+		}
+		assertThat(lastReport(FILES).kind()).isEqualTo("PASS_COMPLETE");
+		assertThat(kept(GTIN)).as("skipped for 2 days").containsExactly("a 20.0");
+
+		now.addAndGet(Duration.ofMinutes(3).toMillis());
+		followOffers();
+		assertThat(read(FILES, FILE_B, pass, FeedReadOutcome.OK, 2, THIRD, FOURTH)).doesNotContain(GTIN);
+		assertThat(expiry.verdict(FILES, pass)).as("the journal still proves the pass").isEqualTo(PassVerdict.COMPLETE);
+		assertThat(lastReport(FILES).kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport(FILES).unfollowed()).isZero();
+		assertThat(handedOver()).isEmpty();
+		AggregatedPrice offer = products.get(Long.valueOf(GTIN)).getPrice().getOffers().iterator().next();
+		assertThat(expiry.isExpired(offer, Long.valueOf(GTIN))).isFalse();
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+		assertThat(kept(OTHER.gtin())).containsExactly("other 50.0");
+	}
+
 	/** Criterion: registry lost. The first complete pass that follows tells which older offers are gone. */
 	@Test
 	void afterALostRegistryTheNextCompletePassRemovesTheOlderOffersItDidNotSee() throws Exception {
@@ -499,7 +536,10 @@ class FeedLineSkippingTest {
 				.isGreaterThan(written);
 	}
 
-	/** Criterion: back to off, with an offer skipped for more than 2 days. The 2 days apply to every offer again. */
+	/**
+	 * Criterion: back to off, with an offer skipped for more than 2 days. The 2 days apply to every offer again. Offers
+	 * do not expire by feed read after the restart: the 2 days alone make the offer go.
+	 */
 	@Test
 	void backToOffAnOfferSkippedForMoreThanTwoDaysGoes() throws Exception {
 		twoDays(row("a", 20), OTHER);
@@ -511,10 +551,11 @@ class FeedLineSkippingTest {
 
 		// The api restarts with feed.indexation.line-registry: off
 		now.addAndGet(Duration.ofHours(1).toMillis());
-		start(new OfferExpiryByFeedRead(Mode.ON, 0.5, journal), false);
+		start(null, false);
 		assertThat(Files.list(dir.resolve("registry")).map(file -> file.getFileName().toString()))
 				.noneMatch(name -> name.endsWith(".reg") || name.contains(FeedLineAbsentOffers.SUFFIX));
 		assertThat(expiry.honoursExpiresAt()).isFalse();
+		assertThat(expiry).as("offers do not expire by feed read").isSameAs(OfferExpiryByFeedRead.OFF);
 		assertThat(kept(GTIN)).as("2 days for every offer").isEmpty();
 
 		// The next pass sends every line, its offers carry no end of validity
@@ -524,14 +565,65 @@ class FeedLineSkippingTest {
 		assertThat(products.get(Long.valueOf(GTIN)).getPrice().getOffers()).allMatch(offer -> offer.getExpiresAt() == null);
 	}
 
-	/** A line that changes and leaves its former offer on the product: that offer no longer waits for its 8 days. */
+	/**
+	 * Back to off where offers expire by feed read: the date of an offer decides again, and an offer skipped once is
+	 * older than the last complete pass. It goes at the next aggregation of its product, although still on sale, until
+	 * a pass writes it again: a pass has to follow the restart at once. Where offers do not expire by feed read, the
+	 * same offer stays.
+	 */
 	@Test
-	void aLineThatMovesToAnotherOfferEndsTheLongerValidityOfTheFormerOne() throws Exception {
+	void backToOffWhereOffersExpireByFeedReadAnOfferSkippedOnceGoesUntilTheNextPass() throws Exception {
+		twoDays(row("a", 20), OTHER);
+
+		now.addAndGet(Duration.ofHours(1).toMillis());
+		start(null, false);
+		assertThat(kept(GTIN)).as("written 25 h ago, no expiry by feed read").containsExactly("a 20.0");
+		start(new OfferExpiryByFeedRead(Mode.ON, 0.5, journal), false);
+		assertThat(expiry.honoursExpiresAt()).isFalse();
+		assertThat(kept(GTIN)).as("written before the last complete pass, which skipped it").isEmpty();
+
+		assertThat(read(GROUP_1, pass(), row("a", 20), OTHER)).contains(GTIN);
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+	}
+
+	/**
+	 * A line that changes and leaves its former offer on the product: that offer no longer waits for its 8 days, but
+	 * for 2 days from this read.
+	 */
+	@Test
+	void aLineThatMovesToAnotherOfferLeavesTheFormerOneTwoDaysFromItsRead() throws Exception {
 		twoDays(row("a", 20), OTHER);
 
 		now.addAndGet(DAY);
 		assertThat(read(GROUP_1, pass(), new Row(GTIN, "moved", 20, false), OTHER)).contains(GTIN);
-		assertThat(shown()).as("out of stock on another URL, the former offer was written 2 days ago").isEmpty();
+		assertThat(shown()).as("out of stock on another URL").containsExactly("a 20.0");
+		assertThat(products.get(Long.valueOf(GTIN)).getPrice().getOffers()).singleElement()
+				.satisfies(offer -> assertThat(offer.getExpiresAt()).isBetween(now.get() + 2 * DAY - 60_000, now.get() + 2 * DAY));
+
+		now.addAndGet(2 * DAY);
+		assertThat(kept(GTIN)).isEmpty();
+	}
+
+	/**
+	 * A second line appears for a product whose first line, unchanged, is skipped. The offer of the first line is still
+	 * on sale: it stays, as if its line had been read, and the next pass, which skips no line of a product with several,
+	 * writes it again.
+	 */
+	@Test
+	void aSecondLineOfASkippedProductLeavesTheOfferOfTheFirstOne() throws Exception {
+		twoDays(row("a", 20), OTHER);
+		Row used = new Row(GTIN, "used", 15, true, ProductCondition.OCCASION);
+
+		now.addAndGet(DAY);
+		assertThat(read(GROUP_1, pass(), row("a", 20), used, OTHER)).as("the first line is skipped").containsOnlyOnce(GTIN);
+		assertThat(shown()).containsExactlyInAnyOrder("a 20.0", "used 15.0");
+		assertThat(kept(GTIN)).containsExactlyInAnyOrder("a 20.0", "used 15.0");
+
+		now.addAndGet(DAY);
+		long pass = pass();
+		assertThat(read(GROUP_1, pass, row("a", 20), used, OTHER).stream().filter(GTIN::equals)).hasSize(2);
+		assertThat(products.get(Long.valueOf(GTIN)).getPrice().getOffers()).hasSize(2)
+				.allMatch(offer -> offer.getTimeStamp() > pass);
 	}
 
 	/** The guard of the write: a product the ingestion changed since it was read is left, then read again. */
@@ -602,7 +694,8 @@ class FeedLineSkippingTest {
 		List<String> sent = new ArrayList<>();
 		for (Row row : rows) {
 			FeedLineFingerprint.Line line = FeedLineFingerprint.of(1, Map.of("ean", row.gtin(), "url", row.url(), "price",
-					String.valueOf(row.price()), "stock", String.valueOf(row.inStock())));
+					String.valueOf(row.price()), "stock", String.valueOf(row.inStock()), "condition",
+					row.condition().name()));
 			if (!read.skips(line, Market.FR)) {
 				DataFragment fragment = fragment(group, url, row);
 				read.sending(fragment, line);
@@ -639,7 +732,7 @@ class FeedLineSkippingTest {
 		fragment.setUrl(row.url());
 		fragment.setPrice(new Price(row.price(), Currency.EUR));
 		fragment.setInStock(row.inStock() ? InStock.INSTOCK : InStock.OUTOFSTOCK);
-		fragment.setProductState(ProductCondition.NEW);
+		fragment.setProductState(row.condition());
 		fragment.setLastIndexationDate(now.get());
 		fragment.setFragmentHashCode(row.hashCode());
 		return fragment;

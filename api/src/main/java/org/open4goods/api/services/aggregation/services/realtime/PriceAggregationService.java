@@ -175,7 +175,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 	@Override
 	public void onDataFragment(final DataFragment fragment, final Product aggregatedData, final VerticalConfig vConf) throws AggregationSkipException {
 
-		unfollowFormerOffers(fragment, aggregatedData);
+		shortenFormerOffers(fragment, aggregatedData);
 		if (isOffer(fragment)) {
 			AggregatedPrice aggPrice = new AggregatedPrice(fragment);
 			if (!dropOfferOfAnotherNature(fragment, aggPrice, aggregatedData, vConf)) {
@@ -191,26 +191,28 @@ public class PriceAggregationService extends AbstractAggregationService {
 	}
 
 	/**
-	 * Takes the longer validity away from the offers that the feeds of a fragment gave its product before it (GOU-5708,
-	 * ADR 0030). An offer lives past 2 days by its {@code expiresAt} because its unchanged line is skipped. A line of
-	 * its datasource configuration read since for the same product means that it was not: the offer is replaced by this
-	 * fragment, or its line changed and left it there (out of stock on another URL, another condition, another
-	 * language). It then lives 2 days after it was seen, as before, unless a read gives it again.
+	 * Brings the longer validity of the offers that the feeds of a fragment gave its product before it back to 2 days
+	 * after this fragment (GOU-5708, ADR 0030). An offer lives past 2 days by its {@code expiresAt} because its unchanged
+	 * line is skipped. A line of its datasource configuration read since for the same product is either the line of the
+	 * offer, changed, which left it there (out of stock, another URL, another condition), or a second line of the
+	 * product, the first one being still skipped. Nothing tells them apart here: the former offer lives as if its line
+	 * had been read with this fragment, 2 days, as without the registry. It is not dropped at once: a product with
+	 * several lines is no longer skipped from the next pass, which writes the offer again when it is still given.
 	 *
 	 * @param fragment the incoming data fragment
 	 * @param data     its product
 	 */
-	private static void unfollowFormerOffers(final DataFragment fragment, final Product data) {
+	private static void shortenFormerOffers(final DataFragment fragment, final Product data) {
 		String group = FeedKeys.datasourceConfigName(fragment.getFeedKey());
-		if (group == null) {
+		if (group == null || fragment.getLastIndexationDate() == null) {
 			return;
 		}
+		long until = fragment.getLastIndexationDate() + ProductRepository.VALID_UNTIL_DURATION;
 		data.getPrice().everyMarket().stream().flatMap(PriceAggregationService::shownAndFeedOffers)
-				.filter(offer -> offer.getExpiresAt() != null && offer.getTimeStamp() != null
-						&& fragment.getLastIndexationDate() != null
-						&& offer.getTimeStamp() < fragment.getLastIndexationDate()
+				.filter(offer -> offer.getExpiresAt() != null && offer.getExpiresAt() > until
+						&& offer.getTimeStamp() != null && offer.getTimeStamp() < fragment.getLastIndexationDate()
 						&& group.equals(FeedKeys.datasourceConfigName(offer.getFeedKey())))
-				.forEach(offer -> offer.setExpiresAt(null));
+				.forEach(offer -> offer.setExpiresAt(until));
 	}
 
 	/**
