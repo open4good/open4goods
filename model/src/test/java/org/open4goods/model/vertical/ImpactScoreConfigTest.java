@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.ProductAttribute;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.price.MarketPrices;
@@ -416,6 +417,100 @@ class ImpactScoreConfigTest {
         assertThat(ImpactScoreBreakdown.of(new Product(2L), config).score()).as("nothing counts").isNull();
         config.setMethodologyVersion(1);
         assertThat(ImpactScoreBreakdown.of(product, config).score()).as("V1 imputes").isNull();
+    }
+
+    /**
+     * GOU-5820: a reader gets the breakdown of the stored score, or nothing. The stored product has a criterion that
+     * does not apply (C, from TYPE), so that its attributes count.
+     */
+    @Test
+    void aReaderGetsTheBreakdownOfTheStoredScoreOnly() {
+        assertThat(ImpactScoreBreakdown.ofStored(storedProduct(), storedConfig())).hasValueSatisfying(breakdown -> {
+            assertThat(breakdown.score()).isCloseTo(16.0, within(1e-9));
+            assertCriterion(breakdown, "C", ImpactScoreBreakdown.Status.NOT_APPLICABLE, null);
+        });
+
+        Map<String, Consumer<Product>> stale = new java.util.LinkedHashMap<>();
+        stale.put("not rated", p -> p.getImpactScoreMeta().setStatus(ImpactScoreMeta.Status.NOT_RATED.name()));
+        stale.put("no status", p -> p.getImpactScoreMeta().setStatus(null));
+        stale.put("never assessed", p -> p.setImpactScoreMeta(null));
+        stale.put("other matrix", p -> p.getImpactScoreMeta().setMethodologyRevision("0123abcd"));
+        stale.put("no matrix", p -> p.getImpactScoreMeta().setMethodologyRevision(null));
+        stale.put("other scale", p -> p.ecoscore().getMetadatas().put("scaleRevision", "0123abcd"));
+        stale.put("no scale", p -> p.ecoscore().getMetadatas().clear());
+        stale.put("no list of known criteria", p -> p.getImpactScoreMeta().setRealCriteria(null));
+        stale.put("other known criteria", p -> p.getImpactScoreMeta().setRealCriteria(List.of("A", "C")));
+        stale.put("no metadata", p -> p.ecoscore().setMetadatas(null));
+        stale.put("attribute changed after the batch", p -> rawAttribute(p, "TYPE", "SINGLE_DUCT"));
+        stale.put("attribute not loaded", p -> p.getAttributes().getAll().clear());
+        stale.put("attributes not loaded", p -> p.setAttributes(null));
+        stale.put("criterion not loaded", p -> p.getScores().remove("A"));
+        stale.put("other score", p -> p.ecoscore().setValue(16.0 + 1e-6));
+        stale.put("score without value", p -> p.ecoscore().setValue(null));
+        stale.put("no score", p -> p.getScores().remove("ECOSCORE"));
+        stale.put("scores not loaded", p -> p.setScores(null));
+        stale.forEach((reason, change) -> {
+            Product product = storedProduct();
+            change.accept(product);
+            assertThat(ImpactScoreBreakdown.ofStored(product, storedConfig())).as(reason).isEmpty();
+        });
+
+        // C applies and is known at 2, its low value: without its score, the sum stays the same
+        Product atLowValue = storedProduct();
+        rawAttribute(atLowValue, "TYPE", "SINGLE_DUCT");
+        atLowValue.getScores().put("C", score("C", 2.0));
+        atLowValue.ecoscore().setValue(4 * (0.7 * 4 + 0.3 * 2));
+        atLowValue.getImpactScoreMeta().setRealCriteria(List.of("C", "A"));
+        assertThat(ImpactScoreBreakdown.ofStored(atLowValue, storedConfig())).as("known criteria in another order")
+                .hasValueSatisfying(breakdown -> assertCriterion(breakdown, "C", ImpactScoreBreakdown.Status.KNOWN, 2.0));
+        atLowValue.getScores().remove("C");
+        assertThat(ImpactScoreBreakdown.of(atLowValue, storedConfig()).score())
+                .isCloseTo(atLowValue.ecoscore().getValue(), within(1e-9));
+        assertThat(ImpactScoreBreakdown.ofStored(atLowValue, storedConfig())).as("criterion at its low value not loaded")
+                .isEmpty();
+
+        assertThat(ImpactScoreBreakdown.ofStored(null, storedConfig())).isEmpty();
+        assertThat(ImpactScoreBreakdown.ofStored(storedProduct(), null)).as("vertical without ImpactScore").isEmpty();
+        for (int version : List.of(1, 2)) {
+            ImpactScoreConfig config = storedConfig();
+            config.setMethodologyVersion(version);
+            config.refreshMethodologyRevision();
+            Product product = storedProduct();
+            product.getImpactScoreMeta().setMethodologyRevision(config.getMethodologyRevision());
+            assertThat(ImpactScoreBreakdown.ofStored(product, config)).as("version %s", version).isEmpty();
+        }
+        ImpactScoreConfig withoutScale = storedConfig();
+        withoutScale.setScale(null);
+        withoutScale.refreshScaleRevision(null);
+        Product product = storedProduct();
+        product.ecoscore().getMetadatas().put("scaleRevision", null);
+        assertThat(ImpactScoreBreakdown.ofStored(product, withoutScale)).as("two missing revisions are not equal").isEmpty();
+    }
+
+    /** {@link #configWithV3()} in version 3, with its scale, as loaded. */
+    private static ImpactScoreConfig storedConfig() {
+        ImpactScoreConfig config = configWithV3();
+        config.setMethodologyVersion(3);
+        config.setScale(scale());
+        config.refreshScaleRevision(null);
+        return config;
+    }
+
+    /** A product as the batch stores it with {@link #storedConfig()}: A at 4, C not applicable, so 16 out of 20. */
+    private static Product storedProduct() {
+        ImpactScoreConfig config = storedConfig();
+        Product product = new Product(1L);
+        rawAttribute(product, "TYPE", "OTHER");
+        product.getScores().put("A", score("A", 4.0));
+        Score impactScore = new Score("ECOSCORE", 16.0);
+        impactScore.getMetadatas().put("scaleRevision", config.getScaleRevision());
+        product.getScores().put("ECOSCORE", impactScore);
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setStatus(ImpactScoreMeta.Status.RATED.name());
+        meta.setMethodologyRevision(config.getMethodologyRevision());
+        meta.setRealCriteria(List.of("A"));
+        product.setImpactScoreMeta(meta);
+        return product;
     }
 
     @Test
