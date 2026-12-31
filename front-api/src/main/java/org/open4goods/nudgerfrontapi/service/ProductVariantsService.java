@@ -8,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -217,7 +216,7 @@ public class ProductVariantsService {
      */
     private Model model(Product product, ProductModelGroup group, List<Variant> variants, VerticalConfig vConfig,
             Edition edition) {
-        AttributeConfig colours = colourAxis(vConfig);
+        Colours colours = Colours.of(vConfig);
         Map<Double, Set<String>> linesOfStorage = new HashMap<>();
         variants.forEach(variant -> linesOfStorage.computeIfAbsent(variant.storage(), key -> new HashSet<>())
                 .add(variant.lineKey()));
@@ -234,7 +233,7 @@ public class ProductVariantsService {
             Double memory = linesOfStorage.get(variant.storage()).size() > 1 ? variant.memory() : null;
             // Not List.of: a capacity may be null
             lines.computeIfAbsent(Arrays.asList(variant.storage(), memory), key -> new ArrayList<>())
-                    .add(modelVariant(read, vConfig, colours, edition));
+                    .add(modelVariant(read, colours, edition));
             shown++;
         }
         VariantList stored = group.getVariants();
@@ -268,19 +267,36 @@ public class ProductVariantsService {
     }
 
     /**
+     * Vocabulary of the colours of a vertical, its phrases written as {@link #plain} once for all the variants of a page.
+     *
+     * @param axis   attribute of the colour axis, {@code null} without any
+     * @param shades shades of the titles, phrase to colour code, by plain phrase
+     * @param names  plain words that only name a colour
+     */
+    private record Colours(AttributeConfig axis, Map<String, Map.Entry<String, String>> shades, Set<String> names) {
+
+        static Colours of(VerticalConfig vConfig) {
+            AttributeConfig axis = colourAxis(vConfig);
+            return new Colours(axis,
+                    vConfig.getVariants() == null ? Map.of()
+                            : vConfig.getVariants().getShades().entrySet().stream().collect(
+                                    Collectors.toMap(entry -> plain(entry.getKey()), entry -> entry, (a, b) -> a)),
+                    axis == null ? Set.of()
+                            : axis.getMappings().keySet().stream().map(ProductVariantsService::plain)
+                                    .collect(Collectors.toSet()));
+        }
+    }
+
+    /**
      * The colour of a variant, ready to display. The shade is a phrase of the French titles: French editions show it as
      * the vocabulary of the vertical writes it ("Bleu nuit"), unless it only names the colour ("NOIRE", "BLACK"); the
      * others show the label of the colour.
      */
-    private static ModelVariant modelVariant(Variant variant, VerticalConfig vConfig, AttributeConfig colours,
-            Edition edition) {
-        Map.Entry<String, String> shade = variant.shade() == null || vConfig.getVariants() == null ? null
-                : vConfig.getVariants().getShades().entrySet().stream()
-                        .filter(entry -> plain(entry.getKey()).equals(variant.shade())).findFirst().orElse(null);
+    private static ModelVariant modelVariant(Variant variant, Colours colours, Edition edition) {
+        Map.Entry<String, String> shade = variant.shade() == null ? null : colours.shades().get(variant.shade());
         String color = shade == null ? variant.color() : shade.getValue();
-        String label = colours == null ? null : colours.valueLabel(color, edition.language());
-        boolean named = shade != null && !variant.shade().equals(color) && (colours == null
-                || colours.getMappings().keySet().stream().noneMatch(word -> plain(word).equals(variant.shade())));
+        String label = colours.axis() == null ? null : colours.axis().valueLabel(color, edition.language());
+        boolean named = shade != null && !variant.shade().equals(color) && !colours.names().contains(variant.shade());
         return new ModelVariant(variant, color,
                 named && Locale.FRENCH.getLanguage().equals(edition.language()) ? StringUtils.capitalize(shade.getKey())
                         : label);
@@ -297,9 +313,9 @@ public class ProductVariantsService {
         if (stored == null || stored.pages() == null || stored.pages().isEmpty()) {
             return List.of();
         }
-        long currentId = Objects.requireNonNullElse(group.getHeadId(), product.getId());
+        Set<Long> ownIds = ownIds(product, group);
         List<Long> others = stored.pages().stream().map(variant -> id(variant.gtin()))
-                .filter(id -> id > 0 && id != currentId).distinct().toList();
+                .filter(id -> id > 0 && !ownIds.contains(id)).distinct().toList();
         Map<Long, String> lineKeys;
         try {
             lineKeys = others.isEmpty() ? Map.of()
@@ -315,7 +331,7 @@ public class ProductVariantsService {
         List<Variant> variants = new ArrayList<>();
         for (VariantList.Variant variant : stored.pages()) {
             long id = id(variant.gtin());
-            boolean current = id == currentId;
+            boolean current = ownIds.contains(id);
             if (!current && !lineKeys.containsKey(id)) {
                 continue;
             }
@@ -327,6 +343,18 @@ public class ProductVariantsService {
                     variant.storage(), variant.memory(), variant.color(), variant.shade(), url, prices, current));
         }
         return variants;
+    }
+
+    /**
+     * The barcodes of the product of the page, as numbers: an id has no leading zero. The list holds one entry for the
+     * joined pages of a product, under any of them: the head page, or another one once the head left the vertical.
+     */
+    private static Set<Long> ownIds(Product product, ProductModelGroup group) {
+        Set<Long> ids = new HashSet<>(Arrays.asList(product.getId(), group.getHeadId()));
+        if (group.getGtins() != null) {
+            group.getGtins().forEach(gtin -> ids.add(id(gtin)));
+        }
+        return ids;
     }
 
     /** The link of a page whose vertical is still that of the batch; {@code null} otherwise. */

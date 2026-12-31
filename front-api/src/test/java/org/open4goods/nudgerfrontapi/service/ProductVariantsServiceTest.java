@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,6 +24,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
@@ -207,6 +210,30 @@ class ProductVariantsServiceTest {
 
         assertThat(own.current()).isTrue();
         assertThat(own.url()).as("never sent to the head page").isEqualTo("/smartphones/" + (PAGE + 10) + "-galaxy-s25");
+    }
+
+    /**
+     * The pass of 10 minutes stores the product under another of its barcodes once its head page left the vertical. A
+     * barcode keeps its leading zero in the list, not in the id of a page.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "8806095000099", "0840493601595" })
+    void aProductStoredUnderAnotherOfItsBarcodesIsStillThePage(String joined) {
+        Product page = galaxy();
+        page.getModelGroup().setGtins(List.of(String.valueOf(PAGE), joined));
+        List<VariantList.Variant> pages = new ArrayList<>(page.getModelGroup().getVariants().pages());
+        VariantList.Variant own = pages.getFirst();
+        pages.set(0, new VariantList.Variant(joined, own.storage(), own.memory(), own.color(), own.shade(), own.url(),
+                own.prices()));
+        page.getModelGroup().setVariants(new VariantList(4, pages));
+        properties.setGoogleVerticals(Set.of(VERTICAL));
+
+        ProductVariantsService.Model model = shown(page, Edition.FR_FR);
+
+        assertThat(model.lines().getFirst().variants().getFirst().variant().current()).isTrue();
+        assertThat(model.count()).isEqualTo(3);
+        assertThat(service.page(page, vertical, Edition.FR_FR).group()).as("its Google group too").isNotNull();
+        verify(repository, times(2)).multiGetFields(List.of(BLUE, BIG, GONE), "id", "vertical", "modelGroup.lineKey");
     }
 
     /** The memory names a line only when one storage comes with several; unknown, it stays unsaid. */
