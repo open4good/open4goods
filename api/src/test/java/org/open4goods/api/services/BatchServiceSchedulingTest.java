@@ -414,7 +414,9 @@ class BatchServiceSchedulingTest {
 
         service.startBatch(tv, false);
 
-        assertThat(endOfOnDemandBatch().state()).isEqualTo(OnDemandBatchStatus.State.FAILED);
+        // That failure ends the thread of the batch: await() would throw it here
+        await().dontCatchUncaughtExceptions().atMost(Duration.ofSeconds(TIMEOUT_S))
+                .until(() -> service.getOnDemandStatus().state() == OnDemandBatchStatus.State.FAILED);
         assertThat(events).containsExactly("marker+", "marker-");
         assertThat(service.runningBatch()).isNull();
     }
