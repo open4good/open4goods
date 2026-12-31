@@ -22,6 +22,7 @@ import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties.PresumedStock;
 import org.open4goods.services.feedservice.config.SecondMarketDeclaration;
+import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -211,6 +212,27 @@ class FeedProvidersConfigBindingTest {
         assertThat(first).isEqualTo(LocalDateTime.of(2026, 12, 29, 11, 30));
         assertThat(cron.next(first)).isEqualTo(LocalDateTime.of(2026, 12, 29, 18, 30));
         assertThat(slot.zone()).isEqualTo("Europe/Paris");
+    }
+
+    /** GOU-5870: on by default, as without configuration; the bean ApiConfig hands to the downloads gets the deployed values. */
+    @Test
+    void theNewAttemptsOfADownloadAreBound() throws IOException {
+        ApplicationContextRunner api = new ApplicationContextRunner()
+                .withUserConfiguration(PropertiesBinding.class, RemoteFileCachingProperties.class);
+        StandardEnvironment environment = loadApplicationYml();
+        api.withInitializer(context -> context.setEnvironment(environment)).run(context ->
+                assertThat(context.getBean(RemoteFileCachingProperties.class)).usingRecursiveComparison()
+                        .isEqualTo(new RemoteFileCachingProperties()));
+        api.withPropertyValues("remote-file-caching.download-attempts=5", "remote-file-caching.first-retry-pause=10s",
+                "remote-file-caching.next-retry-pause=1m").run(context -> {
+                    RemoteFileCachingProperties deployed = context.getBean(RemoteFileCachingProperties.class);
+                    assertThat(deployed.getDownloadAttempts()).isEqualTo(5);
+                    assertThat(deployed.getFirstRetryPause()).isEqualTo(Duration.ofSeconds(10));
+                    assertThat(deployed.getNextRetryPause()).isEqualTo(Duration.ofMinutes(1));
+                });
+        for (String refused : List.of("download-attempts=0", "first-retry-pause=0s", "next-retry-pause=-1s")) {
+            api.withPropertyValues("remote-file-caching." + refused).run(context -> assertThat(context).hasFailed());
+        }
     }
 
     private static FeedIndexingProperties boundIndexing(StandardEnvironment environment) {
