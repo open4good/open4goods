@@ -53,7 +53,7 @@ public final class ImpactScoreMethodology {
 	 *
 	 * @param raw the property value, may be {@code null}
 	 * @return the forced version per vertical id, in declaration order
-	 * @throws IllegalStateException when a pair is malformed, repeated, or forces a version outside {1, 2}
+	 * @throws IllegalStateException when a pair is malformed, repeated, or forces a version outside {1, 2, 3}
 	 */
 	public static Map<String, Integer> parseOverrides(String raw) {
 		Map<String, Integer> overrides = new LinkedHashMap<>();
@@ -113,9 +113,19 @@ public final class ImpactScoreMethodology {
 	 * @return the errors, empty when the effective methodology is usable
 	 */
 	public static List<String> blockingErrors(ImpactScoreConfig config, VerticalConfig vertical) {
+		return blockingErrors(config, vertical, false);
+	}
+
+	/**
+	 * {@link #blockingErrors(ImpactScoreConfig, VerticalConfig)}, a provisional scale accepted or not.
+	 *
+	 * @param provisionalScaleAllowed {@code true} in a simulation or a test only: accepts a provisional scale
+	 */
+	static List<String> blockingErrors(ImpactScoreConfig config, VerticalConfig vertical,
+			boolean provisionalScaleAllowed) {
 		List<String> errors = new ArrayList<>(versionErrors(config));
 		if (errors.isEmpty()) {
-			errors.addAll(activeBlockErrors(config, vertical, false));
+			errors.addAll(activeBlockErrors(config, vertical, provisionalScaleAllowed));
 		}
 		return errors;
 	}

@@ -53,3 +53,17 @@ v2:
   criteriaChecks:
     EU_REPAIRABILITY_INDEX: {officialSource: true}
     CLASSE_ENERGY: {officialSource: true}
+# ImpactScore version 3 (GOU-5820, docs/impactscore/v3-design.md), dormant: read only when the effective version is 3.
+# Weights of the v2 block, provisional until the vote on the criteria (GOU-5823). criteriaScoring chooses the bounds of
+# scales/smartphones.v3.yml when that file is generated; the batch reads the file, never these methods.
+v3:
+  criteriasPonderation:
+    EU_REPAIRABILITY_INDEX: 0.5000000
+    WARRANTY: 0.2500000
+    CLASSE_ENERGY: 0.1666667
+    WEIGHT: 0.0833333
+  brandCriteriasPonderation:
+    BRAND_RELIABILITY: 0.05
+  criteriaScoring:
+    # A year is worth one point, whatever the other products have; above 5 years, nothing more.
+    WARRANTY: {normalization: {method: MINMAX_FIXED, params: {fixedMin: 0.0, fixedMax: 5.0}}}

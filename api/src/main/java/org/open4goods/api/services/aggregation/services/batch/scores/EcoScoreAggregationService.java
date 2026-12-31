@@ -55,13 +55,15 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * @param realCriteria        keys of the real criteria, in the order of the matrix
 	 * @param outOfCoverageWeight sum of the weights of the real criteria out of the coverage (brand criteria,
 	 *                            GOU-4406): in {@code weightedRelativeSum} and the score, never in C nor the counts
+	 * @param lowValueWeight      sum of the weights of the criteria counted at their published low value, in V3 only
+	 * @param lowValueSum         sum of {@code weight x low value} over these criteria: in the score, never in C
 	 */
 	record Coverage(double realWeight, double totalWeight, int realCount, int totalCount, double weightedRelativeSum,
-			List<String> realCriteria, double outOfCoverageWeight) {
+			List<String> realCriteria, double outOfCoverageWeight, double lowValueWeight, double lowValueSum) {
 
 		Coverage(double realWeight, double totalWeight, int realCount, int totalCount, double weightedRelativeSum,
 				List<String> realCriteria) {
-			this(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, realCriteria, 0.0);
+			this(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, realCriteria, 0.0, 0.0, 0.0);
 		}
 
 		/**
@@ -93,12 +95,13 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	}
 
 	/**
-	 * Generates the V2 ImpactScore of a product: the weights are redistributed over the real criteria,
-	 * {@code 4 x sum(w x rel) / sum(w)} over them (0-20), and there is no score below the coverage threshold
-	 * (design GOU-1878, 2.2).
+	 * Generates the ImpactScore of a product from V2: {@code 4 x sum(w x rel) / sum(w)} (0-20), and no score below the
+	 * coverage threshold (design GOU-1878, 2.2). In V2 the sums run over the real criteria: the weights are
+	 * redistributed over them. In V3 they also hold each applicable criterion whose value is unknown, at its published
+	 * low value ({@code docs/impactscore/v3-design.md}).
 	 *
 	 * @param product the product holding the sub-scores
-	 * @param vConf   the vertical configuration, in V2
+	 * @param vConf   the vertical configuration, in V2 or V3
 	 * @return the ImpactScore, or {@code null} when the product is not rated
 	 */
 	private Double generateV2EcoScore(Product product, VerticalConfig vConf) {
@@ -107,8 +110,8 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 		if (v2NotRatedReason(coverage, impactScoreConfig) != null) {
 			return null;
 		}
-		return (ECOSCORE_TARGET_SCALE / StandardiserService.DEFAULT_MAX_RATING) * coverage.weightedRelativeSum()
-				/ (coverage.realWeight() + coverage.outOfCoverageWeight());
+		return (ECOSCORE_TARGET_SCALE / StandardiserService.DEFAULT_MAX_RATING) * (coverage.weightedRelativeSum() + coverage.lowValueSum())
+				/ (coverage.realWeight() + coverage.outOfCoverageWeight() + coverage.lowValueWeight());
 	}
 
 	/**
@@ -164,8 +167,9 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * 2. Computes rankings (global position, better/worse alternatives).
 	 * 3. Sets relativized EcoScore values.
 	 *
-	 * <p>In methodology V2 (design GOU-1878, 2.2 and 2.4), missing criteria are not imputed: the weights are
-	 * redistributed over the real criteria, a product below the coverage threshold gets no ImpactScore and a fresh
+	 * <p>From methodology V2 (design GOU-1878, 2.2 and 2.4), missing criteria are not imputed with the batch mean: the
+	 * weights are redistributed over the real criteria (V3: an unknown criterion counts at its published low value), a
+	 * product below the coverage threshold gets no ImpactScore and a fresh
 	 * {@link EcoScoreRanking}, and only rated products are ranked, ties sharing a rank.
 	 * 
 	 * @param datas Collection of products processed
@@ -498,6 +502,9 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * relative value. Only criteria weighted above 0 count. A real criterion out of the coverage (brand criterion,
 	 * rule R1 of the study GOU-3874) only enters the score: C, the counts and the rated status ignore it.
 	 *
+	 * <p>In V3, a criterion that does not apply to the product leaves every sum, whatever the product holds, and the
+	 * low value of an unknown one is added next to the real values: no score is stored for it.
+	 *
 	 * @param product           the product holding the sub-scores
 	 * @param impactScoreConfig the vertical's ImpactScore configuration
 	 * @return the coverage
@@ -509,6 +516,8 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 		int totalCount = 0;
 		int realCount = 0;
 		double outOfCoverageWeight = 0.0;
+		double lowValueWeight = 0.0;
+		double lowValueSum = 0.0;
 		List<String> realCriteria = new ArrayList<>();
 		for (Map.Entry<String, Double> weight : impactScoreConfig.activeCriteriasPonderation().entrySet()) {
 			if (weight.getValue() == null || weight.getValue() <= 0.0) {
@@ -522,6 +531,9 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 				}
 				continue;
 			}
+			if (impactScoreConfig.isNotApplicable(weight.getKey(), product)) {
+				continue;
+			}
 			totalWeight += weight.getValue();
 			totalCount++;
 			if (isRealScore(weight.getKey(), score)) {
@@ -529,10 +541,13 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 				realCount++;
 				realCriteria.add(weight.getKey());
 				weightedRelativeSum += weight.getValue() * resolveRelativeValue(weight.getKey(), score);
+			} else if (impactScoreConfig.isV3Active()) {
+				lowValueWeight += weight.getValue();
+				lowValueSum += weight.getValue() * frozenCriterion(weight.getKey(), impactScoreConfig).getLowValue();
 			}
 		}
 		return new Coverage(realWeight, totalWeight, realCount, totalCount, weightedRelativeSum, List.copyOf(realCriteria),
-				outOfCoverageWeight);
+				outOfCoverageWeight, lowValueWeight, lowValueSum);
 	}
 
 	/**

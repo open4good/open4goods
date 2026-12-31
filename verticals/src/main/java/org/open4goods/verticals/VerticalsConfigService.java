@@ -176,6 +176,9 @@ public class VerticalsConfigService {
 	/** Verticals whose first places are reserved (impactscore.reserved-places-verticals, GOU-5744). */
 	private final Set<String> reservedPlacesVerticals;
 
+	/** Whether a vertical in ImpactScore version 3 may use a provisional scale: a simulation or a test only. */
+	private final boolean provisionalScalesAllowed;
+
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver) {
 		this(serialisationService, googleTaxonomyService, resourceResolver, null);
@@ -224,7 +227,24 @@ public class VerticalsConfigService {
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
+				brandCriteriaVerticals, reservedPlacesVerticals, false);
+	}
+
+	/**
+	 * Builds the service and loads the configurations, for a simulation or a test. No service uses this constructor and
+	 * no property gives {@code provisionalScalesAllowed}: a deployed vertical never rates on a provisional scale.
+	 *
+	 * @param provisionalScalesAllowed {@code true} to accept the scales marked {@code provisional}
+	 *                                 ({@code docs/impactscore/v3-design.md}, section 2)
+	 * @throws IllegalStateException as the other constructors
+	 */
+	public VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals,
+			boolean provisionalScalesAllowed) {
 		super();
+		this.provisionalScalesAllowed = provisionalScalesAllowed;
 		this.brandCriteriaVerticals = Set.copyOf(brandCriteriaVerticals);
 		this.reservedPlacesVerticals = Set.copyOf(reservedPlacesVerticals);
 		this.serialisationService = serialisationService;
@@ -377,7 +397,8 @@ public class VerticalsConfigService {
 			if (impactScoreConfig.isV3Active()) {
 				impactScoreConfig.setScale(readScale(vertical.getId()));
 			}
-			List<String> errors = ImpactScoreMethodology.blockingErrors(impactScoreConfig, vertical);
+			List<String> errors = ImpactScoreMethodology.blockingErrors(impactScoreConfig, vertical,
+					provisionalScalesAllowed);
 			if (!errors.isEmpty()) {
 				throw new IllegalStateException("ImpactScore methodology of vertical " + vertical.getId()
 						+ " is unusable: " + String.join("; ", errors));

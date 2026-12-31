@@ -16,7 +16,8 @@ import org.open4goods.model.vertical.VerticalConfig;
 
 /**
  * Coverage C of the active ImpactScore matrix (design {@code docs/impactscore/v2-design.md}, sections 2.2 and 3):
- * the weight of the real criteria over the weight of the criteria weighted above 0, and the V2 rating rule on it.
+ * the weight of the real criteria over the weight of the criteria weighted above 0, and the V2 rating rule on it. V3
+ * keeps the rule and leaves out the criteria that do not apply to the product.
  *
  * <p>The batch ({@link EcoScoreAggregationService}) counts as real the sub-scores it computed. The exclusion
  * ({@code ExclusionRules}, GOU-2165) runs before any score exists and must not read the scores of an earlier batch:
@@ -77,7 +78,8 @@ public final class ImpactScoreCoverage {
 		double realWeight = 0.0;
 		int realCount = 0;
 		for (Map.Entry<String, Double> weight : impactScoreConfig.activeCriteriasPonderation().entrySet()) {
-			if (weight.getValue() == null || weight.getValue() <= 0.0 || impactScoreConfig.isOutOfCoverage(weight.getKey())) {
+			if (weight.getValue() == null || weight.getValue() <= 0.0 || impactScoreConfig.isOutOfCoverage(weight.getKey())
+					|| impactScoreConfig.isNotApplicable(weight.getKey(), product)) {
 				continue;
 			}
 			totalWeight += weight.getValue();
@@ -95,7 +97,7 @@ public final class ImpactScoreCoverage {
 	 * indexed attributes: an {@code asScore} attribute with a numeric or mapped value its transform accepts, a
 	 * derived attribute whose sources hold what its method needs, or, in V2, a criterion with a value table whose
 	 * source value is in the table (GOU-3096). A criterion that is not an {@code asScore}
-	 * attribute never counts (a V2 matrix has none, design 1.2).
+	 * attribute never counts (a V2 matrix has none, design 1.2), nor does, in V3, one that does not apply to the product.
 	 *
 	 * @param product the product, with its indexed attributes
 	 * @param vConf   the vertical configuration
@@ -110,7 +112,8 @@ public final class ImpactScoreCoverage {
 		Map<String, IndexedAttribute> attributesByKey = Attribute2ScoreAggregationService.attributesByKey(product,
 				attributesConfig);
 		for (Map.Entry<String, Double> weight : vConf.getImpactScoreConfig().activeCriteriasPonderation().entrySet()) {
-			if (weight.getValue() == null || weight.getValue() <= 0.0) {
+			if (weight.getValue() == null || weight.getValue() <= 0.0
+					|| vConf.getImpactScoreConfig().isNotApplicable(weight.getKey(), product)) {
 				continue;
 			}
 			AttributeConfig attribute = attributesConfig.getAttributeConfigByKey(weight.getKey());
