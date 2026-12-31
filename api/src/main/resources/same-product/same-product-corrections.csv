@@ -1,2 +1,4 @@
 gtin,otherGtin,decision,name,vertical,proofUrl,date,proposer,verifier,comment
 3665582647783,8806092150843,SEPARATE,,,https://eprel.ec.europa.eu/screen/product/televisions/10975,2026-12-30,QA (GOU-5505),Dev (GOU-5746),"The Frame QE55LS03 2019 is QE55LS03RAU (EPREL 10975, 2019), not QE55LS03AAU (EPREL 488079, 2021)"
+4002516740599,4002516740612,SEPARATE,,,https://eprel.ec.europa.eu/screen/product/dishwashers2019/1449580,2026-12-31,QA (GOU-5749),CTO (GOU-5500),"G7210 SC IN is the free-standing G 7210 SC in stainless steel (EPREL 1449580, 85 cm), not the built-in G 7210 SCi (EPREL 1449582, 81 cm)"
+4002516740599,4002516740605,SEPARATE,,,https://eprel.ec.europa.eu/screen/product/dishwashers2019/1449580,2026-12-31,QA (GOU-5749),CTO (GOU-5500),"Same free-standing G 7210 SC, not the built-in G 7210 SCi in black"
