@@ -18,7 +18,8 @@ import org.open4goods.services.prompt.service.provider.ProviderUsage;
  * @param medianWeights  the medians rescaled to a sum of 1, the candidate matrix of the vote
  * @param withinModel    per model, the mean share of weight moved between two of its runs (null under two runs)
  * @param betweenModels  the mean share of weight moved between two runs of different models (null under two models)
- * @param movedVsActive  the share of weight moved from the active matrix to {@code medianWeights}
+ * @param movedVsActive  the share of weight moved from the active matrix, without the criteria excluded from the vote
+ *                       and rescaled to a sum of 1, to {@code medianWeights}
  * @param counts         per model, the number of accepted, rejected and incomplete runs
  * @param usage          per model, what all its runs consumed, accepted or not
  */
@@ -72,7 +73,7 @@ public record VoteStatistics(Map<String, CriterionSpread> criteria, Map<String, 
     /**
      * @param proposals all the proposals of the vote, accepted or not
      * @param criteria  the criteria of the vote
-     * @param active    the active matrix (product criteria)
+     * @param active    the active matrix (product criteria left in the vote, sum of 1)
      * @return the statistics of the accepted proposals
      */
     public static VoteStatistics of(Collection<WeightsProposal> proposals, Set<String> criteria,

@@ -1,6 +1,7 @@
 package org.open4goods.api.services.impactscore;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
@@ -13,6 +14,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -21,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.VerticalsGenerationConfig;
@@ -35,6 +38,7 @@ import org.open4goods.services.prompt.config.PromptConfig;
 import org.open4goods.services.prompt.service.PromptService;
 import org.open4goods.services.prompt.service.provider.ProviderResult;
 import org.open4goods.services.prompt.service.provider.ProviderUsage;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,9 +47,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Generates ImpactScore weights proposals beside the method in force (GOU-5819). It reads the active matrix of
- * the vertical and a list of candidate criteria, asks M models N times each, checks every answer, and writes one
- * file per run plus the vote statistics under {@code proposals/<vertical>/}. It never writes an
- * {@code impactscores/*.yml} file: changing the method stays a reviewed change of that file.
+ * the vertical, without the criteria excluded from the vote, and a list of candidate criteria, asks M models N times
+ * each, checks every answer, and writes one file per run plus the vote statistics under
+ * {@code proposals/<vertical>/}. It never writes an {@code impactscores/*.yml} file: changing the method stays a
+ * reviewed change of that file.
  */
 public class WeightsProposalService {
 
@@ -56,13 +61,15 @@ public class WeightsProposalService {
     private final VerticalsGenerationConfig config;
     private final PromptService promptService;
     private final Supplier<ProposalChecker> checkers;
+    private final VerticalsConfigService verticals;
     private final JsonMapper mapper = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     public WeightsProposalService(VerticalsGenerationConfig config, PromptService promptService,
-            Supplier<ProposalChecker> checkers) {
+            Supplier<ProposalChecker> checkers, VerticalsConfigService verticals) {
         this.config = config;
         this.promptService = promptService;
         this.checkers = checkers;
+        this.verticals = verticals;
     }
 
     /**
@@ -101,6 +108,10 @@ public class WeightsProposalService {
                 }
             });
         }
+        return rescaled(weights);
+    }
+
+    private static Map<String, Double> rescaled(Map<String, Double> weights) {
         double sum = weights.values().stream().mapToDouble(Double::doubleValue).sum();
         if (sum > 0) {
             weights.replaceAll((key, weight) -> weight / sum);
@@ -109,19 +120,70 @@ public class WeightsProposalService {
     }
 
     /**
+     * The criteria of a vote.
+     *
+     * @param active     the active product weights left in the vote, rescaled to a sum of 1
+     * @param candidates the candidates that are not active
+     * @param excluded   the active criteria taken out of the vote
+     */
+    private record Ballot(Map<String, Double> active, List<String> candidates, List<String> excluded) {
+
+        private Set<String> keys() {
+            Set<String> keys = new LinkedHashSet<>(active.keySet());
+            keys.addAll(candidates);
+            return keys;
+        }
+    }
+
+    /** Refuses a mistyped key instead of ignoring it: the vote is paid, and would weight the wrong criteria. */
+    private Ballot ballot(VerticalConfig vConf, Collection<String> candidates, Collection<String> excluded) {
+        Map<String, Double> active = activeProductWeights(vConf);
+        List<String> removed = excluded == null ? List.of() : excluded.stream().distinct().toList();
+        List<String> notActive = removed.stream().filter(key -> !active.containsKey(key)).toList();
+        if (!notActive.isEmpty()) {
+            throw new IllegalArgumentException("Cannot exclude " + notActive + " from the vote: not an active product"
+                    + " criterion of " + vConf.getId() + ", which has " + active.keySet());
+        }
+        List<String> both = candidates == null ? List.of() : candidates.stream().filter(removed::contains).toList();
+        if (!both.isEmpty()) {
+            throw new IllegalArgumentException("Both candidate and excluded: " + both);
+        }
+        List<String> added = candidates == null ? List.of()
+                : candidates.stream().filter(key -> !active.containsKey(key)).distinct().toList();
+        if (!removed.isEmpty()) {
+            active.keySet().removeAll(removed);
+            rescaled(active);
+        }
+        Ballot ballot = new Ballot(active, added, removed);
+        List<String> unknown = ballot.keys().stream().filter(key -> matrixAttribute(vConf, key) == null
+                && verticals.getCatalogAttributeConfig(key) == null).toList();
+        if (!unknown.isEmpty()) {
+            throw new IllegalArgumentException("Unknown criteria " + unknown + ": neither in the matrix of "
+                    + vConf.getId() + " nor in the attribute catalogue");
+        }
+        return ballot;
+    }
+
+    private static AttributeConfig matrixAttribute(VerticalConfig vConf, String key) {
+        return vConf.getAttributesConfig() == null ? null : vConf.getAttributesConfig().getAttributeConfigByKey(key);
+    }
+
+    /**
      * Resolves the prompt for a vertical without calling any model.
      *
      * @param vConf      the vertical
      * @param candidates candidate criteria to weight beside the active ones
+     * @param excluded   active criteria to take out of the vote
      * @return the resolved prompt, with the JSON schema of {@link WeightsAnswer}
+     * @throws IllegalArgumentException when an excluded key is not active, or a candidate is unknown
      */
-    public PromptConfig resolvePrompt(VerticalConfig vConf, Collection<String> candidates) throws Exception {
-        return resolvePrompt(vConf, candidates, LocalDate.now());
+    public PromptConfig resolvePrompt(VerticalConfig vConf, Collection<String> candidates,
+            Collection<String> excluded) throws Exception {
+        return resolvePrompt(vConf, ballot(vConf, candidates, excluded), LocalDate.now());
     }
 
-    private PromptConfig resolvePrompt(VerticalConfig vConf, Collection<String> candidates, LocalDate date)
-            throws Exception {
-        return promptService.resolvePrompt(PROMPT_KEY, context(vConf, candidates, date), WeightsAnswer.class);
+    private PromptConfig resolvePrompt(VerticalConfig vConf, Ballot ballot, LocalDate date) throws Exception {
+        return promptService.resolvePrompt(PROMPT_KEY, context(vConf, ballot, date), WeightsAnswer.class);
     }
 
     /**
@@ -131,16 +193,19 @@ public class WeightsProposalService {
      *
      * @param vConf      the vertical
      * @param candidates candidate criteria
+     * @param excluded   active criteria to take out of the vote; the others keep their relative weights
      * @param models     models as {@code PROVIDER:model}, such as {@code GEMINI:gemini-3.1-pro-preview}; the
      *                   configured list when empty
      * @param runsPerModel runs per model; the configured count when null
      * @param date       the vote date, part of the file names
      * @return the proposals and their statistics
      * @throws VoteAlreadyRunningException when a vote already runs for this vertical: two would pay each run twice
+     * @throws IllegalArgumentException when an excluded key is not active, or a candidate is unknown: no model is
+     *         called
      * @throws IllegalStateException when the files of that date answer another prompt, or other criteria
      */
-    public VoteResult vote(VerticalConfig vConf, Collection<String> candidates, List<String> models,
-            Integer runsPerModel, LocalDate date) throws Exception {
+    public VoteResult vote(VerticalConfig vConf, Collection<String> candidates, Collection<String> excluded,
+            List<String> models, Integer runsPerModel, LocalDate date) throws Exception {
         Path root = Path.of(config.getProposalsFolder());
         Files.createDirectories(root);
         // A file lock, not a flag: the vote can also run from the build host (WeightsVoteManualTest), and the system
@@ -151,7 +216,7 @@ public class WeightsProposalService {
                 throw new VoteAlreadyRunningException("A vote already runs for " + vConf.getId()
                         + ": wait for its end, then send the same request to read its result");
             }
-            return runVote(vConf, candidates, models, runsPerModel, date);
+            return runVote(vConf, ballot(vConf, candidates, excluded), models, runsPerModel, date);
         }
     }
 
@@ -163,8 +228,8 @@ public class WeightsProposalService {
         }
     }
 
-    private VoteResult runVote(VerticalConfig vConf, Collection<String> candidates, List<String> models,
-            Integer runsPerModel, LocalDate date) throws Exception {
+    private VoteResult runVote(VerticalConfig vConf, Ballot ballot, List<String> models, Integer runsPerModel,
+            LocalDate date) throws Exception {
         if (models == null || models.isEmpty()) {
             models = config.getVoteModels();
         }
@@ -172,15 +237,11 @@ public class WeightsProposalService {
         if (models == null || models.isEmpty() || runs < 1) {
             throw new IllegalArgumentException("A vote needs at least one model and one run");
         }
-        Map<String, Double> active = activeProductWeights(vConf);
-        List<String> candidateList = candidates == null ? List.of()
-                : candidates.stream().filter(c -> !active.containsKey(c)).distinct().toList();
-        Set<String> expected = new LinkedHashSet<>(active.keySet());
-        expected.addAll(candidateList);
+        Set<String> expected = ballot.keys();
         if (expected.isEmpty()) {
             throw new IllegalStateException("No active criterion nor candidate for vertical " + vConf.getId());
         }
-        PromptConfig resolved = resolvePrompt(vConf, candidateList, date);
+        PromptConfig resolved = resolvePrompt(vConf, ballot, date);
         String fingerprint = fingerprint(resolved);
         Path folder = Path.of(config.getProposalsFolder(), vConf.getId());
         Files.createDirectories(folder);
@@ -203,22 +264,22 @@ public class WeightsProposalService {
                 }
                 WeightsProposal proposal = done != null && done.rawContent() != null
                         ? checked(done, checker, expected)
-                        : runOnce(vConf, resolved, spec, run, date, fingerprint, version, active, candidateList,
-                                expected, checker);
+                        : runOnce(vConf, resolved, spec, run, date, fingerprint, version, ballot, expected,
+                                checker);
                 Files.writeString(file, mapper.writeValueAsString(proposal), StandardCharsets.UTF_8);
                 LOGGER.info("Weights proposal {} for {}: {}", file.getFileName(), vConf.getId(), proposal.status());
                 proposals.add(proposal);
             }
         }
-        VoteStatistics statistics = VoteStatistics.of(proposals, expected, active);
+        VoteStatistics statistics = VoteStatistics.of(proposals, expected, ballot.active());
         Files.writeString(folder.resolve(date + "-vote.json"), mapper.writeValueAsString(statistics),
                 StandardCharsets.UTF_8);
         return new VoteResult(folder.toString(), proposals, statistics);
     }
 
     private WeightsProposal runOnce(VerticalConfig vConf, PromptConfig resolved, String spec, int run,
-            LocalDate date, String fingerprint, int version, Map<String, Double> active, List<String> candidates,
-            Set<String> expected, ProposalChecker checker) {
+            LocalDate date, String fingerprint, int version, Ballot ballot, Set<String> expected,
+            ProposalChecker checker) {
         long start = System.currentTimeMillis();
         ProviderResult result;
         try {
@@ -228,8 +289,9 @@ public class WeightsProposalService {
         } catch (RuntimeException e) {
             LOGGER.warn("Weights run {} #{} failed for {}: {}", spec, run, vConf.getId(), e.getMessage());
             return new WeightsProposal(vConf.getId(), date.toString(), run, WeightsProposal.Status.INCOMPLETE, spec,
-                    null, PROMPT_KEY, fingerprint, version, active, candidates, Map.of(), List.of(),
-                    null, null, null, System.currentTimeMillis() - start, e.getMessage(), null, null);
+                    null, PROMPT_KEY, fingerprint, version, ballot.active(), ballot.candidates(),
+                    ballot.excluded(), Map.of(), List.of(), null, null, null,
+                    System.currentTimeMillis() - start, e.getMessage(), null, null);
         }
         long duration = System.currentTimeMillis() - start;
         Map<String, Object> metadata = result.getMetadata() == null ? Map.of() : result.getMetadata();
@@ -241,7 +303,7 @@ public class WeightsProposalService {
         Map<String, Object> plain = (Map<String, Object>) plain(evidence);
         return checked(new WeightsProposal(vConf.getId(), date.toString(), run, WeightsProposal.Status.INCOMPLETE,
                 spec, responseModel != null ? responseModel.toString() : null, PROMPT_KEY, fingerprint, version,
-                active, candidates, Map.of(), List.of(),
+                ballot.active(), ballot.candidates(), ballot.excluded(), Map.of(), List.of(),
                 new WeightsProposal.Evidence(List.of(), List.of(), List.of(), Map.of(), plain),
                 cost instanceof Number n ? n.doubleValue() : null, usage instanceof ProviderUsage u ? u : null,
                 duration, null, null, result.getContent()),
@@ -261,9 +323,9 @@ public class WeightsProposalService {
         }
         return new WeightsProposal(received.vertical(), received.date(), received.run(), status,
                 received.modelSpec(), received.responseModel(), received.promptKey(), received.promptFingerprint(),
-                received.methodologyVersion(), received.activeWeights(), received.candidates(), weights,
-                checked.rejections(), evidence(metadata, checked), received.costUsd(), received.usage(),
-                received.durationMs(), null, checked.answer(), received.rawContent());
+                received.methodologyVersion(), received.activeWeights(), received.candidates(),
+                received.excluded(), weights, checked.rejections(), evidence(metadata, checked), received.costUsd(),
+                received.usage(), received.durationMs(), null, checked.answer(), received.rawContent());
     }
 
     private WeightsProposal read(Path file) throws IOException {
@@ -321,7 +383,7 @@ public class WeightsProposalService {
         return node.toString();
     }
 
-    Map<String, Object> context(VerticalConfig vConf, Collection<String> candidates, LocalDate date) {
+    private Map<String, Object> context(VerticalConfig vConf, Ballot ballot, LocalDate date) {
         Map<String, Object> context = new LinkedHashMap<>(
                 VerticalsGenerationService.languageVariables(config.getLanguage(), config.getMarket()));
         String language = (String) context.get("LANGUAGE_CODE");
@@ -333,14 +395,10 @@ public class WeightsProposalService {
         }
         context.put("VERTICAL_NAME", verticalName);
         context.put("CURRENT_DATE", date.toString());
-        Map<String, Double> active = activeProductWeights(vConf);
-        List<String> keys = new ArrayList<>(active.keySet());
-        if (candidates != null) {
-            candidates.stream().filter(c -> !active.containsKey(c)).distinct().forEach(keys::add);
-        }
+        Set<String> keys = ballot.keys();
         StringBuilder criteria = new StringBuilder();
         for (String key : keys) {
-            criteria.append(describe(vConf, key, active.containsKey(key))).append('\n');
+            criteria.append(describe(vConf, key, ballot.active().containsKey(key))).append('\n');
         }
         context.put("CRITERIA", criteria.toString());
         context.put("CRITERIA_JSON", "[" + String.join(", ", keys.stream().map(k -> "\"" + k + "\"").toList())
@@ -351,12 +409,13 @@ public class WeightsProposalService {
     }
 
     /**
-     * One line of the criteria list: key, status, description, direction and bounds. The current weight stays out
-     * of it, so it does not suggest the answer.
+     * One line of the criteria list: key, status, description, direction and bounds, read in the catalogue for a
+     * criterion the matrix does not list yet, with the number of each of its values. The current weight stays out of
+     * it, so it does not suggest the answer.
      */
-    static String describe(VerticalConfig vConf, String key, boolean active) {
-        AttributeConfig attribute = vConf.getAttributesConfig() == null ? null
-                : vConf.getAttributesConfig().getAttributeConfigByKey(key);
+    private String describe(VerticalConfig vConf, String key, boolean active) {
+        AttributeConfig inMatrix = matrixAttribute(vConf, key);
+        AttributeConfig attribute = inMatrix != null ? inMatrix : verticals.getCatalogAttributeConfig(key);
         StringBuilder line = new StringBuilder("- ").append(key);
         line.append(active ? " (actif)" : " (candidat)");
         line.append(" : ");
@@ -379,7 +438,24 @@ public class WeightsProposalService {
         if (!bounds.isEmpty()) {
             line.append(" Bornes : ").append(bounds).append('.');
         }
+        // Not for a criterion of the matrix: its line, so the fingerprint of the votes already run, would change
+        if (inMatrix == null && attribute != null) {
+            Map<String, Double> values = attribute.getNumericMappingByVertical().getOrDefault(vConf.getId(),
+                    attribute.getNumericMapping());
+            if (!values.isEmpty()) {
+                line.append(" Valeurs : ").append(values(values)).append('.');
+            }
+        }
         return line.toString();
+    }
+
+    private static String values(Map<String, Double> values) {
+        return values.entrySet().stream()
+                .sorted(Map.Entry.<String, Double>comparingByValue(Comparator.reverseOrder())
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .map(value -> value.getKey() + " = "
+                        + BigDecimal.valueOf(value.getValue()).stripTrailingZeros().toPlainString())
+                .collect(Collectors.joining(", "));
     }
 
     private static String bounds(ScoreScoringConfig scoring) {
