@@ -118,9 +118,9 @@ class BrandCriteriaVerticalsParityTest {
     }
 
     /**
-     * GOU-5750: with the vertical files, the joined view is on for the dishwashers in every environment, by their YAML
-     * flag, in both modules. Without the beta profile, {@code washing-machine}, {@code tv} and {@code refrigerator}
-     * stay off; beta keeps the four verticals of its list.
+     * GOU-5750, GOU-5507: with the vertical files, the joined view is on for the dishwashers and the washing machines
+     * in every environment, by their YAML flag, in both modules. Without the beta profile, {@code tv} and
+     * {@code refrigerator} stay off; beta keeps the four verticals of its list.
      */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
@@ -140,9 +140,9 @@ class BrandCriteriaVerticalsParityTest {
         boolean beta = profiles.endsWith("beta");
         assertThat(frontApi.enabledVerticals()).as("front-api %s", profiles).containsExactlyInAnyOrder(
                 beta ? new String[] { "washing-machine", "dishwasher", "tv", "refrigerator" }
-                        : new String[] { "dishwasher" });
+                        : new String[] { "dishwasher", "washing-machine" });
         assertThat(api).as("api %s", profiles).containsExactlyInAnyOrderElementsOf(frontApi.enabledVerticals());
-        assertThat(List.of("washing-machine", "tv", "refrigerator"))
+        assertThat(List.of("tv", "refrigerator"))
                 .allSatisfy(id -> assertThat(frontApi.isEnabled(id)).as("%s %s", id, profiles).isEqualTo(beta));
     }
 

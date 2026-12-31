@@ -37,7 +37,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
  * GOU-5504: the pass is always scheduled, but reads and writes nothing while no vertical has the joined view. In
- * production, where the environment list is empty, the YAML flag of the dishwashers is the only one on (GOU-5750).
+ * production, where the environment list is empty, the YAML flags of the dishwashers (GOU-5750) and of the washing
+ * machines (GOU-5507) are the only ones on.
  */
 class TwinOffersSweepConfigTest {
 
@@ -77,11 +78,12 @@ class TwinOffersSweepConfigTest {
 	}
 
 	/**
-	 * GOU-5750: with the vertical files and the empty list of production, the pass asks for the index of the
-	 * dishwashers and for no other one: {@code washing-machine}, {@code tv} and {@code refrigerator} are not read.
+	 * GOU-5750, GOU-5507: with the vertical files and the empty list of production, the pass asks for the indexes of
+	 * the dishwashers and of the washing machines, and for no other one: {@code tv} and {@code refrigerator} are not
+	 * read.
 	 */
 	@Test
-	void withoutEnvironmentListThePassReadsTheDishwashersOnly() {
+	void withoutEnvironmentListThePassReadsTheDishwashersAndTheWashingMachinesOnly() {
 		VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
 				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
 		new ApplicationContextRunner().withUserConfiguration(TwinOffersSweepConfig.class)
@@ -90,8 +92,9 @@ class TwinOffersSweepConfigTest {
 				.withBean(VerticalsConfigService.class, () -> verticals)
 				.withBean(SameProductSettings.class, () -> SameProductSettings.DEFAULT).run(context -> {
 					context.getBean(TwinOffersSweepService.class).scheduledSweep();
-					// The mock has no index of its own for it: the pass stops there, as for a vertical without index
+					// The mock has no index of their own for them: the pass stops there, as for a vertical without index
 					verify(repository).verticalSearchIndex("dishwasher");
+					verify(repository).verticalSearchIndex("washing-machine");
 					verifyNoMoreInteractions(repository);
 					verifyNoInteractions(client);
 				});

@@ -177,8 +177,9 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   its startup, without reindexing. Deploy the api before any other module that writes products.
 - **Log** (`timings` logger): `Same product proof of vertical ...` with the certain, unproven, contradicted and
   corrected pages, then the joined groups and pages.
-- **Flags**: `sameProduct.enabled` (vertical YAML, `true` for `dishwasher` since GOU-5750, `false` elsewhere) and
-  `same-product.enabled-verticals` (api and front-api, same value) drive the offers of the twins and their readers.
+- **Flags**: `sameProduct.enabled` (vertical YAML, `true` for `dishwasher` since GOU-5750 and for `washing-machine`
+  since GOU-5507, `false` elsewhere) and `same-product.enabled-verticals` (api and front-api, same value) drive the
+  offers of the twins and their readers.
   The list is empty in production and holds `washing-machine`, `dishwasher`, `tv` and `refrigerator` in beta. The
   proof is computed whatever the flag, except for `smartphones` and `laptop`, never concerned.
   Since GOU-5759, the batch fills `modelGroup` of `smartphones` from the

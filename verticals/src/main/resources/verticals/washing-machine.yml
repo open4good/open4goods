@@ -103,6 +103,9 @@ masterCanonical:
 
 # Label values that separate two pages with different EPREL numbers (sameProduct, ADR 0027)
 sameProduct:
+  # GOU-5507: joined view on, the pages of one product show the offers and the missing attributes of each other.
+  # Rollback: enabled: false turns both off together.
+  enabled: true
   labelAttributes:
     - "ENERGY_CONSUMPTION_100_CYCLES"
     - "WASHING_CAPACITY"

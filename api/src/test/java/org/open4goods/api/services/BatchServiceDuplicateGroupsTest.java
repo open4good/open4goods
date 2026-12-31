@@ -163,12 +163,12 @@ class BatchServiceDuplicateGroupsTest {
 	}
 
 	/**
-	 * GOU-5750: with the vertical files and no environment list, as in production, the batch copies the offers and the
-	 * missing attributes of the twins for the dishwashers only. The washing machines, televisions and refrigerators,
-	 * on in beta by its list, keep the proof alone.
+	 * GOU-5750, GOU-5507: with the vertical files and no environment list, as in production, the batch copies the
+	 * offers and the missing attributes of the twins for the dishwashers and the washing machines only. The
+	 * televisions and refrigerators, on in beta by its list, keep the proof alone.
 	 */
 	@Test
-	void withoutEnvironmentListOnlyTheDishwashersCarryTheOffersAndAttributesOfTheirTwins() {
+	void withoutEnvironmentListOnlyTheDishwashersAndWashingMachinesCarryTheOffersAndAttributesOfTheirTwins() {
 		VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
 				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
 		SameProductSettings production = new SameProductSettings(Set.of(),
@@ -186,7 +186,7 @@ class BatchServiceDuplicateGroupsTest {
 
 			List<String> lines = timings(() -> BatchService.assignSameProductGroups(products, vertical, production));
 
-			boolean on = "dishwasher".equals(id);
+			boolean on = Set.of("dishwasher", "washing-machine").contains(id);
 			assertThat(lines).as(id).singleElement().asString()
 					.startsWith("Same product proof of vertical " + id + " (joined view " + (on ? "enabled" : "disabled")
 							+ ")")
@@ -194,9 +194,9 @@ class BatchServiceDuplicateGroupsTest {
 			ProductModelGroup group = other.getModelGroup();
 			assertThat(group.getGtins()).as(id).containsExactly(master.gtin(), other.gtin());
 			if (on) {
-				assertThat(group.getTwins().get(Market.FR).offers()).singleElement()
+				assertThat(group.getTwins().get(Market.FR).offers()).as(id).singleElement()
 						.satisfies(offer -> assertThat(offer.getGtin()).isEqualTo(master.gtin()));
-				assertThat(group.getTwinAttributes()).containsOnlyKeys("WEIGHT");
+				assertThat(group.getTwinAttributes()).as(id).containsOnlyKeys("WEIGHT");
 			} else {
 				assertThat(group.getTwins()).as(id).isNull();
 				assertThat(group.getTwinAttributes()).as(id).isNull();
