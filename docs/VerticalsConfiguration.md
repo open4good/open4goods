@@ -28,6 +28,7 @@ A vertical without this file rates nothing, and the tests list it in `VerticalYa
 - **Criteria Ponderation**: Weights for each attribute contributing to the score (must sum to 1.0).
 - **Texts**: Localized explanations for _why_ specific criteria are used, the method purpose, available data analysis, and critical reviews.
 - **AI Metadata**: Prompts and raw responses used to generate the configuration (useful for debugging and re-generation).
+  Internal: front-api exposes the audit texts, never `yamlPrompt` nor `aiJsonResponse`.
 - **Audit texts by edition** (`auditTextsByEdition`): the texts of `aiResult` that name a market, rewritten for another
   French edition (`fr-BE`): geographic scope, meaning for users, usefulness, rationales by criterion. Same method, same
   weights. An edition in another language (`de-AT`) writes all of them, with `whatIsMissingVsFullLca`, `mitigations` and
@@ -60,6 +61,32 @@ Since ADR 0024 (`docs/adr/0024-governed-attribute-matrices.md`), the attributes 
   `laptop` and the next verticals are `governed`. Rules: `verticals/AGENTS.md`, "Attribute matrices".
 - **Migration**: `scripts/migrate/generate_attribute_matrices.py` wrote the legacy matrices from the former
   `attributesConfig` (one-shot, kept for the record).
+
+### 4. Scoring of a Criterion (`scoring` in `/attributes/{KEY}.yml`)
+
+An attribute with `asScore: true` gives a criterion score on `scoring.scale`, 0 to 5 by default. `scoring.normalization`
+converts its value; `v2.criteriaScoring.{KEY}.normalization` of an impact score file replaces that block for one
+vertical (`docs/impactscore/v2-design.md`, 2.6). Code: `NormalizationStrategyFactory` (api).
+
+| `method` | Criterion score | `params` |
+|---|---|---|
+| `SIGMA` | linear from `mean - k × σ` to `mean + k × σ`; the mean gets the middle of the scale | `sigmaK` (2) |
+| `PERCENTILE` | share of the values below, plus half of the equal ones | |
+| `MINMAX_FIXED` | linear between two fixed bounds: the score does not depend on the other products | `fixedMin`, `fixedMax` |
+| `MINMAX_OBSERVED` | linear between the lowest and the highest value of the batch: one extreme value moves every score | |
+| `MINMAX_QUANTILE` | linear between two quantiles of the batch: extreme values no longer set the bounds | `quantileLow`, `quantileHigh` |
+| `FIXED_MAPPING` | the score written for each value; a value without entry is an error | `mapping` |
+| `BINARY` | highest score from the threshold up, else lowest; from the threshold down with `greaterIsPass: false` | `threshold`, `greaterIsPass` (true) |
+| `CONSTANT` | the same score for every product | `constantValue` (middle of the scale) |
+
+- **Bounds**: a value outside the bounds gets the score of the nearest bound. With bounds read from the batch
+  (`SIGMA`, `MINMAX_OBSERVED`, `MINMAX_QUANTILE`), equal values all get the middle of the scale, unless
+  `degenerateDistributionPolicy` is `ERROR`.
+- **Direction**: `impactBetterIs: LOWER` mirrors the score (`max + min - score`). `userBetterIs` is what a buyer
+  prefers, for the display and the comparator only: a larger screen is better for the buyer, worse for the impact.
+- **Transform**: `transform: LOG` (`log(1 + value)`) or `SQRT` applies to the value before the normalization.
+- **No method**: `SIGMA`, or `PERCENTILE` when the batch holds fewer distinct values than
+  `minDistinctValuesForSigma` of the vertical. A new attribute names its method.
 
 **Note**: A `_default.yml` exists in the three directories to provide fallback values (e.g., default constants or thresholds).
 
