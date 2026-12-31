@@ -955,6 +955,20 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * A Micro LED panel was read as LED, only the spelling MICRO_LED was known (GOU-5858). A value that also names
+	 * another technology keeps it, as before.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "Micro LED|MICRO_LED", "Micro-LED|MICRO_LED", "MicroLED|MICRO_LED",
+			"MICRO_LED|MICRO_LED", "Micro LED TV 4K|MICRO_LED", "QLED Micro LED|QLED", "Mini LED|MINI_LED",
+			"QNED MINILED|QNED", "QLED|QLED", "OLED|OLED", "LED|LED", "LED_LCD|LED" })
+	void microLedIsNotReadAsLed(String raw, String expected) throws Exception {
+		AttributeConfig technology = realAttribute("tv", "DISPLAY_TECHNOLOGY");
+
+		assertThat(service.parseValue(raw, technology, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
 	 * GOU-2998: a token only matches a whole word, bounded by the start or end of the value or by a character that is
 	 * neither a letter nor a digit, on each side where the token starts or ends with a letter or a digit (A+++ needs
 	 * no bound after it). The first token of the list wins, unless its occurrence lies inside the occurrence of a

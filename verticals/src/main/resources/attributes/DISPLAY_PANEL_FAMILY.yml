@@ -14,8 +14,8 @@
 #   LCD, LED, QLED, NEO_QLED, QNED, MINI_LED, NANOCELL: 1
 #   OLED, QD_OLED: 0
 # MICRO_LED and PLASMA stay out of the table: unknown, nothing is imputed.
-# Before weighting: "Micro LED" and "Micro-LED" are read as LED today, by the
-# tokenMatch of DISPLAY_TECHNOLOGY; only the spelling MICRO_LED is unknown.
+# "Micro LED", "Micro-LED" and "MicroLED" are read as MICRO_LED by the tokenMatch
+# of DISPLAY_TECHNOLOGY.
 # The table belongs to the block of the version that weights the key: in the v2
 # block it would be refused, and would change the V2 methodologyRevision.
 # ============================================================================
