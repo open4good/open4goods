@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.offset;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,6 +32,18 @@ import java.util.Set;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.open4goods.model.attribute.ProductAttribute;
+import org.open4goods.model.exceptions.ResourceNotFoundException;
+import org.open4goods.model.vertical.ImpactScoreBreakdown;
+import org.open4goods.model.vertical.ImpactScoreNotApplicableRule;
+import org.open4goods.model.vertical.ImpactScoreScale;
+import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreGradeDto;
+import org.open4goods.nudgerfrontapi.dto.product.ImpactScoreCalculationCriterionDto;
+import org.open4goods.nudgerfrontapi.dto.product.ImpactScoreCalculationDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreCriterionDto;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.localization.Market;
@@ -2727,5 +2740,441 @@ class ProductMappingServiceTest {
         verticalConfig.setId("tv");
         verticalConfig.setImpactScoreConfig(impactScoreConfig);
         return verticalConfig;
+    }
+
+    // GOU-5825: ImpactScore version 3 on the page of a product (docs/impactscore/v3-design.md, section 7)
+
+    private static final List<String> RATED_VERTICALS = List.of("air-conditioner", "dishwasher", "freezer", "oven",
+            "refrigerator", "smartphones", "tv", "washing-machine", "wine-cooler");
+
+    /** The shipped verticals, the rated ones in version 3 on their provisional scale, as a test may load them. */
+    private static VerticalsConfigService realVerticals(boolean versionThree, String... brandVerticals) {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver(),
+                versionThree ? String.join(":3,", RATED_VERTICALS) + ":3" : null, Set.of(brandVerticals), Set.of(), true);
+    }
+
+    /** The rated criteria of a vertical: weighted above 0, without the brand criteria, in the order of their keys. */
+    private static List<String> ratedCriteria(ImpactScoreConfig config) {
+        return config.activeCriteriasPonderation().entrySet().stream()
+                .filter(entry -> entry.getValue() > 0.0 && !config.isOutOfCoverage(entry.getKey()))
+                .map(Map.Entry::getKey).sorted().toList();
+    }
+
+    /**
+     * A value for each rated criterion of a vertical: one of its classes when it has some, else a value inside its
+     * frozen bounds, or beyond them one time out of four.
+     */
+    private static Map<String, Double> someValues(VerticalConfig vertical) {
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        double[] places = { 0.3, 1.5, 0.75, -0.2 };
+        Map<String, Double> values = new LinkedHashMap<>();
+        List<String> criteria = ratedCriteria(config);
+        for (int i = 0; i < criteria.size(); i++) {
+            String key = criteria.get(i);
+            ImpactScoreScale.Criterion frozen = config.frozenCriterion(key);
+            Map<String, Double> classes = vertical.getAttributesConfig().getAttributeConfigByKey(key).getNumericMapping();
+            List<Double> inside = classes == null ? List.of() : classes.values().stream()
+                    .filter(number -> number >= frozen.getMin() && number <= frozen.getMax()).sorted().toList();
+            values.put(key, inside.isEmpty() ? frozen.getMin() + places[i % 4] * (frozen.getMax() - frozen.getMin())
+                    : inside.get(inside.size() / 2));
+        }
+        return values;
+    }
+
+    /**
+     * A product as the batch of version 3 stores it (design, sections 6 and 7): for each known criterion, its value and
+     * its note on the frozen scale; no score for an unknown one; the ImpactScore of the engine, with the scale revision;
+     * the assessment. The batch computes with {@link ImpactScoreBreakdown#of}: a reader never does.
+     */
+    private static Product ratedInVersionThree(VerticalConfig vertical, Map<String, Double> values,
+            Map<String, String> rawAttributes) {
+        ImpactScoreConfig config = vertical.getImpactScoreConfig();
+        Product product = new Product(4242L);
+        product.setVertical(vertical.getId());
+        rawAttributes.forEach((name, value) -> {
+            ProductAttribute attribute = new ProductAttribute();
+            attribute.setName(name);
+            attribute.setValue(value);
+            product.getAttributes().getAll().put(name, attribute);
+        });
+        Map<String, Score> scores = new HashMap<>();
+        values.forEach((key, value) -> {
+            Score score = new Score(key, value);
+            Cardinality relativ = new Cardinality();
+            relativ.setValue(config.isOutOfCoverage(key) ? value * 5.0 / 200.0
+                    : config.relative(vertical.getAttributesConfig().getAttributeConfigByKey(key), value));
+            score.setRelativ(relativ);
+            scores.put(key, score);
+        });
+        product.setScores(scores);
+        ImpactScoreBreakdown batch = ImpactScoreBreakdown.of(product, config);
+        Score ecoscore = new Score("ECOSCORE", batch.score());
+        ecoscore.setMetadatas(new HashMap<>(Map.of(ImpactScoreScale.REVISION_METADATA, config.getScaleRevision())));
+        scores.put("ECOSCORE", ecoscore);
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyVersion(3);
+        meta.setMethodologyRevision(config.getMethodologyRevision());
+        meta.setScoredAt(1_798_675_200_000L);
+        meta.setStatus("RATED");
+        meta.setRealWeightCoverage(batch.coverage());
+        meta.setRealCriteriaCount(batch.realCount());
+        meta.setTotalCriteriaCount(batch.totalCount());
+        meta.setRealCriteria(batch.realCriteria());
+        product.setImpactScoreMeta(meta);
+        return product;
+    }
+
+    /** The page of a product of a real vertical, as {@code GET /products/{gtin}} serves it. */
+    private ProductDto pageOfProduct(Product product, VerticalConfig vertical) throws Exception {
+        when(verticalsConfigService.getConfigById(vertical.getId())).thenReturn(vertical);
+        when(verticalsConfigService.getConfigByIdOrDefault(vertical.getId())).thenReturn(vertical);
+        when(repository.getByIdWithoutEmbedding(product.getId())).thenReturn(product);
+        return service.getProduct(product.getId(), Set.of("scores"), Edition.FR_FR);
+    }
+
+    private ProductImpactScoreStatusDto pageOf(Product product, VerticalConfig vertical) throws Exception {
+        return pageOfProduct(product, vertical).scores().impactScore();
+    }
+
+    /** The calculation file of the product last given to {@link #pageOfProduct}, read back from its JSON. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> calculationFile(Product product) throws Exception {
+        return ProductDtoFixtures.MAPPER.readValue(ProductDtoFixtures.MAPPER
+                .writeValueAsString(service.getImpactScoreCalculation(product.getId(), Edition.FR_FR)), Map.class);
+    }
+
+    private static double number(Object value) {
+        return ((Number) value).doubleValue();
+    }
+
+    /**
+     * The score computed again with the calculation file alone, by the rule it states: neither the configuration nor
+     * the engine is read.
+     */
+    @SuppressWarnings("unchecked")
+    private static double scoreFromFile(Map<String, Object> file) {
+        double weights = 0.0;
+        double sum = 0.0;
+        for (Map<String, Object> criterion : (List<Map<String, Object>>) file.get("criteria")) {
+            String status = (String) criterion.get("status");
+            if ("notApplicable".equals(status)) {
+                continue;
+            }
+            double note;
+            if ("brand".equals(criterion.get("type"))) {
+                note = number(criterion.get("relativeValue"));
+            } else if ("unknown".equals(status)) {
+                note = number(criterion.get("lowValue"));
+            } else if ("bounds".equals(criterion.get("scaleType"))) {
+                double worst = number(criterion.get("worstValue"));
+                double best = number(criterion.get("bestValue"));
+                note = Math.max(0.0, Math.min(5.0, 5.0 * (number(criterion.get("value")) - worst) / (best - worst)));
+            } else {
+                note = ((List<Map<String, Object>>) criterion.get("grades")).stream()
+                        .filter(grade -> grade.get("grade").equals(criterion.get("grade")))
+                        .mapToDouble(grade -> number(grade.get("relativeValue"))).findFirst().orElseThrow();
+            }
+            assertThat(note).as("%s: the note the file gives", criterion.get("criterion"))
+                    .isCloseTo(number(criterion.get("relativeValue")), offset(1e-9));
+            assertThat(number(criterion.get("points"))).as("%s: its points", criterion.get("criterion"))
+                    .isCloseTo(4.0 * number(criterion.get("weight")) * note / number(file.get("countedWeight")),
+                            offset(1e-9));
+            weights += number(criterion.get("weight"));
+            sum += number(criterion.get("weight")) * note;
+        }
+        assertThat(weights).as("countedWeight").isCloseTo(number(file.get("countedWeight")), offset(1e-12));
+        return 4.0 * sum / weights;
+    }
+
+    /**
+     * Criterion of the card: the score computed again from the file equals the displayed score, for each vertical. With
+     * every value known, then without the heaviest criterion, then, where a rule exists, with a criterion that does not
+     * apply.
+     */
+    @Test
+    void inVersionThreeTheScoreComputedAgainFromTheFileIsTheDisplayedOne_forEachVertical() throws Exception {
+        VerticalsConfigService verticals = realVerticals(true);
+        int notApplicableCases = 0;
+        for (String id : RATED_VERTICALS) {
+            VerticalConfig vertical = verticals.getConfigById(id);
+            ImpactScoreConfig config = vertical.getImpactScoreConfig();
+            Map<String, Double> all = someValues(vertical);
+
+            // 1. Every value is known
+            Product known = ratedInVersionThree(vertical, all, Map.of());
+            ProductImpactScoreStatusDto page = pageOf(known, vertical);
+            double displayed = known.ecoscore().getValue();
+            assertThat(page.status()).as(id).isEqualTo("RATED");
+            assertThat(page.criteria()).as("%s: one line per criterion, heaviest first", id)
+                    .extracting(ProductImpactScoreCriterionDto::criterion)
+                    .containsExactlyInAnyOrderElementsOf(all.keySet());
+            assertThat(page.criteria()).extracting(ProductImpactScoreCriterionDto::weight)
+                    .isSortedAccordingTo(java.util.Comparator.reverseOrder());
+            assertThat(page.criteria()).as(id).allSatisfy(line -> {
+                assertThat(line.status()).isEqualTo("known");
+                assertThat(line.value()).isEqualTo(all.get(line.criterion()));
+                assertThat(line.relativeValue()).isEqualTo(known.getScores().get(line.criterion()).getRelativ().getValue());
+            });
+            assertThat(page.criteria().stream().mapToDouble(ProductImpactScoreCriterionDto::points).sum())
+                    .as("%s: the points add up to the score", id).isCloseTo(displayed, offset(1e-9));
+            assertThat(page.criteria().stream().mapToDouble(ProductImpactScoreCriterionDto::maxPoints).sum())
+                    .as("%s: 20 points to win", id).isCloseTo(20.0, offset(1e-9));
+            assertThat(page.possibleMin()).as("%s: nothing unknown", id).isEqualTo(displayed);
+            assertThat(page.possibleMax()).isEqualTo(displayed);
+            assertThat(page.scaleRevision()).isEqualTo(config.getScaleRevision());
+            assertThat(page.realCriteriaCount()).isEqualTo(all.size());
+            assertThat(page.totalCriteriaCount()).isEqualTo(all.size());
+            Map<String, Object> file = calculationFile(known);
+            assertThat(scoreFromFile(file)).as("%s: score computed again from the file", id)
+                    .isCloseTo(displayed, offset(1e-9));
+            assertThat(number(file.get("score"))).isEqualTo(displayed);
+            assertThat(file).containsEntry("vertical", id).containsEntry("methodologyVersion", 3)
+                    .containsEntry("methodologyRevision", config.getMethodologyRevision())
+                    .containsEntry("scaleRevision", config.getScaleRevision())
+                    .containsEntry("scaleDate", config.getScale().getExportDate())
+                    .containsEntry("lowValueRule", config.getScale().getLowValueRule().name())
+                    .containsEntry("formula", ImpactScoreCalculationDto.FORMULA);
+
+            // 2. The heaviest criterion is unknown: it counts at the low value of the category
+            String heaviest = page.criteria().getFirst().criterion();
+            Map<String, Double> partial = new LinkedHashMap<>(all);
+            partial.remove(heaviest);
+            Product missing = ratedInVersionThree(vertical, partial, Map.of());
+            page = pageOf(missing, vertical);
+            displayed = missing.ecoscore().getValue();
+            ProductImpactScoreCriterionDto unknown = page.criteria().getFirst();
+            assertThat(unknown.criterion()).as(id).isEqualTo(heaviest);
+            assertThat(unknown.status()).isEqualTo("unknown");
+            assertThat(unknown.value()).isNull();
+            assertThat(unknown.relativeValue()).as("%s %s: the low value", id, heaviest)
+                    .isEqualTo(config.frozenCriterion(heaviest).getLowValue());
+            assertThat(page.criteria().stream().mapToDouble(ProductImpactScoreCriterionDto::points).sum())
+                    .as("%s, one unknown: the points add up to the score", id).isCloseTo(displayed, offset(1e-9));
+            assertThat(page.possibleMin()).as("%s: the unknown at 0", id)
+                    .isCloseTo(displayed - unknown.points(), offset(1e-8)).isLessThanOrEqualTo(displayed);
+            assertThat(page.possibleMax()).as("%s: the unknown at 5", id)
+                    .isCloseTo(displayed - unknown.points() + unknown.maxPoints(), offset(1e-8))
+                    .isGreaterThanOrEqualTo(displayed);
+            assertThat(page.realCriteriaCount()).isEqualTo(all.size() - 1);
+            assertThat(page.totalCriteriaCount()).isEqualTo(all.size());
+            file = calculationFile(missing);
+            assertThat(scoreFromFile(file)).as("%s, one unknown: score computed again from the file", id)
+                    .isCloseTo(displayed, offset(1e-9));
+            assertThat(number(file.get("possibleMin"))).isEqualTo(page.possibleMin());
+            assertThat(number(file.get("possibleMax"))).isEqualTo(page.possibleMax());
+
+            // 3. A criterion that does not apply leaves the score and the weights
+            for (ImpactScoreNotApplicableRule rule : config.getV3().getNotApplicable()) {
+                notApplicableCases++;
+                Map<String, Double> others = new LinkedHashMap<>(all);
+                others.remove(rule.getCriterion());
+                Product without = ratedInVersionThree(vertical, others,
+                        Map.of(rule.getAttribute(), rule.getValues().getFirst()));
+                page = pageOf(without, vertical);
+                ProductImpactScoreCriterionDto line = page.criteria().stream()
+                        .filter(criterion -> criterion.criterion().equals(rule.getCriterion())).findFirst().orElseThrow();
+                assertThat(line).as("%s %s", id, rule.getCriterion()).isEqualTo(new ProductImpactScoreCriterionDto(
+                        rule.getCriterion(), "notApplicable", null, null, null, null,
+                        config.activeCriteriasPonderation().get(rule.getCriterion()), null, null));
+                assertThat(page.criteria().stream().filter(criterion -> criterion.points() != null)
+                        .mapToDouble(ProductImpactScoreCriterionDto::maxPoints).sum())
+                        .as("%s: 20 points over the criteria that apply", id).isCloseTo(20.0, offset(1e-9));
+                assertThat(page.totalCriteriaCount()).isEqualTo(all.size() - 1);
+                assertThat(page.possibleMin()).isEqualTo(without.ecoscore().getValue());
+                assertThat(scoreFromFile(calculationFile(without)))
+                        .as("%s, %s not applicable: score computed again from the file", id, rule.getCriterion())
+                        .isCloseTo(without.ecoscore().getValue(), offset(1e-9));
+            }
+        }
+        assertThat(notApplicableCases).as("a shipped vertical has a \"not applicable\" rule").isPositive();
+    }
+
+    @Test
+    void inVersionThreeTheFileNamesEachCriterionAndGivesItsScale() throws Exception {
+        VerticalConfig washingMachine = realVerticals(true).getConfigById("washing-machine");
+        Map<String, Double> values = someValues(washingMachine);
+        values.put("WARRANTY", 2.0);
+        values.put("CLASSE_ENERGY", 85.0);
+        values.remove("WEIGHT");
+        Product product = ratedInVersionThree(washingMachine, values, Map.of());
+
+        ProductImpactScoreStatusDto page = pageOf(product, washingMachine);
+        Map<String, ProductImpactScoreCriterionDto> lines = new HashMap<>();
+        page.criteria().forEach(line -> lines.put(line.criterion(), line));
+        assertThat(lines.get("WARRANTY").relativeValue()).as("2 years out of 5").isEqualTo(2.0);
+        assertThat(lines.get("WARRANTY").grade()).isNull();
+        assertThat(lines.get("CLASSE_ENERGY").grade()).isEqualTo("B");
+        assertThat(lines.get("CLASSE_ENERGY").value()).isEqualTo(85.0);
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(lines.get("WEIGHT"))).as("absent, not null")
+                .doesNotContain("null", "\"value\"", "grade").contains("\"status\":\"unknown\"", "relativeValue");
+
+        ImpactScoreCalculationDto file = service.getImpactScoreCalculation(product.getId(), Edition.FR_FR);
+        assertThat(file.gtin()).isEqualTo(4242L);
+        assertThat(file.scoredAt()).isEqualTo(1_798_675_200_000L);
+        Map<String, ImpactScoreCalculationCriterionDto> criteria = new HashMap<>();
+        file.criteria().forEach(criterion -> criteria.put(criterion.criterion(), criterion));
+        ImpactScoreCalculationCriterionDto warranty = criteria.get("WARRANTY");
+        assertThat(warranty.name()).isEqualTo("Durée de garantie");
+        assertThat(warranty.scaleType()).isEqualTo("bounds");
+        assertThat(warranty.worstValue()).isZero();
+        assertThat(warranty.bestValue()).isEqualTo(5.0);
+        assertThat(warranty.value()).isEqualTo(2.0);
+        assertThat(warranty.points()).isEqualTo(lines.get("WARRANTY").points());
+        ImpactScoreCalculationCriterionDto energyClass = criteria.get("CLASSE_ENERGY");
+        assertThat(energyClass.scaleType()).isEqualTo("grades");
+        assertThat(energyClass.grade()).isEqualTo("B");
+        assertThat(energyClass.grades()).extracting(ImpactScoreGradeDto::grade)
+                .containsExactly("A", "B", "C", "D", "E", "F", "G");
+        ImpactScoreCalculationCriterionDto weight = criteria.get("WEIGHT");
+        assertThat(weight.status()).isEqualTo("unknown");
+        assertThat(weight.unit()).isEqualTo(Edition.FR_FR.localise(washingMachine.getAttributesConfig()
+                .getAttributeConfigByKey("WEIGHT").getUnit())).isNotBlank();
+        assertThat(weight.lowValue()).isEqualTo(weight.relativeValue());
+    }
+
+    /**
+     * The engine gives no breakdown: the score is shown without its detail, and that never reads "not rated". The file
+     * answers 404.
+     */
+    @Test
+    void inVersionThreeAScoreTheEngineDoesNotExplainIsShownWithoutItsDetail() throws Exception {
+        VerticalsConfigService verticals = realVerticals(true);
+        VerticalConfig airConditioner = verticals.getConfigById("air-conditioner");
+        ImpactScoreNotApplicableRule rule = airConditioner.getImpactScoreConfig().getV3().getNotApplicable().getFirst();
+        Map<String, Double> values = someValues(airConditioner);
+        values.remove(rule.getCriterion());
+
+        // Scored on another scale: between a deployment and the next batch
+        Product otherScale = ratedInVersionThree(airConditioner, values, Map.of());
+        otherScale.ecoscore().getMetadatas().put(ImpactScoreScale.REVISION_METADATA, "00000000");
+        // "Not applicable" on the day of the batch, a type completed since: the criteria no longer give the stored score
+        Product completed = ratedInVersionThree(airConditioner, values,
+                Map.of(rule.getAttribute(), rule.getValues().getFirst()));
+        completed.getAttributes().getAll().get(rule.getAttribute()).setValue("SINGLE_DUCT");
+        for (Product product : List.of(otherScale, completed)) {
+            ProductDto dto = pageOfProduct(product, airConditioner);
+            ProductImpactScoreStatusDto page = dto.scores().impactScore();
+            assertThat(page.status()).as("still rated").isEqualTo("RATED");
+            assertThat(dto.scores().ecoscore().value()).isEqualTo(product.ecoscore().getValue());
+            assertThat(page.criteria()).isNull();
+            assertThat(page.possibleMin()).isNull();
+            assertThat(page.possibleMax()).isNull();
+            assertThat(page.realCriteriaCount()).as("the counts of the batch stay").isEqualTo(values.size());
+            assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(page))
+                    .doesNotContain("\"criteria\"", "possibleMin", "possibleMax");
+            assertThatThrownBy(() -> service.getImpactScoreCalculation(product.getId(), Edition.FR_FR))
+                    .isInstanceOf(ResourceNotFoundException.class);
+        }
+        assertThat(pageOf(otherScale, airConditioner).scaleRevision()).as("the scale of the score, as stored")
+                .isEqualTo("00000000");
+
+        // A list never carries the detail, whatever the product
+        Product explained = ratedInVersionThree(airConditioner, values, Map.of());
+        assertThat(pageOf(explained, airConditioner).criteria()).isNotNull();
+        ProductImpactScoreStatusDto listed = service.mapProduct(explained, Set.of("scores"), Edition.FR_FR, false)
+                .scores().impactScore();
+        assertThat(listed.status()).isEqualTo("RATED");
+        assertThat(listed.criteria()).isNull();
+        assertThat(listed.possibleMin()).isNull();
+
+        // Not rated: no score, so no detail and no file
+        Product notRated = ratedInVersionThree(airConditioner, values, Map.of());
+        notRated.getScores().remove("ECOSCORE");
+        notRated.getImpactScoreMeta().setStatus("NOT_RATED");
+        notRated.getImpactScoreMeta().setNotRatedReason("LOW_COVERAGE");
+        ProductImpactScoreStatusDto page = pageOf(notRated, airConditioner);
+        assertThat(page.status()).isEqualTo("NOT_RATED");
+        assertThat(page.criteria()).isNull();
+        assertThat(page.scaleRevision()).isNull();
+        assertThatThrownBy(() -> service.getImpactScoreCalculation(notRated.getId(), Edition.FR_FR))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void inVersionThreeABrandCriterionCountsOnlyWithAValueAndItsShareIsItsPoints() throws Exception {
+        VerticalConfig tv = realVerticals(true, "tv").getConfigById("tv");
+        Map<String, Double> values = someValues(tv);
+        values.remove("WARRANTY");
+
+        Product withoutBrand = ratedInVersionThree(tv, values, Map.of());
+        ProductImpactScoreStatusDto page = pageOf(withoutBrand, tv);
+        assertThat(page.criteria()).as("no value for the brand: not counted, not listed")
+                .extracting(ProductImpactScoreCriterionDto::criterion).doesNotContain("BRAND_RELIABILITY");
+        assertThat(page.criteria().stream().mapToDouble(ProductImpactScoreCriterionDto::maxPoints).sum())
+                .isCloseTo(20.0, offset(1e-9));
+        assertThat(page.brandCriteria()).singleElement().satisfies(brand -> {
+            assertThat(brand.status()).isEqualTo("NO_VALUE");
+            assertThat(brand.effectiveWeight()).isNull();
+        });
+        assertThat(scoreFromFile(calculationFile(withoutBrand))).isCloseTo(withoutBrand.ecoscore().getValue(), offset(1e-9));
+
+        values.put("BRAND_RELIABILITY", 162.0);
+        Product withBrand = ratedInVersionThree(tv, values, Map.of());
+        page = pageOf(withBrand, tv);
+        ProductImpactScoreCriterionDto brandLine = page.criteria().stream()
+                .filter(line -> "BRAND_RELIABILITY".equals(line.criterion())).findFirst().orElseThrow();
+        assertThat(brandLine.type()).isEqualTo("brand");
+        assertThat(brandLine.status()).isEqualTo("known");
+        assertThat(brandLine.value()).isEqualTo(162.0);
+        assertThat(brandLine.relativeValue()).isCloseTo(4.05, offset(1e-12));
+        assertThat(page.criteria().stream().mapToDouble(ProductImpactScoreCriterionDto::points).sum())
+                .isCloseTo(withBrand.ecoscore().getValue(), offset(1e-9));
+        assertThat(page.realCriteriaCount()).as("out of the coverage").isEqualTo(values.size() - 1);
+        // Version 2 shared the weight over the known criteria only; here the unknown warranty keeps its own
+        assertThat(page.brandCriteria()).singleElement().satisfies(brand -> assertThat(brand.effectiveWeight())
+                // The weights of the file are rounded to 7 decimals: their sum is 1 to that precision
+                .isCloseTo(brandLine.maxPoints() / 20.0, offset(1e-12)).isCloseTo(0.05, offset(1e-7)));
+        assertThat(scoreFromFile(calculationFile(withBrand))).isCloseTo(withBrand.ecoscore().getValue(), offset(1e-9));
+        assertThat(service.mapProduct(withBrand, Set.of("scores"), Edition.FR_FR, false).scores().impactScore()
+                .brandCriteria().getFirst().effectiveWeight()).as("a list too")
+                .isEqualTo(page.brandCriteria().getFirst().effectiveWeight());
+    }
+
+    /**
+     * The criterion that blocks the merge: while version 3 is off, the shipped {@code v3} block changes no character of
+     * the page of a product, rated or not, and no calculation file exists.
+     */
+    @Test
+    void dormantVersionThreeBlockChangesNoCharacterOfAProductPage() throws Exception {
+        VerticalsConfigService shipped = realVerticals(false);
+        VerticalsConfigService without = realVerticals(false);
+        for (String id : RATED_VERTICALS) {
+            VerticalConfig vertical = shipped.getConfigById(id);
+            ImpactScoreConfig config = vertical.getImpactScoreConfig();
+            assertThat(config.getV3()).as("%s ships a v3 block", id).isNotNull();
+            assertThat(config.isV3Active()).as(id).isFalse();
+            VerticalConfig bare = without.getConfigById(id);
+            bare.getImpactScoreConfig().setV3(null);
+
+            Product rated = scoredProduct(config.effectiveMethodologyVersion());
+            rated.setVertical(id);
+            rated.getImpactScoreMeta().setMethodologyRevision(config.getMethodologyRevision());
+            config.activeCriteriasPonderation().keySet().stream().sorted().limit(3).forEach(key -> {
+                Score score = new Score(key, 3.0);
+                Cardinality relativ = new Cardinality();
+                relativ.setValue(3.0);
+                score.setRelativ(relativ);
+                rated.getScores().put(key, score);
+            });
+            Product notRated = scoredProduct(config.effectiveMethodologyVersion());
+            notRated.setVertical(id);
+            notRated.getScores().remove("ECOSCORE");
+            notRated.getImpactScoreMeta().setStatus("NOT_RATED");
+            for (Product product : List.of(rated, notRated)) {
+                String page = ProductDtoFixtures.MAPPER.writeValueAsString(pageOfProduct(product, vertical));
+                assertThat(page).as("%s, page", id)
+                        .isEqualTo(ProductDtoFixtures.MAPPER.writeValueAsString(pageOfProduct(product, bare)))
+                        .doesNotContain("\"criteria\"", "possibleMin", "possibleMax", "scaleRevision");
+                when(verticalsConfigService.getConfigById(id)).thenReturn(vertical);
+                when(verticalsConfigService.getConfigByIdOrDefault(id)).thenReturn(vertical);
+                assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(
+                        service.mapProduct(product, Set.of("scores"), Edition.FR_FR, false))).as("%s, list", id)
+                        .doesNotContain("\"criteria\"", "possibleMin", "scaleRevision");
+                assertThatThrownBy(() -> service.getImpactScoreCalculation(product.getId(), Edition.FR_FR))
+                        .as("%s: no calculation file before version 3", id)
+                        .isInstanceOf(ResourceNotFoundException.class);
+            }
+        }
     }
 }
