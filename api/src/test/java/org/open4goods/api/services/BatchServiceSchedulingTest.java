@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.api.config.yml.ApiProperties;
@@ -120,9 +122,35 @@ class BatchServiceSchedulingTest {
 
     @Test
     void batchUsesConfigurableCron() throws NoSuchMethodException {
-        Scheduled scheduled = BatchService.class.getMethod("scheduledBatch").getAnnotation(Scheduled.class);
+        assertThat(batchSchedules()).extracting(Scheduled::cron)
+                .containsExactly("${batch.cron:0 0 13 * * ?}", "${batch.evening-cron:-}");
+    }
 
-        assertThat(scheduled.cron()).isEqualTo("${batch.cron:0 0 13 * * ?}");
+    /** GOU-5869: the second start of the evening exists in beta only. */
+    @Test
+    void theEveningBatchIsOffByDefaultAndInProd() throws Exception {
+        String evening = batchSchedules()[1].cron();
+
+        assertThat(applicationYml().resolveRequiredPlaceholders(evening)).isEqualTo(Scheduled.CRON_DISABLED);
+        assertThat(applicationYml("prod").resolveRequiredPlaceholders(evening)).isEqualTo(Scheduled.CRON_DISABLED);
+    }
+
+    /** Not on Friday (no release on Saturday) nor on Saturday (open data generation at 20:00). */
+    @Test
+    void theEveningBatchStartsAt20FromSundayToThursdayInBeta() throws Exception {
+        StandardEnvironment beta = applicationYml("beta");
+        String evening = beta.resolveRequiredPlaceholders(batchSchedules()[1].cron());
+        LocalDate monday = LocalDate.of(2027, 1, 4);
+
+        List<LocalDateTime> starts = new ArrayList<>();
+        for (LocalDateTime start = next(evening, monday.atStartOfDay()); start.isBefore(monday.plusWeeks(1).atStartOfDay());
+                start = next(evening, start)) {
+            starts.add(start);
+        }
+
+        assertThat(starts).containsExactly(monday.atTime(20, 0), monday.plusDays(1).atTime(20, 0),
+                monday.plusDays(2).atTime(20, 0), monday.plusDays(3).atTime(20, 0), monday.plusDays(6).atTime(20, 0));
+        assertThat(beta.resolveRequiredPlaceholders(batchSchedules()[0].cron())).isEqualTo("0 0 13 * * ?");
     }
 
     /** The marker is taken before the end of the first batch: no deployment restarts the api between the two. */
@@ -134,6 +162,7 @@ class BatchServiceSchedulingTest {
         assertThat(waiting.await(TIMEOUT_S, TimeUnit.SECONDS)).isTrue();
 
         verify(service, never()).runAllVerticals();
+        assertThat(service.runningBatch()).isEqualTo("batch of vertical tv");
         assertThatThrownBy(service::batch).isInstanceOf(BatchAlreadyRunningException.class)
                 .hasMessage("A batch is already running: batch of vertical tv");
 
@@ -146,6 +175,7 @@ class BatchServiceSchedulingTest {
         assertThat(events).startsWith("marker+", "tv start", "marker+", "tv end", "marker-").contains("full")
                 .endsWith("marker-", "marker-");
         assertThat(events).filteredOn("full"::equals).hasSize(1);
+        assertThat(service.runningBatch()).isNull();
         assertThat(events).filteredOn("marker+"::equals).hasSameSizeAs(
                 events.stream().filter("marker-"::equals).toList());
         service.batch();
@@ -195,6 +225,7 @@ class BatchServiceSchedulingTest {
 
         assertThat(events).containsExactly("marker+", "tv end");
         assertThatThrownBy(service::batch).isInstanceOf(BatchAlreadyRunningException.class);
+        assertThat(service.runningBatch()).isEqualTo("batch of vertical tv");
 
         repository.index(new Product(5L));
         queue.done(beforeTheBatch, 0);
@@ -204,6 +235,7 @@ class BatchServiceSchedulingTest {
             batch.get(TIMEOUT_S, TimeUnit.SECONDS);
         }
         assertThat(events).containsExactly("marker+", "tv end", "marker-");
+        assertThat(service.runningBatch()).isNull();
         assertThat(queue).hasSize(2);
         assertThat(warnings).isEmpty();
     }
@@ -256,12 +288,29 @@ class BatchServiceSchedulingTest {
         doThrow(new IllegalStateException("full failed")).when(service).runAllVerticals();
 
         assertThatThrownBy(() -> service.batch(tv)).hasMessage("vertical failed");
+        assertThat(service.runningBatch()).isNull();
         assertThatThrownBy(service::batch).hasMessage("full failed");
+        assertThat(service.runningBatch()).isNull();
         assertThatThrownBy(service::scheduledBatch).hasMessage("full failed");
         assertThatThrownBy(() -> service.batch(tv)).hasMessage("vertical failed");
     }
 
-    /** The place just released goes to the waiting batch: requests in a row never delay the daily batch. */
+    /** GOU-5871: a feed read, a backup or a cleanup holds the marker only, it is not a batch. */
+    @Test
+    void theMarkerAloneIsNotABatch(@TempDir Path folder) {
+        BatchRunningMarker marker = new BatchRunningMarker(folder.resolve("batch.running").toString());
+        service.setBatchRunningMarker(marker);
+
+        marker.begin();
+
+        assertThat(folder.resolve("batch.running")).exists();
+        assertThat(service.runningBatch()).isNull();
+    }
+
+    /**
+     * The place just released goes to the waiting batch: requests in a row never delay the daily batch, and a work
+     * paused by the first batch does not slip in between the two (GOU-5871).
+     */
     @Test
     void theWaitingBatchGoesBeforeALaterRequest() throws Exception {
         BatchSlot slot = new BatchSlot();
@@ -275,6 +324,7 @@ class BatchServiceSchedulingTest {
         // The monitor keeps the waiting thread from waking up between the release and the request
         synchronized (slot) {
             slot.release();
+            assertThat(slot.running()).isEqualTo("scheduled full batch");
             assertThatThrownBy(() -> slot.claim("batch of vertical oven"))
                     .hasMessage("A batch is already running: scheduled full batch");
         }
@@ -297,7 +347,7 @@ class BatchServiceSchedulingTest {
     @Test
     void brandReferentialIsReloadedEveryDayShortlyBeforeTheBatch() throws Exception {
         Scheduled reload = BrandService.class.getMethod("reloadReferential").getAnnotation(Scheduled.class);
-        Scheduled batch = BatchService.class.getMethod("scheduledBatch").getAnnotation(Scheduled.class);
+        Scheduled batch = batchSchedules()[0];
         LocalDateTime midnight = LocalDate.of(2026, 12, 24).atStartOfDay();
 
         LocalDateTime reloadAt = next(applicationYml().resolveRequiredPlaceholders(reload.cron()), midnight);
@@ -313,10 +363,23 @@ class BatchServiceSchedulingTest {
         return CronExpression.parse(cron).next(from);
     }
 
-    private static StandardEnvironment applicationYml() throws IOException {
+    /** The daily start, then the evening one: the annotation is repeated. */
+    private static Scheduled[] batchSchedules() throws NoSuchMethodException {
+        return BatchService.class.getMethod("scheduledBatch").getAnnotationsByType(Scheduled.class);
+    }
+
+    /** {@code application.yml}, under the files of the given profiles. */
+    private static StandardEnvironment applicationYml(String... profiles) throws IOException {
         StandardEnvironment environment = new StandardEnvironment();
-        new YamlPropertySourceLoader().load("application.yml", new ClassPathResource("application.yml"))
-                .forEach(environment.getPropertySources()::addLast);
+        List<String> files = new ArrayList<>();
+        for (String profile : profiles) {
+            files.add("application-" + profile + ".yml");
+        }
+        files.add("application.yml");
+        for (String file : files) {
+            new YamlPropertySourceLoader().load(file, new ClassPathResource(file))
+                    .forEach(environment.getPropertySources()::addLast);
+        }
         return environment;
     }
 }

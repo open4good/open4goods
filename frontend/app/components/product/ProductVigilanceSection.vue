@@ -102,7 +102,7 @@
       </v-col>
 
       <!-- Data Quality Card -->
-      <v-col v-if="isLowDataQuality" cols="12" :md="cardColumnSize">
+      <v-col v-if="lowCoverage" cols="12" :md="cardColumnSize">
         <v-card
           class="product-vigilance__card product-vigilance__card--quality h-100"
           color="warning"
@@ -119,19 +119,9 @@
                 <p class="product-vigilance__card-title">
                   {{ t('product.vigilance.quality.title') }}
                 </p>
-                <!-- eslint-disable vue/no-v-html -->
-                <p
-                  class="product-vigilance__card-description"
-                  v-html="
-                    sanitize(
-                      t('product.vigilance.quality.description', {
-                        score: dataQualityScoreValue,
-                        avg: dataQualityAvg,
-                      })
-                    )
-                  "
-                />
-                <!-- eslint-enable vue/no-v-html -->
+                <p class="product-vigilance__card-description">
+                  {{ t('product.vigilance.quality.description', lowCoverage) }}
+                </p>
               </div>
             </div>
           </v-card-text>
@@ -173,11 +163,59 @@
                   @click="emit('click:offers')"
                 >
                   {{
-                    t('product.price.competition.cta', {
-                      count: competitionCount + 0,
-                    })
+                    t(
+                      'product.price.competition.cta',
+                      { count: competitionCount },
+                      competitionCount
+                    )
                   }}
                 </v-btn>
+              </div>
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+
+      <!-- Similar Model Card: half a row, out of `activeCardCount`, so that the other cards keep their width. -->
+      <v-col v-if="hasNearModel && nearModel" cols="12" md="6">
+        <v-card
+          class="product-vigilance__card product-vigilance__card--near-model h-100"
+          color="info"
+          variant="tonal"
+        >
+          <v-card-text class="product-vigilance__card-body">
+            <div class="product-vigilance__card-layout">
+              <v-icon
+                class="product-vigilance__card-icon"
+                size="40"
+                :icon="mdiApproximatelyEqual"
+              />
+              <div class="product-vigilance__card-content">
+                <p class="product-vigilance__card-title">
+                  {{ t('product.vigilance.nearModel.title') }}
+                </p>
+                <!-- Names and merchant titles: interpolated text only, never v-html. -->
+                <p
+                  v-for="(line, index) in nearModelLines"
+                  :key="index"
+                  class="product-vigilance__card-description"
+                >
+                  {{ line }}
+                </p>
+                <p class="product-vigilance__card-description">
+                  <template v-if="nearModel.name">
+                    {{ t('product.vigilance.nearModel.linkLabel') + ' ' }}
+                  </template>
+                  <NuxtLink
+                    :to="nearModel.path"
+                    class="product-vigilance__near-model-link"
+                  >
+                    {{
+                      nearModel.name ??
+                      t('product.vigilance.nearModel.linkFallback')
+                    }}
+                  </NuxtLink>
+                </p>
               </div>
             </div>
           </v-card-text>
@@ -192,6 +230,7 @@ import {
   mdiAlertCircleOutline,
   mdiAlertDecagramOutline,
   mdiAlertOutline,
+  mdiApproximatelyEqual,
   mdiChevronDown,
   mdiChevronUp,
   mdiDatabaseAlertOutline,
@@ -205,8 +244,11 @@ import DOMPurify from 'isomorphic-dompurify'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { capitalizeFirstLetter } from '~/utils/_product-title'
 import { collectConflictingAttributes } from '~/utils/_product-conflicts'
+import { resolveNearModelNotice } from '~/utils/_near-model'
+import { useProductVigilance } from '~/composables/useProductVigilance'
 import type {
   AttributeConfigDto,
+  ImpactScoreConfigDto,
   ProductAttributeDto,
   ProductDto,
 } from '~~/shared/api-client'
@@ -220,20 +262,27 @@ const props = defineProps({
     type: Object as PropType<ProductDto>,
     required: true,
   },
+  impactScoreConfig: {
+    type: Object as PropType<ImpactScoreConfigDto>,
+    default: undefined,
+  },
   attributeConfigs: {
     type: Array as PropType<AttributeConfigDto[]>,
     default: () => [],
   },
-  onMarketEndDate: {
-    type: [String, Number, Date] as PropType<
-      string | number | Date | null | undefined
-    >,
-    default: null,
-  },
 })
 
-const { t, n, locale } = useI18n()
+const { t, locale } = useI18n()
 const product = toRef(props, 'product')
+
+// Same alerts as the teaser at the top of the page (GOU-5777).
+const {
+  isEndOfLife,
+  hasConflictingAttributes,
+  lowCoverage,
+  isLowCompetition,
+  hasNearModel,
+} = useProductVigilance(product, toRef(props, 'impactScoreConfig'))
 
 const attributeConfigNameByKey = computed(() => {
   return props.attributeConfigs.reduce<Map<string, string>>((map, config) => {
@@ -250,16 +299,11 @@ const attributeConfigNameByKey = computed(() => {
 
 // --- End of Life Logic ---
 const supportStartDate = computed<Date | null>(() => {
-  const normalized = normalizeTimestamp(props.onMarketEndDate)
+  const normalized = normalizeTimestamp(product.value.eprel?.onMarketEndDate)
   if (!normalized) return null
   const date = new Date(normalized)
   if (isNaN(date.getTime())) return null
   return date
-})
-
-const isEndOfLife = computed(() => {
-  if (!supportStartDate.value) return false
-  return supportStartDate.value < new Date()
 })
 
 const formattedSupportStartDate = computed(() => {
@@ -339,10 +383,6 @@ const resolveAttributeLabel = (
   return label
 }
 
-const hasConflictingAttributes = computed(
-  () => conflictingAttributes.value.length > 0
-)
-
 const showAllConflicts = ref(false)
 
 const emit = defineEmits<{
@@ -356,73 +396,64 @@ const displayedConflictingAttributes = computed(() => {
   return conflictingAttributes.value.slice(0, 10)
 })
 
-// --- Data Quality Logic ---
-const dataQualityScore = computed(
-  () => product.value.scores?.scores?.['DATA_QUALITY']
+// --- Competition Vigilance Logic ---
+const competitionCount = computed(() =>
+  Object.values(product.value.offers?.offersByCondition ?? {}).reduce(
+    (count, offers) => count + (Array.isArray(offers) ? offers.length : 0),
+    0
+  )
 )
 
-const dataQualityScoreValueNum = computed(() => {
-  return (dataQualityScore.value?.value ?? 0) * 4
-})
+// --- Similar Model Logic (GOU-5754) ---
+const nearModel = computed(() => resolveNearModelNotice(product.value))
 
-// Locale decimal separator ("8,0" in French), one decimal.
-const formatOn20 = (value: number) =>
-  n(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-
-const dataQualityScoreValue = computed(() => {
-  // Convert 0-5 scale to 0-20
-  return formatOn20(dataQualityScoreValueNum.value)
-})
-
-const dataQualityAvgNum = computed(() => {
-  return (
-    (dataQualityScore.value?.relativ?.avg ??
-      dataQualityScore.value?.absolute?.avg ??
-      0) * 4
-  )
-})
-
-const dataQualityAvg = computed(() => {
-  // Convert 0-5 scale to 0-20
-  return formatOn20(dataQualityAvgNum.value)
-})
-
-const isLowDataQuality = computed(() => {
-  if (!dataQualityScore.value) return false
-  // Alert if score is strictly lower than average
-  return dataQualityScoreValueNum.value < dataQualityAvgNum.value
-})
-
-// --- Competition Vigilance Logic ---
-const allOffers = computed(() => {
-  const byCondition = product.value.offers?.offersByCondition ?? {}
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const list: any[] = []
-
-  for (const [condition, offers] of Object.entries(byCondition)) {
-    if (Array.isArray(offers)) {
-      offers.forEach(offer => {
-        list.push({ ...offer, condition })
-      })
+const nearModelLines = computed<string[]>(() => {
+  const statement = nearModel.value?.statement
+  switch (statement?.kind) {
+    case 'unproven':
+      return [t('product.vigilance.nearModel.unproven')]
+    case 'different':
+      return [t('product.vigilance.nearModel.different')]
+    case 'separate':
+      return [t('product.vigilance.nearModel.separate')]
+    case 'measure':
+    case 'label': {
+      const { name, value, otherValue } = statement
+      const values = { name, value, otherValue }
+      return [
+        t('product.vigilance.nearModel.different'),
+        statement.kind === 'measure'
+          ? t('product.vigilance.nearModel.measure', values)
+          : t('product.vigilance.nearModel.label', values),
+      ]
     }
+    case 'bundle': {
+      const { titles } = statement
+      return [
+        t('product.vigilance.nearModel.bundle'),
+        ...(titles
+          ? [
+              t('product.vigilance.nearModel.titleHere', {
+                title: titles.here,
+              }),
+              t('product.vigilance.nearModel.titleOther', {
+                title: titles.other,
+              }),
+            ]
+          : []),
+      ]
+    }
+    default:
+      return []
   }
-
-  return list
 })
-
-const isLowCompetition = computed(() => {
-  const count = allOffers.value.length
-  return count > 0 && count <= 2
-})
-
-const competitionCount = computed(() => allOffers.value.length)
 
 // --- Active Cards & Layout Logic ---
 const activeCardCount = computed(() => {
   let count = 0
   if (isEndOfLife.value) count++
   if (hasConflictingAttributes.value) count++
-  if (isLowDataQuality.value) count++
+  if (lowCoverage.value) count++
   if (isLowCompetition.value) count++
   return count
 })
@@ -477,6 +508,23 @@ function sanitize(content: string | null | undefined): string {
 
 .product-vigilance__card--quality .product-vigilance__card-icon {
   color: rgb(var(--v-theme-state-warning-text));
+}
+
+.product-vigilance__card--near-model .product-vigilance__card-icon {
+  color: rgb(var(--v-theme-state-info-text));
+}
+
+/* A long reference wraps inside the card, which hides what overflows. */
+.product-vigilance__card--near-model .product-vigilance__card-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.product-vigilance__near-model-link {
+  display: inline-block;
+  min-height: 24px;
+  color: rgb(var(--v-theme-text-link));
+  text-decoration: underline;
 }
 
 .product-vigilance__card-content {

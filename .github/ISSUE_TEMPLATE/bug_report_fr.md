@@ -6,27 +6,25 @@ labels: bug
 assignees: ''
 ---
 
-### Description
+<!-- Cette issue est publique : n'y mettez ni mot de passe, ni jeton, ni donnée personnelle.
+     Faille de sécurité : signalez-la en privé sur https://github.com/open4good/open4goods/security/advisories/new -->
+
+### Page ou composant
+*Adresse de la page du site, ou module concerné.*
+
+### Ce qui se passe
 *Description claire et concise du bug.*
 
-### Étapes pour Reproduire
+### Étapes pour reproduire
 1. Aller sur "..."
 2. Cliquer sur "..."
 3. *Observer le problème.*
 
-### Comportement Attendu
-*Décrivez ce qui aurait dû se passer.*
+### Comportement attendu
+*Ce qui aurait dû se passer.*
 
-### Captures d'écran ou Logs
-*Ajoutez, si possible, des captures d'écran ou des logs pour aider à comprendre le problème.*
+### Environnement (facultatif)
+- **Appareil et navigateur :**
+- **Si vous lancez le projet vous-même :** commit ou version, versions de Java et de Node
 
-### Environnement
-- **OS :** (ex. Windows 10, Ubuntu 22.04)
-- **Navigateur :** (ex. Chrome 114, Firefox 102 ; N/A pour un bug purement backend)
-- **Version backend :** (ex. hash de commit ou version, si connue)
-- **Version Java (backend) :** (ex. OpenJDK 17)
-- **Version Node (frontend) :** (ex. Node 18)
-<!-- Ajouter tout autre détail sur l'environnement, base de données ou déploiement si nécessaire -->
-
-### Contexte Additionnel
-*Ajoutez tout autre contexte sur le problème (causes possibles, contournements ou suggestions).* 
+### Captures d'écran ou logs (facultatif)

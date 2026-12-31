@@ -48,6 +48,172 @@ eprelGroupNames:
 # Rule and limits: verticals/README.md, "Model of the attached EPREL record".
 eprelRecordModelAsIs: true
 
+# Variants of one phone model (ADR 0031, GOU-5759). The batch reads the commercial name, the capacities and the shade
+# in the offer titles with the words below and stores names, proof and lines in modelGroup, whatever the flags. A word
+# right after a name that is missing here, in at least half of the titles, leaves the page on a line of its own (UNKNOWN_WORD). Words
+# ignore case, accents and punctuation. Rule and upkeep: verticals/README.md, "Variants of one model".
+variants:
+  enabled: false
+  google: false
+  # Words skipped before a name and never part of it (operators included).
+  genericWords:
+    - "smartphone"
+    - "téléphone mobile"
+    - "téléphone portable"
+    - "téléphone"
+    - "portable"
+    - "mobile"
+    - "android"
+    - "reconditionné"
+    - "neuf"
+    - "occasion"
+    - "débloqué"
+    - "double sim"
+    - "dual sim"
+    - "bundle"
+    - "pack"
+    - "wind tre"
+    - "tim"
+    - "vodafone"
+    - "sfr"
+    - "bouygues"
+  # By brand: optionalWords may be given or left out before the name, keptWords stay in it, codePattern is a clean
+  # manufacturer code (cut at its first "/").
+  brands:
+    samsung:
+      optionalWords: ["galaxy"]
+      codePattern: "SM-[A-Z][0-9]{3}[A-Z]?"
+    apple:
+      optionalWords: ["iphone"]
+    google:
+      optionalWords: ["pixel"]
+    motorola:
+      optionalWords: ["motorola", "moto"]
+      keptWords: ["edge", "razr"]
+    redmi:
+      optionalWords: ["xiaomi"]
+      keptWords: ["note"]
+    poco:
+      optionalWords: ["xiaomi"]
+    sony:
+      optionalWords: ["xperia"]
+    asus:
+      optionalWords: ["zenfone"]
+  # Words after the first word with a digit that are part of the name.
+  suffixes: ["pro", "plus", "+", "ultra", "fe", "mini", "edge", "lite", "max", "xl", "neo", "fold", "prime", "play",
+    "power", "stylus", "fusion", "fs", "f", "smart", "air", "se", "x", "gt", "mecha",
+    "vip", "energy", "nxtpaper"]
+  # Words that may follow a name and do not change the model. Any other word there, in at least half of the titles of a page
+  # that give a name, may be a missing suffix: the page is not proven (UNKNOWN_WORD). Never add a word that names another model.
+  followingWords: ["double", "dual", "single", "sim", "esim", "ds", "nfc", "ai", "ia", "android", "écran", "robuste",
+    "rugged", "incassable", "résistant", "renforcé", "tactile", "pliable", "conçu", "avec", "en", "entreprise",
+    "enterprise", "batterie", "stockage", "ram", "rom", "octa", "processeur", "dimensity", "snapdragon", "qualcomm",
+    "appareil", "caméra", "imagerie", "optique", "leica", "amoled", "poled", "oled", "lte", "version", "global",
+    "online", "édition", "téléphones", "cadeaux", "fin", "gamme", "couleur", "multicolore", "naturel", "pantone",
+    "corning", "gorilla", "wifi", "tablette", "google", "xiaomi", "sm", "z fold", "z flip",
+    "galaxy", "couleurs", "nano", "phone", "e sim", "téléphone"]
+  # Phrases of a title that sells the phone with something else: a page with one in at least half of its titles is never
+  # the same product as another page. "Casque" alone is often the headphone jack, "Chargeur" the charger in the box,
+  # "Cadeaux" a season's word.
+  packWords: ["pack", "bundle", "montre", "smartwatch", "watch", "écouteurs", "écouteur", "earbuds", "buds", "+ casque",
+    "+ enceinte", "mini enceinte", "+ coque", "avec coque", "+ chargeur", "+ batterie externe", "powerbank",
+    "verre trempé", "bracelet", "avec original", "avec xiaomi"]
+  # Part of the name only where both follow the same name in the vertical (Redmi Note 14 4G and 5G).
+  networkWords: ["5g", "4g"]
+  # A number followed by one of these units is a measure, not a name.
+  measureUnits: ["mah", "mp", "mpx", "hz", "ghz", "w", "pouces", "pouce", "cm", "mm", "nits", "mo", "mb"]
+  capacityUnits:
+    go: 1
+    gb: 1
+    to: 1024
+    tb: 1024
+  # Storage steps, in GB: a stored storage outside them is contradicted (12 GB is a memory).
+  plausibleStorage: [8, 16, 32, 64, 128, 256, 512, 1024]
+  # Largest memory, in GB: the first value of "8 + 256 Go" or "8/256 Go" is a memory up to it.
+  maxMemory: 24
+  memoryWords: ["ram", "mémoire vive"]
+  # Capacity after these words: a memory card limit, not read ("jusqu'à 2 To", "microSD 1 To").
+  memoryCardWords: ["jusqu'à", "extensible", "microsd", "micro sd", "carte sd", "up to", "expandable"]
+  # Capacity before these words: a virtual memory, not read ("8 Go virtuelle").
+  virtualMemoryWords: ["virtuelle", "virtuels", "virtuel", "étendue", "extended", "extension"]
+  # Colour phrases of the titles and the COLOR value they give. The phrase is the shade: "bleu nuit" and "bleu clair"
+  # are two shades of BLUE; a bare "bleu" agrees with each of them.
+  shades:
+    "noir": "BLACK"
+    "noire": "BLACK"
+    "black": "BLACK"
+    "noir onyx": "BLACK"
+    "noir minuit": "BLACK"
+    "noir intense": "BLACK"
+    "noir graphite": "BLACK"
+    "noir sidéral": "BLACK"
+    "minuit": "BLACK"
+    "graphite": "BLACK"
+    "blanc": "WHITE"
+    "blanche": "WHITE"
+    "white": "WHITE"
+    "blanc argent": "WHITE"
+    "lumière stellaire": "WHITE"
+    "bleu": "BLUE"
+    "bleue": "BLUE"
+    "blue": "BLUE"
+    "bleu nuit": "BLUE"
+    "bleu clair": "BLUE"
+    "bleu ciel": "BLUE"
+    "bleu marine": "BLUE"
+    "bleu glacier": "BLUE"
+    "bleu océan": "BLUE"
+    "light blue": "BLUE"
+    "dark blue": "BLUE"
+    "deep blue": "BLUE"
+    "glacier blue": "BLUE"
+    "navy": "BLUE"
+    "vert": "GREEN"
+    "verte": "GREEN"
+    "green": "GREEN"
+    "vert menthe": "GREEN"
+    "vert sauge": "GREEN"
+    "vert olive": "GREEN"
+    "menthe": "GREEN"
+    "rouge": "RED"
+    "red": "RED"
+    "rose": "PINK"
+    "pink": "PINK"
+    "rose poudré": "PINK"
+    "violet": "PURPLE"
+    "violette": "PURPLE"
+    "purple": "PURPLE"
+    "lavande": "PURPLE"
+    "gris": "GREY"
+    "grise": "GREY"
+    "grey": "GREY"
+    "gray": "GREY"
+    "gris titane": "GREY"
+    "gris sidéral": "GREY"
+    "titane": "GREY"
+    "titane naturel": "GREY"
+    "titane noir": "BLACK"
+    "titane blanc": "WHITE"
+    "titane désert": "BEIGE"
+    "argent": "SILVER"
+    "silver": "SILVER"
+    "doré": "GOLD"
+    "gold": "GOLD"
+    "jaune": "YELLOW"
+    "yellow": "YELLOW"
+    "beige": "BEIGE"
+    "crème": "BEIGE"
+    "orange": "ORANGE"
+    "orange cosmique": "ORANGE"
+    "vert d'eau": "GREEN"
+    "or rose": "PINK"
+    "bordeaux": "RED"
+    "marron": "BROWN"
+    "bronze": "BROWN"
+    "turquoise": "BLUE"
+    # Realme 16: a colour, not the suffix "Air".
+    "air white": "WHITE"
+
 # Realistic physical bounds for a smartphone (vs. 0.001–2000 kg in _default.yml).
 # Smallest ~100 g (Palm/Jelly), largest ~400 g (gaming/rugged phablet);
 # 0.08–0.6 kg leaves headroom for packaging-included weights.
@@ -124,7 +290,7 @@ i18n:
         SHARED: "||Avec {score}/20 à l'ImpactScore, ce smartphone a la même note que {same} autres modèles, sur {count} notés | Ce smartphone partage la note de {score}/20 à l'ImpactScore avec {same} autres modèles, sur {count} notés||."
         PODIUM: "||Avec {score}/20 à l'ImpactScore, ce smartphone est {rank}[[ {tied}]] sur {count} modèles notés | Ce smartphone prend la {rank} place[[ {tied}]] sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
         HIGH: "||Avec {score}/20 à l'ImpactScore, ce smartphone fait mieux que {percent} des {count} modèles notés | Ce smartphone se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
-        MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce smartphone se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce smartphone obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
+        MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce smartphone fait mieux que {percent} des {count} modèles notés | Ce smartphone obtient {score}/20 à l'ImpactScore : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, ce smartphone est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce smartphone obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
         BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce smartphone figure parmi les {last} modèles les moins bien notés sur {count} | Ce smartphone fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, ce smartphone arrive dernier[[ {tied}]] sur {count} modèles notés | Ce smartphone occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
@@ -179,7 +345,7 @@ i18n:
         SHARED: "||Mit {score}/20 beim ImpactScore hat dieses Smartphone dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieses Smartphone teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
         PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Smartphone belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
         HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieses Smartphone besser ab als {percent} der {count} bewerteten Modelle | Dieses Smartphone liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
-        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieses Smartphone erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore schneidet dieses Smartphone besser ab als {percent} der {count} bewerteten Modelle | Dieses Smartphone erreicht {score}/20 beim ImpactScore: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
         LOW: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieses Smartphone erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
         BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieses Smartphone zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieses Smartphone gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
         LAST: "||Mit {score}/20 beim ImpactScore liegt dieses Smartphone auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Smartphone belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
@@ -239,7 +405,7 @@ i18n:
         SHARED: "||With {score}/20 on the ImpactScore, this smartphone has the same score as {same} other models, out of {count} rated | This smartphone shares the score of {score}/20 on the ImpactScore with {same} other models, out of {count} rated||."
         PODIUM: "||With {score}/20 on the ImpactScore, this smartphone is[[ {tied}]] {rank} out of {count} rated models | This smartphone takes[[ {tied}]] {rank} place out of {count} rated models, with {score}/20 on the ImpactScore||."
         HIGH: "||With {score}/20 on the ImpactScore, this smartphone does better than {percent} of the {count} rated models | This smartphone ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
-        MIDDLE: "||With {score}/20 on the ImpactScore, this smartphone sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This smartphone scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
+        MIDDLE: "||With {score}/20 on the ImpactScore, this smartphone does better than {percent} of the {count} rated models | This smartphone scores {score}/20 on the ImpactScore: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this smartphone is in the lower part of the ranking: {percent} of the {count} rated models do better | This smartphone scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
         BOTTOM: "||With {score}/20 on the ImpactScore, this smartphone is among the {last} worst rated models out of {count} | This smartphone is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this smartphone comes[[ {tied}]] last out of {count} rated models | This smartphone takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."

@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   haveDifferentCriteriaSets,
   shouldShowNotRatedAfterRatedNotice,
+  resolveCoveragePercent,
+  resolveLowCoverage,
   resolveCriteriaCount,
   resolveImpactScoreV2,
   resolveNotRatedReasonKey,
+  resolveReservedPlaces,
 } from './_impact-score-v2'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
 
@@ -64,6 +67,67 @@ describe('shouldShowNotRatedAfterRatedNotice', () => {
     expect(
       shouldShowNotRatedAfterRatedNotice('scores.ECOSCORE.value', [v1])
     ).toBe(false)
+  })
+})
+
+describe('resolveCoveragePercent', () => {
+  it('never rounds up to the threshold (GOU-5744)', () => {
+    expect(resolveCoveragePercent(0.795)).toBe(79)
+    expect(resolveCoveragePercent(0.7999)).toBe(79)
+    expect(resolveCoveragePercent(0.8)).toBe(80)
+    // 0.29 * 100 is 28.999999999999996
+    expect(resolveCoveragePercent(0.29)).toBe(29)
+    expect(resolveCoveragePercent(1)).toBe(100)
+    expect(resolveCoveragePercent(null)).toBeNull()
+  })
+})
+
+describe('resolveLowCoverage', () => {
+  const rule = (minRealWeightCoverage: number) => ({
+    reservedPlaces: { places: 10, minRealWeightCoverage },
+  })
+
+  it('compares the exact coverage with the threshold of the category (GOU-5788)', () => {
+    const low = (realWeightCoverage: number | null) =>
+      resolveLowCoverage({ realWeightCoverage }, rule(0.8))
+
+    expect(low(0.6)).toEqual({ percent: 60, threshold: 80 })
+    expect(low(0.795)).toEqual({ percent: 79, threshold: 80 })
+    expect(low(0)).toEqual({ percent: 0, threshold: 80 })
+    expect(low(0.8)).toBeNull()
+    // A sum of weights the batch accepts, with the same tolerance.
+    expect(low(0.7999999999999999)).toBeNull()
+    expect(low(0.86)).toBeNull()
+    expect(low(null)).toBeNull()
+  })
+
+  it('follows the threshold of each category', () => {
+    expect(resolveLowCoverage({ realWeightCoverage: 0.86 }, rule(0.9))).toEqual(
+      { percent: 86, threshold: 90 }
+    )
+  })
+
+  it('says nothing without coverage or without reserved places', () => {
+    expect(resolveLowCoverage(undefined, rule(0.8))).toBeNull()
+    expect(resolveLowCoverage({ realWeightCoverage: 0.2 }, null)).toBeNull()
+    expect(
+      resolveLowCoverage(
+        { realWeightCoverage: 0.2 },
+        { minRealWeightCoverage: 0.5 }
+      )
+    ).toBeNull()
+  })
+})
+
+describe('resolveReservedPlaces', () => {
+  it('gives the values of the sentence, or null when no place is reserved', () => {
+    expect(
+      resolveReservedPlaces({
+        reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
+      })
+    ).toEqual({ places: 10, percent: 80 })
+    expect(resolveReservedPlaces({})).toBeNull()
+    expect(resolveReservedPlaces(null)).toBeNull()
   })
 })
 

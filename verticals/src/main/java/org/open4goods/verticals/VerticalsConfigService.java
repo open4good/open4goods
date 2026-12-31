@@ -87,6 +87,13 @@ public class VerticalsConfigService {
 	 */
 	public static final String BRAND_CRITERIA_VERTICALS_PROPERTY = "impactscore.brand-reliability-verticals";
 
+	/**
+	 * Property listing the verticals whose {@code v2.reservedPlaces} block applies (GOU-5744), comma-separated; blank or
+	 * {@code none}: none. api, which ranks the products, and front-api, which sorts the lists and exposes the rule, must
+	 * receive the same value ({@code BrandCriteriaVerticalsParityTest} of front-api).
+	 */
+	public static final String RESERVED_PLACES_VERTICALS_PROPERTY = "impactscore.reserved-places-verticals";
+
 	private static final String DEFAULT_CONFIG_FILENAME = "_default.yml";
 
 	private final List<String> configPaths = new ArrayList<>();
@@ -163,6 +170,9 @@ public class VerticalsConfigService {
 	/** Verticals whose V2 matrix takes its brand criteria (impactscore.brand-reliability-verticals, GOU-4406). */
 	private final Set<String> brandCriteriaVerticals;
 
+	/** Verticals whose first places are reserved (impactscore.reserved-places-verticals, GOU-5744). */
+	private final Set<String> reservedPlacesVerticals;
+
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver) {
 		this(serialisationService, googleTaxonomyService, resourceResolver, null);
@@ -197,8 +207,23 @@ public class VerticalsConfigService {
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides,
+				brandCriteriaVerticals, Set.of());
+	}
+
+	/**
+	 * Builds the service and loads the configurations.
+	 *
+	 * @param reservedPlacesVerticals ids of the verticals whose {@code v2.reservedPlaces} block applies
+	 *                                ({@code impactscore.reserved-places-verticals}, GOU-5744); none by default
+	 * @throws IllegalStateException as the other constructors, or when a listed vertical has no such block
+	 */
+	public VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals, Set<String> reservedPlacesVerticals) {
 		super();
 		this.brandCriteriaVerticals = Set.copyOf(brandCriteriaVerticals);
+		this.reservedPlacesVerticals = Set.copyOf(reservedPlacesVerticals);
 		this.serialisationService = serialisationService;
 		this.googleTaxonomyService = googleTaxonomyService;
 		this.resourceResolver = resourceResolver;
@@ -329,11 +354,21 @@ public class VerticalsConfigService {
 						+ " is not a vertical with an ImpactScore configuration");
 			}
 		}
+		for (String reservedVertical : reservedPlacesVerticals) {
+			VerticalConfig vertical = vConfs.get(reservedVertical);
+			if (vertical == null || vertical.getImpactScoreConfig() == null
+					|| vertical.getImpactScoreConfig().getV2() == null
+					|| vertical.getImpactScoreConfig().getV2().getReservedPlaces() == null) {
+				throw new IllegalStateException(RESERVED_PLACES_VERTICALS_PROPERTY + ": " + reservedVertical
+						+ " is not a vertical with a v2.reservedPlaces block");
+			}
+		}
 		for (VerticalConfig vertical : vConfs.values()) {
 			ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
 			if (impactScoreConfig == null) {
 				continue;
 			}
+			impactScoreConfig.setReservedPlacesEnabled(reservedPlacesVerticals.contains(vertical.getId()));
 			impactScoreConfig.setMethodologyVersionOverride(methodologyVersionOverrides.get(vertical.getId()));
 			impactScoreConfig.setBrandCriteriaEnabled(brandCriteriaVerticals.contains(vertical.getId()));
 			List<String> errors = ImpactScoreMethodology.blockingErrors(impactScoreConfig, vertical);

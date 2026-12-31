@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /**
  * No page is wider than a phone screen (GOU-3117). On /blog the pagination (8 buttons of 48 px
@@ -24,6 +24,9 @@ const PAGES = [
 ]
 
 const WIDTHS = [390, 360]
+
+/** The Austrian edition, on the same server (`host-resolver-rules` of playwright.ci.config.ts). */
+const AUSTRIA = `http://nudger.at:${process.env.CI_APP_PORT ?? 4108}`
 
 /** First and middle pages of the blog: the pagination shows 8, then 9 items. */
 const BLOG_PAGES = ['/blog', '/blog?page=4']
@@ -56,6 +59,104 @@ const expectNoOverflow = async (page: Page) => {
   ).toBeLessThanOrEqual(clientWidth)
 }
 
+/** Price rows of the shared cards (GOU-5775): alternatives of a product, widget of a guide, list of a category. */
+const PRODUCT_PATH =
+  '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
+const PRICE_ROWS = [
+  { url: PRODUCT_PATH, scope: '#alternatives', used: 'Occasion' },
+  {
+    url: '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
+    scope: '.guide-product-grid',
+    used: 'Occasion',
+  },
+  { url: '/televiseurs', scope: '.list-product-grid', used: 'Occasion' },
+  // The German labels are the longest ones.
+  {
+    url: `${AUSTRIA}${PRODUCT_PATH}`,
+    scope: '#alternatives',
+    used: 'Gebraucht',
+  },
+  {
+    url: `${AUSTRIA}/televiseurs`,
+    scope: '.list-product-grid',
+    used: 'Gebraucht',
+  },
+]
+
+/**
+ * « OCCASION » was cut as « OCCASIO / N »: one line per label, prices aligned, price and merchant readable. The
+ * merchant goes under the price only when the line has less than 40 px left for it (GOU-5786).
+ */
+const expectReadablePriceRows = async (section: Locator) => {
+  const failures = await section
+    .locator('.product-price-rows')
+    .evaluateAll(boxes =>
+      boxes.flatMap((box, index) => {
+        const found: string[] = []
+        const lefts: number[] = []
+        const { right } = box.getBoundingClientRect()
+        for (const row of box.querySelectorAll('.product-price-rows__row')) {
+          const part = (name: string) =>
+            row.querySelector(`.product-price-rows__${name}`)!
+          const label = part('label')
+          const name = `box ${index}, ${label.textContent?.trim()}`
+          const text = document.createRange()
+          text.selectNodeContents(label)
+          const lines = new Set(
+            [...text.getClientRects()].map(({ top }) => Math.round(top))
+          )
+          if (lines.size !== 1) found.push(`${name}: ${lines.size} lines`)
+          if (
+            text.getBoundingClientRect().right >
+              part('content').getBoundingClientRect().left + 0.5 &&
+            !row.matches('.product-price-rows__row--refurbished')
+          ) {
+            found.push(`${name}: label over the price`)
+          }
+          const amount = part('amount')
+          if (
+            amount.scrollWidth > amount.clientWidth ||
+            amount.getBoundingClientRect().right > right
+          ) {
+            found.push(`${name}: price cut`)
+          }
+          const merchant = part('merchant')
+          if (merchant.clientWidth < 40) {
+            found.push(`${name}: merchant on ${merchant.clientWidth} px`)
+          }
+          const content = part('content').querySelector('.v-btn__content')!
+          const line = content.getBoundingClientRect()
+          const price = amount.getBoundingClientRect()
+          const shop = merchant.getBoundingClientRect()
+          if (Math.max(price.right, shop.right) > line.right + 0.5) {
+            found.push(`${name}: price or merchant over the trend`)
+          }
+          if (
+            content.firstElementChild!.getBoundingClientRect().bottom <=
+            price.top + 0.5
+          ) {
+            found.push(`${name}: price under the logo`)
+          }
+          const left =
+            line.right -
+            price.right -
+            parseFloat(getComputedStyle(content).columnGap)
+          if (shop.top >= price.bottom - 0.5 && left >= 40) {
+            found.push(`${name}: merchant under the price, ${left} px left`)
+          }
+          if (!row.matches('.product-price-rows__row--refurbished')) {
+            lefts.push(amount.getBoundingClientRect().left)
+          }
+        }
+        if (Math.max(...lefts) - Math.min(...lefts) > 0.5) {
+          found.push(`box ${index}: prices at ${lefts.join(' and ')} px`)
+        }
+        return found
+      })
+    )
+  expect(failures).toEqual([])
+}
+
 for (const width of WIDTHS) {
   test.describe(`${width} px mobile screen`, () => {
     test.use({
@@ -71,6 +172,30 @@ for (const width of WIDTHS) {
         expect(response?.status()).toBe(200)
         await page.waitForLoadState('networkidle')
 
+        await expectNoOverflow(page)
+      })
+    }
+
+    for (const { url, scope, used } of PRICE_ROWS) {
+      test(`${url} keeps « ${used} » on one line`, async ({ page }) => {
+        await page.goto(url)
+        await page.waitForLoadState('networkidle')
+        const section = page.locator(scope).first()
+        await section.scrollIntoViewIfNeeded()
+        await expect(
+          section
+            .locator('.product-price-rows__label', { hasText: used })
+            .first()
+        ).toBeVisible()
+
+        if (scope === '#alternatives') {
+          // New and used, then new alone: the crowded cards of the stub.
+          const crowded = section.locator(
+            '.product-price-rows__row:has(.product-price-rows__trend):has(.product-price-rows__more-btn)'
+          )
+          await expect(crowded).toHaveCount(3)
+        }
+        await expectReadablePriceRows(section)
         await expectNoOverflow(page)
       })
     }

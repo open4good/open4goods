@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,10 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.Score;
+import org.open4goods.model.vertical.ScoreRange;
+import org.open4goods.model.vertical.SubsetCriteriaOperator;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
@@ -31,7 +37,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 /**
  * GOU-5705: an offer stays valid past the 2 days while its {@code expiresAt} is in the future. Against a real
  * Elasticsearch with the production {@code product-mappings.json}: a product seen 5 days ago, not written since, is
- * counted and exported for the sitemap with a future {@code expiresAt}, and absent with a past one or none. Run by
+ * counted and exported for the sitemap with a future {@code expiresAt}, and absent with a past one or none. Every
+ * read built on {@link ProductRepository#getRecentPriceQuery()} is run here (GOU-5794). Run by
  * failsafe (profile {@code it}):
  * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryOfferExpiresAtIT -Dtest=NONE
  * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
@@ -52,6 +59,16 @@ class ProductRepositoryOfferExpiresAtIT {
     private static final long RECENT = 4;
     /** Offered in Austria only, seen 5 days ago, expires in 3 days: alive on the Austrian market. */
     private static final long AUSTRIAN_FUTURE = 5;
+    /** Without vertical, same offers as {@link #FUTURE}, {@link #PAST}, {@link #NONE} and {@link #RECENT}. */
+    private static final long UNCLASSIFIED_FUTURE = 11;
+    private static final long UNCLASSIFIED_PAST = 12;
+    private static final long UNCLASSIFIED_NONE = 13;
+    private static final long UNCLASSIFIED_RECENT = 14;
+    /** Without vertical, seen now, without any offer: never counted. */
+    private static final long UNCLASSIFIED_WITHOUT_OFFER = 15;
+
+    /** Not the ImpactScore, which would list the dead products in the sitemap. */
+    private static final String SCORE = "REPAIRABILITY_INDEX";
 
     static ElasticsearchOperations operations;
     static ProductRepository repository;
@@ -76,12 +93,22 @@ class ProductRepositoryOfferExpiresAtIT {
         at.setMinPrice(austrianOffer);
         austrian.setOffersCount(Market.AT, 1);
 
+        Product withoutOffer = unclassified(UNCLASSIFIED_WITHOUT_OFFER, NOW, null);
+        withoutOffer.setPrice(new AggregatedPrices());
+        withoutOffer.setOffersCount(0);
+
+        // The dead products hold the extreme scores and the nearest embeddings: a lost filter shows in every read
         operations.save(List.of(
-                product(FUTURE, FIVE_DAYS_AGO, NOW + Duration.ofDays(3).toMillis()),
-                product(PAST, FIVE_DAYS_AGO, NOW - Duration.ofHours(1).toMillis()),
-                product(NONE, FIVE_DAYS_AGO, null),
-                product(RECENT, NOW, null),
-                austrian), IndexCoordinates.of(Product.INDEX_ALIAS));
+                scored(product(FUTURE, FIVE_DAYS_AGO, NOW + Duration.ofDays(3).toMillis()), 3.0),
+                scored(product(PAST, FIVE_DAYS_AGO, NOW - Duration.ofHours(1).toMillis()), 1.0),
+                scored(product(NONE, FIVE_DAYS_AGO, null), 5.0),
+                scored(product(RECENT, NOW, null), 4.0),
+                austrian,
+                unclassified(UNCLASSIFIED_FUTURE, FIVE_DAYS_AGO, NOW + Duration.ofDays(3).toMillis()),
+                unclassified(UNCLASSIFIED_PAST, FIVE_DAYS_AGO, NOW - Duration.ofHours(1).toMillis()),
+                unclassified(UNCLASSIFIED_NONE, FIVE_DAYS_AGO, null),
+                unclassified(UNCLASSIFIED_RECENT, NOW, null),
+                withoutOffer), IndexCoordinates.of(Product.INDEX_ALIAS));
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
@@ -96,6 +123,27 @@ class ProductRepositoryOfferExpiresAtIT {
         product.getPrice().setMinPrice(offer);
         product.setOffersCount(1);
         return product;
+    }
+
+    private static Product unclassified(long id, long seenAt, Long expiresAt) {
+        Product product = product(id, seenAt, expiresAt);
+        product.setVertical(null);
+        product.setEmbedding(embedding(id));
+        return product;
+    }
+
+    private static Product scored(Product product, double score) {
+        product.setScores(Map.of(SCORE, new Score(SCORE, score)));
+        product.setEmbedding(embedding(product.getId()));
+        return product;
+    }
+
+    /** Along the first axis for a dead product or one without offer, away from it for a live one. */
+    private static float[] embedding(long id) {
+        float[] vector = new float[512];
+        vector[0] = 1f;
+        vector[1] = Set.of(FUTURE, RECENT, UNCLASSIFIED_FUTURE, UNCLASSIFIED_RECENT).contains(id) ? 1f : 0f;
+        return vector;
     }
 
     private static AggregatedPrice offer(long seenAt, Long expiresAt) {
@@ -129,6 +177,45 @@ class ProductRepositoryOfferExpiresAtIT {
     }
 
     @Test
+    void countsTheLiveProductsWithoutVertical() {
+        // UNCLASSIFIED_FUTURE and UNCLASSIFIED_RECENT, no product of tv
+        assertThat(repository.countMainIndexWithoutVertical()).isEqualTo(2L);
+    }
+
+    @Test
+    void countsAndRangesTheScoresOfTheLiveProducts() {
+        // Scores of the live products: 3 (FUTURE) and 4 (RECENT); of the dead ones: 1 and 5
+        assertThat(repository.countMainIndexHavingScoreWithFilters(SCORE, "tv")).isEqualTo(2L);
+        assertThat(repository.countMainIndexHavingScoreThreshold(SCORE, "tv", SubsetCriteriaOperator.LOWER_THAN, 3.5))
+                .isEqualTo(1L);
+        assertThat(repository.countMainIndexHavingScoreThreshold(SCORE, "tv", SubsetCriteriaOperator.GREATER_THAN, 3.5))
+                .isEqualTo(1L);
+        assertThat(repository.getScoreRange(SCORE, "tv", 100)).isEqualTo(new ScoreRange(3.0, 4.0));
+    }
+
+    @Test
+    void exportsTheLiveProductsOfAVertical() {
+        VerticalConfig tv = new VerticalConfig();
+        tv.setId("tv");
+        assertThat(ids(repository.exportVerticalWithValidDate(tv, false))).containsExactlyInAnyOrder(FUTURE, RECENT);
+        assertThat(ids(repository.exportVerticalWithValidDate(tv, true))).containsExactlyInAnyOrder(FUTURE, RECENT);
+        assertThat(ids(repository.exportVerticalWithOffersCountGreater(tv, 1))).containsExactlyInAnyOrder(FUTURE, RECENT);
+        assertThat(ids(repository.exportVerticalWithOffersCountGreater(tv, 2))).isEmpty();
+    }
+
+    @Test
+    void searchesByEmbeddingAmongTheLiveProducts() {
+        float[] nearestToTheDeadProducts = new float[512];
+        nearestToTheDeadProducts[0] = 1f;
+        assertThat(repository.knnSearchByEmbedding(nearestToTheDeadProducts,
+                co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.term(t -> t.field("vertical").value("tv"))), 10)
+                .stream().map(hit -> hit.getContent().getId())).containsExactlyInAnyOrder(FUTURE, RECENT);
+        assertThat(repository.knnSearchByEmbedding(nearestToTheDeadProducts, null, 10)
+                .stream().map(hit -> hit.getContent().getId()))
+                .containsExactlyInAnyOrder(FUTURE, RECENT, UNCLASSIFIED_FUTURE, UNCLASSIFIED_RECENT);
+    }
+
+    @Test
     void exportsForTheSitemapTheProductsKeptByAFutureExpiresAt() {
         assertThat(sitemap(Market.FR)).containsExactlyInAnyOrder(FUTURE, RECENT);
         assertThat(sitemap(Market.AT)).containsExactly(AUSTRIAN_FUTURE);
@@ -153,9 +240,17 @@ class ProductRepositoryOfferExpiresAtIT {
         }
     }
 
+    private static List<Long> ids(Stream<Product> products) {
+        try (products) {
+            return products.map(Product::getId).toList();
+        }
+    }
+
+    /** The products of {@code tv} matching the query. */
     private static List<Long> alive(co.elastic.clients.elasticsearch._types.query_dsl.Query query) {
         return operations.search(new org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder()
-                .withQuery(query).build(), Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))
+                .withQuery(q -> q.bool(b -> b.filter(query).filter(f -> f.term(t -> t.field("vertical").value("tv")))))
+                .build(), Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))
                 .stream().map(hit -> hit.getContent().getId()).toList();
     }
 }

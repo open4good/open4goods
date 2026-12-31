@@ -28,6 +28,7 @@ import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.InStock;
+import org.open4goods.model.product.LineSummary;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductDuplicateGroup;
@@ -37,12 +38,19 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 import org.open4goods.model.product.ProductModelGroup.Relation;
 import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.TwinAttribute;
+import org.open4goods.model.product.TwinPrices;
+import org.open4goods.model.product.VariantLines;
+import org.open4goods.model.product.VariantList;
+import org.open4goods.model.product.VariantPrices;
+import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
+import org.open4goods.model.vertical.matrix.AttributeScope;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
+import org.open4goods.model.vertical.matrix.VariantAxis;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
@@ -175,6 +183,218 @@ class ProductIndexModelGroupIT {
                 .isEqualTo(contradicted.getModelGroup().getEvidence());
     }
 
+    /**
+     * ADR 0031 (GOU-5759): the name, proof and line of a variant, added under {@code modelGroup} to the live indexes at
+     * the next api startup, without a new index. The line and its head are searchable, the rest is only stored.
+     */
+    @Test
+    void existingIndexesGetTheLinesAtStartupAndFindThem() throws IOException {
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutLines(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutLines(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        String verticalIndex = concreteIndex(VerticalIndexManager.alias(VERTICAL));
+        Product night = lined(page(8_806_095_852_393L, "Samsung Galaxy S25 128 Go Bleu nuit",
+                offer("darty.com", 779, 1)), "BLEU NUIT", true);
+        Product light = lined(page(8_806_095_851_143L, "Samsung Galaxy S25 128 Go Bleu clair"), "BLEU CLAIR", false);
+        // GOU-5760: the summary of the line on its head, the variants on every page
+        night.getModelGroup().setLine(new LineSummary(Map.of(Market.FR, new VariantPrices(
+                new VariantPrices.BestPrice(779.0, 3, NOW, null), null)), List.of("Bleu clair", "Bleu nuit")));
+        VariantList variants = new VariantList(2, List.of(
+                new VariantList.Variant(night.gtin(), 128.0, 12.0, "Bleu nuit", "BLEU NUIT",
+                        Map.of("fr", "galaxy-s25-bleu-nuit"), null),
+                new VariantList.Variant(light.gtin(), 128.0, 12.0, "Bleu clair", "BLEU CLAIR", null, null)));
+        night.getModelGroup().setVariants(variants);
+        light.getModelGroup().setVariants(variants);
+        assertThatThrownBy(() -> operations.save(night)).hasMessageContaining("dynamic introduction of [");
+
+        assertThat(new ProductIndexMappingRunner(operations, client, Duration.ZERO).applyMapping())
+                .contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+        assertThat(concreteIndex(VerticalIndexManager.alias(VERTICAL))).isEqualTo(verticalIndex);
+
+        store(night, light);
+        // GOU-5765: the front-api reads the line of the other variants of a page in one projection
+        Product projected = new ProductRepository(operations, List.of(VERTICAL))
+                .multiGetFields(List.of(light.getId()), "id", "vertical", "modelGroup.lineKey").get(light.getId());
+        assertThat(projected.getVertical()).isEqualTo(VERTICAL);
+        assertThat(projected.getModelGroup().getLineKey()).isEqualTo("smartphones|SAMSUNG|S25|128");
+        assertThat(projected.getModelGroup().getVariants()).as("projected out").isNull();
+        // GOU-5783: the name of the line, and the offers of the exact duplicates of a head, read by the front-api
+        ProductRepository reader = new ProductRepository(operations, List.of(VERTICAL));
+        Product named = reader.multiGetFields(List.of(night.getId()), VariantLines.LINE_NAME_FIELDS)
+                .get(night.getId());
+        assertThat(named.getModelGroup().getLineKey()).isEqualTo("smartphones|SAMSUNG|S25|128");
+        assertThat(named.getModelGroup().getName()).isEqualTo("Galaxy S25");
+        Product duplicate = reader.multiGetFields(List.of(night.getId()), VariantLines.DUPLICATE_OFFER_FIELDS)
+                .get(night.getId());
+        assertThat(duplicate.getVertical()).isEqualTo(VERTICAL);
+        assertThat(duplicate.gtin()).isEqualTo(night.gtin());
+        assertThat(duplicate.getModelGroup().getVertical()).isEqualTo("smartphones");
+        assertThat(duplicate.getModelGroup().getRelation()).isEqualTo(Relation.VARIANT);
+        assertThat(duplicate.getModelGroup().getHeadId()).isEqualTo(night.getId());
+        assertThat(duplicate.getModelGroup().getGtins()).containsExactly(night.gtin());
+        assertThat(duplicate.getModelGroup().getVariants()).isEqualTo(variants);
+        assertThat(duplicate.getPrice().getOffers()).extracting(AggregatedPrice::getPrice).containsExactly(779.0);
+        assertThat(duplicate.getModelGroup().getTwins()).as("projected out").isNull();
+        for (String index : indexes()) {
+            assertThat(idsWith(index, "modelGroup.lineKey", "smartphones|SAMSUNG|S25|128")).as(index)
+                    .containsExactly(id(light.getId()), id(night.getId()));
+            assertThat(idsWith(index, "modelGroup.lineHead", "true")).as(index).containsExactly(id(night.getId()));
+            Map<String, Property> fields = client.indices().getMapping(m -> m.index(index)).mappings().values()
+                    .iterator().next().mappings().properties().get("modelGroup").object().properties();
+            for (String stored : List.of("name", "shade")) {
+                assertThat(fields.get(stored).keyword().index()).as("%s %s", index, stored).isFalse();
+            }
+            for (String stored : List.of("challengerId", "lineHeadId", "lineChallengerId", "clicks")) {
+                assertThat(fields.get(stored).long_().index()).as("%s %s", index, stored).isFalse();
+            }
+            ProductModelGroup read = operations.get(id(light.getId()), Product.class, IndexCoordinates.of(index))
+                    .getModelGroup();
+            assertThat(read).usingRecursiveComparison().isEqualTo(light.getModelGroup());
+            ProductModelGroup head = operations.get(id(night.getId()), Product.class, IndexCoordinates.of(index))
+                    .getModelGroup();
+            assertThat(head).usingRecursiveComparison().isEqualTo(night.getModelGroup());
+            assertThat(idsWith(index, "modelGroup.line.prices.FR.newPrice.price", "779")).as(index)
+                    .containsExactly(id(night.getId()));
+            assertThat(idsWith(index, "modelGroup.line.prices.FR.newPrice.offersCount", "3")).as(index)
+                    .containsExactly(id(night.getId()));
+            assertThat(idsWith(index, "modelGroup.line.colors", "Bleu clair")).as(index)
+                    .containsExactly(id(night.getId()));
+            // Stored, never indexed
+            assertThat(fields.get("variants").object().enabled()).as(index).isFalse();
+            assertThat(idsWith(index, "modelGroup.variants.color", "Bleu nuit")).as(index).isEmpty();
+        }
+    }
+
+    // Summary of the lines and variants refreshed by the pass (GOU-5760)
+
+    @Test
+    void thePassRefreshesTheVariantsAndWritesOnlyWhatChanged() throws IOException {
+        Product black = variant(8_806_095_800_101L, "Noir", offer("darty.com", 799, 1));
+        Product blue = variant(8_806_095_800_102L, "Bleu", offer("fnac.com", 789, 1));
+        Product green = variant(8_806_095_800_103L, "Vert");
+        black.getModelGroup().setLineHead(true);
+        List<Product> pages = List.of(black, blue, green);
+        operations.indexOps(Product.class).createWithMapping();
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(phones()))
+                .isEqualTo(VerticalIndexManager.Action.CREATED);
+        VariantSummaries.assign(pages, phones(), NOW, Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION));
+        store(black, blue, green);
+        Map<?, ?> before = source(Product.DEFAULT_REPO, blue.getId());
+
+        TwinOffersSweepService.SweepReport idle = variantPass(NOW);
+        assertThat(idle.read).isEqualTo(3);
+        assertThat(idle.variantPages).isEqualTo(3);
+        assertThat(idle.variantWrites + idle.updated + idle.noop + idle.failed).as("nothing changed").isZero();
+        assertThat(source(Product.DEFAULT_REPO, blue.getId())).isEqualTo(before);
+
+        // A cheaper offer written by the ingestion, which leaves modelGroup as the batch wrote it
+        blue.getPrice().setOffers(new HashSet<>(List.of(offer("fnac.com", 749, 0))));
+        store(blue);
+        TwinOffersSweepService.SweepReport changed = variantPass(NOW);
+        assertThat(changed.variantWrites).as("the list of every page, the line of its head").isEqualTo(3);
+        assertThat(changed.updated).isEqualTo(3);
+        for (String index : indexes()) {
+            assertThat(idsWith(index, "modelGroup.line.prices.FR.newPrice.price", "749")).as(index)
+                    .containsExactly(id(black.getId()));
+            ProductModelGroup read = operations.get(id(green.getId()), Product.class, IndexCoordinates.of(index))
+                    .getModelGroup();
+            assertThat(read.getVariants().pages()).extracting(VariantList.Variant::gtin)
+                    .containsExactly(blue.gtin(), black.gtin(), green.gtin());
+            assertThat(read.getVariants().pages().getFirst().prices().get(Market.FR).newPrice().price())
+                    .isEqualTo(749.0);
+            assertThat(read.getVariants().pages().get(2).hasOffer()).isFalse();
+            // Nothing else is rewritten
+            assertThat(source(index, blue.getId()).get("lastChange")).isEqualTo(before.get("lastChange"));
+        }
+        assertThat(variantPass(NOW).variantWrites).as("written once").isZero();
+
+        // The page leaves the index of the vertical: it leaves the lists of the others at the next pass
+        client.delete(d -> d.index(VerticalIndexManager.alias(VERTICAL)).id(id(green.getId())));
+        client.indices().refresh(r -> r.index(indexes()));
+        TwinOffersSweepService.SweepReport gone = variantPass(NOW);
+        assertThat(gone.variantPages).isEqualTo(2);
+        ProductModelGroup read = operations.get(id(black.getId()), Product.class,
+                IndexCoordinates.of(Product.DEFAULT_REPO)).getModelGroup();
+        assertThat(read.getVariants().count()).isEqualTo(2);
+        assertThat(read.getLine().colors()).containsExactly("Bleu", "Noir");
+    }
+
+    /** A page linked as the batch does: its own product, on the 128 GB line. */
+    private static Product variant(long id, String colour, AggregatedPrice... offers) {
+        Product page = page(id, "Samsung Galaxy S25 128 Go " + colour, offers);
+        page.getAttributes().getIndexed().put("STORAGE_CAPACITY", new IndexedAttribute("STORAGE_CAPACITY", "128"));
+        page.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", colour));
+        page.getNames().getUrl().put("fr", id + "-galaxy-s25");
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical(VERTICAL);
+        group.setCandidateKey(VERTICAL + "|SAMSUNG|S25");
+        group.setRelation(Relation.VARIANT);
+        group.setConfidence(Confidence.CERTAIN);
+        group.setGtins(List.of(page.gtin()));
+        group.setHeadId(id);
+        group.setHead(true);
+        group.setName("Galaxy S25");
+        group.setLineKey(VERTICAL + "|SAMSUNG|S25|128");
+        group.setLineHead(false);
+        page.setModelGroup(group);
+        return page;
+    }
+
+    /** The vertical of the tests with the axes of smartphones. */
+    private static VerticalConfig phones() {
+        VerticalConfig vertical = vertical();
+        List<AttributeConfig> configs = new ArrayList<>(vertical.getAttributesConfig().getConfigs());
+        configs.add(axis("STORAGE_CAPACITY", VariantAxis.of(VariantAxis.Role.PRIMARY, 1, null, null)));
+        configs.add(axis("COLOR", VariantAxis.of(VariantAxis.Role.SECONDARY, null, null, true)));
+        vertical.setAttributesConfig(new AttributesConfig(configs));
+        return vertical;
+    }
+
+    private static AttributeConfig axis(String key, VariantAxis axis) {
+        AttributeConfig config = new AttributeConfig();
+        config.setKey(key);
+        config.setGovernance(new AttributeGovernance(MatrixStatus.LEGACY, List.of(), null, null, Set.of(), List.of(),
+                null, List.of(), AttributeScope.VARIANT, axis));
+        return config;
+    }
+
+    private static TwinOffersSweepService.SweepReport variantPass(long now) throws IOException {
+        VerticalConfig phones = phones();
+        TwinOffersSweepService.SweepReport report = new TwinOffersSweepService(
+                new ProductRepository(operations, List.of(VERTICAL)), client, Product.DEFAULT_REPO,
+                () -> List.of(VERTICAL), vertical -> VERTICAL.equals(vertical) ? phones : null, 500, 100).sweep(now);
+        client.indices().refresh(r -> r.index(indexes()));
+        return report;
+    }
+
+    private static Product lined(Product page, String shade, boolean lineHead) {
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("smartphones");
+        group.setCandidateKey("smartphones|SAMSUNG|S25");
+        group.setRelation(Relation.VARIANT);
+        group.setConfidence(Confidence.CERTAIN);
+        group.setGtins(List.of(page.gtin()));
+        group.setHeadId(page.getId());
+        group.setHead(true);
+        group.setName("Galaxy S25");
+        group.setLineKey("smartphones|SAMSUNG|S25|128");
+        group.setLineHeadId(8_806_095_852_393L);
+        group.setLineChallengerId(lineHead ? 8_806_095_851_143L : null);
+        group.setLineHead(lineHead);
+        group.setShade(shade);
+        group.setClicks(lineHead ? 40L : 0L);
+        page.setModelGroup(group);
+        return page;
+    }
+
     // Offers of the twins (GOU-5504)
 
     private static final long HEAD = 6_901_101_826_053L;
@@ -304,6 +524,35 @@ class ProductIndexModelGroupIT {
             // The twin loses the expired offer: the field is removed, not emptied
             assertThat((Map<String, Object>) source(index, TWIN).get("modelGroup")).doesNotContainKey("twins");
             assertThat(idsWith(index, "modelGroup.twins.FR.minPrice.price", "459")).containsExactly(id(HEAD));
+        }
+        assertThat(pass(NOW).changed).isZero();
+    }
+
+    /** GOU-5853: the copy stored before the rule leaves at the first pass, the offer stays on its own page. */
+    @Test
+    void thePassRemovesTheStoredCopyOfAnOfferOutOfStock() throws IOException {
+        Product head = page(HEAD, "WFQP901418VM 9 kg", offer("darty.com", 499, 1));
+        AggregatedPrice outOfStock = offer("fnac.com", 219, 1);
+        outOfStock.setQuantityInStock(0);
+        outOfStock.setStockStatus(InStock.OUTOFSTOCK);
+        Product twin = page(TWIN, "WFQP901418VM blanc", outOfStock);
+        indexed(ENABLED, head, twin);
+        assertThat(head.getModelGroup().getTwins()).as("not copied by the batch").isNull();
+        head.getModelGroup().setTwins(Map.of(Market.FR, new TwinPrices(
+                new TwinPrices.MinPrice(219.0, outOfStock.getTimeStamp(), outOfStock.getProductState(), null), 1,
+                List.of(outOfStock.getProductState()), List.of(outOfStock.forTwin(twin.gtin())))));
+        store(head);
+        for (String index : indexes()) {
+            assertThat(idsWith(index, "modelGroup.twins.FR.minPrice.price", "219")).containsExactly(id(HEAD));
+        }
+
+        TwinOffersSweepService.SweepReport report = pass(NOW);
+
+        assertThat(report.changed).isEqualTo(1);
+        assertThat(report.updated).isEqualTo(1);
+        for (String index : indexes()) {
+            assertThat((Map<String, Object>) source(index, HEAD).get("modelGroup")).doesNotContainKey("twins");
+            assertThat(source(index, TWIN).get("price")).asString().contains("price=219.0", "stockStatus=OUTOFSTOCK");
         }
         assertThat(pass(NOW).changed).isZero();
     }
@@ -675,6 +924,17 @@ class ProductIndexModelGroupIT {
     @SuppressWarnings("unchecked")
     private static Document withoutModelGroup(Document mapping) {
         assertThat(((Map<String, Object>) mapping.get("properties")).remove("modelGroup")).isNotNull();
+        return mapping;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Document withoutLines(Document mapping) {
+        Map<String, Map<String, Object>> fields = (Map<String, Map<String, Object>>) mapping.get("properties");
+        Map<String, Object> group = (Map<String, Object>) fields.get("modelGroup").get("properties");
+        for (String field : List.of("challengerId", "name", "lineKey", "lineHeadId", "lineChallengerId", "lineHead",
+                "shade", "line", "variants", "clicks")) {
+            assertThat(group.remove(field)).as(field).isNotNull();
+        }
         return mapping;
     }
 

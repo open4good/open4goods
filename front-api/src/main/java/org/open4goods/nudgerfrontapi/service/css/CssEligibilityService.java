@@ -16,6 +16,7 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.resource.ImageInfo;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceType;
@@ -51,7 +52,8 @@ import org.springframework.util.StringUtils;
  * <p>
  * The cover must be a real image of known dimensions, at least {@value #MIN_COVER_SIDE} px on each side, never the
  * « no image » icon. A page whose canonical points to its master page ({@link ProductDuplicateGroupService}, the rule
- * of the page) is not sent: its master GTIN is (GOU-4566).
+ * of the page) is not sent: its master GTIN is (GOU-4566). Neither is an exact duplicate of a smartphone line that is
+ * not its variant head ({@code variants.google} of the YAML): its head is sent with its offers (GOU-5765, GOU-5783).
  * </p>
  */
 @Service
@@ -71,38 +73,51 @@ public class CssEligibilityService {
     private final OfferFreshnessService offerFreshnessService;
     private final ProductDuplicateGroupService duplicateGroupService;
     private final SameProductViewService sameProductViewService;
+    private final CssDuplicateOffers duplicateOffers;
     private final CssProperties properties;
     private final ApiProperties apiProperties;
     private final Clock clock;
 
     /**
-     * @param offerFreshnessService single freshness filter of the offers
-     * @param duplicateGroupService duplicate group of a page and its master page, as the page exposes it
+     * @param offerFreshnessService  single freshness filter of the offers
+     * @param duplicateGroupService  duplicate group of a page and its master page, as the page exposes it
      * @param sameProductViewService verticals whose pages show the offers of their twins
-     * @param properties            CSS settings
-     * @param apiProperties         resource root of the images
+     * @param duplicateOffers        offers of the exact duplicates of a smartphone head (GOU-5783)
+     * @param properties             CSS settings
+     * @param apiProperties          resource root of the images
      */
     @Autowired
     public CssEligibilityService(OfferFreshnessService offerFreshnessService,
             ProductDuplicateGroupService duplicateGroupService, SameProductViewService sameProductViewService,
+            CssDuplicateOffers duplicateOffers, CssProperties properties, ApiProperties apiProperties) {
+        this(offerFreshnessService, duplicateGroupService, sameProductViewService, duplicateOffers, properties,
+                apiProperties, Clock.systemUTC());
+    }
+
+    /** Without the offers of the exact duplicates ({@link CssDuplicateOffers#NONE}). */
+    public CssEligibilityService(OfferFreshnessService offerFreshnessService,
+            ProductDuplicateGroupService duplicateGroupService, SameProductViewService sameProductViewService,
             CssProperties properties, ApiProperties apiProperties) {
-        this(offerFreshnessService, duplicateGroupService, sameProductViewService, properties, apiProperties, Clock.systemUTC());
+        this(offerFreshnessService, duplicateGroupService, sameProductViewService, CssDuplicateOffers.NONE,
+                properties, apiProperties, Clock.systemUTC());
     }
 
     CssEligibilityService(OfferFreshnessService offerFreshnessService,
             ProductDuplicateGroupService duplicateGroupService, SameProductViewService sameProductViewService,
-            CssProperties properties, ApiProperties apiProperties,
+            CssDuplicateOffers duplicateOffers, CssProperties properties, ApiProperties apiProperties,
             Clock clock) {
         this.offerFreshnessService = offerFreshnessService;
         this.duplicateGroupService = duplicateGroupService;
         this.sameProductViewService = sameProductViewService;
+        this.duplicateOffers = duplicateOffers;
         this.properties = properties;
         this.apiProperties = apiProperties;
         this.clock = clock;
     }
 
     /**
-     * Evaluates every rule.
+     * Evaluates every rule. The head of exact duplicates of a smartphone line first receives their offers, in memory
+     * ({@link CssDuplicateOffers#join}): its rules, then {@link CssProductInputMapper}, read them.
      *
      * @param product        product to evaluate
      * @param verticalConfig configuration of its vertical, may be null
@@ -111,6 +126,7 @@ public class CssEligibilityService {
      */
     public CssEligibility evaluate(Product product, VerticalConfig verticalConfig,
             Function<String, MerchantDomain> resolver) {
+        duplicateOffers.join(product, verticalConfig);
         Set<CssExclusionReason> reasons = EnumSet.noneOf(CssExclusionReason.class);
         Set<String> domains = new TreeSet<>();
         merchantReason(product, resolver, domains, reasons);
@@ -128,7 +144,10 @@ public class CssEligibilityService {
         if (product.isExcluded()) {
             reasons.add(CssExclusionReason.CATALOGUE_EXCLUDED);
         }
-        ProductDuplicateGroupDto group = duplicateGroupService.map(product, verticalConfig, LANGUAGE);
+        if (VariantLines.variantHead(product, verticalConfig, null) != null) {
+            reasons.add(CssExclusionReason.NOT_VARIANT_HEAD);
+        }
+        ProductDuplicateGroupDto group = duplicateGroupService.masterDuplicate(product, verticalConfig, LANGUAGE);
         if (group != null && !group.master()) {
             reasons.add(CssExclusionReason.NON_MASTER_DUPLICATE);
         }
@@ -193,10 +212,13 @@ public class CssEligibilityService {
                 .toList();
     }
 
-    /** Fresh offers of the page, with those of its twins in a vertical whose joined view is on (GOU-5504). */
+    /**
+     * Fresh offers of the page, with those of its twins in a vertical whose joined view is on (GOU-5504), or whose
+     * variants are on, as its product page shows them (GOU-5783).
+     */
     private AggregatedPrices freshPrices(Product product) {
         return offerFreshnessService.freshPrices(product, properties.getMarket(),
-                sameProductViewService.isEnabled(product.getVertical()));
+                sameProductViewService.isEnabled(product.getVertical()) || duplicateOffers.carriesDuplicates(product));
     }
 
     /**

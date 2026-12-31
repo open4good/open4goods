@@ -57,7 +57,73 @@ const editionGuides = search =>
         },
       }
     : { guides: [], guideTitles: {} }
+/**
+ * Used offers of the first cards (GOU-5775): the recorded ones are all new. In order: new and used, used alone,
+ * refurbished alone, new and refurbished. A card without a new offer keeps its price and its merchant, which
+ * edition-ssr-calls.spec.ts reads on the first three. The last two, new and used then new alone, have on each line
+ * the trend and the menu of the other offers, which take the room of the merchant (GOU-5786); their new price has
+ * four digits. A trend shows only when it names the merchant of the offer: the recorded ones name none.
+ */
+const withUsedOffers = (card, index) => {
+  const { bestNewOffer, newTrend, offersByCondition, ...offers } = card.offers
+  const fresh = { bestNewOffer, newTrend, offersByCondition }
+  const used = (condition, price) => ({
+    ...bestNewOffer,
+    condition,
+    ...(price && {
+      datasourceName: 'electrodepot.fr',
+      price,
+      shortPrice: String(price),
+    }),
+  })
+  const trend = ({ price, datasourceName }) => ({
+    ...newTrend,
+    trend: 'PRICE_DECREASE',
+    actualPrice: price,
+    lastPrice: price + 20,
+    variation: -20,
+    lastPriceDatasourceName: datasourceName,
+  })
+  const withOthers = offer => [
+    offer,
+    { ...offer, price: offer.price + 30, url: `${offer.url}-other` },
+  ]
+  const dearNew = { ...bestNewOffer, price: 1469.99, shortPrice: '1470' }
+  const usedOffer = used('OCCASION', 395.99)
+  const crowdedNew = {
+    bestPrice: dearNew,
+    bestNewOffer: dearNew,
+    newTrend: trend(dearNew),
+    offersByCondition: { NEW: withOthers(dearNew) },
+  }
+  const variants = [
+    { ...offers, ...fresh, bestOccasionOffer: used('OCCASION', 1299.99) },
+    { ...offers, bestOccasionOffer: used('OCCASION') },
+    { ...offers, bestOccasionOffer: used('REFURBISHED') },
+    { ...offers, ...fresh, bestOccasionOffer: used('REFURBISHED', 119.9) },
+    {
+      ...offers,
+      ...crowdedNew,
+      bestPrice: usedOffer,
+      bestOccasionOffer: usedOffer,
+      occasionTrend: trend(usedOffer),
+      offersByCondition: {
+        ...crowdedNew.offersByCondition,
+        OCCASION: withOthers(usedOffer),
+      },
+    },
+    { ...offers, ...crowdedNew },
+  ]
+  return variants[index] ? { ...card, offers: variants[index] } : card
+}
 const EDITION_DATA = {
+  '/products/cards': body => ({
+    ...body,
+    products: {
+      ...body.products,
+      data: body.products.data.map(withUsedOffers),
+    },
+  }),
   // The titles of the guides come from the list, the detail of a category has none (GOU-5359).
   '/category': (body, isFrance, search) =>
     isFrance
@@ -71,6 +137,12 @@ const EDITION_DATA = {
     ...body,
     ...(!isFrance && editionGuides(search)),
     alternates: alternates('televiseurs'),
+    // As impactscore.reserved-places-verticals of beta (GOU-5766), empty when the fixtures were recorded. The other
+    // categories keep the rule off.
+    impactScoreConfig: {
+      ...body.impactScoreConfig,
+      reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
+    },
   }),
   // Every recorded partner is of the French market (GOU-5367).
   '/partners/affiliation': (body, isFrance) => (isFrance ? body : []),
@@ -83,7 +155,54 @@ const EDITION_DATA = {
   }),
   '/products/8718863046678': (body, isFrance) => ({
     ...body,
-    base: { ...body.base, indexable: isFrance },
+    base: {
+      ...body.base,
+      indexable: isFrance,
+      // As `base.nearModel` of front-api (GOU-5753), off when the fixtures were recorded.
+      nearModel: {
+        confidence: 'UNPROVEN',
+        gtin: 8718863041000,
+        bestName: 'PHILIPS 40PFS6009/12',
+        fullSlug:
+          '/televiseurs/8718863041000-television-philips-40pfs600912-2024',
+      },
+    },
+    // Under the coverage of the first places of the televisions, on in `/category/tv` above (GOU-5788).
+    scores: {
+      ...body.scores,
+      impactScore: { ...body.scores.impactScore, realWeightCoverage: 0.695 },
+    },
+  }),
+  '/products/7333394156125': body => ({
+    ...body,
+    base: {
+      ...body.base,
+      nearModel: {
+        confidence: 'CONTRADICTED',
+        gtin: 7333394145372,
+        bestName: 'ELECTROLUX E62LB200S 911572124',
+        fullSlug:
+          '/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s',
+        difference: {
+          kind: 'MEASURE',
+          key: 'PLACE_SETTINGS',
+          name: 'Capacité',
+          value: '14',
+          otherValue: '13',
+          unit: 'couverts',
+        },
+      },
+    },
+    // The history of the score shows from version 3 of the method, not live when the fixtures were recorded (GOU-5827).
+    // The other dishwasher stays under version 2.
+    scores: {
+      ...body.scores,
+      impactScore: {
+        ...body.scores.impactScore,
+        methodologyVersion: 3,
+        currentMethodologyVersion: 3,
+      },
+    },
   }),
 }
 /** No source is open for Belgium: no product has an offer there, whatever the route (GOU-5344). */

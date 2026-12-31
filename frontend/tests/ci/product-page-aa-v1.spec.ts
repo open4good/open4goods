@@ -32,6 +32,8 @@ const PAGES = [
       '.impact-score-not-rated',
       '.product-hero__breadcrumbs',
       '.product-price-empty-card',
+      // Similar model of the stub (GOU-5754).
+      '.product-vigilance__card--near-model',
       // No offer here: the link of the specifications (GOU-5600).
       '.product-offer-report',
     ],

@@ -6,7 +6,7 @@ language: fr
 tags:
   - "IA"
 date: 2025-09-15T04:29:34Z
-updatedAt: 2025-09-15T04:29:34Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/cas-d-usage-ai4good-nudger-au-service-de-vos-achats/Articles-20-.png
@@ -41,13 +41,13 @@ C'est là que l'IA devient précieuse.
 
 ## 🤖 Comment Nudger utilise l'IA ?
 
-Chez Nudger, l'intelligence artificielle n'est pas un gadget. C'est **le moteur qui nous permet d'analyser des milliers de données** sur les marques, leurs produits et leurs pratiques.
+Chez Nudger, l'intelligence artificielle n'est pas un gadget. C'est **le moteur qui nous permet d'analyser des milliers de données** sur les produits.
 
-Concrètement, notre IA collecte et agrège des informations ESG (Environnement, Social, Gouvernance), compare les performances des marques selon des critères objectifs et synthétise ces données complexes en un **Impact Score clair et accessible**.
+Concrètement, notre IA collecte et agrège les caractéristiques des produits (consommation d'énergie, réparabilité, garantie...) et synthétise ces données complexes en un **Impact Score clair et accessible**.
 
-En un coup d'œil, vous savez si une marque fait des efforts pour réduire son empreinte carbone, améliorer ses conditions sociales ou renforcer sa transparence.
+En un coup d'œil, vous voyez comment un produit se situe par rapport aux autres produits de sa catégorie.
 
-Là où un être humain mettrait des heures, des jours, voire des semaines à analyser des rapports de durabilité, l'IA fait le tri en quelques secondes.
+Là où un être humain mettrait des heures, des jours, voire des semaines à analyser des fiches techniques, l'IA fait le tri en quelques secondes.
 
 
 ## 🌱 L'IA qui aide à consommer moins, mais mieux
@@ -56,7 +56,7 @@ L'enjeu n'est pas de vous pousser à acheter plus. Au contraire. Nudger utilise 
 
 - Identifier les produits les plus durables ;
 - Comparer au-delà du simple prix ;
-- Privilégier les marques qui respectent leurs engagements ;
+- Privilégier les produits réparables et bien garantis ;
 - Réduire vos achats inutiles en réfléchissant à leur vrai impact.
 
 Autrement dit, c'est une IA qui ne sert pas à booster la surconsommation, mais à **réorienter la consommation vers le mieux**.
@@ -64,13 +64,13 @@ Autrement dit, c'est une IA qui ne sert pas à booster la surconsommation, mais 
 
 ## 🧩 Un cas d'usage AI4Good concret : l'Impact Score de Nudger
 
-Le cœur de cette démarche s'appelle l'**Impact Score**. Grâce à l'IA, Nudger est capable de donner à chaque produit un score basé sur ses impacts environnementaux et sociaux.
+Le cœur de cette démarche s'appelle l'**Impact Score**. Grâce à l'IA, Nudger est capable de donner à chaque produit un score basé sur des critères mesurables : énergie, réparabilité, garantie, selon la catégorie.
 
-Vous hésitez entre deux marques de machines à laver ? Nudger vous montre laquelle consomme moins d'énergie, laquelle est la plus durable, et laquelle affiche une meilleure transparence sociale. Vous cherchez un smartphone ? Vous savez immédiatement si la marque est engagée dans le recyclage des matériaux ou si elle ferme les yeux sur certaines pratiques.
+Vous hésitez entre deux machines à laver ? Nudger vous montre laquelle consomme moins d'énergie, laquelle est la plus réparable, et laquelle est la mieux garantie. Vous cherchez un smartphone ? Vous comparez l'indice de réparabilité, la garantie et la classe énergie des modèles.
 
 C'est un exemple clair de l'**IA for Good** : mettre une technologie puissante au service du consommateur, pour qu'il puisse faire un choix aligné avec ses valeurs.
 
 
-Acheter avec Nudger, c'est ainsi acheter en toute conscience. Ce n'est plus seulement regarder le prix ou le design, mais intégrer une dimension plus large : l'environnement, la société, l'éthique.
+Acheter avec Nudger, c'est ainsi acheter en toute conscience. Ce n'est plus seulement regarder le prix ou le design, mais intégrer une dimension plus large : l'énergie consommée, la réparabilité, la garantie.
 
 L'IA vous apporte ici une **boussole de consommation responsable**. Elle ne choisit pas à votre place, mais elle éclaire le chemin pour que vous puissiez décider en connaissance de cause.

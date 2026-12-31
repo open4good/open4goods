@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Impact environnemental"
 date: 2025-02-06T06:22:13Z
-updatedAt: 2026-11-09T09:18:07Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/comparateur-d-impact-environnemental/Articles-24-.png
@@ -24,7 +24,7 @@ Nous comparons les prix, en neuf comme en occasion, auprès de plateformes parte
 
 ## Comment fonctionne l'Impact Score ?
 
-L'Impact Score note chaque produit sur 20 à partir de plusieurs critères : politique RSE de la marque (score ESG), qualité de la donnée, classe énergétique, entre autres. Les produits d'une même catégorie sont classés selon cette note. Une note plus haute veut dire "mieux classé selon ces critères", pas "sans impact". Le détail du calcul est sur la page [Impact Score](https://nudger.fr/impact-score).
+L'Impact Score note chaque produit sur 20 à partir de plusieurs critères : consommation d'énergie, classe énergétique, réparabilité, garantie, entre autres. Les produits d'une même catégorie sont classés selon cette note. Une note plus haute veut dire "mieux classé selon ces critères", pas "sans impact". Le détail du calcul est sur la page [Impact Score](https://nudger.fr/impact-score).
 
 
 Nudger est gratuit : [comparez les produits par Impact Score →](https://nudger.fr).

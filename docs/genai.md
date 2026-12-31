@@ -111,6 +111,9 @@ Notes:
 | `EXTERNAL_SOURCES` | Application injects sources | ✅ Supported |
 | `MODEL_WEB_SEARCH` | Provider-native grounding | ❌ Rejected |
 
+The ImpactScore generation writes its evidence in `impactscores/{vertical}.yml`: the resolved prompt (`yamlPrompt`), the
+raw answer (`aiJsonResponse`), and the sources and search log of `aiResult`.
+
 ## Prompt reviewer (optional)
 
 A prompt YAML can declare a `reviewer` (GOU-4398): after the generation, `PromptService` makes a second

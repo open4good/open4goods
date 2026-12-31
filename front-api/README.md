@@ -128,6 +128,13 @@ The category page server-renders its listing with the default sort
 still applied. A failed search shows an error with a retry action instead of
 the previous listing.
 
+## Score filters and aggregations
+
+`POST /products` filters and aggregates a criterion on `scores.<KEY>.value`, the raw value: `relativ.value` is not
+indexed (ADR 0026). The published keys are the `availableImpactScoreCriterias` of the vertical, then the keys of its
+active matrix that this list does not hold. The product page aggregates every key of the active matrix, and one refused
+key makes the whole request a 400 (GOU-3803): keep both lists in `SearchService.impactScoreCriteriaKeys`.
+
 ## Listing cards
 
 `POST /products/cards` (GOU-2710) runs the same search as `POST /products`
@@ -387,6 +394,13 @@ server read the usual price of the shown offer's merchant there (GOU-3215);
 The `PRICE_LAST_SEEN_*` timeline events use the same date once the offers are
 dropped.
 
+The `EPREL_SPARE_PARTS_END`, `EPREL_SOFTWARE_SUPPORT_END` and
+`EPREL_SUPPORT_END` timeline events add the duration declared to EPREL to the
+end of placing on the market. When the vertical declares the matching attribute
+(`MINGUARANTEEDSUPPORTYEARS`...) and the product did not keep it, the value was
+left out of the ImpactScore: the event is not created (GOU-5757). The `eprel`
+block still quotes the declaration as is.
+
 Elasticsearch filters, sorts and aggregations on `offersCount`,
 `price.minPrice` and `price.conditions` still read the indexed values. The api
 computes them when it aggregates a product, keeping the offers younger than 2
@@ -469,6 +483,10 @@ between, so the text never says "100 %" nor "0 %":
 | `LOW` | `worse` below 33 %: `percent` is the share of better products |
 | `PODIUM` | rank 2 or 3 |
 | `MIDDLE` / `HIGH` | `worse` below 67 %, or from 67 % |
+
+The score block cuts the ranking at the median ("lower half", "upper half"), not in
+thirds. `MIDDLE` covers both sides, so its wordings give the share of worse products
+and never judge it ("in the middle of the ranking", "an average result") (GOU-5776).
 
 - A badly ranked product cites a weak point first: its weakest criterion, or its
   energy sentence when an energy criterion is below the midpoint. Without any
@@ -883,7 +901,18 @@ page read it.
   its dimensions (`COVER_SIZE_UNKNOWN`) and measure at least 500 × 500 px (`COVER_TOO_SMALL`, Google refuses smaller
   ones from 31/01/2027). With `masterCanonical` active, a page whose canonical points to its master page
   (`ProductDuplicateGroupService`, the rule of the page) is not sent (`NON_MASTER_DUPLICATE`): its master GTIN is.
-- Mapping (`CssProductInputMapper`): `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
+  In a vertical whose YAML sets `variants.google` (ADR 0031, § 6, GOU-5765), a page joined as `SAME_PRODUCT` that
+  is not its variant head is not sent either (`NOT_VARIANT_HEAD`, `VariantLines.variantHead`, whatever the
+  indexability of the head): its head is, with their offers. `CssDuplicateOffers` reads the pages of the head's GTINs
+  that point to it (`VariantLines.DUPLICATE_OFFER_FIELDS`) and copies their offers on the head in memory
+  (`modelGroup.twins`, `TwinOffers.of`); the lowest price, the count and the availability are then those of the head
+  and its duplicates, as the joined view of the page (GOU-5783). Without any offer on both, the reasons stay those of
+  a page without offers. Under `variants.enabled` of the YAML alone, every page reads its offers with the twins the
+  batch stores (`CssDuplicateOffers.carriesDuplicates`), as its product page shows them (ADR 0027). The environment
+  lists `variants.enabled-verticals` and `variants.google-verticals` do not reach the feed.
+- Mapping (`CssProductInputMapper`): `item_group_id` = `VariantLines.productGroupId` of the line key and `color` =
+  the shade of the titles, only for a page of a proven line in a vertical whose YAML sets `variants.google`
+  (GOU-5765); `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
   `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`, followed by
   `front.css.cpp-link-tracking-params` ("CSS visits in Plausible" below). `headlineOfferPrice`, `headlineOfferCondition`
   and `headlineOfferShippingPrice` are those of the headline offer of the page (GOU-4562, "Headline offer"), the

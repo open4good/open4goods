@@ -102,6 +102,17 @@ class ReferenceSnapshotServiceTest {
 
         assertThat(service.contentHash(record)).isEqualTo("b8bc4f5854bb20e6528ebfb44108e7dbb6254d29607511d84eb7168197216d48");
         assertThat(service.contentHash(readLater)).isEqualTo("b8bc4f5854bb20e6528ebfb44108e7dbb6254d29607511d84eb7168197216d48");
+        // GOU-5536: the images count only when there are some, and their order is the one of the page
+        List<String> images = List.of("https://example.org/1.webp", "https://example.org/2.webp");
+        assertThat(service.contentHash(withImages(record, List.of()))).isEqualTo(service.contentHash(record));
+        assertThat(service.contentHash(withImages(record, images))).isNotEqualTo(service.contentHash(record))
+                .isNotEqualTo(service.contentHash(withImages(record, images.reversed())));
+    }
+
+    private static ReferenceRecord withImages(ReferenceRecord record, List<String> images) {
+        return new ReferenceRecord(record.sourceRecordId(), record.gtins(), record.brand(), record.models(),
+                record.category(), record.attributes(), record.payload(), record.recordUrl(), record.sourceUpdatedAt(),
+                record.state(), record.retrievedAt(), images);
     }
 
     @Test

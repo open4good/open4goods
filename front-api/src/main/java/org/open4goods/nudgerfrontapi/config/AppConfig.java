@@ -17,6 +17,7 @@ import org.open4goods.icecat.services.loader.CategoryLoader;
 import org.open4goods.icecat.services.loader.FeatureLoader;
 import org.open4goods.nudgerfrontapi.config.properties.CacheProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GoogleTaxonomyProperties;
+import org.open4goods.services.productrepository.impactscore.ImpactScoreHistoryRepository;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -65,6 +66,11 @@ public class AppConfig {
     @Bean
     ImpactScoreSnapshotRepository impactScoreSnapshotRepository(ElasticsearchOperations elasticsearchOperations) {
         return new ImpactScoreSnapshotRepository(elasticsearchOperations);
+    }
+
+    @Bean
+    ImpactScoreHistoryRepository impactScoreHistoryRepository(ElasticsearchOperations elasticsearchOperations) {
+        return new ImpactScoreHistoryRepository(elasticsearchOperations);
     }
 
     @Bean
@@ -163,10 +169,12 @@ public class AppConfig {
             SerialisationService serialisationService,
             GoogleTaxonomyService googleTaxonomyService,
             @Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides,
-            @Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals) {
+            @Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals,
+            @Value("${" + VerticalsConfigService.RESERVED_PLACES_VERTICALS_PROPERTY + ":}") String reservedPlacesVerticals) {
         // Same flag as the api (GOU-4408): otherwise the exposed matrix and its revision differ from the stored score
         return new VerticalsConfigService(serialisationService, googleTaxonomyService, resourceResolver,
-                methodologyVersionOverrides, ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals));
+                methodologyVersionOverrides, ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals),
+                ImpactScoreMethodology.parseBrandCriteriaVerticals(reservedPlacesVerticals));
     }
 
 }

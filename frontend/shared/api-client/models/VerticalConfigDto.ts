@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ImpactScoreReservedPlacesDto } from './ImpactScoreReservedPlacesDto'
+import {
+  ImpactScoreReservedPlacesDtoFromJSON,
+  ImpactScoreReservedPlacesDtoFromJSONTyped,
+  ImpactScoreReservedPlacesDtoToJSON,
+  ImpactScoreReservedPlacesDtoToJSONTyped,
+} from './ImpactScoreReservedPlacesDto'
 import type { VerticalSubCategoryDto } from './VerticalSubCategoryDto'
 import {
   VerticalSubCategoryDtoFromJSON,
@@ -125,6 +132,10 @@ export interface VerticalConfigDto {
    * Absolute URLs of this page in the editions where it exists and is indexable, by edition tag, this page included (hreflang). Absent when no other edition has it.
    */
   alternates?: { [key: string]: string } | null
+  /**
+   * First places reserved to the products whose criteria are filled in enough, as in the impact score configuration. Absent when the vertical reserves none, so that the JSON is unchanged
+   */
+  reservedPlaces?: ImpactScoreReservedPlacesDto
 }
 
 /**
@@ -200,6 +211,10 @@ export function VerticalConfigDtoFromJSONTyped(
         : json['alternates'] === null
           ? null
           : json['alternates'],
+    reservedPlaces:
+      json['reservedPlaces'] == null
+        ? undefined
+        : ImpactScoreReservedPlacesDtoFromJSON(json['reservedPlaces']),
   }
 }
 
@@ -250,5 +265,6 @@ export function VerticalConfigDtoToJSONTyped(
             VerticalSubCategoryDtoToJSON
           ),
     alternates: value['alternates'],
+    reservedPlaces: ImpactScoreReservedPlacesDtoToJSON(value['reservedPlaces']),
   }
 }

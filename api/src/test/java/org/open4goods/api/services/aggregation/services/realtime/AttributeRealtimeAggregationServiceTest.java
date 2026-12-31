@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -948,6 +949,20 @@ class AttributeRealtimeAggregationServiceTest {
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = { "OLED evo 4K|OLED", "QNED MiniLED 4K|QNED", "OLED evo|OLED", "QLED|QLED" })
 	void panelTechnologyFoundInALongerValueIsMapped(String raw, String expected) throws Exception {
+		AttributeConfig technology = realAttribute("tv", "DISPLAY_TECHNOLOGY");
+
+		assertThat(service.parseValue(raw, technology, verticalConfig)).isEqualTo(expected);
+	}
+
+	/**
+	 * A Micro LED panel was read as LED, only the spelling MICRO_LED was known (GOU-5858). A value that also names
+	 * another technology keeps it, as before.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "Micro LED|MICRO_LED", "Micro-LED|MICRO_LED", "MicroLED|MICRO_LED",
+			"MICRO_LED|MICRO_LED", "Micro LED TV 4K|MICRO_LED", "QLED Micro LED|QLED", "Mini LED|MINI_LED",
+			"QNED MINILED|QNED", "QLED|QLED", "OLED|OLED", "LED|LED", "LED_LCD|LED" })
+	void microLedIsNotReadAsLed(String raw, String expected) throws Exception {
 		AttributeConfig technology = realAttribute("tv", "DISPLAY_TECHNOLOGY");
 
 		assertThat(service.parseValue(raw, technology, verticalConfig)).isEqualTo(expected);
@@ -2104,6 +2119,11 @@ class AttributeRealtimeAggregationServiceTest {
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3|3",
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|3.1|",
 			"tv|POWER_CONSUMPTION_OFF|CONSOMMATION D'ENERGIE (MODE VEILLE)|0|0",
+			// GOU-5744: 15 years stretched the scale of all the televisions, the next declared value is 11
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|15|", // Continental Edison 3701542105884
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|13|",
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|12|12",
+			"tv|MINGUARANTEEDSUPPORTYEARS|MINGUARANTEEDSUPPORTYEARS|11|11",
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|72|", // Gorenje 3838782628047
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3|3",
 			"washing-machine|POWER_CONSUMPTION_OFF|POWEROFFMODE|3.1|",
@@ -2140,6 +2160,45 @@ class AttributeRealtimeAggregationServiceTest {
 
 		IndexedAttribute indexed = product.getAttributes().getIndexed().get(key);
 		assertThat(indexed == null ? null : indexed.getNumericValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * GOU-5744: in the TV vertical, a networked standby below or equal to the standby is not provided, whatever the
+	 * order of the raw attributes. The standby and the raw attribute stay.
+	 */
+	@ParameterizedTest(name = "{0}: networked {1} W, standby {2} W -> {3}")
+	@CsvSource({
+			"tv, 0, 0.5,", // Continental Edison 3701542105884
+			"tv, 0.5, 2,", // Hisense 85E7S
+			"tv, 0.3, 0.3,", // Smart Tech 24HN01V3CA, sold as not connected
+			"tv, 0.6, 0.5, 0.6",
+			"tv, 2, 0.5, 2",
+			"tv, 0, 0,",
+			"tv, 0, , 0" }) // no standby to compare with
+	void onProductLeavesOutANetworkedStandbyNotAboveTheStandby(String vertical, String networked, String standby,
+			Double expected) throws Exception {
+		for (boolean networkedFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (networkedFirst) {
+				addSourcedAttribute(product, "POWERSTANDBYNETWORKED", networked, "eprel");
+			}
+			if (standby != null) {
+				addSourcedAttribute(product, "POWERSTANDBY", standby, "eprel");
+			}
+			if (!networkedFirst) {
+				addSourcedAttribute(product, "POWERSTANDBYNETWORKED", networked, "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+			IndexedAttribute kept = indexed.get("POWER_CONSUMPTION_STANDBY_NETWORKD");
+			assertThat(kept == null ? null : kept.getNumericValue()).as("networked first: %s", networkedFirst)
+					.isEqualTo(expected);
+			assertThat(indexed.containsKey("POWER_CONSUMPTION_STANDBY")).isEqualTo(standby != null);
+			assertThat(product.getAttributes().getAll()).containsKey("POWERSTANDBYNETWORKED");
+		}
 	}
 
 	/**
@@ -2291,6 +2350,65 @@ class AttributeRealtimeAggregationServiceTest {
 		service.onProduct(product, tv);
 
 		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WARRANTY");
+	}
+
+	/**
+	 * GOU-5747: the Icecat "Période de garantie" is read in every vertical, but only fills a missing warranty: EPREL
+	 * and the merchants keep theirs, even when Icecat gives more. Above 5 years, it is the warranty of one part (10 on
+	 * the motor of a Beko washing machine) and is left out. Same result whatever the order of the raw attributes.
+	 */
+	@ParameterizedTest(name = "{0}: {1}, EPREL {2}, support {3}, merchant {4}, Icecat {5} -> {6}")
+	@CsvSource(nullValues = "-", value = {
+			"Haier H65M92FUX without EPREL,      tv,              -,  -, -,     2,  2",
+			"Haier H65M92FUX EPREL left out,     tv,              8,  8, -,     2,  2",
+			"EPREL kept when Icecat is longer,   tv,              1,  -, -,     2,  1",
+			"EPREL kept when Icecat is shorter,  tv,              3,  -, -,     2,  3",
+			"LG OLED 5-year panel,               tv,              2,  -, -,     5,  2",
+			"merchant kept,                      tv,              -,  -, 2 ans, 5,  2",
+			"refrigerator,                       refrigerator,    -,  -, -,     2,  2",
+			"freezer,                            freezer,         -,  -, -,     2,  2",
+			"dishwasher,                         dishwasher,      -,  -, -,     2,  2",
+			"washing machine,                    washing-machine, -,  -, -,     2,  2",
+			"at the limit,                       washing-machine, -,  -, -,     5,  5",
+			"Beko motor warranty,                washing-machine, -,  -, -,     10, -",
+			"Beko motor warranty and merchant,   washing-machine, -,  -, 2 ans, 10, 2",
+			"smartphone EPREL in months,         smartphones,     24, -, -,     3,  2" })
+	void onProductReadsTheIcecatWarrantyOnlyWhenNoOtherSourceGivesOne(String label, String vertical, String eprel,
+			String support, String merchant, String icecat, String expected) throws Exception {
+		List<String[]> attributes = new ArrayList<>(eprelDurations(eprel, support, support, support, merchant));
+		attributes.add(new String[] { "PERIODE DE GARANTIE", icecat, "icecat.biz" });
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById(vertical));
+
+			IndexedAttribute indexed = product.getAttributes().getIndexed().get("WARRANTY");
+			assertThat(indexed == null ? null : indexed.getValue()).as(label).isEqualTo(expected);
+		}
+	}
+
+	/**
+	 * GOU-5744 with GOU-5747: the TV rules on the networked standby and on the support, and the Icecat warranty, apply
+	 * together without changing each other. The support left out (15 years) gives back no EPREL warranty: the one equal
+	 * to the software updates (8) stays out, and Icecat fills the gap. Same result whatever the order.
+	 */
+	@Test
+	void onProductAppliesTheTvRulesAndTheIcecatWarrantyTogether() throws Exception {
+		List<String[]> attributes = new ArrayList<>(eprelDurations("8", "15", "8", "8", null));
+		attributes.add(new String[] { "PERIODE DE GARANTIE", "2", "icecat.biz" });
+		attributes.add(new String[] { "POWERSTANDBYNETWORKED", "0", "eprel" });
+		attributes.add(new String[] { "POWERSTANDBY", "0.5", "eprel" });
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById("tv"));
+
+			Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+			assertThat(indexed).doesNotContainKeys("POWER_CONSUMPTION_STANDBY_NETWORKD", "MINGUARANTEEDSUPPORTYEARS");
+			assertThat(indexed.get("WARRANTY").getValue()).isEqualTo("2");
+			assertThat(indexed.get("POWER_CONSUMPTION_STANDBY").getNumericValue()).isEqualTo(0.5);
+			assertThat(indexed.get("MINAVAILABILITYSOFTWAREUPDATESYEARS").getNumericValue()).isEqualTo(8);
+		}
 	}
 
 	/**

@@ -68,7 +68,10 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   Turned on: `washing-machine` and `dishwasher` (GOU-2860, beta check of
   30/11/2026).
 - `smartphones` is never concerned (`ProductDuplicateGroups.EXCLUDED_VERTICALS`,
-  true variants of capacity and colour, option b), whatever its flag.
+  true variants of capacity and colour, option b), whatever its flag. Its pages
+  get their name, proof and line from the commercial name instead
+  ([ADR 0031](../adr/0031-smartphone-variants.md), `VariantLines`, see
+  "Variants of one model" in [verticals/README.md](../../verticals/README.md)).
 - front-api `front.master-canonical.enabled-verticals` (empty by default)
   turns the product pages on for more verticals in one environment (beta
   check). The sitemap follows the YAML flag only.
@@ -114,7 +117,8 @@ The rule lives in `model`: `ProductDuplicateGroups`, stored on the product as
   `ProductPage.vue`): the `<link rel="canonical">` and `og:url` of a non
   master page point to `masterFullSlug`, without `noindex`, in the server HTML.
   The master page shows "Aussi référencé sous les EAN : ..."
-  (`ProductAlternativeGtins`) under the hero. Without `base.duplicateGroup`
+  (`ProductAlternativeGtins`) under the hero, reduced to the proven ones when
+  the near models are on (see "Near model"). Without `base.duplicateGroup`
   the page is unchanged.
 
 ## Same product proof
@@ -131,19 +135,39 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   pages already joined. Letters and digits only are compared. Up to 3 last characters may be missing, with at least 5
   kept, when the title has no letter or digit right after: `WFQP90141` proves `WFQP901418VM`, `WFQP901414VM` does
   not. A base model under 5 characters is never proven by a title.
-- **Titles that disagree** (GOU-5550): a page is never proven, and stays `UNPROVEN` with the title as evidence, when
-  - one title cites **another model**: at least 4 characters of the base model at a word start, then another letter
-    where the model has a letter, or another digit where it has a digit, in a word holding a digit (`85P8L` for
-    `85P8K`, `OLED65C61LA` for `OLED55C61LA`). Past a word end, the next word counts only when glued by `-`, `/` or
-    `.`, holds a digit and differs by one character (`ELF814-3b` for `ELF8142B7158448000`); `OLED83G6 4K` still cites
-    `OLED83G64LW`. A word of letters as long as the rest of the model (`CI-54177 ST` for `CI54177NF`) cites nothing.
+- **Product number** (GOU-5881): the titles are compared with the model without its final product number (8 digits or
+  more) nor its leading article number (6 digits or more), when they are written apart in `MODEL`: `BDFN26440WC` for
+  `BDFN26440WC 7650303977`, `GKP41521` for `GKP415-21_090246151`, `ELVF44C` for `8012098 ELVF44C`. The model stays whole
+  when only digits or fewer than 5 characters would be left. The numbers are read by `DuplicateGroupOutsiders`, for both
+  uses. The candidate key does not change: two product numbers are two groups. The doubts below are read on the short
+  model.
+- **Shortened model next to the whole one** (GOU-5887), only in a group with such a number: when a title of any page,
+  proven or not, holds the whole cited model, the pages that only cite it shortened are not proven. `BM34WFU48411`
+  (white) leaves `BM34WFU48411A` (anthracite). They are `UNPROVEN` without evidence, or `CONTRADICTED` when a measure
+  also differs (`BBIE12100X`, 72 L, from `BBIE12100XC`, 66 L). When no title holds the whole model, the shortened one
+  still proves (`BDIN38560C` for `BDIN38560CF 7690303877`). The start of a word written after a space does not complete
+  the model: `EW6S326A blanc` does not hold `EW6S326ABL`.
+- **Titles that disagree** (GOU-5550, GOU-5746): a page is never proven, and stays `UNPROVEN` with the title as
+  evidence, when
+  - one title cites **another model**: at least 4 characters of the base model at a word start, then any other
+    character, in a word holding a digit (`85P8L` for `85P8K`, `OLED65C61LA` for `OLED55C61LA`, `65P8K` for
+    `65P89KX1`). A letter where the model has a digit, or the reverse, is not another model past the shortened model
+    (a suffix: `HW90BP14357GTUFR`, `TQ55LST7D2025`) nor when the word goes on with the model after one or two added
+    or dropped characters (a typo: `100qnedd87b`, `Hcr38s18enpt`, `50qn70b`). Past a word end, the next word counts only when glued by `-`, `/` or `.`, holds a digit and has
+    letters and digits where the rest of the model has them (`ELF814-3b` for `ELF8142B7158448000`, `ELF1014-4b` for
+    `ELF10142N8009875`); `OLED83G6 4K` still cites `OLED83G64LW`. A word of letters as long as the rest of the model
+    (`CI-54177 ST` for `CI54177NF`) cites nothing. A word as long as the model, with letters and digits at the same
+    places and one character apart, is another model wherever it differs (`50qv01v` for `50UV01V`). So is another
+    product number of the same series, as long and with the same first 4 digits (`EW6S326A 914342347` for
+    `EW6S326ABL 914342346`).
     Evidence `TITLE`, name `OTHER_MODEL`.
   - some titles sell a **lot** and others the appliance alone. Evidence `TITLE`, name `BUNDLE`.
   - two titles differ on inches, kilograms or place settings, and no title holds both values. Evidence `MEASURE` with
-    the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg` and
-    `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
+    the page's own GTIN. Volumes are not compared within a page (total, fridge alone, usable volume). `9/5 kg`, `9+6kg`
+    and `250/100 L` give both values; on a washer-dryer, the kilograms of all its titles count for each title.
 - **Lot**, in a vertical that lists `sameProduct.bundleTerms` (oven only: hood, hob): a title names one of these
-  appliances, or a `+` or `ET` right after the base model adds another model (`EH 6427 AD+KCT 97 FI`). A combined
+  appliances, or a `+` or `ET` right after the base model adds another model: a word holding a digit within the next 3, after
+  short words of letters only (`EH 6427 AD+KCT 97 FI`, `GCH E 610 BL+GCH S 482 60 IS`). A combined
   microwave oven is one appliance: `micro-ondes` is not a term. A title that names a range cooker (`cuisinière`,
   `piano de cuisson`, `range cooker`) describes its own top: `plaque induction`, `plaque de cuisson` and `table de cuisson` are not a lot there,
   a hood or a connected model still is. A page
@@ -156,6 +180,12 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
   over 30 are not read, so a washer at `9 kg` and a washer-dryer page at `9/6 kg` agree. Between two
   different EPREL numbers, a label value also contradicts: attributes of `sameProduct.labelAttributes` in the vertical
   YAML. The same EPREL number proves nothing, since it is often found through the model name.
+  Two values that do not measure the same thing contradict nothing (GOU-5856):
+  - **washer-dryer**: when a title of either page names one, a page that gives a single capacity does not contradict the
+    other on kilograms (`9 kg` washing, `6 kg` drying). Two pages that give both capacities, with none in common, still do.
+  - **two label scales**: when only one of the two energy classes has a `+` (`A+++` before 2021, `D` since), the
+    attributes of `sameProduct.rescaledLabelAttributes` (class and consumption) are not compared; the others, such as the
+    capacity, are. Ovens and air conditioners declare none: their label still runs from A+++ to D.
 - **`UNPROVEN`**: no title cites the model, or the titles disagree, and nothing contradicts a joined page.
 - **Order**: the master page first when it cites the model without doubt, then by GTIN. A doubtful page leaves without
   breaking the group. Only the pages joined by the rule are witnesses against the next ones.
@@ -170,7 +200,17 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
 - **Flags**: `sameProduct.enabled` (vertical YAML, `false` everywhere) and `same-product.enabled-verticals` (api and
   front-api, same value) drive the offers of the twins and their readers. The list is empty in production and holds
   `washing-machine`, `dishwasher`, `tv` and `refrigerator` in beta. The proof is computed whatever the flag, except for
-  `smartphones` and `laptop`, never concerned.
+  `smartphones` and `laptop`, never concerned. Since GOU-5759, the batch fills `modelGroup` of `smartphones` from the
+  commercial name (ADR 0031): relation `VARIANT` or `SAME_PRODUCT`, `lineKey`, `lineHead`, log `Variant lines of
+  vertical ...`. Its twins are carried only when `variants.enabled` or `variants.enabled-verticals` turns it on; the
+  readers of this section still ignore it. Since GOU-5762, the line head and the variant head are the page with the
+  most Google clicks over the Search Console window (`metriks.gsc.window-days`, ending `lag-days` ago), then the master
+  order, with its stability rule. The batch reads the clicks once (`ProductPageClicks`: one Search Analytics query on
+  the `page` dimension, filtered on the product paths, every page of rows), resolves each URL to its GTIN like the Nuxt
+  product route (`SeoTemplate.productGtin`) and stores the clicks of each page in `modelGroup.clicks`, not indexed
+  (`null` when they could not be read). Its `timings` line says `Search Console : clé présente, N pages lues (...)`, or
+  `clé absente, ordre MASTER_ORDER`, or `clé présente, lecture en échec (HTTP 403), ordre MASTER_ORDER`: without
+  clicks, the master order alone elects the heads and the batch goes on.
 - **Activation in production**: never before the site that sends `joinedOffers` is online, since the Google CSS feed
   reads the joined offers as soon as a vertical is on and would send a price that the page does not show. Before the site is
   rolled back, turn the verticals off.
@@ -178,10 +218,11 @@ Joined pages also carry the [offers of their twins](#offers-of-the-twins) and
 ### Offers of the twins
 
 In a vertical whose flag is on, each joined page carries in `modelGroup.twins.<MARKET>` the active offers of the other
-joined pages, each with its GTIN, and their summary: `minPrice` (price, date, condition), `offersCount`, `conditions`
-(GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are stored only. `price` and `offersCount` stay
-the offers of the page itself, and `gtin` is never set on them. front-api reads the twins when the caller sends
-`joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open data (`frontend/AGENTS.md`).
+joined pages, except those out of stock (GOU-5853), each with its GTIN, and their summary: `minPrice` (price, date,
+condition), `offersCount`, `conditions` (GOU-5504, `TwinOffers`, model). The summary is searchable, the offers are
+stored only. `price` and `offersCount` stay the offers of the page itself, and `gtin` is never set on them. front-api
+reads the twins when the caller sends `joinedOffers=true` (`front-api/AGENTS.md`), as the site does, except for open
+data (`frontend/AGENTS.md`).
 
 - **Batch**: computed right after the verdicts, from the offers loaded.
 - **Pass**: `TwinOffersSweepService` (api, every 10 minutes) computes them again from the index of the vertical and
@@ -211,6 +252,37 @@ stored only, not searchable. front-api gives them in `attributes.twinAttributes`
   - a value whose GTIN is not in `modelGroup.gtins` is never shown;
   - a page that gets its own value shows it at once, and a page that changes vertical shows no value of a twin.
 - **Flag off**: front-api ignores the stored values at once, and the next batch removes them.
+
+## Near model
+
+A page that the batch left separate (`relation` `UNCERTAIN`) can link another page of its model (GOU-5753). front-api
+gives it in `base.nearModel` (`ProductNearModelService`), on the product page only, when the caller sends
+`joinedOffers=true`. The stored verdict is read as it is: no score, list, canonical or offer changes.
+
+- **`CONTRADICTED`**: links the page of the first evidence that comes from another page (`otherGtin`), and tells the
+  difference in `difference`. The evidence of the page alone is stored before it and is skipped: the title that cites
+  the model, and the doubts, whose measures carry the page's own GTIN.
+  - `MEASURE`: name and unit from `texts/edition_<language>.properties` (`near-model.<KEY>`). `LABEL`: name, unit and
+    value labels from the attribute matrix, the name without its brackets when they repeat the unit
+    (`DIAGONALE_POUCES` only). The numbers are in the format of the edition.
+  - `TITLE` / `BUNDLE`: the stored title of each page, in the French editions only. The batch does not store which page
+    sells the lot, sometimes both do, so nothing tells it.
+  - `CORRECTION` / `SEPARATE`: the fact only, never its proof.
+  - Unknown or incomplete evidence: the link without `difference`.
+- **`UNPROVEN`**: never a `difference`. Links, among the other `duplicateGroup.gtins`, the head of the joined pages,
+  else the master page, else the first one by GTIN.
+- **Other GTINs**: for the same calls (flag on, `joinedOffers=true`), `base.duplicateGroup.alternativeGtins` only keeps
+  the GTINs of `modelGroup.gtins`, proven to be the same product, on every page of the group, with or without a
+  `nearModel`. No page then shows as its own the GTIN of a page that one of the two calls different; a page left separate
+  lists none. The list stays whole while the batch has stored no verdict, or one of another vertical, which
+  gives no `nearModel` either. The master page and the canonical path do not change.
+- **No link** to a page that is gone, that is now in another vertical or that has no path in the edition. Without a
+  valid page, or when the read fails, `nearModel` is absent.
+- **Cost**: one request for the other pages, limited to the useful fields, and none when the flag is off, when the caller
+  does not ask for it or when the verdict gives no link.
+- **Flags**: `sameProduct.nearModel` (vertical YAML, `false` everywhere) or `same-product.near-model-verticals`
+  (front-api only; `washing-machine,dishwasher,tv,refrigerator` in beta, empty in prod), whatever `sameProduct.enabled`. `smartphones` and `laptop` are never concerned.
+  Rollback: turn the flag off.
 
 ## Follow-up after activation
 

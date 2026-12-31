@@ -18,9 +18,22 @@ public class SameProductConfig {
 	private boolean enabled = false;
 
 	/**
+	 * Whether a page that the batch left separate links its near model (GOU-5753). Independent from {@link #enabled}: it
+	 * changes neither offers nor lists.
+	 */
+	private boolean nearModel = false;
+
+	/**
 	 * Attribute keys of the energy label whose values separate two pages registered under different EPREL numbers.
 	 */
 	private List<String> labelAttributes = new ArrayList<>();
+
+	/**
+	 * Keys of {@link #labelAttributes} whose computation changed when the label moved from the A+++ to D scale to the A
+	 * to G one: the energy class, and the consumption (GOU-5856). They are not compared between a class with a
+	 * {@code +} and one without. Empty: the label keeps one scale (ovens, air conditioners), where A+ and A differ.
+	 */
+	private List<String> rescaledLabelAttributes = new ArrayList<>();
 
 	/**
 	 * Words that name, in an offer title, another appliance sold with the one of the vertical ({@code hotte} for an
@@ -45,6 +58,20 @@ public class SameProductConfig {
 	}
 
 	/**
+	 * @return {@code true} when the separate pages of the vertical link their near model
+	 */
+	public boolean isNearModel() {
+		return nearModel;
+	}
+
+	/**
+	 * @param nearModel whether the separate pages of the vertical link their near model
+	 */
+	public void setNearModel(boolean nearModel) {
+		this.nearModel = nearModel;
+	}
+
+	/**
 	 * @return the label attribute keys compared between two different EPREL numbers, never {@code null}
 	 */
 	public List<String> getLabelAttributes() {
@@ -56,6 +83,20 @@ public class SameProductConfig {
 	 */
 	public void setLabelAttributes(List<String> labelAttributes) {
 		this.labelAttributes = labelAttributes == null ? new ArrayList<>() : labelAttributes;
+	}
+
+	/**
+	 * @return the label attribute keys not compared between the two scales of the label, never {@code null}
+	 */
+	public List<String> getRescaledLabelAttributes() {
+		return rescaledLabelAttributes;
+	}
+
+	/**
+	 * @param rescaledLabelAttributes the label attribute keys not compared between the two scales of the label
+	 */
+	public void setRescaledLabelAttributes(List<String> rescaledLabelAttributes) {
+		this.rescaledLabelAttributes = rescaledLabelAttributes == null ? new ArrayList<>() : rescaledLabelAttributes;
 	}
 
 	/**

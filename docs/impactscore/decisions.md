@@ -403,3 +403,100 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
 - **Retour arrière** : retirer la ligne `smartphones` de `WEIGHT.yml` ou la clé de `smartphones.yml`, chacune seule,
   puis le calcul suivant.
+
+## Garantie : "Période de garantie" d'Icecat, en dernier recours (30/12/2026)
+
+- **Décision** : carte GOU-5747 (mesure GOU-5744). Toutes les catégories ; poids des critères, bornes et formule ne
+  changent pas.
+- **Motif** : Icecat donne la garantie dans le champ "Période de garantie", qui n'était pas lu. 20 produits notés avec
+  offres n'avaient aucune garantie alors qu'Icecat en donne une, dont trois téléviseurs Haier M92 dans les 10 premiers.
+- **Règle** : la valeur d'Icecat compte seulement quand aucune autre source (EPREL, marchands) ne donne une garantie
+  lisible. Elle ne change jamais la garantie des autres sources, plus courte ou plus longue. Au-dessus de 5 ans, elle est
+  écartée : sur le lave-linge Beko BMWEU10147DA, les 10 ans d'Icecat sont la garantie du moteur.
+- **Pourquoi pas la plus longue des sources** : Icecat donne aussi ce champ sur des produits déjà garantis. Mesuré sur
+  les téléviseurs, il en aurait changé 80 (EPREL à 1 an, Icecat à 2 ; 5 ans sur des LG OLED, sans doute la dalle seule)
+  et 77 notes de plus de 0,5 point, jusqu'à +2,03 (LG OLED48C51LA) ; 18 garanties de réfrigérateurs.
+- **Clés** : synonyme `icecat.biz` `PERIODE DE GARANTIE` dans `attributes/WARRANTY.yml` ;
+  `parsers.warranty.fallbackDatasources` (`icecat.biz`) et `parsers.warranty.fallbackMaxYears` (`5.0`) dans
+  `_default.yml`. Une garantie EPREL écartée (GOU-5122, GOU-5666) ne compte pas comme une autre source.
+- **Effets** (export prod du 30/12 des produits avec offres ou notés, `ImpactScoreSimulationTest` avec
+  `-Dimpactscore.simulation.reparse=WARRANTY` avant et après ; fours, smartphones et portables non simulés : la mesure
+  GOU-5744 n'y trouvait aucun produit noté sans garantie avec ce champ) : 21 garanties ajoutées, toutes à 2 ans (téléviseurs 3,
+  réfrigérateurs 7, congélateurs 5, lave-linge 3, lave-vaisselle 2, climatiseurs 1). Aucune garantie existante ne change,
+  aucune note perdue. 20 notes bougent de plus de 0,05 point, 5 de plus de 0,5, de -0,78 (Beko BMX7126DB, de 14,75 à
+  13,97) à +0,23. Téléviseurs : 3 notes, H65M92FUX de 13,55 à 13,31, H75M92FUX de 13,27 à 13,07, H85M92FUX de 13,05 à
+  12,87 et sort des 10 premiers. Aucun nouveau premier.
+- **Limite** : une valeur d'Icecat de 5 ans ou moins qui ne couvre qu'une pièce n'est pas reconnue. La durée ajoutée est
+  presque toujours 2 ans, sous la moyenne : la note de ces produits baisse en général.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
+- **Retour arrière** : retirer le synonyme de `WARRANTY.yml`, puis le calcul suivant. Retirer seulement
+  `fallbackDatasources` ferait compter Icecat comme les autres sources (la plus longue l'emporte).
+
+## TV : veille réseau incohérente, support de plus de 12 ans, téléviseurs d'hôtel (30/12/2026)
+
+- **Décision** : accord de Goulven du 30/12/2026 (GOU-5744), sur la mesure du CTO du même jour. Téléviseurs seulement ;
+  critères, poids et formule ne changent pas. La règle des premières places, du même accord, est traitée à part.
+- **Motif** : le premier du classement devait ses deux 20/20 à une veille réseau de 0 W, sous sa veille simple de 0,5 W,
+  et à un support garanti de 15 ans. Le deuxième était un téléviseur d'hôtel, vendu aux professionnels.
+- **Règle, veille réseau** : une veille réseau inférieure ou égale à la veille simple est écartée. Sans veille simple,
+  elle est gardée. La comparaison porte sur les deux valeurs retenues. L'égalité est un second accord de Goulven du
+  30/12/2026 : le Smart Tech 24HN01V3CA, vendu comme non connecté, restait 8e avec 0,3 W pour les deux veilles.
+- **Règle, support** : un support garanti de plus de 12 ans est écarté ; 12 est gardé. Le seuil tombe entre les deux
+  plus hautes valeurs mesurées, 11 et 15 ans.
+- **Règle, hôtel** : les téléviseurs d'hôtel sortent du classement, comme les écrans professionnels. EPREL les classe
+  `TELEVISION` : la liste donne donc 194 références (LG 75, Samsung 78, Philips 41). Chaque référence, ou sa
+  série, a une page du fabricant sous "Hotel TV", "Hospitality TV" ou "Professional TV", relevée le 30/12/2026 (liste
+  des pages dans la PR #4975). Ni préfixe ni finale : un H dans une référence LG ne prouve rien (43UH610V est un modèle
+  grand public).
+- **Clés** : `parsers.ignoredUnlessAbove` et `parsers.bounds.MINGUARANTEEDSUPPORTYEARS` dans `verticals/tv.yml` ;
+  `v2.excludedModels` dans `verticals/impactscores/tv.yml`, cause `excluded_model`.
+- **Affichage** : une valeur écartée n'est plus un critère de la note ni une ligne de la fiche technique. La valeur
+  brute reste dans le détail des sources, et le tableau EPREL de la fiche garde la déclaration EPREL. La frise de vie du
+  produit suit la durée retenue par la note (GOU-5757).
+- **Téléviseurs d'hôtel** : ils gardent leur page, sans note ni rang. Ils sortent des listes et aussi du flux Google
+  CSS, qui écarte les fiches exclues (`CssEligibilityService`).
+- **Téléviseurs sans offre** : le calcul ne les renote pas. Les règles de la veille réseau et du support
+  corrigent leur fiche technique, mais ils gardent leur ancienne note jusqu'au retour d'une offre. Un téléviseur d'hôtel
+  sans offre perd la sienne, comme toute fiche exclue.
+- **Effets** (mesure du CTO, export prod du 30/12, valeurs retirées de l'export) : les deux premières règles corrigent 27
+  des 2 117 téléviseurs notés. 1 986 notes bougent de plus de 0,05 point, parce que 15 ans servait de maximum à toute la
+  catégorie ; 20 bougent de plus de 0,5. Une centaine de téléviseurs d'hôtel perdent leur note, et les autres notes
+  bougent alors de 0,02 point au plus. Mesure faite sans l'égalité ni la garantie d'Icecat (GOU-5747, entrée
+  précédente).
+- **Effet de l'égalité** (simulation finale du 30/12, export prod) : 25 téléviseurs de plus, 25 notes en baisse, de 0,72
+  point au plus. Aucune note perdue.
+- **Avec la garantie (GOU-5747)** : les règles ne se gênent pas. Un support écarté reste lu dans EPREL quand la règle de
+  GOU-5122 cherche une garantie égale à une durée de support.
+- **Limites** : la règle ne dit pas laquelle des deux veilles est fausse. Pour le Hisense 85E7S (0,5 W en réseau, 2 W en
+  veille simple), c'est peut-être la veille simple ; la veille réseau est écartée quand même. Des téléviseurs connectés
+  déclarent la même valeur pour les deux veilles (Haier H65S900UX) : ils perdent ce critère sans preuve que leur valeur
+  est fausse. Un nouveau téléviseur d'hôtel entre au classement tant que sa référence n'est pas dans la liste.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Retour arrière** : retirer les clés des deux YAML, chacune seule, puis le calcul suivant.
+
+## Dix premières places réservées aux produits assez renseignés (30/12/2026)
+
+- **Décision** : Goulven, 30/12/2026 (approbation b4eb9aad, règle 4). Mesure et mise en œuvre : GOU-5744. Livrée éteinte :
+  l'allumage attend que la phrase qui l'explique soit au-dessus de la liste et dans le HTML du serveur, et que le temps de
+  réponse du tri soit mesuré.
+- **Motif** : un produit dont peu de critères sont connus peut prendre la tête sur ce peu.
+- **Règle** : dans une catégorie, les 10 premières places vont aux mieux notés des produits dont les critères renseignés
+  pèsent au moins 80 % du total (valeur exacte, 79,5 % ne suffit pas). L'ordre des notes reprend ensuite, produits écartés
+  compris. Aucune note ne change. Moins de 10 produits éligibles : aucun trou.
+- **Portée** : toutes les verticales sauf les climatiseurs, dont EPREL ne donne pas la consommation horaire.
+- **Filtres** : les dix places sont celles de la catégorie entière. Une liste filtrée garde cet ordre et n'en réserve pas
+  d'autres : le rang de la fiche reste celui de la liste.
+- **Clés** : `v2.reservedPlaces` (`places`, `minRealWeightCoverage`) dans `impactscores/<verticale>.yml` ;
+  `impactscore.reserved-places-verticals` dans les `application.yml` de api et front-api, vide par défaut et en prod.
+- **Bêta** (GOU-5766) : allumée dans les `application-beta.yml` de api et front-api, même valeur, pour les neuf
+  verticales qui ont un bloc `v2.reservedPlaces` (toutes sauf `air-conditioner`). La phrase est au-dessus de la liste et
+  dans le HTML du serveur. Les deux modules changent dans la même PR : en bêta, jusqu'au calcul suivant, la phrase
+  précède la règle, et les listes gardent l'ordre des notes tant que le batch n'a pas rangé les places.
+- **Limite** : les doublons que les listes masquent font partie du classement du batch et peuvent occuper une place.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée.
+- **Allumage** : api d'abord, puis front-api une fois un calcul passé. Dans l'autre ordre, la liste, la page de méthode et
+  le MCP annoncent la règle avant qu'elle soit appliquée. Entre les deux, les listes gardent l'ordre des notes, alors que
+  la fiche (rang, pourcentage, niveau, couleur, phrase factuelle) suit déjà la règle, sans l'expliquer : enchaîner les
+  deux étapes.
+- **Retour arrière** : l'ordre inverse. Vider la propriété de front-api (listes et phrases suivent au redémarrage), puis
+  celle de api (les rangs suivent au calcul suivant).

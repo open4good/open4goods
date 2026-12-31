@@ -25,12 +25,16 @@ logging:
     org.open4goods.api.services.BatchService.timings: INFO
     # GOU-2556: progress lines and row counts of the weekly open data pass.
     org.open4goods.services.opendata: INFO
+    # GOU-5818: one line per vertical and per run with the size of the ImpactScore history files, one per open data copy.
+    org.open4goods.api.services.ImpactScoreHistoryWriter: INFO
     # GOU-3099: one line per pass of the expired price sweep (when enabled).
     org.open4goods.api.services.PriceExpirySweepService: INFO
     # GOU-5504: one line per pass of the twin offers sweep, only when a vertical has the joined view.
     org.open4goods.api.services.TwinOffersSweepService: INFO
     # GOU-4803, GOU-4952: one line per merchant sweep (expired, moved offers, cameBack), in dry-run and on.
     org.open4goods.api.services.FeedReadSweepService: INFO
+    # GOU-5871: start and end of each pause of this sweep during a batch.
+    org.open4goods.api.services.BatchPause: INFO
     # GOU-3418: one eprel_match line per vertical at the end of the batch (byGtin, byModel), also in eprel-match.log.
     org.open4goods.api.services.EprelMatchMetrics: INFO
     # GOU-4723: one line per vertical index (action CREATED, MAPPING_UPDATED or REBUILT), per copy and per reconciliation,
@@ -166,15 +170,27 @@ excluded-brand-cleanup:
 impactscore:
   brand-reliability-verticals: ""
   brand-reliability-excluded-brands: PROLINE
+  # Verticals whose first places go to the products whose criteria are filled in enough (v2.reservedPlaces of
+  # impactscores/<vertical>.yml, GOU-5744): the order changes, no score does. Blank: none. A vertical without that block
+  # (air-conditioner) stops the start. front-api declares the same value, profile by profile (BrandCriteriaVerticalsParityTest).
+  reserved-places-verticals: ""
 
 # Same product under several GTINs (ADR 0027, GOU-5502). The batch judges the duplicate pages in every vertical and
 # stores the verdict (modelGroup). enabled-verticals: comma-separated verticals whose joined pages are used in this
 # environment whatever sameProduct.enabled of their YAML; front-api declares the same value, profile by profile
 # (BrandCriteriaVerticalsParityTest of front-api), and an unknown vertical stops the start. The corrections table
-# overrides the rule for a pair of GTINs (docs/operations/same-product-corrections.md).
+# overrides the rule for a pair of GTINs, or sets the commercial name of one (docs/operations/same-product-corrections.md).
 same-product:
   enabled-verticals: ""
   corrections-location: classpath:same-product/same-product-corrections.csv
+
+# Variants of one model (ADR 0031, GOU-5759). The batch names the pages of a vertical whose matrix declares variant axes
+# (smartphones), proves them and stores their line under modelGroup, whatever the flags. enabled-verticals:
+# comma-separated verticals whose lines and exact duplicates are used in this environment whatever variants.enabled of
+# their YAML; front-api declares the same value, profile by profile (BrandCriteriaVerticalsParityTest of front-api), and
+# an unknown vertical stops the start. Empty: the stored lines change nothing.
+variants:
+  enabled-verticals: ""
 
 # Verticals with their own products index products-v-<id> (ADR 0026, GOU-4937): every configured vertical, enabled or
 # not, in every deployed environment. At startup the api creates each missing index, copies the vertical from the
@@ -265,7 +281,8 @@ brand-sites:
     cron: "0 0 9 * * *"
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
-# Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only.
+# Disabled here: a source is enabled by its own PR. CREATE is refused until P0-11; project allows attributes only,
+# and resources, the images, for the brand sites (ADR 0028, GOU-5536): off here and in prod.
 # Disabling a source keeps the values it projected (manual purge), but for the brand sites: the next pass removes them.
 reference-datasets:
   fr-indice-durabilite:
@@ -327,8 +344,8 @@ embedding:
   async-loading: true
   predictor-pool-size: ${EMBEDDING_PREDICTOR_POOL_SIZE:2}
 
-# Text added around the product in the images, left out of the Google CSS additional images (GOU-4567). Off by default
-# and in prod (GOU-5525), on in beta (GOU-4718); the image-text backfill covers the existing images once it is on.
+# Text added around the product in the images, left out of the Google CSS additional images (GOU-4567). Off by default,
+# on in beta (GOU-4718) and in prod (GOU-5745); the image-text backfill covers the existing images once it is on.
 # The models (PP-OCRv4, Apache-2.0, 15 MB) are downloaded once from a fixed revision and refused when their SHA-256 differs.
 image-text:
   enabled: false

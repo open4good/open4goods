@@ -304,6 +304,42 @@
                 "head": {
                     "type": "boolean"
                 },
+                "challengerId": {
+                    "type": "long",
+                    "index": false,
+                    "doc_values": false
+                },
+                "name": {
+                    "type": "keyword",
+                    "index": false,
+                    "doc_values": false
+                },
+                "lineKey": {
+                    "type": "keyword"
+                },
+                "lineHeadId": {
+                    "type": "long",
+                    "index": false,
+                    "doc_values": false
+                },
+                "lineChallengerId": {
+                    "type": "long",
+                    "index": false,
+                    "doc_values": false
+                },
+                "lineHead": {
+                    "type": "boolean"
+                },
+                "shade": {
+                    "type": "keyword",
+                    "index": false,
+                    "doc_values": false
+                },
+                "clicks": {
+                    "type": "long",
+                    "index": false,
+                    "doc_values": false
+                },
                 "twinAttributes": {
                     "type": "object",
                     "enabled": false
@@ -408,6 +444,143 @@
                             }
                         }
                     }
+                },
+                "line": {
+                    "dynamic": "false",
+                    "properties": {
+                        "colors": {
+                            "type": "keyword"
+                        },
+                        "prices": {
+                            "dynamic": "false",
+                            "properties": {
+                                "AT": {
+                                    "properties": {
+                                        "newPrice": {
+                                            "properties": {
+                                                "price": {
+                                                    "type": "double"
+                                                },
+                                                "offersCount": {
+                                                    "type": "integer"
+                                                },
+                                                "timeStamp": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                },
+                                                "expiresAt": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                }
+                                            }
+                                        },
+                                        "usedPrice": {
+                                            "properties": {
+                                                "price": {
+                                                    "type": "double"
+                                                },
+                                                "offersCount": {
+                                                    "type": "integer"
+                                                },
+                                                "timeStamp": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                },
+                                                "expiresAt": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "BE": {
+                                    "properties": {
+                                        "newPrice": {
+                                            "properties": {
+                                                "price": {
+                                                    "type": "double"
+                                                },
+                                                "offersCount": {
+                                                    "type": "integer"
+                                                },
+                                                "timeStamp": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                },
+                                                "expiresAt": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                }
+                                            }
+                                        },
+                                        "usedPrice": {
+                                            "properties": {
+                                                "price": {
+                                                    "type": "double"
+                                                },
+                                                "offersCount": {
+                                                    "type": "integer"
+                                                },
+                                                "timeStamp": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                },
+                                                "expiresAt": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "FR": {
+                                    "properties": {
+                                        "newPrice": {
+                                            "properties": {
+                                                "price": {
+                                                    "type": "double"
+                                                },
+                                                "offersCount": {
+                                                    "type": "integer"
+                                                },
+                                                "timeStamp": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                },
+                                                "expiresAt": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                }
+                                            }
+                                        },
+                                        "usedPrice": {
+                                            "properties": {
+                                                "price": {
+                                                    "type": "double"
+                                                },
+                                                "offersCount": {
+                                                    "type": "integer"
+                                                },
+                                                "timeStamp": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                },
+                                                "expiresAt": {
+                                                    "type": "date",
+                                                    "format": "epoch_millis"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "variants": {
+                    "type": "object",
+                    "enabled": false
                 }
             }
         },

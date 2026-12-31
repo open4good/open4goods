@@ -13,7 +13,7 @@
 
 - **Framework**: Nuxt 4 with Vue 3 `<script setup lang="ts">`.
 - **UI**: Vuetify 3 (via `vuetify-nuxt-module`) plus Nuxt modules for i18n, image, fonts, icons, Pinia, VueUse, MCP, etc.
-- **Node**: >= 20.x, **Package manager**: `pnpm@10.12.1`.
+- **Node**: >= 20.x, **Package manager**: `pnpm`, at the version of the `packageManager` field of `frontend/package.json`.
 - Generated OpenAPI client lives under `shared/api-client/` and must stay in sync with `front-api`.
   - `pnpm generate:api` reads the production spec (`https://front-api.nudger.fr/v3/api-docs/front`): a new
     front-api contract is consumed after the release train that ships it. The script formats the
@@ -327,7 +327,11 @@ never on a build that is deployed.
   category, the guides, `/impact-score` and `/docs/ui/nudger-card` at 390 and 360 px
   (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message
   names the rightmost elements. It also opens two pages of `/blog` without JavaScript: the server HTML
-  must fit before hydration (GOU-4882).
+  must fit before hydration (GOU-4882). On the cards of the alternatives, of a guide widget and of a category, in
+  French and German, it fails when the state of a price ("Occasion", "Gebraucht") takes two lines, when the prices
+  of a card are not aligned, or when a price is cut or its merchant under 40 px (GOU-5775). The last two cards of
+  the stub have the trend and the menu on each line: there, the merchant goes under the price when the line has less
+  than 40 px left for it (GOU-5786).
 - `tests/ci/hydration-api-failure.spec.ts` (GOU-5437) cuts `/api/categories*` in the browser (connection, 404, 429, 500,
   empty answer) on a sub-category, a guide and `/ecoscore`, and fails when the page differs from the one without
   JavaScript, or when a category call is sent at all. It also removes the category from the payload, so that the
@@ -799,13 +803,29 @@ Every downstream call should be wrapped in a thin service that:
 
 ## Price verdict (GOU-3000, GOU-3205)
 
-- `getPriceVerdict` (`app/utils/_product-verdict.ts`) compares the shown price with the usual price of `calculateUsualPrice`: the median of the shown offer's merchant in `offers.newMerchantHistory` (each merchant's prices, best or not) when it has 3 records there, uncapped (GOU-3215); otherwise, in `offers.newHistory` (best price), the median of the shown offer's merchant when it has 3 records, capped by the median of all records. Same cases as the MCP server in `app/utils/_usual-price-cases.json`. Without those records, no verdict ("Données insuffisantes", the price card is hidden): the median of all records is mostly marketplace placeholders. This rule sits behind `runtimeConfig.public.usualPriceMerchantOnly`, off by default (`NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true` on beta only): it hides about 99.9 % of the verdicts until the history records each merchant's prices. Off, the usual price falls back on the median of all records, then on front-api's average (#3914). Same rule as `ProductViewMapper.usualPrice` and `mcp.usual-price-merchant-only` on the MCP server (on by default): change both together.
+- `getPriceVerdict` (`app/utils/_product-verdict.ts`) compares the shown price with the usual price of `calculateUsualPrice`: the median of the shown offer's merchant in `offers.newMerchantHistory` (each merchant's prices, best or not) when it has 3 records there, uncapped (GOU-3215); otherwise, in `offers.newHistory` (best price), the median of the shown offer's merchant when it has 3 records, capped by the median of all records. Same cases as the MCP server in `app/utils/_usual-price-cases.json`. Without those records, no verdict ("Données insuffisantes", the price card is hidden): the median of all records is mostly marketplace placeholders. This rule sits behind `runtimeConfig.public.usualPriceMerchantOnly`, off by default in code, on in beta and prod (`NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true` in `open4goods-config`; GOU-3224: 74.8 % of products have 3 records of the shown merchant). Off, the usual price falls back on the median of all records, then on front-api's average (#3914). Same rule as `ProductViewMapper.usualPrice` and `mcp.usual-price-merchant-only` on the MCP server (on by default): change both together.
 
 ## Values of other barcodes (GOU-5506)
 
 `attributes.twinAttributes` holds the values read under another barcode of the same product (`twinGtin`). Only the table of
 `ProductAttributesSection` shows them, with a mention. Never merge them into `indexedAttributes`: the structured data, the
 hero and the comparison read it.
+
+## Similar model (GOU-5754)
+
+`base.nearModel` (front-api, GOU-5753) is the page of the same brand and base model that the batch left separate. It is
+one more card of `ProductVigilanceSection`, counted by `ProductVigilanceTeaser`; `resolveNearModelNotice`
+(`app/utils/_near-model.ts`) is the only reader, for them and for the condition of the section in `ProductPage.vue`.
+`UNPROVEN` never shows a compared value. A `kind` it does not know, or an incomplete difference, gives the general
+sentence. The values come formatted for the edition: add the unit, never parse them. Names and merchant titles are
+interpolated, never `v-html`.
+
+## Low data quality alert (GOU-5788)
+
+`resolveLowCoverage` (`app/utils/_impact-score-v2.ts`) is its only rule: the product's `realWeightCoverage` is under
+`impactScoreConfig.reservedPlaces.minRealWeightCoverage` of its category, compared like the batch does. No threshold in the
+front; no alert without a coverage or when the category reserves no place. The callers of `useProductVigilance` (page, section,
+teaser) pass the same `categoryDetail.impactScoreConfig`, whose `reservedPlaces` goes through `toProductPageCategory`.
 
 ## Relay page (GOU-4791)
 
@@ -882,6 +902,16 @@ hero and the comparison read it.
   Under the list, a fixed mention says that they are neither controversies nor verified facts, collected via GDELT. A
   press article is never a controversy (those are the recalls): nothing in the score, commitments or recalls blocks.
   An article without title or http(s) URL shows nothing; the block is absent when `news` is empty or missing.
+- Reserved first places (GOU-5744): the sentence shows only when front-api sends `reservedPlaces` (list sorted by
+  descending ImpactScore, methodology page) or `placement` (product page). A coverage is displayed with
+  `resolveCoveragePercent`, rounded down: 79.5 % never reads "80 %". On the category page, `CategoryReservedPlacesNote`
+  sits between the list bar and the first product (GOU-5766); the "not rated" notice and the ranking criteria link
+  stay in `CategoryResultsNote`, under the list and its pagination (GOU-4817). Both read the sort of the list on
+  screen (`displayedSort`): until the browser picks its sort, `sortField` is null and the list is the server one,
+  sorted with `CATEGORY_INITIAL_SORT`, so they are in the server HTML without a hydration mismatch. The
+  `reservedPlaces` check of `tests/ci/page-matrix.spec.ts` holds it, on the stubbed televisions (rule on) and
+  dishwashers (rule off). The mockup position of the first product (`category-refine-column.spec.ts`) is measured on
+  the freezers, rule off; with the rule on, the first product comes 32 px at most under the sentence.
 - Brand part of the ImpactScore (GOU-4409, study GOU-3874 § 7), rendered only from the fields front-api sends while a
   brand criterion is active for the vertical (`brandCriteria`, absent otherwise, so nothing shows). Methodology page
   `/{vertical}/ecoscore`: section "Part marque" (`CategoryImpactBrandPart`, anchor `category-impact-brand-part`, with

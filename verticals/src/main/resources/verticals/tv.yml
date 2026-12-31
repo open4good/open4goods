@@ -51,6 +51,15 @@ parsers:
     POWER_CONSUMPTION_OFF:
       min: 0.0
       max: 3.0
+    # GOU-5744: guaranteed support (years). 12 televisions declare 15 years in EPREL, without any source confirming it,
+    # and stretched the scale of all the others; the next value is 11.
+    MINGUARANTEEDSUPPORTYEARS:
+      min: 0.0
+      max: 12.0
+  # GOU-5744: a networked standby below or equal to the standby is not provided (0 W, or the standby typed twice in
+  # EPREL).
+  ignoredUnlessAbove:
+    POWER_CONSUMPTION_STANDBY_NETWORKD: POWER_CONSUMPTION_STANDBY
 
 order: 1
 
@@ -93,6 +102,8 @@ enabled: true
 sameProduct:
   labelAttributes:
     - "DIAGONALE_POUCES"
+    - "CLASSE_ENERGY_SDR"
+  rescaledLabelAttributes:
     - "CLASSE_ENERGY_SDR"
 
 # Factual product summary under the hero (SEO lot I.8, GOU-2946): checked on 24 TV pages in beta
@@ -306,7 +317,7 @@ i18n:
         SHARED: "||Avec {score}/20 à l'ImpactScore, ce téléviseur a la même note que {same} autres modèles, sur {count} notés | Ce téléviseur partage la note de {score}/20 à l'ImpactScore avec {same} autres modèles, sur {count} notés||."
         PODIUM: "||Avec {score}/20 à l'ImpactScore, ce téléviseur est {rank}[[ {tied}]] sur {count} modèles notés | Ce téléviseur prend la {rank} place[[ {tied}]] sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
         HIGH: "||Avec {score}/20 à l'ImpactScore, ce téléviseur fait mieux que {percent} des {count} modèles notés | Ce téléviseur se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
-        MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce téléviseur se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce téléviseur obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
+        MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce téléviseur fait mieux que {percent} des {count} modèles notés | Ce téléviseur obtient {score}/20 à l'ImpactScore : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, ce téléviseur est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce téléviseur obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
         BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce téléviseur figure parmi les {last} modèles les moins bien notés sur {count} | Ce téléviseur fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, ce téléviseur arrive dernier[[ {tied}]] sur {count} modèles notés | Ce téléviseur occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
@@ -374,7 +385,7 @@ i18n:
         SHARED: "||Mit {score}/20 beim ImpactScore hat dieser Fernseher dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieser Fernseher teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
         PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Fernseher belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
         HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieser Fernseher besser ab als {percent} der {count} bewerteten Modelle | Dieser Fernseher liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
-        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieser Fernseher erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore schneidet dieser Fernseher besser ab als {percent} der {count} bewerteten Modelle | Dieser Fernseher erreicht {score}/20 beim ImpactScore: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
         LOW: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieser Fernseher erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
         BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieser Fernseher zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieser Fernseher gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
         LAST: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Fernseher belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
@@ -456,7 +467,7 @@ i18n:
         SHARED: "||With {score}/20 on the ImpactScore, this TV has the same score as {same} other models, out of {count} rated | This TV shares the score of {score}/20 on the ImpactScore with {same} other models, out of {count} rated||."
         PODIUM: "||With {score}/20 on the ImpactScore, this TV is[[ {tied}]] {rank} out of {count} rated models | This TV takes[[ {tied}]] {rank} place out of {count} rated models, with {score}/20 on the ImpactScore||."
         HIGH: "||With {score}/20 on the ImpactScore, this TV does better than {percent} of the {count} rated models | This TV ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
-        MIDDLE: "||With {score}/20 on the ImpactScore, this TV sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This TV scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
+        MIDDLE: "||With {score}/20 on the ImpactScore, this TV does better than {percent} of the {count} rated models | This TV scores {score}/20 on the ImpactScore: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this TV is in the lower part of the ranking: {percent} of the {count} rated models do better | This TV scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
         BOTTOM: "||With {score}/20 on the ImpactScore, this TV is among the {last} worst rated models out of {count} | This TV is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this TV comes[[ {tied}]] last out of {count} rated models | This TV takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."

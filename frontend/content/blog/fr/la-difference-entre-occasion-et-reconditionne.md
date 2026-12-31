@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Pouvoir d'achat"
 date: 2026-01-25T09:09:29Z
-updatedAt: 2026-01-25T09:09:29Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/la-difference-entre-occasion-et-reconditionne/Articles-7-.png
@@ -103,7 +103,7 @@ Pour un objet simple ou peu coûteux, l'occasion peut suffire. Pour un appareil 
 
 Qu'il s'agisse d'occasion ou de reconditionné, le plus important reste **la transparence** : état réel, durée de vie estimée, réparabilité, pratiques de la marque.
 
-C'est là que des outils comme **Nudger** prennent tout leur sens. En s'appuyant sur des critères ESG et sur l'impact global des marques, ils permettent de dépasser le simple prix pour intégrer des critères de durabilité, de réparabilité et de responsabilité.
+C'est là que des outils comme **Nudger** prennent tout leur sens. En comparant les caractéristiques des produits, ils permettent de dépasser le simple prix pour intégrer des critères de durabilité et de réparabilité.
 
 Parce qu'un bon achat responsable, ce n'est pas seulement acheter moins cher, mais **acheter plus intelligemment**.
 

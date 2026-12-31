@@ -23,4 +23,17 @@ class SeoTemplateTest {
         assertThat(SeoTemplate.classify("https://nudger.fr/")).isEqualTo(SeoTemplate.AUTRE);
         assertThat(SeoTemplate.classify(null)).isEqualTo(SeoTemplate.AUTRE);
     }
+
+    /** GOU-5762: the GTIN of a Search Console page, read like the Nuxt product route. */
+    @Test
+    void readsTheGtinOfAProductPage() {
+        assertThat(SeoTemplate.productGtin("https://nudger.fr/smartphones/8806095852393-samsung-galaxy-s25"))
+                .isEqualTo(8_806_095_852_393L);
+        assertThat(SeoTemplate.productGtin("https://nudger.fr/0194253401234-apple-iphone?x=1"))
+                .isEqualTo(194_253_401_234L);
+        assertThat(SeoTemplate.productGtin("https://nudger.fr/smartphones")).isNull();
+        assertThat(SeoTemplate.productGtin("https://nudger.fr/blog/8806095852393-un-article")).isNull();
+        assertThat(SeoTemplate.productGtin("https://nudger.fr/123456789012345678901-trop-long")).isNull();
+        assertThat(SeoTemplate.productGtin(null)).isNull();
+    }
 }

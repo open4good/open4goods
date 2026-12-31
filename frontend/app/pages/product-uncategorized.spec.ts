@@ -206,6 +206,45 @@ describe('Uncategorized Product Page', () => {
     ).toBe(true)
   })
 
+  it('shows the vigilance section and its teaser together, for a single alert (GOU-5754, GOU-5777)', async () => {
+    const vigilance = async (overrides: Record<string, unknown> = {}) => {
+      useAsyncDataMock.mockResolvedValue({
+        data: ref({ ...productMockData, ...overrides }),
+        pending: ref(false),
+        error: ref(null),
+      })
+      const wrapper = await mountProductPage()
+      const shown = {
+        teaser: wrapper.find('.product-vigilance-teaser').exists(),
+        section: wrapper.find('#vigilance').exists(),
+      }
+      wrapper.unmount()
+      return shown
+    }
+
+    expect(await vigilance()).toEqual({ teaser: false, section: false })
+    expect(
+      await vigilance({
+        base: {
+          nearModel: {
+            confidence: 'UNPROVEN',
+            gtin: 4000000000002,
+            bestName: 'ACME B',
+            fullSlug: '/4000000000002-acme-b',
+          },
+        },
+      })
+    ).toEqual({ teaser: true, section: true })
+    expect(
+      await vigilance({
+        offers: {
+          ...productMockData.offers,
+          offersByCondition: { NEW: [{ price: 10 }] },
+        },
+      })
+    ).toEqual({ teaser: true, section: true })
+  })
+
   it('renders the same navigation layout markup whatever the viewport reported by useDisplay', async () => {
     // useDisplay reports a 0px width on the server: any layout class bound to it
     // differs between the server HTML and the hydrated desktop page (CLS).

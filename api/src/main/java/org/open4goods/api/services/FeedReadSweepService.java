@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -59,7 +60,9 @@ import co.elastic.clients.json.JsonData;
  * ({@link FeedReadJournalService#settleReads()}, the wait bounded by {@code settle-timeout}), then sweeps each
  * group whose last complete pass ({@link OfferExpiryByFeedRead#expiredBefore}) is newer than its last sweep: one sweep per
  * group and pass, whatever its number of feeds. A pass completed or a sweep cut just before a restart is thus swept after
- * it (GOU-4953). The sweep reads the products whose {@code price.offerFeedKeys} holds a feed of the
+ * it (GOU-4953). The groups go from the smallest to the largest by the offers of their last sweep, those never swept
+ * after them: a large merchant does not hold back the others (GOU-5871). The sweep reads the products whose
+ * {@code price.offerFeedKeys} holds a feed of the
  * group, configured or not any more, by pages ({@code search_after}), and counts the offers of the group, in
  * {@code price.offers} and {@code price.feedOffers}, still within 48 h, and among them those seen before the start of
  * the pass: expired. In mode on, the products with an expired offer lose it, get their prices recomputed
@@ -71,6 +74,10 @@ import co.elastic.clients.json.JsonData;
  * handed its products to these queues, which may not have written them yet. A product written but not visible to the
  * search yet ({@code refresh_interval}, 80 s) is in neither: a group is swept only {@code sweep-delay} after the last read
  * that completes its pass was settled (GOU-5311).
+ *
+ * <p>No new page is read while a batch runs, complete or of one vertical ({@link BatchPause}, GOU-5871): a sweep due waits
+ * for its end, and a running one finishes the page it has started, its write included, waits before the next one, then
+ * goes on from there with its counters. The reads are still settled meanwhile.
  *
  * <p>Measure, one INFO line and one {@link GroupSweep} per group ({@code GET /feeds/expiry}). {@code cameBack} counts
  * the products left without any offer of the group by its previous sweep and to which the pass gave one
@@ -100,6 +107,7 @@ public class FeedReadSweepService {
 	private final Duration sweepDelay;
 	private final FeedReadJournalService journal;
 	private final OfferExpiryByFeedRead offerExpiry;
+	private final BatchPause batchPause;
 
 	/** Same rule as the realtime aggregation; per-offer lines not logged, the sweep logs its counters. */
 	private final PriceAggregationService priceAggregation;
@@ -136,7 +144,7 @@ public class FeedReadSweepService {
 	 *                             {@value #MAX_REMEMBERED_PRODUCTS}
 	 * @param cameBack             those to which the pass gave an offer of the group again
 	 * @param sweptAt              end of the sweep, epoch ms
-	 * @param durationMs           duration of the sweep
+	 * @param durationMs           duration of the sweep, without its pauses during a batch
 	 */
 	public record GroupSweep(String datasourceConfigName, long expiredBefore, Mode mode, long products, long offers,
 			long offersShown, long expired, long expiredShown, long movedShown, long updated, long noop, long failed,
@@ -152,9 +160,11 @@ public class FeedReadSweepService {
 	 * @param sweepDelay        wait between the last settled read of a complete pass and its sweep
 	 * @param journal           feed read journal
 	 * @param offerExpiry       expiry of offers by feed read of the realtime aggregation
+	 * @param batchPause        waits for the end of the batch in progress
 	 */
 	public FeedReadSweepService(ProductRepository productRepository, ElasticsearchClient client, String index,
-			int pageSize, Mode mode, Duration sweepDelay, FeedReadJournalService journal, OfferExpiryByFeedRead offerExpiry) {
+			int pageSize, Mode mode, Duration sweepDelay, FeedReadJournalService journal, OfferExpiryByFeedRead offerExpiry,
+			BatchPause batchPause) {
 		if (pageSize < 1 || mode == null || mode == Mode.OFF) {
 			throw new IllegalArgumentException("pageSize must be at least 1 and mode dry run or on");
 		}
@@ -166,6 +176,7 @@ public class FeedReadSweepService {
 		this.sweepDelay = Objects.requireNonNull(sweepDelay, "sweepDelay");
 		this.journal = Objects.requireNonNull(journal, "journal");
 		this.offerExpiry = Objects.requireNonNull(offerExpiry, "offerExpiry");
+		this.batchPause = Objects.requireNonNull(batchPause, "batchPause");
 		this.priceAggregation = new PriceAggregationService(NOPLogger.NOP_LOGGER, null, offerExpiry);
 		this.measureFile = new JsonStateFile<>(journal.sibling(MEASURE_FILE), MeasureFile.class, "offer expiry measure",
 				Clock.systemUTC());
@@ -201,7 +212,8 @@ public class FeedReadSweepService {
 	/**
 	 * Settles the reads whose fragments are aggregated, then sweeps once each group whose last complete pass was not
 	 * swept yet: the read that settles last completes the pass. A pass completed less than the sweep delay ago is left to
-	 * a next check, the other groups go on.
+	 * a next check, the other groups go on. While a batch runs, no group starts: its complete pass and the current time are
+	 * read after the wait.
 	 *
 	 * @param clock current time, epoch millis, read for each group: a sweep can take a while
 	 * @return the sweeps run
@@ -209,7 +221,13 @@ public class FeedReadSweepService {
 	public List<GroupSweep> sweepSettledReads(LongSupplier clock) {
 		journal.settleReads();
 		List<GroupSweep> sweeps = new ArrayList<>();
-		for (String group : journal.groups()) {
+		for (String group : smallestFirst(journal.groups())) {
+			try {
+				awaitNoBatch("Sweep of the offers by feed read");
+			} catch (CancellationException e) {
+				logger.info("Sweep of the offers by feed read stopped with the api during a batch: done after the restart");
+				return sweeps;
+			}
 			long swept = sweptBefore.getOrDefault(group, Long.MIN_VALUE);
 			offerExpiry.recordInvalidReads(group, swept);
 			Optional<CompletePass> pass = offerExpiry.lastCompletePass(group);
@@ -239,6 +257,36 @@ public class FeedReadSweepService {
 		return sweeps;
 	}
 
+	/** The groups by the offers of their last sweep, those never swept last, then by name. */
+	private List<String> smallestFirst(List<String> groups) {
+		return groups.stream().sorted(Comparator.<String>comparingLong(group -> {
+			GroupMeasure measure = measures.get(group);
+			return measure == null ? Long.MAX_VALUE : measure.lastSweep().offers();
+		}).thenComparing(Comparator.naturalOrder())).toList();
+	}
+
+	/**
+	 * Waits until no batch runs, the reads being settled meanwhile. The products the batch wrote, whose {@code lastChange}
+	 * may not have moved, are then made visible to the search: the guard of the update would not stop a page read in
+	 * their previous version from overwriting them.
+	 *
+	 * @return the time waited, in ms
+	 * @throws CancellationException when the api stops during the wait
+	 */
+	private long awaitNoBatch(String paused) {
+		Duration waited = batchPause.awaitNoBatch(paused, () -> stopping, journal::settleReads);
+		if (waited.isZero()) {
+			return 0;
+		}
+		try {
+			client.indices().refresh(refresh -> refresh.index(index));
+		} catch (IOException | ElasticsearchException e) {
+			logger.warn("{}: index {} not refreshed after the batch, its last products may be read in their previous version",
+					paused, index, e);
+		}
+		return waited.toMillis();
+	}
+
 	/**
 	 * Sweeps the offers of a group against a complete pass over its feeds. Each page read from the index first gets the
 	 * newest offer state of its products still in the indexation queues
@@ -246,6 +294,10 @@ public class FeedReadSweepService {
 	 * queues, not written. The products are not changed between the read and this call, as the method requires, and a
 	 * product taking a queued state takes its {@code lastChange} too, so its update in mode on stays {@code noop} until
 	 * the queued write is indexed.
+	 *
+	 * <p>A batch pauses the sweep before a page is read, never between its read and its write. The offers are still counted
+	 * as of {@code now} after the pause, as without it; the prices of the products written are computed at {@code now} plus
+	 * the time paused, so that an offer that reached 48 h meanwhile is not kept.
 	 *
 	 * @param group         datasource configuration of the feeds
 	 * @param expiredBefore the offers of the group seen before this date have expired, epoch millis
@@ -265,10 +317,12 @@ public class FeedReadSweepService {
 		String firstFailure = null;
 		Map<String, Optional<FeedRead>> lastValidReads = new HashMap<>();
 		List<Object> after = null;
+		long paused = 0;
 		while (true) {
 			if (stopping) {
 				throw new CancellationException("The api stops");
 			}
+			paused += awaitNoBatch("Sweep of group " + group);
 			// A sweep can be long: the reads aggregated meanwhile are settled, a restart would lose them
 			journal.settleReads();
 			SearchHits<Product> hits = productRepository.search(query(group, after), index);
@@ -300,7 +354,7 @@ public class FeedReadSweepService {
 					expiredNow.add(product.getId());
 				}
 				if (!stale.isEmpty() && mode == Mode.ON) {
-					updates.add(expire(product, stale, now));
+					updates.add(expire(product, stale, now + paused));
 				}
 			}
 			if (!updates.isEmpty()) {
@@ -334,7 +388,7 @@ public class FeedReadSweepService {
 		}
 		GroupSweep sweep = new GroupSweep(group, expiredBefore, mode, products, offers, offersShown, expired, expiredShown,
 				movedShown, updated, noop, failed, previous.size(), cameBack, System.currentTimeMillis(),
-				System.currentTimeMillis() - started);
+				System.currentTimeMillis() - started - paused);
 		measures.put(group, new GroupMeasure(sweep, expiredNow));
 		measureFile.write(new MeasureFile(List.copyOf(new TreeMap<>(measures).values())));
 		logger.info("Sweep of group {} ({}, offers before {}): {} products, {} offers ({} shown), {} expired ({} shown), "

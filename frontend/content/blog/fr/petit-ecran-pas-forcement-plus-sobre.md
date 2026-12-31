@@ -29,7 +29,7 @@ Ces valeurs sont des ordres de grandeur calculés par nos soins à partir des m�
 
 - Médiane en SDR : 17 W pour les TV de moins de 32 pouces, 127 W pour celles de plus de 66 pouces.
 - Par décimètre carré d'écran : environ 0,93 W (24 pouces) contre 0,68 W (77 pouces).
-- Depuis la V2, l'Impact Score compare la consommation rapportée à la surface, pas les watts bruts.
+- Depuis la V2, l'Impact Score compte à poids égal la consommation rapportée à la surface et la consommation brute, en watts.
 - La note moyenne varie peu avec la taille : de 8,6 à 9,8 sur 20 selon la tranche.
 
 ## Que dit la consommation brute ?
@@ -54,7 +54,7 @@ Hypothèse, non mesurée dans nos données : une partie de la consommation (éle
 
 ## Comment l'Impact Score compare-t-il des TV de tailles différentes ?
 
-La méthode V2 rapporte la consommation à la surface d'écran, pour que deux TV de tailles différentes se comparent à surface égale. Une grande TV n'est plus pénalisée pour ses watts bruts, et une petite n'est plus avantagée par sa seule taille. La diagonale n'est plus un critère de la note.
+La méthode V2 ajoute la consommation rapportée à la surface d'écran, pour comparer deux TV de tailles différentes à surface égale. La consommation brute, en watts, compte toujours. Les deux critères, mesurés en SDR, ont le même poids : 9,6 % chacun quand tous les critères sont renseignés. Le premier avantage plutôt les grands écrans, le second plutôt les petits. La diagonale n'est plus un critère de la note.
 
 Les notes moyennes par tranche restent proches : de 8,6 à 9,8 sur 20. Les TV de 43 pouces et moins ont une note moyenne un peu plus haute (9,7 à 9,8). Cet écart n'est pas décomposé critère par critère : il est non mesuré, et peut venir de la garantie ou des mises à jour.
 

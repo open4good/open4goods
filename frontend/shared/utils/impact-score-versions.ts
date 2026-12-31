@@ -4,10 +4,9 @@
  * holds the structure (order, status, date, number of changes). To add a version,
  * add an entry here and its texts in both locale files.
  *
- * `date` is an ISO day, left out when the date was not recorded. A `partial` version
- * is in force on some verticals only (the previous version stays in force on the others).
+ * `date` is an ISO day, left out when the date was not recorded.
  */
-export type ImpactScoreVersionStatus = 'current' | 'partial' | 'past'
+export type ImpactScoreVersionStatus = 'current' | 'past'
 
 export interface ImpactScoreVersionEntry {
   id: string
@@ -18,9 +17,9 @@ export interface ImpactScoreVersionEntry {
 }
 
 export const IMPACT_SCORE_VERSIONS: readonly ImpactScoreVersionEntry[] = [
-  { id: 'v2', status: 'partial', date: '2026-11-16', changeCount: 4 },
-  { id: 'v1Fixes', status: 'current', date: '2026-11-09', changeCount: 3 },
-  { id: 'v1', status: 'current', changeCount: 1 },
+  { id: 'v2', status: 'current', date: '2026-11-16', changeCount: 4 },
+  { id: 'v1Fixes', status: 'past', date: '2026-11-09', changeCount: 3 },
+  { id: 'v1', status: 'past', changeCount: 1 },
 ]
 
 /** Latest `date` of the history, used as `dateModified` in JSON-LD. */

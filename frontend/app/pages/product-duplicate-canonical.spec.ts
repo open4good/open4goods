@@ -217,3 +217,102 @@ describe('Product page canonical of duplicate pages', () => {
     ).toBe(true)
   })
 })
+
+type ScriptEntry = { script?: { key: string; innerHTML: string }[] }
+
+const jsonLdNodes = (): Record<string, unknown>[] => {
+  const script = useHeadMock.mock.calls
+    .map(([entry]) => (typeof entry === 'function' ? entry() : entry))
+    .flatMap((entry: ScriptEntry) => entry?.script ?? [])
+    .filter(item => item.key === 'product-jsonld')
+    .at(-1)
+  return script ? JSON.parse(script.innerHTML)['@graph'] : []
+}
+
+// GOU-5765: the page of a smartphone line serves the ProductGroup that
+// front-api sends in base.productGroup, and the same JSON-LD without it.
+describe('Product page ProductGroup of a smartphone line', () => {
+  const offers = {
+    offersByCondition: {
+      NEW: [
+        {
+          url: '/offer/1',
+          price: 799,
+          currency: 'EUR',
+          condition: 'NEW',
+          datasourceName: 'Shop',
+        },
+      ],
+    },
+    bestPrice: { price: 799, currency: 'EUR' },
+  }
+  const mountLine = async (productGroup: unknown) => {
+    useAsyncDataMock.mockResolvedValue({
+      data: ref({
+        ...productMockData,
+        offers,
+        base: { gtin: 8427973010706, indexable: true, productGroup },
+      }),
+      pending: ref(false),
+      error: ref(null),
+    })
+    return mountProductPage()
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    selectCategoryBySlugMock.mockReset()
+    selectCategoryBySlugMock.mockRejectedValue(new Error('Category not found'))
+    useAsyncDataMock.mockReset()
+  })
+
+  it('renders the ProductGroup with the variant heads of the line', async () => {
+    await mountLine({
+      id: '0dbab23384c209b2bbf20af98a95d23c',
+      name: 'Galaxy S25',
+      storage: 128,
+      variants: [
+        {
+          gtin: '8427973010706',
+          fullSlug:
+            '/8427973010706-rouleau-pour-couvre-livre-depliant-1-50x0-50',
+          current: true,
+        },
+        { gtin: '8806095852409', fullSlug: '/8806095852409-galaxy-s25' },
+        { gtin: '8806095852416', fullSlug: '/8806095852416-galaxy-s25' },
+      ],
+    })
+
+    const nodes = jsonLdNodes()
+    const group = nodes.find(node => node['@type'] === 'ProductGroup')
+    const product = nodes.find(node => node['@type'] === 'Product')
+
+    expect(group).toMatchObject({
+      productGroupID: '0dbab23384c209b2bbf20af98a95d23c',
+      variesBy: ['https://schema.org/color'],
+      hasVariant: [
+        { '@id': product!['@id'] },
+        {
+          '@type': 'Product',
+          url: 'https://nudger.fr/8806095852409-galaxy-s25',
+        },
+        {
+          '@type': 'Product',
+          url: 'https://nudger.fr/8806095852416-galaxy-s25',
+        },
+      ],
+    })
+    expect(product).toMatchObject({
+      inProductGroupWithID: '0dbab23384c209b2bbf20af98a95d23c',
+      isVariantOf: { '@id': group!['@id'] },
+    })
+  })
+
+  it('renders no ProductGroup without base.productGroup', async () => {
+    await mountLine(undefined)
+
+    const nodes = jsonLdNodes()
+    expect(nodes.some(node => node['@type'] === 'Product')).toBe(true)
+    expect(nodes.some(node => node['@type'] === 'ProductGroup')).toBe(false)
+  })
+})

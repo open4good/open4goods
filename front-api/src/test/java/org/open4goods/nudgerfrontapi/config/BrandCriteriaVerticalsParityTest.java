@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.product.SameProductGroups;
+import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
@@ -38,11 +39,17 @@ import org.springframework.scheduling.support.CronExpression;
  * disagree on the verticals whose joined view is on.
  * <p>
  * GOU-4937: same rule for {@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY}, read by the api, front-api and ui.
+ * <p>
+ * GOU-5759: same rule for {@value VariantLines#ENABLED_VERTICALS_PROPERTY} (ADR 0031, section 7).
  */
 class BrandCriteriaVerticalsParityTest {
 
     /** Sources of the api module, read from the front-api module directory (Maven runs the tests there). */
     private static final Path API_APPLICATION_YML = Path.of("..", "api", "src", "main", "resources", "application.yml");
+
+    /** {@code impactscore.reserved-places-verticals} of both application-beta.yml (GOU-5766). */
+    private static final String RESERVED_PLACES_BETA =
+            "dishwasher,freezer,laptop,oven,refrigerator,smartphones,tv,washing-machine,wine-cooler";
 
     private static final Path UI_APPLICATION_YML = Path.of("..", "ui", "src", "main", "resources", "application.yml");
 
@@ -60,6 +67,39 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(ImpactScoreMethodology.parseBrandCriteriaVerticals(api));
     }
 
+    /**
+     * GOU-5744: otherwise the api ranks with reserved places that front-api neither sorts nor explains. On in beta
+     * only (GOU-5766), for every vertical with a {@code v2.reservedPlaces} block: air-conditioner has none. Prod and
+     * the default stay off: turning a vertical on changes both files, and this test.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void bothModulesReserveTheFirstPlacesOfTheSameVerticals(String profiles) {
+        String placeholder = "${" + VerticalsConfigService.RESERVED_PLACES_VERTICALS_PROPERTY + "}";
+        String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
+
+        assertThat(api).as("api %s", profiles).isEqualTo(profiles.endsWith("beta") ? RESERVED_PLACES_BETA : "");
+        assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
+                .isEqualTo(api);
+    }
+
+    /** The beta list is every vertical whose YAML reserves places, and front-api starts with it. */
+    @Test
+    void theBetaListHoldsEveryVerticalThatReservesPlaces() {
+        VerticalsConfigService frontApi = new AppConfig().verticalsConfigService(new PathMatchingResourcePatternResolver(),
+                new SerialisationService(), mock(GoogleTaxonomyService.class), "", "", RESERVED_PLACES_BETA);
+
+        List<String> reserving = frontApi.getConfigsWithoutDefault().stream()
+                .filter(vertical -> vertical.getImpactScoreConfig() != null
+                        && vertical.getImpactScoreConfig().getV2() != null
+                        && vertical.getImpactScoreConfig().getV2().getReservedPlaces() != null)
+                .map(VerticalConfig::getId).toList();
+        assertThat(reserving).doesNotContain("air-conditioner")
+                .containsExactlyInAnyOrder(RESERVED_PLACES_BETA.split(","));
+        assertThat(reserving).allSatisfy(id -> assertThat(frontApi.getConfigById(id).getImpactScoreConfig()
+                .reservedPlaces()).as(id).isNotNull());
+    }
+
     /** The joined view is on in beta only (GOU-5504): a vertical of the list changes both files. */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
@@ -71,6 +111,44 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(profiles.endsWith("beta") ? "washing-machine,dishwasher,tv,refrigerator" : "");
         assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
                 .isEqualTo(api);
+    }
+
+    /**
+     * ADR 0031 (GOU-5759): the variants are off in every environment, in both modules, until a lot turns them on in
+     * beta.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void bothModulesListTheSameVerticalsOfTheVariants(String profiles) {
+        String placeholder = "${" + VariantLines.ENABLED_VERTICALS_PROPERTY + "}";
+        String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
+
+        assertThat(api).as("api %s", profiles).isEmpty();
+        assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
+                .isEqualTo(api);
+    }
+
+    /**
+     * GOU-5765: the Google list turns smartphones on in beta only; the ui leaves out of its sitemap the exact duplicates
+     * whose canonical the front-api points to their variant head, so both read the same list.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void bothModulesListTheSameVerticalsSentToGoogle(String profiles) {
+        String placeholder = "${" + VariantLines.GOOGLE_VERTICALS_PROPERTY + "}";
+        String frontApi = resolve("classpath:/application.yml", profiles, placeholder);
+
+        assertThat(frontApi).as("front-api %s", profiles).isEqualTo(profiles.endsWith("beta") ? "smartphones" : "");
+        assertThat(resolve("file:" + UI_APPLICATION_YML.toAbsolutePath(), profiles, placeholder)).as("ui %s", profiles)
+                .isEqualTo(frontApi);
+    }
+
+    /** GOU-5754: near model on in beta only, for the verticals of the joined view; off elsewhere, prod included. */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void theNearModelsAreOnInBetaOnly(String profiles) {
+        assertThat(resolve("classpath:/application.yml", profiles, "${same-product.near-model-verticals}"))
+                .isEqualTo(profiles.endsWith("beta") ? "washing-machine,dishwasher,tv,refrigerator" : "");
     }
 
     /** Otherwise the pages and the scores rely on two versions of the brand referential for a while (GOU-4967). */
@@ -135,7 +213,7 @@ class BrandCriteriaVerticalsParityTest {
 
     private static VerticalsConfigService frontApiService(String brandCriteriaVerticals) {
         return new AppConfig().verticalsConfigService(new PathMatchingResourcePatternResolver(),
-                new SerialisationService(), mock(GoogleTaxonomyService.class), "", brandCriteriaVerticals);
+                new SerialisationService(), mock(GoogleTaxonomyService.class), "", brandCriteriaVerticals, "");
     }
 
     private static String flag(String configLocation, String profiles) {

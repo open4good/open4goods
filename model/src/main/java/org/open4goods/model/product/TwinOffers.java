@@ -71,13 +71,16 @@ public final class TwinOffers {
 	}
 
 	/**
-	 * Offers that a page must carry for its twins. A twin excluded from the catalogue since the batch gives none.
+	 * Offers that a page must carry for its twins. A twin excluded from the catalogue since the batch gives none, and an
+	 * offer out of stock is not copied: it would become the best price of a page that has offers in stock (GOU-5853).
+	 * It stays on its own page.
 	 *
 	 * @param page        a page of the group
 	 * @param group       the pages of the group, {@code page} included
 	 * @param nowMillis   current instant, epoch milliseconds
 	 * @param maxOfferAge maximum age of an active offer
-	 * @return by market, the offers with a price that stay active for {@link #EXPIRY_MARGIN}; {@code null} without any
+	 * @return by market, the offers with a price, not out of stock, that stay active for {@link #EXPIRY_MARGIN};
+	 *         {@code null} without any
 	 */
 	public static Map<Market, TwinPrices> of(Product page, List<Product> group, long nowMillis, Duration maxOfferAge) {
 		long seenSince = nowMillis - maxOfferAge.minus(EXPIRY_MARGIN).toMillis();
@@ -90,6 +93,7 @@ public final class TwinOffers {
 			}
 			for (Market market : twin.getPrice().knownMarkets()) {
 				activeOffers(twin.getPrice().forMarket(market), market, seenSince, validAt).stream()
+						.filter(offer -> offer.getStockStatus() != InStock.OUTOFSTOCK)
 						.map(offer -> offer.forTwin(twin.gtin()))
 						.forEach(offers.computeIfAbsent(market, key -> new ArrayList<>())::add);
 			}
@@ -166,7 +170,7 @@ public final class TwinOffers {
 	}
 
 	/** Offers of the market with a price, valid ({@link OfferValidity}) for a seen date or an end of validity. */
-	private static List<AggregatedPrice> activeOffers(AggregatedPrices prices, Market market, long seenSince,
+	static List<AggregatedPrice> activeOffers(AggregatedPrices prices, Market market, long seenSince,
 			long validAt) {
 		return prices.getOffers() == null ? List.of() : prices.getOffers().stream()
 				.filter(offer -> offer.getMarket() == market && offer.getPrice() != null)

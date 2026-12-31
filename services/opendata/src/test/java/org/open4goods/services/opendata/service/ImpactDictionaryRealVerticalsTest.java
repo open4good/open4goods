@@ -100,6 +100,22 @@ class ImpactDictionaryRealVerticalsTest {
                 verticals.stream().map(VerticalConfig::getId).toList());
     }
 
+    /** ADR 0028, section 9: no image, of a brand or of a merchant, is read by a dataset nor published by a column. */
+    @Test
+    void noDatasetReadsAnImage() {
+        String image = "(?i).*(image|resource|cover|picture|photo|media).*";
+        assertThat(OpenDataService.EXPORT_SOURCE_FIELDS).isNotEmpty().noneMatch(field -> field.matches(image));
+        assertThat(OpenDataService.GTIN_HEADER).noneMatch(column -> column.matches(image));
+        assertThat(OpenDataService.ISBN_HEADER).noneMatch(column -> column.matches(image));
+        assertThat(ImpactDataset.COMMON_SOURCE_FIELDS).isNotEmpty().noneMatch(field -> field.matches(image));
+        for (VerticalConfig config : realVerticals()) {
+            ImpactDataset impact = new ImpactDataset(config, "https://nudger.fr");
+            assertThat(impact.sourceFields()).as(config.getId()).noneMatch(field -> field.matches(image));
+            assertThat(impact.columnDocs()).as(config.getId()).extracting(ColumnManifest::name)
+                    .noneMatch(column -> column.matches(image));
+        }
+    }
+
     /**
      * The V2 energy criterion of dishwashers and washing machines (GOU-3095) enters the score, so it is published
      * (GOU-3109); the V1 columns stay first and unchanged, the kWh for 100 cycles of dishwashers included.

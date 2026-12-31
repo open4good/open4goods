@@ -469,6 +469,13 @@ public class VerticalConfig {
 	private SameProductConfig sameProduct = new SameProductConfig();
 
 	/**
+	 * Variants of one model (ADR 0031): switches of the readers, off by default, and vocabulary of the titles. See
+	 * {@code VariantLines}.
+	 */
+	@JsonMerge
+	private VariantsConfig variants = new VariantsConfig();
+
+	/**
 	 * Thresholds of the aberrant offers (facade, high and low prices) dropped from the prices of a product of the
 	 * vertical (GOU-4683), set in {@code _default.yml}. Every step is off by default.
 	 */
@@ -986,6 +993,14 @@ public class VerticalConfig {
 
 	public void setMasterCanonical(MasterCanonicalConfig masterCanonical) {
 		this.masterCanonical = masterCanonical;
+	}
+
+	public VariantsConfig getVariants() {
+		return variants;
+	}
+
+	public void setVariants(VariantsConfig variants) {
+		this.variants = variants == null ? new VariantsConfig() : variants;
 	}
 
 	public SameProductConfig getSameProduct() {
@@ -1693,6 +1708,15 @@ public class VerticalConfig {
 		@JsonMerge
 		private Map<String, NumericBoundsConfig> bounds = new HashMap<>();
 
+		/**
+		 * Attributes whose value is left out unless it is strictly above the value of another attribute, by attribute
+		 * key: {@code POWER_CONSUMPTION_STANDBY_NETWORKD: POWER_CONSUMPTION_STANDBY}, since keeping the network up draws
+		 * more than the standby (GOU-5744). Compared on the elected values; a value without the other is kept. The
+		 * value left out is neither indexed (product page, ImpactScore) nor replaced.
+		 */
+		@JsonMerge
+		private Map<String, String> ignoredUnlessAbove = new HashMap<>();
+
 		public WeightParserConfig getWeight() {
 			return weight;
 		}
@@ -1715,6 +1739,14 @@ public class VerticalConfig {
 
 		public void setBounds(Map<String, NumericBoundsConfig> bounds) {
 			this.bounds = bounds == null ? new HashMap<>() : bounds;
+		}
+
+		public Map<String, String> getIgnoredUnlessAbove() {
+			return ignoredUnlessAbove;
+		}
+
+		public void setIgnoredUnlessAbove(Map<String, String> ignoredUnlessAbove) {
+			this.ignoredUnlessAbove = ignoredUnlessAbove == null ? new HashMap<>() : ignoredUnlessAbove;
 		}
 
 		/**
@@ -1816,6 +1848,18 @@ public class VerticalConfig {
 		 */
 		private Double eprelIgnoredBelowRawValue;
 
+		/**
+		 * Datasources whose warranty counts only when no other source gives a readable one (Icecat): they fill a
+		 * missing warranty and never change the one of the other sources. {@code null} or empty: none (GOU-5747).
+		 */
+		private List<String> fallbackDatasources;
+
+		/**
+		 * A warranty of a {@link #fallbackDatasources} source above this number of years is left out: it is the
+		 * warranty of one part, such as 10 years on a motor. {@code null}: no limit but the range (GOU-5747).
+		 */
+		private Double fallbackMaxYears;
+
 		public Double getMinYears() {
 			return minYears;
 		}
@@ -1854,6 +1898,22 @@ public class VerticalConfig {
 
 		public void setEprelIgnoredBelowRawValue(Double eprelIgnoredBelowRawValue) {
 			this.eprelIgnoredBelowRawValue = eprelIgnoredBelowRawValue;
+		}
+
+		public List<String> getFallbackDatasources() {
+			return fallbackDatasources;
+		}
+
+		public void setFallbackDatasources(List<String> fallbackDatasources) {
+			this.fallbackDatasources = fallbackDatasources;
+		}
+
+		public Double getFallbackMaxYears() {
+			return fallbackMaxYears;
+		}
+
+		public void setFallbackMaxYears(Double fallbackMaxYears) {
+			this.fallbackMaxYears = fallbackMaxYears;
 		}
 	}
 }

@@ -11,6 +11,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -99,6 +100,19 @@ class ImpactScoreSnapshotBuilderTest {
 		ImpactScoreSnapshot s = ImpactScoreSnapshotBuilder.build(vertical(), products, YearMonth.of(2026, 11), AT);
 		assertThat(s.top()).hasSize(10);
 		assertThat(s.top().get(0).gtin()).isEqualTo("15");
+	}
+
+	@Test
+	void topStartsWithTheReservedPlaces() {
+		List<Product> products = cohort();
+		for (int i = 0; i < 3; i++) {
+			EcoScoreRanking ranking = new EcoScoreRanking();
+			ranking.setGlobalPosition(i == 1 ? 1 : i == 0 ? 2 : 3);
+			ranking.setReservedCount(1L);
+			products.get(i).setRanking(ranking);
+		}
+		ImpactScoreSnapshot s = ImpactScoreSnapshotBuilder.build(vertical(), products, YearMonth.of(2026, 11), AT);
+		assertThat(s.top()).extracting(ImpactScoreSnapshot.TopEntry::gtin).containsExactly("2", "1", "3");
 	}
 
 	@Test

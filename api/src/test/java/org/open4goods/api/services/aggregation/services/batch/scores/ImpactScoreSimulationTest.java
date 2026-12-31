@@ -56,6 +56,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.ImpactScoreMethodology;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,10 +89,15 @@ import tools.jackson.databind.json.JsonMapper;
  * Optional {@code -Dimpactscore.simulation.params=<file.yml>}: per vertical id, fields replacing those of the
  * {@code v2} block (for example {@code dishwasher: {minRealWeightCoverage: 0.5}}), to compare candidate values.
  * Optional {@code -Dimpactscore.simulation.verticals=tv,oven} restricts the run.
+ * Optional {@code -Dimpactscore.simulation.reserved-places-verticals=tv,oven} reserves the first places of these
+ * verticals ({@code v2.reservedPlaces}, GOU-5744), as {@code impactscore.reserved-places-verticals} does: V2 positions
+ * then follow the rule, {@code v2_score_position} keeps the position by the score alone.
  * Optional {@code -Dimpactscore.simulation.reparse=WARRANTY}: the indexed value of these attributes is elected again
  * from its stored sources by the parser of the attribute, with the vertical configuration of the working tree (a
- * parser change, GOU-3097; an excluded source or a warranty threshold, GOU-5666), in every copy. An attribute without parser class goes through the real aggregation, over
- * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390). The stored
+ * parser change, GOU-3097; an excluded source or a warranty threshold, GOU-5666), in every copy. An attribute without
+ * parser class, or any attribute of a product exported with its raw attributes, goes through the real aggregation, over
+ * every raw attribute of the export: a new synonym or a new bound is read as the next batch will (GOU-5390, GOU-5747),
+ * and so is the attribute a value is compared with ({@code parsers.ignoredUnlessAbove}, GOU-5744). The stored
  * V1 can then no longer be reproduced: waive the fidelity check of the verticals concerned.
  *
  * <p>Outputs in {@code -Dimpactscore.simulation.output} (default {@code target/impactscore-simulation}), read by
@@ -286,7 +292,7 @@ class ImpactScoreSimulationTest {
 				"stored_excluded", "stored_causes", "stored_value", "stored_version", "stored_scored_at", "stored_ranked",
 				"v2_excluded", "v2_causes", "v1_excluded", "v1_causes", "v1_batch_value", "v1_value", "v1_ranking", "v1_position", "v1_count", "v2_status",
 				"v2_reason", "v2_coverage", "v2_real", "v2_total", "v2_value", "v2_ranking", "v2_position", "v2_count",
-				"v2_level"));
+				"v2_level", "v2_score_position", "v2_reserved_place"));
 		for (String key : keys) {
 			header.add("raw:" + key);
 			header.add("v1:" + key);
@@ -322,6 +328,8 @@ class ImpactScoreSimulationTest {
 				row.add(v2Score == null ? "" : v2.getRanking().getGlobalPosition());
 				row.add(v2Score == null ? "" : v2.getRanking().getGlobalCount());
 				row.add(csv(level(v2Score, v2, v2Conf)));
+				row.add(v2Score == null ? "" : str(v2.getRanking().getScorePosition()));
+				row.add(v2Score == null ? "" : v2.getRanking().holdsReservedPlace());
 				for (String key : keys) {
 					row.add(csv(s.raw.get(key)));
 					Score c1 = v1 == null ? null : v1.getScores().get(key);
@@ -458,19 +466,21 @@ class ImpactScoreSimulationTest {
 	 * as the aggregation does: the parser of the attribute over its sources, less a NUMERIC source whose cleaned value
 	 * was rejected, an excluded datasource, and an EPREL warranty too low (GOU-5666) or equal to a support duration
 	 * (GOU-5122). An attribute the parser no longer reads, or without any source left, is removed.
-	 * An attribute without parser class is taken from {@link #aggregated}.
+	 * An attribute without parser class is taken from {@link #aggregated}, and so is any attribute of a product exported
+	 * with its raw attributes: a new synonym gives a value to a product that had none (GOU-5747).
 	 */
 	private static Product read(String line, VerticalConfig conf) throws Exception {
 		Product product = EXPORT_READER.readValue(line, Product.class);
 		for (String key : System.getProperty("impactscore.simulation.reparse", "").split(",")) {
-			AttributeConfig parserless = key.isBlank() ? null
+			AttributeConfig reaggregated = key.isBlank() ? null
 					: conf.getAttributesConfig().getAttributeConfigByKey(key.trim());
-			if (parserless != null && !hasParserClass(parserless)) {
-				IndexedAttribute elected = aggregated(product, parserless, conf);
+			if (reaggregated != null
+					&& (!hasParserClass(reaggregated) || !product.getAttributes().getAll().isEmpty())) {
+				IndexedAttribute elected = aggregated(product, reaggregated, conf);
 				if (elected == null) {
-					product.getAttributes().getIndexed().remove(parserless.getKey());
+					product.getAttributes().getIndexed().remove(reaggregated.getKey());
 				} else {
-					product.getAttributes().getIndexed().put(parserless.getKey(), elected);
+					product.getAttributes().getIndexed().put(reaggregated.getKey(), elected);
 				}
 				continue;
 			}
@@ -512,12 +522,26 @@ class ImpactScoreSimulationTest {
 	/**
 	 * The indexed attribute the aggregation elects from the raw attributes of the export and from the sources already
 	 * indexed for this attribute: an export may hold only some of the raw attributes, and an old source has no name.
+	 * The attribute it is compared with ({@code parsers.ignoredUnlessAbove}, GOU-5744) comes with it: without its value,
+	 * the rule would silently not apply.
 	 */
 	private static IndexedAttribute aggregated(Product product, AttributeConfig attributeConfig, VerticalConfig conf)
 			throws Exception {
 		Product scratch = new Product(product.getId());
 		Map<String, ProductAttribute> all = scratch.getAttributes().getAll();
 		all.putAll(product.getAttributes().getAll());
+		addIndexedSources(product, attributeConfig, all);
+		String referenceKey = conf.getParsers().getIgnoredUnlessAbove().get(attributeConfig.getKey());
+		if (referenceKey != null) {
+			addIndexedSources(product, conf.getAttributesConfig().getAttributeConfigByKey(referenceKey), all);
+		}
+		AGGREGATION.onProduct(scratch, conf);
+		return scratch.getAttributes().getIndexed().get(attributeConfig.getKey());
+	}
+
+	/** Adds to the raw attributes the sources indexed for an attribute, unless their datasource is already there. */
+	private static void addIndexedSources(Product product, AttributeConfig attributeConfig,
+			Map<String, ProductAttribute> all) {
 		IndexedAttribute indexed = product.getAttributes().getIndexed().get(attributeConfig.getKey());
 		for (SourcedAttribute source : indexed == null ? Set.<SourcedAttribute>of() : indexed.getSource()) {
 			String name = source.getName() == null ? attributeConfig.getSynonyms().get("all").iterator().next()
@@ -529,8 +553,6 @@ class ImpactScoreSimulationTest {
 				raw.addSourceAttribute(source);
 			}
 		}
-		AGGREGATION.onProduct(scratch, conf);
-		return scratch.getAttributes().getIndexed().get(attributeConfig.getKey());
 	}
 
 	/** The durations the aggregation compares an EPREL warranty with (GOU-5122), read from the indexed attributes. */
@@ -571,7 +593,9 @@ class ImpactScoreSimulationTest {
 
 	private List<VerticalConfig> configs(String overrides) throws Exception {
 		VerticalsConfigService service = new VerticalsConfigService(serialisation, mock(GoogleTaxonomyService.class),
-				new PathMatchingResourcePatternResolver(), overrides);
+				new PathMatchingResourcePatternResolver(), overrides, Set.of(),
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(
+						System.getProperty("impactscore.simulation.reserved-places-verticals")));
 		return new ArrayList<>(service.getConfigsWithoutDefault());
 	}
 

@@ -4,6 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -12,7 +17,10 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -22,14 +30,21 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.BrandReliabilityFlag;
+import org.open4goods.api.config.yml.ImpactScoreGuardProperties;
 import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.BatchService;
+import org.open4goods.api.services.CompletionFacadeService;
+import org.open4goods.api.services.ImpactScoreBatchGuard;
+import org.open4goods.api.services.ImpactScoreHistoryWriter;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
 import org.open4goods.brand.model.Brand;
@@ -39,6 +54,7 @@ import org.open4goods.brand.model.ScoreScale;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.commons.services.BarcodeForensicsService;
 import org.open4goods.commons.services.BarcodeValidationService;
+import org.open4goods.commons.services.ResourceService;
 import org.open4goods.commons.services.Gs1PrefixService;
 import org.open4goods.commons.services.textgen.BlablaService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
@@ -51,13 +67,17 @@ import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.product.TwinAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
+import org.open4goods.services.feedservice.service.FeedIndexingService;
+import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.ImpactScoreMethodology;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -94,9 +114,17 @@ class ImpactScoreRealVerticalsTest {
      */
     private static final String V1_SNAPSHOT = "impactscore/v1-snapshot.properties";
 
+    private static VerticalsConfigService verticalsConfigService() throws Exception {
+        return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver());
+    }
+
+    private static VerticalConfig realVertical(String id) throws Exception {
+        return realVerticals().filter(vertical -> id.equals(vertical.getId())).findFirst().orElseThrow();
+    }
+
     static Stream<VerticalConfig> realVerticals() throws Exception {
-        VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
-                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        VerticalsConfigService service = verticalsConfigService();
         // A vertical without ImpactScore weights rates nothing (laptop, hidden launch of GOU-3834).
         List<VerticalConfig> verticals = new ArrayList<>(service.getConfigsWithoutDefault().stream()
                 .filter(v -> !v.getImpactScoreConfig().getCriteriasPonderation().isEmpty()).toList());
@@ -699,6 +727,98 @@ class ImpactScoreRealVerticalsTest {
     }
 
     /**
+     * GOU-5821: the battery endurance and the free-fall class of smartphones are scored without weight. Products that
+     * carry them only gain these two scores: same ImpactScore, position, coverage, counts, {@code DATA_QUALITY} and
+     * composites ({@code DURABILITY} included, in which both declare to participate).
+     */
+    @Test
+    void unweightedSmartphoneCriteriaOnlyAddTheirScore(@TempDir Path logs) throws Exception {
+        VerticalConfig vertical = realVertical("smartphones");
+        List<String> unweighted = List.of("BATTERY_ENDURANCE_CYCLES", "FREE_FALL_RELIABILITY_CLASS");
+        withV2(vertical, threshold -> {
+            assertThat(vertical.getImpactScoreConfig().activeCriteriasPonderation()).doesNotContainKeys(
+                    unweighted.toArray(String[]::new));
+            List<Product> without = v2Products(vertical, threshold, new TreeMap<>());
+            List<Product> with = v2Products(vertical, threshold, new TreeMap<>());
+            for (int i = 0; i < with.size(); i += 2) {
+                Map<String, IndexedAttribute> indexed = with.get(i).getAttributes().getIndexed();
+                indexed.put("BATTERY_ENDURANCE_CYCLES", new IndexedAttribute("BATTERY_ENDURANCE_CYCLES", "" + (800 + 200 * i)));
+                indexed.put("FREE_FALL_RELIABILITY_CLASS", new IndexedAttribute("FREE_FALL_RELIABILITY_CLASS", i == 0 ? "E" : "A"));
+            }
+
+            aggregationFacadeService(logs).getScoringAggregator().score(without, vertical);
+            aggregationFacadeService(logs).getScoringAggregator().score(with, vertical);
+
+            // Higher is better for both
+            for (String key : unweighted) {
+                assertThat(with.get(2).getScores().get(key).getRelativ().getValue()).as(key)
+                        .isGreaterThan(with.get(0).getScores().get(key).getRelativ().getValue());
+            }
+            assertThat(with.get(0).getScores().get("DURABILITY").getAggregates()).isEqualTo(Map.of("WARRANTY", 1.0));
+            SerialisationService json = new SerialisationService();
+            for (int i = 0; i < with.size(); i++) {
+                Product expected = without.get(i);
+                Product actual = with.get(i);
+                assertThat(actual.getScores().keySet().containsAll(unweighted)).isEqualTo(i % 2 == 0);
+                unweighted.forEach(actual.getScores()::remove);
+                unweighted.forEach(actual.getAttributes().getIndexed()::remove);
+                expected.getImpactScoreMeta().setScoredAt(0);
+                actual.getImpactScoreMeta().setScoredAt(0);
+                assertThat(json.jsonMapper().readTree(json.toJson(actual))).as("product %s", actual.getId())
+                        .isEqualTo(json.jsonMapper().readTree(json.toJson(expected)));
+            }
+        });
+    }
+
+    /**
+     * GOU-5821: the panel family (LCD or OLED) is a criterion of the catalogue that no matrix lists, so TVs get no score
+     * from their display technology. A version that weights it needs its key in the matrix, its weight and its value
+     * table, and no code: LCD is then better than OLED, and a Micro LED panel is unknown.
+     */
+    @Test
+    void panelFamilyIsScoredOnlyOnceAVersionWeightsIt(@TempDir Path logs) throws Exception {
+        VerticalConfig vertical = realVertical("tv");
+        AttributeConfig family = verticalsConfigService().getCatalogAttributeConfig("DISPLAY_PANEL_FAMILY");
+        Map<String, Double> table = new TreeMap<>();
+        List.of("LCD", "LED", "QLED", "NEO_QLED", "QNED", "MINI_LED", "NANOCELL").forEach(code -> table.put(code, 1.0));
+        List.of("OLED", "QD_OLED").forEach(code -> table.put(code, 0.0));
+        List<String> technologies = List.of("LED", "OLED", "QLED", "MICRO_LED", "OLED EVO");
+        withV2(vertical, threshold -> {
+            List<Product> today = products(vertical);
+            List<Product> weighted = products(vertical);
+            for (int i = 0; i < PRODUCT_COUNT; i++) {
+                for (Product product : List.of(today.get(i), weighted.get(i))) {
+                    product.getAttributes().getIndexed().put("DISPLAY_TECHNOLOGY",
+                            new IndexedAttribute("DISPLAY_TECHNOLOGY", technologies.get(i)));
+                }
+            }
+            aggregationFacadeService(logs).getScoringAggregator().score(today, vertical);
+            assertThat(today).allSatisfy(product -> assertThat(product.getScores())
+                    .doesNotContainKeys("DISPLAY_TECHNOLOGY", "DISPLAY_PANEL_FAMILY"));
+
+            // The three lines of a version, in memory
+            List<AttributeConfig> attributes = new ArrayList<>(vertical.getAttributesConfig().getConfigs());
+            attributes.add(family);
+            vertical.setAttributesConfig(new AttributesConfig(attributes));
+            Map<String, Double> weights = vertical.getImpactScoreConfig().getV2().getCriteriasPonderation();
+            weights.replaceAll((key, weight) -> weight * 0.9);
+            weights.put("DISPLAY_PANEL_FAMILY", 0.1);
+            ImpactScoreCriterionValueTable values = new ImpactScoreCriterionValueTable();
+            values.setSource("DISPLAY_TECHNOLOGY");
+            values.setValues(table);
+            vertical.getImpactScoreConfig().getV2().getCriteriaValueTables().put("DISPLAY_PANEL_FAMILY", values);
+            assertThat(ImpactScoreMethodology.validate(vertical.getImpactScoreConfig(), vertical)).isEmpty();
+
+            aggregationFacadeService(logs).getScoringAggregator().score(weighted, vertical);
+            List<Double> relative = weighted.stream().map(product -> product.getScores().get("DISPLAY_PANEL_FAMILY"))
+                    .map(score -> score == null ? null : score.getRelativ().getValue()).toList();
+            assertThat(relative).containsExactly(5.0, 0.0, 5.0, null, 0.0);
+            assertThat(weighted.get(3).getImpactScoreMeta().getRealCriteriaCount())
+                    .isEqualTo(weighted.get(0).getImpactScoreMeta().getRealCriteriaCount() - 1);
+        });
+    }
+
+    /**
      * GOU-5506 (ADR 0027, section 5): a page that lacks a weighted criterion, and carries the value of a twin for it as
      * the previous batch stored it, gets the same scores, ranks and coverage as without, in V1 and in V2. The same value
      * in its own attributes does change them: the test can fail.
@@ -732,6 +852,146 @@ class ImpactScoreRealVerticalsTest {
         List<String> expected = scored(without, vertical, logs);
         assertThat(scored(with, vertical, logs)).isEqualTo(expected);
         assertThat(scored(own, vertical, logs)).isNotEqualTo(expected);
+    }
+
+    /**
+     * GOU-5818: a batch of a real vertical writes its ImpactScore history, dated on the Paris day: one line per product
+     * of the cohort with the score, position and rated count of the product, and the scale of the run.
+     */
+    @Test
+    void batchWritesTheImpactScoreHistoryOfTheVertical(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = realVerticals().filter(v -> "tv".equals(v.getId())).findFirst().orElseThrow();
+        withV2(vertical, threshold -> {
+            List<Product> products = batchProducts(vertical);
+            ProductRepository repository = mock(ProductRepository.class);
+            when(repository.getProductsMatchingVerticalId(vertical)).thenReturn(products.stream());
+            BatchService batch = batchService(vertical, folder.resolve("logs"), repository);
+            // 23:30 UTC on 31/12 is already 01/01 in Paris
+            batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(folder.resolve("history"), "v1.2.3", "abc1234",
+                    Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneOffset.UTC)));
+
+            batch.batch(vertical);
+
+            verify(repository, atLeastOnce()).addToFullindexationQueue(anyCollection());
+            Path scores = folder.resolve("history/tv/2027-01-01.csv.gz");
+            Path scale = folder.resolve("history/tv/2027-01-01.scale.json");
+            assertThat(scores).isRegularFile();
+            assertThat(scale).isRegularFile();
+
+            List<String> lines;
+            try (InputStream in = new GZIPInputStream(Files.newInputStream(scores))) {
+                lines = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+            }
+            assertThat(lines.getFirst()).isEqualTo("gtin,status,notRatedReason,score,position,ratedCount,coverage,"
+                    + "methodologyVersion,methodologyRevision,scaleId,modelGroup");
+            Map<String, String[]> rows = new TreeMap<>();
+            lines.stream().skip(1).forEach(line -> rows.put(line.split(",", -1)[0], line.split(",", -1)));
+            assertThat(rows).hasSize(products.size());
+
+            JsonNode json = tools.jackson.databind.json.JsonMapper.builder().build().readTree(scale.toFile());
+            String scaleId = json.get("scaleId").asString();
+            assertThat(scaleId).hasSize(8);
+            assertThat(json.get("applicationVersion").asString()).isEqualTo("v1.2.3");
+            assertThat(json.get("methodologyRevision").asString())
+                    .isEqualTo(vertical.getImpactScoreConfig().getMethodologyRevision());
+            assertThat(json.get("medianScore").isNumber()).isTrue();
+            Set<String> criteria = new TreeSet<>(json.get("criteria").propertyNames());
+            assertThat(criteria).isEqualTo(vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet());
+            for (String criterion : criteria) {
+                JsonNode applied = json.get("criteria").get(criterion);
+                assertThat(applied.get("method").isNull()).as("method of %s", criterion).isFalse();
+                assertThat(applied.get("p25Relative").asDouble()).as("p25 of %s", criterion).isBetween(0.0, 5.0);
+            }
+
+            long rated = 0;
+            for (Product product : products) {
+                String[] row = rows.get(product.gtin());
+                assertThat(row).as("line of %s", product.getId()).hasSize(11);
+                assertThat(row[9]).isEqualTo(scaleId);
+                assertThat(row[10]).as("modelGroup, GOU-5603").isEmpty();
+                if (product.isExcluded()) {
+                    assertThat(row[1]).isEqualTo("EXCLUDED");
+                    assertThat(row[2]).isEqualTo("NO_OFFER_IN_FRANCE|REFURBISHED");
+                    assertThat(row[3]).isEmpty();
+                    continue;
+                }
+                ImpactScoreMeta meta = product.getImpactScoreMeta();
+                assertThat(row[1]).isEqualTo(meta.getStatus());
+                assertThat(row[7]).isEqualTo("2");
+                assertThat(row[8]).isEqualTo(meta.getMethodologyRevision());
+                if (!ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())) {
+                    assertThat(row[2]).isEqualTo(meta.getNotRatedReason());
+                    assertThat(row[3]).isEmpty();
+                    assertThat(row[4]).isEmpty();
+                    continue;
+                }
+                rated++;
+                assertThat(Double.parseDouble(row[3])).as("score of %s", product.getId())
+                        .isCloseTo(product.ecoscore().getRelativ().getValue() * 4.0, within(1e-4));
+                assertThat(Long.parseLong(row[4])).isEqualTo(product.getRanking().getGlobalPosition());
+                assertThat(Long.parseLong(row[5])).isEqualTo(product.getRanking().getGlobalCount());
+                assertThat(Double.parseDouble(row[6])).isCloseTo(meta.getRealWeightCoverage(), within(1e-4));
+            }
+            assertThat(rated).isEqualTo(PRODUCT_COUNT);
+            assertThat(rows.values()).extracting(row -> row[1]).contains("NOT_RATED", "EXCLUDED");
+            assertThat(json.get("ratedCount").asLong()).isEqualTo(rated);
+            assertThat(json.get("cohortCount").asInt()).isEqualTo(products.size());
+        });
+    }
+
+    /** GOU-5818: a history folder that cannot be written is logged and the batch still indexes the vertical. */
+    @Test
+    void anUnwritableHistoryFolderNeverStopsTheBatch(@TempDir Path folder) throws Exception {
+        VerticalConfig vertical = realVerticals().filter(v -> "tv".equals(v.getId())).findFirst().orElseThrow();
+        withV2(vertical, threshold -> {
+            ProductRepository repository = mock(ProductRepository.class);
+            when(repository.getProductsMatchingVerticalId(vertical)).thenReturn(batchProducts(vertical).stream());
+            BatchService batch = batchService(vertical, folder.resolve("logs"), repository);
+            // A regular file where the folder should be: nothing can be created below it
+            Path notAFolder = Files.createFile(folder.resolve("history"));
+            batch.setImpactScoreHistoryWriter(new ImpactScoreHistoryWriter(notAFolder, null, null, Clock.systemUTC()));
+
+            batch.batch(vertical);
+
+            verify(repository, atLeastOnce()).addToFullindexationQueue(anyCollection());
+            assertThat(notAFolder).isRegularFile().isEmptyFile();
+        });
+    }
+
+    /**
+     * The products of {@link #products(VerticalConfig)} offered in France, plus one without any criterion (not rated)
+     * and one excluded.
+     */
+    private static List<Product> batchProducts(VerticalConfig vertical) {
+        List<Product> products = new ArrayList<>(products(vertical));
+        products.add(new Product(1000L + PRODUCT_COUNT));
+        Product excluded = new Product(1001L + PRODUCT_COUNT);
+        excluded.setExcluded(true);
+        excluded.setExcludedCauses(new java.util.HashSet<>(Set.of("REFURBISHED", "NO_OFFER_IN_FRANCE")));
+        products.add(excluded);
+        products.forEach(product -> {
+            product.setVertical(vertical.getId());
+            product.setOffersCount(1);
+        });
+        return products;
+    }
+
+    /**
+     * A batch of {@code vertical} whose scoring is the real chain and whose ImpactScore checks are disabled (they are
+     * not the subject); the other services are mocks.
+     */
+    private static BatchService batchService(VerticalConfig vertical, Path logs, ProductRepository repository) {
+        AggregationFacadeService scoring = aggregationFacadeService(logs);
+        AggregationFacadeService aggregation = mock(AggregationFacadeService.class);
+        when(aggregation.score(eq(vertical), anySet()))
+                .thenAnswer(call -> scoring.getScoringAggregator().score(call.getArgument(1), vertical));
+        BatchService batch = new BatchService(aggregation, mock(CompletionFacadeService.class),
+                mock(VerticalsConfigService.class), repository, mock(FeedIndexingService.class), mock(FeedService.class),
+                mock(SerialisationService.class), mock(ResourceService.class), mock(ApiProperties.class));
+        ImpactScoreGuardProperties guard = new ImpactScoreGuardProperties();
+        guard.setEnabled(false);
+        batch.setImpactScoreGuard(new ImpactScoreBatchGuard(guard, null));
+        return batch;
     }
 
     /** What the batch writes on each product once scored: scores, ranking and assessment. */

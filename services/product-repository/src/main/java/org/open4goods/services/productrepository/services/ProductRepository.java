@@ -1037,6 +1037,63 @@ public class ProductRepository implements DisposableBean {
 	        .order(SortOrder.Asc)));
 	}
 
+	/** Index path of the number of products placed after a product by its ImpactScore rank. */
+	private static final String IMPACT_SCORE_RANKING_FIELD = "scores.ECOSCORE.ranking";
+
+	/** Sort key of {@link #reservedPlacesSort}: the rank of a product holding a reserved place, -1 for any other. */
+	private static final String RESERVED_PLACES_SCRIPT = """
+	    if (!doc.containsKey('scores.ECOSCORE.ranking') || doc['scores.ECOSCORE.ranking'].size() == 0) { return -1; }
+	    return doc['scores.ECOSCORE.ranking'].value >= params.first ? doc['scores.ECOSCORE.ranking'].value : -1;
+	    """;
+
+	/**
+	 * First value of {@code scores.ECOSCORE.ranking} that is a reserved place of a vertical (GOU-5744), as its last batch
+	 * ranked it, read on the best ranked product of {@link #verticalSearchIndex(String)}. Cached one hour, as the lists.
+	 *
+	 * @param vertical            vertical id
+	 * @param methodologyVersion  the vertical's effective ImpactScore methodology version
+	 * @param methodologyRevision the vertical's {@code ImpactScoreConfig.getMethodologyRevision()}
+	 * @param cohortMarkets       markets of the ImpactScore cohort ({@code ImpactScoreConfig.getCohortMarkets()})
+	 * @return the value, {@code null} when the last batch reserved no place
+	 */
+	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
+	public Long firstReservedRanking(String vertical, int methodologyVersion, String methodologyRevision,
+	        Collection<Market> cohortMarkets) {
+	    var ranked = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+	        .filter(f -> f.term(t -> t.field("vertical").value(vertical)))
+	        .filter(f -> f.exists(e -> e.field(IMPACT_SCORE_RANKING_FIELD)))
+	        .filter(currentImpactScoreQuery(methodologyVersion, methodologyRevision, cohortMarkets))));
+	    SearchHits<Product> hits = searchVertical(new NativeQueryBuilder()
+	        .withQuery(ranked)
+	        .withSort(Sort.by(Sort.Order.desc(IMPACT_SCORE_RANKING_FIELD)))
+	        .withSourceFilter(customSourceFilter(new String[] { "ranking" }, null))
+	        .withPageable(PageRequest.of(0, 1))
+	        .build(), vertical);
+	    if (hits == null || !hits.hasSearchHits()) {
+	        return null;
+	    }
+	    var ranking = hits.getSearchHit(0).getContent().getRanking();
+	    return ranking == null || ranking.getReservedCount() == null || ranking.getReservedCount() <= 0 ? null
+	        : ranking.getGlobalCount() - ranking.getReservedCount();
+	}
+
+	/**
+	 * Key of an ImpactScore sort, best first, of a single vertical with reserved places (GOU-5744), to put after
+	 * {@link #currentImpactScoreSort} and before the score order of the request: the products holding a reserved place
+	 * come first, in the order of their rank. Every other product, ranked or not, is left to the score order.
+	 *
+	 * @param firstReservedRanking {@link #firstReservedRanking}
+	 * @return a native sort option
+	 */
+	public static SortOptions reservedPlacesSort(long firstReservedRanking) {
+	    return SortOptions.of(o -> o.script(ss -> ss
+	        .script(s -> s
+	            .source(src -> src.scriptString(RESERVED_PLACES_SCRIPT))
+	            .params("first", co.elastic.clients.json.JsonData.of(firstReservedRanking)))
+	        .type(co.elastic.clients.elasticsearch._types.ScriptSortType.Number)
+	        .order(SortOrder.Desc)));
+	}
+
 	/** Width, on the 0 to 20 scale, of a band of the ImpactScore histogram. */
 	private static final int SCORE_BAND_WIDTH = 2;
 
@@ -1959,9 +2016,7 @@ public class ProductRepository implements DisposableBean {
 		for (MultiGetItem<Product> item : items) {
 			if (item.isFailed()) {
 				MultiGetItem.Failure failure = item.getFailure();
-				logger.error("Product lookup failed for id {} : {}", failure.getId(),
-						failure.getElasticsearchErrorCause() != null ? failure.getElasticsearchErrorCause().getReason()
-								: failure.getException());
+				logFailure(failure);
 				if (failure.getId() != null && !failure.getId().isEmpty()
 						&& failure.getId().chars().allMatch(Character::isDigit)) {
 					failedIds.add(Long.valueOf(failure.getId()));
@@ -1970,6 +2025,39 @@ public class ProductRepository implements DisposableBean {
 				found.put(item.getItem().getId(), item.getItem());
 			}
 		}
+	}
+
+	private static void logFailure(MultiGetItem.Failure failure) {
+		logger.error("Product lookup failed for id {} : {}", failure.getId(),
+				failure.getElasticsearchErrorCause() != null ? failure.getElasticsearchErrorCause().getReason()
+						: failure.getException());
+	}
+
+	/**
+	 * Reads some fields of several products in one request, without cache. The products are partial: never write one back.
+	 *
+	 * @param ids    product ids (numeric GTIN)
+	 * @param fields source fields to read, {@code id} among them
+	 * @return the products read, by {@link Product#getId()}: {@link Product#gtin()} may be padded with zeros. One whose
+	 *         lookup failed is logged and left out, like one that does not exist
+	 */
+	public Map<Long, Product> multiGetFields(final Collection<Long> ids, final String... fields) {
+		Map<Long, Product> found = new HashMap<>();
+		if (ids.isEmpty()) {
+			return found;
+		}
+		NativeQuery query = new NativeQueryBuilder()
+				.withIds(ids.stream().distinct().map(String::valueOf).toList())
+				.withSourceFilter(projectionSourceFilter(fields))
+				.build();
+		for (MultiGetItem<Product> item : elasticsearchOperations.multiGet(query, Product.class, currentIndex())) {
+			if (item.isFailed()) {
+				logFailure(item.getFailure());
+			} else if (item.hasItem()) {
+				found.put(item.getItem().getId(), item.getItem());
+			}
+		}
+		return found;
 	}
 
 	/**
@@ -2617,23 +2705,34 @@ public class ProductRepository implements DisposableBean {
 
 
 	/**
+	 * Recent products with an offer, as {@link #recentOfferQuery(Collection)} for France: {@code lastChange} after
+	 * {@link #expirationClause()}, or a French best offer whose {@code expiresAt} is in the future (GOU-5705).
+	 *
+	 * <p>Add conditions with {@code getRecentPriceQuery().and(new Criteria(...))}, which returns this same root. Never
+	 * pass the result to {@code other.and(...)}: Spring Data reads the {@code subCriteria} of the root only, and the
+	 * recency rule would be lost. The root holds a field because Spring Data asks the root for one as soon as an
+	 * element of the chain is negated (GOU-5794).
 	 *
 	 * @return Criteria representing recent prices
 	 */
-    public Criteria getRecentPriceQuery() {
-                return getRecentProducts().and(new Criteria("offersCount").greaterThan(0));
-
-        }
+	public Criteria getRecentPriceQuery() {
+		return new Criteria("offersCount").greaterThan(0).subCriteria(new Criteria()
+				.or("lastChange").greaterThan(expirationClause())
+				.or(MarketPriceFields.MIN_PRICE_EXPIRES_AT).greaterThan(System.currentTimeMillis()));
+	}
 
         /**
-         * Executes a KNN search on the embedding field while enforcing recency and offer availability guardrails.
+         * Executes a KNN search on the embedding field among the products with a recent offer
+         * ({@link #recentOfferQuery(Collection)} for France). The conditions are the filter of the KNN search: as the
+         * query of the request, Elasticsearch would add their hits to the neighbours instead of restricting them.
          *
          * @param vector the embedding vector to search with
-         * @param baseFilters optional additional filters to apply
+         * @param baseFilter optional additional filter to apply, {@code null} for none
          * @param k number of neighbours to retrieve
          * @return search hits ordered by vector similarity
          */
-        public SearchHits<Product> knnSearchByEmbedding(float[] vector, Criteria baseFilters, int k)
+        public SearchHits<Product> knnSearchByEmbedding(float[] vector,
+                        co.elastic.clients.elasticsearch._types.query_dsl.Query baseFilter, int k)
         {
                 Objects.requireNonNull(vector, "Embedding vector is required");
                 if (vector.length == 0)
@@ -2641,7 +2740,12 @@ public class ProductRepository implements DisposableBean {
                         throw new IllegalArgumentException("Embedding vector must not be empty");
                 }
 
-                Criteria effectiveCriteria = (baseFilters == null ? new Criteria() : baseFilters).and(getRecentPriceQuery());
+                List<co.elastic.clients.elasticsearch._types.query_dsl.Query> filters = new ArrayList<>();
+                filters.add(recentOfferQuery(List.of(Market.FR)));
+                if (baseFilter != null)
+                {
+                        filters.add(baseFilter);
+                }
 
                 List<Float> queryVector = new ArrayList<>(vector.length);
                 for (float value : vector)
@@ -2654,10 +2758,10 @@ public class ProductRepository implements DisposableBean {
                                 .queryVector(queryVector)
                                 .k(k)
                                 .numCandidates(Math.max(k * 2, 50))
+                                .filter(filters)
                 );
 
                 NativeQuery knnQuery = new NativeQueryBuilder()
-                                .withQuery(new CriteriaQuery(effectiveCriteria))
                                 .withKnnSearches(knnSearch)
                                 .withPageable(PageRequest.of(0, k))
                                 .withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
@@ -2665,18 +2769,6 @@ public class ProductRepository implements DisposableBean {
 
                 return elasticsearchOperations.search(knnQuery, Product.class, currentIndex());
         }
-
-	/**
-	 * Recent products, as {@link #aliveQuery(long, long, Collection)} for France: {@code lastChange} after
-	 * {@link #expirationClause()}, or a French best offer whose {@code expiresAt} is in the future (GOU-5705).
-	 *
-	 * @return Criteria representing recent updated products
-	 */
-	public Criteria getRecentProducts() {
-		return new Criteria().subCriteria(new Criteria()
-				.or("lastChange").greaterThan(expirationClause())
-				.or(MarketPriceFields.MIN_PRICE_EXPIRES_AT).greaterThan(System.currentTimeMillis()));
-	}
 
 	/**
 	 *

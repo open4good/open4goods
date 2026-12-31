@@ -6,7 +6,7 @@ language: fr
 tags:
   - "Consommation responsable"
 date: 2025-11-10T05:53:29Z
-updatedAt: 2025-11-10T05:53:29Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/comment-lutter-contre-la-surconsommation-des-equipements-electriques-et-electroniques/Articles-38-.png
@@ -102,7 +102,7 @@ Certaines y travaillent déjà, mais nous n'y arriverons que si les consommateur
 
 On pourrait croire que la technologie complique la sobriété. Pourtant, bien utilisée, elle peut être un **levier puissant** pour éviter la surconsommation.
 
-C'est ce que propose Nudger, par exemple : en évaluant les marques selon des critères ESG (Environnement, Social, Gouvernance), notre outil aide à acheter moins, mais mieux.
+C'est ce que propose Nudger, par exemple : en comparant les produits sur leur énergie, leur réparabilité et leur garantie, notre outil aide à acheter moins, mais mieux.
 
 L'idée n'est pas d'acheter plus de produits " verts ", mais d'apprendre à **identifier ceux qui ont réellement un impact moindre**.
 

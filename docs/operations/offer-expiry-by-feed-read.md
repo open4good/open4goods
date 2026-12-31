@@ -41,6 +41,17 @@ Sweep of group <datasourceConfigName> (DRY_RUN, offers before <epoch ms>): 1200 
 35 expired (20 shown), 12 moved shown, 0 updated, 0 noop, 0 failed, 3 of 41 previously expired came back in 850 ms
 ```
 
+The time in this line and `durationMs` leave out the pauses during a batch
+(GOU-5871). Each pause has two INFO lines, logger `BatchPause`:
+
+```text
+Sweep of group <datasourceConfigName> paused: scheduled full batch in progress
+Sweep of group <datasourceConfigName> resumed after a pause of 5315 s
+```
+
+`Sweep of the offers by feed read paused` is the pause before a group. The api
+checks for a batch before each group, so this line can appear when no group is due.
+
 `GET /feeds/expiry` on the api returns the last sweep of each group and its
 incomplete passes, sorted by name. It needs the admin role, like the other
 `FeedController` routes. It returns an empty list in `off`. A group never swept
@@ -67,6 +78,7 @@ api and move the file away.
 | `expiredShown` | the expired offers that are in `price.offers`, so shown on the site |
 | `movedShown` | shown offers the group still gives, but that a rule judging each feed alone would have made disappear: the product moved to a feed read after its old one |
 | `updated`, `noop`, `failed` | `on` only: products written; left as they were because they changed since the sweep read them, or because their newer state still waits in the indexation queue (the next aggregation applies the same rule), or were deleted; updates that failed |
+| `durationMs` | duration of the sweep, without its pauses during a batch |
 | `previousExpired` | products that the previous sweep left without any fresh offer of the group (at most 10 000 remembered per group) |
 | `cameBack` | among them, products to which the new pass gave an offer of the group again |
 
@@ -179,7 +191,7 @@ api and move the file away.
 
   When the pass is complete, the sweep itself may have failed (`ERROR Sweep of
   group ... failed: deferred to its next pass`), or still wait for the sweeps of
-  other groups: they run one at a time.
+  other groups, which run one at a time, or for the end of a batch.
 
 ## Deciding on `on`
 
@@ -228,6 +240,30 @@ listed above over the same window:
 The sweep has no cap on products per pass. It runs on its own thread
 (`feed-read-sweep-1`), one group after the other, and holds no thread of the
 shared `TaskScheduler`.
+
+The groups due at the same check go from the fewest `offers` at their last sweep
+to the most, then those never swept (GOU-5871).
+
+No sweep reads a new page of products while a batch runs, complete or of one
+vertical. A sweep due waits for the end of the batch. A running one finishes the
+page it has started, its write included, stops before the next one, then goes on
+from there. A feed read, a backup, the open data or the
+resource cleanup pauses nothing. An api stopped during a pause records nothing: the
+sweep runs again, from its first page, after the restart. The offers are still
+counted as of the start of the sweep, so a pause does not change what is expired;
+an offer the batch itself removed meanwhile is no longer counted.
+
+Known limits of the order and of the pause:
+
+- A group that becomes due once a large sweep has started waits for its end.
+- A sweep cut by a write error (`on` only) records a partial `offers` count: at the
+  next pass its group is swept earlier than its size calls for.
+- A short batch, started and ended between two checks (`sweep-interval`, 5
+  minutes), triggers neither a pause nor the index refresh that follows one. In
+  `on`, a sweep that starts less than 80 s after its end can read products as they
+  were before it, and put back an offer this batch had just dropped, until the next
+  aggregation of the product. Settle this before switching to `on`: batches of one
+  vertical on demand are becoming common.
 
 Switching modes needs a restart, which loses the reads waiting to settle. A pass
 already swept in `dry-run` is not swept again in `on`. Reads

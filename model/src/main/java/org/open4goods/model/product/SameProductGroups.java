@@ -92,6 +92,24 @@ public final class SameProductGroups {
 				|| (extraEnabledVerticals != null && extraEnabledVerticals.contains(vertical.getId()));
 	}
 
+	/**
+	 * Whether the pages of a vertical that stay separate link their near model (GOU-5753). Independent from
+	 * {@link #isEnabled}: the link changes neither offers nor lists.
+	 *
+	 * @param vertical              vertical, may be {@code null}
+	 * @param extraEnabledVerticals vertical ids enabled in one environment whatever their YAML flag (beta check), may
+	 *                              be {@code null}
+	 * @return {@code true} when the vertical is concerned and enabled by its flag or by the environment
+	 */
+	public static boolean isNearModelEnabled(VerticalConfig vertical, Set<String> extraEnabledVerticals) {
+		if (!isConcerned(vertical)) {
+			return false;
+		}
+		SameProductConfig config = vertical.getSameProduct();
+		return (config != null && config.isNearModel())
+				|| (extraEnabledVerticals != null && extraEnabledVerticals.contains(vertical.getId()));
+	}
+
 	private static boolean isConcerned(VerticalConfig vertical) {
 		return ProductDuplicateGroups.isConcerned(vertical) && !EXCLUDED_VERTICALS.contains(vertical.getId());
 	}
@@ -131,12 +149,22 @@ public final class SameProductGroups {
 	private static Report judge(String key, List<Product> members, VerticalConfig vertical,
 			SameProductCorrections corrections, long nowMillis, Duration maxOfferAge) {
 		String baseModel = StringUtils.substringAfterLast(key, ProductDuplicateGroups.KEY_SEPARATOR);
+		// The titles cite the model without its product number, which stays in the key (GOU-5881)
+		String citedModel = members.stream().map(member -> DuplicateGroupOutsiders.citedModel(member.model()))
+				.min(Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder())).orElse(baseModel);
 		Long masterId = members.getFirst().getDuplicateGroup().getMasterId();
 		SameProductConfig config = vertical.getSameProduct();
 		List<String> labelAttributes = config == null ? List.of() : config.getLabelAttributes();
+		List<String> rescaledAttributes = config == null ? List.of() : config.getRescaledLabelAttributes();
 		List<String> bundleTerms = config == null ? List.of() : config.getBundleTerms();
 		List<Page> pages = new ArrayList<>(members.stream().sorted(BY_ID)
-				.map(product -> SameProductProof.read(product, baseModel, labelAttributes, bundleTerms)).toList());
+				.map(product -> SameProductProof.read(product, baseModel, citedModel, labelAttributes, bundleTerms))
+				.toList());
+		// Next to a page that cites the model whole, a shortened one is another appliance: BM34WFU48411 is white,
+		// BM34WFU48411A anthracite. Without a product number, the end left out is a country or version code (GOU-5887)
+		if (!citedModel.equals(baseModel) && pages.stream().anyMatch(page -> page.wholeTitle() != null)) {
+			pages.replaceAll(Page::citedWholeOnly);
+		}
 		// An appliance alone before a lot, then the master page when it may be proven
 		pages.sort(Comparator.comparing((Page page) -> page.lot() != null)
 				.thenComparing(page -> !isProvable(page) || !isMaster(page, masterId)));
@@ -145,7 +173,7 @@ public final class SameProductGroups {
 		List<Page> proven = new ArrayList<>();
 		for (Page page : pages) {
 			if (isProvable(page) && correction(page, proven, corrections, Decision.SEPARATE) == null
-					&& contradictions(page, proven).isEmpty()) {
+					&& contradictions(page, proven, rescaledAttributes).isEmpty()) {
 				proven.add(page);
 			}
 		}
@@ -191,8 +219,8 @@ public final class SameProductGroups {
 		List<Page> joinedToProven = proven.isEmpty() ? List.of() : pagesOf(joined.getFirst());
 		for (Page page : others) {
 			Product product = page.product();
-			report = sum(report, store(separate(page, proven, joinedToProven, corrections), key, vertical,
-					List.of(product.gtin()), product));
+			report = sum(report, store(separate(page, proven, joinedToProven, corrections, rescaledAttributes), key,
+					vertical, List.of(product.gtin()), product));
 		}
 		return report;
 	}
@@ -216,12 +244,12 @@ public final class SameProductGroups {
 
 	/** Verdict of a page that stays separate. */
 	private static Verdict separate(Page page, List<Page> proven, List<Page> joined,
-			SameProductCorrections corrections) {
+			SameProductCorrections corrections, List<String> rescaledAttributes) {
 		Evidence correction = correction(page, joined, corrections, Decision.SEPARATE);
 		if (correction != null) {
 			return new Verdict(page, Confidence.CONTRADICTED, with(titleEvidence(page), correction));
 		}
-		List<Evidence> contradictions = contradictions(page, proven);
+		List<Evidence> contradictions = contradictions(page, proven, rescaledAttributes);
 		List<Evidence> evidence = new ArrayList<>(titleEvidence(page));
 		evidence.addAll(page.doubts());
 		evidence.addAll(contradictions);
@@ -276,8 +304,9 @@ public final class SameProductGroups {
 	}
 
 	/** Contradictions with the first witness that has some. */
-	private static List<Evidence> contradictions(Page page, List<Page> witnesses) {
-		return witnesses.stream().map(witness -> SameProductProof.contradictions(page, witness))
+	private static List<Evidence> contradictions(Page page, List<Page> witnesses, List<String> rescaledAttributes) {
+		return witnesses.stream()
+				.map(witness -> SameProductProof.contradictions(page, witness, rescaledAttributes))
 				.filter(evidence -> !evidence.isEmpty()).findFirst().orElse(List.of());
 	}
 

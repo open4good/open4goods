@@ -30,6 +30,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.Offers;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ProductSearchResponse;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.ReservedPlaces;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortOption;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.SortRequest;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.VerticalGroup;
@@ -154,15 +155,21 @@ public class EcoProductService {
             .thenComparing(ProductSummary::gtin, Comparator.nullsLast(Comparator.<String>naturalOrder()));
     private static final int SHEET_OFFERS = 3;
     private static final int USED_OFFERS = 5;
+    /**
+     * Principles of {@code explain_impact_score}, given as they are for every category and without category: a sentence
+     * holds whatever the matrix of a category, and names no criterion that only some categories weigh.
+     */
     private static final String PRINCIPLES = "L'ImpactScore note sur 20 l'impact environnemental d'un produit par "
             + "rapport aux autres produits de sa catégorie. Il combine plusieurs critères pondérés (consommation "
             + "d'énergie, réparabilité, durabilité, etc., selon la catégorie), à partir de données ouvertes (EPREL, "
             + "fabricants, indices officiels). La méthodologie est publique et ne dépend d'aucun partenariat "
             + "commercial. Un produit sans assez de données réelles n'est pas noté. En méthodologie 2, l'ImpactScore "
             + "est la moyenne des notes sur 20 des critères que le produit renseigne, pondérée par leurs poids : le "
-            + "poids d'un critère absent est réparti sur les autres (voir criteria de get_product). Les consommations "
-            + "sont comptées par cycle ou par an, sans rapport à la capacité : compare des produits de taille voisine "
-            + "(capacity).";
+            + "poids d'un critère absent est réparti sur les autres (voir criteria de get_product). Selon la catégorie "
+            + "et le critère, une consommation est comptée telle quelle ou rapportée à la capacité ou à la taille de "
+            + "l'appareil : explain_impact_score donne les critères d'une catégorie. La note et la position d'un "
+            + "produit valent pour toute sa catégorie, toutes capacités confondues ; capacity donne la capacité d'un "
+            + "produit, dans les catégories qui en ont une.";
 
     private final FrontApiClient frontApiClient;
     private final CategoryCatalogService catalog;
@@ -433,7 +440,9 @@ public class EcoProductService {
                         .map(label -> new PositionLevelView(label.level(),
                                 label.minBetterThan() == null ? null : ProductViewMapper.round(label.minBetterThan() * 100)))
                         .toList(),
-                PRINCIPLES,
+                category.reservedPlaces() == null ? PRINCIPLES
+                        : PRINCIPLES + " Un classement par ImpactScore donne d'abord "
+                                + reservedPlacesText(category.reservedPlaces()) + ".",
                 linkService.categoryUrl(category.verticalHomeUrl()),
                 linkService.methodologyUrl());
     }
@@ -529,9 +538,22 @@ public class EcoProductService {
         }
         String note = notes.isEmpty() ? null : String.join(" ", notes);
         return new SearchResult(categoryId, subcategory == null ? null : subcategory.id(),
-                byPrice ? "prix croissant" : "ImpactScore décroissant (" + linkService.methodologyUrl() + ")",
+                byPrice ? "prix croissant" : impactOrder(category.reservedPlaces(), linkService),
                 products, null, withOffersNote(note, activeOffersOnly),
                 products.isEmpty() || !includeLinks ? null : DISCLOSURE);
+    }
+
+    /** Label of front-api's ImpactScore order: the places the category reserves, if any (GOU-5744), then the scores. */
+    static String impactOrder(ReservedPlaces reserved, LinkService linkService) {
+        String order = "ImpactScore décroissant (" + linkService.methodologyUrl() + ")";
+        return reserved == null ? order
+                : order + ", après " + reservedPlacesText(reserved);
+    }
+
+    private static String reservedPlacesText(ReservedPlaces reserved) {
+        return "les " + reserved.places() + " premières places de la catégorie, réservées aux produits dont au moins "
+                + (int) Math.floor((reserved.minRealWeightCoverage() + 1e-9) * 100)
+                + " % du poids des critères est renseigné : un produit mieux noté peut suivre";
     }
 
     /**

@@ -739,11 +739,30 @@ class EcoProductServiceTest {
                 tuple("NOISE_LEVEL", "NOISE_LEVEL", 3.4),
                 tuple("WEIGHT", "Poids de l'objet", 3.4),
                 tuple("POWER_CONSUMPTION_OFF", "Consommation électrique (arrêt)", 2.3));
-        assertThat(result.principles()).contains("réparti sur les autres");
+        assertThat(result.principles()).contains("réparti sur les autres").doesNotContain("premières places");
+        // GOU-5825: a washing machine is rated on an index relative to its capacity, a consumption is not always raw
+        assertThat(result.principles()).contains("comptée telle quelle ou rapportée à la capacité ou à la taille")
+                .doesNotContain("sans rapport à la capacité");
+        assertThat(service.methodology(null).principles()).as("without category").isEqualTo(result.principles());
         assertThat(result.positionLevels()).extracting("minBetterThanPercent").containsExactly(90.0, 50.0);
         assertThat(result.methodologyUrl()).isEqualTo("https://nudger.fr/impact-score");
         assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("INTERNAL");
         assertThatThrownBy(() -> service.methodology("wine-cooler")).hasMessageContaining("non couverte");
+    }
+
+    @Test
+    void methodologySaysThatTheFirstPlacesAreReserved() {
+        // GOU-5744
+        server.reset();
+        String rule = "\"reservedPlaces\": {\"places\": 10, \"minRealWeightCoverage\": 0.8}, \"id\"";
+        server.expect(manyTimes(), requestTo(Matchers.startsWith(FRONT + "/category?"))).andRespond(
+                withSuccess(fixture("categories.json").replace("\"id\"", rule), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/category/washing-machine")))
+                .andRespond(withSuccess(fixture("category-washing-machine.json"), MediaType.APPLICATION_JSON));
+
+        assertThat(service.methodology("washing-machine").principles()).endsWith(" Un classement par ImpactScore donne "
+                + "d'abord les 10 premières places de la catégorie, réservées aux produits dont au moins 80 % du poids des "
+                + "critères est renseigné : un produit mieux noté peut suivre.");
     }
 
     @Test

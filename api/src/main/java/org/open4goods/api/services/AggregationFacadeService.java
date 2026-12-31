@@ -16,6 +16,7 @@ import org.open4goods.api.config.yml.BrandReliabilityFlag;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.api.services.aggregation.services.batch.scores.Attribute2ScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.BrandReliabilityAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.BrandScoresAggregationService;
@@ -184,12 +185,13 @@ public class AggregationFacadeService {
 	 *
 	 * @param vertical vertical configuration
 	 * @param products products to score; modified in-place
+	 * @return the normalization applied to each score, for the ImpactScore scale file (GOU-5818)
 	 */
-	public void score(final VerticalConfig vertical, final Set<Product> products) {
+	public Map<String, AppliedScale> score(final VerticalConfig vertical, final Set<Product> products) {
 		logger.info("Score batching for {} products in {}", products.size(), vertical.getId());
 
 		ScoringBatchedAggregator batchAgg = getScoringAggregator();
-		batchAgg.score(products, verticalConfigService.getConfigByIdOrDefault(vertical.getId()));
+		return batchAgg.score(products, verticalConfigService.getConfigByIdOrDefault(vertical.getId()));
 	}
 
 	/**

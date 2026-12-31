@@ -27,7 +27,14 @@ import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.ElasticsearchErrorCause;
 import org.springframework.data.elasticsearch.core.MultiGetItem;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.query.Criteria;
 import org.springframework.data.elasticsearch.core.query.CriteriaQuery;
@@ -88,13 +95,44 @@ class ProductRepositoryTest
         assertThat(lookup.failedIds()).containsExactly(8690842629433L);
     }
 
+    /** GOU-5754: a lookup that fails is left out of the result, but not without a trace. */
+    @Test
+    void multiGetFieldsLogsTheFailedLookupsAndKeepsTheOthers()
+    {
+        MultiGetItem.Failure failure = MultiGetItem.Failure.of(Product.DEFAULT_REPO, null, "8690842629433",
+                new IllegalStateException("shard down"), null);
+        // What Spring Data gives for an error of Elasticsearch: no exception
+        MultiGetItem.Failure rejected = MultiGetItem.Failure.of(Product.DEFAULT_REPO, null, "3666749000000", null,
+                new ElasticsearchErrorCause("es_rejected_execution_exception", "queue full", null, null, List.of(), List.of()));
+        when(elasticsearchOperations.multiGet(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
+                .thenReturn(List.of(MultiGetItem.of(new Product(7333394145372L), null), MultiGetItem.of(null, failure), MultiGetItem.of(null, rejected), MultiGetItem.of(null, null)));
+        Logger logger = (Logger) LoggerFactory.getLogger(ProductRepository.class);
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            assertThat(repository.multiGetFields(List.of(7333394145372L, 8690842629433L, 3666749000000L, 1L), "id"))
+                    .containsOnlyKeys(7333394145372L);
+        } finally {
+            logger.detachAppender(logs);
+        }
+
+        assertThat(logs.list).filteredOn(event -> event.getLevel() == Level.ERROR)
+                .satisfiesExactly(event -> {
+                    assertThat(event.getFormattedMessage()).contains("8690842629433");
+                    // Logged with its stack trace
+                    assertThat(event.getThrowableProxy().getMessage()).isEqualTo("shard down");
+                }, event -> assertThat(event.getFormattedMessage()).contains("3666749000000", "queue full"));
+    }
+
     @Test
     void knnSearchByEmbeddingAddsGuardrailsToQuery()
     {
         when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(searchHits);
 
-        Criteria baseCriteria = new Criteria("vertical").is("phones");
-        repository.knnSearchByEmbedding(new float[] {0.1f, 0.2f}, baseCriteria, 3);
+        co.elastic.clients.elasticsearch._types.query_dsl.Query phones = co.elastic.clients.elasticsearch._types.query_dsl.Query
+                .of(q -> q.term(t -> t.field("vertical").value("phones")));
+        repository.knnSearchByEmbedding(new float[] {0.1f, 0.2f}, phones, 3);
 
         ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
         verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
@@ -104,7 +142,10 @@ class ProductRepositoryTest
 
         assertThat(knnSearch.k()).isEqualTo(3);
         assertThat(knnSearch.queryVector()).containsExactly(0.1f, 0.2f);
-        assertThat(knnSearch.filter()).isEmpty();
+        // Filter of the neighbours, not query of the request: Elasticsearch would unite the two
+        assertThat(knnSearch.filter()).hasSize(2).contains(phones);
+        assertThat(submittedQuery.getQuery()).isNull();
+        assertThat(submittedQuery.getSpringDataQuery()).isNull();
         assertThat(submittedQuery.getPageable().getPageSize()).isEqualTo(3);
         assertProductProjection(submittedQuery.getSourceFilter());
     }
@@ -112,7 +153,7 @@ class ProductRepositoryTest
     @Test
     void knnSearchByEmbeddingRejectsEmptyVectors()
     {
-        assertThatThrownBy(() -> repository.knnSearchByEmbedding(new float[0], new Criteria("vertical"), 2))
+        assertThatThrownBy(() -> repository.knnSearchByEmbedding(new float[0], null, 2))
                         .isInstanceOf(IllegalArgumentException.class)
                         .hasMessageContaining("Embedding vector must not be empty");
     }

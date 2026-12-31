@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.Iterator;
 import java.util.stream.Stream;
@@ -29,13 +30,17 @@ import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.product.TwinAttributes;
 import org.open4goods.model.product.TwinOffers;
+import org.open4goods.model.product.VariantLines;
+import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -104,8 +109,24 @@ public class BatchService {
 	private EprelMatchMetrics eprelMatchMetrics = new EprelMatchMetrics(null);
 	private SameProductSettings sameProduct = SameProductSettings.DEFAULT;
 
+	/** Google clicks of the product pages, which elect the line heads (ADR 0031 section 4); none by default. */
+	private ProductPageClicks pageClicks = new ProductPageClicks(null);
+
+	/** Clicks read by the batch in progress; {@code null} until its first vertical with variants asks for them. */
+	private ClicksOfRun clicksOfRun;
+
+	/** Clicks of one batch by product id, {@code null} inside when Search Console gave none. */
+	private record ClicksOfRun(Map<Long, Long> clicks) {
+	}
+
 	/** Storage of the monthly ImpactScore snapshots; {@code null} disables them. */
 	private ImpactScoreSnapshotRepository impactScoreSnapshotRepository;
+
+	/** ImpactScore history files (GOU-5818), {@code null} when disabled. */
+	private ImpactScoreHistoryWriter impactScoreHistoryWriter;
+
+	/** Index of the weekly points of the products, built from the files of the writer (GOU-5827). */
+	private ImpactScoreHistoryIndexer impactScoreHistoryIndexer;
 
 	/** File present while a batch runs, complete or of one vertical, read by the deployments (GOU-2106). */
 	private BatchRunningMarker batchRunningMarker;
@@ -185,6 +206,28 @@ public class BatchService {
 	}
 
 	/**
+	 * Replaces the reader of the Google clicks of the product pages, read once per batch for the line heads (ADR 0031
+	 * section 4). Without it, the heads follow the master order alone.
+	 *
+	 * @param pageClicks the reader
+	 */
+	public void setPageClicks(ProductPageClicks pageClicks) {
+		this.pageClicks = pageClicks;
+	}
+
+	/** The clicks of the batch in progress, read at the first call of the batch only. */
+	synchronized Map<Long, Long> clicksOfRun() {
+		if (clicksOfRun == null) {
+			clicksOfRun = new ClicksOfRun(pageClicks.read(timings));
+		}
+		return clicksOfRun.clicks();
+	}
+
+	private synchronized void forgetClicksOfRun() {
+		clicksOfRun = null;
+	}
+
+	/**
 	 * Freezes the nightly batch during a clean reindex of the global index (ADR 0026, section 6): the score cleanup
 	 * writes without the {@code ProductIndexWriter}, so the new index would miss its writes. The realtime ingestion
 	 * and the price sweep keep running.
@@ -206,6 +249,24 @@ public class BatchService {
 	 */
 	public void setImpactScoreSnapshotRepository(ImpactScoreSnapshotRepository impactScoreSnapshotRepository) {
 		this.impactScoreSnapshotRepository = impactScoreSnapshotRepository;
+	}
+
+	/**
+	 * Enables the ImpactScore history files written after each batch of a vertical (GOU-5818).
+	 *
+	 * @param impactScoreHistoryWriter the history writer, {@code null} to disable it
+	 */
+	public void setImpactScoreHistoryWriter(ImpactScoreHistoryWriter impactScoreHistoryWriter) {
+		this.impactScoreHistoryWriter = impactScoreHistoryWriter;
+	}
+
+	/**
+	 * Sets the index updated after the history files of each vertical (GOU-5827).
+	 *
+	 * @param impactScoreHistoryIndexer the indexer, {@code null} to disable it
+	 */
+	public void setImpactScoreHistoryIndexer(ImpactScoreHistoryIndexer impactScoreHistoryIndexer) {
+		this.impactScoreHistoryIndexer = impactScoreHistoryIndexer;
 	}
 
 	/**
@@ -271,6 +332,9 @@ public class BatchService {
 	 * below which - and only below which - product resource files are stored.
 	 */
 	private static final int SHARD_DEPTH = 3;
+
+	/** Most unknown words after a name written in the log of a vertical. */
+	private static final int MAX_LOGGED_UNKNOWN_WORDS = 20;
 
 	/**
 	 * Product fields read to compute the cache keys of {@code cleanOrphanResources} (see {@code Resource.path}).
@@ -704,13 +768,15 @@ public class BatchService {
 	}
 
 	/**
-	 * Daily batch of every vertical ({@code batch.cron}, 13:00 by default). It is never skipped because of another
-	 * batch: it waits for its end, with a WARN, then runs (GOU-5091).
+	 * Daily batch of every vertical ({@code batch.cron}, 13:00 by default), with an optional second start in the evening
+	 * ({@code batch.evening-cron}, off by default, GOU-5869). It is never skipped because of another batch: it waits for
+	 * its end, with a WARN, then runs (GOU-5091).
 	 *
 	 * <p>The marker is held from the wait on: a deployment postponed by the batch in progress would otherwise restart
 	 * the api between the two batches, and the daily one would be lost.
 	 */
 	@Scheduled(cron = "${batch.cron:0 0 13 * * ?}")
+	@Scheduled(cron = "${batch.evening-cron:-}")
 	public void scheduledBatch() {
 		if (skippedForReindex()) {
 			return;
@@ -759,6 +825,13 @@ public class BatchService {
 	}
 
 	/**
+	 * @return the name of the batch in progress, complete or of one vertical, {@code null} without one
+	 */
+	public String runningBatch() {
+		return slot.running();
+	}
+
+	/**
 	 * Runs a batch that holds the {@link #slot}, under the marker, then releases both, failure included: a failed batch
 	 * must neither refuse the next ones nor hold the deployments until the marker gets stale.
 	 *
@@ -768,6 +841,7 @@ public class BatchService {
 	 */
 	private void runAndRelease(Runnable batch) {
 		try {
+			forgetClicksOfRun();
 			batchRunningMarker.begin();
 			try {
 				IndexationRejections.Snapshot rejectionsAtStart = rejections();
@@ -781,6 +855,7 @@ public class BatchService {
 				batchRunningMarker.end();
 			}
 		} finally {
+			forgetClicksOfRun();
 			slot.release();
 		}
 	}
@@ -1059,13 +1134,19 @@ public class BatchService {
 			// We only score the products that are not excluded
 			Set<Product> scorable = cohort.stream().filter(e-> !e.isExcluded()).collect(Collectors.toSet());
 			logger.info("Will score {} products on a total of {}", scorable.size(), cohort.size());
-			aggregationFacadeService.score(vertical, scorable);
+			Map<String, AppliedScale> scales = aggregationFacadeService.score(vertical, scorable);
 			clearObsoleteScores(allProducts, vertical);
 			if (!impactScoreChecksPass(vertical, scorable)) {
 				timings.info("Batch of vertical {} : not indexed, ImpactScore checks failed, {} s", vertical.getId(), seconds(start));
 				return;
 			}
 			snapshotImpactScore(vertical, cohort);
+			if (impactScoreHistoryWriter != null) {
+				impactScoreHistoryWriter.write(vertical, cohort, scales);
+			}
+			if (impactScoreHistoryIndexer != null) {
+				impactScoreHistoryIndexer.index(vertical.getId());
+			}
 		} catch (Exception e) {
 			// Scores are cleared before being rebuilt: indexing now would persist partial results
 			logger.error("Scoring failed for vertical {} : nothing is indexed for this run", vertical.getId(), e);
@@ -1075,7 +1156,7 @@ public class BatchService {
 		long scored = System.nanoTime();
 
 		assignDuplicateGroups(allProducts, vertical);
-		assignSameProductGroups(allProducts, vertical, sameProduct);
+		assignSameProductGroups(allProducts, vertical, sameProduct, this::clicksOfRun);
 
 		////////////////////
 		//  Persisting
@@ -1165,6 +1246,21 @@ public class BatchService {
 	 */
 	static void assignSameProductGroups(Collection<Product> products, VerticalConfig vertical,
 			SameProductSettings settings) {
+		assignSameProductGroups(products, vertical, settings, () -> null);
+	}
+
+	/**
+	 * Same, the line heads of a vertical with variants being the pages with the most Google clicks (ADR 0031
+	 * section 4).
+	 *
+	 * @param products every product of the vertical, with its duplicate group
+	 * @param vertical the vertical being batched
+	 * @param settings environment list and corrections table
+	 * @param clicks   clicks by product id of the batch, asked only by a vertical with variants; {@code null} gives
+	 *                 the master order alone
+	 */
+	static void assignSameProductGroups(Collection<Product> products, VerticalConfig vertical,
+			SameProductSettings settings, Supplier<Map<Long, Long>> clicks) {
 		try {
 			List<Product> cohort = new ArrayList<>();
 			for (Product product : products) {
@@ -1179,20 +1275,15 @@ public class BatchService {
 			}
 			long now = System.currentTimeMillis();
 			Duration maxOfferAge = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
+			if (VariantLines.isConcerned(vertical)) {
+				assignVariantLines(cohort, vertical, settings, now, maxOfferAge, clicks.get());
+				return;
+			}
 			boolean enabled = SameProductGroups.isEnabled(vertical, settings.enabledVerticals());
 			SameProductGroups.Report report = SameProductGroups.assign(cohort, vertical, settings.corrections(), now,
 					maxOfferAge);
 			if (enabled) {
-				TwinOffers.groups(cohort).values().forEach(group -> {
-					group.forEach(page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge)));
-					try {
-						group.forEach(page -> page.getModelGroup().setTwinAttributes(
-								TwinAttributes.of(page, group, vertical.getAttributesConfig())));
-					} catch (RuntimeException e) {
-						logger.error("Attributes of the twins could not be computed for the group {} of vertical {}",
-								group.getFirst().getModelGroup().getGtins(), vertical.getId(), e);
-					}
-				});
+				joinTwins(cohort, vertical, now, maxOfferAge);
 			}
 			timings.info("Same product proof of vertical {} (joined view {}) : {} certain pages, {} unproven, {} "
 					+ "contradicted, {} corrected by the table, {} pages joined in {} groups", vertical.getId(),
@@ -1202,6 +1293,43 @@ public class BatchService {
 		} catch (RuntimeException e) {
 			logger.error("Same product proof could not be computed for vertical {}", vertical.getId(), e);
 		}
+	}
+
+	/**
+	 * Names, proof and lines of a vertical whose matrix declares variant axes (ADR 0031, GOU-5759), instead of the
+	 * same product rule of the duplicate groups. Computed whatever {@code variants.enabled}; the exact duplicates of a
+	 * line only get the offers and attributes of their twins once the flag or the environment list turns it on. The
+	 * heads are the pages with the most clicks, then the master order; without clicks, the master order alone.
+	 */
+	private static void assignVariantLines(List<Product> cohort, VerticalConfig vertical, SameProductSettings settings,
+			long now, Duration maxOfferAge, Map<Long, Long> clicks) {
+		boolean enabled = VariantLines.isEnabled(vertical, settings.variantVerticals());
+		VariantLines.Report report = VariantLines.assign(cohort, vertical, settings.corrections(), now, maxOfferAge,
+				clicks);
+		VariantSummaries.assign(cohort, vertical, now, maxOfferAge);
+		if (enabled) {
+			joinTwins(cohort, vertical, now, maxOfferAge);
+		}
+		timings.info("Variant lines of vertical {} (variants {}) : {} named pages, {} certain, {} unproven, {} "
+				+ "contradicted, {} corrected by the table, {} pages in {} lines, {} pages joined as the same product, "
+				+ "{} pages with an unknown word after the name {}", vertical.getId(),
+				enabled ? "enabled" : "disabled", report.named(), report.certain(), report.unproven(),
+				report.contradicted(), report.corrected(), report.linedPages(), report.lines(), report.samePages(),
+				report.unknownWordPages(), report.unknownWords().entrySet().stream().limit(MAX_LOGGED_UNKNOWN_WORDS).toList());
+	}
+
+	/** The offers and missing attributes of their twins on the pages joined as one product (GOU-5504, GOU-5506). */
+	private static void joinTwins(List<Product> cohort, VerticalConfig vertical, long now, Duration maxOfferAge) {
+		TwinOffers.groups(cohort).values().forEach(group -> {
+			group.forEach(page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge)));
+			try {
+				group.forEach(page -> page.getModelGroup().setTwinAttributes(
+						TwinAttributes.of(page, group, vertical.getAttributesConfig())));
+			} catch (RuntimeException e) {
+				logger.error("Attributes of the twins could not be computed for the group {} of vertical {}",
+						group.getFirst().getModelGroup().getGtins(), vertical.getId(), e);
+			}
+		});
 	}
 
 	/**

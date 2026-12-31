@@ -250,7 +250,8 @@ public final class FrontApiDtos {
     /** Category as listed by {@code GET /category}. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Category(String id, Boolean enabled, Integer order, String verticalHomeTitle,
-            String verticalHomeDescription, String verticalHomeUrl, List<SubCategory> subCategories) {
+            String verticalHomeDescription, String verticalHomeUrl, List<SubCategory> subCategories,
+            ReservedPlaces reservedPlaces) {
     }
 
     /**
@@ -306,6 +307,14 @@ public final class FrontApiDtos {
     public record ImpactScoreConfig(Map<String, Double> criteriasPonderation, Integer methodologyVersion,
             String methodologyRevision, Double minRealWeightCoverage, List<PositionLabel> positionLabels,
             List<BrandCriterionSource> brandCriteria) {
+    }
+
+    /**
+     * First places reserved to the products whose criteria are filled in enough (front-api
+     * {@code ImpactScoreReservedPlacesDto}, GOU-5744); absent from front-api's answer while a category has none.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ReservedPlaces(int places, double minRealWeightCoverage) {
     }
 
     /**

@@ -49,8 +49,8 @@ class CssContextStartupTest {
     }
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withUserConfiguration(PropertiesOnly.class, CssEligibilityService.class, CssProductInputMapper.class,
-                    CssDryRunService.class, CssDryRunController.class, CssSyncConfig.class, CssSyncService.class,
+            .withUserConfiguration(PropertiesOnly.class, CssEligibilityService.class, CssDuplicateOffers.class,
+                    CssProductInputMapper.class, CssDryRunService.class, CssDryRunController.class, CssSyncConfig.class, CssSyncService.class,
                     CssDryRunStartupRunner.class, CssSyncStatsService.class, CssVerdictService.class)
             .withBean(ProductRepository.class, () -> mock(ProductRepository.class))
             .withBean(VerticalsConfigService.class, () -> mock(VerticalsConfigService.class))
@@ -69,6 +69,7 @@ class CssContextStartupTest {
             assertThat(context).doesNotHaveBean(CssDryRunController.class);
             assertThat(context).doesNotHaveBean(CssDryRunService.class);
             assertThat(context).doesNotHaveBean(CssProductInputMapper.class);
+            assertThat(context).doesNotHaveBean(CssDuplicateOffers.class);
             assertThat(context).doesNotHaveBean(CssSyncService.class);
             assertThat(context).doesNotHaveBean(CssDryRunStartupRunner.class);
             assertThat(context).doesNotHaveBean(CssSyncStatsService.class);
@@ -94,6 +95,7 @@ class CssContextStartupTest {
             assertThat(context).hasSingleBean(CssDryRunController.class);
             assertThat(context).hasSingleBean(CssDryRunService.class);
             assertThat(context).hasSingleBean(CssProductInputMapper.class);
+            assertThat(context).hasSingleBean(CssDuplicateOffers.class);
             assertThat(context).doesNotHaveBean(CssSyncService.class);
         });
     }

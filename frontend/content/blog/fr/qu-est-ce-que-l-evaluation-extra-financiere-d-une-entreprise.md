@@ -7,7 +7,7 @@ tags:
   - "ESG"
   - "Impact environnemental"
 date: 2025-09-22T03:23:24Z
-updatedAt: 2025-09-22T03:23:24Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/qu-est-ce-que-l-evaluation-extra-financiere-d-une-entreprise/Articles-25-.png
@@ -71,7 +71,7 @@ Contrairement à ce que l'on pourrait croire, l'évaluation extra-financière n'
 
 Le terme peut donner l'impression que l'extra-financier est secondaire, voire facultatif. En réalité, il devient de plus en plus **central**. De nouvelles réglementations européennes comme la **CSRD (Corporate Sustainability Reporting Directive)** obligent les grandes entreprises à publier des informations extra-financières détaillées et vérifiées.
 
-Autrement dit, ce qui était hier un “plus” devient aujourd'hui une **obligation légale et stratégique**. Et aujourd'hui, Nudger s'impose comme un pivot dans l'interprétation de ces données en les faisant ruisseler vers l'utilisateur final (le consommateur, vous !) au travers de notre Impact Score qui en tient compte.
+Autrement dit, ce qui était hier un “plus” devient aujourd'hui une **obligation légale et stratégique**. L'Impact Score de Nudger, lui, ne s'appuie pas sur ces informations : il compare les produits d'une même catégorie sur leurs caractéristiques (énergie, réparabilité, garantie).
 
 
 Ainsi, l'évaluation extra-financière d'une entreprise, c'est la mesure de tout ce qui ne se voit pas dans les comptes mais qui fait la différence dans un monde en mutation : son impact sur la planète, ses pratiques sociales, la transparence de sa gouvernance. C'est un outil devenu indispensable pour comprendre non seulement la performance actuelle d'une entreprise, mais surtout sa **capacité à durer**.

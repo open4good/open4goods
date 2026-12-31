@@ -32,6 +32,8 @@ public enum SeoTemplate {
     AUTRE("autre");
 
     private static final Pattern PRODUCT_SEGMENT = Pattern.compile("^\\d{6,}-.+$");
+    /** Longest GTIN (GTIN-14). */
+    private static final int MAX_GTIN_DIGITS = 14;
     private static final Pattern CATEGORY_SEGMENT = Pattern.compile("^[a-z]+(?:-[a-z]+)*$");
 
     private final String id;
@@ -82,6 +84,26 @@ public enum SeoTemplate {
             return SOUS_CATEGORIE;
         }
         return AUTRE;
+    }
+
+    /**
+     * The GTIN of a product page URL, read like the Nuxt product route: the digits that start its product segment.
+     *
+     * @param pageUrl page URL (absolute, or a bare path), may be {@code null}
+     * @return the GTIN as a number, {@code null} when the URL is not a {@link #FICHE}
+     */
+    public static Long productGtin(String pageUrl) {
+        String path = pathOf(pageUrl);
+        if (path.isEmpty() || classify(pageUrl) != FICHE) {
+            return null;
+        }
+        for (String segment : path.substring(1).split("/")) {
+            if (PRODUCT_SEGMENT.matcher(segment).matches()) {
+                String digits = segment.substring(0, segment.indexOf('-'));
+                return digits.length() > MAX_GTIN_DIGITS ? null : Long.valueOf(digits);
+            }
+        }
+        return null;
     }
 
     /** Lower-cased path of the URL without query, fragment or trailing slash ({@code ""} for the root). */
