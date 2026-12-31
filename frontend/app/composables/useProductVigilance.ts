@@ -7,9 +7,9 @@ import {
   mdiApproximatelyEqual,
   mdiDatabaseAlertOutline,
 } from '@mdi/js'
-import type { ProductDto } from '~~/shared/api-client'
+import type { ImpactScoreConfigDto, ProductDto } from '~~/shared/api-client'
 import { normalizeTimestamp } from '~/utils/date-parsing'
-import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
+import { resolveLowCoverage } from '~/utils/_impact-score-v2'
 import { hasConflictingAttributes } from '~/utils/_product-conflicts'
 import { resolveNearModelNotice } from '~/utils/_near-model'
 
@@ -20,8 +20,10 @@ export interface VigilanceAlert {
   color: string
 }
 
+/** `impactScoreConfig` is the one of the product's category: every caller passes the same (GOU-5788). */
 export function useProductVigilance(
-  productRef: Ref<ProductDto | null | undefined>
+  productRef: Ref<ProductDto | null | undefined>,
+  impactScoreConfig: Ref<ImpactScoreConfigDto | null | undefined>
 ) {
   const isEndOfLife = computed(() => {
     const product = productRef.value
@@ -39,11 +41,12 @@ export function useProductVigilance(
     return hasConflictingAttributes(productRef.value)
   })
 
-  const isLowDataQuality = computed(() => {
-    const product = productRef.value
-    if (!product) return false
-    return isDataQualityBelowCategoryAverage(product)
-  })
+  const lowCoverage = computed(() =>
+    resolveLowCoverage(
+      productRef.value?.scores?.impactScore,
+      impactScoreConfig.value
+    )
+  )
 
   const isLowCompetition = computed(() => {
     const product = productRef.value
@@ -80,7 +83,7 @@ export function useProductVigilance(
         color: 'error',
       })
     }
-    if (isLowDataQuality.value) {
+    if (lowCoverage.value) {
       list.push({
         key: 'quality',
         titleKey: 'product.vigilance.quality.title',
@@ -112,7 +115,7 @@ export function useProductVigilance(
   return {
     isEndOfLife,
     hasConflictingAttributes: hasConflictingAttributesAlert,
-    isLowDataQuality,
+    lowCoverage,
     isLowCompetition,
     hasNearModel,
     alerts,
