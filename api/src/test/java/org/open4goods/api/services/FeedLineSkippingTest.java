@@ -31,6 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.dto.LineRegistryPassReport;
 import org.open4goods.api.model.PassIncompleteCause;
+import org.open4goods.api.services.FeedReadJournalService.PassResume;
 import org.open4goods.api.services.OfferExpiryByFeedRead.PassVerdict;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.api.services.store.DataFragmentStoreService;
@@ -546,6 +547,58 @@ class FeedLineSkippingTest {
 		assertThat(expiry.isExpired(offer, Long.valueOf(GTIN))).isFalse();
 		assertThat(kept(GTIN)).containsExactly("a 20.0");
 		assertThat(kept(OTHER.gtin())).containsExactly("other 50.0");
+	}
+
+	/**
+	 * The api stops while the second file of a pass is downloaded (GOU-5870): its read, started, ends INTERRUPTED without
+	 * a line. Nothing is merged at the stop. The pass resumed reads this file alone (GOU-5539) and the journal proves the
+	 * pass again, but the run opened again goes on from the observations left by the stop and did not read the first
+	 * file itself. Either is enough: merged as incomplete, it removes nothing at once, neither the offers of the file
+	 * cut nor those of the first one.
+	 */
+	@Test
+	void aPassCutByAStopDuringADownloadThenResumedRemovesNothingAtOnce() throws Exception {
+		followOffers();
+		DataSourceProperties files = group(FILES);
+		files.getCsvDatasource().setDatasourceUrls(new LinkedHashSet<>(List.of(FILE_A, FILE_B)));
+		long pass = 0;
+		for (int day = 0; day < 2; day++) {
+			now.addAndGet(DAY);
+			pass = journal.startPass(List.of(files), List.of(files));
+			read(FILES, FILE_A, pass, FeedReadOutcome.OK, 2, row("a", 20), OTHER);
+			read(FILES, FILE_B, pass, FeedReadOutcome.OK, 2, THIRD, FOURTH);
+		}
+		long merged = pass;
+
+		now.addAndGet(DAY);
+		long cut = journal.startFullPass(List.of(files));
+		assertThat(read(FILES, FILE_A, cut, FeedReadOutcome.OK, 2, row("a", 20), OTHER)).doesNotContain(GTIN);
+		assertThat(read(FILES, FILE_B, cut, FeedReadOutcome.INTERRUPTED, 0)).isEmpty();
+		journal.stoppedWithoutLoss(true);
+		assertThat(lastReport(FILES).runId()).as("nothing merged at the stop").isEqualTo(merged);
+		assertThat(handedOver()).isEmpty();
+
+		// The api starts again and resumes the pass at the file it did not read
+		now.addAndGet(Duration.ofMinutes(3).toMillis());
+		journal = new FeedReadJournalService(dir.resolve("journal.json"), clock);
+		followOffers();
+		PassResume resume = journal.resumeFullPass(List.of(files), Duration.ofHours(16), 3, true);
+		assertThat(resume.refusal()).isNull();
+		assertThat(resume.startedAt()).isEqualTo(cut);
+		assertThat(resume.feedKeys()).containsExactly(FeedKeys.of(FILES, FILE_B));
+		tick();
+		assertThat(lastReport(FILES).runId()).as("nothing merged before the file is read").isEqualTo(merged);
+
+		read(FILES, FILE_B, cut, FeedReadOutcome.OK, 2, THIRD, FOURTH);
+		assertThat(expiry.verdict(FILES, cut)).as("the journal proves the pass again").isEqualTo(PassVerdict.COMPLETE);
+		assertThat(lastReport(FILES).runId()).isEqualTo(cut);
+		assertThat(lastReport(FILES).kind()).isEqualTo("PASS_INCOMPLETE");
+		assertThat(lastReport(FILES).unfollowed()).isZero();
+		assertThat(handedOver()).isEmpty();
+		assertThat(kept(GTIN)).containsExactly("a 20.0");
+		assertThat(kept(OTHER.gtin())).containsExactly("other 50.0");
+		assertThat(kept(THIRD.gtin())).containsExactly("third 60.0");
+		assertThat(kept(FOURTH.gtin())).containsExactly("fourth 70.0");
 	}
 
 	/** Criterion: registry lost. The first complete pass that follows tells which older offers are gone. */
