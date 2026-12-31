@@ -52,6 +52,11 @@ export const LOCALIZED_ROUTE_PATHS = {
     'de-AT': '/nudger-weiterempfehlen',
     'fr-BE': '/relayer-nudger',
   },
+  press: {
+    'fr-FR': '/presse',
+    'de-AT': '/presse',
+    'fr-BE': '/presse',
+  },
   releases: {
     'fr-FR': '/versions',
     'de-AT': '/versionen',

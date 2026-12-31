@@ -44,6 +44,7 @@ describe('TheMainFooterContent', () => {
 
     expect(openData).toBeGreaterThanOrEqual(0)
     expect(hrefs[openData + 1]).toBe('/relayer-nudger')
+    expect(hrefs[openData + 2]).toBe('/presse')
   })
 
   it.each([

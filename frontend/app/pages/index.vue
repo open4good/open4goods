@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { resolveSiteFigures } from '~/utils/_site-figures'
 import { isRouteInEdition } from '~~/shared/utils/edition-indexing'
 import {
   normalizeLocale,
@@ -89,62 +90,21 @@ const { data: affiliationPartnersCount } = await useAsyncData<number>(
   }
 )
 
-const heroPartnersCount = computed(() => {
-  const statsCount = categoriesStats.value?.affiliationPartnersCount
+const siteFigures = computed(() => resolveSiteFigures(categoriesStats.value))
 
-  if (typeof statsCount === 'number' && Number.isFinite(statsCount)) {
-    return statsCount
-  }
+const heroPartnersCount = computed(
+  () => siteFigures.value.partnersCount ?? affiliationPartnersCount.value ?? 0
+)
 
-  return affiliationPartnersCount.value ?? 0
-})
+const openDataMillions = computed(() => siteFigures.value.openDataMillions)
 
-const openDataMillions = computed(() => {
-  const gtinCount = categoriesStats.value?.gtinOpenDataItemsCount
-  const isbnCount = categoriesStats.value?.isbnOpenDataItemsCount
-  // Counts come from the published manifest: a missing one hides the figure.
-  if (
-    typeof gtinCount !== 'number' ||
-    !Number.isFinite(gtinCount) ||
-    typeof isbnCount !== 'number' ||
-    !Number.isFinite(isbnCount)
-  ) {
-    return undefined
-  }
-  const totalCount = gtinCount + isbnCount
+const impactScoreProductsCount = computed(
+  () => siteFigures.value.ratedProductsCount
+)
 
-  if (totalCount <= 0) {
-    return undefined
-  }
-
-  const roundedMillions = Math.round(totalCount / 1_000_000)
-
-  return roundedMillions > 0 ? roundedMillions : undefined
-})
-
-const impactScoreProductsCount = computed(() => {
-  const count = categoriesStats.value?.impactScoreProductsCount
-
-  if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) {
-    return undefined
-  }
-
-  return count
-})
-
-const impactScoreCategoriesCount = computed(() => {
-  const detailedStats = categoriesStats.value?.detailedStats
-
-  if (!detailedStats) {
-    return undefined
-  }
-
-  const count = Object.values(detailedStats).filter(
-    stats => (stats.ratedProducts ?? 0) > 0
-  ).length
-
-  return count
-})
+const impactScoreCategoriesCount = computed(
+  () => siteFigures.value.ratedCategoriesCount
+)
 
 const productsCount = computed(() => {
   const count = categoriesStats.value?.productsCountSum

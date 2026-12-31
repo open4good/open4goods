@@ -3429,6 +3429,7 @@
           "legal": "Legal notice",
           "openData": "Open data",
           "relay": "Share Nudger",
+          "press": "Press",
           "openSource": "Open source",
           "rankingPolicy": "Ranking and listing",
           "privacy": "Privacy policy"
@@ -4419,6 +4420,86 @@
         "l4": "The GTIN/EAN catalogue and the ISBN export are published every week as open data (ODbL 1.0): {domain}/opendata.",
         "l5": "The code is open ({domain}/opensource): you can check the method and reuse it."
       }
+    }
+  },
+  "press": {
+    "seo": {
+      "title": "Press: figures, logos and contact {'|'} Nudger",
+      "description": "Nudger in short, dated figures, open data to quote, logos and screenshots to download, press contact."
+    },
+    "hero": {
+      "title": "Press",
+      "subtitle": "Presentation, current figures, images to download and contact."
+    },
+    "intro": "Nudger is a French comparison site that rates household appliances, televisions and smartphones out of 20, on their consumption, repairability or warranty period, when these data are published. The method, the code and the data are public.",
+    "contact": {
+      "title": "Press contact:",
+      "text": "[Name and email address to confirm]",
+      "delay": "Answer within the day."
+    },
+    "brief": {
+      "title": "Nudger in short",
+      "items": {
+        "what": {
+          "label": "What it is:",
+          "text": "a price comparison site, new and second-hand, with a score out of 20 per product, the Impact Score."
+        },
+        "where": {
+          "label": "Where:",
+          "text": "[City to confirm]"
+        },
+        "who": {
+          "label": "Who:",
+          "text": "[Founder and team, to confirm]"
+        },
+        "since": {
+          "label": "Since when:",
+          "text": "[Year and origin of the project, to confirm]"
+        },
+        "model": {
+          "label": "Business model:",
+          "text": "commissions paid by merchants when a visitor buys after a click. They play no part in the ranking, and no placement is for sale."
+        },
+        "funding": {
+          "label": "Funding:",
+          "text": "[To confirm]"
+        }
+      }
+    },
+    "figures": {
+      "title": "The figures",
+      "date": "Read on {date}:",
+      "rated": "{products} products rated in {categories} categories",
+      "partners": "{count} merchants compared",
+      "openData": "{count} million products in open data",
+      "unavailable": "The figures are not available at the moment. Reload the page in a few minutes."
+    },
+    "score": {
+      "title": "What the score says, and what it does not",
+      "text": "The Impact Score ranks the products of one category against each other. It is not a label, a life cycle assessment or a carbon footprint. When a piece of information is missing, it is marked as not provided. The criteria and their weights are published for each category.",
+      "methodLink": "Read the method",
+      "rankingLink": "How products and offers are ranked"
+    },
+    "studies": {
+      "title": "Figures for your articles",
+      "barometer": "Impact Score barometer, 4th quarter 2026",
+      "tv": "Televisions: what the energy label declares, and what it costs per year",
+      "tvHint": ", with the 35,457 rows to download",
+      "openData": "Open data, updated every week",
+      "ask": "Do you need a figure on a category, a brand or a year? Ask for it, and we send it with its source and date."
+    },
+    "founder": {
+      "title": "The founder",
+      "text": "[Founder's background, to confirm]"
+    },
+    "images": {
+      "title": "Images to download",
+      "logoLight": "Logo, light background (SVG)",
+      "logoDark": "Logo, dark background (SVG)",
+      "home": "Screenshot of the home page (JPG)",
+      "category": "Screenshot of a category (JPG)",
+      "product": "Screenshot of a product page (JPG)",
+      "portrait": "[Portrait of the founder, with its credit]"
     }
   },
   "rankingPolicy": {

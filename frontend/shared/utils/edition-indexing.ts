@@ -18,6 +18,7 @@ const PAGE_EDITIONS: Readonly<Record<string, readonly Edition[]>> = {
   'guides-slug': ['fr-FR'],
   'legal-notice': ['fr-FR', 'de-AT', 'fr-BE'],
   'marques-slug': ['fr-FR'],
+  press: ['fr-FR'],
   'question-page': ['fr-FR'],
   questions: ['fr-FR'],
   'questions-hub': ['fr-FR'],

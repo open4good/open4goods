@@ -113,6 +113,9 @@ describe('indexing of a route in an edition', () => {
     expect(isRouteInEdition('blog', 'fr-FR')).toBe(true)
     expect(isRouteInEdition('blog', 'de-AT')).toBe(false)
     expect(isRouteInEdition('blog', 'fr-BE')).toBe(false)
+    expect(isRouteInEdition('press', 'fr-FR')).toBe(true)
+    expect(isRouteInEdition('press', 'de-AT')).toBe(false)
+    expect(isRouteInEdition('press', 'fr-BE')).toBe(false)
     expect(isRouteInEdition('categories', 'fr-BE')).toBe(true)
   })
 

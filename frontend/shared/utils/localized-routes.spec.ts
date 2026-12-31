@@ -37,6 +37,7 @@ describe('localized-routes utilities', () => {
       'ranking-and-listing': '/classement-et-referencement',
       'ai-assistant': '/assistant-ia',
       'relay-nudger': '/relayer-nudger',
+      press: '/presse',
       releases: '/versions',
       'legal-notice': '/mentions-legales',
       'data-privacy': '/politique-confidentialite',

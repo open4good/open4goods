@@ -3429,6 +3429,7 @@
           "legal": "Impressum",
           "openData": "Open Data",
           "relay": "Nudger weiterempfehlen",
+          "press": "Presse",
           "openSource": "Open Source",
           "rankingPolicy": "Rangfolge und Listung",
           "privacy": "Datenschutzerklärung"
@@ -4419,6 +4420,86 @@
         "l4": "Der GTIN/EAN-Katalog und der ISBN-Export werden jede Woche als offene Daten (ODbL 1.0) veröffentlicht: {domain}/opendata.",
         "l5": "Der Code ist offen ({domain}/opensource): Sie können die Methode prüfen und weiterverwenden."
       }
+    }
+  },
+  "press": {
+    "seo": {
+      "title": "Presse: Zahlen, Logos und Kontakt {'|'} Nudger",
+      "description": "Nudger in Kürze, datierte Zahlen, offene Daten zum Zitieren, Logos und Screenshots zum Herunterladen, Pressekontakt."
+    },
+    "hero": {
+      "title": "Presse",
+      "subtitle": "Vorstellung, aktuelle Zahlen, Bilder zum Herunterladen und Kontakt."
+    },
+    "intro": "Nudger ist ein französisches Vergleichsportal, das Haushaltsgeräte, Fernseher und Smartphones mit bis zu 20 Punkten bewertet: nach Verbrauch, Reparierbarkeit oder Garantiedauer, sofern diese Daten veröffentlicht sind. Methode, Code und Daten sind öffentlich.",
+    "contact": {
+      "title": "Pressekontakt:",
+      "text": "[Name und E-Mail-Adresse noch zu bestätigen]",
+      "delay": "Antwort noch am selben Tag."
+    },
+    "brief": {
+      "title": "Nudger in Kürze",
+      "items": {
+        "what": {
+          "label": "Was es ist:",
+          "text": "ein Preisvergleich für neue und gebrauchte Produkte, mit einer Bewertung von bis zu 20 Punkten pro Produkt, dem Impact Score."
+        },
+        "where": {
+          "label": "Wo:",
+          "text": "[Stadt noch zu bestätigen]"
+        },
+        "who": {
+          "label": "Wer:",
+          "text": "[Gründer und Team, noch zu bestätigen]"
+        },
+        "since": {
+          "label": "Seit wann:",
+          "text": "[Jahr und Ursprung des Projekts, noch zu bestätigen]"
+        },
+        "model": {
+          "label": "Geschäftsmodell:",
+          "text": "Provisionen, die Händler zahlen, wenn ein Besucher nach einem Klick kauft. Sie fließen nicht in die Reihung ein, und kein Platz ist käuflich."
+        },
+        "funding": {
+          "label": "Finanzierung:",
+          "text": "[Noch zu bestätigen]"
+        }
+      }
+    },
+    "figures": {
+      "title": "Die Zahlen",
+      "date": "Stand {date}:",
+      "rated": "{products} bewertete Produkte in {categories} Kategorien",
+      "partners": "{count} verglichene Händler",
+      "openData": "{count} Millionen Produkte als offene Daten",
+      "unavailable": "Die Zahlen sind derzeit nicht verfügbar. Laden Sie die Seite in einigen Minuten neu."
+    },
+    "score": {
+      "title": "Was die Bewertung aussagt und was nicht",
+      "text": "Der Impact Score vergleicht die Produkte einer Kategorie miteinander. Er ist weder ein Gütesiegel noch eine Ökobilanz noch ein CO2-Fußabdruck. Fehlt eine Angabe, wird sie als nicht angegeben gekennzeichnet. Die Kriterien und ihre Gewichtung sind für jede Kategorie veröffentlicht.",
+      "methodLink": "Methode lesen",
+      "rankingLink": "Wie Produkte und Angebote gereiht werden"
+    },
+    "studies": {
+      "title": "Zahlen für Ihre Artikel",
+      "barometer": "Impact-Score-Barometer, 4. Quartal 2026",
+      "tv": "Fernseher: was das Energielabel angibt und was das pro Jahr kostet",
+      "tvHint": ", mit den 35.457 Zeilen zum Herunterladen",
+      "openData": "Offene Daten, wöchentlich aktualisiert",
+      "ask": "Sie brauchen eine Zahl zu einer Kategorie, einer Marke oder einem Jahr? Fragen Sie uns, wir schicken sie Ihnen mit Quelle und Datum."
+    },
+    "founder": {
+      "title": "Der Gründer",
+      "text": "[Werdegang des Gründers, noch zu bestätigen]"
+    },
+    "images": {
+      "title": "Bilder zum Herunterladen",
+      "logoLight": "Logo, heller Hintergrund (SVG)",
+      "logoDark": "Logo, dunkler Hintergrund (SVG)",
+      "home": "Screenshot der Startseite (JPG)",
+      "category": "Screenshot einer Kategorie (JPG)",
+      "product": "Screenshot einer Produktseite (JPG)",
+      "portrait": "[Porträt des Gründers, mit Bildnachweis]"
     }
   },
   "rankingPolicy": {
