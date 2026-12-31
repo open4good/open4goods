@@ -75,18 +75,23 @@ vertical (`docs/impactscore/v2-design.md`, 2.6). Code: `NormalizationStrategyFac
 | `MINMAX_FIXED` | linear between two fixed bounds: the score does not depend on the other products | `fixedMin`, `fixedMax` |
 | `MINMAX_OBSERVED` | linear between the lowest and the highest value of the batch: one extreme value moves every score | |
 | `MINMAX_QUANTILE` | linear between two quantiles of the batch: extreme values no longer set the bounds | `quantileLow`, `quantileHigh` |
-| `FIXED_MAPPING` | the score written for each value; a value without entry is an error | `mapping` |
+| `FIXED_MAPPING` | the score written for each value. Numeric keys; unused today: the batch mean needs an entry too, or the scoring of the vertical stops | `mapping` |
 | `BINARY` | highest score from the threshold up, else lowest; from the threshold down with `greaterIsPass: false` | `threshold`, `greaterIsPass` (true) |
 | `CONSTANT` | the same score for every product | `constantValue` (middle of the scale) |
 
 - **Bounds**: a value outside the bounds gets the score of the nearest bound. With bounds read from the batch
-  (`SIGMA`, `MINMAX_OBSERVED`, `MINMAX_QUANTILE`), equal values all get the middle of the scale, unless
-  `degenerateDistributionPolicy` is `ERROR`.
+  (`SIGMA`, `MINMAX_OBSERVED`, `MINMAX_QUANTILE`), equal bounds give every product the middle of the scale. For
+  `MINMAX_QUANTILE` this also happens when the values differ, as soon as both quantiles are equal. With
+  `degenerateDistributionPolicy: ERROR`, the scoring of the vertical stops instead.
 - **Direction**: `impactBetterIs: LOWER` mirrors the score (`max + min - score`). `userBetterIs` is what a buyer
   prefers, for the display and the comparator only: a larger screen is better for the buyer, worse for the impact.
 - **Transform**: `transform: LOG` (`log(1 + value)`) or `SQRT` applies to the value before the normalization.
-- **No method**: `SIGMA`, or `PERCENTILE` when the batch holds fewer distinct values than
-  `minDistinctValuesForSigma` of the vertical. A new attribute names its method.
+- **Missing value**: in version 2, a missing criterion stays missing and its weight goes to the others
+  (`docs/impactscore/v2-design.md`, 2.1 and 2.2). In version 1, it gets the batch mean, and `missingValuePolicy` only
+  decides when no product of the batch has the criterion: middle of the scale (`NEUTRAL`) or lowest score (`WORST`).
+  `WORST` also replaces a value that cannot be read by the minimum of the scale, taken as a raw value. Every attribute is `NEUTRAL`.
+- **No method**: `SIGMA`. The switch to `PERCENTILE`, when the batch holds fewer distinct values than
+  `minDistinctValuesForSigma`, is inactive today: no vertical sets that key. A new attribute names its method.
 
 **Note**: A `_default.yml` exists in the three directories to provide fallback values (e.g., default constants or thresholds).
 
@@ -99,25 +104,20 @@ The `VerticalsConfigService` is responsible for loading these files.
 
 ## Generation API
 
-The `VerticalsGenerationController` provides endpoints to generate and update these configurations, often leveraging Generative AI to draft the content.
+`VerticalsGenerationController` (api, admin role) drafts configuration. Every endpoint is read-only: the caller writes
+the YAML files.
 
-### updating Impact Scores
+### Impact Scores
 
-**Endpoint**: `GET /api/update/{vertical}/impactscore/`
+- `GET /verticals/{vertical}/ecoscore` runs the `impactscore-generation` prompt and returns YAML for
+  `impactscores/{vertical}.yml`: weights (`criteriasPonderation`), `aiResult`, prompt and raw answer. Cached for one
+  hour; `force=true` runs it again.
+- `GET /verticals/{vertical}/suggestions/impact-prompt` returns the resolved prompt without running it;
+  `POST /verticals/{vertical}/suggestions/impact-config` turns the JSON answer of a model into the same configuration.
+- The result holds neither the `v2` block nor `auditTextsByEdition`: keep those of the file, and review the texts
+  against the new audit.
 
-- **Function**: Generates or updates the Impact Score configuration for the specified vertical.
-- **Logic**:
-  1.  Analyzes available attributes and their coverage for the vertical.
-  2.  Prompts an AI service (e.g., OpenAI) to propose relevant criteria, weights (`criteriasPonderation`), and explanatory texts (`texts`).
-  3.  **Writes directly** to the `verticals/impactscores/{vertical}.yml` file.
-  4.  `auditTextsByEdition` is not kept by this rewrite: restore it and review it against the new audit.
-  5.  The new configuration is immediately available if hot-reloading is active (or upon restart).
+### Attributes and Categories
 
-### Updating Attributes and Categories
-
-**Endpoint**: `GET /api/update/{vertical}` (and sub-resources)
-
-- **Attributes**: Analyzes product data to suggest relevant attributes and filters, to write in the matrix
-  `matrices/{vertical}.yml` (`GET /verticals/{vertical}/suggestions/attributes`).
-- **Categories**: Updates category matching rules based on product data analysis.
-- **Location**: These updates are written to the main `verticals/{vertical}.yml` file.
+- `GET /verticals/{vertical}/suggestions/attributes`: attributes with their coverage, for `matrices/{vertical}.yml`.
+- `GET /verticals/{vertical}/suggestions/categories`: merchant categories, for `verticals/{vertical}.yml`.
