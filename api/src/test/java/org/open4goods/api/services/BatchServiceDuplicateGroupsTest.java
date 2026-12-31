@@ -162,6 +162,48 @@ class BatchServiceDuplicateGroupsTest {
 		assertThat(other.getModelGroup().getTwins()).isNull();
 	}
 
+	/**
+	 * GOU-5750: with the vertical files and no environment list, as in production, the batch copies the offers and the
+	 * missing attributes of the twins for the dishwashers only. The washing machines, televisions and refrigerators,
+	 * on in beta by its list, keep the proof alone.
+	 */
+	@Test
+	void withoutEnvironmentListOnlyTheDishwashersCarryTheOffersAndAttributesOfTheirTwins() {
+		VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+		SameProductSettings production = new SameProductSettings(Set.of(),
+				(id, otherId) -> Optional.of(new Correction(Decision.SAME, "https://example.org")));
+
+		for (String id : List.of("dishwasher", "washing-machine", "tv", "refrigerator")) {
+			VerticalConfig vertical = verticals.getConfigById(id);
+			Product master = page(8_000_000_000_001L, id, true);
+			Product other = page(8_000_000_000_009L, id, false);
+			IndexedAttribute weight = new IndexedAttribute("WEIGHT", "42");
+			weight.setProvenance(new ValueProvenance("ICECAT", "icecat.biz", "Weight", 94, 1L, null));
+			master.getAttributes().getIndexed().put("WEIGHT", weight);
+			List<Product> products = List.of(master, other);
+			BatchService.assignDuplicateGroups(products, vertical);
+
+			List<String> lines = timings(() -> BatchService.assignSameProductGroups(products, vertical, production));
+
+			boolean on = "dishwasher".equals(id);
+			assertThat(lines).as(id).singleElement().asString()
+					.startsWith("Same product proof of vertical " + id + " (joined view " + (on ? "enabled" : "disabled")
+							+ ")")
+					.endsWith("2 pages joined in 1 groups");
+			ProductModelGroup group = other.getModelGroup();
+			assertThat(group.getGtins()).as(id).containsExactly(master.gtin(), other.gtin());
+			if (on) {
+				assertThat(group.getTwins().get(Market.FR).offers()).singleElement()
+						.satisfies(offer -> assertThat(offer.getGtin()).isEqualTo(master.gtin()));
+				assertThat(group.getTwinAttributes()).containsOnlyKeys("WEIGHT");
+			} else {
+				assertThat(group.getTwins()).as(id).isNull();
+				assertThat(group.getTwinAttributes()).as(id).isNull();
+			}
+		}
+	}
+
 	/** GOU-5506: the attributes of one group cannot be read, every group keeps its offers and the others their values. */
 	@Test
 	void aFailureOnTheAttributesOfAGroupLeavesTheOffersAndTheOtherGroups() {
