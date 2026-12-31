@@ -133,6 +133,11 @@ const EDITION_DATA = {
           '/televiseurs/8718863041000-television-philips-40pfs600912-2024',
       },
     },
+    // Under the coverage of the first places of the televisions, on in `/category/tv` above (GOU-5788).
+    scores: {
+      ...body.scores,
+      impactScore: { ...body.scores.impactScore, realWeightCoverage: 0.695 },
+    },
   }),
   '/products/7333394156125': body => ({
     ...body,

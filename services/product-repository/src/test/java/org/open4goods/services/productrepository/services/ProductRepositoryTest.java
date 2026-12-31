@@ -130,8 +130,9 @@ class ProductRepositoryTest
     {
         when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(searchHits);
 
-        Criteria baseCriteria = new Criteria("vertical").is("phones");
-        repository.knnSearchByEmbedding(new float[] {0.1f, 0.2f}, baseCriteria, 3);
+        co.elastic.clients.elasticsearch._types.query_dsl.Query phones = co.elastic.clients.elasticsearch._types.query_dsl.Query
+                .of(q -> q.term(t -> t.field("vertical").value("phones")));
+        repository.knnSearchByEmbedding(new float[] {0.1f, 0.2f}, phones, 3);
 
         ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
         verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
@@ -141,7 +142,10 @@ class ProductRepositoryTest
 
         assertThat(knnSearch.k()).isEqualTo(3);
         assertThat(knnSearch.queryVector()).containsExactly(0.1f, 0.2f);
-        assertThat(knnSearch.filter()).isEmpty();
+        // Filter of the neighbours, not query of the request: Elasticsearch would unite the two
+        assertThat(knnSearch.filter()).hasSize(2).contains(phones);
+        assertThat(submittedQuery.getQuery()).isNull();
+        assertThat(submittedQuery.getSpringDataQuery()).isNull();
         assertThat(submittedQuery.getPageable().getPageSize()).isEqualTo(3);
         assertProductProjection(submittedQuery.getSourceFilter());
     }
@@ -149,7 +153,7 @@ class ProductRepositoryTest
     @Test
     void knnSearchByEmbeddingRejectsEmptyVectors()
     {
-        assertThatThrownBy(() -> repository.knnSearchByEmbedding(new float[0], new Criteria("vertical"), 2))
+        assertThatThrownBy(() -> repository.knnSearchByEmbedding(new float[0], null, 2))
                         .isInstanceOf(IllegalArgumentException.class)
                         .hasMessageContaining("Embedding vector must not be empty");
     }

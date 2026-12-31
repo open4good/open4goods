@@ -61,6 +61,16 @@ describe('toProductPageCategory', () => {
     )
   })
 
+  it('keeps the reserved places, threshold of the data quality alert (GOU-5788)', () => {
+    const reservedPlaces = { places: 10, minRealWeightCoverage: 0.8 }
+    expect(
+      toProductPageCategory({
+        ...category,
+        impactScoreConfig: { ...category.impactScoreConfig, reservedPlaces },
+      }).impactScoreConfig?.reservedPlaces
+    ).toEqual(reservedPlaces)
+  })
+
   it('leaves out the rest of the config, a third of its weight', () => {
     const serialized = JSON.stringify(projected)
     for (const field of [

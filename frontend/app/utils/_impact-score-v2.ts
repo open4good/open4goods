@@ -119,6 +119,9 @@ export const haveDifferentCriteriaSets = (
   return otherSets.some(set => !isSameSet(firstSet!, set))
 }
 
+/** Same as `ImpactScoreCoverage.TOLERANCE` of the batch: a sum of weights is not exact. */
+const COVERAGE_TOLERANCE = 1e-9
+
 /**
  * Whole percent of the weight of the criteria filled in, rounded down: 79.5 %
  * never reads "80 %" next to a rule that asks for 80 % (GOU-5744).
@@ -127,7 +130,7 @@ export const resolveCoveragePercent = (
   coverage: number | null | undefined
 ): number | null =>
   typeof coverage === 'number' && Number.isFinite(coverage)
-    ? Math.floor((coverage + 1e-9) * 100)
+    ? Math.floor((coverage + COVERAGE_TOLERANCE) * 100)
     : null
 
 /**
@@ -142,6 +145,25 @@ export const resolveReservedPlaces = (
     config?.reservedPlaces?.minRealWeightCoverage
   )
   return places && percent ? { places, percent } : null
+}
+
+/**
+ * Percents of the « low data quality » alert (GOU-5788): the criteria filled in
+ * weigh less than the category asks for its first places. Null when they reach
+ * it, when the coverage is unknown and when the category reserves no place.
+ */
+export const resolveLowCoverage = (
+  status: ProductImpactScoreStatusDto | null | undefined,
+  config: ImpactScoreConfigDto | null | undefined
+): { percent: number; threshold: number } | null => {
+  const coverage = status?.realWeightCoverage
+  const minCoverage = config?.reservedPlaces?.minRealWeightCoverage
+  const percent = resolveCoveragePercent(coverage)
+  const threshold = resolveCoveragePercent(minCoverage)
+  if (percent === null || threshold === null) return null
+  return coverage! < minCoverage! - COVERAGE_TOLERANCE
+    ? { percent, threshold }
+    : null
 }
 
 /**
