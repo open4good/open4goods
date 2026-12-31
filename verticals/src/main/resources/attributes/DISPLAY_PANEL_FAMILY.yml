@@ -29,6 +29,10 @@ name:
   fr: "Famille de dalle (LCD ou OLED)"
   de: "Panel-Familie (LCD oder OLED)"
 filteringType: "NUMERIC"
+# What each number means, read by the weights vote (GOU-5862). Not a parsing rule: the value is a number.
+numericMapping:
+  LCD: 1.0
+  OLED: 0.0
 asScore: true
 scoring:
   scale:

@@ -107,6 +107,9 @@ sameProduct:
     - "ENERGY_CONSUMPTION_100_CYCLES"
     - "WASHING_CAPACITY"
     - "CLASSE_ENERGY"
+  rescaledLabelAttributes:
+    - "ENERGY_CONSUMPTION_100_CYCLES"
+    - "CLASSE_ENERGY"
 
 popular: true
 
