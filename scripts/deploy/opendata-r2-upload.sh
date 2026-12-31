@@ -18,7 +18,9 @@ if [ ! -x "${RCLONE}" ]; then
   exit 1
 fi
 # Entries to send, "local file|public key|content type". Impact datasets (GOU-2250): every impact-*.zip of the
-# source folder (7 verticals and impact-all.zip), with the impact manifests, which are JSON.
+# source folder (7 verticals and impact-all.zip), with the impact manifests, which are JSON. The scale file of a
+# category in ImpactScore version 3 (GOU-5828) goes after the zips and before the manifests, which name it; there is
+# none for a category in version 1 or 2.
 entries=()
 case "${DATASET}" in
   gtin) entries=("gtin.zip|gtin-open-data.zip|application/zip") ;;
@@ -29,6 +31,7 @@ case "${DATASET}" in
     fi
     shopt -s nullglob
     for f in "${SRC_DIR}"/impact-*.zip; do entries+=("$(basename "${f}")|$(basename "${f}")|application/zip"); done
+    for f in "${SRC_DIR}"/impact-*-scale.json; do entries+=("$(basename "${f}")|$(basename "${f}")|application/json"); done
     for f in "${SRC_DIR}"/impact-*-manifest.json; do entries+=("$(basename "${f}")|$(basename "${f}")|application/json"); done
     shopt -u nullglob
     if [ "${DATASET}" = "impact" ] && [ "${#entries[@]}" -eq 0 ]; then

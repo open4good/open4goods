@@ -286,6 +286,12 @@ Le script `scripts/opendata/impactscore_recompute.py` refait chaque note depuis 
 python3 scripts/opendata/impactscore_recompute.py impact-tv.zip impact-tv-scale.json
 ```
 
-Pour chaque ligne qui porte une note, il recalcule `4 x somme(poids x note du critère) / somme(poids)` et la part connue, et vérifie les seuils. Il sort en 0 si toutes les notes sont retrouvées, en 1 si une note, une part connue ou un seuil diffère, en 2 si rien n'a pu être comparé (fichiers de deux publications, aucune note, fichier illisible).
+Pour chaque ligne qui porte une note, il recalcule `4 x somme(poids x note du critère) / somme(poids)` et la part connue, et vérifie les seuils. Son code de sortie :
+
+- **0** : toutes les notes sont retrouvées ;
+- **1** : une note, une part connue ou un seuil diffère, ou une ligne se contredit : statut `RATED` sans note, note avec un autre statut, GTIN sur deux lignes, critère sans objet qui porte une note ou que le fichier d'échelle ne connaît pas ;
+- **2** : rien n'a été comparé, et la raison est écrite sur la sortie d'erreur : fichiers de deux publications, aucune note, fichier illisible, coupé ou trop gros, valeur qui n'est pas un nombre fini (`nan`, `inf`).
+
+Sa dernière ligne dit ce qu'il n'a pas vérifié : les lignes sans note, qui n'ont pas de note de critère, et un seuil que le fichier d'échelle ne donne pas.
 
 Tolérance : 0,0001. Le jeu arrondit la note d'un critère à 6 décimales et la note à 4. Une moyenne pondérée de notes fausses d'au plus 0,0000005 est fausse d'autant, soit 0,000002 après multiplication par 4 ; la note publiée est fausse d'au plus 0,00005. L'écart entre les deux reste sous 0,000052 : au-delà de 0,0001, c'est une vraie différence.

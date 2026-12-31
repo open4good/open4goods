@@ -340,7 +340,8 @@ critère à refrigerator ou washing-machine déplacerait ces colonnes : fige d'a
 - **Fichier d'échelle** (catégorie en version 3, GOU-5828) : `impact-{verticale}-scale.json`, écrit par le passage à
   côté du zip et envoyé sur R2 après lui, avant le manifest qui le nomme. Poids de la matrice active, valeurs basses,
   bornes, seuils et règles "sans objet", lus là où `ImpactScoreBreakdown` les lit. Il suit son zip : un jeu refusé garde
-  le fichier d'échelle de son zip publié, et le manifest reporté continue de le nommer. Une catégorie en version 1 ou 2
+  le fichier d'échelle de son zip publié, et le manifest reporté continue de le nommer ; sur R2, ce fichier est renvoyé
+  avec le manifest reporté, pour le cas où une publication aurait échoué entre le zip et lui. Une catégorie en version 1 ou 2
   n'en a pas ; au retour en version 2, le fichier local est supprimé, l'objet R2 reste, sans manifest qui le nomme.
   `impact-all.zip` ne contient que des CSV. Le script public `scripts/opendata/impactscore_recompute.py` refait les
   notes depuis le jeu et ce fichier ; son échantillon de test sort du batch et de l'export réels

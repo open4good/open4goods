@@ -290,6 +290,27 @@ class OpenDataPublisherTest {
         assertThat(storage.objects.get("manifest.json").content()).isEqualTo(Files.readAllBytes(globalManifest));
     }
 
+    /**
+     * GOU-5828: a publication failed between the zip and the scale file, then the dataset was refused. R2 serves the
+     * carried zip without its scale file: it is sent with the manifest that names it.
+     */
+    @Test
+    void carriedDatasetAlreadyServedByR2SendsItsScaleFileAgainBeforeItsManifest() throws Exception {
+        OpenDataPublisher.Dataset oven = dataset("impact-oven", "impact-oven.zip", "impact-oven.zip", 1000);
+        Path scale = Files.writeString(config.openDataDirectory().resolve("impact-oven-scale.json"),
+                "{ \"scaleRevision\" : \"5e6f7a8b\" }\n");
+        oven = new OpenDataPublisher.Dataset(oven.manifest(), oven.zipFile(), oven.manifestFile(), null, scale);
+        storage.objects.put("impact-oven.zip", new Stored(Files.readAllBytes(oven.zipFile()),
+                new ObjectHeaders("application/zip", null, null, oven.manifest().sha256())));
+        writeGlobalManifest(oven);
+
+        assertThat(publisher.publish(datasets, List.of(oven), globalManifest)).isTrue();
+
+        assertThat(storage.operations).doesNotContain("upload .staging/impact-oven.zip")
+                .containsSubsequence("put impact-oven-scale.json", "put impact-oven-manifest.json", "put manifest.json");
+        assertThat(storage.objects.get("impact-oven-scale.json").content()).isEqualTo(Files.readAllBytes(scale));
+    }
+
     @Test
     void carriedDatasetThatR2DoesNotServeIsSentWithTheNewOnes() throws Exception {
         // GOU-2314: the previous publication failed, R2 still serves an older zip than the local manifest announces.

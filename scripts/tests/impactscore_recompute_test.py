@@ -206,12 +206,172 @@ class RecomputeTest(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertIn("holds no ImpactScore", err)
 
-    def test_an_unreadable_scale_file_is_refused(self):
-        broken = self.root / "scale.json"
-        broken.write_text("{", encoding="utf-8")
-        code, _, err = run(SAMPLE / "impact-tv.csv", broken)
-        self.assertEqual(2, code)
-        self.assertIn("Unreadable file", err)
+    def test_a_value_that_is_not_a_finite_number_is_refused(self):
+        brand = "brand_reliability_score"
+        for column in ("impact_score", "impact_score_coverage", brand):
+            for value in ("nan", "inf", "-inf", "abc"):
+                with self.subTest(f"{column} {value}"):
+                    header, rows = self.rows("tv")
+                    row = next(row for row in self.rated(rows) if row[brand])
+                    row[column] = value
+                    code, out, err = run(*self.write("tv", header, rows))
+                    self.assertEqual((2, ""), (code, out))
+                    self.assertIn(f"line 2, {column}: '{value}' is not a finite number", err)
+
+    def test_every_published_score_not_a_number_never_passes(self):
+        header, rows = self.rows("tv")
+        for row in self.rated(rows):
+            row["impact_score"] = "nan"
+        code, out, _ = run(*self.write("tv", header, rows))
+        self.assertNotEqual(0, code)
+        self.assertNotIn("computed again", out)
+
+    def test_a_scale_file_that_is_not_the_published_one_is_refused(self):
+        def changed(change):
+            scale = self.scale("tv")
+            change(scale)
+            return json.dumps(scale)
+
+        def criterion(scale):
+            return next(iter(scale["criteria"].values()))
+
+        unusable = {
+            "cut": "{",
+            "a list": "[]",
+            "null": "null",
+            "a number": "3",
+            "criteria in a list": changed(lambda scale: scale.update(criteria=list(scale["criteria"].values()))),
+            "no criterion": changed(lambda scale: scale.update(criteria={})),
+            "a criterion that is a text": changed(lambda scale: scale["criteria"].update(WARRANTY="x")),
+            "a weight in a text": changed(lambda scale: criterion(scale).update(weight="0.05")),
+            "a weight that is true": changed(lambda scale: criterion(scale).update(weight=True)),
+            "a negative weight": changed(lambda scale: criterion(scale).update(weight=-0.1)),
+            "a weight not a number": changed(lambda scale: criterion(scale).update(weight=float("nan"))),
+            "an infinite weight": json.dumps(self.scale("tv")).replace('"weight": 0.05', '"weight": 1e999'),
+            "an unknown rule": changed(lambda scale: criterion(scale).update(unknown="ZERO")),
+            "no score column": changed(lambda scale: criterion(scale).pop("scoreColumn")),
+            "a low value in a text": changed(lambda scale: scale["criteria"]["WARRANTY"].update(lowValue="1")),
+            "no low value": changed(lambda scale: scale["criteria"]["WARRANTY"].pop("lowValue")),
+            "thresholds in a list": changed(lambda scale: scale.update(thresholds=[0.5, 2])),
+            "a threshold in a text": changed(lambda scale: scale["thresholds"].update(minRealCriteriaCount="2")),
+            "no revision": changed(lambda scale: scale.pop("scaleRevision")),
+        }
+        for case, text in unusable.items():
+            with self.subTest(case):
+                broken = self.root / "scale.json"
+                broken.write_text(text, encoding="utf-8")
+                code, out, err = run(SAMPLE / "impact-tv.csv", broken)
+                self.assertEqual((2, ""), (code, out), err)
+                self.assertIn("scale.json", err)
+
+    def test_a_csv_cut_or_with_a_field_too_long_is_refused(self):
+        text = (SAMPLE / "impact-tv.csv").read_text(encoding="utf-8")
+        lines = text.splitlines(keepends=True)
+        unusable = {
+            "cut in a line": text[:len(text) - len(lines[-1]) // 2],
+            "cut in a quoted cell": "".join(lines[:3]) + '3999,"ACME',
+            "a cell too many": "".join(lines[:2]) + lines[2].rstrip("\n") + ",1\n",
+            "a field too long": "".join(lines[:2]) + lines[2].replace(",ACME,", "," + "A" * 200_000 + ",", 1),
+            "a column twice": lines[0].replace("gtin,brand", "gtin,gtin", 1) + "".join(lines[1:]),
+            "not a text": None,
+        }
+        for case, content in unusable.items():
+            with self.subTest(case):
+                dataset = self.root / "impact-tv.csv"
+                dataset.write_bytes(content.encode("utf-8") if content is not None else b"\xff\xfe\x00gtin\n")
+                code, out, err = run(dataset, SAMPLE / "impact-tv-scale.json")
+                self.assertEqual((2, ""), (code, out), err)
+                self.assertIn("impact-tv.csv", err)
+
+    def test_a_damaged_encrypted_or_oversized_zip_is_refused(self):
+        archive = self.root / "impact-tv.zip"
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as out:
+            out.write(SAMPLE / "impact-tv.csv", "impact-tv.csv")
+        whole = archive.read_bytes()
+        damaged = bytearray(whole)
+        damaged[60:90] = bytes(30)
+        encrypted = bytearray(whole)
+        for signature, flags in ((b"PK\x03\x04", 6), (b"PK\x01\x02", 8)):
+            encrypted[whole.index(signature) + flags] |= 1
+        for case, content in {"cut": whole[:len(whole) // 2], "damaged": bytes(damaged),
+                              "encrypted": bytes(encrypted)}.items():
+            with self.subTest(case):
+                archive.write_bytes(content)
+                code, out, err = run(archive, SAMPLE / "impact-tv-scale.json")
+                self.assertEqual((2, ""), (code, out), err)
+                self.assertIn("impact-tv.zip", err)
+        archive.write_bytes(whole)
+        limit = recompute.MAX_BYTES
+        self.addCleanup(setattr, recompute, "MAX_BYTES", limit)
+        # Between the size of the scale file and the size of the CSV
+        recompute.MAX_BYTES = (SAMPLE / "impact-tv.csv").stat().st_size - 1
+        self.assertLess((SAMPLE / "impact-tv-scale.json").stat().st_size, recompute.MAX_BYTES)
+        for dataset in (archive, SAMPLE / "impact-tv.csv"):
+            with self.subTest(dataset.name):
+                code, out, err = run(dataset, SAMPLE / "impact-tv-scale.json")
+                self.assertEqual((2, ""), (code, out), err)
+                self.assertIn(f"impact-tv.csv{' of impact-tv.zip' if dataset == archive else ''} is larger than the"
+                              f" {recompute.MAX_BYTES} bytes this script reads", err)
+
+    def test_a_missing_file_is_refused(self):
+        code, out, err = run(self.root / "absent.zip", SAMPLE / "impact-tv-scale.json")
+        self.assertEqual((2, ""), (code, out))
+        self.assertIn("absent.zip", err)
+
+    def test_a_row_that_contradicts_itself_fails(self):
+        def rated_without_score(rows):
+            self.rated(rows)[0]["impact_score"] = ""
+            return "status RATED without impact_score"
+
+        def score_without_status(rows):
+            self.rated(rows)[0]["impact_score_status"] = "NOT_RATED"
+            return "impact_score with the status NOT_RATED"
+
+        def twice(rows):
+            rows.append(dict(rows[0]))
+            return "gtin 3000 is on 2 lines"
+
+        def unknown_criterion(rows):
+            self.rated(rows)[0]["impact_score_not_applicable"] = "SOMETHING_ELSE"
+            return "impact_score_not_applicable names SOMETHING_ELSE, which the scale file does not have"
+
+        for change in (rated_without_score, score_without_status, twice, unknown_criterion):
+            with self.subTest(change.__name__):
+                header, rows = self.rows("tv")
+                message = change(rows)
+                code, out, _ = run(*self.write("tv", header, rows))
+                self.assertEqual(1, code, out)
+                self.assertIn(message, out)
+
+    def test_a_note_for_a_criterion_that_does_not_apply_fails(self):
+        header, rows = self.rows("air-conditioner")
+        row = next(row for row in self.rated(rows) if row["impact_score_not_applicable"])
+        key = not_applicable(row)[0]
+        row[self.scale("air-conditioner")["criteria"][key]["scoreColumn"]] = "2.5"
+        code, out, _ = run(*self.write("air-conditioner", header, rows))
+        self.assertEqual(1, code, out)
+        self.assertIn(f"{row['gtin']}: a note for {key}, which impact_score_not_applicable lists", out)
+
+    def test_what_is_not_checked_is_said(self):
+        header, rows = self.rows("tv")
+        code, out, _ = run(*self.write("tv", header, rows))
+        self.assertEqual(0, code)
+        self.assertIn("Not checked: 2 rows without score.", out)
+        for absent, sentence in (("minRealWeightCoverage", "the minimum coverage, absent from the scale file"),
+                                 ("minRealCriteriaCount", "the minimum number of known criteria, absent from the scale"
+                                                          " file")):
+            with self.subTest(absent):
+                scale = self.scale("tv")
+                del scale["thresholds"][absent]
+                code, out, _ = run(*self.write("tv", header, rows, scale))
+                self.assertEqual(0, code)
+                self.assertIn(sentence, out)
+        scale = self.scale("tv")
+        del scale["thresholds"]
+        code, out, _ = run(*self.write("tv", header, rows, scale))
+        self.assertEqual(0, code)
+        self.assertIn("Not checked: 2 rows without score; the minimum coverage, absent from the scale file; the minimum"
+                      " number of known criteria, absent from the scale file.", out)
 
 
 if __name__ == "__main__":

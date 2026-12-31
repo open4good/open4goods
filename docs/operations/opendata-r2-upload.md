@@ -74,4 +74,6 @@ Cloudflare si les fichiers grossissent.
 ## Jeux impact (GOU-2250)
 
 Le choix `impact` du workflow envoie tous les `impact-*.zip` (7 verticales et `impact-all.zip`) et les
-`impact-*-manifest.json` du dossier source, sous le même nom. `all` envoie GTIN, ISBN et impact.
+`impact-*-manifest.json` du dossier source, sous le même nom. `all` envoie GTIN, ISBN et impact. Le fichier d'échelle
+d'une catégorie en version 3 de l'ImpactScore (`impact-*-scale.json`, GOU-5828) part avec eux, après les zips et avant
+les manifests ; une catégorie en version 1 ou 2 n'en a pas.
