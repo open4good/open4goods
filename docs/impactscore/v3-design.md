@@ -202,24 +202,30 @@ product with offers that is not excluded, rated or not. Two cases differ:
 
 ## 7. Explaining a stored score
 
-`ImpactScoreBreakdown.of(product, config)` (`model`) is the only place that adds up a
-score from version 2: the batch stores its `score`, and a reader gets the same one, to
-the bit, with the status, the note and the weight of each criterion. A criterion gives
-`4 x weight x value / countedWeight` points out of 20.
+`ImpactScoreBreakdown` (`model`) is the only place that adds up a score from version 2,
+with the status, the note and the weight of each criterion. A criterion gives
+`4 x weight x value / countedWeight` points out of 20. The batch calls `of(product,
+config)` and stores its `score`. A reader calls `ofStored(product, config)`.
 
 `ImpactScoreConfig.relative(attribute, value)` gives the note of a value on the frozen
 scale, clamped and in the direction of the criterion. `value` is in the unit of
 `scores.<KEY>.value`. The batch stores the result in `scores.<KEY>.relativ.value`. A
 brand criterion has its own scale.
 
-A reader explains a stored score only when both are equal:
+`ofStored` is empty unless its breakdown is the one of the stored score. All of this must
+be true:
 
-- `impactScoreMeta.methodologyRevision` and `getMethodologyRevision()`: same version,
+- version 3 is active, and `impactScoreMeta.status` is `RATED`;
+- `impactScoreMeta.methodologyRevision` is `getMethodologyRevision()`: same version,
   weights and value tables. The version alone does not show that a weight changed since
   the batch;
-- `scores.ECOSCORE.metadatas.scaleRevision` and `getScaleRevision()`: same bounds and
-  low values.
+- `scores.ECOSCORE.metadatas.scaleRevision` is `getScaleRevision()`: same bounds and low
+  values;
+- the sum gives back `scores.ECOSCORE.value` (gap of 1e-9 at most). The two revisions do
+  not cover the attributes of the product: an EPREL completion run outside the batch can
+  change whether a criterion applies, and the score only follows at the next batch.
 
-It loads the product with `scores` and `attributes.all`: without the attributes, "not
-applicable" reads as "unknown". The breakdown does not tell that a product is rated:
-`impactScoreMeta.status` does.
+The reader loads the product with `scores`, `impactScoreMeta` and `attributes.all`.
+Without the attributes, "not applicable" reads as "unknown": the sum differs, and the
+result is empty. An empty result means "show the score without its detail", never "not
+rated".
