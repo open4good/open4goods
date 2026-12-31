@@ -9,6 +9,8 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,6 +46,7 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreCriterionDto;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.mockito.MockedStatic;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.localization.Market;
@@ -2744,11 +2747,11 @@ class ProductMappingServiceTest {
 
     // GOU-5825: ImpactScore version 3 on the page of a product (docs/impactscore/v3-design.md, section 7)
 
-    private static final List<String> RATED_VERTICALS = List.of("air-conditioner", "dishwasher", "freezer", "oven",
+    static final List<String> RATED_VERTICALS = List.of("air-conditioner", "dishwasher", "freezer", "oven",
             "refrigerator", "smartphones", "tv", "washing-machine", "wine-cooler");
 
     /** The shipped verticals, the rated ones in version 3 on their provisional scale, as a test may load them. */
-    private static VerticalsConfigService realVerticals(boolean versionThree, String... brandVerticals) {
+    static VerticalsConfigService realVerticals(boolean versionThree, String... brandVerticals) {
         return new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
                 new PathMatchingResourcePatternResolver(),
                 versionThree ? String.join(":3,", RATED_VERTICALS) + ":3" : null, Set.of(brandVerticals), Set.of(), true);
@@ -2765,7 +2768,7 @@ class ProductMappingServiceTest {
      * A value for each rated criterion of a vertical: one of its classes when it has some, else a value inside its
      * frozen bounds, or beyond them one time out of four.
      */
-    private static Map<String, Double> someValues(VerticalConfig vertical) {
+    static Map<String, Double> someValues(VerticalConfig vertical) {
         ImpactScoreConfig config = vertical.getImpactScoreConfig();
         double[] places = { 0.3, 1.5, 0.75, -0.2 };
         Map<String, Double> values = new LinkedHashMap<>();
@@ -2787,7 +2790,7 @@ class ProductMappingServiceTest {
      * its note on the frozen scale; no score for an unknown one; the ImpactScore of the engine, with the scale revision;
      * the assessment. The batch computes with {@link ImpactScoreBreakdown#of}: a reader never does.
      */
-    private static Product ratedInVersionThree(VerticalConfig vertical, Map<String, Double> values,
+    static Product ratedInVersionThree(VerticalConfig vertical, Map<String, Double> values,
             Map<String, String> rawAttributes) {
         ImpactScoreConfig config = vertical.getImpactScoreConfig();
         Product product = new Product(4242L);
@@ -2853,7 +2856,7 @@ class ProductMappingServiceTest {
      * the engine is read.
      */
     @SuppressWarnings("unchecked")
-    private static double scoreFromFile(Map<String, Object> file) {
+    static double scoreFromFile(Map<String, Object> file) {
         double weights = 0.0;
         double sum = 0.0;
         for (Map<String, Object> criterion : (List<Map<String, Object>>) file.get("criteria")) {
@@ -3028,8 +3031,8 @@ class ProductMappingServiceTest {
                 .containsExactly("A", "B", "C", "D", "E", "F", "G");
         ImpactScoreCalculationCriterionDto weight = criteria.get("WEIGHT");
         assertThat(weight.status()).isEqualTo("unknown");
-        assertThat(weight.unit()).isEqualTo(Edition.FR_FR.localise(washingMachine.getAttributesConfig()
-                .getAttributeConfigByKey("WEIGHT").getUnit())).isNotBlank();
+        assertThat(weight.unit()).as("the suffix of the values, without a unit").isEqualTo("kg");
+        assertThat(warranty.unit()).isEqualTo("an(s)");
         assertThat(weight.lowValue()).isEqualTo(weight.relativeValue());
     }
 
@@ -3089,6 +3092,58 @@ class ProductMappingServiceTest {
         assertThat(page.scaleRevision()).isNull();
         assertThatThrownBy(() -> service.getImpactScoreCalculation(notRated.getId(), Edition.FR_FR))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    /**
+     * Between the deployment of version 3 and its batch, a product may still hold the score of version 2. Whether it is
+     * shown is the rule of {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)} alone; shown or
+     * not, the version served is the one of the product, the score has no detail of version 3, and no calculation file.
+     * The rule is asked both ways, so that the test holds whatever it answers for such a product.
+     */
+    @Test
+    void inVersionThreeAScoreOfVersionTwoKeepsItsVersionAndHasNoDetailNorFile() throws Exception {
+        VerticalConfig before = realVerticals(false).getConfigById("tv");
+        VerticalConfig tv = realVerticals(true).getConfigById("tv");
+        assertThat(before.getImpactScoreConfig().effectiveMethodologyVersion()).isEqualTo(2);
+        // As the batch of version 2 stored it: a score, its criteria, the revision of the matrix of version 2
+        Product product = scoredProduct(2);
+        product.setId(4243L);
+        product.setOffersCount(2);
+        product.getImpactScoreMeta().setMethodologyRevision(before.getImpactScoreConfig().getMethodologyRevision());
+        List<String> criteria = ratedCriteria(tv.getImpactScoreConfig());
+        product.getImpactScoreMeta().setRealCriteria(criteria);
+        someValues(tv).forEach((key, value) -> {
+            Score score = new Score(key, value);
+            Cardinality relativ = new Cardinality();
+            relativ.setValue(3.0);
+            score.setRelativ(relativ);
+            product.getScores().put(key, score);
+        });
+
+        for (boolean shown : new boolean[] { false, true }) {
+            try (MockedStatic<ImpactScoreConfig> rule = mockStatic(ImpactScoreConfig.class, CALLS_REAL_METHODS)) {
+                rule.when(() -> ImpactScoreConfig.isCurrentMethodology(tv.getImpactScoreConfig(), product))
+                        .thenReturn(shown);
+                ProductDto dto = pageOfProduct(product, tv);
+                ProductImpactScoreStatusDto page = dto.scores().impactScore();
+
+                assertThat(page.methodologyVersion()).as("the version of the product").isEqualTo(2);
+                assertThat(page.currentMethodologyVersion()).as("the version of the category").isEqualTo(3);
+                assertThat(page.status()).isEqualTo(shown ? "RATED" : "NOT_RATED");
+                assertThat(page.notRatedReason()).isEqualTo(shown ? null : "OUTDATED_METHOD");
+                if (shown) {
+                    assertThat(dto.scores().ecoscore().value()).as("the score alone").isEqualTo(12.0);
+                    assertThat(page.position()).isEqualTo(2L);
+                } else {
+                    assertThat(dto.scores().ecoscore()).isNull();
+                }
+                assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(dto.scores())).as("shown: %s", shown)
+                        .doesNotContain("\"criteria\"", "possibleMin", "possibleMax", "scaleRevision",
+                                "effectiveWeight");
+                assertThatThrownBy(() -> service.getImpactScoreCalculation(product.getId(), Edition.FR_FR))
+                        .as("no calculation file, shown: %s", shown).isInstanceOf(ResourceNotFoundException.class);
+            }
+        }
     }
 
     @Test

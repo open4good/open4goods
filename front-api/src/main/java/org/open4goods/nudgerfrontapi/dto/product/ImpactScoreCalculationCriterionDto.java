@@ -22,7 +22,7 @@ public record ImpactScoreCalculationCriterionDto(
                 nullable = true)
         String name,
         @Schema(description = "Unit of value, worstValue and bestValue, in the language of the edition",
-                example = "ans", nullable = true)
+                example = "an(s)", nullable = true)
         String unit,
         @Schema(description = "known, unknown (counted at lowValue) or notApplicable (not counted)", example = "known",
                 allowableValues = {"known", "unknown", "notApplicable"})

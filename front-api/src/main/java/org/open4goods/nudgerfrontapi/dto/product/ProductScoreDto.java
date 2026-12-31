@@ -22,7 +22,7 @@ public record ProductScoreDto(
         ProductCardinalityDto absolute,
         @Schema(description = "Relative cardinality information", nullable = true)
         ProductCardinalityDto relativ,
-        @Schema(description = "Additional metadata")
+        @Schema(description = "Additional metadata. For ECOSCORE in methodology version 3, `scaleRevision` is the frozen scale the score was computed on, also served as impactScore.scaleRevision")
         Map<String, String> metadatas,
         @Schema(description = "Ranking of the product for this score", nullable = true)
         Integer ranking,

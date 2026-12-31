@@ -12,14 +12,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * sections 4.1 and 4.2; brand part: section 2.11.
  */
 public record ProductImpactScoreStatusDto(
-        @Schema(description = "RATED when the product holds an ImpactScore of the vertical's current methodology, NOT_RATED otherwise",
+        @Schema(description = "RATED when the product holds an ImpactScore that the methodology of its category accepts, NOT_RATED otherwise",
                 example = "RATED", allowableValues = {"RATED", "NOT_RATED"})
         String status,
-        @Schema(description = "Why the product is not rated: LOW_COVERAGE (not enough criteria weight filled in), FEW_CRITERIA (fewer criteria filled in than the minimum), NO_REAL_CRITERIA (none filled in), OUTDATED_METHOD (score of another methodology version), NOT_SCORED (never assessed)",
+        @Schema(description = "Why the product is not rated: LOW_COVERAGE (not enough criteria weight filled in), FEW_CRITERIA (fewer criteria filled in than the minimum), NO_REAL_CRITERIA (none filled in), OUTDATED_METHOD (score computed with a methodology that the category no longer accepts), NOT_SCORED (never assessed)",
                 example = "OUTDATED_METHOD", allowableValues = {"LOW_COVERAGE", "FEW_CRITERIA", "NO_REAL_CRITERIA", "OUTDATED_METHOD", "NOT_SCORED"},
                 nullable = true)
         String notRatedReason,
-        @Schema(description = "Methodology version of the last assessment; null when never assessed with a recorded version (legacy score, treated as version 1)",
+        @Schema(description = "Methodology version of the last assessment, the one of the score when one is shown: the product's own, never the category's (currentMethodologyVersion), and the two can differ. Null when never assessed with a recorded version (legacy score, treated as version 1)",
                 example = "1", nullable = true)
         Integer methodologyVersion,
         @Schema(description = "Fingerprint of the ImpactScore matrix of the last assessment", example = "3f9a1c2e", nullable = true)

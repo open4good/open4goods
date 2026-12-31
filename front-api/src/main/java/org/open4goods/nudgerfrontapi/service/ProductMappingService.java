@@ -141,7 +141,7 @@ public class ProductMappingService {
     private static final String ICON_PATH = "/icon/";
     private static final String IMAGE_WEBP_MEDIATYPE = "image/webp";
     private static final String PRODUCT_REFERENCE_CACHE_PREFIX = "product-ref";
-    /** Not rated: the product's ImpactScore belongs to another methodology version than the vertical's current one. */
+    /** Not rated: {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)} refuses the product's ImpactScore. */
     private static final String OUTDATED_METHOD = "OUTDATED_METHOD";
     /** Not rated: the product was never assessed. */
     private static final String NOT_SCORED = "NOT_SCORED";
@@ -1100,13 +1100,16 @@ public class ProductMappingService {
     /**
      * Map eco score and other computed scores into DTO representations.
      * <p>
-     * Only an ImpactScore of the vertical's current methodology is exposed (design
-     * {@code docs/impactscore/v2-design.md}, section 4.2): the product's version is
-     * {@code impactScoreMeta.methodologyVersion}, or 1 for a legacy score without metadata. When it differs from the
-     * vertical's effective version, or when a product without offers was assessed with another revision of the matrix
-     * ({@code impactScoreMeta.methodologyRevision}, missing included, GOU-4734), {@code ecoscore},
-     * {@code scores.ECOSCORE} and {@code ranking} are left out and {@code impactScore} says {@code NOT_RATED}
-     * ({@code OUTDATED_METHOD}). See {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}.
+     * An ImpactScore is exposed only when {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}
+     * accepts it: that method alone holds the rule (the methodology versions the vertical accepts and, for a product
+     * without offers, the revision of the matrix), no condition on a version is written here. When it refuses the
+     * score, {@code ecoscore}, {@code scores.ECOSCORE} and {@code ranking} are left out and {@code impactScore} says
+     * {@code NOT_RATED} ({@code OUTDATED_METHOD}).
+     * <p>
+     * The version served with a score is the product's own ({@code impactScoreMeta.methodologyVersion}, or none for a
+     * legacy score without metadata, treated as version 1), never the vertical's, which is
+     * {@code currentMethodologyVersion}: a shown score is not always of that version. Such a score is served alone,
+     * without the detail of version 3 (GOU-5825).
      *
      * @param page whether the answer is the page of the product: in methodology version 3, {@code impactScore} then
      *             details the score criterion by criterion (GOU-5825)
@@ -1140,7 +1143,8 @@ public class ProductMappingService {
      *
      * @param product the product
      * @param vConf   the product's vertical, {@code null} when unknown
-     * @return the ECOSCORE score, or {@code null} when absent or of another methodology version or revision
+     * @return the ECOSCORE score, or {@code null} when absent or refused by
+     *         {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}
      */
     static Score currentEcoscore(Product product, VerticalConfig vConf) {
         return ProductIndexability.shownImpactScore(product, vConf);

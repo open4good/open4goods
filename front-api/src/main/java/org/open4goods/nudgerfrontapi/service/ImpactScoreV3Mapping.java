@@ -269,6 +269,12 @@ final class ImpactScoreV3Mapping {
                 : Math.max(0.0, Math.min(possible, stored.score()));
     }
 
+    /** The unit of the values of a criterion: its unit, else the suffix shown after its values; {@code null} without. */
+    private static String unit(AttributeConfig attribute, Edition edition) {
+        String unit = edition.localise(attribute.getUnit());
+        return unit != null && !unit.isBlank() ? unit : edition.localise(attribute.getSuffix());
+    }
+
     /**
      * The detail of a stored score, for the page of the product.
      *
@@ -316,14 +322,15 @@ final class ImpactScoreV3Mapping {
             Scale scale = line.scale();
             return new ImpactScoreCalculationCriterionDto(line.key(),
                     attribute == null ? null : edition.localise(attribute.getName()),
-                    attribute == null ? null : edition.localise(attribute.getUnit()), line.status(),
+                    attribute == null ? null : unit(attribute, edition), line.status(),
                     line.brand() ? BRAND : null, line.value(), line.grade(), line.relativeValue(), line.weight(),
                     line.points(), line.maxPoints(), scale == null ? null : scale.type(),
                     scale == null ? null : scale.worstValue(), scale == null ? null : scale.bestValue(),
                     scale == null ? null : scale.grades(), scale == null ? null : scale.lowValue());
         }).toList();
+        // The version and the revisions of the score: the engine gave a breakdown, so they are the current ones
         return new ImpactScoreCalculationDto(product.getId(), vertical.getId(), stored.score(),
-                config.effectiveMethodologyVersion(), config.getMethodologyRevision(), config.getScaleRevision(),
+                product.impactScoreMethodologyVersion(), meta.getMethodologyRevision(), config.getScaleRevision(),
                 frozen.getExportDate(), frozen.getLowValueRule() == null ? null : frozen.getLowValueRule().name(),
                 meta.getScoredAt(), ImpactScoreCalculationDto.FORMULA, stored.countedWeight(),
                 possibleScore(stored, lines, false), possibleScore(stored, lines, true), criteria);
