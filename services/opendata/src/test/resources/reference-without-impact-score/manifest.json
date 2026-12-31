@@ -1,0 +1,197 @@
+{
+  "schemaVersion" : 1,
+  "generatedAt":"-",
+  "license" : "ODbL-1.0",
+  "datasets" : [ {
+    "schemaVersion" : 1,
+    "id" : "gtin",
+    "file" : "gtin-open-data.zip",
+    "url" : "https://data.nudger.fr/gtin-open-data.zip",
+    "format" : "text/csv+zip",
+    "license" : "ODbL-1.0",
+    "bytes":0,
+    "sha256":"-",
+    "rows" : 7,
+    "indexCount" : 0,
+    "generatedAt":"-",
+    "columns" : [ {
+      "name" : "gtin",
+      "fillRate" : 1.0
+    }, {
+      "name" : "brand",
+      "fillRate" : 1.0
+    }, {
+      "name" : "model",
+      "fillRate" : 1.0
+    }, {
+      "name" : "name",
+      "fillRate" : 1.0
+    }, {
+      "name" : "last_updated",
+      "fillRate" : 1.0
+    }, {
+      "name" : "gs1_country",
+      "fillRate" : 1.0
+    }, {
+      "name" : "gtinType",
+      "fillRate" : 1.0
+    }, {
+      "name" : "offers_count",
+      "fillRate" : 1.0
+    }, {
+      "name" : "min_price",
+      "fillRate" : 1.0
+    }, {
+      "name" : "currency",
+      "fillRate" : 1.0
+    }, {
+      "name" : "sources",
+      "fillRate" : 1.0
+    }, {
+      "name" : "vertical",
+      "fillRate" : 1.0
+    } ],
+    "datasetVersion" : 2,
+    "sample" : "gtin-open-data-sample.csv"
+  }, {
+    "schemaVersion" : 1,
+    "id" : "isbn",
+    "file" : "isbn-open-data.zip",
+    "url" : "https://data.nudger.fr/isbn-open-data.zip",
+    "format" : "text/csv+zip",
+    "license" : "ODbL-1.0",
+    "bytes":0,
+    "sha256":"-",
+    "rows" : 0,
+    "indexCount" : 0,
+    "generatedAt":"-",
+    "columns" : [ {
+      "name" : "isbn",
+      "fillRate" : 0.0
+    }, {
+      "name" : "title",
+      "fillRate" : 0.0
+    }, {
+      "name" : "last_updated",
+      "fillRate" : 0.0
+    }, {
+      "name" : "offers_count",
+      "fillRate" : 0.0
+    }, {
+      "name" : "min_price",
+      "fillRate" : 0.0
+    }, {
+      "name" : "currency",
+      "fillRate" : 0.0
+    }, {
+      "name" : "editeur",
+      "fillRate" : 0.0
+    }, {
+      "name" : "format",
+      "fillRate" : 0.0
+    }, {
+      "name" : "nb_page",
+      "fillRate" : 0.0
+    }, {
+      "name" : "souscategorie",
+      "fillRate" : 0.0
+    }, {
+      "name" : "souscategorie2",
+      "fillRate" : 0.0
+    }, {
+      "name" : "sources",
+      "fillRate" : 0.0
+    } ],
+    "datasetVersion" : 1,
+    "sample" : "isbn-open-data-sample.csv"
+  }, {
+    "schemaVersion" : 1,
+    "id" : "impact-oven",
+    "file" : "impact-oven.zip",
+    "url" : "https://data.nudger.fr/impact-oven.zip",
+    "format" : "text/csv+zip",
+    "license" : "ODbL-1.0",
+    "bytes":0,
+    "sha256":"-",
+    "rows" : 7,
+    "indexCount" : 7,
+    "generatedAt":"-",
+    "columns" : [ {
+      "name" : "gtin",
+      "fillRate" : 1.0
+    }, {
+      "name" : "brand",
+      "fillRate" : 1.0
+    }, {
+      "name" : "model",
+      "fillRate" : 1.0
+    }, {
+      "name" : "name",
+      "fillRate" : 1.0
+    }, {
+      "name" : "vertical",
+      "fillRate" : 1.0
+    }, {
+      "name" : "nudger_url",
+      "fillRate" : 1.0
+    }, {
+      "name" : "eprel_registration_number",
+      "fillRate" : 0.0
+    }, {
+      "name" : "offers_count",
+      "fillRate" : 1.0,
+      "description" : "Nombre d'offres marchandes à la génération (instantané du samedi) ; 0 pour un produit connu sans offre en cours ; peut baisser avant la publication suivante"
+    }, {
+      "name" : "last_updated",
+      "fillRate" : 1.0,
+      "description" : "Date de dernière modification du produit, ISO 8601 UTC (égale au lastChange de la fiche) ; pas de date par source"
+    }, {
+      "name" : "warranty_year",
+      "fillRate" : 0.8571,
+      "unit" : "Year(s)",
+      "description" : "Durée de garantie",
+      "source" : "Valeur brute de l'attribut WARRANTY (EPREL, Icecat, marchands : source la plus fiable)"
+    }, {
+      "name" : "warranty_source",
+      "fillRate" : 0.8571,
+      "description" : "Sources qui confirment la valeur publiée de Durée de garantie, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires",
+      "source" : "Sources de l'attribut WARRANTY"
+    }, {
+      "name" : "classe_energy",
+      "fillRate" : 0.1429,
+      "description" : "CLASSE_ENERGY",
+      "source" : "Valeur brute de l'attribut CLASSE_ENERGY (EPREL, Icecat, marchands : source la plus fiable)"
+    }, {
+      "name" : "classe_energy_source",
+      "fillRate" : 0.1429,
+      "description" : "Sources qui confirment la valeur publiée de CLASSE_ENERGY, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires",
+      "source" : "Sources de l'attribut CLASSE_ENERGY"
+    }, {
+      "name" : "power_consumption_off",
+      "fillRate" : 0.0,
+      "description" : "POWER_CONSUMPTION_OFF",
+      "source" : "Valeur brute de l'attribut POWER_CONSUMPTION_OFF (EPREL, Icecat, marchands : source la plus fiable)"
+    }, {
+      "name" : "power_consumption_off_source",
+      "fillRate" : 0.0,
+      "description" : "Sources qui confirment la valeur publiée de POWER_CONSUMPTION_OFF, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires",
+      "source" : "Sources de l'attribut POWER_CONSUMPTION_OFF"
+    } ],
+    "datasetVersion" : 1,
+    "sample" : "impact-oven-sample.csv"
+  }, {
+    "schemaVersion" : 1,
+    "id" : "impact-all",
+    "file" : "impact-all.zip",
+    "url" : "https://data.nudger.fr/impact-all.zip",
+    "format" : "text/csv+zip",
+    "license" : "ODbL-1.0",
+    "bytes":0,
+    "sha256":"-",
+    "rows" : 7,
+    "indexCount" : 7,
+    "generatedAt":"-",
+    "columns" : [ ],
+    "datasetVersion" : 1
+  } ]
+}

@@ -391,41 +391,42 @@ final class ImpactDataset {
             unexplainedScores++;
             return;
         }
-        int column = scoreColumn;
         if (breakdown != null) {
-            row[column] = decimal(breakdown.score(), 4);
+            score(row, "impact_score", decimal(breakdown.score(), 4));
             EcoScoreRanking ranking = product.getRanking();
             if (ranking != null && ranking.getGlobalCount() > 0) {
-                row[column + 1] = String.valueOf(ranking.getGlobalPosition());
-                row[column + 2] = String.valueOf(ranking.getGlobalCount());
+                score(row, "impact_score_position", String.valueOf(ranking.getGlobalPosition()));
+                score(row, "impact_score_rated_count", String.valueOf(ranking.getGlobalCount()));
             }
-            row[column + 6] = breakdown.criteria().stream()
+            score(row, "impact_score_not_applicable", breakdown.criteria().stream()
                     .filter(criterion -> criterion.status() == ImpactScoreBreakdown.Status.NOT_APPLICABLE)
-                    .map(ImpactScoreBreakdown.Criterion::key).sorted()
-                    .collect(Collectors.joining(SOURCE_SEPARATOR));
-            row[column + 9] = scored.getScaleRevision();
+                    .map(ImpactScoreBreakdown.Criterion::key).sorted().collect(Collectors.joining(SOURCE_SEPARATOR)));
+            score(row, "scale_revision", scored.getScaleRevision());
             for (ImpactScoreBreakdown.Criterion criterion : breakdown.criteria()) {
                 int index = scoredCriteria.indexOf(criterion.key());
                 boolean known = criterion.status() == ImpactScoreBreakdown.Status.KNOWN
                         || criterion.status() == ImpactScoreBreakdown.Status.BRAND_KNOWN;
                 if (known && index >= 0) {
-                    row[column + SCORE_HEADER.length + index] = decimal(criterion.value(), 6);
+                    row[scoreColumn + SCORE_HEADER.length + index] = decimal(criterion.value(), 6);
                 }
             }
         }
-        row[column + 3] = decimal(meta.getRealWeightCoverage(), 4);
-        row[column + 4] = StringUtils.defaultString(meta.getStatus());
-        row[column + 5] = StringUtils.defaultString(meta.getNotRatedReason());
-        row[column + 7] = meta.getMethodologyVersion() == null ? "" : String.valueOf(meta.getMethodologyVersion());
-        row[column + 8] = StringUtils.defaultString(meta.getMethodologyRevision());
-        if (meta.getScoredAt() > 0) {
-            row[column + 10] = isoDate(meta.getScoredAt());
-        }
+        score(row, "impact_score_coverage", decimal(meta.getRealWeightCoverage(), 4));
+        score(row, "impact_score_status", meta.getStatus());
+        score(row, "impact_score_reason", meta.getNotRatedReason());
+        score(row, "methodology_version", meta.getMethodologyVersion() == null ? null
+                : String.valueOf(meta.getMethodologyVersion()));
+        score(row, "methodology_revision", meta.getMethodologyRevision());
+        score(row, "scored_at", meta.getScoredAt() > 0 ? isoDate(meta.getScoredAt()) : null);
+    }
+
+    private void score(String[] row, String column, String value) {
+        row[scoreColumn + Arrays.asList(SCORE_HEADER).indexOf(column)] = StringUtils.defaultString(value);
     }
 
     /**
      * The only reading of a stored ImpactScore: the engine holds every condition (version 3, rated product, both
-     * revisions, stored score equal to the computed one).
+     * revisions, stored score and known criteria equal to the computed ones).
      *
      * @return how the stored score adds up; empty for a score the published scale does not give, never a sign that the
      *         product is not rated
@@ -436,9 +437,9 @@ final class ImpactDataset {
 
     /**
      * @return what the manifest says of the ImpactScore of this dataset, {@code null} before version 3: the version and
-     *         the revisions of the configuration, which every filled row carries, and the rated products met so far
-     *         whose row holds no score because the published scale does not give the stored one. Close to 0 after a
-     *         batch; it grows between a deployment that changes the scale and the next batch.
+     *         the revisions of the configuration, which every row with a score carries, and the rated products met so far
+     *         whose row holds no score because the published scale does not give the stored one. 0 right after
+     *         a batch; it grows between a deployment that changes the weights or the scale and the next batch.
      */
     ImpactScoreManifest scoreManifest() {
         return scored == null ? null : new ImpactScoreManifest(scored.effectiveMethodologyVersion(),
@@ -465,7 +466,8 @@ final class ImpactDataset {
             case "impact_score_coverage" -> "Part connue, de 0 à 1 : poids des critères connus sur poids des critères qui"
                     + " s'appliquent au produit, hors critères de marque";
             case "impact_score_status" -> "RATED (noté) ou NOT_RATED (non noté) ; vide pour un produit exclu de la"
-                    + " notation, jamais évalué ou évalué avec une autre révision de la méthode";
+                    + " notation, jamais évalué, évalué dans une autre version de la méthode, ou noté sans que l'échelle"
+                    + " publiée redonne sa note";
             case "impact_score_reason" -> "Raison d'un NOT_RATED : LOW_COVERAGE, FEW_CRITERIA ou NO_REAL_CRITERIA";
             case "impact_score_not_applicable" -> "Critères qui ne s'appliquent pas au produit et sortent du total des"
                     + " poids, par ordre alphabétique, séparés par une barre verticale ; produits notés seulement";

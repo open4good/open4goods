@@ -835,9 +835,9 @@ class OpenDataServiceTest {
 
         assertThat(String.join("\n", readZipLines(openDataConfig.impactZipFile("oven"), "impact-oven.csv")) + "\n")
                 .isEqualTo(reference("impact-oven.csv"));
-        assertThat(withoutZipFacts(read(openDataConfig.impactManifestFile("oven"))))
+        assertThat(withoutZipFacts(Files.readString(openDataConfig.impactManifestFile("oven").toPath())))
                 .isEqualTo(reference("impact-oven-manifest.json")).doesNotContain("impactScore");
-        assertThat(withoutZipFacts(read(openDataConfig.manifestFile()))).isEqualTo(reference("manifest.json"));
+        assertThat(withoutZipFacts(Files.readString(openDataConfig.manifestFile().toPath()))).isEqualTo(reference("manifest.json"));
         ArgumentCaptor<String[]> fields = ArgumentCaptor.forClass(String[].class);
         verify(productRepository).exportAllInVerticalsAdaptive(anyCollection(), fields.capture(), anyInt(), any(ExportReadReport.class));
         assertThat(String.join("\n", fields.getValue()) + "\n").isEqualTo(reference("impact-fields.txt"));

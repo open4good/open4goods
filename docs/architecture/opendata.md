@@ -217,8 +217,18 @@ ISO 8601 UTC, à la seconde.
 - `indexCount` : produits du type de code-barres dans l'index au début du passage.
 - `fillRate` : part des lignes dont la cellule n'est pas vide, de 0 à 1, arrondie à 4 décimales.
 - `datasetVersion` (optionnel, GOU-2745) : version des colonnes du jeu, `2` pour gtin, `impact-refrigerator` et
-  `impact-washing-machine`, `1` pour les autres (`OpenDataService.DATASET_VERSIONS`). Distinct de
+  `impact-washing-machine`, `1` pour les autres (`OpenDataService.DATASET_VERSIONS`) ; + 1 pour un jeu impact dont la
+  catégorie est en version 3 de la méthode ImpactScore (GOU-5828). Distinct de
   `schemaVersion`, qui reste la version du contrat du manifest (`OpenDataManifest.SCHEMA_VERSION` = 1).
+- `impactScore` (optionnel, GOU-5828) : seulement pour un jeu impact dont la catégorie est en version 3 de la méthode
+  ImpactScore, absent sinon. `methodologyVersion`, `methodologyRevision` et `scaleRevision` sont ceux de la
+  configuration au moment du passage : toute ligne du fichier qui porte une note les porte aussi.
+  `unexplainedScores` compte les produits notés dont la ligne est laissée sans note, parce que la note enregistrée
+  n'est pas celle que donne l'échelle en vigueur ; nul juste après un calcul.
+
+  ```json
+  "impactScore": { "methodologyVersion": 3, "methodologyRevision": "1a2b3c4d", "scaleRevision": "5e6f7a8b", "unexplainedScores": 0 }
+  ```
 - `sample` : nom public du CSV d'échantillon (en-tête et 20 premières lignes, colonnes du jeu seulement), publié à côté du zip avec les manifests ; absent pour `impact-all`.
 - `url` : absent si `open-data-config.public-base-url` est vide.
 
@@ -249,6 +259,16 @@ journal ci-dessous. Renommer, retirer ou déplacer une colonne exige une décisi
 `datasetVersion` fait échouer le test. On ajoute une entrée, on ne modifie jamais celle d'une version publiée.
 
 Journal des modifications du schéma :
+
+- **Jeux impact d'une catégorie en version 3 de la méthode ImpactScore (GOU-5828)** : ajout en fin de fichier de la
+  note, de son rang, de l'effectif classé, de la part connue, du statut et de sa raison, des critères sans objet, de la
+  version et des deux révisions du calcul, de sa date, puis d'une note de 0 à 5 par critère pondéré
+  ([dictionnaire](opendata-impact-dictionary.md#colonnes-de-limpactscore-catégorie-en-version-3-de-la-méthode)).
+  `datasetVersion` + 1 pour ce jeu : 3 pour `impact-refrigerator` et `impact-washing-machine`, 2 pour les autres. Aucune
+  colonne existante ne change de nom ni de place. Aucune catégorie n'est en version 3 : aucun jeu publié ne change.
+  Une catégorie qui revient en version 2 reprend au passage suivant ses colonnes et son `datasetVersion` d'avant :
+  c'est le seul cas où cette version redescend. Une colonne ajoutée plus tard à un tel jeu, en version 2 ou 3, se place
+  après ces colonnes : fige d'abord l'ordre publié, le test des listes figées échoue sinon.
 
 - **`impact-refrigerator` v2 et `impact-washing-machine` v2 (GOU-5583)** : ajout en fin de fichier de la consommation de
   l'étiquette énergie et de ses sources, colonnes d'information qui n'entrent pas dans l'ImpactScore (`datasetVersion` 2
@@ -289,12 +309,21 @@ après tous les critères (`ImpactDataset.INFORMATION_ATTRIBUTES`). Sa descripti
 dans l'ImpactScore. Une verticale déjà publiée qui gagne ainsi une colonne passe à `datasetVersion` + 1. Ajouter un
 critère à refrigerator ou washing-machine déplacerait ces colonnes : fige d'abord l'ordre publié.
 
-- **Valeurs brutes uniquement** (décision du 15/11) : valeur de `attributes.indexed.{CRITERE}` telle quelle, jamais de
-  score agrégé, sous-score, percentile ni rang. Valeur absente : cellule vide, jamais de défaut.
+- **Valeurs brutes uniquement** (décision du 15/11), tant que la catégorie n'est pas en version 3 de la méthode :
+  valeur de `attributes.indexed.{CRITERE}` telle quelle, jamais de score agrégé, sous-score, percentile ni rang. Valeur
+  absente : cellule vide, jamais de défaut.
+- **Catégorie en version 3** (décision du 31/12, [`decisions.md`](../impactscore/decisions.md), GOU-5828) : les colonnes
+  de l'ImpactScore ferment le fichier, après les colonnes déjà publiées, dont l'ordre reste celui que donnait la matrice
+  de la version 2. L'export recopie l'évaluation enregistrée et ne calcule rien : le détail d'une note vient de
+  `ImpactScoreBreakdown.ofStored`, seul lecteur d'une note enregistrée. Une note qu'il ne retrouve pas n'est pas
+  publiée ; ces produits sont comptés dans le manifest (`impactScore.unexplainedScores`) et dans un log `WARN`.
 - **Lignes** : tous les produits de la verticale (`vertical` dans l'index), exclus compris ; `indexCount` du manifest
   est `countItemsByVertical` au début du passage et le garde-fou de lignes (0,9) s'applique.
 - **Projection** : les champs ci-dessus plus `vertical`, `names.url`, `externalIds.eprel` et un champ
-  `attributes.indexed.{CRITERE}` par critère ou attribut d'information ; aucune clé Decitre (GOU-2262).
+  `attributes.indexed.{CRITERE}` par critère ou attribut d'information ; aucune clé Decitre (GOU-2262). En version 3
+  s'ajoutent `impactScoreMeta` en entier, `ranking.globalPosition`, `ranking.globalCount`, `scores.ECOSCORE`, le score
+  de chaque critère du bloc `v3` (`scores.{CRITERE}`, tous, jamais une partie) et `attributes.all.{ATTRIBUT}.value` pour
+  chaque règle "sans objet" : sans l'un d'eux, la note enregistrée ne se retrouve pas et la ligne reste vide.
 - **Manifest** : les colonnes d'un jeu impact portent en plus `unit`, `description` et `source` (ajout compatible).
 - Colonnes et définitions : [opendata-impact-dictionary.md](opendata-impact-dictionary.md).
 - **ZIP global** : `impact-all.zip` contient les CSV de tous les jeux impact, avec son manifest (`impact-all`, lignes =

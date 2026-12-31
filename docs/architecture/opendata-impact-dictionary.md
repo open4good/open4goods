@@ -1,6 +1,6 @@
 # Dictionnaire des colonnes : datasets impact (GOU-2250)
 
-Un CSV zippé par verticale, `impact-{vertical}.zip`, produit par le passage hebdomadaire de `api` et décrit dans `manifest.json` (lignes, sha256, taux de remplissage par colonne). Licence ODbL-1.0. Les critères publiés sont ceux de l'ImpactScore de la verticale (`impactscores/{verticale}.yml`), pas ceux du YAML de verticale. Ce sont d'abord les critères de `availableImpactScoreCriterias` ; quand la méthode V2 est active (`methodologyVersion: 2`), s'y ajoutent, à la fin et par ordre alphabétique, les critères de `v2.criteriasPonderation` que cette liste ne couvre pas, un critère dérivé (`scoreSources`) étant publié par ses sources, sans les scores de marque `BRAND_*` ni les scores composites (GOU-3109). Deux jeux ont en plus, en fin de fichier, une colonne d'information qui **n'entre pas dans le score** : la consommation de l'étiquette énergie, `energy_consumption_annual_*` pour refrigerator et `energy_consumption_100_cycles_*` pour washing-machine, sans conversion ni calcul (GOU-5583). Leur définition le dit. Une colonne publiée n'est jamais retirée ni renommée : une colonne V1 sortie de la matrice V2 reste publiée (`energy_consumption_100_cycles_*` pour dishwasher, `warranty_*` pour oven). Seule exception : `durability_index_*` de dishwasher, toujours vide (indice de durabilité légal pour tv et washing-machine seulement), retiré avec `DURABILITY_INDEX` de la matrice d'attributs (GOU-4668). `MINAVAILABILITYSPAREPARTSYEARS` (dishwasher) et `OVEN_ENERGY_EFFICIENCY_INDEX` (oven) n'entrent pas dans leur ImpactScore : ils restent exclus. Les critères sont **bruts** : ni score agrégé (/20), ni sous-score normalisé, ni percentile, ni rang (décision du 15/11, publiés après le lot 1 de l'audit Impact Score). `DATA_QUALITY` n'est jamais publié. Une cellule vide signifie " valeur absente " : jamais de valeur par défaut ni d'imputation.
+Un CSV zippé par verticale, `impact-{vertical}.zip`, produit par le passage hebdomadaire de `api` et décrit dans `manifest.json` (lignes, sha256, taux de remplissage par colonne). Licence ODbL-1.0. Les critères publiés sont ceux de l'ImpactScore de la verticale (`impactscores/{verticale}.yml`), pas ceux du YAML de verticale. Ce sont d'abord les critères de `availableImpactScoreCriterias` ; quand la méthode V2 est active (`methodologyVersion: 2`), s'y ajoutent, à la fin et par ordre alphabétique, les critères de `v2.criteriasPonderation` que cette liste ne couvre pas, un critère dérivé (`scoreSources`) étant publié par ses sources, sans les scores de marque `BRAND_*` ni les scores composites (GOU-3109). Deux jeux ont en plus, en fin de fichier, une colonne d'information qui **n'entre pas dans le score** : la consommation de l'étiquette énergie, `energy_consumption_annual_*` pour refrigerator et `energy_consumption_100_cycles_*` pour washing-machine, sans conversion ni calcul (GOU-5583). Leur définition le dit. Une colonne publiée n'est jamais retirée ni renommée : une colonne V1 sortie de la matrice V2 reste publiée (`energy_consumption_100_cycles_*` pour dishwasher, `warranty_*` pour oven). Seule exception : `durability_index_*` de dishwasher, toujours vide (indice de durabilité légal pour tv et washing-machine seulement), retiré avec `DURABILITY_INDEX` de la matrice d'attributs (GOU-4668). `MINAVAILABILITYSPAREPARTSYEARS` (dishwasher) et `OVEN_ENERGY_EFFICIENCY_INDEX` (oven) n'entrent pas dans leur ImpactScore : ils restent exclus. Les colonnes des critères sont **brutes**. Tant que la catégorie n'est pas en version 3 de la méthode, son fichier ne contient ni score agrégé (/20), ni sous-score normalisé, ni percentile, ni rang (décision du 15/11, publiés après le lot 1 de l'audit Impact Score). En version 3, les [colonnes de l'ImpactScore](#colonnes-de-limpactscore-catégorie-en-version-3-de-la-méthode) ferment le fichier (décision du 31/12, [`decisions.md`](../impactscore/decisions.md)). `DATA_QUALITY` n'est jamais publié. Une cellule vide signifie " valeur absente " : jamais de valeur par défaut ni d'imputation.
 
 Ce dictionnaire est dérivé des YAML `verticals/` et `attributes/` (ordre des colonnes = ordre du CSV) et un test (`ImpactDictionaryRealVerticalsTest`) le compare aux en-têtes réels des dix verticales ; le manifest reprend l'unité et le libellé de chaque colonne (`unit`, `description`).
 
@@ -224,3 +224,36 @@ Verticale masquée (`enabled: false`) : le fichier n'est publié qu'à son ouver
 | `ram_upgradeable_source` | - | Sources qui confirment la valeur publiée de Mémoire vive extensible, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `RAM_UPGRADEABLE` |
 | `weight_kg` | kg | Poids | Attribut `WEIGHT` (Icecat, marchands) |
 | `weight_source` | - | Sources qui confirment la valeur publiée de Poids, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WEIGHT` |
+
+## Colonnes de l'ImpactScore (catégorie en version 3 de la méthode)
+
+Aucune catégorie n'est en version 3 : aucun fichier publié ne contient ces colonnes. Elles apparaissent quand la catégorie y passe (`methodologyVersion: 3`, [v3-design.md](../impactscore/v3-design.md)), en fin de fichier, après toutes les colonnes décrites plus haut, qui gardent leur nom et leur place. Le `datasetVersion` du jeu augmente alors de 1 et son manifest porte un bloc `impactScore` ([opendata.md](opendata.md#contrat-des-manifests-schemaversion-1)).
+
+Trois groupes, dans cet ordre :
+
+1. la valeur et les sources des critères que la matrice de la version 3 ajoute (aucun pour les matrices livrées) ;
+2. les onze colonnes du tableau ci-dessous ;
+3. une colonne `{critere}_score` par critère pondéré de la version 3, critère de marque compris, par ordre alphabétique : la note du critère de 0 à 5, 5 pour le meilleur, arrondie à 6 décimales. Elle est vide si la valeur est inconnue (le critère compte alors à sa valeur basse, qui est une règle de la catégorie et non une valeur du produit), si le critère ne s'applique pas au produit, ou si la marque n'a pas de note. Un critère dérivé a sa note sous sa propre clé (`repairability_or_durability_index_score`) ; ses valeurs brutes restent publiées par ses sources.
+
+| Colonne | Définition |
+|---|---|
+| `impact_score` | ImpactScore du produit, de 0 à 20, arrondi à 4 décimales |
+| `impact_score_position` | Rang parmi les produits classés de la catégorie, 1 pour le meilleur, les ex aequo au même rang ; vide pour un produit non classé |
+| `impact_score_rated_count` | Nombre de produits classés de la catégorie, au moment du calcul |
+| `impact_score_coverage` | Part connue, de 0 à 1, arrondie à 4 décimales : poids des critères connus sur poids des critères qui s'appliquent au produit, hors critères de marque |
+| `impact_score_status` | `RATED` (noté) ou `NOT_RATED` (non noté) |
+| `impact_score_reason` | Raison d'un `NOT_RATED` : `LOW_COVERAGE`, `FEW_CRITERIA` ou `NO_REAL_CRITERIA` |
+| `impact_score_not_applicable` | Critères qui ne s'appliquent pas au produit et sortent du total des poids, par ordre alphabétique, séparés par une barre verticale ; produits notés seulement |
+| `methodology_version` | Version de la méthode du calcul |
+| `methodology_revision` | Empreinte de la méthode du calcul : version, poids, tables de valeurs |
+| `scale_revision` | Empreinte de l'échelle figée du calcul : bornes, valeurs basses, règles des critères sans objet, seuils ; produits notés seulement |
+| `scored_at` | Date du calcul, ISO 8601 UTC |
+
+Ces colonnes recopient l'évaluation enregistrée sur le produit au dernier calcul : l'export ne calcule aucune note. Selon le produit :
+
+- **noté** : toutes les colonnes. La note se retrouve par `4 x somme(poids x note du critère) / somme(poids)`, sur les critères qui s'appliquent au produit, un critère inconnu comptant à sa valeur basse ;
+- **non noté** : statut, raison, part connue, version, révision de la méthode et date. Ni note, ni rang, ni révision d'échelle, ni note de critère ;
+- **exclu de la notation, jamais évalué, ou évalué dans une autre version de la méthode** (un produit sans offre n'est pas recalculé) : tout est vide ;
+- **noté, mais dont la note enregistrée n'est pas celle que donne l'échelle en vigueur** : tout est vide aussi, plutôt qu'une note que le fichier n'explique pas. Cela arrive entre un changement de poids ou d'échelle et le calcul suivant, ou quand un attribut du produit a changé depuis le calcul. Le manifest compte ces produits (`impactScore.unexplainedScores`) ; ce nombre est nul juste après un calcul.
+
+Tous les critères bruts du fichier n'entrent pas dans la note : seuls ceux qui ont une colonne `{critere}_score` y entrent.
