@@ -34,7 +34,7 @@ const tint = computed(() => resolveProductColorTint(props.color))
   width: 1.25rem
   height: 1.25rem
   background: var(--product-color-swatch-tint)
-  // The ring keeps a white dot visible in light, a black one in dark.
+  // The ring keeps a white dot visible in light, a dark one in the dark theme.
   border: 1px solid rgb(var(--v-theme-border-control))
   border-radius: 50%
   // The dot is the information: keep it when the browser forces its colours.
