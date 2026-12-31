@@ -158,8 +158,9 @@ drapeau `masterCanonical.enabled`. Une erreur garde les groupes du batch précé
 
 `BatchService.assignSameProductGroups` (ADR 0027, GOU-5502) juge ensuite ces fiches une par une et écrit `modelGroup`
 (`SameProductGroups`, model) : certaine, sans preuve ou contredite. Il ne change ni `duplicateGroup` ni une note, et
-rien ne l'affiche encore. Compté par verticale dans le log `Same product proof of vertical ...`. Une paire de GTIN se
-corrige dans la [table de corrections](../docs/operations/same-product-corrections.md).
+rien ne l'affiche hors d'une verticale à la vue réunie active. Compté par verticale dans le log `Same product proof of
+vertical ...`. Une paire de GTIN se corrige dans la
+[table de corrections](../docs/operations/same-product-corrections.md).
 
 Dans une verticale à la vue réunie active, il pose aussi sur chaque fiche réunie les offres de ses jumelles
 (`modelGroup.twins`, GOU-5504). `TwinOffersSweepService` les recalcule toutes les 10 min (`api.twin-offers-sweep.*`) :

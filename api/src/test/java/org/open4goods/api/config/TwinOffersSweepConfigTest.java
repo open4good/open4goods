@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -20,6 +21,8 @@ import org.open4goods.model.product.SameProductCorrections;
 import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
@@ -27,13 +30,14 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.util.StringUtils;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
- * GOU-5504: the pass is always scheduled, but reads and writes nothing while no vertical has the joined view, which is
- * the case in production.
+ * GOU-5504: the pass is always scheduled, but reads and writes nothing while no vertical has the joined view. In
+ * production, where the environment list is empty, the YAML flag of the dishwashers is the only one on (GOU-5750).
  */
 class TwinOffersSweepConfigTest {
 
@@ -70,6 +74,27 @@ class TwinOffersSweepConfigTest {
 			verify(repository, never()).search(any(), any());
 			verifyNoInteractions(client);
 		});
+	}
+
+	/**
+	 * GOU-5750: with the vertical files and the empty list of production, the pass asks for the index of the
+	 * dishwashers and for no other one: {@code washing-machine}, {@code tv} and {@code refrigerator} are not read.
+	 */
+	@Test
+	void withoutEnvironmentListThePassReadsTheDishwashersOnly() {
+		VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+		new ApplicationContextRunner().withUserConfiguration(TwinOffersSweepConfig.class)
+				.withBean(ProductRepository.class, () -> repository)
+				.withBean(ElasticsearchClient.class, () -> client)
+				.withBean(VerticalsConfigService.class, () -> verticals)
+				.withBean(SameProductSettings.class, () -> SameProductSettings.DEFAULT).run(context -> {
+					context.getBean(TwinOffersSweepService.class).scheduledSweep();
+					// The mock has no index of its own for it: the pass stops there, as for a vertical without index
+					verify(repository).verticalSearchIndex("dishwasher");
+					verifyNoMoreInteractions(repository);
+					verifyNoInteractions(client);
+				});
 	}
 
 	@ParameterizedTest

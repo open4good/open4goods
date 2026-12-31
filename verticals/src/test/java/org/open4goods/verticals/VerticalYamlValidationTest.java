@@ -769,13 +769,19 @@ class VerticalYamlValidationTest {
         assertThat(refused).as("popularAttributes must be known and readable without their name").isEmpty();
     }
 
-    /** ADR 0027 (GOU-5502): off everywhere, and a misspelt label attribute would never separate two pages. */
+    /**
+     * ADR 0027 (GOU-5502): a misspelt label attribute would never separate two pages. The joined view is on for the
+     * dishwashers only (GOU-5750), which keep their label attributes; a vertical is turned on by its own PR.
+     */
     @Test
-    void theSameProductViewIsOffAndItsLabelAttributesAreKnown() {
+    void theSameProductViewIsOnForTheDishwashersOnlyAndItsLabelAttributesAreKnown() {
         List<String> unknown = new ArrayList<>();
         Set<String> declaring = new TreeSet<>();
+        Set<String> enabled = new TreeSet<>();
         for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
-            assertThat(vertical.getSameProduct().isEnabled()).as(vertical.getId()).isFalse();
+            if (vertical.getSameProduct().isEnabled()) {
+                enabled.add(vertical.getId());
+            }
             assertThat(vertical.getSameProduct().isNearModel()).as(vertical.getId()).isFalse();
             for (String key : vertical.getSameProduct().getLabelAttributes()) {
                 declaring.add(vertical.getId());
@@ -788,6 +794,9 @@ class VerticalYamlValidationTest {
         assertThat(unknown).as("sameProduct.labelAttributes must be attributes of the vertical").isEmpty();
         assertThat(declaring).containsExactly("air-conditioner", "dishwasher", "freezer", "oven", "refrigerator", "tv",
                 "washing-machine", "wine-cooler");
+        assertThat(enabled).as("sameProduct.enabled").containsExactly("dishwasher");
+        assertThat(verticalsConfigService.getConfigById("dishwasher").getSameProduct().getLabelAttributes())
+            .containsExactly("ENERGY_CONSUMPTION_100_CYCLES", "CLASSE_ENERGY");
     }
 
     /**
