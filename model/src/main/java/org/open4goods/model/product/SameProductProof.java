@@ -260,11 +260,12 @@ final class SameProductProof {
 	 *
 	 * @param product         the page
 	 * @param baseModel       base model of the candidate key
+	 * @param citedModel      the same model without article number nor product number, that the titles cite
 	 * @param labelAttributes label attribute keys declared by the vertical
 	 * @param bundleTerms     words that name another appliance in a title of the vertical
 	 * @return what the proof needs of it
 	 */
-	static Page read(Product product, String baseModel, Collection<String> labelAttributes,
+	static Page read(Product product, String baseModel, String citedModel, Collection<String> labelAttributes,
 			Collection<String> bundleTerms) {
 		List<String> titles = product.getOfferNames() == null ? List.of()
 				: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted().toList();
@@ -279,7 +280,7 @@ final class SameProductProof {
 		Map<Measure, Map<Double, Integer>> counts = new EnumMap<>(Measure.class);
 		boolean washerDryer = false;
 		for (String title : titles) {
-			TitleReading reading = readTitle(title, baseModel, terms);
+			TitleReading reading = readTitle(title, baseModel, citedModel, terms);
 			if (reading.cites() && citingTitle == null) {
 				citingTitle = title;
 			}
@@ -338,6 +339,41 @@ final class SameProductProof {
 	 */
 	static boolean cites(String title, String baseModel) {
 		return title != null && readTitle(title, baseModel, List.of()).cites();
+	}
+
+	/**
+	 * What a title says about a model whose referential value also holds an article number or a product number
+	 * (GOU-5881). The title cites the short model or the whole one. Another model is read against the short model only:
+	 * compared with the product number, the suffix of {@code CNsfd 7723-20} would be another model. The product number
+	 * itself says two things that the short model does not: another number of its series is another model
+	 * ({@link #citesAnotherNumber}), and a connector may follow it ({@code KOFFP46H 949498277 + KCT 97}).
+	 *
+	 * @param title      offer title
+	 * @param baseModel  base model, letters and digits only
+	 * @param citedModel the same model without article number nor product number
+	 * @param terms      bundle terms of the vertical, as words
+	 * @return the reading
+	 */
+	static TitleReading readTitle(String title, String baseModel, String citedModel, List<List<String>> terms) {
+		TitleReading whole = readTitle(title, baseModel, terms);
+		if (citedModel.equals(baseModel)) {
+			return whole;
+		}
+		TitleReading cited = readTitle(title, citedModel, terms);
+		String productNumber = StringUtils.substringAfter(baseModel, citedModel);
+		boolean otherModel = cited.otherModel() || citesAnotherNumber(title, productNumber);
+		return new TitleReading((whole.cites() || cited.cites()) && !otherModel, otherModel,
+				whole.bundle() || cited.bundle());
+	}
+
+	/**
+	 * Whether a title holds another product number of the same series: as long, with the same first
+	 * {@value #RANGE_CHARACTERS} digits ({@code EW6S326A 914342347} for {@code EW6S326ABL 914342346}).
+	 */
+	private static boolean citesAnotherNumber(String title, String productNumber) {
+		return productNumber.length() > RANGE_CHARACTERS && Words.of(title).words().stream()
+				.anyMatch(word -> word.length() == productNumber.length() && StringUtils.isNumeric(word)
+						&& word.startsWith(productNumber.substring(0, RANGE_CHARACTERS)) && !word.equals(productNumber));
 	}
 
 	/**
