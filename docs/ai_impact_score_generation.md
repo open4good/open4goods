@@ -11,7 +11,7 @@ jamais écrits par ce circuit : les modifier reste une PR relue (GOU-5819).
 2. Le service lit la **matrice active** de la verticale (`activeCriteriasPonderation()`, donc le bloc `v2` en V2) et
    les critères **candidats** passés en paramètre. Il ne lit ni la liste de l'audit V1, ni la couverture des données.
 3. Il résout une seule fois le prompt `impactscore-generation`, puis l'envoie à chaque modèle.
-4. Chaque réponse est contrôlée (« Les contrôles »), puis écrite dans
+4. Chaque réponse est contrôlée (section Les contrôles), puis écrite dans
    `proposals/<verticale>/<date>-<modèle>-<n>.json`.
 5. Le vote écrit ses statistiques dans `proposals/<verticale>/<date>-vote.json`.
 
@@ -108,7 +108,7 @@ service : `VERTICAL_NAME`, `CURRENT_DATE`, `CRITERIA` (une ligne par critère : 
 sens, bornes), `CRITERIA_JSON`, `METHODOLOGY_VERSION`, et `LANGUAGE`, `LANGUAGE_CODE`, `MARKET` (non utilisées : les
 poids sont les mêmes sur tous les marchés, ADR 0025, section 9). Une variable absente arrête la génération.
 
-- Les textes s'injectent sans échappement, `[(${CRITERIA})]` : `[[${…}]]` remplace les apostrophes par des codes HTML.
+- Les textes s'injectent sans échappement, `[(${CRITERIA})]` : `[[${...}]]` remplace les apostrophes par des codes HTML.
 - Le format de réponse vient du schéma de `WeightsAnswer`, ajouté par `PromptService` ; le prompt explique chaque
   champ. Changer l'un demande de relire l'autre.
 - Le prompt et le code se déploient ensemble quand une variable change.
@@ -121,4 +121,4 @@ soufflé au modèle.
 
 Les fichiers `impactscores/*.yml` gardent la réponse de la V1 (`aiResult`, classe `ImpactScoreAiResult`), affichée par
 la page de méthode sous une étiquette V1. Ce circuit ne l'écrit plus. Son ancien générateur (`GET
-/verticals/{v}/ecoscore`, `GET …/suggestions/impact-prompt`, `POST …/suggestions/impact-config`) est retiré.
+/verticals/{v}/ecoscore`, `GET .../suggestions/impact-prompt`, `POST .../suggestions/impact-config`) est retiré.
