@@ -3,25 +3,17 @@ package org.open4goods.model.vertical;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.open4goods.model.StandardiserService;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 
 /**
  * How the ImpactScore of a product adds up, criterion by criterion (GOU-5820, {@code docs/impactscore/v3-design.md},
- * section 7). The batch computes the ImpactScore with it from version 2; a reader explains a stored one with it.
- *
- * <p><b>Before explaining a stored product</b>, a reader checks that both revisions of the product are those of the
- * configuration, else the breakdown is not the one of the stored score:
- * <ul>
- * <li>{@code impactScoreMeta.methodologyRevision} equals {@link ImpactScoreConfig#getMethodologyRevision()}: same
- * version, weights and value tables. The version alone does not tell that a weight changed since the batch;</li>
- * <li>{@code scores.ECOSCORE.metadatas.scaleRevision} ({@link ImpactScoreScale#REVISION_METADATA}) equals
- * {@link ImpactScoreConfig#getScaleRevision()}: same bounds and low values. Both are absent before version 3.</li>
- * </ul>
- * The product must be loaded with its {@code scores} and its {@code attributes.all}: without the attributes, a
- * criterion that does not apply reads as unknown.
+ * section 7). The batch computes the ImpactScore with {@link #of} from version 2; a reader explains a stored one with
+ * {@link #ofStored}.
  *
  * @param criteria      the criteria weighted above 0, in the order of the matrix
  * @param realWeight    sum of the weights of the {@link Status#KNOWN} criteria
@@ -38,6 +30,9 @@ public record ImpactScoreBreakdown(List<Criterion> criteria, double realWeight, 
 		int totalCount, double countedWeight, Double score) {
 
 	private static final double TARGET_SCALE = 20.0;
+
+	/** Largest gap between a stored score and the one its breakdown gives: rounding only. */
+	private static final double SAME_SCORE = 1e-9;
 
 	/** What the product says of a criterion. */
 	public enum Status {
@@ -66,8 +61,49 @@ public record ImpactScoreBreakdown(List<Criterion> criteria, double realWeight, 
 	}
 
 	/**
+	 * The breakdown of the ImpactScore a product was stored with, for a reader. Present only when it is the one of that
+	 * score, that is when all of this is true:
+	 * <ul>
+	 * <li>version 3 is active, and the product is rated ({@code impactScoreMeta.status});</li>
+	 * <li>{@code impactScoreMeta.methodologyRevision} is {@link ImpactScoreConfig#getMethodologyRevision()}: same
+	 * version, weights and value tables;</li>
+	 * <li>{@code scores.ECOSCORE.metadatas.scaleRevision} ({@link ImpactScoreScale#REVISION_METADATA}) is
+	 * {@link ImpactScoreConfig#getScaleRevision()}: same bounds and low values;</li>
+	 * <li>{@link #score()} is {@code scores.ECOSCORE.value}. "Not applicable" is read on the attributes of today, the
+	 * score dates from the last batch: a completion run in between can change the first alone. The same gap appears
+	 * when the reader did not load {@code attributes.all}.</li>
+	 * </ul>
+	 *
+	 * @param product the product, loaded with its {@code scores}, {@code impactScoreMeta} and {@code attributes.all};
+	 *                may be incomplete or {@code null}
+	 * @param config  the ImpactScore configuration of its vertical, {@code null} without one
+	 * @return the breakdown, empty when it would not explain the stored score, always so before version 3
+	 */
+	public static Optional<ImpactScoreBreakdown> ofStored(Product product, ImpactScoreConfig config) {
+		if (product == null || config == null || !config.isV3Active() || product.getScores() == null) {
+			return Optional.empty();
+		}
+		ImpactScoreMeta meta = product.getImpactScoreMeta();
+		Score stored = product.ecoscore();
+		if (meta == null || stored == null || stored.getValue() == null || stored.getMetadatas() == null
+				|| !ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())
+				|| !config.getMethodologyRevision().equals(meta.getMethodologyRevision())) {
+			return Optional.empty();
+		}
+		String scaleRevision = config.getScaleRevision();
+		if (scaleRevision == null || !scaleRevision.equals(stored.getMetadatas().get(ImpactScoreScale.REVISION_METADATA))) {
+			return Optional.empty();
+		}
+		ImpactScoreBreakdown breakdown = of(product, config);
+		return breakdown.score() != null && Math.abs(breakdown.score() - stored.getValue()) <= SAME_SCORE
+				? Optional.of(breakdown)
+				: Optional.empty();
+	}
+
+	/**
 	 * Breaks down the ImpactScore of a product, from the scores it holds. Pure: neither the other products nor the
-	 * logs are involved.
+	 * logs are involved. For the batch, which stores the result: a reader calls {@link #ofStored}, since nothing here
+	 * tells that the result is the stored score, nor that the product is rated.
 	 *
 	 * @param product the product, with its scores and its attributes
 	 * @param config  the ImpactScore configuration of its vertical
