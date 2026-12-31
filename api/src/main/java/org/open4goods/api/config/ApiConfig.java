@@ -201,9 +201,10 @@ public class ApiConfig {
 	}
 
 	@Bean
-	WeightsProposalService weightsProposalService(PromptService genAiService) {
+	WeightsProposalService weightsProposalService(PromptService genAiService,
+			VerticalsConfigService verticalsConfigService) {
 		return new WeightsProposalService(apiProperties.getVerticalsGenerationConfig(), genAiService,
-				() -> new ProposalChecker(new HttpEvidence()));
+				() -> new ProposalChecker(new HttpEvidence()), verticalsConfigService);
 	}
 
 	@Bean

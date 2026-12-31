@@ -1,10 +1,12 @@
 package org.open4goods.api.services.impactscore;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,9 +39,13 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.open4goods.api.config.yml.VerticalsGenerationConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.evaluation.config.EvaluationConfig;
+import org.open4goods.services.evaluation.service.EvaluationService;
 import org.open4goods.services.prompt.config.GenAiServiceType;
 import org.open4goods.services.prompt.config.PromptConfig;
+import org.open4goods.services.prompt.config.PromptServiceConfig;
 import org.open4goods.services.prompt.service.PromptService;
+import org.open4goods.services.prompt.service.provider.ProviderRegistry;
 import org.open4goods.services.prompt.service.provider.ProviderResult;
 import org.open4goods.services.prompt.service.provider.ProviderUsage;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -48,8 +54,10 @@ import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The weights vote on the real refrigerator matrix (GOU-5819): proposals written beside the method, resume after a
@@ -62,6 +70,7 @@ class WeightsProposalServiceTest {
     private static final String QUOTE = "Le froid pèse lourd dans la facture.";
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
+    private static VerticalsConfigService verticals;
     private static VerticalConfig refrigerator;
 
     @TempDir
@@ -69,8 +78,9 @@ class WeightsProposalServiceTest {
 
     @BeforeAll
     static void loadVerticals() {
-        refrigerator = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
-                new PathMatchingResourcePatternResolver()).getConfigById("refrigerator");
+        verticals = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
+                new PathMatchingResourcePatternResolver());
+        refrigerator = verticals.getConfigById("refrigerator");
     }
 
     /** Every page holds the quote; every EU text is in force. */
@@ -147,7 +157,7 @@ class WeightsProposalServiceTest {
     private WeightsProposalService service(PromptService promptService) {
         VerticalsGenerationConfig config = new VerticalsGenerationConfig();
         config.setProposalsFolder(proposals.toString());
-        return new WeightsProposalService(config, promptService, WeightsProposalServiceTest::checker);
+        return new WeightsProposalService(config, promptService, WeightsProposalServiceTest::checker, verticals);
     }
 
     /** SHA-256 of every impactscores/*.yml, in the sources and on the classpath the vertical was loaded from. */
@@ -196,7 +206,8 @@ class WeightsProposalServiceTest {
                 .thenReturn(result(GenAiServiceType.OPEN_AI, "gpt-5.2", WEIGHTS, false));
 
         WeightsProposalService.VoteResult vote = service(promptService).vote(refrigerator, List.of(CANDIDATE),
-                List.of("GEMINI:gemini-3.1-pro-preview", "OPEN_AI:gpt-5.2"), 2, LocalDate.parse("2026-12-31"));
+                List.of(), List.of("GEMINI:gemini-3.1-pro-preview", "OPEN_AI:gpt-5.2"), 2,
+                LocalDate.parse("2026-12-31"));
 
         assertThat(impactScoreFiles()).isEqualTo(before);
         Path folder = proposals.resolve("refrigerator");
@@ -237,7 +248,8 @@ class WeightsProposalServiceTest {
         LocalDate date = LocalDate.parse("2026-12-31");
         List<String> models = List.of("CLAUDE_CLI:claude-opus-5-6");
 
-        WeightsProposalService.VoteResult first = service.vote(refrigerator, List.of(CANDIDATE), models, 3, date);
+        WeightsProposalService.VoteResult first = service.vote(refrigerator, List.of(CANDIDATE), null, models, 3,
+                date);
 
         assertThat(first.proposals()).extracting(WeightsProposal::status).containsExactly(
                 WeightsProposal.Status.ACCEPTED, WeightsProposal.Status.INCOMPLETE, WeightsProposal.Status.REJECTED);
@@ -245,7 +257,8 @@ class WeightsProposalServiceTest {
         assertThat(first.proposals().get(2).rejections()).extracting(ProposalChecker.Rejection::check)
                 .containsExactly(ProposalChecker.Check.TRUNCATED);
 
-        WeightsProposalService.VoteResult second = service.vote(refrigerator, List.of(CANDIDATE), models, 3, date);
+        WeightsProposalService.VoteResult second = service.vote(refrigerator, List.of(CANDIDATE), null, models, 3,
+                date);
 
         // The accepted and the rejected runs are read back; only the incomplete one runs again
         verify(promptService, times(4)).executeResolved(any(), eq(GenAiServiceType.CLAUDE_CLI), eq("claude-opus-5-6"));
@@ -262,13 +275,14 @@ class WeightsProposalServiceTest {
         java.util.concurrent.atomic.AtomicBoolean online = new java.util.concurrent.atomic.AtomicBoolean(false);
         VerticalsGenerationConfig config = new VerticalsGenerationConfig();
         config.setProposalsFolder(proposals.toString());
-        WeightsProposalService service = new WeightsProposalService(config, promptService, () -> checker(online));
+        WeightsProposalService service = new WeightsProposalService(config, promptService, () -> checker(online),
+                verticals);
         LocalDate date = LocalDate.parse("2026-12-31");
 
-        WeightsProposal first = service.vote(refrigerator, List.of(CANDIDATE), List.of("GEMINI:g"), 1, date)
+        WeightsProposal first = service.vote(refrigerator, List.of(CANDIDATE), List.of(), List.of("GEMINI:g"), 1, date)
                 .proposals().get(0);
         online.set(true);
-        WeightsProposal second = service.vote(refrigerator, List.of(CANDIDATE), List.of("GEMINI:g"), 1, date)
+        WeightsProposal second = service.vote(refrigerator, List.of(CANDIDATE), List.of(), List.of("GEMINI:g"), 1, date)
                 .proposals().get(0);
 
         assertThat(first.status()).isEqualTo(WeightsProposal.Status.INCOMPLETE);
@@ -285,13 +299,13 @@ class WeightsProposalServiceTest {
                 .thenReturn(result(GenAiServiceType.GEMINI, "g", WEIGHTS, false));
         WeightsProposalService service = service(promptService);
         LocalDate date = LocalDate.parse("2026-12-31");
-        service.vote(refrigerator, List.of(CANDIDATE), List.of("GEMINI:g"), 1, date);
+        service.vote(refrigerator, List.of(CANDIDATE), List.of(), List.of("GEMINI:g"), 1, date);
         PromptConfig changed = new PromptConfig();
         changed.setUserPrompt("another prompt");
         when(promptService.resolvePrompt(any(), anyMap(), any())).thenReturn(changed);
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(
-                () -> service.vote(refrigerator, List.of(CANDIDATE), List.of("GEMINI:g"), 1, date))
+        assertThatThrownBy(
+                () -> service.vote(refrigerator, List.of(CANDIDATE), List.of(), List.of("GEMINI:g"), 1, date))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("use another date");
     }
 
@@ -299,7 +313,7 @@ class WeightsProposalServiceTest {
     void promptListsActiveCriteriaCandidatesDirectionAndBounds() throws Exception {
         PromptService promptService = promptService();
 
-        service(promptService).resolvePrompt(refrigerator, List.of(CANDIDATE, "CLASSE_ENERGY"));
+        service(promptService).resolvePrompt(refrigerator, List.of(CANDIDATE, "CLASSE_ENERGY"), null);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<String, Object>> context = ArgumentCaptor.forClass(Map.class);
@@ -318,6 +332,133 @@ class WeightsProposalServiceTest {
                 MAPPER.readValue((String) context.getValue().get("CRITERIA_JSON"), List.class)));
         assertThat(keys).containsExactlyInAnyOrder("CLASSE_ENERGY", "NOISE_LEVEL", "WARRANTY", "WEIGHT", CANDIDATE);
         assertThat(Set.copyOf(keys)).hasSize(5);
+    }
+
+    /** The real prompt service on a template that holds the criteria only. No provider: a call would fail. */
+    private PromptService realPrompts() throws Exception {
+        Files.writeString(proposals.resolve(WeightsProposalService.PROMPT_KEY + ".yml"), """
+                key: "impactscore-generation"
+                aiService: "GEMINI"
+                systemPrompt: "Pondère."
+                userPrompt: |
+                  [(${CRITERIA})]
+                  [(${CRITERIA_JSON})]
+                """);
+        PromptServiceConfig prompts = new PromptServiceConfig();
+        prompts.setEnabled(true);
+        prompts.setPromptsTemplatesFolder(proposals.toString());
+        return new PromptService(prompts, new SerialisationService(), new EvaluationService(new EvaluationConfig()),
+                new SimpleMeterRegistry(), new ProviderRegistry(List.of()));
+    }
+
+    /** The criteria the CTO fixed for the vote of GOU-5823, on the shipped verticals. */
+    @Test
+    void promptOfTheVoteListsTheCriteriaFixedForEachVertical() throws Exception {
+        WeightsProposalService service = service(realPrompts());
+
+        String tv = service.resolvePrompt(verticals.getConfigById("tv"), List.of("DISPLAY_PANEL_FAMILY"),
+                List.of("CLASSE_ENERGY_HDR", "POWER_CONSUMPTION_STANDBY_NETWORKD")).getUserPrompt();
+        assertThat(tv).contains("- CLASSE_ENERGY_SDR (actif) : ")
+                .doesNotContain("CLASSE_ENERGY_HDR", "POWER_CONSUMPTION_STANDBY_NETWORKD")
+                .containsPattern("- DISPLAY_PANEL_FAMILY \\(candidat\\) : Dalle LCD .*OLED.* Meilleur quand la valeur est "
+                        + "plus haute\\. Bornes : .*min fixe 0\\.0, max fixe 1\\.0\\. Valeurs : LCD = 1, OLED = 0\\.\n");
+
+        String dishwasher = service.resolvePrompt(verticals.getConfigById("dishwasher"), null,
+                List.of("CLASSE_ENERGY")).getUserPrompt();
+        assertThat(dishwasher).contains("- ENERGY_EFFICIENCY_INDEX (actif) : ").doesNotContain("CLASSE_ENERGY");
+
+        String smartphones = service.resolvePrompt(verticals.getConfigById("smartphones"),
+                List.of("BATTERY_ENDURANCE_CYCLES", "FREE_FALL_RELIABILITY_CLASS"), null).getUserPrompt();
+        assertThat(smartphones).contains("- BATTERY_ENDURANCE_CYCLES (candidat) : Nombre de cycles de charge")
+                .contains("- FREE_FALL_RELIABILITY_CLASS (candidat) : Résistance aux chutes répétées");
+    }
+
+    /** The votes already run keep their fingerprint: the catalogue is read only for a criterion out of the matrix. */
+    @Test
+    void promptWithoutExclusionNorCriterionOutOfTheMatrixDoesNotReadTheCatalogue() throws Exception {
+        PromptService prompts = realPrompts();
+        VerticalsGenerationConfig config = new VerticalsGenerationConfig();
+        WeightsProposalService matrixOnly = new WeightsProposalService(config, prompts,
+                WeightsProposalServiceTest::checker, mock(VerticalsConfigService.class));
+        List<VerticalConfig> voted = verticals.getConfigsWithoutDefault().stream()
+                .filter(vertical -> !WeightsProposalService.activeProductWeights(vertical).isEmpty()).toList();
+
+        assertThat(voted).extracting(VerticalConfig::getId).contains("refrigerator", "tv", "smartphones");
+        for (VerticalConfig vertical : voted) {
+            assertThat(WeightsProposalService.fingerprint(service(prompts).resolvePrompt(vertical, null, List.of())))
+                    .as(vertical.getId())
+                    .isEqualTo(WeightsProposalService.fingerprint(matrixOnly.resolvePrompt(vertical, null, null)));
+        }
+        assertThat(service(prompts).resolvePrompt(refrigerator, List.of(CANDIDATE), null).getUserPrompt())
+                .isEqualTo(matrixOnly.resolvePrompt(refrigerator, List.of(CANDIDATE), null).getUserPrompt())
+                .doesNotContain("Valeurs :");
+    }
+
+    @Test
+    void mistypedCriteriaAreRefusedBeforeAnyCall() throws Exception {
+        PromptService promptService = promptService();
+        WeightsProposalService service = service(promptService);
+        VerticalConfig tv = verticals.getConfigById("tv");
+        LocalDate date = LocalDate.parse("2026-12-31");
+        List<String> models = List.of("GEMINI:g");
+
+        assertThatThrownBy(() -> service.vote(tv, null, List.of("CLASSE_ENERGY_HRD"), models, 1, date))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("[CLASSE_ENERGY_HRD]")
+                .hasMessageContaining("CLASSE_ENERGY_HDR");
+        assertThatThrownBy(() -> service.vote(tv, List.of("DISPLAY_PANEL_FAMILLY"), null, models, 1, date))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("[DISPLAY_PANEL_FAMILLY]");
+        assertThatThrownBy(() -> service.vote(tv, List.of("WARRANTY"), List.of("WARRANTY"), models, 1, date))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Both candidate and excluded");
+
+        verify(promptService, never()).executeResolved(any(), any(), any());
+    }
+
+    /** Models that keep the relative weights of the criteria left agree with the method: an exclusion is no gap. */
+    @Test
+    void excludedCriterionIsKeptInTheFileAndIsNoGapWithTheMethod() throws Exception {
+        VerticalConfig dishwasher = verticals.getConfigById("dishwasher");
+        Map<String, Double> left = WeightsProposalService.activeProductWeights(dishwasher);
+        double share = 1 - left.remove("CLASSE_ENERGY");
+        left.replaceAll((key, weight) -> weight / share);
+        PromptService promptService = promptService();
+        when(promptService.executeResolved(any(), eq(GenAiServiceType.GEMINI), eq("g")))
+                .thenReturn(result(GenAiServiceType.GEMINI, "g", left, false));
+        WeightsProposalService service = service(promptService);
+        LocalDate date = LocalDate.parse("2026-12-31");
+
+        WeightsProposalService.VoteResult vote = service.vote(dishwasher, null, List.of("CLASSE_ENERGY"),
+                List.of("GEMINI:g"), 1, date);
+
+        assertThat(vote.proposals()).extracting(WeightsProposal::status)
+                .containsExactly(WeightsProposal.Status.ACCEPTED);
+        assertThat(vote.statistics().movedVsActive()).isCloseTo(0.0, org.assertj.core.data.Offset.offset(1e-9));
+        Path file = proposals.resolve("dishwasher").resolve("2026-12-31-g-1.json");
+        ObjectNode written = (ObjectNode) MAPPER.readTree(file.toFile());
+        assertThat(written.path("excluded").toString()).isEqualTo("[\"CLASSE_ENERGY\"]");
+        assertThat(written.path("activeWeights").has("CLASSE_ENERGY")).isFalse();
+        assertThat(written.path("activeWeights").path("WARRANTY").asDouble())
+                .isCloseTo(left.get("WARRANTY"), org.assertj.core.data.Offset.offset(1e-9));
+    }
+
+    @Test
+    void fileWrittenBeforeTheExclusionsIsReadBack() throws Exception {
+        PromptService promptService = promptService();
+        when(promptService.executeResolved(any(), eq(GenAiServiceType.GEMINI), eq("g")))
+                .thenReturn(result(GenAiServiceType.GEMINI, "g", WEIGHTS, false));
+        WeightsProposalService service = service(promptService);
+        LocalDate date = LocalDate.parse("2026-12-31");
+        service.vote(refrigerator, List.of(CANDIDATE), null, List.of("GEMINI:g"), 1, date);
+        Path file = proposals.resolve("refrigerator").resolve("2026-12-31-g-1.json");
+        ObjectNode old = (ObjectNode) MAPPER.readTree(file.toFile());
+        assertThat(old.remove("excluded")).isNotNull();
+        Files.writeString(file, MAPPER.writeValueAsString(old));
+
+        WeightsProposal read = service.vote(refrigerator, List.of(CANDIDATE), null, List.of("GEMINI:g"), 1, date)
+                .proposals().get(0);
+
+        assertThat(read.status()).isEqualTo(WeightsProposal.Status.ACCEPTED);
+        assertThat(read.excluded()).isEmpty();
+        verify(promptService, times(1)).executeResolved(any(), any(), any());
     }
 
     @Test
@@ -346,7 +487,7 @@ class WeightsProposalServiceTest {
                         ProviderResult.META_USAGE, new ProviderUsage(100, 200, null, 2))));
 
         WeightsProposalService.VoteResult vote = service(promptService).vote(refrigerator, List.of(CANDIDATE),
-                List.of("OPEN_AI:o", "CLAUDE_CLI:c"), 3, LocalDate.parse("2026-12-31"));
+                List.of(), List.of("OPEN_AI:o", "CLAUDE_CLI:c"), 3, LocalDate.parse("2026-12-31"));
 
         // A rejected answer is paid too; a failed call has an unknown consumption
         assertThat(vote.statistics().usage())
@@ -373,12 +514,12 @@ class WeightsProposalServiceTest {
         LocalDate date = LocalDate.parse("2026-12-31");
         WeightsProposalService service = service(promptService);
         Callable<WeightsProposalService.VoteResult> vote = () -> service.vote(refrigerator, List.of(CANDIDATE),
-                List.of("GEMINI:g"), 1, date);
+                List.of(), List.of("GEMINI:g"), 1, date);
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
             Future<WeightsProposalService.VoteResult> first = executor.submit(vote);
             try {
                 assertThat(calling.await(30, TimeUnit.SECONDS)).isTrue();
-                org.assertj.core.api.Assertions.assertThatThrownBy(vote::call)
+                assertThatThrownBy(vote::call)
                         .isInstanceOf(WeightsProposalService.VoteAlreadyRunningException.class);
             } finally {
                 release.countDown();
