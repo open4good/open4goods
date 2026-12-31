@@ -8,6 +8,7 @@ import static org.open4goods.model.product.ProductCondition.OCCASION;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -228,6 +229,84 @@ class SameProductGroupsTest {
 		second.getExternalIds().setEprel("1420419");
 		judge(SameProductCorrections.NONE, first, second);
 		assertJoined(first, second);
+	}
+
+	// Colours (GOU-5890)
+
+	/** Real titles; the evidence names the most frequent family of each page, whichever page is judged first. */
+	@ParameterizedTest(name = "{0}: {1} / {2} -> {3}")
+	@CsvSource(delimiter = '|', textBlock = """
+			G 5611       | Miele G 5611 SC Active Lave-vaisselle inox | Lave-vaisselle MIELE G 5611 Active Blanc | GREY/WHITE
+			TSG 7405     | Bomann TSG 7405 noir;Lave-vaisselle TSG 7405 Schwarz | Bomann TSG7405 Blanche | BLACK/WHITE
+			FK244.4      | Amica FK244.4X Réfrigérateur INOX | Amica FK244.4 Réfrigérateur blanc | GREY/WHITE
+			EBO 7911     | Four EBO 7911 anthracite | Four EBO 7911 noir |
+			EBO 7911     | Four EBO 7911 anthracite | Four EBO 7911 gris |
+			EBO 7911     | Four EBO 7911 gris anthracite | Four EBO 7911 noir |
+			EBO 7911     | Four EBO 7911 anthracite | Four EBO 7911 blanc | GREY/WHITE
+			EBO 7911     | Four EBO 7911 noir | Four EBO 7911 |
+			EBO 7911     | Four EBO 7911 inox et noir | Four EBO 7911 blanc |
+			EBO 7911     | Four EBO 7911 noir;Four EBO 7911 inox;Four EBO 7911 inox 60 L | Four EBO 7911 blanc | GREY/WHITE
+			EBO 7911     | Four EBO 7911 noir;Four EBO 7911 inox | Four EBO 7911 noir |
+			EBO 7911     | Four EBO 7911 noirmont | Four EBO 7911 blanc |
+			""")
+	void twoPagesWithoutACommonColourAreNotJoined(String model, String titles, String otherTitles, String colors) {
+		for (boolean swapped : List.of(false, true)) {
+			Product first = sold(A, model, 400, (swapped ? otherTitles : titles).split(";"));
+			Product second = sold(B, model, 410, (swapped ? titles : otherTitles).split(";"));
+			group("washing-machine|HISENSE|" + model.replaceAll("\\W", ""), first, second);
+
+			SameProductGroups.assign(List.of(first, second), colored(), SameProductCorrections.NONE, NOW, MAX_AGE);
+
+			if (colors == null) {
+				assertJoined(first, second);
+				continue;
+			}
+			assertThat(first.getModelGroup().getConfidence()).isEqualTo(Confidence.CERTAIN);
+			assertSeparate(second, Confidence.CONTRADICTED);
+			String[] read = colors.split("/");
+			assertThat(second.getModelGroup().getEvidence()).extracting(Evidence::kind)
+					.containsExactly(EvidenceKind.TITLE, EvidenceKind.MEASURE);
+			assertThat(second.getModelGroup().getEvidence().getLast()).isEqualTo(new Evidence(EvidenceKind.MEASURE,
+					"COLOR", read[swapped ? 0 : 1], read[swapped ? 1 : 0], first.gtin()));
+
+			SameProductGroups.assign(List.of(first, second), vertical(), SameProductCorrections.NONE, NOW, MAX_AGE);
+			assertJoined(first, second);
+		}
+	}
+
+	/** Televisions: merchants say grey, black or blue of the same one, so its vertical only lists white and black. */
+	@Test
+	void aColourThatTheVerticalDoesNotListIsNotRead() {
+		Product grey = sold(A, "WFQP901418VM", 400, "TV WFQP901418VM gris");
+		Product black = sold(B, "WFQP901418VM", 410, "TV WFQP901418VM noir");
+		VerticalConfig tv = vertical();
+		tv.getSameProduct().setColors(Map.of("WHITE", List.of("blanc"), "BLACK", List.of("noir")));
+
+		judge(SameProductCorrections.NONE, grey, black);
+		SameProductGroups.assign(List.of(grey, black), tv, SameProductCorrections.NONE, NOW, MAX_AGE);
+
+		assertJoined(grey, black);
+	}
+
+	/** "Same model, another colour" is only said when nothing else separates the page and a title cites the model. */
+	@Test
+	void theColourIsTheLastDifferenceAndNeedsTheProofOfTheModel() {
+		Product white = sold(A, "WFQP901418VM", 400, "WFQP901418VM blanc");
+		addOffer(white, "second-shop", 405);
+		Product heavier = sold(B, "WFQP901418VM", 410, "WFQP901418VM noir 12 kg");
+		Product whiteOf9 = sold(C, "WFQP901418VM", 420, "WFQP901418VM blanc 9 kg");
+		judge(SameProductCorrections.NONE, white, heavier, whiteOf9);
+		SameProductGroups.assign(List.of(white, heavier, whiteOf9), colored(), SameProductCorrections.NONE, NOW,
+				MAX_AGE);
+		assertJoined(white, whiteOf9);
+		assertSeparate(heavier, Confidence.CONTRADICTED);
+		assertThat(heavier.getModelGroup().getEvidence()).extracting(Evidence::name)
+				.containsSubsequence("KILOGRAMS", "COLOR");
+
+		Product unproven = sold(B, "WFQP901418VM", 410, "Lave-linge hublot noir");
+		judge(SameProductCorrections.NONE, white, unproven);
+		SameProductGroups.assign(List.of(white, unproven), colored(), SameProductCorrections.NONE, NOW, MAX_AGE);
+		assertSeparate(unproven, Confidence.UNPROVEN);
 	}
 
 	// Group
@@ -968,6 +1047,17 @@ class SameProductGroupsTest {
 		SameProductConfig sameProduct = new SameProductConfig();
 		sameProduct.setLabelAttributes(List.of("ENERGY_CONSUMPTION_100_CYCLES"));
 		vertical.setSameProduct(sameProduct);
+		return vertical;
+	}
+
+	/** The same vertical, which reads three colours. */
+	private static VerticalConfig colored() {
+		VerticalConfig vertical = vertical();
+		Map<String, List<String>> colors = new LinkedHashMap<>();
+		colors.put("WHITE", List.of("blanc", "blanche"));
+		colors.put("GREY", List.of("gris", "inox", "anthracite"));
+		colors.put("BLACK", List.of("noir", "schwarz", "anthracite"));
+		vertical.getSameProduct().setColors(colors);
 		return vertical;
 	}
 

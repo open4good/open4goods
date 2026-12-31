@@ -430,11 +430,13 @@ public class FeedIndexingService implements HealthIndicator {
 
     /**
      * Takes no new feed as soon as the api stops, well before {@link #destroy()}: the fragment queue then refuses the
-     * fragments of the reads in progress, so none of these reads may end {@link FeedReadOutcome#OK} (GOU-5092).
+     * fragments of the reads in progress, so none of these reads may end {@link FeedReadOutcome#OK} (GOU-5092). The
+     * downloads stop as well: none is tried again while the queues are emptied (GOU-5870).
      */
     @EventListener(ContextClosedEvent.class)
     public void contextClosed() {
         stopping = true;
+        feedWorkers.forEach(FeedIndexingWorker::stopDownloadsAtShutdown);
     }
 
     /**
@@ -449,7 +451,7 @@ public class FeedIndexingService implements HealthIndicator {
         stopping = true;
         for (FeedIndexingWorker worker : feedWorkers) {
             worker.logImportInterruptedByShutdown();
-            worker.discardNextFileAtShutdown();
+            worker.stopDownloadsAtShutdown();
         }
         int queued = queue.size();
         if (queued > 0) {

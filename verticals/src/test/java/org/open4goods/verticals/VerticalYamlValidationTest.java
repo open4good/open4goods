@@ -813,6 +813,31 @@ class VerticalYamlValidationTest {
     }
 
     /**
+     * GOU-5890: the colours that separate two pages, by family. Merchants say grey, black or blue of the same
+     * television, and {@code smartphones} reads its shades with its own rule (ADR 0031).
+     */
+    @Test
+    void theColoursOfTheTitlesAreDeclaredByFamily() {
+        Map<String, Map<String, List<String>>> colors = new TreeMap<>();
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault()) {
+            if (!vertical.getSameProduct().getColors().isEmpty()) {
+                colors.put(vertical.getId(), vertical.getSameProduct().getColors());
+            }
+        }
+
+        assertThat(colors).containsOnlyKeys("dishwasher", "oven", "refrigerator", "tv", "washing-machine");
+        assertThat(colors.remove("tv")).containsOnlyKeys("WHITE", "BLACK")
+                .allSatisfy((family, terms) -> assertThat(terms).doesNotContain("gris", "anthracite", "bleu"));
+        assertThat(colors).allSatisfy((id, families) -> {
+            assertThat(families).containsKeys("WHITE", "GREY", "BLACK");
+            assertThat(families.get("GREY")).contains("gris", "inox", "argent", "silver", "metal", "anthracite");
+            assertThat(families.get("BLACK")).contains("noir", "anthracite");
+            assertThat(families.values()).allSatisfy(terms -> assertThat(terms).isNotEmpty()
+                    .allSatisfy(term -> assertThat(term).isNotBlank()));
+        });
+    }
+
+    /**
      * GOU-5550: the oven bundle terms load, and a blank term would mark every title as a bundle. A combined microwave
      * oven is one appliance: "micro-ondes" is not a bundle term.
      */

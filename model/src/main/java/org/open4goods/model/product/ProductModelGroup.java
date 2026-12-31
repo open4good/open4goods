@@ -45,8 +45,8 @@ public class ProductModelGroup {
 		 */
 		UNPROVEN,
 		/**
-		 * A measure, a label value, a bundle against an appliance alone or another bundle (GOU-5550), or the
-		 * corrections table separates the page from the joined ones.
+		 * A measure, a label value, a bundle against an appliance alone or another bundle (GOU-5550), a colour
+		 * (GOU-5890), or the corrections table separates the page from the joined ones.
 		 */
 		CONTRADICTED
 	}
@@ -55,7 +55,10 @@ public class ProductModelGroup {
 	public enum EvidenceKind {
 		/** An offer title that cites the base model, another model of its range, or a bundle. */
 		TITLE,
-		/** A measure read in the offer titles that differs from a joined page, or between two titles of the page. */
+		/**
+		 * A measure read in the offer titles that differs from a joined page, or between two titles of the page; also
+		 * the colour, named {@code COLOR}, so that an older reader still knows the kind (GOU-5890).
+		 */
 		MEASURE,
 		/** An energy label value that differs from a joined page registered under another EPREL number. */
 		LABEL,
@@ -67,10 +70,12 @@ public class ProductModelGroup {
 	 * One piece of evidence behind the verdict.
 	 *
 	 * @param kind       origin of the evidence
-	 * @param name       measure, attribute key or decision of the corrections table; for a title, {@code null} when it
-	 *                   cites the base model, {@code OTHER_MODEL} when it cites another model of the range,
+	 * @param name       measure, {@code COLOR}, attribute key or decision of the corrections table; for a title,
+	 *                   {@code null} when it cites the base model, {@code OTHER_MODEL} when it cites another model of the range,
 	 *                   {@code BUNDLE} when it sells the appliance with another one
-	 * @param value      value of this page, title, or proof of the correction
+	 * @param value      value of this page, title, or proof of the correction; for a colour, its family in the vertical
+	 *                   ({@code WHITE}). A page whose only contradiction is {@code COLOR} is the same model in
+	 *                   another colour: one of its titles cites the model.
 	 * @param otherValue value of the other page, {@code null} for a title or a correction; for a bundle, the bundle or
 	 *                   the title of the other page
 	 * @param otherGtin  GTIN of the other page, {@code null} for a title of the page alone; the page's own GTIN when two of its titles

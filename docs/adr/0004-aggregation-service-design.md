@@ -122,6 +122,7 @@ scoring chain once Step 1 is done.
 
 - Concurrent batch launches (GOU-5091): no state machine. `BatchService` runs a single batch at a time, complete or
   of one vertical, guarded in memory (one api instance): `POST /batch` and `POST /batch/{vertical}` answer 409 while
-  one runs, the daily batch waits for its end.
+  one runs, the daily batch waits for its end. Since GOU-5867 the batch of a vertical runs in the background: the
+  request answers 202, `GET /batch/status` gives its outcome.
 - `AbstractScoreAggregationService.init()` currently doubles as a reset guard; it will
   be simplified once context is extracted.

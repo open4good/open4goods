@@ -2596,6 +2596,7 @@
         "title": "Modèle proche",
         "unproven": "Nous n'avons pas pu vérifier qu'il s'agit du même appareil.",
         "different": "Modèle proche, mais différent.",
+        "color": "Même modèle, autre couleur d'après les marchands.",
         "bundle": "Modèle proche, mais vendu autrement : au moins une des deux fiches est un lot avec un autre appareil.",
         "separate": "Vérifié par notre équipe : le fabricant distingue ces deux références.",
         "measure": "{name} : {value} ici, {otherValue} sur l'autre fiche (titres des marchands).",

@@ -211,7 +211,7 @@ default), tested with `SameProductViewService.isNearModelEnabled`. Never compute
 An `UNPROVEN` page never carries a `difference`; unknown or incomplete evidence gives none. The proof of a correction is
 never served. The other pages are read in one request limited to the useful fields (`ProductRepository.multiGetFields`),
 never when the flag is off, the parameter absent or the answer a list. A new measure of the model needs its
-`near-model.<KEY>` texts. Rules in `docs/architecture/duplicate-product-pages.md`, "Near model".
+`near-model.<KEY>` texts, a new colour family of `sameProduct.colors` its `near-model.COLOR.<FAMILY>` ones. Rules in `docs/architecture/duplicate-product-pages.md`, "Near model".
 
 The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
 products of the category page (current methodology only, `ProductRepository.currentImpactScoreQuery`), brand keys merged through `BrandService.resolve` (never string equality), threshold

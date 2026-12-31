@@ -33,7 +33,7 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
 |---|---|---|
 | `CERTAIN` | an offer title of the page cites the base model (letters and digits only, up to 3 last characters missing, at least 5 kept, unless GOU-5887 below) and its titles agree (GOU-5550), and nothing contradicts the pages already joined | joined |
 | `UNPROVEN` | nothing contradicts, no title cites the model, or the titles of the page disagree: another model, a lot for some titles only, measures that differ (GOU-5550) | separate |
-| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page | separate |
+| `CONTRADICTED` | a measure read in the titles (inches, litres, kg, place settings), a lot against an appliance alone or another lot (GOU-5550) or, between two different EPREL numbers, a label value differs from a joined page, or the titles sell two different colours (GOU-5890) | separate |
 
 - A shared EPREL number proves nothing: it is often found through the model name.
 - The titles are compared with the model **without its product number** (8 digits or more at the end, written apart)
@@ -54,6 +54,14 @@ Each remaining page is then judged on its own, so a doubtful page leaves without
   top; a hood or a `+` followed by a model still makes it a lot.
 - The label values compared are declared per vertical, never in code. So are the ones left out between a class of the
   label from before 2021 (`A+++`) and one of the A to G scale: class and consumption (GOU-5856).
+- **Two colours of one model are two articles** (GOU-5890): each has its own price, so the pages do not share their
+  offers. The colour is read in the titles, not in the `COLOR` attribute, which is often wrong (the Bomann `VS7258-Inox`
+  is `BLACK`). Words and families are declared per vertical, never in code; a dark grey (`anthracite`) belongs to grey and
+  to black. A page without a read colour is not contradicted. The verdict stays `CONTRADICTED` with an evidence
+  `MEASURE` named `COLOR`; it comes last, so it is the first cross-page evidence only when nothing else differs: same
+  model, another colour. Televisions only read white and black, since merchants say grey, black or blue of the same one.
+  Rejected: one line of the corrections table per pair (no end to it), and pages kept joined without the offers of the
+  other colour (a second kind of group for every reader).
 - Pages are compared in a stable order: the master page first when it is certain, then by GTIN. The result does not
   depend on the order of the offers.
 - A **corrections table**, a CSV reviewed in a PR like `EprelCuratedMatchTable`, overrides the rule for a pair of

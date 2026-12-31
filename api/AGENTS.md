@@ -956,7 +956,8 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   de la dernière lecture `OK` : la référence du stock présumé (`services/feedservice/README.md`).
 - **Issues** (`FeedReadOutcome`) :
   - `OK` : fichier téléchargé et lu jusqu'au bout sans erreur du lecteur, avec au moins une offre.
-  - `FAILED` : téléchargement en échec ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
+  - `FAILED` : téléchargement en échec, après 3 tentatives au plus si la cause est passagère, une seule tant que
+    l'hôte reste en panne (GOU-5870, `remote-file-caching.*`, `services/remotefilecaching/README.md`) ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
     guillemet jamais fermé qui arrête la lecture d'un CSV avant sa fin ; exception ou `Error` qui arrête la lecture
     (décompression, ouverture, flux XML) ; aucune offre (en-tête seul, page d'erreur servie en HTTP 200, clé
     refusée), sans quoi la lecture ferait tomber la médiane du lot 3 à 0. Une erreur sur une ligne (validation,
@@ -972,7 +973,7 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   dans le fichier.
 - **Début d'une lecture** (`startedAt`) : le début du téléchargement du fichier, donc la date de l'image du flux. Avec
   `feed.indexation.download-ahead` (GOU-5247 : `false` par défaut, `true` en bêta et en prod), le fichier suivant se
-  télécharge pendant le traitement du fichier en cours : `startedAt` reste le début de ce téléchargement, mais la
+  télécharge pendant le traitement du fichier en cours : `startedAt` reste le début de ce téléchargement (sa première tentative), mais la
   lecture n'est notée au journal que quand le worker prend le flux. Les offres sont datées au traitement, donc après `startedAt` :
   aucune offre du fichier n'expire par sa propre lecture. Détail : `services/feedservice/README.md`.
 - **Passes** (GOU-4952) : une passe est un appel de `BatchService.fetchFeeds`. `startPass`, appelé avant la mise en
@@ -1655,19 +1656,56 @@ fabricant nommé par les autres sources. Sans marque revue en face, la marque é
 Un seul batch à la fois, complet ou d'une verticale (`BatchSlot`, en mémoire, GOU-5091) :
 
 - `POST /batch` et `POST /batch/{vertical}` répondent `409` pendant un batch ; `detail` nomme le batch en cours.
+- `POST /batch/{vertical}` lance le batch en tâche de fond et répond `202` (GOU-5867) ; voir "Batch d'une verticale à
+  la demande" ci-dessous. `POST /batch` (complet) dure autant que le batch et répond `200`.
 - Le batch quotidien (`BatchService.scheduledBatch`, `batch.cron`, 13 h par défaut) n'est pas sauté : il attend la fin
   du batch en cours, avec un WARN dans les timings (`Batch waiting: ...`), et passe avant toute demande suivante. Il
   occupe pendant l'attente le fil du pool `@Scheduled` (5 fils) qu'il occupe ensuite pour tourner.
 - Un second départ du même batch, `batch.evening-cron`, est éteint par défaut (`-`) ; en bêta, il part à 20 h du
   dimanche au jeudi (GOU-5869).
 - Les entrées publiques (`batch()`, `batch(vertical)`, `scheduledBatch()`) prennent la place et le marqueur de
-  déploiement ; `runAllVerticals()` et `runVertical(vertical)` font le travail, sans verrou. Un traitement interne
-  n'appelle jamais une entrée publique.
+  déploiement, `startBatch(vertical, eprelReplay)` aussi ; `runAllVerticals()` et `runVertical(vertical)` font le
+  travail, sans verrou. Un traitement interne n'appelle jamais une entrée publique.
 - Le batch quotidien pose le marqueur dès l'attente : un redémarrage différé ne passe pas entre les deux batchs.
 - Le marqueur et la place sont gardés jusqu'à l'écriture des produits que le batch a mis en file, échec compris
   (`ProductRepository.awaitQueuedProductsWritten`, GOU-5092). La borne est `indexation-config.batch-write-timeout`
   (10 min), avec un WARN dans les timings quand elle est atteinte. La file n'a pas besoin d'être vide : les flux
   l'alimentent en continu. La place est rendue après l'attente, sinon le batch suivant chargerait la version d'avant.
+
+Batch d'une verticale à la demande (GOU-5867), clé admin :
+
+- `POST /batch/{vertical}?eprelReplay=false` (`BatchService.startBatch`) : la place et le marqueur sont pris avant la
+  réponse `202`, dont le corps donne l'état du lancement et son `runId`. Verticale inconnue (`404`) et batch en cours
+  (`409`) restent synchrones et ne changent pas l'état du dernier lancement.
+- `GET /batch/status` : `commit` (SHA complet de `git.properties`), `startedAt` (démarrage de l'api), `running` (nom du
+  batch en cours, complet compris) et `lastRun`, le dernier lancement à la demande (`OnDemandBatchStatus`). Les champs
+  nuls et les listes vides sont absents.
+- Un batch à la demande relit ce qui était dans la file complète à son lancement : avant tout chargement, il attend
+  l'écriture de ces produits, puis appelle `ProductRepository.refreshVertical`, qui rafraîchit l'index global, où un
+  batch charge toutes ses fiches, et l'index de la verticale. Une projection des références, ou un batch précédent dont
+  une fiche passe dans cette verticale, finit sans attendre `refresh_interval` (80 s) : sans cela, le batch chargerait
+  la version d'avant et effacerait cette écriture en réécrivant la fiche entière. Écriture hors `batch-write-timeout` ou
+  refresh en échec : `FAILED`, et le batch ne part pas. Le batch complet n'a pas cette attente.
+- `lastRun.state` : `IDLE`, `RUNNING`, `COMPLETED`, `NOT_INDEXED` (notation en échec ou contrôle ImpactScore bloquant,
+  cause dans `error` et `alerts`), `FAILED` (exception, file du lancement non relue, rejeu EPREL raté, ou produits non
+  écrits dans `batch-write-timeout`). L'état final est publié après la libération de la place et du marqueur, rendus
+  même si le compte rendu de l'échec échoue : l'appelant peut lancer la verticale suivante aussitôt.
+- `rejected` est compté une fois les produits écrits, depuis le lancement, rejeu EPREL et refus des flux compris. Il
+  peut dépasser le `rejected=` de la ligne `end in` (`endLine`), écrite dès la mise en file.
+- `alerts` : contrôles de `ImpactScoreBatchGuard` pour ce batch ; `CHECKS_NOT_RUN` quand ils n'ont pas pu tourner.
+- L'état est en mémoire, et un nouveau lancement le remplace : un `runId` absent vaut un échec. À l'arrêt de l'api, le
+  batch n'est pas attendu.
+- `eprelReplay=true` : avant le batch, sous la même place et le même marqueur, toutes les fiches de la verticale avec
+  une offre sur un marché de la cohorte (`offersCount` > 0), exclues comprises, sont cherchées de nouveau dans EPREL
+  (`CompletionFacadeService.replayEprel`, `api.completion-concurrency` threads), sans condition de fraîcheur. Un
+  appariement repasse par l'agrégation et remet `lastChange` à maintenant. Chaque page reçoit les offres temps réel
+  récentes, comme dans le batch, puis passe par la file complète ; le batch attend l'écriture et le refresh, comme au
+  lancement.
+- Une recherche EPREL en échec, une écriture hors délai ou un refresh en échec pendant le rejeu donne `FAILED`, et le
+  batch ne part pas ; les pages déjà écrites le restent. Un refus d'Elasticsearch ne l'arrête pas : le compteur est
+  commun aux flux et à toutes les verticales, il est compté dans `rejected` avec un WARN dans les timings.
+- Préférer ce rejeu à `POST /completion/eprel/{vertical}`, qui ne prend ni la place ni le marqueur et peut recouvrir les
+  offres écrites pendant son passage.
 
 Arrêt de l'api (`IndexationShutdown`, GOU-5092) : après le serveur web puis les tâches planifiées, avant la destruction
 des beans (client Elasticsearch, lecteurs de flux), la file des fragments se ferme et se vide, puis les deux files de
@@ -1681,7 +1719,8 @@ ajout. Le lecteur de flux quitte son fichier dès le début de l'arrêt, et sa l
 La phase d'`IndexationShutdown` est juste sous celle des exécuteurs de Spring : un exécuteur Spring qui alimente ces files
 garde sa phase par défaut. L'attente des tâches en cours est bornée par `spring.lifecycle.timeout-per-shutdown-phase`
 (30 s par défaut). Au-delà, par exemple pendant un batch, les produits qu'elles ajoutent sont refusés, avec une ERROR. Les
-threads créés hors de Spring ne sont pas attendus : seule la projection des références alimente ainsi la file complète.
+threads créés hors de Spring ne sont pas attendus : la projection des références et le batch d'une verticale à la demande
+alimentent ainsi la file complète.
 
 `BatchService.batch(vertical)` (13 h) charge les produits de la verticale, les complète, les agrège et les note, puis
 les met en file d'indexation complète. L'indexation temps réel continue pendant ce temps (GOU-1709) :
@@ -1874,8 +1913,8 @@ appellent `AggregationFacadeService.sanitizeVertical` (GOU-2274). Le runbook
   (`ProductRepository.CATEGORY_MATCH_SCROLL_*`) : la mise en file d'une page bloque tant que la file complète est
   pleine, et le défaut d'une minute pouvait expirer.
 - **Traitement** : la chaîne d'agrégation standard seule (`StandardAggregator.onProduct`), qui rattache ou détache la
-  verticale. Ni complétion ni notation : les scores sont recalculés par le batch de 13 h ou par `POST /batch/{vertical}`,
-  seule notation à la demande.
+  verticale. Ni complétion ni notation : les scores sont recalculés par le batch de 13 h ou par `POST /batch/{vertical}`
+  (réponse `202`, issue dans `GET /batch/status`), seule notation à la demande.
 - **Écriture** (GOU-1709) : par pages de `BatchService.INDEXATION_PAGE_SIZE` (500),
   `applyNewerOfferStates(page)` puis `addToFullindexationQueue(page)`. Une offre indexée ou mise en file pendant le run
   n'est donc pas recouverte par celle lue au départ. Sans complétion, `lastChange` ne bouge pas pendant le run
