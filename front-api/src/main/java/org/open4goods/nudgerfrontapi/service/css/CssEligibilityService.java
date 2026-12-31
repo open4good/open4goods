@@ -213,8 +213,8 @@ public class CssEligibilityService {
     }
 
     /**
-     * Fresh offers of the page, with those of its twins in a vertical whose joined view is on (GOU-5504), or when it is
-     * the head of exact duplicates of a smartphone line (GOU-5783).
+     * Fresh offers of the page, with those of its twins in a vertical whose joined view is on (GOU-5504), or whose
+     * variants are on, as its product page shows them (GOU-5783).
      */
     private AggregatedPrices freshPrices(Product product) {
         return offerFreshnessService.freshPrices(product, properties.getMarket(),

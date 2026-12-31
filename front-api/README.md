@@ -900,7 +900,9 @@ page read it.
   that point to it (`VariantLines.DUPLICATE_OFFER_FIELDS`) and copies their offers on the head in memory
   (`modelGroup.twins`, `TwinOffers.of`); the lowest price, the count and the availability are then those of the head
   and its duplicates, as the joined view of the page (GOU-5783). Without any offer on both, the reasons stay those of
-  a page without offers. The environment list `variants.google-verticals` does not reach the feed.
+  a page without offers. Under `variants.enabled` of the YAML alone, every page reads its offers with the twins the
+  batch stores (`CssDuplicateOffers.carriesDuplicates`), as its product page shows them (ADR 0027). The environment
+  lists `variants.enabled-verticals` and `variants.google-verticals` do not reach the feed.
 - Mapping (`CssProductInputMapper`): `item_group_id` = `VariantLines.productGroupId` of the line key and `color` =
   the shade of the titles, only for a page of a proven line in a vertical whose YAML sets `variants.google`
   (GOU-5765); `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,

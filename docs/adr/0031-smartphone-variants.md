@@ -203,12 +203,14 @@ the batch, prices refreshed by the 10-minute pass; the page reads nothing more w
   readable from here; the logs of 2026-12-30 (`nohup-front-api.log`) show the state: beta examines up to 48,021
   products per run (all verticals, with `backmarket.fr` and `mobile24.fr` headlines, so smartphones already go
   out), production examines 144 to 224 (a closed list). Smartphones therefore go out as separate products, without
-  `item_group_id`, wherever the selection takes them. The lot changes this only under `variants.google`: on, the
-  mapper sets `item_group_id` to the group ID and `color` to the shade, and `CssEligibilityService` excludes a page
+  `item_group_id`, wherever the selection takes them. Under `variants.enabled` of the YAML, every page reads its
+  offers with those of its exact duplicates (the twins the batch stores), as its product page shows them (ADR 0027,
+  GOU-5783). `variants.google` changes the rest: on, the mapper sets `item_group_id` to the group ID and `color` to the shade, and `CssEligibilityService` excludes a page
   joined as `SAME_PRODUCT` that is not its variant head, with a new reason `CssExclusionReason.NOT_VARIANT_HEAD`
   (its offers are carried by the head: the feed reads them on the pages of the head's GTINs, GOU-5783). Off, the feed
-  is unchanged. No other guard is added: which verticals go is
-  still `front.css.sync.verticals`.
+  keeps today's items and groups. Turn `variants.enabled` on before `variants.google`, or with it: `google` alone
+  leaves out the duplicates while the page of their head does not show their offers. No other guard is added: which
+  verticals go is still `front.css.sync.verticals`.
 - Google documents merchant listings for sellers; Nudger compares offers (`AggregateOffer`). Whether Google shows
   variants for a comparison site is unknown: the CTR of smartphone pages (0.80 % at start) is read by Growth after
   8 weeks.

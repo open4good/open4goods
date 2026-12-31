@@ -23,6 +23,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductModelGroup.Confidence;
 import org.open4goods.model.product.ProductModelGroup.Relation;
+import org.open4goods.model.product.TwinOffers;
 import org.open4goods.model.product.VariantLines;
 import org.open4goods.model.product.VariantList;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -140,6 +141,40 @@ class CssVariantsGoogleTest {
         duplicate.getPrice().setOffers(new HashSet<>());
         assertThat(joined.evaluate(copy(head), smartphones, CssTestFixtures.resolver()).reasons())
                 .as("no offer on both").contains(CssExclusionReason.NO_FRESH_OFFER);
+    }
+
+    /**
+     * Under {@code variants.enabled} alone, the product page shows the offers of the exact duplicates, stored by the
+     * batch as twins: the feed sends the same headline offer (ADR 0027, GOU-5783). Off, the page keeps its own offers.
+     */
+    @Test
+    void theFeedReadsTheOffersOfTheExactDuplicatesAsSoonAsTheVariantsAreEnabled() {
+        long headId = Long.parseLong(CssTestFixtures.GTIN);
+        Product head = linePage(Relation.SAME_PRODUCT, headId);
+        head.getPrice().setOffers(new HashSet<>(List.of(french(offer("darty.com", 500)))));
+        Product duplicate = linePage(Relation.SAME_PRODUCT, headId);
+        duplicate.setId(DUPLICATE);
+        duplicate.getPrice().setOffers(new HashSet<>(List.of(french(offer("boulanger.com", 480)))));
+        OfferFreshnessService freshness = new OfferFreshnessService(new OfferFreshnessProperties());
+        head.getModelGroup().setTwins(
+                TwinOffers.of(head, List.of(head, duplicate), freshness.now(), freshness.maxAge()));
+        ProductRepository repository = mock(ProductRepository.class);
+        CssEligibilityService joined = CssTestFixtures.eligibility(new CssProperties(),
+                mock(SameProductViewService.class), new CssDuplicateOffers(repository, verticals, freshness));
+        CssProductInputMapper joinedMapper = new CssProductInputMapper(joined, CssTestFixtures.seoMeta(),
+                CssTestFixtures.affiliation(), new CssProperties(), Clock.systemUTC());
+
+        assertThat(joinedMapper.map(head, smartphones).getAttributes().getHeadlineOfferPrice().getAmountMicros())
+                .as("flag off: its own offer").isEqualTo(500_000_000L);
+
+        smartphones.getVariants().setEnabled(true);
+        assertThat(joined.evaluate(head, smartphones, CssTestFixtures.resolver()).reasons()).isEmpty();
+        CssProductInput input = joinedMapper.map(head, smartphones);
+        assertThat(input.getAttributes().getHeadlineOfferPrice().getAmountMicros())
+                .as("the offer the page puts forward").isEqualTo(480_000_000L);
+        assertThat(input.getAttributes().getLowPrice().getAmountMicros()).isEqualTo(480_000_000L);
+        assertThat(input.getAttributes().getNumberOfOffers()).isEqualTo(2);
+        verifyNoInteractions(repository);
     }
 
     /** An offer of the French market, as the batch stores it. */

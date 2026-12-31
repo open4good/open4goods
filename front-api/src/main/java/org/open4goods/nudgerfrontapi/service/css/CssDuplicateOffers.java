@@ -26,7 +26,8 @@ import org.springframework.stereotype.Service;
  * duplicates, as the joined view of the page computes them ({@link TwinOffers#of}, read by
  * {@link OfferFreshnessService#freshPrices(Product, org.open4goods.model.localization.Market, boolean)}).
  *
- * <p>Under {@code variants.google} of the YAML only, as the rest of the feed: off, nothing changes.</p>
+ * <p>Under {@code variants.google} of the YAML only, as the rest of the feed: off, nothing changes. Under
+ * {@code variants.enabled}, every page of a line reads the twins the batch stores ({@link #carriesDuplicates}).</p>
  */
 @Service
 @ConditionalOnProperty(prefix = "front.css", name = "enabled", havingValue = "true")
@@ -49,14 +50,19 @@ public class CssDuplicateOffers {
     }
 
     /**
+     * Whether the feed reads the offers of a page with those of its exact duplicates, as its product page shows them:
+     * as soon as {@code variants.enabled} of the YAML is on (the twins the batch stores, ADR 0027), and on the head of
+     * exact duplicates under {@code variants.google} ({@link #join}). Both YAML flags only, as the rest of the feed.
+     *
      * @param product page read by the feed
-     * @return whether the feed reads its offers with those of its exact duplicates
-     *         ({@link VariantLines#isDuplicateHead}, YAML flag)
+     * @return whether its offers are read joined
      */
     public boolean carriesDuplicates(Product product) {
-        return verticalsConfigService != null && product != null && product.getVertical() != null
-                && VariantLines.isDuplicateHead(product,
-                        verticalsConfigService.getConfigById(product.getVertical()), null);
+        if (verticalsConfigService == null || product == null || product.getVertical() == null) {
+            return false;
+        }
+        VerticalConfig vertical = verticalsConfigService.getConfigById(product.getVertical());
+        return VariantLines.isEnabled(vertical, null) || VariantLines.isDuplicateHead(product, vertical, null);
     }
 
     /**
