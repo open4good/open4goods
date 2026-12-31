@@ -946,6 +946,103 @@ class OpenDataServiceTest {
     }
 
     /**
+     * GOU-5828: in a vertical whose batch scores the products without offers too
+     * ({@code impactscore.score-without-offers-verticals}), a rated product without offers is scored again as any
+     * other: its score is counted when the file does not explain it. With the setting off, nothing changes: such a
+     * product keeps its score for good and is not counted.
+     */
+    @Test
+    void version3ScoringWithoutOffersShouldCountTheMissingScoresOfTheProductsWithoutOffers() throws Exception {
+        VerticalConfig oven = ovenWithVersion3Block(3);
+        ImpactScoreConfig config = oven.getImpactScoreConfig();
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(oven));
+        when(productRepository.countItemsByVertical("oven")).thenReturn(13L);
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        List<Product> stored = new ArrayList<>(IntStream.range(0, 9)
+                .mapToObj(i -> ratedOven("123456789010" + i, config)).toList());
+        IntStream.range(0, 3).forEach(i -> stored.add(ratedOvenWithoutOffers("123456789020" + i, config)));
+        Product formerScore = version2Oven("1234567890300", config);
+        formerScore.setOffersCount(0);
+        stored.add(formerScore);
+        exportReturnsAsRead(stored.toArray(Product[]::new));
+
+        // Setting off: the score of version 2 without offers is not counted, as before the setting
+        assertThat(service.generateOpendata()).isTrue();
+        DatasetManifest before = manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow();
+        assertThat(before.impactScore()).isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(),
+                config.getScaleRevision(), 12, 0, "impact-oven-scale.json"));
+        assertThat(read(openDataConfig.impactManifestFile("oven"))).doesNotContain("withoutOffers");
+        assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
+        String zipBefore = sha256(openDataConfig.impactZipFile("oven"));
+
+        // Setting on, before the batch: one score out of four is missing among the products without offers
+        config.setScoredWithoutOffers(true);
+        exportReturnsAsRead(stored.toArray(Product[]::new));
+        assertThat(service.generateOpendata()).isTrue();
+        assertThat(sha256(openDataConfig.impactZipFile("oven"))).isEqualTo(zipBefore);
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow()).isEqualTo(before);
+        assertThat(service.status().state()).isEqualTo(State.FAILED);
+        assertThat(service.status().error()).contains("impact-oven refused: 9 ImpactScores published, 0 rated products"
+                + " with offers store a score of another version")
+                .contains("without offers, which the batch of this vertical scores too, 3 more published and 1 not");
+
+        // The batch scores the fourth one: published, with the scores without offers counted apart
+        stored.set(12, ratedOvenWithoutOffers("1234567890300", config));
+        exportReturnsAsRead(stored.toArray(Product[]::new));
+        assertThat(service.generateOpendata()).isTrue();
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow().impactScore())
+                .isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(), config.getScaleRevision(), 13, 0,
+                        "impact-oven-scale.json", new ImpactScoreManifest.WithoutOffers(4, 0)));
+        assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
+        // A score without offers: neither rank nor number of ranked products
+        List<String> lines = readZipLines(openDataConfig.impactZipFile("oven"), "impact-oven.csv");
+        assertThat(lines.get(1)).startsWith("1234567890100,").contains(",11,1,3,1,RATED,,,3,");
+        assertThat(lines.get(13)).startsWith("1234567890300,").contains(",11,,,1,RATED,,,3,");
+    }
+
+    /**
+     * GOU-5828: the scores without offers do not hide those missing with offers. 850 products with offers have their
+     * score and 150 do not; 2 000 products without offers all have theirs. Counted together, 2 850 scores out of 3 000
+     * (0.95) would publish a file where 15 % of the ranked products have no score. The two populations are weighed
+     * apart: 850 out of 1 000 (0.85) is under the minimum ratio, the dataset is refused. With 900 out of 1 000 it is
+     * published.
+     */
+    @Test
+    void version3ScoringWithoutOffersShouldWeighTheProductsWithOffersApart() throws Exception {
+        VerticalConfig oven = ovenWithVersion3Block(3);
+        ImpactScoreConfig config = oven.getImpactScoreConfig();
+        config.setScoredWithoutOffers(true);
+        when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(oven));
+        when(productRepository.countItemsByVertical("oven")).thenReturn(3000L);
+        when(productRepository.countItemsByBarcodeType(any(BarcodeType[].class))).thenReturn(0L);
+        List<Product> stored = new ArrayList<>();
+        IntStream.range(0, 850).forEach(i -> stored.add(ratedOven(String.format("10000000%05d", i), config)));
+        IntStream.range(850, 1000).forEach(i -> stored.add(version2Oven(String.format("10000000%05d", i), config)));
+        IntStream.range(1000, 3000)
+                .forEach(i -> stored.add(ratedOvenWithoutOffers(String.format("10000000%05d", i), config)));
+        exportReturnsAsRead(stored.toArray(Product[]::new));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(openDataConfig.impactManifestFile("oven")).doesNotExist();
+        assertThat(service.status().state()).isEqualTo(State.FAILED);
+        assertThat(service.status().error()).contains("impact-oven refused: 850 ImpactScores published, 150 rated products"
+                + " with offers store a score of another version")
+                .contains("without offers, which the batch of this vertical scores too, 2000 more published and 0 not");
+
+        // 50 more products with offers scored again: 900 out of 1 000, at the minimum ratio
+        IntStream.range(850, 900).forEach(i -> stored.set(i, ratedOven(String.format("10000000%05d", i), config)));
+        exportReturnsAsRead(stored.toArray(Product[]::new));
+
+        assertThat(service.generateOpendata()).isTrue();
+
+        assertThat(manifestStore.readDataset(openDataConfig.impactManifestFile("oven")).orElseThrow().impactScore())
+                .isEqualTo(new ImpactScoreManifest(3, config.getMethodologyRevision(), config.getScaleRevision(), 2900,
+                        100, "impact-oven-scale.json", new ImpactScoreManifest.WithoutOffers(2000, 0)));
+        assertThat(service.status().state()).isEqualTo(State.SUCCEEDED);
+    }
+
+    /**
      * GOU-5828: a dataset in version 3 without any score is refused too, though no share can be computed: no product
      * stores a rated assessment yet.
      */
@@ -1546,6 +1643,14 @@ class OpenDataServiceTest {
         relative(product, "WARRANTY", 2.0);
         relative(product, "ANNUAL_ENERGY", 1.0);
         rate(product, config, 4 * (0.4 * 4.0 + 0.2 * 2.0 + 0.2 * 1.0) / 0.8, 1.0, 1, "ANNUAL_ENERGY", "CLASSE_ENERGY", "WARRANTY");
+        return product;
+    }
+
+    /** The same oven as a batch that scores the products without offers leaves one: rated, without a rank. */
+    private Product ratedOvenWithoutOffers(String gtin, ImpactScoreConfig config) {
+        Product product = ratedOven(gtin, config);
+        product.setOffersCount(0);
+        product.setRanking(new EcoScoreRanking());
         return product;
     }
 

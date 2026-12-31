@@ -85,7 +85,9 @@ est en `FAILED` (`error` : `Datasets not published: <jeux et causes>`), la healt
 Pour une catégorie en version 3 de la méthode ImpactScore, le même garde-fou porte aussi sur les notes (GOU-5828).
 Entre le passage à la version 3, ou un changement de poids ou d'échelle, et le batch de scores suivant, les produits
 gardent une note que le fichier n'explique pas : le jeu est refusé s'il n'a aucune note, ou si plus de
-`1 - min-rows-ratio` des produits notés avec offres sont dans ce cas. Relancer la génération après le batch : c'est un
+`1 - min-rows-ratio` des produits notés avec offres sont dans ce cas. Dans une catégorie dont le batch note aussi les
+produits sans offre (`impactscore.score-without-offers-verticals`), la même part est exigée une seconde fois, chez les
+produits sans offre pris à part : leurs notes, plus nombreuses, ne cachent pas celles qui manquent avec offres. Relancer la génération après le batch : c'est un
 passage complet, d'environ 17 h (`POST /opendata/generate`), pas celui du seul jeu refusé. La health `openDataService`
 reste DOWN jusqu'à la fin de ce passage, ou du passage du samedi. Pour l'éviter, passer une catégorie en version 3 en
 semaine : son batch de scores tourne avant le passage du samedi 20:00, qui publie alors le jeu sans refus.

@@ -227,10 +227,15 @@ ISO 8601 UTC, à la seconde.
   ImpactScore, absent sinon. `methodologyVersion`, `methodologyRevision` et `scaleRevision` sont ceux de la
   configuration au moment du passage : toute ligne du fichier qui porte une note les porte aussi.
   `scaleFile` est le nom public du fichier d'échelle du jeu (`impact-{verticale}-scale.json`), publié par le même
-  passage à côté du zip. `publishedScores` compte les lignes qui portent une note. `unexplainedScores` compte les produits notés, avec offres,
+  passage à côté du zip. `publishedScores` compte les lignes qui portent une note. `unexplainedScores` compte les produits notés, que le calcul suivant reprend,
   dont la ligne est laissée sans note, parce que la note enregistrée n'est pas celle que donnent la méthode et
-  l'échelle en vigueur ; nul juste après un calcul. Un produit noté sans offre n'y est pas compté : aucun calcul ne le
-  reprend, il garde la note de son dernier calcul.
+  l'échelle en vigueur ; nul juste après un calcul. Le calcul reprend les produits avec offres. Un produit noté sans
+  offre n'est donc pas compté : il garde la note de son dernier calcul. Il l'est quand le calcul de sa catégorie note
+  aussi les produits sans offre (`impactscore.score-without-offers-verticals`) : `withoutOffers` donne alors la part de
+  ces produits dans les deux comptes, et le garde-fou exige la même part de notes chez les produits avec offres et
+  chez ceux sans offre, pris à part. Avec ce réglage, un fichier contient plus de notes que de produits classés : un
+  produit noté sans offre a une note, sans rang ni nombre de produits classés, et `impact_score_rated_count` reste le
+  nombre de produits classés, pas celui des lignes notées.
 
   ```json
   "impactScore": { "methodologyVersion": 3, "methodologyRevision": "1a2b3c4d", "scaleRevision": "5e6f7a8b", "publishedScores": 1520, "unexplainedScores": 0, "scaleFile": "impact-tv-scale.json" }

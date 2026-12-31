@@ -960,8 +960,10 @@ def size_category(rows: int) -> str:
 # method (GOU-5828). No dataset published before holds one of these names, nor a column that ends with ``_score``.
 IMPACT_SCORE_COLUMN_DESCRIPTIONS = {
     "impact_score": "ImpactScore of the product, from 0 to 20; empty for a product that is not rated.",
-    "impact_score_position": "Rank among the ranked products of the category, 1 for the best.",
-    "impact_score_rated_count": "Number of ranked products of the category when the score was computed.",
+    "impact_score_position": "Rank among the ranked products of the category, 1 for the best; empty for a product "
+                             "that is not ranked, such as a rated product without offers at the last computation.",
+    "impact_score_rated_count": "Number of ranked products of the category when the score was computed; empty for a "
+                                "product that is not ranked.",
     "impact_score_coverage": "Known share, from 0 to 1: weight of the criteria whose value is known over the weight of "
                              "the criteria that apply to the product.",
     "impact_score_status": "RATED or NOT_RATED.",

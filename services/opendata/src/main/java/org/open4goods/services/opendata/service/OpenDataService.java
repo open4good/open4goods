@@ -1020,28 +1020,38 @@ public class OpenDataService implements HealthIndicator {
      * version, or a change of weights or of scale, and the batch that follows, the products store a score the file
      * cannot explain: a pass run then (weekly cron, catch-up at startup) would publish the columns of the score empty.
      * Refused: a dataset without any score, and one whose scores are less than {@code min-rows-ratio} of those the
-     * rated products with offers should have. Above that share, the missing scores are a warning.
+     * rated products with offers should have. Above that share, the missing scores are a warning. When the batch of
+     * the vertical scores the products without offers too, they are weighed apart, with the same ratio: their scores,
+     * often more numerous, would otherwise hide those missing among the ranked products.
      */
     private void checkScores(DatasetManifest manifest, double ratio) throws OpenDataGenerationException {
         ImpactScoreManifest score = manifest.impactScore();
         if (score == null) {
             return;
         }
-        long expected = score.publishedScores() + score.unexplainedScores();
-        if (score.publishedScores() == 0 || score.publishedScores() < expected * ratio) {
+        ImpactScoreManifest.WithoutOffers without = score.withoutOffers();
+        long publishedWithout = without == null ? 0 : without.publishedScores();
+        long unexplainedWithout = without == null ? 0 : without.unexplainedScores();
+        long published = score.publishedScores() - publishedWithout;
+        long unexplained = score.unexplainedScores() - unexplainedWithout;
+        String withoutOffers = without == null ? "" : String.format(Locale.ROOT, "; without offers, which the batch of"
+                + " this vertical scores too, %d more published and %d not, weighed apart", publishedWithout,
+                unexplainedWithout);
+        if (score.publishedScores() == 0 || published < (published + unexplained) * ratio
+                || publishedWithout < (publishedWithout + unexplainedWithout) * ratio) {
             throw new OpenDataGenerationException(String.format(Locale.ROOT,
                     "Dataset %s refused: %d ImpactScores published, %d rated products with offers store a score of another"
                             + " version, other weights or another scale than methodology revision %s and scale revision"
-                            + " %s (minimum ratio %.2f); the weekly pass after the next score batch publishes it, or run"
-                            + " a whole pass then (POST /opendata/generate)",
-                    manifest.id(), score.publishedScores(), score.unexplainedScores(), score.methodologyRevision(),
-                    score.scaleRevision(), ratio));
+                            + " %s%s (minimum ratio %.2f); the weekly pass after the next score batch publishes it, or"
+                            + " run a whole pass then (POST /opendata/generate)",
+                    manifest.id(), published, unexplained, score.methodologyRevision(), score.scaleRevision(),
+                    withoutOffers, ratio));
         }
         if (score.unexplainedScores() > 0) {
             LOGGER.warn("{}: {} ImpactScores published, {} rated products with offers have none in the file, methodology"
-                    + " revision {} and scale revision {} do not give the score they store. None is expected after a"
-                    + " batch.", manifest.id(), score.publishedScores(), score.unexplainedScores(),
-                    score.methodologyRevision(), score.scaleRevision());
+                    + " revision {} and scale revision {} do not give the score they store{}. None is expected after a"
+                    + " batch.", manifest.id(), published, unexplained, score.methodologyRevision(),
+                    score.scaleRevision(), withoutOffers);
         }
     }
 

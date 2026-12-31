@@ -572,7 +572,8 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   - **Ce qui est publié est ce qui est enregistré** : l'export recopie l'évaluation du dernier calcul, il ne calcule
     aucune note. Une évaluation qui n'est pas de la révision de méthode en vigueur, notée ou non, n'est pas publiée, ni
     une note que l'échelle en vigueur ne redonne pas, ni celle d'un produit exclu depuis : la ligne reste vide.
-  - **Refus du jeu** : le manifest compte les produits notés, avec offres, laissés sans note. Quand ils sont trop
+  - **Refus du jeu** : le manifest compte les produits notés laissés sans note, parmi ceux que le calcul suivant
+    reprend : les produits avec offres, et ceux sans offre quand le calcul de la catégorie les note aussi, pesés à part. Quand ils sont trop
     nombreux, ou qu'il n'y a aucune note à publier, le jeu n'est pas publié et le fichier précédent reste en ligne :
     c'est le cas entre le passage d'une catégorie à la version 3, ou un changement de poids ou d'échelle, et le calcul
     suivant.
