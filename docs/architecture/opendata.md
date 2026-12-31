@@ -66,7 +66,8 @@ flowchart LR
   s'accepte jeu par jeu par `accepted-rows` (GOU-3770) : la base devient le minimum du manifest et de la valeur
   acceptée. Même garde-fou pour les notes d'un jeu impact en version 3 de la méthode ImpactScore (GOU-5828) : refusé
   sans aucune note, ou si ses notes (`publishedScores`) sont inférieures à `min-rows-ratio` fois celles qu'il devrait
-  porter (`publishedScores` + `unexplainedScores`). C'est le cas entre le passage à la version 3, ou un changement de
+  porter (`publishedScores` + `unexplainedScores`). Quand le manifest porte `withoutOffers`, cette part est exigée deux
+  fois : chez les produits avec offres, puis chez ceux sans offre. C'est le cas entre le passage à la version 3, ou un changement de
   poids ou d'échelle, et le calcul suivant : les produits gardent une note que le fichier n'explique pas. Un jeu *impact*
   refusé est isolé (GOU-2308) : il n'est pas publié, GTIN, ISBN et les autres jeux le sont ; voir
   `operations/opendata-generation.md`.
@@ -234,8 +235,9 @@ ISO 8601 UTC, à la seconde.
   aussi les produits sans offre (`impactscore.score-without-offers-verticals`) : `withoutOffers` donne alors la part de
   ces produits dans les deux comptes, et le garde-fou exige la même part de notes chez les produits avec offres et
   chez ceux sans offre, pris à part. Avec ce réglage, un fichier contient plus de notes que de produits classés : un
-  produit noté sans offre a une note, sans rang ni nombre de produits classés, et `impact_score_rated_count` reste le
-  nombre de produits classés, pas celui des lignes notées.
+  produit sans offre au dernier calcul a une note, sans rang ni nombre de produits classés, et
+  `impact_score_rated_count` reste le nombre de produits classés, pas celui des lignes notées. `withoutOffers` compte les
+  produits sans offre au moment de l'export : celui qui a perdu ses offres depuis le calcul y est, avec son rang.
 
   ```json
   "impactScore": { "methodologyVersion": 3, "methodologyRevision": "1a2b3c4d", "scaleRevision": "5e6f7a8b", "publishedScores": 1520, "unexplainedScores": 0, "scaleFile": "impact-tv-scale.json" }

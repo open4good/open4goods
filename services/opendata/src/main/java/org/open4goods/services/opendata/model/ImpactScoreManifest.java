@@ -26,10 +26,10 @@ public record ImpactScoreManifest(int methodologyVersion, String methodologyRevi
         long publishedScores, long unexplainedScores, String scaleFile, WithoutOffers withoutOffers) {
 
     /**
-     * The part of the two counts above that comes from the products without offers.
+     * The part of the two counts above that comes from the products without offers when the dataset is written. One
+     * that lost its offers since the batch is counted here and keeps its rank until the next batch.
      *
-     * @param publishedScores   rows of products without offers that hold an ImpactScore: rated, but neither ranked nor
-     *                          counted in {@code impact_score_rated_count}
+     * @param publishedScores   rows of products without offers that hold an ImpactScore
      * @param unexplainedScores rated products without offers whose row holds no ImpactScore
      */
     public record WithoutOffers(long publishedScores, long unexplainedScores) {
