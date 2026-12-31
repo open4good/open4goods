@@ -14,6 +14,7 @@ import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreDerivationConfig;
@@ -80,7 +81,8 @@ public final class ImpactScoreMethodology {
 	}
 
 	/**
-	 * Parses {@link VerticalsConfigService#BRAND_CRITERIA_VERTICALS_PROPERTY}: comma-separated vertical ids. Blank or
+	 * Parses {@link VerticalsConfigService#BRAND_CRITERIA_VERTICALS_PROPERTY} or
+	 * {@link VerticalsConfigService#RESERVED_PLACES_VERTICALS_PROPERTY}: comma-separated vertical ids. Blank or
 	 * {@value #NO_OVERRIDE}: no vertical. The ids are checked at load time by {@link VerticalsConfigService}.
 	 *
 	 * @param raw the property value, may be {@code null}
@@ -225,9 +227,29 @@ public final class ImpactScoreMethodology {
 			}
 		}
 
+		ImpactScoreReservedPlaces reserved = v2.getReservedPlaces();
+		if (reserved != null) {
+			if (reserved.getPlaces() == null || reserved.getPlaces() < 1) {
+				errors.add("v2.reservedPlaces.places must be at least 1, got " + reserved.getPlaces());
+			}
+			Double share = reserved.getMinRealWeightCoverage();
+			if (share == null || !(share > 0.0 && share <= 1.0)) {
+				errors.add("v2.reservedPlaces.minRealWeightCoverage must be in ]0, 1], got " + share);
+			}
+		}
+
 		List<String> excludedCategories = v2.getExcludedEprelCategories();
 		if (excludedCategories != null && excludedCategories.stream().anyMatch(StringUtils::isBlank)) {
 			errors.add("v2.excludedEprelCategories has a blank category");
+		}
+
+		if (v2.getExcludedModels() != null) {
+			v2.getExcludedModels().forEach((brand, models) -> {
+				if (StringUtils.isBlank(brand) || models == null || models.isEmpty()
+						|| models.stream().anyMatch(StringUtils::isBlank)) {
+					errors.add("v2.excludedModels has a blank brand, a brand without model or a blank model: " + brand);
+				}
+			});
 		}
 
 		Integer minRated = v2.getMinRatedForPositionLabel();

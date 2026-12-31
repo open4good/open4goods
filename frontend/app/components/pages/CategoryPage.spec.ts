@@ -89,10 +89,11 @@ vi.mock('~/composables/categories/useVerticalsLinks', () => ({
     ]),
 }))
 let initialProducts: object | null = products
+let asyncDataCategory: object = category
 const asyncData = (key: string) => {
   if (key.startsWith('category-products')) return initialProducts
   if (key.startsWith('category-hub')) return null
-  return category
+  return asyncDataCategory
 }
 mockNuxtImport('useAsyncData', () => async (key: string) => ({
   data: ref(asyncData(key)),
@@ -134,6 +135,25 @@ const sortByImpactScore = async (wrapper: { vm: unknown }) => {
   await flushPromises()
 }
 
+/** Blocks of the list, in the order of the page. */
+const listOrder = (wrapper: Awaited<ReturnType<typeof mountPage>>) =>
+  wrapper
+    .findAll(
+      `.category-results-toolbar, [data-testid="results-note-reserved-places"], .list-product-grid, .category-pagination, ${NOTE}`
+    )
+    .map(element =>
+      element.classes('list-product-grid')
+        ? 'grid'
+        : element.classes('category-pagination')
+          ? 'pagination'
+          : element.classes('category-results-toolbar')
+            ? 'toolbar'
+            : element.attributes('data-testid') ===
+                'results-note-reserved-places'
+              ? 'reserved'
+              : 'note'
+    )
+
 describe('CategoryPage (GOU-4714)', () => {
   beforeEach(() => {
     csrfFetchMock.mockReset()
@@ -161,21 +181,58 @@ describe('CategoryPage (GOU-4714)', () => {
       '/classement-et-referencement'
     )
     // As on the search page: list, pagination, then the note (GOU-4817).
-    const order = wrapper
-      .findAll(`.list-product-grid, .category-pagination, ${NOTE}`)
-      .map(element =>
-        element.classes('list-product-grid')
-          ? 'grid'
-          : element.classes('category-pagination')
-            ? 'pagination'
-            : 'note'
-      )
-    expect(order).toEqual(['grid', 'pagination', 'note'])
+    expect(listOrder(wrapper)).toEqual([
+      'toolbar',
+      'grid',
+      'pagination',
+      'note',
+    ])
 
     await sortByImpactScore(wrapper)
     expect(wrapper.get('.category-results-note__notice').text()).toBe(
       'Les produits non notés sont affichés après les produits notés.'
     )
+  })
+
+  it('dit que les premières places sont réservées, dans le seul ordre de l’ImpactScore décroissant', async () => {
+    const asIs = asyncDataCategory
+    asyncDataCategory = {
+      ...category,
+      impactScoreConfig: {
+        reservedPlaces: { places: 10, minRealWeightCoverage: 0.8 },
+      },
+    }
+    const wrapper = await mountPage().finally(() => {
+      asyncDataCategory = asIs
+    })
+    const reserved = '[data-testid="results-note-reserved-places"]'
+
+    const vm = wrapper.vm as unknown as {
+      sortField: string | null
+      sortOrder: string
+    }
+    // The default sort of the page, once mounted: the ImpactScore, best first.
+    expect(vm.sortField).toBe('scores.ECOSCORE.value')
+    expect(wrapper.findAll(reserved)).toHaveLength(1)
+    // Bar, sentence, list, pagination, then the note and its link (GOU-5766).
+    expect(listOrder(wrapper)).toEqual([
+      'toolbar',
+      'reserved',
+      'grid',
+      'pagination',
+      'note',
+    ])
+    expect(wrapper.get(reserved).text()).toMatch(
+      /10 premières places de la catégorie.*80 %/
+    )
+    vm.sortOrder = 'asc'
+    await flushPromises()
+    expect(wrapper.find(reserved).exists()).toBe(false)
+    vm.sortOrder = 'desc'
+    vm.sortField = 'price.minPrice.price'
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await flushPromises()
+    expect(wrapper.find(reserved).exists()).toBe(false)
   })
 
   // GOU-4817: the page has no list search, the term of an older link is dropped; the rest of the hash still applies.

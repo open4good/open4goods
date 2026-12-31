@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -675,6 +676,97 @@ class ProductFactualSummaryServiceTest {
 
         assertThat(ranking.situation()).isEqualTo(expected);
         assertThat(ranking.variables().getOrDefault("percent", "50")).isNotIn("0\u00A0%", "100\u00A0%");
+    }
+
+    /** Reserved places (GOU-5744): the place gives "first" or "third", the score what the others do. */
+    @ParameterizedTest
+    @CsvSource({
+            // position, placed after, position by the score, lower scores, reserved places: situation, percent
+            "1, 999, 40, 960, 10, FIRST,", "3, 997, 900, 90, 10, PODIUM,", "7, 993, 100, 900, 10, HIGH, 90",
+            // Held back: never "better than 100 %"
+            "11, 989, 1, 999, 10, HIGH, 98", "705, 295, 700, 300, 10, LOW, 69" })
+    void rankingSituationWithReservedPlaces(long position, int after, long scorePosition, long scoreWorse, long reserved,
+            RankingSituation expected, String percent) {
+        Product product = ranked(fullTv(8806097120667L), position, after, 1000);
+        product.getRanking().setScorePosition(scorePosition);
+        product.getRanking().setScoreWorse(scoreWorse);
+        product.getRanking().setReservedCount(reserved);
+
+        ProductFactualSummaryService.Ranking ranking = service.ranking(product, tv,
+                new ProductFactualSummaryService.Formats(Edition.FR_FR));
+
+        assertThat(ranking.situation()).isEqualTo(expected);
+        assertThat(ranking.variables().get("percent")).isEqualTo(percent == null ? null : percent + "\u00A0%");
+    }
+
+    /** Seventh with a middling score: neither the top nor the middle of the ranking is true of it. */
+    @Test
+    void aReservedPlaceWithAMiddlingScoreHasNoRankingSentence() {
+        Product product = ranked(fullTv(8806097120667L), 7, 993, 1000);
+        product.getRanking().setScorePosition(700L);
+        product.getRanking().setScoreWorse(300L);
+        product.getRanking().setReservedCount(10L);
+
+        assertThat(service.ranking(product, tv, new ProductFactualSummaryService.Formats(Edition.FR_FR))).isNull();
+    }
+
+    /**
+     * GOU-5776: the score block next to the text says "lower half" or "upper half". On both sides of the median, the
+     * sentence of the middle third gives the share of worse products without any judgement, in both its wordings, and
+     * the text stays within the word bounds with the fewest facts. No edition is in English: its wordings are read
+     * from the template.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"tv", "refrigerator", "freezer", "wine-cooler", "dishwasher", "oven", "air-conditioner",
+            "smartphones", "laptop"})
+    void middleOfTheRankingIsSaidWithoutJudgement(String verticalId) {
+        String[] judgements = {"au milieu du classement", "résultat moyen", "mittelfeld",
+                "durchschnittliches ergebnis", "middle of the ranking", "average result"};
+        VerticalConfig vertical = verticals.getConfigById(verticalId);
+        for (String lang : List.of("fr", "de", "en")) {
+            assertThat(middleWordings(vertical, lang)).as("%s %s", verticalId, lang).hasSize(2)
+                    .allSatisfy(wording -> assertThat(wording).contains("{score}", "{percent}", "{count}")
+                            .doesNotContain(judgements));
+        }
+        for (Edition edition : List.of(Edition.FR_FR, Edition.DE_AT)) {
+            List<String> wordings = middleWordings(vertical, edition == Edition.FR_FR ? "fr" : "de");
+            for (int percent : new int[] {33, 60}) {
+                Set<String> seen = new LinkedHashSet<>();
+                for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
+                    Product product = ranked("tv".equals(verticalId) ? fullTv(gtin) : appliance(gtin, verticalId, false),
+                            3000 - 30 * percent, 30 * percent, 3000);
+                    if (edition == Edition.DE_AT) {
+                        offeredInAustria(product);
+                    }
+                    ProductFactualSummaryService.Ranking ranking = service.ranking(product, vertical,
+                            new ProductFactualSummaryService.Formats(edition));
+                    assertThat(ranking.situation()).isEqualTo(RankingSituation.MIDDLE);
+
+                    ProductFactualSummaryDto summary = build(product, vertical, edition);
+
+                    assertThat(summary).as("%s %s %s %s", verticalId, gtin, edition, percent).isNotNull();
+                    String text = text(summary).toLowerCase(Locale.ROOT);
+                    assertThat(text).containsPattern(percent + "\\h%").doesNotContain(judgements);
+                    List<String> said = wordings.stream().filter(wording -> {
+                        String sentence = wording;
+                        for (Map.Entry<String, String> variable : ranking.variables().entrySet()) {
+                            sentence = sentence.replace("{" + variable.getKey() + "}", variable.getValue());
+                        }
+                        return text.contains(sentence);
+                    }).toList();
+                    assertThat(said).as(text).hasSize(1);
+                    seen.addAll(said);
+                }
+                assertThat(seen).as("%s %s %s", verticalId, edition, percent).hasSize(2);
+            }
+        }
+    }
+
+    /** The two wordings of the middle third, in lower case: a contrast may come before them. */
+    private static List<String> middleWordings(VerticalConfig vertical, String lang) {
+        return wordings(vertical.getI18n().get(lang).getFactualSummary().getPosition().get(RankingSituation.MIDDLE))
+                .stream().map(wording -> wording.strip().toLowerCase(Locale.ROOT))
+                .filter(wording -> wording.length() > 1).toList();
     }
 
     @Test

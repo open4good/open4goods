@@ -145,6 +145,24 @@ public class AiProvidersConfiguration {
         return new GeminiProvider(googleGenAiChatModel);
     }
 
+    /**
+     * Registers Claude through the Claude Code CLI of the host, only when
+     * {@code gen-ai-config.claude-cli.enabled} is true: it runs a local command, so it stays off by default
+     * (GOU-5819). {@code gen-ai-config.claude-cli.command} names the executable (default {@code claude}),
+     * {@code timeout-minutes} bounds a run (default 20) and {@code max-budget-usd} caps its cost.
+     */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+            name = "gen-ai-config.claude-cli.enabled", havingValue = "true")
+    public org.open4goods.services.prompt.service.provider.ClaudeCliProvider claudeCliProvider(
+            Environment environment) {
+        String command = environment.getProperty("gen-ai-config.claude-cli.command", "claude");
+        long minutes = environment.getProperty("gen-ai-config.claude-cli.timeout-minutes", Long.class, 20L);
+        Double budget = environment.getProperty("gen-ai-config.claude-cli.max-budget-usd", Double.class);
+        return new org.open4goods.services.prompt.service.provider.ClaudeCliProvider(command,
+                java.time.Duration.ofMinutes(minutes), budget);
+    }
+
     private static String vertexProjectId(Environment environment) {
         return firstNonBlank(environment.getProperty("spring.ai.google.genai.project-id"),
                 environment.getProperty("vertex.batch.project-id"));

@@ -55,6 +55,13 @@ public class ImpactScoreV2Config {
 	private List<String> excludedEprelCategories = new ArrayList<>();
 
 	/**
+	 * Models excluded from the vertical, by brand: hotel televisions, which EPREL files as {@code TELEVISION}
+	 * (GOU-5744). Full references, compared with the model of the product and with the EPREL model identifier on
+	 * letters and digits only, ignoring case; never a prefix nor a pattern. Empty by default.
+	 */
+	private Map<String, List<String>> excludedModels = new HashMap<>();
+
+	/**
 	 * Smallest rated cohort of the vertical for which a position label is exposed; below it, the score and the
 	 * position stay, without label. Defaults to {@value #DEFAULT_MIN_RATED_FOR_POSITION_LABEL} (gate 2, GOU-1877).
 	 */
@@ -62,6 +69,13 @@ public class ImpactScoreV2Config {
 
 	/** Position labels, best first, thresholds strictly decreasing, the last one at 0. */
 	private List<ImpactScorePositionLabel> positionLabels = new ArrayList<>();
+
+	/**
+	 * First places reserved to the products whose criteria are filled in enough (GOU-5744); {@code null} for none.
+	 * Applied only in the verticals of {@code impactscore.reserved-places-verticals}
+	 * ({@link ImpactScoreConfig#reservedPlaces()}).
+	 */
+	private ImpactScoreReservedPlaces reservedPlaces;
 
 	/** Per-criterion overrides of the attribute's {@code scoring} block, keyed by criterion. */
 	private Map<String, ScoreScoringConfig> criteriaScoring = new HashMap<>();
@@ -126,6 +140,14 @@ public class ImpactScoreV2Config {
 		this.excludedEprelCategories = excludedEprelCategories;
 	}
 
+	public Map<String, List<String>> getExcludedModels() {
+		return excludedModels;
+	}
+
+	public void setExcludedModels(Map<String, List<String>> excludedModels) {
+		this.excludedModels = excludedModels;
+	}
+
 	public Integer getMinRatedForPositionLabel() {
 		return minRatedForPositionLabel;
 	}
@@ -140,6 +162,14 @@ public class ImpactScoreV2Config {
 
 	public void setPositionLabels(List<ImpactScorePositionLabel> positionLabels) {
 		this.positionLabels = positionLabels;
+	}
+
+	public ImpactScoreReservedPlaces getReservedPlaces() {
+		return reservedPlaces;
+	}
+
+	public void setReservedPlaces(ImpactScoreReservedPlaces reservedPlaces) {
+		this.reservedPlaces = reservedPlaces;
 	}
 
 	public Map<String, ScoreScoringConfig> getCriteriaScoring() {

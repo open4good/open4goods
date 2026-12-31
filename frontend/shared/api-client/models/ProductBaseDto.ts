@@ -13,6 +13,20 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductGroupDto } from './ProductGroupDto'
+import {
+  ProductGroupDtoFromJSON,
+  ProductGroupDtoFromJSONTyped,
+  ProductGroupDtoToJSON,
+  ProductGroupDtoToJSONTyped,
+} from './ProductGroupDto'
+import type { ProductNearModelDto } from './ProductNearModelDto'
+import {
+  ProductNearModelDtoFromJSON,
+  ProductNearModelDtoFromJSONTyped,
+  ProductNearModelDtoToJSON,
+  ProductNearModelDtoToJSONTyped,
+} from './ProductNearModelDto'
 import type { ProductExternalIdsDto } from './ProductExternalIdsDto'
 import {
   ProductExternalIdsDtoFromJSON,
@@ -101,6 +115,14 @@ export interface ProductBaseDto {
    * Pages of the same product under several GTINs and their master page, when the vertical enables the canonical to the master page. A page that is not the master points its rel=canonical to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a vertical without masterCanonical serves the same page as before.
    */
   duplicateGroup?: ProductDuplicateGroupDto
+  /**
+   * Another page of the same brand and base model that the last batch left separate from this one. Present on the page of a product only, with joinedOffers, in a category that enables it, when there is one. Absent otherwise.
+   */
+  nearModel?: ProductNearModelDto
+  /**
+   * The product group of the line of the page, for the ProductGroup of its JSON-LD. Present on the page of a product only, with joinedOffers, in a category whose variants go to Google, on a page whose model and capacity are proven, when its line has two variant heads at least. Absent otherwise.
+   */
+  productGroup?: ProductGroupDto
 }
 
 /**
@@ -168,6 +190,14 @@ export function ProductBaseDtoFromJSONTyped(
       json['duplicateGroup'] == null
         ? undefined
         : ProductDuplicateGroupDtoFromJSON(json['duplicateGroup']),
+    nearModel:
+      json['nearModel'] == null
+        ? undefined
+        : ProductNearModelDtoFromJSON(json['nearModel']),
+    productGroup:
+      json['productGroup'] == null
+        ? undefined
+        : ProductGroupDtoFromJSON(json['productGroup']),
   }
 }
 
@@ -202,5 +232,7 @@ export function ProductBaseDtoToJSONTyped(
     indexable: value['indexable'],
     alternates: value['alternates'],
     duplicateGroup: ProductDuplicateGroupDtoToJSON(value['duplicateGroup']),
+    nearModel: ProductNearModelDtoToJSON(value['nearModel']),
+    productGroup: ProductGroupDtoToJSON(value['productGroup']),
   }
 }

@@ -28,6 +28,7 @@ A vertical without this file rates nothing, and the tests list it in `VerticalYa
 - **Criteria Ponderation**: Weights for each attribute contributing to the score (must sum to 1.0).
 - **Texts**: Localized explanations for _why_ specific criteria are used, the method purpose, available data analysis, and critical reviews.
 - **AI Metadata**: Prompts and raw responses used to generate the configuration (useful for debugging and re-generation).
+  Internal: front-api exposes the audit texts, never `yamlPrompt` nor `aiJsonResponse`.
 - **Audit texts by edition** (`auditTextsByEdition`): the texts of `aiResult` that name a market, rewritten for another
   French edition (`fr-BE`): geographic scope, meaning for users, usefulness, rationales by criterion. Same method, same
   weights. An edition in another language (`de-AT`) writes all of them, with `whatIsMissingVsFullLca`, `mitigations` and
@@ -61,6 +62,37 @@ Since ADR 0024 (`docs/adr/0024-governed-attribute-matrices.md`), the attributes 
 - **Migration**: `scripts/migrate/generate_attribute_matrices.py` wrote the legacy matrices from the former
   `attributesConfig` (one-shot, kept for the record).
 
+### 4. Scoring of a Criterion (`scoring` in `/attributes/{KEY}.yml`)
+
+An attribute with `asScore: true` gives a criterion score on `scoring.scale`, 0 to 5 by default. `scoring.normalization`
+converts its value; `v2.criteriaScoring.{KEY}.normalization` of an impact score file replaces that block for one
+vertical (`docs/impactscore/v2-design.md`, 2.6). Code: `NormalizationStrategyFactory` (api).
+
+| `method` | Criterion score | `params` |
+|---|---|---|
+| `SIGMA` | linear from `mean - k × σ` to `mean + k × σ`; the mean gets the middle of the scale | `sigmaK` (2) |
+| `PERCENTILE` | share of the values below, plus half of the equal ones | |
+| `MINMAX_FIXED` | linear between two fixed bounds: the score does not depend on the other products | `fixedMin`, `fixedMax` |
+| `MINMAX_OBSERVED` | linear between the lowest and the highest value of the batch: one extreme value moves every score | |
+| `MINMAX_QUANTILE` | linear between two quantiles of the batch: extreme values no longer set the bounds | `quantileLow`, `quantileHigh` |
+| `FIXED_MAPPING` | the score written for each value. Numeric keys; unused today: the batch mean needs an entry too, or the scoring of the vertical stops | `mapping` |
+| `BINARY` | highest score from the threshold up, else lowest; from the threshold down with `greaterIsPass: false` | `threshold`, `greaterIsPass` (true) |
+| `CONSTANT` | the same score for every product | `constantValue` (middle of the scale) |
+
+- **Bounds**: a value outside the bounds gets the score of the nearest bound. With bounds read from the batch
+  (`SIGMA`, `MINMAX_OBSERVED`, `MINMAX_QUANTILE`), equal bounds give every product the middle of the scale. For
+  `MINMAX_QUANTILE` this also happens when the values differ, as soon as both quantiles are equal. With
+  `degenerateDistributionPolicy: ERROR`, the scoring of the vertical stops instead.
+- **Direction**: `impactBetterIs: LOWER` mirrors the score (`max + min - score`). `userBetterIs` is what a buyer
+  prefers, for the display and the comparator only: a larger screen is better for the buyer, worse for the impact.
+- **Transform**: `transform: LOG` (`log(1 + value)`) or `SQRT` applies to the value before the normalization.
+- **Missing value**: in version 2, a missing criterion stays missing and its weight goes to the others
+  (`docs/impactscore/v2-design.md`, 2.1 and 2.2). In version 1, it gets the batch mean, and `missingValuePolicy` only
+  decides when no product of the batch has the criterion: middle of the scale (`NEUTRAL`) or lowest score (`WORST`).
+  `WORST` also replaces a value that cannot be read by the minimum of the scale, taken as a raw value. Every attribute is `NEUTRAL`.
+- **No method**: `SIGMA`. The switch to `PERCENTILE`, when the batch holds fewer distinct values than
+  `minDistinctValuesForSigma`, is inactive today: no vertical sets that key. A new attribute names its method.
+
 **Note**: A `_default.yml` exists in the three directories to provide fallback values (e.g., default constants or thresholds).
 
 ## Hot Loading and Updates
@@ -72,25 +104,19 @@ The `VerticalsConfigService` is responsible for loading these files.
 
 ## Generation API
 
-The `VerticalsGenerationController` provides endpoints to generate and update these configurations, often leveraging Generative AI to draft the content.
+`VerticalsGenerationController` (api, admin role) drafts configuration. No endpoint writes the YAML
+files: the caller does.
 
-### updating Impact Scores
+### Impact Scores
 
-**Endpoint**: `GET /api/update/{vertical}/impactscore/`
+- `POST /verticals/{vertical}/impactscore/proposals` asks several models for weights, checks their answers and writes
+  each one as a separate proposal, outside the configuration. `impactscores/{vertical}.yml` only changes in a reviewed
+  pull request.
+- `GET /verticals/{vertical}/impactscore/proposal-prompt` returns the resolved prompt without running it.
 
-- **Function**: Generates or updates the Impact Score configuration for the specified vertical.
-- **Logic**:
-  1.  Analyzes available attributes and their coverage for the vertical.
-  2.  Prompts an AI service (e.g., OpenAI) to propose relevant criteria, weights (`criteriasPonderation`), and explanatory texts (`texts`).
-  3.  **Writes directly** to the `verticals/impactscores/{vertical}.yml` file.
-  4.  `auditTextsByEdition` is not kept by this rewrite: restore it and review it against the new audit.
-  5.  The new configuration is immediately available if hot-reloading is active (or upon restart).
+Parameters, checks and files: [ai_impact_score_generation.md](ai_impact_score_generation.md).
 
-### Updating Attributes and Categories
+### Attributes and Categories
 
-**Endpoint**: `GET /api/update/{vertical}` (and sub-resources)
-
-- **Attributes**: Analyzes product data to suggest relevant attributes and filters, to write in the matrix
-  `matrices/{vertical}.yml` (`GET /verticals/{vertical}/suggestions/attributes`).
-- **Categories**: Updates category matching rules based on product data analysis.
-- **Location**: These updates are written to the main `verticals/{vertical}.yml` file.
+- `GET /verticals/{vertical}/suggestions/attributes`: attributes with their coverage, for `matrices/{vertical}.yml`.
+- `GET /verticals/{vertical}/suggestions/categories`: merchant categories, for `verticals/{vertical}.yml`.

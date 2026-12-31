@@ -4,8 +4,10 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +21,7 @@ import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.scoring.ScoreMissingValuePolicy;
 import org.slf4j.Logger;
@@ -273,7 +276,11 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 			Long bestProductId = sorted.get(count - 1).getId();
 
 			if (v2) {
-				rankSharingTies(sorted, bestProductId);
+				rankSharingTies(sorted, 0);
+				ImpactScoreReservedPlaces reserved = vConf.getImpactScoreConfig().reservedPlaces();
+				if (reserved != null) {
+					rankReservedPlacesFirst(sorted, reserved);
+				}
 				LOGGER.info("EcoScore done() finished.");
 				return;
 			}
@@ -284,6 +291,10 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 				ranking.setGlobalCount(count);
 				ranking.setGlobalPosition(count - i);
 				ranking.setGlobalBest(bestProductId);
+				// Left by a V2 batch with reserved places before a return to V1
+				ranking.setReservedCount(null);
+				ranking.setScorePosition(null);
+				ranking.setScoreWorse(null);
 
 				// The ImpactScore rank follows the same order as globalPosition. The rank set by the parent class was
 				// computed on the normalized value, where clamped extreme products tie (GOU-1894).
@@ -311,18 +322,23 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 	 * V2 ranking of the rated products (design GOU-1878, 2.4): {@code count} and {@code globalCount} are the number
 	 * of rated products, and tied products share a rank. {@code scores.ECOSCORE.ranking} is the number of rated
 	 * products strictly worse, {@code globalPosition} 1 plus the number of rated products strictly better, and
-	 * {@code globalBetter} the lowest strictly better product.
+	 * {@code globalBetter} the lowest strictly better product. With reserved places (GOU-5744), "worse" and "better"
+	 * read as placed after and placed before.
 	 *
 	 * @param sorted        the rated products, worst first, ties ordered by GTIN
-	 * @param bestProductId the best rated product
+	 * @param reservedCount number of products at the end of the list holding a reserved place (GOU-5744), 0 for none:
+	 *                      no tie crosses that limit
 	 */
-	private void rankSharingTies(List<Product> sorted, Long bestProductId) {
+	private void rankSharingTies(List<Product> sorted, int reservedCount) {
 		int count = sorted.size();
+		int firstReserved = count - reservedCount;
+		Long bestProductId = sorted.get(count - 1).getId();
 		int tieStart = 0;
 		while (tieStart < count) {
 			double value = sorted.get(tieStart).ecoscore().getRelativ().getValue();
 			int tieEnd = tieStart;
-			while (tieEnd < count && Double.compare(sorted.get(tieEnd).ecoscore().getRelativ().getValue(), value) == 0) {
+			int limit = tieStart < firstReserved ? firstReserved : count;
+			while (tieEnd < limit && Double.compare(sorted.get(tieEnd).ecoscore().getRelativ().getValue(), value) == 0) {
 				tieEnd++;
 			}
 			// tieStart products are strictly worse, count - tieEnd strictly better
@@ -341,6 +357,44 @@ public class EcoScoreAggregationService extends AbstractScoreAggregationService 
 			}
 			tieStart = tieEnd;
 		}
+	}
+
+	/**
+	 * Gives the first places to the products whose criteria are filled in enough (GOU-5744), then resumes the order of
+	 * the scores, the products left out included. No score changes. The reserved places go to the best scores among the
+	 * products reaching the threshold, compared with their exact coverage; the products tied with the last one share its
+	 * rank and hold a place too. When fewer products than places reach the threshold, they all hold one.
+	 *
+	 * @param sorted   the rated products, worst first, ties ordered by GTIN, already ranked by their score
+	 * @param reserved the rule of the vertical
+	 */
+	private void rankReservedPlacesFirst(List<Product> sorted, ImpactScoreReservedPlaces reserved) {
+		int count = sorted.size();
+		double threshold = reserved.getMinRealWeightCoverage() - COVERAGE_TOLERANCE;
+		List<Product> eligible = sorted.stream().filter(p -> {
+			Double coverage = p.getImpactScoreMeta().getRealWeightCoverage();
+			return coverage != null && coverage >= threshold;
+		}).toList();
+		double lastScore = eligible.isEmpty() ? Double.POSITIVE_INFINITY
+				: eligible.get(Math.max(0, eligible.size() - reserved.getPlaces())).ecoscore().getRelativ().getValue();
+		List<Product> holders = eligible.stream().filter(p -> p.ecoscore().getRelativ().getValue() >= lastScore).toList();
+
+		Set<Product> holding = Collections.newSetFromMap(new IdentityHashMap<>());
+		holding.addAll(holders);
+		List<Product> ordered = new ArrayList<>(count);
+		for (Product product : sorted) {
+			EcoScoreRanking ranking = product.getRanking();
+			ranking.setScorePosition(ranking.getGlobalPosition());
+			ranking.setScoreWorse(product.ecoscore().getRanking().longValue());
+			ranking.setReservedCount((long) holders.size());
+			if (!holding.contains(product)) {
+				ordered.add(product);
+			}
+		}
+		ordered.addAll(holders);
+		rankSharingTies(ordered, holders.size());
+		LOGGER.info("{} reserved places, {} products reach the coverage {}", holders.size(), eligible.size(),
+				reserved.getMinRealWeightCoverage());
 	}
 
 	/**

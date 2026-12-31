@@ -10,6 +10,9 @@ sameProduct:
     - "ENERGY_CONSUMPTION_ANNUAL"
     - "FREEZER_NET_CAPACITY"
     - "CLASSE_ENERGY"
+  rescaledLabelAttributes:
+    - "ENERGY_CONSUMPTION_ANNUAL"
+    - "CLASSE_ENERGY"
 
 # Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
 # lot 1 GOU-4571. Rollback: enabled: false.
@@ -157,7 +160,7 @@ i18n:
         SHARED: "||Avec {score}/20 à l'ImpactScore, ce congélateur a la même note que {same} autres modèles, sur {count} notés | Ce congélateur partage la note de {score}/20 à l'ImpactScore avec {same} autres modèles, sur {count} notés||."
         PODIUM: "||Avec {score}/20 à l'ImpactScore, ce congélateur est {rank}[[ {tied}]] sur {count} modèles notés | Ce congélateur prend la {rank} place[[ {tied}]] sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
         HIGH: "||Avec {score}/20 à l'ImpactScore, ce congélateur fait mieux que {percent} des {count} modèles notés | Ce congélateur se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
-        MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce congélateur se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce congélateur obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
+        MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce congélateur fait mieux que {percent} des {count} modèles notés | Ce congélateur obtient {score}/20 à l'ImpactScore : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, ce congélateur est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce congélateur obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
         BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce congélateur figure parmi les {last} modèles les moins bien notés sur {count} | Ce congélateur fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, ce congélateur arrive dernier[[ {tied}]] sur {count} modèles notés | Ce congélateur occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
@@ -207,7 +210,7 @@ i18n:
         SHARED: "||Mit {score}/20 beim ImpactScore hat dieses Gefriergerät dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieses Gefriergerät teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
         PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Gefriergerät belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
         HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieses Gefriergerät besser ab als {percent} der {count} bewerteten Modelle | Dieses Gefriergerät liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
-        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieses Gefriergerät erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore schneidet dieses Gefriergerät besser ab als {percent} der {count} bewerteten Modelle | Dieses Gefriergerät erreicht {score}/20 beim ImpactScore: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
         LOW: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieses Gefriergerät erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
         BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieses Gefriergerät zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieses Gefriergerät gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
         LAST: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Gefriergerät belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
@@ -260,7 +263,7 @@ i18n:
         SHARED: "||With {score}/20 on the ImpactScore, this freezer has the same score as {same} other models, out of {count} rated | This freezer shares the score of {score}/20 on the ImpactScore with {same} other models, out of {count} rated||."
         PODIUM: "||With {score}/20 on the ImpactScore, this freezer is[[ {tied}]] {rank} out of {count} rated models | This freezer takes[[ {tied}]] {rank} place out of {count} rated models, with {score}/20 on the ImpactScore||."
         HIGH: "||With {score}/20 on the ImpactScore, this freezer does better than {percent} of the {count} rated models | This freezer ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
-        MIDDLE: "||With {score}/20 on the ImpactScore, this freezer sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This freezer scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
+        MIDDLE: "||With {score}/20 on the ImpactScore, this freezer does better than {percent} of the {count} rated models | This freezer scores {score}/20 on the ImpactScore: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this freezer is in the lower part of the ranking: {percent} of the {count} rated models do better | This freezer scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
         BOTTOM: "||With {score}/20 on the ImpactScore, this freezer is among the {last} worst rated models out of {count} | This freezer is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this freezer comes[[ {tied}]] last out of {count} rated models | This freezer takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."

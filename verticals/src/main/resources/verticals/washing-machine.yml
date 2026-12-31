@@ -107,6 +107,20 @@ sameProduct:
     - "ENERGY_CONSUMPTION_100_CYCLES"
     - "WASHING_CAPACITY"
     - "CLASSE_ENERGY"
+  rescaledLabelAttributes:
+    - "ENERGY_CONSUMPTION_100_CYCLES"
+    - "CLASSE_ENERGY"
+  # Colours read in the offer titles: two pages without a common family are not joined (GOU-5890).
+  colors:
+    WHITE: ["blanc", "blanche", "white", "weiss", "bianco", "blanco"]
+    GREY: ["gris", "grise", "grey", "gray", "inox", "inoxydable", "acier", "argent", "argente", "argentee", "silver", "metal", "titane", "platine", "graphite", "anthracite", "ardoise", "charbon", "carbone"]
+    BLACK: ["noir", "noire", "black", "schwarz", "nero", "negro", "graphite", "anthracite", "ardoise", "charbon", "carbone"]
+    RED: ["rouge", "red", "bordeaux"]
+    BLUE: ["bleu", "bleue", "blue"]
+    GREEN: ["vert", "verte", "green"]
+    CREAM: ["creme", "ivoire", "beige"]
+    PINK: ["rose", "pink"]
+    YELLOW: ["jaune", "yellow"]
 
 popular: true
 

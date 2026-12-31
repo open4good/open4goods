@@ -21,6 +21,7 @@ describe('ProductVigilanceTeaser', () => {
             conflicts: {
               title: 'Conflicting Information',
             },
+            nearModel: { title: 'Similar model' },
           },
         },
       },
@@ -31,6 +32,7 @@ describe('ProductVigilanceTeaser', () => {
     return mountSuspended(ProductVigilanceTeaser, {
       props: {
         product,
+        impactScoreConfig: undefined,
       },
       global: {
         plugins: [i18n],
@@ -97,6 +99,24 @@ describe('ProductVigilanceTeaser', () => {
     expect(wrapper.text()).toContain('1 vigilance point identified')
     expect(wrapper.text()).toContain('View vigilance points')
     expect(wrapper.text()).toContain('Conflicting Information')
+
+    await wrapper.unmount()
+  })
+
+  it('counts and names the similar model like the other alerts (GOU-5754)', async () => {
+    const wrapper = await createWrapper({
+      base: {
+        nearModel: {
+          confidence: 'UNPROVEN',
+          gtin: 4000000000002,
+          bestName: 'ACME B',
+          fullSlug: '/lave-linge/4000000000002-acme-b',
+        },
+      },
+    })
+
+    expect(wrapper.text()).toContain('1 vigilance point identified')
+    expect(wrapper.find('.v-chip-stub').text()).toContain('Similar model')
 
     await wrapper.unmount()
   })

@@ -18,7 +18,7 @@ Rotation: generate per‑repository PATs, store them in your password manager, r
 
 ## Checklist & templates
 
-- `.github/pull_request_template.md` provides the canonical checklist (build, tests, lint, visual evidence, doctor output link, auth notes).
+- `.github/pull_request_template.md` provides the canonical sections (why, what, tests) and checklist (build, tests, lint, documentation).
 - Validation reports: add as PR **comments** (not body edits) with links to Playwright screenshots/traces and CI runs.
 
 ## Local configuration

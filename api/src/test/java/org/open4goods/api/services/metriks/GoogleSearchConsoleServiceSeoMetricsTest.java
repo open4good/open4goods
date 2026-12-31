@@ -305,4 +305,87 @@ class GoogleSearchConsoleServiceSeoMetricsTest {
         assertThat(unreadable.previousCount()).isNull();
         assertThat(unreadable.previousError()).isNotBlank();
     }
+
+    // Clicks by product page for the line heads (GOU-5762)
+
+    /** A full page of rows then a short one: two queries, filtered by Google on the product paths. */
+    @Test
+    void productPageClicksAreReadUntilTheLastPageAndSummedByGtin() throws Exception {
+        List<JsonNode> bodies = new ArrayList<>();
+        StringBuilder full = new StringBuilder("{\"rows\":[");
+        for (int i = 0; i < 25000; i++) {
+            full.append(i == 0 ? "" : ",").append(row("https://nudger.fr/smartphones/" + (1_000_000 + i) + "-p", 0));
+        }
+        full.append("]}");
+        HttpClient client = clientAnswering(b -> {
+            bodies.add(b);
+            return response(200, b.path("startRow").asInt() == 0 ? full.toString()
+                    : "{\"rows\":[" + row("https://nudger.fr/smartphones/8806095852393-galaxy-s25", 40) + ","
+                            + row("https://nudger.fr/8806095852393-ancien-slug", 2) + ","
+                            + row("https://nudger.fr/smartphones/8806095851143-galaxy-s25", 7) + "]}");
+        });
+
+        var read = service(client).fetchProductPageClicks();
+
+        assertThat(read.requests()).isEqualTo(2);
+        assertThat(read.rows()).isEqualTo(25003);
+        assertThat(read.truncated()).isFalse();
+        LocalDate end = LocalDate.now(ZoneOffset.UTC).minusDays(3);
+        assertThat(read.window()).isEqualTo(new GoogleSearchConsoleService.Window(end.minusDays(27), end));
+        assertThat(bodies).extracting(b -> b.path("startRow").asInt()).containsExactly(0, 25000);
+        JsonNode filter = bodies.getFirst().path("dimensionFilterGroups").get(0).path("filters").get(0);
+        assertThat(filter.path("dimension").asString()).isEqualTo("page");
+        assertThat(filter.path("operator").asString()).isEqualTo("includingRegex");
+        assertThat(filter.path("expression").asString()).isEqualTo(GoogleSearchConsoleService.PRODUCT_PAGE_REGEX);
+        assertThat(bodies.getFirst().path("dimensions").get(0).asString()).isEqualTo("page");
+
+        List<String> lines = new ArrayList<>();
+        var clicks = new ProductPageClicks(service(client)).read(logger(lines));
+        assertThat(clicks).containsEntry(8_806_095_852_393L, 42L).containsEntry(8_806_095_851_143L, 7L)
+                .containsEntry(1_000_000L, 0L).hasSize(25002);
+        assertThat(lines).singleElement().asString()
+                .startsWith("Search Console : clé présente, 25003 pages lues (25002 fiches, 2 avec clics, "
+                        + "2 requêtes, ");
+    }
+
+    /** Without key nothing is asked; on a Google error the batch gets no click, and the line holds no secret. */
+    @Test
+    void withoutKeyOrOnErrorTheBatchGetsNoClick() throws Exception {
+        List<String> lines = new ArrayList<>();
+        HttpClient unused = mock(HttpClient.class);
+        assertThat(new ProductPageClicks(new GoogleSearchConsoleService("", "", "sc-domain:nudger.fr", 28, 3, unused))
+                .read(logger(lines))).isNull();
+        assertThat(new ProductPageClicks(null).read(logger(lines))).isNull();
+        verify(unused, times(0)).send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class));
+
+        HttpClient failing = clientAnswering(b -> response(403, "{\"error\":\"denied for " + TOKEN + "\"}"));
+        assertThat(new ProductPageClicks(service(failing)).read(logger(lines))).isNull();
+        GoogleSearchConsoleService noToken = new GoogleSearchConsoleService("sc-domain:nudger.fr", 28, 3, unused,
+                () -> {
+                    throw new IllegalStateException("key " + TOKEN + " unreadable");
+                });
+        assertThat(new ProductPageClicks(noToken).read(logger(lines))).isNull();
+
+        assertThat(lines).containsExactly("Search Console : clé absente, ordre MASTER_ORDER",
+                "Search Console : clé absente, ordre MASTER_ORDER",
+                "Search Console : clé présente, lecture en échec (HTTP 403), ordre MASTER_ORDER",
+                "Search Console : clé présente, lecture en échec (IllegalStateException), ordre MASTER_ORDER");
+    }
+
+    /** A logger that keeps its formatted lines. */
+    private static org.slf4j.Logger logger(List<String> lines) {
+        ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory
+                .getLogger("gsc-clicks-test-" + lines.hashCode() + System.nanoTime());
+        ch.qos.logback.core.AppenderBase<ch.qos.logback.classic.spi.ILoggingEvent> appender =
+                new ch.qos.logback.core.AppenderBase<>() {
+                    @Override
+                    protected void append(ch.qos.logback.classic.spi.ILoggingEvent event) {
+                        lines.add(event.getFormattedMessage());
+                    }
+                };
+        appender.start();
+        logger.addAppender(appender);
+        logger.setLevel(ch.qos.logback.classic.Level.INFO);
+        return logger;
+    }
 }

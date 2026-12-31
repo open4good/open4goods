@@ -18,6 +18,7 @@ import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.ai.ImpactScoreAiResult;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.ParticipatingScoreHelper;
 import org.open4goods.model.vertical.ProductCategory;
@@ -29,6 +30,7 @@ import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreAuditDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreBrandSourceDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScorePositionLabelDto;
+import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreReservedPlacesDto;
 import org.open4goods.nudgerfrontapi.dto.category.NudgeToolScoreDto;
 import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
@@ -174,6 +176,34 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(v1.brandCriteriaEnabled()).as("flag set, but V1 never takes the brand").isNull();
         assertThat(v1.brandCriteriasPonderation()).isNull();
         assertThat(v1.brandCriteria()).isNull();
+    }
+
+    /** GOU-5744: absent from the list and from the method while the environment does not list the vertical. */
+    @Test
+    void reservedPlacesAreExposedOnlyWhenTheyApply() {
+        ImpactScoreReservedPlaces reserved = new ImpactScoreReservedPlaces();
+        reserved.setPlaces(10);
+        reserved.setMinRealWeightCoverage(0.8);
+        ImpactScoreV2Config v2 = new ImpactScoreV2Config();
+        v2.setCriteriasPonderation(new HashMap<>(Map.of("ENERGY", 1.0)));
+        v2.setReservedPlaces(reserved);
+        ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+        impactScoreConfig.setV2(v2);
+        impactScoreConfig.setMethodologyVersionOverride(2);
+        VerticalConfig config = new VerticalConfig();
+        config.setId("tv");
+        config.setImpactScoreConfig(impactScoreConfig);
+
+        assertThat(MAPPER.convertValue(service.toVerticalConfigDto(config, Edition.FR_FR), Map.class))
+                .doesNotContainKey("reservedPlaces");
+        assertThat(MAPPER.convertValue(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig(),
+                Map.class)).doesNotContainKey("reservedPlaces");
+
+        impactScoreConfig.setReservedPlacesEnabled(true);
+        ImpactScoreReservedPlacesDto expected = new ImpactScoreReservedPlacesDto(10, 0.8);
+        assertThat(service.toVerticalConfigDto(config, Edition.FR_FR).reservedPlaces()).isEqualTo(expected);
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().reservedPlaces())
+                .isEqualTo(expected);
     }
 
     /** GOU-1901: the useful texts of the stored AI audit reach the method page, without the raw prompt. */

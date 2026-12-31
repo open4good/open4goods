@@ -6,28 +6,25 @@ labels: bug
 assignees: ''
 ---
 
-### Description  
-*A clear and concise description of what the bug is.*  
-<!-- Example: "The app crashes when I click the **Compare** button without selecting items." -->
+<!-- This issue is public: do not post passwords, tokens or personal data.
+     Security vulnerability: report it privately at https://github.com/open4good/open4goods/security/advisories/new -->
 
-### Steps to Reproduce  
-1. Go to "..."  
-2. Click on "..."  
-3. *Observe the issue.*  
+### Page or component
+*Address of the page on the website, or the module concerned.*
 
-### Expected Behavior  
-*Describe what you expected to happen instead.*  
+### What happens
+*A clear and concise description of the bug.*
 
-### Screenshots or Logs  
-*If applicable, add screenshots or relevant log output to help explain the problem.*  
+### Steps to reproduce
+1. Go to "..."
+2. Click on "..."
+3. *Observe the issue.*
 
-### Environment  
-- **OS:** (e.g. Windows 10, Ubuntu 22.04)  
-- **Browser:** (e.g. Chrome 114, Firefox 102; N/A for backend-only issues)  
-- **Backend version:** (e.g. commit hash or release version, if known)  
-- **Java version (backend):** (e.g. OpenJDK 17)  
-- **Node version (frontend):** (e.g. Node 18)  
-<!-- Add any other relevant environment details, such as database or deployment environment, if applicable -->
+### Expected behavior
+*What you expected to happen instead.*
 
-### Additional Context  
-*Add any other context about the problem here (e.g. possible causes, workaround, or suggestions).*  
+### Environment (optional)
+- **Device and browser:**
+- **If you run the project yourself:** commit or release, Java and Node versions
+
+### Screenshots or logs (optional)

@@ -1,10 +1,15 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.HashSet;
@@ -99,6 +104,32 @@ class CompletionFacadeServiceTest {
 				.anySatisfy(line -> assertThat(line).startsWith("Completion of vertical")
 						.endsWith(" ; Image outcomes: analysed 4, analysis copied 2, duplicates left out 7, "
 								+ "too small left out 1"));
+	}
+
+	/** GOU-5867: every product is searched, without asking shouldProcess, by EPREL alone. */
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 4 })
+	void theEprelReplaySearchesEveryProduct(int concurrency) {
+		Set<Product> products = products(5);
+
+		facade(concurrency).replayEprel(products, vertical());
+
+		products.forEach(product -> verify(eprel).processProduct(any(), eq(product)));
+		verify(eprel, never()).process(any(), any());
+		verifyNoInteractions(resource, icecat, wikidata);
+	}
+
+	/** A failed search, or a failed read of the models of a brand that the service only logs, fails the replay. */
+	@Test
+	void theEprelReplayFailsWithItsSearches() {
+		doThrow(new IllegalStateException("EPREL down")).when(eprel).processProduct(any(), any());
+		assertThatThrownBy(() -> facade(4).replayEprel(products(3), vertical())).isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("EPREL down");
+
+		doNothing().when(eprel).processProduct(any(), any());
+		when(eprel.failedBrandModelReads()).thenReturn(3L, 5L);
+		assertThatThrownBy(() -> facade(4).replayEprel(products(3), vertical())).isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("2 times");
 	}
 
 	private CompletionFacadeService facade(int concurrency) {

@@ -3,6 +3,13 @@
     <p v-if="impactStatus" class="impact-ecoscore__disclaimer">
       {{ $t('components.impactScore.v2.disclaimer') }}
     </p>
+    <p
+      v-if="placementText"
+      class="impact-ecoscore__disclaimer"
+      data-test="reserved-place"
+    >
+      {{ placementText }}
+    </p>
     <div v-if="aiImpactText" class="impact-ecoscore__ai-text mb-6">
       <v-icon
         :icon="mdiRobot"
@@ -91,7 +98,10 @@ import { mdiRobot, mdiArrowTopRight } from '@mdi/js'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNotRated from '~/components/shared/ui/ImpactScoreNotRated.vue'
 import type { ProductImpactScoreStatusDto } from '~~/shared/api-client'
-import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
+import {
+  resolveCoveragePercent,
+  type ImpactScorePositionLevel,
+} from '~/utils/_impact-score-v2'
 import ProductImpactDetailsTable from './ProductImpactDetailsTable.vue'
 import ProductImpactRadarChart from './ProductImpactRadarChart.vue'
 import { impactMethodologyHrefKey } from './impact-types'
@@ -159,6 +169,16 @@ const shouldDisplayRadar = computed(() =>
 const hasDetailContent = computed(
   () => shouldDisplayRadar.value || detailScores.value.length > 0
 )
+
+// Why the rank differs from the order of the scores (GOU-5744).
+const placementText = computed(() => {
+  const placement = props.impactStatus?.placement
+  const percent = resolveCoveragePercent(props.impactStatus?.realWeightCoverage)
+  if (!placement || percent === null) return ''
+  return placement === 'RESERVED'
+    ? $t('components.impactScore.v2.placementReserved', { percent })
+    : $t('components.impactScore.v2.placementHeldBack', { percent })
+})
 
 const scoreMin = computed(() => props.scoreMin ?? 0)
 const scoreMax = computed(() => props.scoreMax ?? 20)

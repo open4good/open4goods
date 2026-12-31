@@ -35,6 +35,17 @@ public class SameProductViewService {
     }
 
     /**
+     * Whether the pages of a vertical link their near model (GOU-5753), whatever its joined view.
+     *
+     * @param verticalId vertical of a page, may be {@code null}
+     * @return whether its near models are on
+     */
+    public boolean isNearModelEnabled(String verticalId) {
+        return StringUtils.hasText(verticalId) && SameProductGroups.isNearModelEnabled(
+                verticalsConfigService.getConfigById(verticalId), properties.getNearModelVerticals());
+    }
+
+    /**
      * Drops a request for the joined view that changes nothing, so that the caches of {@link SearchService} do not store
      * the same answer twice.
      *

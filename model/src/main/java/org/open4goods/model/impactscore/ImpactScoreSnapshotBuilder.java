@@ -6,8 +6,10 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.open4goods.model.StandardiserService;
@@ -50,6 +52,8 @@ public final class ImpactScoreSnapshotBuilder {
 		Map<String, Integer> filled = new TreeMap<>();
 		List<Double> scores = new ArrayList<>();
 		List<ImpactScoreSnapshot.TopEntry> ranked = new ArrayList<>();
+		// The top follows the ranking of the vertical: the reserved places first (GOU-5744), then the scores
+		Set<String> reservedPlaces = new HashSet<>();
 		int excluded = 0;
 		int notRated = 0;
 		int assessed = 0;
@@ -76,6 +80,9 @@ public final class ImpactScoreSnapshotBuilder {
 			if (score != null) {
 				scores.add(score);
 				ranked.add(new ImpactScoreSnapshot.TopEntry(String.valueOf(product.getId()), score));
+				if (product.getRanking() != null && product.getRanking().holdsReservedPlace()) {
+					reservedPlaces.add(String.valueOf(product.getId()));
+				}
 			} else {
 				notRated++;
 				String reason = meta == null || meta.getNotRatedReason() == null ? UNSPECIFIED : meta.getNotRatedReason();
@@ -101,7 +108,8 @@ public final class ImpactScoreSnapshotBuilder {
 				criteriaCoverage.put(e.getKey(), e.getValue() / (double) assessed);
 			}
 		}
-		ranked.sort(Comparator.comparingDouble(ImpactScoreSnapshot.TopEntry::score).reversed()
+		ranked.sort(Comparator.<ImpactScoreSnapshot.TopEntry>comparingInt(e -> reservedPlaces.contains(e.gtin()) ? 0 : 1)
+				.thenComparing(Comparator.comparingDouble(ImpactScoreSnapshot.TopEntry::score).reversed())
 				.thenComparing(ImpactScoreSnapshot.TopEntry::gtin));
 		List<ImpactScoreSnapshot.TopEntry> top = List.copyOf(ranked.subList(0, Math.min(ImpactScoreSnapshot.TOP_SIZE, ranked.size())));
 		String monthKey = month.toString();
@@ -123,7 +131,14 @@ public final class ImpactScoreSnapshotBuilder {
 		return YearMonth.from(at.atZone(ZoneOffset.UTC));
 	}
 
-	private static Double ratedScore(Product product, ImpactScoreMeta meta) {
+	/**
+	 * The score on 20 of a rated product, as published.
+	 *
+	 * @param product the product
+	 * @param meta    its ImpactScore meta, may be {@code null}
+	 * @return the score on 20, {@code null} when not rated or when the ImpactScore is virtual
+	 */
+	public static Double ratedScore(Product product, ImpactScoreMeta meta) {
 		if (meta == null || !ImpactScoreMeta.Status.RATED.name().equals(meta.getStatus())) {
 			return null;
 		}

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,8 @@ import org.mockito.Mockito;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.OfferExpiryProperties;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.services.BatchPause;
+import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedLineRegistryService;
 import org.open4goods.api.services.FeedReadJournalService;
@@ -65,7 +68,8 @@ class OfferExpiryConfigTest {
 	/**
 	 * GOU-5708: the feed line registry follows the offers in {@code feed.indexation.line-registry: on} only. In off and
 	 * measure, an {@code expiresAt} is not honoured, no Elasticsearch client is asked for, the registry says no offer gone
-	 * and its check of each minute neither reads nor writes a product.
+	 * and its check of each minute neither reads nor writes a product, nor asks for the batch service. In on, the batch
+	 * service is asked for at this check only (GOU-5871), and nothing is read while a batch runs.
 	 */
 	@ParameterizedTest
 	@EnumSource(FeedIndexingProperties.LineRegistry.class)
@@ -80,11 +84,17 @@ class OfferExpiryConfigTest {
 		ObjectProvider<ElasticsearchClient> client = Mockito.mock(ObjectProvider.class);
 		Mockito.when(client.getObject()).thenReturn(Mockito.mock(ElasticsearchClient.class));
 
+		@SuppressWarnings("unchecked")
+		ObjectProvider<BatchService> batch = Mockito.mock(ObjectProvider.class);
+		BatchService batchService = Mockito.mock(BatchService.class);
+		Mockito.when(batchService.runningBatch()).thenReturn("full batch");
+		Mockito.when(batch.getObject()).thenReturn(batchService);
+
 		ProductRepository products = Mockito.mock(ProductRepository.class);
 		FeedLineRegistryService registry = new ApiConfig(properties).feedLineRegistryService(indexing, journal,
 				new BarcodeValidationService(), products,
 				Mockito.mock(VerticalsConfigService.class), Mockito.mock(DataFragmentStoreService.class),
-				Mockito.mock(DatasourceOfferActivityService.class), expiry, client, "products");
+				Mockito.mock(DatasourceOfferActivityService.class), expiry, client, "products", batch);
 
 		boolean on = mode == FeedIndexingProperties.LineRegistry.ON;
 		assertThat(expiry.honoursExpiresAt()).isEqualTo(on);
@@ -95,9 +105,62 @@ class OfferExpiryConfigTest {
 		assertThat(expiry.follows(offer)).isEqualTo(on);
 		assertThat(registry.isAbsent("shop.yml", 1L, 1L)).isFalse();
 		Mockito.verify(client, Mockito.times(on ? 1 : 0)).getObject();
-		if (!on) {
-			registry.commitWritten();
-			Mockito.verifyNoInteractions(products);
+		Mockito.verifyNoInteractions(batch);
+		registry.commitWritten();
+		Mockito.verifyNoInteractions(products);
+		Mockito.verify(batch, Mockito.times(on ? 1 : 0)).getObject();
+	}
+
+	/**
+	 * GOU-5871: the batch service is built from the feed reads, which hold the feed line registry. The registry asks for
+	 * it at its check of each minute only: the context starts, without cycle, and the check then follows the batch.
+	 */
+	@Test
+	void theLineRegistryAndTheBatchServiceThatDependsOnItStartTogether() {
+		new ApplicationContextRunner().withUserConfiguration(RegistryHeldByTheBatch.class)
+				.withBean(Path.class, () -> folder).run(context -> {
+					assertThat(context).hasNotFailed();
+					BatchService batchService = context.getBean(BatchService.class);
+					Mockito.verify(batchService, Mockito.never()).runningBatch();
+					context.getBean(FeedLineRegistryService.class).commitWritten();
+					Mockito.verify(batchService).runningBatch();
+					Mockito.verifyNoInteractions(context.getBean(ProductRepository.class));
+				});
+	}
+
+	/** The registry in mode on, as {@link ApiConfig} builds it, and a batch service that needs it to be built. */
+	@Configuration
+	static class RegistryHeldByTheBatch {
+
+		@Bean
+		ProductRepository productRepository() {
+			return Mockito.mock(ProductRepository.class);
+		}
+
+		@Bean
+		ElasticsearchClient elasticsearchClient() {
+			return Mockito.mock(ElasticsearchClient.class);
+		}
+
+		@Bean
+		FeedLineRegistryService feedLineRegistryService(Path folder, ProductRepository products,
+				ObjectProvider<ElasticsearchClient> client, ObjectProvider<BatchService> batchService) {
+			ApiProperties properties = new ApiProperties();
+			properties.setFeedLineRegistryFolder(folder.resolve("registry").toString());
+			FeedIndexingProperties indexing = new FeedIndexingProperties();
+			indexing.setLineRegistry(FeedIndexingProperties.LineRegistry.ON);
+			FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), Clock.systemUTC());
+			return new ApiConfig(properties).feedLineRegistryService(indexing, journal, new BarcodeValidationService(),
+					products, Mockito.mock(VerticalsConfigService.class), Mockito.mock(DataFragmentStoreService.class),
+					Mockito.mock(DatasourceOfferActivityService.class), new OfferExpiryByFeedRead(Mode.ON, 0.7, journal),
+					client, "products", batchService);
+		}
+
+		@Bean
+		BatchService batchService(FeedLineRegistryService registry) {
+			BatchService batchService = Mockito.mock(BatchService.class);
+			Mockito.when(batchService.runningBatch()).thenReturn("full batch");
+			return batchService;
 		}
 	}
 
@@ -141,6 +204,26 @@ class OfferExpiryConfigTest {
 					sweepScheduler.set(context.getBean(FeedReadSweepService.SCHEDULER, ThreadPoolTaskScheduler.class));
 				});
 		assertThat(sweepScheduler.get().getScheduledThreadPoolExecutor().isTerminated()).isTrue();
+	}
+
+	/** GOU-5871: the pause follows the batch of the batch service, asked for at the first check only (no cycle). */
+	@Test
+	void thePauseFollowsTheBatchService() {
+		BatchService batchService = Mockito.mock(BatchService.class);
+		Mockito.when(batchService.runningBatch()).thenReturn("full batch", (String) null);
+		AtomicInteger created = new AtomicInteger();
+		runner().withPropertyValues("api.offer-expiry.by-feed-read=on")
+				.withBean(BatchService.class, () -> {
+					created.incrementAndGet();
+					return batchService;
+				}, definition -> definition.setLazyInit(true)).run(context -> {
+					assertThat(context).hasSingleBean(FeedReadSweepService.class);
+					assertThat(created).hasValue(0);
+					AtomicInteger checks = new AtomicInteger();
+					assertThat(context.getBean(BatchPause.class).awaitNoBatch("Sweep", () -> false, checks::incrementAndGet))
+							.isPositive();
+					assertThat(checks).hasValue(1);
+				});
 	}
 
 	/** GOU-4953: an unreadable measure starts empty, is kept aside, and never prevents the api from starting. */

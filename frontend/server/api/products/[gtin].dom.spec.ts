@@ -487,6 +487,17 @@ describe('server/api/products/[gtin]', () => {
       })
     })
 
+    it('keeps how the reserved places move the product (GOU-5744)', async () => {
+      const product = buildRichProduct()
+      const impactScore = { position: 2, placement: 'RESERVED' }
+      Object.assign(product.scores!, { impactScore })
+      getProductByGtinMock.mockResolvedValue(product)
+
+      const response = await handler(productEvent())
+
+      expect(response.scores?.impactScore).toEqual(impactScore)
+    })
+
     it('drops the scores of the ranking references and keeps their link', async () => {
       getProductByGtinMock.mockResolvedValue(buildRichProduct())
 

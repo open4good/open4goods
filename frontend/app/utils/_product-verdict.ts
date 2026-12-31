@@ -229,20 +229,6 @@ export const getDataQualityOn20 = (product: ProductDto): number | null => {
   return relative * RELATIVE_TO_TWENTY
 }
 
-/** Whether the product has less filled data than the average of its category. */
-export const isDataQualityBelowCategoryAverage = (
-  product: ProductDto
-): boolean => {
-  const relative = product.scores?.scores?.['DATA_QUALITY']?.relativ
-  if (
-    typeof relative?.value !== 'number' ||
-    typeof relative?.avg !== 'number'
-  ) {
-    return false
-  }
-  return relative.value < relative.avg
-}
-
 export const getReliabilityVerdict = (
   product: ProductDto
 ): VerdictDimension => {

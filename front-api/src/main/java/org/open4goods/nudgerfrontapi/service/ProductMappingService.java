@@ -44,6 +44,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.ProductNameResolver;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
@@ -80,6 +81,9 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductImageDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductIndexedAttributeDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductGroupDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductGroupVariantDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPdfDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductPriceHistoryDto;
@@ -157,6 +161,8 @@ public class ProductMappingService {
     private final BrandPageService brandPageService;
     private final EditionIndexingService editionIndexingService;
     private final SameProductViewService sameProductViewService;
+    private final ProductNearModelService productNearModelService;
+    private final ProductVariantsService productVariantsService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -175,7 +181,9 @@ public class ProductMappingService {
             MerchantDomainsService merchantDomainsService,
             BrandPageService brandPageService,
             EditionIndexingService editionIndexingService,
-            SameProductViewService sameProductViewService) {
+            SameProductViewService sameProductViewService,
+            ProductNearModelService productNearModelService,
+            ProductVariantsService productVariantsService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -194,6 +202,8 @@ public class ProductMappingService {
         this.brandPageService = brandPageService;
         this.editionIndexingService = editionIndexingService;
         this.sameProductViewService = sameProductViewService;
+        this.productNearModelService = productNearModelService;
+        this.productVariantsService = productVariantsService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -217,7 +227,8 @@ public class ProductMappingService {
     /**
      * {@link #getProduct(long, Set, Edition)}, with the joined view of the same product (ADR 0027, GOU-5504).
      *
-     * @param joinedOffers whether to add the offers of the other joined pages, in a vertical whose joined view is on
+     * @param joinedOffers whether to add the offers of the other joined pages, in a vertical whose joined view is on,
+     *                     and the near model of a page left separate, in a vertical that enables it (GOU-5753)
      */
     public ProductDto getProduct(long gtin, Set<String> includes, Edition edition, boolean joinedOffers)
             throws ResourceNotFoundException {
@@ -256,7 +267,10 @@ public class ProductMappingService {
         EnumSet<ProductDtoComponent> components = resolveComponents(includes);
 
         ProductBaseDto base = components.contains(ProductDtoComponent.base)
-                ? mapBase(product, vConfig, edition)
+                // Its own flag, not the one of the joined view; the lists never read the other page
+                ? mapBase(product, vConfig, edition, joinedOffers && resolveProductReferences
+                        && sameProductViewService.isNearModelEnabled(product.getVertical()),
+                        joinedOffers && resolveProductReferences)
                 : null;
         ProductIdentityDto identity = components.contains(ProductDtoComponent.identity)
                 ? mapIdentity(product, edition)
@@ -287,7 +301,7 @@ public class ProductMappingService {
                 ? mapOffers(product, edition, joined)
                 : null;
         ProductTimelineDto timeline = components.contains(ProductDtoComponent.timeline)
-                ? productTimelineService.mapTimeline(product, edition.market())
+                ? productTimelineService.mapTimeline(product, edition.market(), vConfig)
                 : null;
 
         // Slug and canonical path follow the single rule shared with the sitemap
@@ -501,8 +515,13 @@ public class ProductMappingService {
     /**
      * Map immutable product fields describing core metadata (creation timestamps,
      * vertical etc.).
+     *
+     * @param nearModels whether the caller asks for the near model of the page, in a vertical where it is on
+     * @param productPage whether the caller is the page of the product, the only one that reads its product group
      */
-    private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition) {
+    private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition,
+            boolean nearModels, boolean productPage) {
+        ProductDuplicateGroupDto duplicateGroup = productDuplicateGroupService.map(product, vConfig, edition);
         VerticalConfig methodologyVertical = methodologyVertical(product, vConfig);
         Score ecoscore = currentEcoscore(product, methodologyVertical);
         String preferredName = resolvePreferredName(product, edition);
@@ -522,7 +541,36 @@ public class ProductMappingService {
                 ecoscore == null ? null : ecoscore.getValue(),
                 editionIndexingService.isIndexable(product, vConfig, edition),
                 editionIndexingService.productAlternates(product, vConfig, edition),
-                productDuplicateGroupService.map(product, vConfig, edition));
+                nearModels ? withProvenGtins(duplicateGroup, product) : duplicateGroup,
+                nearModels ? productNearModelService.map(product, vConfig, edition) : null,
+                productPage ? mapProductGroup(productVariantsService.group(product, vConfig, edition)) : null);
+    }
+
+    /** The Google product group of the line of a page (GOU-5765), {@code null} without any. */
+    private static ProductGroupDto mapProductGroup(ProductVariantsService.Group group) {
+        if (group == null) {
+            return null;
+        }
+        return new ProductGroupDto(group.id(), group.name(), group.storage(), group.memory(),
+                group.variants().stream().map(variant -> new ProductGroupVariantDto(variant.gtin(), variant.url(),
+                        variant.color(), variant.shade(), variant.current())).toList());
+    }
+
+    /**
+     * Keeps, among the other GTINs of the group, those that the batch joined with this page: another candidate may be
+     * the different model that one of the two pages links. The master page and the canonical path stay.
+     *
+     * <p>The group is kept as it is while the batch has stored no verdict on the page, or a stale one, of another
+     * vertical. {@link ProductNearModelService} ignores the same verdicts, so such a page links no near model.</p>
+     */
+    private static ProductDuplicateGroupDto withProvenGtins(ProductDuplicateGroupDto group, Product product) {
+        ProductModelGroup proof = product.getModelGroup();
+        if (group == null || proof == null || proof.getGtins() == null
+                || !Objects.equals(proof.getVertical(), product.getVertical())) {
+            return group;
+        }
+        return new ProductDuplicateGroupDto(group.master(), group.masterGtin(), group.masterFullSlug(),
+                group.alternativeGtins().stream().filter(proof.getGtins()::contains).toList());
     }
 
     /**
@@ -1118,9 +1166,13 @@ public class ProductMappingService {
         Long ratedCount = null;
         Integer betterThanPercent = null;
         String level = null;
+        String placement = null;
         if (rated && ranking != null && ranking.getGlobalCount() > 0) {
             position = ranking.getGlobalPosition();
             ratedCount = ranking.getGlobalCount();
+            // Rule turned off: the lists are back to the order of the scores before the next batch ranks again
+            placement = impactScoreConfig.reservedPlaces() == null || ecoscore.getRanking() == null ? null
+                    : ReservedPlaces.placement(ranking, ecoscore.getRanking());
             if (ranking.getGlobalCount() > 1 && ecoscore.getRanking() != null) {
                 // Percent rounded down, so that it agrees with the label computed on the exact share
                 betterThanPercent = ImpactScorePosition.betterThanPercent(ecoscore.getRanking(), ratedCount);
@@ -1143,7 +1195,8 @@ public class ProductMappingService {
                 ratedCount,
                 betterThanPercent,
                 level,
-                ImpactScoreBrandCriteriaMapping.productBrandCriteria(product, impactScoreConfig, rated));
+                ImpactScoreBrandCriteriaMapping.productBrandCriteria(product, impactScoreConfig, rated),
+                placement);
     }
 
     /**

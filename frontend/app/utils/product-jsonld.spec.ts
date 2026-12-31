@@ -326,6 +326,7 @@ describe('product-jsonld', () => {
         color: 'Color',
         energySdr: 'Energy label (SDR)',
         energyHdr: 'Energy label (HDR)',
+        storageUnit: 'GB',
       },
     })
     const productNode = (
@@ -1044,6 +1045,208 @@ describe('product-jsonld', () => {
       name: 'Product demo',
       thumbnailUrl: ['https://nudger.fr/images/video-thumb.webp'],
       contentUrl: 'https://nudger.fr/videos/demo.mp4',
+    })
+  })
+
+  describe('ProductGroup of a smartphone line (GOU-5765)', () => {
+    type Node = Record<string, unknown>
+    const groupId = '0dbab23384c209b2bbf20af98a95d23c'
+    // A Galaxy S25 128 Go line of three colours, read on its blue page.
+    const lineInput = (variants: unknown[], extra: Node = {}) =>
+      ({
+        ...mockInput,
+        canonicalUrl: 'https://nudger.fr/smartphones/8806095852393-galaxy-s25',
+        product: {
+          ...mockProduct,
+          identity: { brand: 'Samsung' },
+          base: {
+            productGroup: {
+              id: groupId,
+              name: 'Galaxy S25',
+              storage: 128,
+              memory: 12,
+              variants,
+              ...extra,
+            },
+          },
+        },
+      }) as unknown as ProductJsonLdInput
+    const threeColours = [
+      {
+        gtin: '8806095852393',
+        fullSlug: '/smartphones/8806095852393-galaxy-s25',
+        color: 'Bleu',
+        current: true,
+      },
+      {
+        gtin: '8806095852409',
+        fullSlug: '/smartphones/8806095852409-galaxy-s25',
+        color: 'Noir',
+        current: false,
+      },
+      {
+        gtin: '8806095852416',
+        fullSlug: '/smartphones/8806095852416-galaxy-s25',
+        color: 'Vert',
+        current: false,
+      },
+    ]
+    const nodes = (input: ProductJsonLdInput) =>
+      (buildProductJsonLdGraph(input)?.['@graph'] ?? []) as unknown as Node[]
+    const blue = { value: 'BLUE', label: 'Bleu' }
+    const withColor = (
+      input: ProductJsonLdInput,
+      COLOR: { value: string; label?: string }
+    ): ProductJsonLdInput => ({
+      ...input,
+      product: {
+        ...input.product,
+        attributes: { indexedAttributes: { COLOR } },
+      },
+    })
+    const byType = (graph: Node[], type: string) =>
+      graph.filter(node => node['@type'] === type)
+
+    it('emits one ProductGroup of the line, in the multi-page form of Google', () => {
+      const graph = nodes(lineInput(threeColours))
+      const [group] = byType(graph, 'ProductGroup')
+      const [product] = byType(graph, 'Product')
+
+      expect(byType(graph, 'ProductGroup')).toHaveLength(1)
+      // Required by Google: name; the group ID in productGroupID, equal to the
+      // inProductGroupWithID of the variant; variesBy as a full schema.org URL.
+      expect(group).toMatchObject({
+        '@id':
+          'https://nudger.fr/smartphones/8806095852393-galaxy-s25#productgroup',
+        name: 'Samsung Galaxy S25 128 Go',
+        brand: { '@type': 'Brand', name: 'Samsung' },
+        productGroupID: groupId,
+        variesBy: ['https://schema.org/color'],
+        hasVariant: [
+          {
+            '@id':
+              'https://nudger.fr/smartphones/8806095852393-galaxy-s25#product',
+          },
+          {
+            '@type': 'Product',
+            url: 'https://nudger.fr/smartphones/8806095852409-galaxy-s25',
+          },
+          {
+            '@type': 'Product',
+            url: 'https://nudger.fr/smartphones/8806095852416-galaxy-s25',
+          },
+        ],
+      })
+      // No url on the group of a multi-page line (Google: "Don't use this
+      // property for multi-page websites").
+      expect(group).not.toHaveProperty('url')
+      expect(String(group!.productGroupID).length).toBeLessThanOrEqual(50)
+      expect(product).toMatchObject({
+        '@id': 'https://nudger.fr/smartphones/8806095852393-galaxy-s25#product',
+        inProductGroupWithID: groupId,
+        isVariantOf: {
+          '@id':
+            'https://nudger.fr/smartphones/8806095852393-galaxy-s25#productgroup',
+        },
+        gtin13: '1234567890123',
+      })
+      // The offers stay one AggregateOffer.
+      expect((product!.offers as Node)['@type']).toBe('AggregateOffer')
+    })
+
+    it('serves the same group on every page of the line', () => {
+      const other = threeColours.map(variant => ({
+        ...variant,
+        current: variant.gtin === '8806095852409',
+      }))
+      const [blue] = byType(nodes(lineInput(threeColours)), 'ProductGroup')
+      const [black] = byType(
+        nodes({
+          ...lineInput(other),
+          canonicalUrl:
+            'https://nudger.fr/smartphones/8806095852409-galaxy-s25',
+        }),
+        'ProductGroup'
+      )
+
+      expect(black!.productGroupID).toBe(blue!.productGroupID)
+      expect(black!.name).toBe(blue!.name)
+      expect(black!.hasVariant).toHaveLength(3)
+      expect(black!.hasVariant).toContainEqual({
+        '@type': 'Product',
+        url: 'https://nudger.fr/smartphones/8806095852393-galaxy-s25',
+      })
+    })
+
+    it('emits no ProductGroup without a group, with one variant or without ID', () => {
+      const plain = nodes(mockInput as unknown as ProductJsonLdInput)
+      const [plainProduct] = byType(plain, 'Product')
+
+      expect(byType(plain, 'ProductGroup')).toHaveLength(0)
+      expect(plainProduct).not.toHaveProperty('isVariantOf')
+      expect(plainProduct).not.toHaveProperty('inProductGroupWithID')
+      expect(
+        byType(nodes(lineInput(threeColours.slice(0, 1))), 'ProductGroup')
+      ).toHaveLength(0)
+      expect(
+        byType(nodes(lineInput(threeColours, { id: '' })), 'ProductGroup')
+      ).toHaveLength(0)
+    })
+
+    it.each([
+      ['BLEU NUIT', 'Bleu nuit'],
+      ['ÉMERAUDE', 'Émeraude'],
+    ])(
+      'publishes the shade %s of the current variant as the colour (GOU-5841)',
+      (shade, expected) => {
+        // The page may be an exact duplicate: `current` is then its head,
+        // under another GTIN, with the same shade.
+        const input = lineInput([
+          { ...threeColours[1], shade: 'NOIR' },
+          { ...threeColours[0], gtin: '3619994949263', shade },
+        ])
+        const [product] = byType(nodes(withColor(input, blue)), 'Product')
+
+        expect(product!.color).toBe(expected)
+      }
+    )
+
+    it('publishes the COLOR label when the current variant has no shade', () => {
+      const input = lineInput([
+        threeColours[0],
+        { ...threeColours[1], shade: 'NOIR' },
+      ])
+      const [product] = byType(nodes(withColor(input, blue)), 'Product')
+
+      expect(product!.color).toBe('Bleu')
+    })
+
+    it('publishes no colour without shade nor label, never the code', () => {
+      const input = lineInput(threeColours)
+
+      for (const page of [input, withColor(input, { value: 'BLUE' })]) {
+        const [product] = byType(nodes(page), 'Product')
+        expect(product).toBeDefined()
+        expect(product).not.toHaveProperty('color')
+      }
+    })
+
+    it('publishes the COLOR label of a product out of any group', () => {
+      const input = mockInput as unknown as ProductJsonLdInput
+      const [product] = byType(nodes(withColor(input, blue)), 'Product')
+
+      expect(product!.color).toBe('Bleu')
+    })
+
+    it('emits no ProductGroup when the Product node is not emitted', () => {
+      const input = lineInput(threeColours)
+      const graph = nodes({
+        ...input,
+        product: { ...input.product, offers: { offersByCondition: {} } },
+      })
+
+      expect(byType(graph, 'Product')).toHaveLength(0)
+      expect(byType(graph, 'ProductGroup')).toHaveLength(0)
     })
   })
 })

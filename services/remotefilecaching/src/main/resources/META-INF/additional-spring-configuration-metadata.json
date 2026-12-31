@@ -16,6 +16,24 @@
       "name": "remote-file-caching.readTimeout",
       "type": "java.lang.Integer",
       "description": "Read timeout in milliseconds for downloading remote files."
+    },
+    {
+      "name": "remote-file-caching.download-attempts",
+      "type": "java.lang.Integer",
+      "description": "Attempts at most of a download to a work file (feeds, reference datasets), at least 1. Only a timeout, a refused or cut connection, an unknown host, HTTP 429 and HTTP 5xx are tried again; 1 never tries again. The application does not start with a lower value.",
+      "defaultValue": 3
+    },
+    {
+      "name": "remote-file-caching.first-retry-pause",
+      "type": "java.time.Duration",
+      "description": "Pause before the second attempt of a download to a work file, positive: the application does not start otherwise. A value without unit is in milliseconds.",
+      "defaultValue": "30s"
+    },
+    {
+      "name": "remote-file-caching.next-retry-pause",
+      "type": "java.time.Duration",
+      "description": "Pause before the third attempt of a download to a work file and before each later one, positive: the application does not start otherwise. A value without unit is in milliseconds.",
+      "defaultValue": "2m"
     }
   ]
 }

@@ -287,8 +287,8 @@ public class ReferenceSnapshotService {
     /**
      * Content hash of a record: SHA-256 of a canonical form of every field but the identifier and the reading date,
      * so that a change of state, value, date or URL is a content change, and the order of sets
-     * and maps is not. The hash also carries {@link #PROJECTION_VERSION}, so that a change of the
-     * projection method projects every record again on the next pass.
+     * and maps is not. The images enter it only when there are some. The hash also carries
+     * {@link #PROJECTION_VERSION}, so that a change of the projection method projects every record again on the next pass.
      *
      * @param record the record
      * @return lowercase hexadecimal SHA-256
@@ -305,6 +305,9 @@ public class ReferenceSnapshotService {
         canonical.put("sourceUpdatedAt", canonical(record.sourceUpdatedAt()));
         canonical.put("state", record.state().name());
         canonical.put("projection", PROJECTION_VERSION);
+        if (!record.images().isEmpty()) {
+            canonical.put("images", canonical(record.images()));
+        }
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(mapper.writeValueAsString(canonical).getBytes(StandardCharsets.UTF_8)));

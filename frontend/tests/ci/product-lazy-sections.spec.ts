@@ -195,7 +195,10 @@ test('a direct link to a section and the section bar land on it, and its buttons
   // Direct link: the section is in the viewport once hydrated, and its button answers at once.
   const vigilance = page.locator('#vigilance')
   await expect(vigilance).toBeInViewport()
-  await vigilance.getByRole('button', { name: /offres/i }).click()
+  // The product has one offer: singular (GOU-5777).
+  await vigilance
+    .getByRole('button', { name: "Voir l'offre", exact: true })
+    .click()
   await expect(page.locator('#offers-list')).toBeInViewport()
 
   // Section bar (it has no tab for « Moments clés »): reached on the first click.
@@ -212,6 +215,98 @@ test('a direct link to a section and the section bar land on it, and its buttons
 
   expect(watched.hydrationMessages).toEqual([])
   expect(await watched.cls()).toBeLessThan(0.1)
+})
+
+// `base.nearModel` of the stub, next to the card of the single offer of the page. A production build does not report every
+// mismatch: the text of the card is compared before and after the hydration.
+for (const width of [360, 1280]) {
+  test(`the similar model card is in the server HTML and opens the other page at ${width} px (GOU-5754)`, async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const path =
+      '/lave-vaisselles/7333394156125-lave-vaisselle-electrolux-e62lc100s911572168'
+    const viewport = { width, height: 800 }
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled: false,
+      viewport,
+    })
+    const serverPage = await context.newPage()
+    await serverPage.goto(path)
+    const serverCard = serverPage.locator(
+      '#vigilance .product-vigilance__card--near-model'
+    )
+    await expect(serverCard).toContainText(
+      /Capacité\s: 14\scouverts ici, 13\scouverts sur l'autre fiche \(titres des marchands\)\./
+    )
+    await expect(serverPage.locator('.product-vigilance-teaser')).toContainText(
+      'Modèle proche'
+    )
+    const serverText = await serverCard.innerText()
+    await context.close()
+
+    await page.setViewportSize(viewport)
+    const watched = await watchPage(page)
+    await page.goto(path)
+    await waitForHydration(page)
+    const card = page.locator('.product-vigilance__card--near-model')
+    await card.scrollIntoViewIfNeeded()
+    await page.waitForLoadState('networkidle')
+    expect(await card.innerText()).toBe(serverText)
+    // The card hides what overflows.
+    expect(
+      await card.evaluate(element => element.scrollWidth - element.clientWidth)
+    ).toBeLessThanOrEqual(0)
+    const link = card.getByRole('link', {
+      name: 'ELECTROLUX E62LB200S 911572124',
+    })
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+    expect(watched.hydrationMessages).toEqual([])
+    expect(await watched.cls()).toBeLessThan(0.1)
+
+    await link.click()
+    await page.waitForURL(/7333394145372-lave-vaisselle-electrolux-e62lb200s$/)
+    await expect(page.locator('h1')).toContainText('E62LB200S')
+  })
+}
+
+// The threshold comes from the stubbed televisions, the only category with reserved places. The dishwasher has a coverage
+// of 85 % and no rule, the other television reaches the threshold.
+test('the low data quality alert is the same in the teaser and the section, only under the threshold (GOU-5788)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const watched = await watchPage(page)
+  const response = await page.goto(
+    '/televiseurs/8718863046678-televiseur-philips-55oled76012-2025'
+  )
+  const html = await response!.text()
+  expect(html).toContain('product-vigilance__card--quality')
+  await waitForHydration(page)
+
+  const card = page.locator('#vigilance .product-vigilance__card--quality')
+  await card.scrollIntoViewIfNeeded()
+  await page.waitForLoadState('networkidle')
+  await expect(card).toContainText(/représentent 69\s% .* seuil de 80\s%/)
+  await expect(page.locator('.product-vigilance-teaser')).toContainText(
+    'Qualité de la donnée faible'
+  )
+  expect(
+    await card.evaluate(element => element.scrollWidth - element.clientWidth)
+  ).toBeLessThanOrEqual(0)
+  expect(watched.hydrationMessages).toEqual([])
+
+  for (const path of [
+    PRODUCT_PATH,
+    '/lave-vaisselles/7333394156125-lave-vaisselle-electrolux-e62lc100s911572168',
+  ]) {
+    const other = await (await page.request.get(path)).text()
+    expect(other).toContain('product-vigilance-teaser')
+    expect(other).not.toContain('product-vigilance__card--quality')
+    expect(other).not.toContain('Qualité de la donnée faible')
+  }
 })
 
 // The radar and the price charts load their code once their section has hydrated, often while the page scrolls to

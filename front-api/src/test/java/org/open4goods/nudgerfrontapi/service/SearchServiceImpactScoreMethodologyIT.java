@@ -14,10 +14,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
+import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
@@ -78,7 +81,18 @@ class SearchServiceImpactScoreMethodologyIT {
     private static final long F3 = 3_000_000_200_013L;
     private static final long F0 = 3_000_000_200_014L;
 
+    /** Oven, version 2, two reserved places: O3 and O4 hold them, O5 has no rank, O6 is stale. */
+    private static final long O1 = 3_000_000_200_021L;
+    private static final long O2 = 3_000_000_200_022L;
+    private static final long O3 = 3_000_000_200_023L;
+    private static final long O4 = 3_000_000_200_024L;
+    private static final long O5 = 3_000_000_200_025L;
+    private static final long O6 = 3_000_000_200_026L;
+
     static ElasticsearchOperations operations;
+
+    private VerticalConfig tv;
+    private VerticalConfig oven;
 
     private SearchService searchService;
 
@@ -109,6 +123,12 @@ class SearchServiceImpactScoreMethodologyIT {
         products.add(methodology(product(F2, "fridge", 14.0, now), 1));
         products.add(methodology(product(F3, "fridge", 20.0, now), 2));
         products.add(product(F0, "fridge", null, now));
+        products.add(ranked(methodology(product(O3, "oven", 10.0, now), 2), 1));
+        products.add(ranked(methodology(product(O4, "oven", 6.0, now), 2), 2));
+        products.add(ranked(methodology(product(O1, "oven", 18.0, now), 2), 3));
+        products.add(ranked(methodology(product(O2, "oven", 7.0, now), 2), 4));
+        products.add(methodology(product(O5, "oven", 13.0, now), 2));
+        products.add(methodology(product(O6, "oven", 19.0, now), 1));
         operations.save(products, IndexCoordinates.of(Product.INDEX_ALIAS));
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
@@ -116,11 +136,13 @@ class SearchServiceImpactScoreMethodologyIT {
     @BeforeEach
     void setUp() throws Exception {
         VerticalsConfigService verticalsConfigService = mock(VerticalsConfigService.class);
-        VerticalConfig tv = vertical("tv", true);
+        tv = vertical("tv", true);
+        oven = vertical("oven", true);
         VerticalConfig fridge = vertical("fridge", false);
-        when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(List.of(tv, fridge));
+        when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(List.of(tv, fridge, oven));
         when(verticalsConfigService.getConfigById("tv")).thenReturn(tv);
         when(verticalsConfigService.getConfigById("fridge")).thenReturn(fridge);
+        when(verticalsConfigService.getConfigById("oven")).thenReturn(oven);
         searchService = new SearchService(new ProductRepository(operations), verticalsConfigService,
                 mock(ProductMappingService.class), mock(ApiProperties.class),
                 new OfferFreshnessService(new OfferFreshnessProperties()), new GlobalSearchProperties(),
@@ -144,6 +166,40 @@ class SearchServiceImpactScoreMethodologyIT {
     void v1VerticalKeepsItsLegacyAndVersion1ScoresRated() {
         // F3 (20) is a version 2 score in a vertical still in version 1: not rated
         assertThat(ids("fridge", Sort.Direction.DESC, null)).containsExactly(F2, F1, F3, F0);
+    }
+
+    @Test
+    void reservedPlacesComeFirstThenTheScoreOrder() {
+        reservePlaces(oven);
+
+        // Holders O3 (rank 1) and O4 (rank 2), then the scores: O1, O5 without rank, O2; the stale score O6 last
+        assertThat(ids("oven", Sort.Direction.DESC, null)).containsExactly(O3, O4, O1, O5, O2, O6);
+        // A filter keeps the order and gives no new place
+        assertThat(ids("oven", Sort.Direction.DESC, minScore(9))).containsExactly(O3, O1, O5);
+        // The other orders are those of the scores
+        assertThat(ids("oven", Sort.Direction.ASC, null)).containsExactly(O4, O2, O3, O5, O1, O6);
+    }
+
+    @Test
+    void placesAreNotReservedWhenTheRuleIsOff() {
+        assertThat(ids("oven", Sort.Direction.DESC, null)).containsExactly(O1, O5, O3, O2, O4, O6);
+    }
+
+    @Test
+    void aVerticalRankedBeforeTheRuleKeepsTheScoreOrder() {
+        // tv: rule on, no rank written by a batch that knows it
+        reservePlaces(tv);
+        assertThat(ids("tv", Sort.Direction.DESC, null)).containsExactly(A, B, S, T, L, N);
+    }
+
+    @Test
+    void severalVerticals_keepTheOrderOfTheScores() {
+        reservePlaces(oven);
+        FilterRequestDto verticals = new FilterRequestDto(List.of(new Filter("vertical", FilterOperator.term,
+                List.of("tv", "oven"), null, null, null, null)), List.of());
+
+        // O1 18, O5 13, A 12, O3 10, B 8, O2 7, O4 6: a place in one vertical does not compare with another vertical
+        assertThat(ids(null, Sort.Direction.DESC, verticals).subList(0, 7)).containsExactly(O1, O5, A, O3, B, O2, O4);
     }
 
     @Test
@@ -203,6 +259,27 @@ class SearchServiceImpactScoreMethodologyIT {
             config.getImpactScoreConfig().setMethodologyVersionOverride(2);
         }
         return config;
+    }
+
+    private static void reservePlaces(VerticalConfig vertical) {
+        ImpactScoreReservedPlaces reserved = new ImpactScoreReservedPlaces();
+        reserved.setPlaces(2);
+        reserved.setMinRealWeightCoverage(0.8);
+        ImpactScoreV2Config v2 = new ImpactScoreV2Config();
+        v2.setReservedPlaces(reserved);
+        vertical.getImpactScoreConfig().setV2(v2);
+        vertical.getImpactScoreConfig().setReservedPlacesEnabled(true);
+    }
+
+    /** Rank among four ranked products, two of them holding a reserved place, as the batch writes it. */
+    private static Product ranked(Product product, int position) {
+        EcoScoreRanking ranking = new EcoScoreRanking();
+        ranking.setGlobalCount(4);
+        ranking.setGlobalPosition(position);
+        ranking.setReservedCount(2L);
+        product.setRanking(ranking);
+        product.ecoscore().setRanking(4 - position);
+        return product;
     }
 
     private static Product methodology(Product product, int methodologyVersion) {

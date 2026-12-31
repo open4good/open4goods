@@ -70,7 +70,7 @@ Surdimensionner une clim, c'est surconsommer et créer des cycles on/off inconfo
 
 Le SEER (efficacité frigorifique saisonnière) et l'étiquette énergie donnent une idée de la consommation, mais ils ignorent l'impact de la fabrication, la disponibilité des pièces détachées et la durée de vie réelle de l'appareil.
 
-Les climatiseurs ne sont pas encore soumis à l'indice de réparabilité officiel - cette obligation est prévue pour la troisième vague réglementaire en 2027[^reparabilite]. En attendant, **le score d'impact nudger complète l'étiquette énergie** pour comparer les modèles. Il combine classe énergie, puissance consommée, potentiel de réchauffement du fluide frigorigène, garantie et, quand il est connu, l'indice de réparabilité. La grille des modèles les plus durables est plus bas dans ce guide.
+Les climatiseurs ne sont pas encore soumis à l'indice de réparabilité officiel - cette obligation est prévue pour la troisième vague réglementaire en 2027[^reparabilite]. En attendant, **le score d'impact nudger complète l'étiquette énergie** pour comparer les modèles. Il combine classe énergie, puissance consommée, potentiel de réchauffement du fluide frigorigène, garantie et poids. La grille des modèles les plus durables est plus bas dans ce guide.
 
 ### 4. Le mode de pose - sans travaux ou installation pro
 
@@ -126,7 +126,7 @@ Un split réversible est une pompe à chaleur air/air. Pour 1 kWh d'électricit�
 
 ## Les modèles les mieux classés à l'Impact Score
 
-Notre score d'impact combine classe énergie, puissance consommée, fluide frigorigène, garantie et réparabilité quand elle est connue. Voici les meilleurs du vertical climatiseurs dans notre index :
+Notre score d'impact combine classe énergie, puissance consommée, fluide frigorigène, garantie et poids. Voici les meilleurs du vertical climatiseurs dans notre index :
 
 ::guide-product-grid{top="5" sort="ecoscore"}
 ::
@@ -217,4 +217,4 @@ Le décret tertiaire impose aux bâtiments tertiaires de plus de 1 000 m² de r�
 
 ### À propos du score d'impact nudger
 
-Pour les climatiseurs, le score d'impact nudger combine la classe énergie, la puissance consommée en fonctionnement et à l'arrêt, le potentiel de réchauffement global du fluide frigorigène, l'indice de réparabilité quand il est connu, la garantie, le poids et la qualité des données disponibles. Il ne mesure pas l'impact de la fabrication, la durée de vie réelle ni la disponibilité des pièces détachées. Il est recalculé chaque jour à partir des données fabricants, notamment la base européenne EPREL, et les pondérations sont publiées sur la page méthode de la catégorie. Il ne remplace pas les indices officiels de réparabilité ou de durabilité - il les anticipe, en attendant leur extension aux climatiseurs prévue pour 2027.
+Pour les climatiseurs, le score d'impact nudger combine la classe énergie, la puissance consommée en fonctionnement et à l'arrêt, le potentiel de réchauffement global du fluide frigorigène, la garantie et le poids. Il ne mesure pas la réparabilité, l'impact de la fabrication, la durée de vie réelle ni la disponibilité des pièces détachées. Il est recalculé chaque jour à partir des données fabricants, notamment la base européenne EPREL, et les pondérations sont publiées sur la page méthode de la catégorie.

@@ -84,6 +84,13 @@ imputed, and absent from the JSON while no brand criterion is active (`@JsonIncl
 `BrandVerticalDto.brandCriteria`, GOU-4438) is built only by `ImpactScoreBrandSourceService`, with the api batch's
 edition rule (`ServiceBarometerEdition.inForce`): never a second rule in front-api.
 
+`impactscore.reserved-places-verticals` (GOU-5744) lists the verticals whose first places go to the products whose
+criteria are filled in enough (`docs/impactscore/v2-design.md`, 2.4). It must equal the api value in every profile
+(`BrandCriteriaVerticalsParityTest`), except between the two steps of a switch (`docs/impactscore/decisions.md`): the api
+ranks, front-api sorts and explains. A list "best ImpactScore first" of one
+vertical goes through `ReservedPlaces`, in Elasticsearch or in memory. `reservedPlaces` and `placement` are absent from
+the JSON while the rule does not apply.
+
 Rate limiting is configured via `front.rate-limit.*` mapped by
 `RateLimitProperties`:
 
@@ -165,9 +172,12 @@ Rules in README "Commercial name of technical models".
 
 `base.duplicateGroup` (GOU-2733) is mapped by `ProductDuplicateGroupService` from the group the batch stores on
 the product, only when the vertical YAML sets `masterCanonical.enabled` or `front.master-canonical.enabled-verticals`
-(`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`. `masterFullSlug`
-follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the same rule, `SearchService` leaves the
-non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
+(`MasterCanonicalProperties`, empty by default, beta check) lists it; never for `smartphones`, whose exact duplicates
+get it from `VariantLines.canonicalHead` when `variants.google` or `variants.google-verticals` is on (GOU-5765), and
+only when that head is indexable in the edition (`EditionIndexingService.isIndexable`, read through an
+`ObjectProvider` to break the cycle; the ui sitemap applies the same rule, GOU-5783).
+`masterFullSlug` follows `ProductCanonicalUrl`; `base.indexable` keeps its D2 meaning. By the same rule,
+`SearchService` leaves the non-master pages (`duplicateGroup.canonicalised`) out of every product list (GOU-3326). See
 `docs/architecture/duplicate-product-pages.md`.
 
 `same-product.enabled-verticals` (`SameProductProperties`, ADR 0027, GOU-5502) is declared with the same value as the
@@ -193,6 +203,15 @@ and the alerts never send it.
   every 30 minutes) writes the new best offer.
 - `ProductController` passes `joinedOffers` through `SameProductViewService.applies`: where no joined offer can show, the
   one-hour caches of `SearchService` hold a single answer.
+
+`base.nearModel` (`ProductNearModelService`, GOU-5753) links a page that the batch left separate to another one of its
+model, on the product page only and when the caller sends `joinedOffers=true`. It has its own flag, whatever the joined
+view: `sameProduct.nearModel` in the vertical YAML or `same-product.near-model-verticals` (front-api only, empty by
+default), tested with `SameProductViewService.isNearModelEnabled`. Never compute the verdict again: read `modelGroup`.
+An `UNPROVEN` page never carries a `difference`; unknown or incomplete evidence gives none. The proof of a correction is
+never served. The other pages are read in one request limited to the useful fields (`ProductRepository.multiGetFields`),
+never when the flag is off, the parameter absent or the answer a list. A new measure of the model needs its
+`near-model.<KEY>` texts, a new colour family of `sameProduct.colors` its `near-model.COLOR.<FAMILY>` ones. Rules in `docs/architecture/duplicate-product-pages.md`, "Near model".
 
 The brand score per vertical (GOU-3473) is computed only by `BrandScoreService`: mean ImpactScore of the rated
 products of the category page (current methodology only, `ProductRepository.currentImpactScoreQuery`), brand keys merged through `BrandService.resolve` (never string equality), threshold

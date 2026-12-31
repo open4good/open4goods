@@ -38,4 +38,14 @@ public class MinMaxObservedNormalizationStrategy extends AbstractNormalizationSt
         double normalized = (value - observedMin) / (observedMax - observedMin);
         return new NormalizationResult(scaleAndClamp(normalized, attributeConfig), false);
     }
+
+    @Override
+    public ScaleBounds bounds(NormalizationContext context, AttributeConfig attributeConfig) {
+        Cardinality cardinality = context == null ? null : context.cardinality();
+        if (cardinality == null || cardinality.getMin() == null || cardinality.getMax() == null
+                || cardinality.getMax() <= cardinality.getMin()) {
+            return null;
+        }
+        return new ScaleBounds(cardinality.getMin(), cardinality.getMax());
+    }
 }

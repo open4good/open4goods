@@ -76,6 +76,7 @@
             <ProductVigilanceTeaser
               v-if="product"
               :product="product"
+              :impact-score-config="categoryDetail?.impactScoreConfig"
               class="mt-4"
               @click:alerts="scrollToSection(sectionIds.vigilance)"
             />
@@ -111,6 +112,7 @@
             class="product-page__section"
           >
             <ProductImpactSection
+              :gtin="gtin"
               :scores="impactScores"
               :radar-data="radarData"
               :product-name="productTitle"
@@ -191,10 +193,10 @@
           >
             <ProductVigilanceSection
               :product="product"
+              :impact-score-config="categoryDetail?.impactScoreConfig"
               :attribute-configs="
                 categoryDetail?.attributesConfig?.configs ?? []
               "
-              :on-market-end-date="product.eprel?.onMarketEndDate"
               @click:offers="scrollToSection(subSectionIds.priceOffers)"
             />
           </section>
@@ -294,9 +296,6 @@ import type {
   VerticalConfigFullDto,
 } from '~~/shared/api-client'
 import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
-import { normalizeTimestamp } from '~/utils/date-parsing'
-import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
-import { hasConflictingAttributes } from '~/utils/_product-conflicts'
 import { factualSummaryParagraphs } from '~/utils/_product-factual-summary'
 import {
   resolveImpactScoreV2,
@@ -327,6 +326,7 @@ import ProductSectionBar from '~/components/product/ProductSectionBar.vue'
 import ProductMobileBuyBar from '~/components/product/ProductMobileBuyBar.vue'
 import ProductDescriptionsPanel from '~/components/product/ProductDescriptionsPanel.vue'
 import { useBestOfferLink } from '~/composables/useBestOfferLink'
+import { useProductVigilance } from '~/composables/useProductVigilance'
 import ProductHero from '~/components/product/ProductHero.vue'
 import ProductFactualSummary from '~/components/product/ProductFactualSummary.vue'
 import ProductAlternativeGtins from '~/components/product/ProductAlternativeGtins.vue'
@@ -1702,29 +1702,10 @@ const hideHeroPricingPanel = computed(() => {
 const alternativesHydrated = ref(false)
 const hasAlternatives = ref(true)
 
-const showVigilanceSection = computed(() => {
-  if (!product.value) return false
-
-  // Check End of Life
-  const onMarketEndDate = product.value.eprel?.onMarketEndDate
-  if (onMarketEndDate) {
-    const normalized = normalizeTimestamp(onMarketEndDate)
-    if (normalized) {
-      const date = new Date(normalized)
-      if (!isNaN(date.getTime()) && date < new Date()) {
-        return true
-      }
-    }
-  }
-
-  // Check Conflicts
-  if (hasConflictingAttributes(product.value)) return true
-
-  // Check Data Quality
-  if (isDataQualityBelowCategoryAverage(product.value)) return true
-
-  return false
-})
+const { hasAlerts: showVigilanceSection } = useProductVigilance(
+  product,
+  computed(() => categoryDetail.value?.impactScoreConfig)
+)
 
 const sectionIds = {
   hero: 'hero',
@@ -2226,6 +2207,7 @@ const productJsonLdGraph = computed(() => {
       color: String(t('product.schema.properties.color')),
       energySdr: String(t('product.schema.properties.energySdr')),
       energyHdr: String(t('product.schema.properties.energyHdr')),
+      storageUnit: String(t('product.schema.properties.storageUnit')),
     },
   })
 })

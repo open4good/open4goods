@@ -91,7 +91,11 @@ models/ImpactScoreAuditDto.ts
 models/ImpactScoreAuditSourceDto.ts
 models/ImpactScoreBrandSourceDto.ts
 models/ImpactScoreConfigDto.ts
+models/ImpactScoreHistory.ts
+models/ImpactScoreHistoryChange.ts
+models/ImpactScoreHistoryPoint.ts
 models/ImpactScorePositionLabelDto.ts
+models/ImpactScoreReservedPlacesDto.ts
 models/ImpactScoreSnapshot.ts
 models/ImpactScoreSnapshotTopEntry.ts
 models/ImpactScoreStatsDto.ts
@@ -150,6 +154,8 @@ models/ProductImpactScoreBrandCriterionDto.ts
 models/ProductImpactScoreStatusDto.ts
 models/ProductIndexedAttributeDto.ts
 models/ProductNamesDto.ts
+models/ProductNearModelDifferenceDto.ts
+models/ProductNearModelDto.ts
 models/ProductOffersDto.ts
 models/ProductPdfDto.ts
 models/ProductPriceHistoryDto.ts

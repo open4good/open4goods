@@ -26,6 +26,8 @@ import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.DatasourcePurgeStatus;
 import org.open4goods.services.prompt.service.BatchPromptService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.GitProperties;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -53,12 +55,15 @@ class BatchControllerPurgeDatasourceTest {
 	@Mock
 	private DatasourcePurgeService datasourcePurgeService;
 
+	@Mock
+	private ObjectProvider<GitProperties> gitProperties;
+
 	private MockMvc mockMvc;
 
 	@BeforeEach
 	void setUp() {
 		BatchController controller = new BatchController(batchService, aggregationFacadeService,
-				verticalsConfigService, batchPromptService, datasourcePurgeService);
+				verticalsConfigService, batchPromptService, datasourcePurgeService, gitProperties);
 		mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
 	}
 

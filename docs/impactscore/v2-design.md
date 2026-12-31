@@ -5,7 +5,7 @@ ImpactScore improvement programme GOU-1864 (audit of 2026-11-08).
 
 This page turns the owner decisions of 2026-11-08 into a data contract, the
 computation, the exclusion rule, the display contract, the switch, the
-simulation and the tests. Current V1 computation:
+simulation and the tests. Batch persistence, checks and EPREL metrics:
 [ImpactScore_Computation.md](../ImpactScore_Computation.md).
 
 ## Owner decisions (not reopened here)
@@ -108,6 +108,8 @@ v2:
   minRealCriteriaCount: 2      # optional, at least 2 real criteria (GOU-3467); absent = no minimum
   eprelRequired: true          # false only where GOU-1877 lifts the filter
   excludedEprelCategories: [MONITOR, PROFESSIONAL_DISPLAY, SIGNAGE, OTHER]  # tv only (GOU-2165), empty by default
+  excludedModels:              # tv only (GOU-5744), full references by brand, empty by default
+    LG: [55AM960H0LD]
   minRatedForPositionLabel: 100  # no label below this rated cohort (default 100)
   positionLabels:              # best first; values from GOU-1877
     - level: excellent
@@ -151,6 +153,7 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
   (`docs/ImpactScore_Computation.md`, section 6, GOU-4773);
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
   rule of the vertical (3, GOU-3490);
+- `excludedModels()`: `v2.excludedModels` in V1 and V2, a scope rule too (3, GOU-5744);
 - `minRatedForPositionLabel()` (`null` in V1) and `positionLevel(betterThan, ratedCount)`, the label rule of 2.4.
   `positionLevel` reads the `v2` block in V1 too (GOU-3883): the label only reads the rank.
 
@@ -169,7 +172,8 @@ Validation (`VerticalYamlValidationTest`, and at load time for the override):
   `0 < minRealWeightCoverage <= 1`; `1 <= minRealCriteriaCount <= criteria
   weighted above 0` when set; `minRatedForPositionLabel >= 1` when set;
   `positionLabels` thresholds strictly decreasing, the last one 0; no blank
-  `excludedEprelCategories` entry;
+  `excludedEprelCategories` entry; no blank brand, empty brand or blank model
+  in `excludedModels`;
 - `methodologyVersion: 2` requires a `v2` block.
 
 ### 1.3 Elasticsearch mapping
@@ -268,6 +272,31 @@ ECOSCORE):
   (`docs/design/note-et-score.md`, section 3). In V1 ties do not share a rank,
   so two tied products may get different labels.
 
+Reserved places (GOU-5744), off until `impactscore.reserved-places-verticals`
+lists the vertical (same value in api and front-api): the first
+`v2.reservedPlaces.places` positions go to the best scores among the products
+whose exact `realWeightCoverage` reaches `v2.reservedPlaces.minRealWeightCoverage`,
+then the order of the scores resumes, the products left out included. No score
+and no `methodologyRevision` changes, and no index mapping.
+
+- Products tied with the last holder share its rank and hold a place; with
+  fewer eligible products than places, they all hold one, without a hole.
+- `ranking` and `globalPosition` then count the products placed after and
+  before. `ranking.reservedCount`, `scorePosition` and `scoreWorse` are written
+  only when the rule applies.
+- The places are those of the whole vertical: a filtered list keeps this order
+  and reserves no other place. A list over several verticals stays in the order
+  of the scores, as the ascending order does.
+- Turning it on takes two steps: api, then front-api once a batch has run;
+  turning it off takes them in the reverse order (`docs/impactscore/decisions.md`).
+- Lists sort in Elasticsearch by the rank for the holders only, then by the
+  score (`ReservedPlaces` of front-api): a rated product without rank keeps its
+  place by the score. Any new list "best ImpactScore first" uses that class.
+- The percentage and the label follow the place, as the "top X %" filters do.
+  A displayed coverage is rounded down (79.5 % reads 79 %).
+- The air conditioners have no block: EPREL does not give the hourly
+  consumption of a split, so few of them can reach 80 %.
+
 ### 2.5 Composites and out-of-batch recomputation
 
 - `ParticipatingScoresAggregationService` (DURABILITY, REPARABILITY...) in
@@ -286,7 +315,8 @@ ECOSCORE):
   shows as "Not rated" (decision 5, 4.2). It is not deleted from the index, so
   rollback stays complete.
 - On request, scores are recomputed by `POST /batch/{vertical}`, the batch of
-  one vertical: same aggregator, same cohort, same rules.
+  one vertical: same aggregator, same cohort, same rules. It answers 202;
+  `GET /batch/status` tells when the scores are written, or why they are not.
 
 Implementation (GOU-1879): sections 2.1, 2.2, 2.4 and 2.5 apply when
 `ImpactScoreConfig.isV2Active()`. `AbstractScoreAggregationService.done()`
@@ -598,7 +628,16 @@ offers it for ovens (rule of 2.5).
   professional and interactive displays, mobile screens and monitors, no
   consumer television. A blank category or `TELEVISION` stays. No reclassification: there is no monitor vertical. Applied in V1
   too (GOU-3490): a scope rule, not a rating rule.
-- Both rules apply only when V2 is active (accessors of 1.2); V1 is unchanged.
+- **Hotel televisions** (GOU-5744): `v2.excludedModels`, a map from brand to
+  full references, empty by default, cause `excluded_model`. EPREL files these
+  sets as `TELEVISION`, so the category cannot tell them apart. A reference is
+  compared on its letters and digits, ignoring case, with the model of the
+  product and with the EPREL model identifier; never as a prefix or a pattern.
+  Applied in V1 too, as a scope rule. List: `verticals/impactscores/tv.yml`;
+  manufacturer page of each reference: PR #4975.
+- The EPREL filter and the coverage rule apply only when V2 is active (accessors
+  of 1.2): V1 is unchanged by them. The two scope rules above, EPREL categories
+  and hotel televisions, apply in V1 as in V2.
 - The rule moves into a pure function (`ExclusionRules.evaluate(product,
   vConf)`) called by `updateExcludeStatus` and by the simulation.
 - **Re-evaluation of excluded products:** automatic at the first 13:00 batch
@@ -631,6 +670,7 @@ set for a product of a vertical:
 | `position`, `ratedCount`, `betterThanPercent` | `EcoScoreRanking` and `scores.ECOSCORE` |
 | `level` | label computed from the position (2.4), in V1 too with the thresholds of the `v2` block (GOU-3883); null below `minRatedForPositionLabel` rated products |
 | `brandCriteria` | brand part (2.11, GOU-4437), one entry per active brand criterion; absent while none is active |
+| `placement` | reserved places (2.4, GOU-5744): `RESERVED` when a product with a strictly better score comes after this one, `HELD_BACK` when one with a strictly lower score comes before it; absent otherwise, ties included |
 
 `ImpactScoreConfigDto` (category) gains `methodologyVersion`,
 `minRealWeightCoverage` and `positionLabels`; its `criteriasPonderation`

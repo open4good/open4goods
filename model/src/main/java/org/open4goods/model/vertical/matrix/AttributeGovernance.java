@@ -18,10 +18,11 @@ import java.util.stream.Collectors;
  * @param scoreMinConfidence lowest source confidence a score may use, or {@code null}
  * @param confidences        confidences declared by the sources of the matrix, in their order (GOU-3941)
  * @param scope              whether the values hold for every GTIN of the model (ADR 0027, section 5)
+ * @param variantAxis        role among the variants of a model (ADR 0031, section 2), {@code null} for none
  */
 public record AttributeGovernance(MatrixStatus status, List<SourceClass> sources, MatrixValueType type,
 		MatrixRange range, Set<String> allowedValues, List<AttributeUse> uses, SourceConfidence scoreMinConfidence,
-		List<DeclaredConfidence> confidences, AttributeScope scope) {
+		List<DeclaredConfidence> confidences, AttributeScope scope, VariantAxis variantAxis) {
 
 	/**
 	 * The confidence one source of the matrix declares.
@@ -40,6 +41,15 @@ public record AttributeGovernance(MatrixStatus status, List<SourceClass> sources
 		uses = uses == null ? List.of() : List.copyOf(uses);
 		confidences = confidences == null ? List.of()
 				: confidences.stream().filter(c -> c.sourceClass() != null && c.confidence() != null).toList();
+	}
+
+	/**
+	 * A governance without variant axis.
+	 */
+	public AttributeGovernance(MatrixStatus status, List<SourceClass> sources, MatrixValueType type,
+			MatrixRange range, Set<String> allowedValues, List<AttributeUse> uses, SourceConfidence scoreMinConfidence,
+			List<DeclaredConfidence> confidences, AttributeScope scope) {
+		this(status, sources, type, range, allowedValues, uses, scoreMinConfidence, confidences, scope, null);
 	}
 
 	/**

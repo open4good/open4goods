@@ -11,9 +11,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
 import java.util.EnumSet;
@@ -69,11 +73,13 @@ import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.EditionWebConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
@@ -81,9 +87,13 @@ import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties
 import org.open4goods.nudgerfrontapi.config.properties.FactualSummaryProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.SameProductProperties;
+import org.open4goods.nudgerfrontapi.config.properties.VariantsProperties;
+import org.open4goods.nudgerfrontapi.controller.api.ProductController;
 import org.open4goods.nudgerfrontapi.dto.product.PriceTrendState;
 import org.open4goods.nudgerfrontapi.dto.product.ProductAggregatedPriceDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductResourcesDto;
+import org.open4goods.nudgerfrontapi.dto.product.ProductImageDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductImpactScoreStatusDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductNamesDto;
 import org.open4goods.nudgerfrontapi.dto.product.ProductOffersDto;
@@ -100,8 +110,11 @@ import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
+import org.springframework.format.support.DefaultFormattingConversionService;
+import org.springframework.format.support.FormattingConversionService;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.RestClient;
 
 class ProductMappingServiceTest {
@@ -152,6 +165,7 @@ class ProductMappingServiceTest {
         ProductSeoMetaService seoMetaService = new ProductSeoMetaService(offerFreshnessService,
                 new ProductCommercialNameService(commercialNameProperties));
         ProductDuplicateGroupService duplicateGroupService = new ProductDuplicateGroupService(masterCanonicalProperties);
+        SameProductViewService viewService = new SameProductViewService(verticalsConfigService, sameProductProperties);
         return new ProductMappingService(repository, apiProperties,
                 verticalsConfigService, searchService, affiliationService, icecatService, cacheManager,
                 productTimelineService, seoMetaService, offerFreshnessService,
@@ -163,7 +177,9 @@ class ProductMappingServiceTest {
                         affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()),
                 brandPageService, new EditionIndexingService(apiProperties, offerFreshnessService, seoMetaService,
                         duplicateGroupService),
-                new SameProductViewService(verticalsConfigService, sameProductProperties));
+                viewService, new ProductNearModelService(repository, viewService),
+                new ProductVariantsService(verticalsConfigService, new VariantsProperties(), offerFreshnessService,
+                        repository));
     }
 
     @Test
@@ -980,6 +996,24 @@ class ProductMappingServiceTest {
 
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
 
+        // GOU-5536: the address of a brand site is in no field, for an image already processed or not
+        Resource brandImage = new Resource("https://media.brand.example/1.webp");
+        brandImage.setDatasourceName(Product.MANUFACTURER_DATASOURCE);
+        Resource processed = new Resource("https://media.brand.example/2.webp");
+        processed.setDatasourceName(Product.MANUFACTURER_DATASOURCE);
+        processed.setResourceType(ResourceType.IMAGE);
+        processed.setFileName("brand");
+        processed.setCacheKey("brand2");
+        processed.setExtension("webp");
+        processed.setImageInfo(imageInfo);
+        processed.setProcessed(true);
+        product.setResources(new HashSet<>(Set.of(brandImage, processed)));
+        ProductResourcesDto fromBrand = service.getProduct(gtin, Set.of("resources"), Edition.FR_FR).resources();
+        assertThat(fromBrand.images()).extracting(ProductImageDto::originalUrl)
+                .containsExactly("https://static.example/images/brand_brand2.webp");
+        assertThat(fromBrand.toString()).doesNotContain("brand.example");
+        product.setResources(new HashSet<>(Set.of(image, pdf, video)));
+
         ProductDto dto = service.getProduct(gtin, Set.of("resources"), Edition.FR_FR);
 
         assertThat(dto.resources()).isNotNull();
@@ -1196,6 +1230,44 @@ class ProductMappingServiceTest {
                 .doesNotContain("twinGtin");
     }
 
+    /**
+     * ADR 0031 (GOU-5759): the name, proof and line that the batch stores on a smartphone change nothing on its page,
+     * joined view asked or not, even with smartphones in the environment lists of the same product rule.
+     */
+    @Test
+    void theLineOfASmartphoneChangesNothingOnItsPage() throws Exception {
+        long gtin = 8_806_095_800_001L;
+        VerticalConfig smartphones = new VerticalConfig();
+        smartphones.setId("smartphones");
+        when(verticalsConfigService.getConfigById("smartphones")).thenReturn(smartphones);
+        sameProductProperties.setEnabledVerticals(Set.of("smartphones"));
+        sameProductProperties.setNearModelVerticals(Set.of("smartphones"));
+        Product product = productWithOffers(gtin, offer("darty.com", 799, ProductCondition.NEW));
+        product.setVertical("smartphones");
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        String without = mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR));
+
+        ProductModelGroup line = new ProductModelGroup();
+        line.setVertical("smartphones");
+        line.setCandidateKey("smartphones|SAMSUNG|S25");
+        line.setRelation(ProductModelGroup.Relation.SAME_PRODUCT);
+        line.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+        line.setGtins(List.of("8806095800001", "8806095852393"));
+        line.setHeadId(8_806_095_852_393L);
+        line.setHead(false);
+        line.setName("Galaxy S25");
+        line.setLineKey("smartphones|SAMSUNG|S25|128");
+        line.setLineHeadId(8_806_095_852_393L);
+        line.setLineHead(false);
+        line.setShade("BLEU NUIT");
+        product.setModelGroup(line);
+
+        assertThat(mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR))).isEqualTo(without);
+        assertThat(mapper.writeValueAsString(service.getProduct(gtin, null, Edition.FR_FR, true))).isEqualTo(without)
+                .doesNotContain("8806095852393", "BLEU NUIT", "Galaxy S25");
+    }
+
     /** GOU-5504: price, count, range and description read every offer; histories and trends stay those of the page. */
     @Test
     void theJoinedPageShowsTheOffersOfItsTwins_withoutAnotherRead() throws Exception {
@@ -1333,6 +1405,142 @@ class ProductMappingServiceTest {
         group.setVertical("oven");
         assertThat(json.writeValueAsString(service.getProduct(gtin, Set.of("attributes"), Edition.FR_FR, true)))
                 .isEqualTo(alone);
+    }
+
+    /**
+     * GOU-5753: the answer of GET /products/{gtin} changes, and another page is read, only when the caller asks for it
+     * in a vertical whose near models are on. The joined view is another flag. The lists never read the other page.
+     */
+    @Test
+    void theNearModelIsServedOnlyWhenAskedForInAnEnabledVertical() throws Exception {
+        long gtin = 4_000_000_000_001L;
+        VerticalConfig hood = new VerticalConfig();
+        hood.setId("hood");
+        when(verticalsConfigService.getConfigById("hood")).thenReturn(hood);
+        Product product = productWithOffers(gtin, offer("darty.com", 500, ProductCondition.NEW));
+        product.setVertical("hood");
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        Product other = new Product(4_000_000_000_002L);
+        other.setVertical("hood");
+        other.getNames().getUrl().put("fr", "acme-x2");
+        other.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "ACME");
+        other.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "X2");
+        when(repository.multiGetFields(anyCollection(), any(String[].class))).thenReturn(Map.of(other.getId(), other));
+        String without = productJson(gtin, "");
+
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("hood");
+        group.setRelation(ProductModelGroup.Relation.UNCERTAIN);
+        group.setConfidence(ProductModelGroup.Confidence.CONTRADICTED);
+        group.setEvidence(List.of(new ProductModelGroup.Evidence(ProductModelGroup.EvidenceKind.MEASURE, "LITRES",
+                "50.0", "70.0", "4000000000002")));
+        product.setModelGroup(group);
+
+        assertThat(productJson(gtin, "?joinedOffers=true")).as("flag off").isEqualTo(without);
+        sameProductProperties.setEnabledVerticals(Set.of("hood"));
+        assertThat(productJson(gtin, "?joinedOffers=true")).as("the joined view is another flag").isEqualTo(without);
+        sameProductProperties.setEnabledVerticals(Set.of());
+        sameProductProperties.setNearModelVerticals(Set.of("hood"));
+        assertThat(productJson(gtin, "")).as("not asked for").isEqualTo(without).doesNotContain("nearModel");
+        assertThat(productJson(gtin, "?joinedOffers=true&include=offers")).doesNotContain("nearModel");
+        ObjectMapper json = new ObjectMapper();
+        assertThat(json.writeValueAsString(service.mapProduct(product, null, Edition.FR_FR, false, true)))
+                .as("a list").isEqualTo(json.writeValueAsString(
+                        service.mapProduct(product, null, Edition.FR_FR, false, false)));
+        verify(repository, never()).multiGetFields(anyCollection(), any(String[].class));
+
+        // Absent fields are not in the answer
+        String near = ",\"nearModel\":{\"confidence\":\"CONTRADICTED\",\"gtin\":4000000000002,\"bestName\":\"ACME X2\","
+                + "\"fullSlug\":\"/acme-x2\",\"difference\":{\"kind\":\"MEASURE\",\"key\":\"LITRES\",\"name\":\"Volume\","
+                + "\"value\":\"50\",\"otherValue\":\"70\",\"unit\":\"L\"}}";
+        assertThat(productJson(gtin, "?joinedOffers=true")).contains(near);
+        assertThat(productJson(gtin, "?joinedOffers=true").replace(near, "")).as("nothing else changes")
+                .isEqualTo(without);
+    }
+
+    /**
+     * GOU-5754: with the near models on, a master page only lists the GTINs that the batch joined with it. Another page of
+     * its group may link it as a different model, even when nothing contradicts the master page itself.
+     */
+    @Test
+    void aMasterPageListsOnlyTheGtinsProvenToBeTheSameProduct() throws Exception {
+        Product master = groupedProduct(777L, 778L, 779L);
+        master.getNames().getUrl().put("fr", "777-own-slug");
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getMasterCanonical().setEnabled(true);
+        when(verticalsConfigService.getConfigById("tv")).thenReturn(vertical);
+        when(repository.getByIdWithoutEmbedding(777L)).thenReturn(master);
+        Product other = new Product(778L);
+        other.setVertical("tv");
+        other.getNames().getUrl().put("fr", "778-other-slug");
+        when(repository.multiGetFields(anyCollection(), any(String[].class))).thenReturn(Map.of(778L, other));
+        String without = productJson(777L, "?joinedOffers=true");
+        assertThat(without).contains(ALL_GTINS);
+
+        ProductModelGroup contradicted = verdict(ProductModelGroup.Confidence.CONTRADICTED, "777");
+        contradicted.setEvidence(List.of(new ProductModelGroup.Evidence(ProductModelGroup.EvidenceKind.MEASURE,
+                "INCHES", "55.0", "65.0", "778")));
+        // Alone in its case, then a mixed group (779 is a real duplicate, 778 is not), then the master left separate
+        assertProvenGtins(master, verdict(ProductModelGroup.Confidence.CERTAIN, "777"), "", without);
+        assertProvenGtins(master, verdict(ProductModelGroup.Confidence.CERTAIN, "777", "779"), "\"779\"", without);
+        assertProvenGtins(master, verdict(ProductModelGroup.Confidence.UNPROVEN, "777"), "", without);
+        assertProvenGtins(master, contradicted, "", without);
+
+        // No verdict yet, or a stale one: the list of the group
+        master.setModelGroup(null);
+        assertThat(productJson(777L, "?joinedOffers=true")).as("no verdict").isEqualTo(without);
+        ProductModelGroup stale = verdict(ProductModelGroup.Confidence.UNPROVEN, "777");
+        stale.setVertical("oven");
+        master.setModelGroup(stale);
+        assertThat(productJson(777L, "?joinedOffers=true")).as("stale verdict").isEqualTo(without);
+    }
+
+    private static final String ALL_GTINS = "\"alternativeGtins\":[\"778\",\"779\"]";
+
+    /** The page lists {@code listed}, and nothing else changes but its near model; nothing at all when it is off. */
+    private void assertProvenGtins(Product master, ProductModelGroup verdict, String listed, String without)
+            throws Exception {
+        String name = verdict.getConfidence() + " " + verdict.getGtins();
+        boolean separate = verdict.getConfidence() != ProductModelGroup.Confidence.CERTAIN;
+        master.setModelGroup(verdict);
+        sameProductProperties.setNearModelVerticals(Set.of());
+        assertThat(productJson(777L, "?joinedOffers=true")).as(name + ", flag off").isEqualTo(without);
+
+        sameProductProperties.setNearModelVerticals(Set.of("tv"));
+        assertThat(productJson(777L, "")).as(name + ", not asked for").isEqualTo(without);
+        clearInvocations(repository);
+        String answer = productJson(777L, "?joinedOffers=true");
+        // No read for the list: only the near model of a separate page reads the other one, as before
+        verify(repository, times(separate ? 1 : 0)).multiGetFields(anyCollection(), any(String[].class));
+        String proven = "\"alternativeGtins\":[" + listed + "]";
+        assertThat(answer).as(name).contains(proven);
+        assertThat(answer.contains("\"nearModel\"")).as(name).isEqualTo(separate);
+        // The master page, the canonical and all the rest stay
+        assertThat(answer.replaceFirst(",\"nearModel\":\\{.*?\\}(?=\\},\"identity\")", "").replace(proven, ALL_GTINS))
+                .as(name).isEqualTo(without);
+    }
+
+    /** Verdict of the batch on the master page of {@link #groupedProduct}. */
+    private static ProductModelGroup verdict(ProductModelGroup.Confidence confidence, String... gtins) {
+        ProductModelGroup group = new ProductModelGroup();
+        group.setVertical("tv");
+        group.setRelation(gtins.length > 1 ? ProductModelGroup.Relation.SAME_PRODUCT
+                : ProductModelGroup.Relation.UNCERTAIN);
+        group.setConfidence(confidence);
+        group.setGtins(List.of(gtins));
+        return group;
+    }
+
+    /** The answer of the controller, with the real mapping. */
+    private String productJson(long gtin, String query) throws Exception {
+        ProductController controller = new ProductController(service, verticalsConfigService, searchService,
+                apiProperties, new ProductCardMappingService(verticalsConfigService),
+                new SameProductViewService(verticalsConfigService, sameProductProperties));
+        FormattingConversionService conversion = new DefaultFormattingConversionService();
+        new EditionWebConfig().addFormatters(conversion);
+        return MockMvcBuilders.standaloneSetup(controller).setConversionService(conversion).build()
+                .perform(get("/products/" + gtin + query)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
     }
 
     /** GOU-4375: each edition shows the offers, count and history of its market, never those of another one. */
@@ -2051,6 +2259,32 @@ class ProductMappingServiceTest {
         assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(after.scores()))
                 .as("flag empty: the same JSON as a vertical without brand criterion")
                 .isEqualTo(ProductDtoFixtures.MAPPER.writeValueAsString(before.scores()));
+    }
+
+    @Test
+    void placementSaysHowTheReservedPlacesMoveTheProduct() throws Exception {
+        // GOU-5744: position 2 of 5; the brand part test above holds the JSON of a product the rule does not move
+        assertThat(placement(null, null, true)).isNull();
+        assertThat(placement(2L, 3L, true)).as("same place by the score").isNull();
+        assertThat(placement(4L, 1L, true)).isEqualTo("RESERVED");
+        assertThat(placement(1L, 4L, true)).isEqualTo("HELD_BACK");
+        assertThat(placement(1L, 3L, true)).as("behind a holder of the same score, no lower score before it").isNull();
+        assertThat(placement(4L, 1L, false)).as("rule off, ranks of the previous batch").isNull();
+    }
+
+    private String placement(Long scorePosition, Long scoreWorse, boolean enabled) throws Exception {
+        Product product = scoredProduct(2);
+        product.getRanking().setScorePosition(scorePosition);
+        product.getRanking().setScoreWorse(scoreWorse);
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getImpactScoreConfig().getV2().setReservedPlaces(new ImpactScoreReservedPlaces());
+        vertical.getImpactScoreConfig().setReservedPlacesEnabled(enabled);
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(product, vertical).scores().impactScore();
+        // The position, the percent and the label speak of the place, as the "top X %" filters
+        assertThat(impactScore.position()).isEqualTo(2L);
+        assertThat(impactScore.betterThanPercent()).isEqualTo(75);
+        assertThat(impactScore.level()).isEqualTo("good");
+        return impactScore.placement();
     }
 
     @Test

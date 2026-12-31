@@ -20,6 +20,7 @@ export const toProductPageCategory = (
   availableImpactScoreCriterias: category.availableImpactScoreCriterias,
   impactScoreConfig: category.impactScoreConfig && {
     criteriasPonderation: category.impactScoreConfig.criteriasPonderation,
+    reservedPlaces: category.impactScoreConfig.reservedPlaces,
   },
   subCategories: category.subCategories?.map(subCategory => ({
     slug: subCategory.slug,

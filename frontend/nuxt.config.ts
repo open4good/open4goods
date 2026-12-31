@@ -271,6 +271,9 @@ export default defineNuxtConfig({
     //'/articles/**': { static: true },
     '/ecoscore': { redirect: { to: '/impact-score', statusCode: 301 } },
     '/eco-score': { redirect: { to: '/impact-score', statusCode: 301 } },
+    // Former footer links, still visited: exact paths only, other /feedback/* stay 404 (GOU-5774)
+    '/feedback/idea': { redirect: { to: '/feedback', statusCode: 301 } },
+    '/feedback/issue': { redirect: { to: '/feedback', statusCode: 301 } },
     // Page withdrawn: the donation claim is not substantiated (GOU-1993)
     '/compensation-ecologique': { redirect: { to: '/impact-score', statusCode: 301 } },
     // Docs of the former method (score out of 5, sigma scoring), withdrawn (GOU-5254)
@@ -783,8 +786,8 @@ export default defineNuxtConfig({
       // Visitor questions funnel (ADR 0023, GOU-2818). Off by default; NUXT_PUBLIC_QUESTIONS_ENABLED=true
       // on beta only, same switch as front.questions.enabled on front-api.
       questionsEnabled: false,
-      // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
-      // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
+      // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default in code; on in beta and
+      // prod through NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true (GOU-3224: 74.8 % of products have 3 records of the shown merchant).
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
       usualPriceMerchantOnly: false,
       staticServer: process.env.STATIC_SERVER || 'https://static.nudger.fr',

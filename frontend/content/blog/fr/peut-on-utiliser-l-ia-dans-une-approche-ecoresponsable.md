@@ -50,7 +50,7 @@ L'IA n'est pas qu'un gadget marketing. Bien utilisée, elle peut devenir un **ou
 
 ## 🔎 Et chez Nudger, comment ça s'applique ?
 
-Bonne question. Nudger utilise l'IA pour passer à l'échelle l'évaluation écologique et ESG des produits électriques et électroniques. Concrètement, Nudger utilise des systèmes d'IA pour automatiser la génération de matrices d'évaluations environnementales, ce qui permet d'appliquer cette logique d'évaluation écologique à un très grand nombre de produits. Sans IA, ce travail serait quasi impossible à l'échelle : trop de données, trop de sources, trop de critères à croiser.
+Bonne question. Nudger utilise l'IA pour passer à l'échelle l'évaluation écologique des produits électriques et électroniques. Concrètement, Nudger utilise des systèmes d'IA pour automatiser la génération de matrices d'évaluations environnementales, ce qui permet d'appliquer cette logique d'évaluation écologique à un très grand nombre de produits. Sans IA, ce travail serait quasi impossible à l'échelle : trop de données, trop de sources, trop de critères à croiser.
 
 
 Pour autant, cela n'empêche pas d'être dans une approche frugale, et de minimiser au mieux nos besoins en la matière :

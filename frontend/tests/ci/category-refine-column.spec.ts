@@ -510,7 +510,10 @@ test.describe('reduced banner', () => {
     (await page.locator(selector).first().boundingBox())!.y
   const FIRST_PRODUCT = '.list-product-grid__cell'
 
-  // The approved mockup puts the first product at 334 px and 320 px.
+  const RESERVED_PLACES = '[data-testid="results-note-reserved-places"]'
+
+  // The approved mockup puts the first product at 334 px and 320 px, without the reserved places sentence: the
+  // freezers keep the rule off in the stub, the televisions have it on (GOU-5766).
   for (const { width, first } of [
     { width: 390, first: 325 },
     { width: 1440, first: 339 },
@@ -520,10 +523,18 @@ test.describe('reduced banner', () => {
     }) => {
       await page.setViewportSize({ width, height: 900 })
       await answerCounts(page)
+      await page.goto(FREEZERS)
+      await expect(page.locator(RESERVED_PLACES)).toHaveCount(0)
+      expect(await top(page, FIRST_PRODUCT)).toBeLessThanOrEqual(first)
+
       await page.goto(CATEGORY)
       await expect(page.locator('.page-banner__chip')).toHaveCount(0)
       expect(plain(await sentence(page).textContent())).toBe(SENTENCE)
-      expect(await top(page, FIRST_PRODUCT)).toBeLessThanOrEqual(first)
+      // Rule on: the first product comes right under the sentence.
+      const note = (await page.locator(RESERVED_PLACES).boundingBox())!
+      expect(
+        (await top(page, FIRST_PRODUCT)) - (note.y + note.height)
+      ).toBeLessThanOrEqual(32)
       const title = await top(page, 'h1')
 
       await page.goto(SUBCATEGORY)

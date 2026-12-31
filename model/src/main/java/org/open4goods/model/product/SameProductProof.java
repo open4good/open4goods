@@ -25,11 +25,11 @@ import org.open4goods.model.product.ProductModelGroup.EvidenceKind;
 
 /**
  * What proves or contradicts that two pages are the same product (ADR 0027, section 1): the base model cited by an
- * offer title, the measures read in the titles, and the energy label values between two different EPREL numbers. A
- * shared EPREL number proves nothing, since it is often found through the model name.
+ * offer title, the measures and the colours read in the titles, and the energy label values between two different EPREL
+ * numbers. A shared EPREL number proves nothing, since it is often found through the model name.
  *
- * <p>A page whose own titles disagree is never proven (GOU-5550): a title that cites another model of the range, a
- * title that sells a bundle, or two titles whose measures differ.</p>
+ * <p>A page whose own titles disagree is never proven (GOU-5550, GOU-5746): a title that cites another model of the
+ * range, a title that sells a bundle, or two titles whose measures differ.</p>
  */
 final class SameProductProof {
 
@@ -51,8 +51,17 @@ final class SameProductProof {
 	 */
 	private static final int RANGE_CHARACTERS = 4;
 
-	/** Words after a connector of which one must hold a digit for the connector to add a model. */
-	private static final int CONNECTED_MODEL_WORDS = 2;
+	/**
+	 * Words after a connector of which one must hold a digit for the connector to add a model, the ones before it being
+	 * short words of letters: {@code KCT 97}, {@code GCH S 482} (GOU-5746).
+	 */
+	private static final int CONNECTED_MODEL_WORDS = 3;
+
+	/** Characters a title may add or drop inside the model, as the second {@code D} of {@code 100QNEDD87B}. */
+	private static final int TYPO_CHARACTERS = 2;
+
+	/** Characters of the model that must follow such a typo, as {@code 87B} in {@code 100QNEDD87B}. */
+	private static final int TYPO_CHECK = 2;
 
 	/** Longest word without a digit that starts a connected model, as {@code KCT} in {@code KCT 97 FI}. */
 	private static final int CONNECTED_MODEL_PREFIX = 4;
@@ -84,10 +93,10 @@ final class SameProductProof {
 		INCHES("(?<![\\d.,])(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:POUCES?\\b|PO\\b|INCH(?:ES)?\\b|ZOLL\\b|\"|''|\u201D|\u2033)",
 				value -> value >= 19 && value <= 120, 0.05, 0, true),
 		// A page gives several volumes (total, fridge and freezer, gross and usable): not compared within a page
-		// "250/100 L" and "9/5 kg" give both values: fridge and freezer, washing and drying
+		// "250/100 L", "9/5 kg" and "9+6kg" give both values: fridge and freezer, washing and drying
 		LITRES("(?<![\\d.,])(?:(\\d{2,3}(?:[.,]\\d+)?)\\s*(?:L|LITRES?|LITERS?)?\\s*/\\s*)?(\\d{2,3}(?:[.,]\\d+)?)"
 				+ "\\s*(?:L|LITRES?|LITERS?)\\b", value -> true, 0.05, 0, false),
-		KILOGRAMS("(?<![\\d.,])(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*(?:KG)?\\s*/\\s*)?(\\d{1,2}(?:[.,]\\d+)?)\\s*KG\\b",
+		KILOGRAMS("(?<![\\d.,])(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*(?:KG)?\\s*[/+]\\s*)?(\\d{1,2}(?:[.,]\\d+)?)\\s*KG\\b",
 				value -> value > 0 && value <= 30, 0, 0.5, true),
 		PLACE_SETTINGS("(?<![\\d.,])(\\d{1,2})\\s*(?:COUVERTS?|CVTS|(?:MASS)?GEDECKE)\\b", value -> true, 0.05, 0, true);
 
@@ -146,6 +155,8 @@ final class SameProductProof {
 	 *
 	 * @param product     the page
 	 * @param citingTitle first title, in alphabetical order, that cites the base model; {@code null} when none does
+	 * @param wholeTitle  first title, in alphabetical order, that holds the cited model whole, without its product
+	 *                    number; {@code null} when none does
 	 * @param lot         first title of a lot when every title that cites the model, or that sells a lot, sells a
 	 *                    lot; {@code null} for an appliance alone
 	 * @param doubts      where the page's own titles disagree: another model, a lot for some titles only, two
@@ -154,10 +165,23 @@ final class SameProductProof {
 	 * @param counts      per measure, the number of titles that give each value, compared with another page
 	 * @param eprel       EPREL registration number, {@code null} when unknown
 	 * @param labels      label values declared by the vertical that the page has, per attribute key
+	 * @param washerDryer whether a title names a washer dryer, whose kilograms are a washing or a drying capacity
+	 * @param colors      number of titles that give each colour family, see {@link SameProductColors#read}
 	 */
-	record Page(Product product, String citingTitle, String lot, List<Evidence> doubts,
+	record Page(Product product, String citingTitle, String wholeTitle, String lot, List<Evidence> doubts,
 			List<Map<Measure, Set<Double>>> measures, Map<Measure, Map<Double, Integer>> counts, String eprel,
-			Map<String, IndexedAttribute> labels) {
+			Map<String, IndexedAttribute> labels, boolean washerDryer, Map<String, Integer> colors) {
+
+		/** The same page when a shortened model proves nothing: only a title that holds the model whole cites it. */
+		Page citedWholeOnly() {
+			return new Page(product, wholeTitle, wholeTitle, lot, doubts, measures, counts, eprel, labels, washerDryer,
+					colors);
+		}
+
+		/** Whether the titles give one capacity only: washing or drying, they do not say which. */
+		private boolean hasOneCapacity() {
+			return counts.getOrDefault(Measure.KILOGRAMS, Map.of()).size() == 1;
+		}
 	}
 
 	/**
@@ -178,7 +202,7 @@ final class SameProductProof {
 	 * @param kept       the words put end to end
 	 * @param ends       positions in {@code kept} after which a word ends, {@code kept.length()} included
 	 */
-	private record Words(List<String> words, List<String> separators, String kept, List<Integer> ends) {
+	record Words(List<String> words, List<String> separators, String kept, List<Integer> ends) {
 
 		static Words of(String title) {
 			String raw = Normalizer.normalize(title, Normalizer.Form.NFD).toUpperCase(Locale.ROOT);
@@ -245,17 +269,20 @@ final class SameProductProof {
 	 *
 	 * @param product         the page
 	 * @param baseModel       base model of the candidate key
+	 * @param citedModel      the same model without article number nor product number, that the titles cite
 	 * @param labelAttributes label attribute keys declared by the vertical
 	 * @param bundleTerms     words that name another appliance in a title of the vertical
+	 * @param colors          colours that the vertical reads in the titles
 	 * @return what the proof needs of it
 	 */
-	static Page read(Product product, String baseModel, Collection<String> labelAttributes,
-			Collection<String> bundleTerms) {
+	static Page read(Product product, String baseModel, String citedModel, Collection<String> labelAttributes,
+			Collection<String> bundleTerms, SameProductColors colors) {
 		List<String> titles = product.getOfferNames() == null ? List.of()
 				: product.getOfferNames().stream().filter(StringUtils::isNotBlank).sorted().toList();
 		List<List<String>> terms = bundleTerms.stream().map(term -> Words.of(term).words())
 				.filter(words -> !words.isEmpty()).toList();
 		String citingTitle = null;
+		String wholeTitle = null;
 		List<Evidence> doubts = new ArrayList<>();
 		String otherModel = null;
 		String bundle = null;
@@ -264,10 +291,11 @@ final class SameProductProof {
 		Map<Measure, Map<Double, Integer>> counts = new EnumMap<>(Measure.class);
 		boolean washerDryer = false;
 		for (String title : titles) {
-			TitleReading reading = readTitle(title, baseModel, terms);
+			TitleReading reading = readTitle(title, baseModel, citedModel, terms);
 			if (reading.cites() && citingTitle == null) {
 				citingTitle = title;
 			}
+			wholeTitle = wholeTitle == null && holdsWhole(title, baseModel, citedModel) ? title : wholeTitle;
 			otherModel = otherModel == null && reading.otherModel() ? title : otherModel;
 			bundle = bundle == null && reading.bundle() ? title : bundle;
 			alone = alone == null && reading.cites() && !reading.bundle() ? title : alone;
@@ -308,9 +336,10 @@ final class SameProductProof {
 				}
 			}
 		}
-		return new Page(product, citingTitle, alone == null ? bundle : null, List.copyOf(doubts), List.copyOf(measures),
-				counts, product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
-				labels);
+		return new Page(product, citingTitle, wholeTitle, alone == null ? bundle : null, List.copyOf(doubts),
+				List.copyOf(measures), counts,
+				product.getExternalIds() == null ? null : StringUtils.trimToNull(product.getExternalIds().getEprel()),
+				labels, washerDryer, colors.read(titles));
 	}
 
 	/**
@@ -326,19 +355,82 @@ final class SameProductProof {
 	}
 
 	/**
+	 * What a title says about a model whose referential value also holds an article number or a product number
+	 * (GOU-5881). The title cites the short model or the whole one. Another model is read against the short model only:
+	 * compared with the product number, the suffix of {@code CNsfd 7723-20} would be another model. The product number
+	 * itself says two things that the short model does not: another number of its series is another model
+	 * ({@link #citesAnotherNumber}), and a connector may follow it ({@code KOFFP46H 949498277 + KCT 97}).
+	 *
+	 * @param title      offer title
+	 * @param baseModel  base model, letters and digits only
+	 * @param citedModel the same model without article number nor product number
+	 * @param terms      bundle terms of the vertical, as words
+	 * @return the reading
+	 */
+	static TitleReading readTitle(String title, String baseModel, String citedModel, List<List<String>> terms) {
+		TitleReading whole = readTitle(title, baseModel, terms);
+		if (citedModel.equals(baseModel)) {
+			return whole;
+		}
+		TitleReading cited = readTitle(title, citedModel, terms);
+		String productNumber = StringUtils.substringAfter(baseModel, citedModel);
+		boolean otherModel = cited.otherModel() || citesAnotherNumber(title, productNumber);
+		return new TitleReading((whole.cites() || cited.cites()) && !otherModel, otherModel,
+				whole.bundle() || cited.bundle());
+	}
+
+	/**
+	 * Whether a title holds the cited model with its last characters (GOU-5887). The start of a word written after a space
+	 * does not give them: {@code EW6S326A blanc} does not hold {@code EW6S326ABL}, nor {@code LND5FE18S 177 cm}
+	 * {@code LND5FE18S1}.
+	 *
+	 * @param title      offer title
+	 * @param baseModel  base model, letters and digits only
+	 * @param citedModel the same model without article number nor product number
+	 * @return {@code true} when no character of the model is missing
+	 */
+	static boolean holdsWhole(String title, String baseModel, String citedModel) {
+		Words words = Words.of(title);
+		String kept = words.kept();
+		for (int at = kept.indexOf(citedModel); at >= 0; at = kept.indexOf(citedModel, at + 1)) {
+			int end = at + citedModel.length();
+			int last = words.wordAt(end - 1);
+			boolean cutsAWord = !words.ends().contains(end) && words.start(last) > at
+					&& words.separators().get(last - 1).chars().anyMatch(Character::isWhitespace);
+			if (!cutsAWord || kept.startsWith(baseModel, at)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a title holds another product number of the same series: as long, with the same first
+	 * {@value #RANGE_CHARACTERS} digits ({@code EW6S326A 914342347} for {@code EW6S326ABL 914342346}).
+	 */
+	private static boolean citesAnotherNumber(String title, String productNumber) {
+		return productNumber.length() > RANGE_CHARACTERS && Words.of(title).words().stream()
+				.anyMatch(word -> word.length() == productNumber.length() && StringUtils.isNumeric(word)
+						&& word.startsWith(productNumber.substring(0, RANGE_CHARACTERS)) && !word.equals(productNumber));
+	}
+
+	/**
 	 * What a title says about the base model, comparing letters and digits only.
 	 * <ul>
 	 * <li><b>Cited</b>: the title holds the base model. The last characters may be <em>missing</em>, not different: a
 	 * shortened model only counts when its word ends there, so that the next model of the range does not prove this
 	 * one.</li>
 	 * <li><b>Another model</b>: a word starts with at least {@value #RANGE_CHARACTERS} characters of the base model,
-	 * then goes on with another letter where the model has a letter, or another digit where it has a digit
-	 * ({@code 85P8L} for {@code 85P8K}), in a word that holds a digit. Past a word end, the next word is another model
-	 * only if it is glued by a hyphen, slash or dot, holds a digit and differs by one character from those it replaces
-	 * ({@code ELF814-3b} for {@code ELF8142B7158448000}), so that {@code OLED83G6 4K} still cites
-	 * {@code OLED83G64LW}; a word of letters as long as the rest of the model ({@code CI-54177 ST} for
-	 * {@code CI54177NF}) is ambiguous and cites nothing. A title that cites another model does not cite the base
-	 * model.</li>
+	 * then goes on with another character ({@code 85P8L} for {@code 85P8K}, {@code 65P8K} for {@code 65P89KX1}), in a
+	 * word that holds a digit. A letter where the model has a digit, or the reverse, is only a suffix past the
+	 * shortened model ({@code HW90BP14357GTUFR}, {@code TQ55LST7D2025}) and only a typo when the word goes on with
+	 * the model after one or two added or dropped characters ({@code 100QNEDD87B}, {@code 50QN70B}). Past a word end, the next word is another model only if it is glued by a hyphen, slash
+	 * or dot, holds a digit and has letters and digits where the rest of the model has them ({@code ELF814-3b} for
+	 * {@code ELF8142B7158448000}, {@code ELF1014-4b} for {@code ELF10142N8009875}), so that {@code OLED83G6 4K} still
+	 * cites {@code OLED83G64LW}; a word of letters as long as the rest of the model ({@code CI-54177 ST} for
+	 * {@code CI54177NF}) is ambiguous and cites nothing. A word as long as the model, of the same shape and one
+	 * character apart, is another model wherever it differs ({@code 50QV01V} for {@code 50UV01V}). A title that cites
+	 * another model does not cite the base model (GOU-5550, GOU-5746).</li>
 	 * <li><b>Bundle</b>, in a vertical that declares {@code bundleTerms}: the title names another appliance of the
 	 * vertical, or a {@code +} or {@code ET} right after the base model adds another model
 	 * ({@code EH 6427 AD+KCT 97 FI}). A title that names a range cooker describes its own top: a term that starts with
@@ -365,7 +457,7 @@ final class SameProductProof {
 		String kept = words.kept();
 		int shortest = Math.max(KEPT_CHARACTERS, baseModel.length() - MISSING_CHARACTERS);
 		boolean cited = false;
-		boolean otherModel = false;
+		boolean otherModel = words.words().stream().anyMatch(word -> isNeighbour(word, baseModel));
 		// A citation may start anywhere, as before GOU-5550; another model starts a word
 		for (int at = 0; at < kept.length(); at++) {
 			int shared = sharedLength(kept, at, baseModel);
@@ -416,11 +508,12 @@ final class SameProductProof {
 	 * What the title holds where it leaves the base model. A model holds a digit and is written in one piece: the word
 	 * where the title leaves the model must hold a digit and, when it is not the word where the citation starts, be
 	 * glued to the previous one by a hyphen, a slash or a dot ({@code ELF814-3b}), not by a space ({@code OLED83G6 4K}).
-	 * Inside a word, another letter where the model has a letter, or another digit where it has a digit, is another
-	 * model ({@code 85P8L} for {@code 85P8K}); {@code OCEANIC} does not rival {@code OCEACCF97W4}. Past a word end, the
-	 * next word is another model when it differs by one character, of the same kind, from those it replaces
-	 * ({@code ELF814-3b} for {@code ELF8142B…}); a word of letters that replaces all of them ({@code CI-54177 ST} for
-	 * {@code CI54177NF}) is ambiguous and neither proves nor contradicts.
+	 * Inside a word, any other character is another model ({@code 85P8L} for {@code 85P8K}, {@code 65P8K} for
+	 * {@code 65P89KX1}), except a character of the other kind past the shortened model ({@code HW90BP14357GTUFR}) or
+	 * one that a typo explains ({@code 100QNEDD87B}); {@code OCEANIC} does not rival {@code OCEACCF97W4}. Past a word end, the next word is another
+	 * model when it has letters and digits where the rest of the model has them ({@code ELF814-3b} for
+	 * {@code ELF8142B…}, {@code ELF1014-4b} for {@code ELF10142N…}); a word of letters that replaces all of them
+	 * ({@code CI-54177 ST} for {@code CI54177NF}) is ambiguous and neither proves nor contradicts.
 	 *
 	 * @param words title words
 	 * @param at    position in {@code kept} where the model starts
@@ -434,23 +527,69 @@ final class SameProductProof {
 		boolean glued = index == words.wordAt(at) || !words.separators().get(index - 1).isEmpty()
 				&& words.separators().get(index - 1).chars().noneMatch(Character::isWhitespace);
 		if (!words.ends().contains(end)) {
+			if (!glued || word.chars().noneMatch(Character::isDigit)) {
+				return Departure.NONE;
+			}
 			boolean sameKind = Character.isDigit(words.kept().charAt(end)) == Character.isDigit(rest.charAt(0));
-			return sameKind && glued && word.chars().anyMatch(Character::isDigit) ? Departure.OTHER_MODEL : Departure.NONE;
+			// A letter where the model has a digit is another model too, 65P8K for 65P89KX1, unless it only changes
+			// the suffix (HW90BP14357GTUFR, TQ55LST7D2025) or adds or drops a character (100QNEDD87B, 50QN70B) (GOU-5746)
+			return sameKind || end - at < Math.max(KEPT_CHARACTERS, base.length() - MISSING_CHARACTERS)
+					&& !isTypo(words.kept(), end, words.start(index) + word.length(), rest)
+							? Departure.OTHER_MODEL
+							: Departure.NONE;
 		}
 		if (word.length() > rest.length()) {
 			return Departure.NONE;
 		}
-		int differences = 0;
 		for (int i = 0; i < word.length(); i++) {
 			if (Character.isDigit(word.charAt(i)) != Character.isDigit(rest.charAt(i))) {
 				return Departure.NONE;
 			}
-			differences += word.charAt(i) == rest.charAt(i) ? 0 : 1;
 		}
+		// Its first character differs from the model: ELF1014-4b for ELF10142N8009875 (GOU-5746)
 		if (word.chars().anyMatch(Character::isDigit)) {
-			return glued && word.length() > 1 && differences == 1 ? Departure.OTHER_MODEL : Departure.NONE;
+			return glued && word.length() > 1 ? Departure.OTHER_MODEL : Departure.NONE;
 		}
 		return word.length() == rest.length() ? Departure.AMBIGUOUS : Departure.NONE;
+	}
+
+	/**
+	 * Whether the title only adds or drops up to {@value #TYPO_CHARACTERS} characters at {@code end}: past them, the
+	 * word goes on with at least {@value #TYPO_CHECK} characters of the rest of the model ({@code 100QNEDD87B} for
+	 * {@code 100QNED87B6}, {@code 50QN70B} for {@code 50QNED70B6C}).
+	 */
+	private static boolean isTypo(String kept, int end, int wordEnd, String rest) {
+		for (int skipped = 1; skipped <= TYPO_CHARACTERS; skipped++) {
+			int added = wordEnd - end - skipped;
+			if (added >= TYPO_CHECK && added <= rest.length() && kept.regionMatches(end + skipped, rest, 0, added)) {
+				return true;
+			}
+			int dropped = Math.min(wordEnd - end, rest.length() - skipped);
+			if (dropped >= TYPO_CHECK && kept.regionMatches(end, rest, skipped, dropped)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a word is a neighbour of the base model: as long, with letters and digits at the same places, one
+	 * character apart, wherever it is ({@code 50QV01V} for {@code 50UV01V}, GOU-5746). Such a word is another model of
+	 * the range, even when it differs before {@value #RANGE_CHARACTERS} characters.
+	 */
+	private static boolean isNeighbour(String word, String baseModel) {
+		if (word.length() != baseModel.length() || word.chars().noneMatch(Character::isDigit)
+				|| word.chars().noneMatch(Character::isLetter)) {
+			return false;
+		}
+		int differences = 0;
+		for (int i = 0; i < word.length(); i++) {
+			if (Character.isDigit(word.charAt(i)) != Character.isDigit(baseModel.charAt(i))) {
+				return false;
+			}
+			differences += word.charAt(i) == baseModel.charAt(i) ? 0 : 1;
+		}
+		return differences == 1;
 	}
 
 	/** Last word end from which a shortened base model is cited, {@code -1} when none. */
@@ -465,8 +604,8 @@ final class SameProductProof {
 	}
 
 	/**
-	 * Whether a {@code +} or {@code ET} right after the base model adds another model: a word that holds a digit, or a
-	 * short word followed by one that does ({@code KCT 97}).
+	 * Whether a {@code +} or {@code ET} right after the base model adds another model: a word that holds a digit, or up
+	 * to two short words of letters followed by one that does ({@code KCT 97}, {@code GCH S 482}).
 	 *
 	 * @param words     title words
 	 * @param end       position in {@code kept} where the citation ends
@@ -489,12 +628,15 @@ final class SameProductProof {
 				|| words.kept().startsWith(baseModel, words.start(next))) {
 			return false;
 		}
-		String first = words.words().get(next);
-		if (first.chars().anyMatch(Character::isDigit)) {
-			return true;
+		for (String word : words.words().subList(next, Math.min(words.words().size(), next + CONNECTED_MODEL_WORDS))) {
+			if (word.chars().anyMatch(Character::isDigit)) {
+				return true;
+			}
+			if (word.length() > CONNECTED_MODEL_PREFIX) {
+				return false;
+			}
 		}
-		return first.length() <= CONNECTED_MODEL_PREFIX && words.words().stream().skip(next + 1L)
-				.limit(CONNECTED_MODEL_WORDS - 1L).anyMatch(word -> word.chars().anyMatch(Character::isDigit));
+		return false;
 	}
 
 	private static boolean hasTerm(List<String> words, List<List<String>> terms) {
@@ -511,13 +653,19 @@ final class SameProductProof {
 	/**
 	 * What contradicts that two pages are the same product: a lot against an appliance alone, or two lots, whose
 	 * composition the titles do not prove the same; a measure whose values have none in common and whose most frequent
-	 * values differ; between two different EPREL numbers, a label value.
+	 * values differ; between two different EPREL numbers, a label value; two colours (GOU-5890). The colour comes last,
+	 * so that a page that differs otherwise shows the other difference.
 	 *
-	 * @param page  the page judged
-	 * @param other a page already joined
+	 * <p>Two values that do not measure the same thing contradict nothing (GOU-5856): the kilograms of a washer dryer
+	 * when a page gives one capacity only, washing for one page and drying for the other; the class, and what is
+	 * computed with it, of a label from before 2021 against one of the scale in force.</p>
+	 *
+	 * @param page               the page judged
+	 * @param other              a page already joined
+	 * @param rescaledAttributes label attribute keys whose computation changed with the scale of the label
 	 * @return the contradictions, empty when nothing separates the pages
 	 */
-	static List<Evidence> contradictions(Page page, Page other) {
+	static List<Evidence> contradictions(Page page, Page other, Collection<String> rescaledAttributes) {
 		List<Evidence> evidence = new ArrayList<>();
 		String otherGtin = other.product().gtin();
 		if (page.lot() != null || other.lot() != null) {
@@ -529,6 +677,10 @@ final class SameProductProof {
 			if (otherValues == null || !Collections.disjoint(values.keySet(), otherValues.keySet())) {
 				return;
 			}
+			if (measure == Measure.KILOGRAMS && (page.washerDryer() || other.washerDryer())
+					&& (page.hasOneCapacity() || other.hasOneCapacity())) {
+				return;
+			}
 			double value = mostFrequent(values);
 			double otherValue = mostFrequent(otherValues);
 			if (measure.differ(value, otherValue)) {
@@ -537,14 +689,17 @@ final class SameProductProof {
 			}
 		});
 		if (page.eprel() != null && other.eprel() != null && !page.eprel().equals(other.eprel())) {
+			boolean rescaled = rescaledAttributes.stream()
+					.anyMatch(key -> onTwoScales(page.labels().get(key), other.labels().get(key)));
 			page.labels().forEach((key, label) -> {
 				IndexedAttribute otherLabel = other.labels().get(key);
-				if (otherLabel != null && !sameValue(label, otherLabel)) {
+				if (otherLabel != null && !(rescaled && rescaledAttributes.contains(key)) && !sameValue(label, otherLabel)) {
 					evidence.add(new Evidence(EvidenceKind.LABEL, key, label.getValue(), otherLabel.getValue(),
 							otherGtin));
 				}
 			});
 		}
+		evidence.addAll(SameProductColors.contradictions(page.colors(), other.colors(), otherGtin));
 		return evidence;
 	}
 
@@ -587,6 +742,11 @@ final class SameProductProof {
 				.min(Map.Entry.<Double, Integer>comparingByValue(Comparator.reverseOrder())
 						.thenComparing(Map.Entry.comparingByKey()))
 				.orElseThrow().getKey();
+	}
+
+	/** Whether two energy classes come from two scales: only one of them has a {@code +} ({@code A+++} and {@code A}). */
+	private static boolean onTwoScales(IndexedAttribute label, IndexedAttribute other) {
+		return label != null && other != null && label.getValue().contains("+") != other.getValue().contains("+");
 	}
 
 	private static boolean sameValue(IndexedAttribute label, IndexedAttribute other) {

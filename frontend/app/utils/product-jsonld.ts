@@ -1,3 +1,4 @@
+import { resolveAttributeValueLabelByKey } from './_product-attributes'
 import { selectPublishableMpn } from './product-mpn'
 
 export type JsonLdValue =
@@ -40,6 +41,24 @@ export interface ProductJsonLdLabels {
   color: string
   energySdr: string
   energyHdr: string
+  /** Unit of the storage in the name of a ProductGroup ("Go"). */
+  storageUnit: string
+}
+
+/**
+ * What the JSON-LD reads of `base.productGroup` (ADR 0031, GOU-5765): front-api
+ * only sends it in a category whose variants go to Google (`variants.google`).
+ */
+export interface ProductJsonLdGroup {
+  id?: string | null
+  name?: string | null
+  storage?: number | null
+  variants?: Array<{
+    gtin?: string | null
+    fullSlug?: string | null
+    shade?: string | null
+    current?: boolean | null
+  }> | null
 }
 
 export interface ProductJsonLdInput {
@@ -62,6 +81,7 @@ export interface ProductJsonLdInput {
         sku?: Set<string> | string[] | null
       } | null
       coverImagePath?: string | null
+      productGroup?: ProductJsonLdGroup | null
       gtinInfo?: {
         countryCode?: string | null
         countryName?: string | null
@@ -126,7 +146,11 @@ export interface ProductJsonLdInput {
       referentialAttributes?: Record<string, string> | null
       indexedAttributes?: Record<
         string,
-        { numericValue?: number | null }
+        {
+          value?: string | null
+          label?: string | null
+          numericValue?: number | null
+        }
       > | null
     } | null
   }
@@ -170,6 +194,7 @@ const DEFAULT_LABELS: ProductJsonLdLabels = {
   color: 'Couleur',
   energySdr: 'Etiquette energie (SDR)',
   energyHdr: 'Etiquette energie (HDR)',
+  storageUnit: 'Go',
 }
 
 const normalizeAttributeKey = (value: string): string =>
@@ -598,6 +623,99 @@ const selectAggregatedOffers = (
   return notOutOfStock.length > 0 ? notOutOfStock : offers
 }
 
+/**
+ * Colour of the Product (GOU-5841): the shade of the variant of the page,
+ * written as in the Google CSS feed (`CssProductInputMapper.shadeLabel`:
+ * « BLEU NUIT » gives « Bleu nuit »), else the label of `COLOR` in the page
+ * language. Never the value code (`BLUE`): without a label, no colour.
+ */
+const resolveProductColor = (
+  product: ProductJsonLdInput['product']
+): string | undefined => {
+  const shade = normalizeString(
+    product.base?.productGroup?.variants?.find(variant => variant.current)
+      ?.shade
+  )?.toLocaleLowerCase('fr')
+  if (shade) {
+    return shade.charAt(0).toLocaleUpperCase('fr') + shade.slice(1)
+  }
+
+  return (
+    resolveAttributeValueLabelByKey(
+      product,
+      'COLOR',
+      product.attributes?.indexedAttributes?.COLOR?.value
+    ) ?? undefined
+  )
+}
+
+/**
+ * The ProductGroup of a smartphone line (ADR 0031, § 6, GOU-5765), in the
+ * multi-page form of Google's product variants: every page of the line
+ * repeats the same group, with no `url`; `hasVariant` points at the Product
+ * node of the page and lists the other variant heads by their URL. The
+ * Product node ties back with `isVariantOf` and `inProductGroupWithID`, equal
+ * to `productGroupID`. Absent without a group of two variants or more with an
+ * ID: the page then serves the same JSON-LD as before.
+ */
+const buildProductGroup = (
+  input: ProductJsonLdInput,
+  productId: string,
+  brandName: string | undefined,
+  storageUnit: string
+): Record<string, JsonLdValue> | undefined => {
+  const group = input.product.base?.productGroup
+  const groupId = normalizeString(group?.id)
+  const variants = group?.variants ?? []
+  if (!group || !groupId || variants.length < 2) {
+    return undefined
+  }
+
+  const seen = new Set<string>()
+  const hasVariant: JsonLdValue[] = []
+  let currentListed = false
+  for (const variant of variants) {
+    if (variant.current) {
+      if (!currentListed) {
+        hasVariant.push({ '@id': productId })
+        currentListed = true
+      }
+      continue
+    }
+    const path = normalizeString(variant.fullSlug)
+    const url = path ? toAbsoluteUrl(input.site.url, path) : undefined
+    if (!url || url === input.canonicalUrl || seen.has(url)) {
+      continue
+    }
+    seen.add(url)
+    hasVariant.push({ '@type': 'Product', url })
+  }
+  if (!currentListed) {
+    hasVariant.unshift({ '@id': productId })
+  }
+  if (hasVariant.length < 2) {
+    return undefined
+  }
+
+  const storage =
+    typeof group.storage === 'number' && Number.isFinite(group.storage)
+      ? `${group.storage} ${storageUnit}`
+      : undefined
+  const name = [brandName, normalizeString(group.name), storage]
+    .filter(isNonEmptyString)
+    .join(' ')
+
+  return {
+    '@type': 'ProductGroup',
+    '@id': `${input.canonicalUrl}#productgroup`,
+    name: name || normalizeString(input.productTitle),
+    brand: brandName ? { '@type': 'Brand', name: brandName } : undefined,
+    productGroupID: groupId,
+    variesBy: ['https://schema.org/color'],
+    hasVariant,
+  }
+}
+
 export const buildProductJsonLdGraph = (
   input: ProductJsonLdInput
 ): Record<string, JsonLdValue> | null => {
@@ -932,11 +1050,7 @@ export const buildProductJsonLdGraph = (
       product.identity?.model
     ),
     sku: normalizeString(normalizeSet(product.base?.externalIds?.sku)[0]),
-    color: resolveAttributeValue(referentialAttributes, indexedAttributes, [
-      'COLOR',
-      'COULEUR GENERIQUE',
-      'NOM DE LA COULEUR',
-    ]),
+    color: resolveProductColor(product),
     additionalProperty,
     weight: weightValue
       ? {
@@ -975,6 +1089,17 @@ export const buildProductJsonLdGraph = (
     product.resources?.videos ?? []
   )
 
+  const productGroupEntry = aggregateOffer
+    ? buildProductGroup(input, productId, brandName, labels.storageUnit)
+    : undefined
+  const productNode = productGroupEntry
+    ? {
+        ...productEntry,
+        inProductGroupWithID: productGroupEntry.productGroupID,
+        isVariantOf: { '@id': productGroupEntry['@id'] },
+      }
+    : productEntry
+
   // Google flags a Product without offers, review or aggregateRating as a
   // critical Product snippets issue, and Nudger publishes no rating (D1 of
   // GOU-2694): the Product node is only emitted with a complete AggregateOffer.
@@ -982,7 +1107,8 @@ export const buildProductJsonLdGraph = (
     '@context': 'https://schema.org',
     '@graph': [
       breadcrumbEntry,
-      ...(aggregateOffer ? [productEntry] : []),
+      ...(aggregateOffer ? [productNode] : []),
+      ...(productGroupEntry ? [productGroupEntry] : []),
       webPageEntry,
       ...videoEntries,
     ],

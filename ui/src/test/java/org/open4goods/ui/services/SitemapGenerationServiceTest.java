@@ -2,6 +2,7 @@ package org.open4goods.ui.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -41,7 +43,9 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.product.ProductIndexRule;
+import org.open4goods.model.product.ProductModelGroup;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.product.VariantList;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
 import org.open4goods.model.vertical.BuyingGuide;
@@ -50,11 +54,14 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.WikiPageConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.ui.config.properties.IndexNowProperties;
 import org.open4goods.ui.config.yml.UiConfig;
+import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -395,6 +402,77 @@ class SitemapGenerationServiceTest {
 		assertThat(SitemapGenerationService.toEdition("fr-BE")).isEqualTo(Edition.FR_BE);
 		assertThat(SitemapGenerationService.toEdition("default")).isNull();
 		assertThat(SitemapGenerationService.toEdition(null)).isNull();
+	}
+
+	/**
+	 * GOU-5765: an exact duplicate of a smartphone variant points its canonical to the head of its joined pages, so it
+	 * leaves the sitemap; only when the variants are sent to Google.
+	 */
+	@Test
+	void productSitemapLeavesOutTheExactDuplicatesOfAVariantHeadOnlyWhenGoogleIsOn() throws Exception {
+		VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+				.getConfigById("smartphones");
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(smartphones));
+		when(repository.exportVerticalForSitemap(eq("smartphones"), any(), anyInt(), any(), any()))
+				.thenAnswer(call -> Stream.of(joined(product(5L, "smartphones", "5-galaxy-s25"), 5L),
+						joined(product(6L, "smartphones", "6-galaxy-s25"), 5L)));
+
+		assertThat(service.generate()).isTrue();
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc"))
+				.as("flag off: nothing changes").hasSize(2);
+
+		service.setGoogleVariantVerticals(Set.of("smartphones"));
+		assertThat(service.generate()).isTrue();
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).singleElement()
+				.asString().endsWith("/5-galaxy-s25");
+	}
+
+	/**
+	 * GOU-5783: an exact duplicate of a head that the sitemap leaves out (noindex) keeps its own canonical, so it stays
+	 * in the sitemap; read before its head or after it.
+	 */
+	@Test
+	void productSitemapKeepsTheExactDuplicateOfANoindexHead() throws Exception {
+		VerticalConfig smartphones = new VerticalsConfigService(new SerialisationService(),
+				mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+				.getConfigById("smartphones");
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(smartphones));
+		service.setGoogleVariantVerticals(Set.of("smartphones"));
+		when(repository.exportVerticalForSitemap(eq("smartphones"), any(), anyInt(), any(), any()))
+				.thenAnswer(call -> Stream.of(joined(product(6L, "smartphones", "6-galaxy-s25"), 5L),
+						joined(product(5L, "smartphones", "5-galaxy-s25"), 5L)));
+
+		assertThat(service.generate()).isTrue();
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc"))
+				.as("the head read after its duplicate").singleElement().asString().endsWith("/5-galaxy-s25");
+
+		when(repository.exportVerticalForSitemap(eq("smartphones"), any(), anyInt(), any(), any()))
+				.thenAnswer(call -> {
+					Product head = joined(product(5L, "smartphones", "5-galaxy-s25"), 5L);
+					// Neither a score nor a fresh offer: the rule of the edition leaves it out
+					head.getScores().clear();
+					head.getPrice().getOffers().clear();
+					return Stream.of(head, joined(product(6L, "smartphones", "6-galaxy-s25"), 5L));
+				});
+		assertThat(service.generate()).isTrue();
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc"))
+				.as("a noindex head: its duplicate keeps its canonical").singleElement().asString()
+				.endsWith("/6-galaxy-s25");
+	}
+
+	/** Joins a page to its head as the batch does for two pages of the same product (ADR 0031). */
+	private static Product joined(Product product, long headId) {
+		ProductModelGroup group = new ProductModelGroup();
+		group.setVertical(product.getVertical());
+		group.setRelation(ProductModelGroup.Relation.SAME_PRODUCT);
+		group.setConfidence(ProductModelGroup.Confidence.CERTAIN);
+		group.setHeadId(headId);
+		group.setVariants(new VariantList(1, List.of(new VariantList.Variant(String.valueOf(headId), 128.0, 12.0,
+				"Bleu", "BLEU NUIT", Map.of("fr", headId + "-galaxy-s25"), null))));
+		product.setModelGroup(group);
+		product.getPrice().getOffers().add(offer(NOW.minus(Duration.ofHours(5))));
+		return product;
 	}
 
 	private List<Path> leftoverTemporaryFiles() throws IOException {

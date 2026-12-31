@@ -30,6 +30,7 @@ const PLURAL_KEYS = new Set([
   'product.hero.trendPeriodDays',
   'product.hero.trendPeriodHours',
   'product.hero.trendPeriodMinutes',
+  'product.price.competition.cta',
   'product.price.shipping.delay',
   'product.vigilance.teaser.alertCount',
   'releases.sections.features.count',

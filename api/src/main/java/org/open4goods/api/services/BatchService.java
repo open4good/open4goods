@@ -9,6 +9,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
@@ -18,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.Iterator;
 import java.util.stream.Stream;
@@ -29,13 +31,17 @@ import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.api.services.aggregation.services.batch.scores.AppliedScale;
 import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
+import org.open4goods.api.services.metriks.ProductPageClicks;
 import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.product.SameProductGroups;
 import org.open4goods.model.product.TwinAttributes;
 import org.open4goods.model.product.TwinOffers;
+import org.open4goods.model.product.VariantLines;
+import org.open4goods.model.product.VariantSummaries;
 import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -47,6 +53,7 @@ import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.helpers.MessageFormatter;
 import org.open4goods.model.impactscore.ImpactScoreSnapshot;
 import org.open4goods.model.impactscore.ImpactScoreSnapshotBuilder;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
@@ -104,8 +111,24 @@ public class BatchService {
 	private EprelMatchMetrics eprelMatchMetrics = new EprelMatchMetrics(null);
 	private SameProductSettings sameProduct = SameProductSettings.DEFAULT;
 
+	/** Google clicks of the product pages, which elect the line heads (ADR 0031 section 4); none by default. */
+	private ProductPageClicks pageClicks = new ProductPageClicks(null);
+
+	/** Clicks read by the batch in progress; {@code null} until its first vertical with variants asks for them. */
+	private ClicksOfRun clicksOfRun;
+
+	/** Clicks of one batch by product id, {@code null} inside when Search Console gave none. */
+	private record ClicksOfRun(Map<Long, Long> clicks) {
+	}
+
 	/** Storage of the monthly ImpactScore snapshots; {@code null} disables them. */
 	private ImpactScoreSnapshotRepository impactScoreSnapshotRepository;
+
+	/** ImpactScore history files (GOU-5818), {@code null} when disabled. */
+	private ImpactScoreHistoryWriter impactScoreHistoryWriter;
+
+	/** Index of the weekly points of the products, built from the files of the writer (GOU-5827). */
+	private ImpactScoreHistoryIndexer impactScoreHistoryIndexer;
 
 	/** File present while a batch runs, complete or of one vertical, read by the deployments (GOU-2106). */
 	private BatchRunningMarker batchRunningMarker;
@@ -185,6 +208,28 @@ public class BatchService {
 	}
 
 	/**
+	 * Replaces the reader of the Google clicks of the product pages, read once per batch for the line heads (ADR 0031
+	 * section 4). Without it, the heads follow the master order alone.
+	 *
+	 * @param pageClicks the reader
+	 */
+	public void setPageClicks(ProductPageClicks pageClicks) {
+		this.pageClicks = pageClicks;
+	}
+
+	/** The clicks of the batch in progress, read at the first call of the batch only. */
+	synchronized Map<Long, Long> clicksOfRun() {
+		if (clicksOfRun == null) {
+			clicksOfRun = new ClicksOfRun(pageClicks.read(timings));
+		}
+		return clicksOfRun.clicks();
+	}
+
+	private synchronized void forgetClicksOfRun() {
+		clicksOfRun = null;
+	}
+
+	/**
 	 * Freezes the nightly batch during a clean reindex of the global index (ADR 0026, section 6): the score cleanup
 	 * writes without the {@code ProductIndexWriter}, so the new index would miss its writes. The realtime ingestion
 	 * and the price sweep keep running.
@@ -206,6 +251,24 @@ public class BatchService {
 	 */
 	public void setImpactScoreSnapshotRepository(ImpactScoreSnapshotRepository impactScoreSnapshotRepository) {
 		this.impactScoreSnapshotRepository = impactScoreSnapshotRepository;
+	}
+
+	/**
+	 * Enables the ImpactScore history files written after each batch of a vertical (GOU-5818).
+	 *
+	 * @param impactScoreHistoryWriter the history writer, {@code null} to disable it
+	 */
+	public void setImpactScoreHistoryWriter(ImpactScoreHistoryWriter impactScoreHistoryWriter) {
+		this.impactScoreHistoryWriter = impactScoreHistoryWriter;
+	}
+
+	/**
+	 * Sets the index updated after the history files of each vertical (GOU-5827).
+	 *
+	 * @param impactScoreHistoryIndexer the indexer, {@code null} to disable it
+	 */
+	public void setImpactScoreHistoryIndexer(ImpactScoreHistoryIndexer impactScoreHistoryIndexer) {
+		this.impactScoreHistoryIndexer = impactScoreHistoryIndexer;
 	}
 
 	/**
@@ -272,6 +335,9 @@ public class BatchService {
 	 */
 	private static final int SHARD_DEPTH = 3;
 
+	/** Most unknown words after a name written in the log of a vertical. */
+	private static final int MAX_LOGGED_UNKNOWN_WORDS = 20;
+
 	/**
 	 * Product fields read to compute the cache keys of {@code cleanOrphanResources} (see {@code Resource.path}).
 	 * {@code resources.url} is mandatory : {@code Resource.equals/hashCode} rely on it to rebuild the resources set.
@@ -300,6 +366,16 @@ public class BatchService {
 		t.setDaemon(true);
 		return t;
 	});
+
+	/** Runs the batches started by {@link #startBatch}, one at a time: a daemon thread, so it never holds the stop of the api. */
+	final ExecutorService onDemandExecutor = Executors
+			.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("on-demand-batch").factory());
+
+	/**
+	 * Current or last batch started by {@link #startBatch}. Its lock covers the start (place, marker, state) and the end:
+	 * a new batch never replaces the state of the previous one before its end is published.
+	 */
+	private final AtomicReference<OnDemandBatchStatus> onDemandStatus = new AtomicReference<>(OnDemandBatchStatus.idle());
 
 	private final AtomicReference<ResourceCleanupStatus> cleanupStatus = new AtomicReference<>(ResourceCleanupStatus.idle());
 
@@ -704,13 +780,15 @@ public class BatchService {
 	}
 
 	/**
-	 * Daily batch of every vertical ({@code batch.cron}, 13:00 by default). It is never skipped because of another
-	 * batch: it waits for its end, with a WARN, then runs (GOU-5091).
+	 * Daily batch of every vertical ({@code batch.cron}, 13:00 by default), with an optional second start in the evening
+	 * ({@code batch.evening-cron}, off by default, GOU-5869). It is never skipped because of another batch: it waits for
+	 * its end, with a WARN, then runs (GOU-5091).
 	 *
 	 * <p>The marker is held from the wait on: a deployment postponed by the batch in progress would otherwise restart
 	 * the api between the two batches, and the daily one would be lost.
 	 */
 	@Scheduled(cron = "${batch.cron:0 0 13 * * ?}")
+	@Scheduled(cron = "${batch.evening-cron:-}")
 	public void scheduledBatch() {
 		if (skippedForReindex()) {
 			return;
@@ -741,14 +819,150 @@ public class BatchService {
 	}
 
 	/**
-	 * Runs the batch of one vertical on demand.
+	 * Runs the batch of one vertical on the calling thread. {@code POST /batch/{vertical}} uses {@link #startBatch}.
 	 *
 	 * @param vertical the vertical to batch
 	 * @throws BatchAlreadyRunningException if a batch runs, complete or of one vertical: nothing is run
 	 */
 	public void batch(VerticalConfig vertical) {
-		slot.claim("batch of vertical " + vertical.getId());
+		slot.claim(nameOf(vertical));
 		runAndRelease(() -> runVertical(vertical));
+	}
+
+	private static String nameOf(VerticalConfig vertical) {
+		return "batch of vertical " + vertical.getId();
+	}
+
+	/**
+	 * Starts the batch of one vertical in the background (GOU-5867). The place and the deployment marker are taken before
+	 * this method returns, and released before the final state is published: a caller that reads it can start the next
+	 * batch at once.
+	 *
+	 * <p>The state is in memory only. When the api stops during the batch, it does not wait for it: the products queued
+	 * afterwards are refused, the marker left on disk names a dead process, and the {@code runId} is unknown after the
+	 * restart. The caller must then read the batch as failed.
+	 *
+	 * @param vertical    the vertical to batch
+	 * @param eprelReplay true to search EPREL again for the products with offers of the vertical and write them before
+	 *                    the batch, which does not run when this replay fails
+	 * @return the RUNNING state of the batch, with its {@code runId}
+	 * @throws BatchAlreadyRunningException if a batch runs, complete or of one vertical: nothing is started, and the state
+	 *                                      of the last batch on demand is kept
+	 */
+	public OnDemandBatchStatus startBatch(VerticalConfig vertical, boolean eprelReplay) {
+		synchronized (onDemandStatus) {
+			slot.claim(nameOf(vertical));
+			OnDemandBatchStatus previous = onDemandStatus.get();
+			try {
+				batchRunningMarker.begin();
+				OnDemandBatchStatus started = OnDemandBatchStatus.running(UUID.randomUUID().toString(), vertical.getId(),
+						eprelReplay, Instant.now());
+				onDemandStatus.set(started);
+				onDemandExecutor.execute(() -> {
+					OnDemandBatchStatus ended = null;
+					try {
+						ended = runOnDemand(started, vertical);
+					} finally {
+						endOnDemand(ended == null ? started.failed("Batch stopped, see the log of the api") : ended);
+					}
+				});
+				return started;
+			} catch (RuntimeException | Error e) {
+				endOnDemand(previous);
+				throw e;
+			}
+		}
+	}
+
+	/** Releases the marker, then the place, then publishes the state: whoever reads it can start the next batch. */
+	private void endOnDemand(OnDemandBatchStatus status) {
+		synchronized (onDemandStatus) {
+			try {
+				batchRunningMarker.end();
+			} finally {
+				slot.release();
+				onDemandStatus.set(status);
+			}
+		}
+	}
+
+	/** @return the current or last batch started by {@link #startBatch} since the start of the api */
+	public OnDemandBatchStatus getOnDemandStatus() {
+		return onDemandStatus.get();
+	}
+
+	/**
+	 * Runs a batch started by {@link #startBatch}, until its products are written. It first makes what was queued before
+	 * it readable, by a reference projection or by the previous batch: it writes its products whole, so an older version
+	 * loaded would erase that write. When this fails, or the EPREL replay, the batch does not run.
+	 */
+	private OnDemandBatchStatus runOnDemand(OnDemandBatchStatus started, VerticalConfig vertical) {
+		long start = System.nanoTime();
+		try {
+			IndexationRejections.Snapshot rejectionsAtStart = rejections();
+			makeQueuedProductsReadable(vertical, "its start");
+			if (started.eprelReplay()) {
+				replayEprel(vertical);
+			}
+			AtomicReference<VerticalOutcome> outcome = new AtomicReference<>();
+			BatchWrites writes = runUntilWritten(() -> outcome.set(runVertical(vertical)), rejectionsAtStart);
+			return started.ended(outcome.get(), writes.rejected(), writes.notWritten());
+		} catch (Throwable t) {
+			logger.error("Batch of vertical {} on demand failed", vertical.getId(), t);
+			timings.info("Batch of vertical {} : failed, {} s", vertical.getId(), seconds(start));
+			return started.failed(String.valueOf(t));
+		}
+	}
+
+	/**
+	 * Waits until the products queued so far are written, then makes them visible to the searches a batch loads its
+	 * products with.
+	 *
+	 * @param moment what they were queued before, for the message
+	 * @throws IllegalStateException if they are not written in time; a failure of the refresh is thrown too
+	 */
+	private void makeQueuedProductsReadable(VerticalConfig vertical, String moment) {
+		String notWritten = awaitQueuedProducts(moment);
+		if (notWritten != null) {
+			throw new IllegalStateException("Batch not run: " + notWritten);
+		}
+		dataRepository.refreshVertical(vertical.getId());
+	}
+
+	/**
+	 * Searches EPREL again for every product with offers of the vertical, excluded ones included, whatever the date of
+	 * its last search, then waits until they are written and readable by the batch that follows. Like the batch, each
+	 * page gets the realtime offers written since the load just before it is queued.
+	 *
+	 * <p>The products Elasticsearch refuses do not stop it: they cannot be told apart from those of the feeds, and are
+	 * counted with those of the batch. Any failure of the read, of an EPREL search, of the wait or of the refresh is
+	 * thrown.
+	 */
+	private void replayEprel(VerticalConfig vertical) {
+		long start = System.nanoTime();
+		List<Product> products;
+		try (Stream<Product> stream = dataRepository.getProductsMatchingVerticalId(vertical)) {
+			products = stream.filter(product -> offeredInCohort(product, vertical)).toList();
+		}
+		try {
+			for (int from = 0; from < products.size(); from += INDEXATION_PAGE_SIZE) {
+				List<Product> page = products.subList(from, Math.min(from + INDEXATION_PAGE_SIZE, products.size()));
+				Map<Product, Long> loadedVersions = new IdentityHashMap<>();
+				page.forEach(product -> loadedVersions.put(product, product.getLastChange()));
+				completionFacadeService.replayEprel(page, vertical);
+				offerMerger.apply(page, loadedVersions);
+				dataRepository.addToFullindexationQueue(page);
+			}
+		} catch (RuntimeException e) {
+			// The place and the marker are held until the pages already queued are written
+			String notWritten = awaitQueuedProducts("its end");
+			if (notWritten != null) {
+				timings.warn("EPREL replay of vertical {} stopped, but {}", vertical.getId(), notWritten);
+			}
+			throw e;
+		}
+		makeQueuedProductsReadable(vertical, "the end of the EPREL replay");
+		timings.info("EPREL replay of vertical {} : {} products in {} s", vertical.getId(), products.size(), seconds(start));
 	}
 
 	private boolean skippedForReindex() {
@@ -756,6 +970,13 @@ public class BatchService {
 			timings.info("Batch skipped: clean reindex of the global index in progress (product-index.reindex-target)");
 		}
 		return frozenForReindex;
+	}
+
+	/**
+	 * @return the name of the batch in progress, complete or of one vertical, {@code null} without one
+	 */
+	public String runningBatch() {
+		return slot.running();
 	}
 
 	/**
@@ -770,13 +991,7 @@ public class BatchService {
 		try {
 			batchRunningMarker.begin();
 			try {
-				IndexationRejections.Snapshot rejectionsAtStart = rejections();
-				try {
-					batch.run();
-				} finally {
-					awaitProductsWritten();
-					logRejections(rejectionsAtStart);
-				}
+				runUntilWritten(batch, rejections());
 			} finally {
 				batchRunningMarker.end();
 			}
@@ -786,21 +1001,66 @@ public class BatchService {
 	}
 
 	/**
+	 * How the products of a batch were written.
+	 *
+	 * @param rejected   products Elasticsearch refused since the start of the batch, those of the feeds included
+	 * @param notWritten why some of its products may not be written, {@code null} when they all left the queue
+	 */
+	private record BatchWrites(long rejected, String notWritten) {
+	}
+
+	/**
+	 * Runs a batch, then waits for the write of its products, failure included. The caller holds the place and the marker.
+	 *
+	 * @param rejectionsAtStart the rejections counted at the start of the run
+	 */
+	private BatchWrites runUntilWritten(Runnable batch, IndexationRejections.Snapshot rejectionsAtStart) {
+		forgetClicksOfRun();
+		try {
+			String notWritten;
+			long rejected;
+			try {
+				batch.run();
+			} finally {
+				notWritten = awaitProductsWritten();
+				rejected = logRejections(rejectionsAtStart);
+			}
+			return new BatchWrites(rejected, notWritten);
+		} finally {
+			forgetClicksOfRun();
+		}
+	}
+
+	/**
+	 * Waits for the products of a batch that ran, see {@link #awaitQueuedProducts}.
+	 *
+	 * @return {@code null} once they are written, else the reason, also logged in WARN
+	 */
+	private String awaitProductsWritten() {
+		String notWritten = awaitQueuedProducts("its end");
+		if (notWritten != null) {
+			timings.warn(Thread.currentThread().isInterrupted() ? "Batch over, {}" : "Batch over, but {}", notWritten);
+		}
+		return notWritten;
+	}
+
+	/**
 	 * Waits until the products queued so far are written, without those the feeds queue meanwhile, at most
 	 * {@code indexation-config.batch-write-timeout}.
+	 *
+	 * @param moment what they were queued before, for the message
+	 * @return {@code null} once they are, else the reason
 	 */
-	private void awaitProductsWritten() {
+	private String awaitQueuedProducts(String moment) {
 		IndexationConfig conf = apiProperties == null ? null : apiProperties.getIndexationConfig();
 		Duration timeout = (conf == null ? new IndexationConfig() : conf).getBatchWriteTimeout();
 		try {
 			long left = dataRepository.awaitQueuedProductsWritten(timeout);
-			if (left > 0) {
-				timings.warn("Batch over, but up to {} products queued before its end are not written (wait of {} s at most)",
-						left, timeout.toSeconds());
-			}
+			return left == 0 ? null : "up to " + left + " products queued before " + moment + " are not written (wait of "
+					+ timeout.toSeconds() + " s at most)";
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			timings.warn("Batch over, wait for the write of its products interrupted: the api stops");
+			return "wait for the write of its products interrupted: the api stops";
 		}
 	}
 
@@ -845,13 +1105,15 @@ public class BatchService {
 	 * index. Called once the products of the batch are written: only those left by a wait that ran out are missing.
 	 *
 	 * @param atStart the rejections counted at the start of the batch
+	 * @return the products refused since then
 	 */
-	private void logRejections(IndexationRejections.Snapshot atStart) {
+	private long logRejections(IndexationRejections.Snapshot atStart) {
 		IndexationRejections.Snapshot rejected = rejections().since(atStart);
 		if (rejected.total() > 0) {
 			timings.warn("Batch : {} products rejected by Elasticsearch since the start of batch, not written : {}",
 					rejected.total(), rejected.byCause());
 		}
+		return rejected.total();
 	}
 
 	/**
@@ -983,8 +1245,9 @@ public class BatchService {
 	 * <p>The caller holds the {@link #slot} and the marker.
 	 *
 	 * @param vertical the vertical to batch
+	 * @return whether its products were queued for indexation, and the ImpactScore alerts of this batch
 	 */
-	void runVertical(VerticalConfig vertical) {
+	VerticalOutcome runVertical(VerticalConfig vertical) {
 		Set<Product> allProducts = new HashSet<>();
 		long start = System.nanoTime();
 		timings.info("Batch of vertical {} : start", vertical.getId());
@@ -1052,6 +1315,7 @@ public class BatchService {
 		//  Scoring
 		////////////////////
 
+		List<ImpactScoreBatchGuard.Violation> alerts = List.of();
 
 		try {
 			// The aggregation replays the taxonomy after the EPREL completion: the vertical can change again
@@ -1059,23 +1323,31 @@ public class BatchService {
 			// We only score the products that are not excluded
 			Set<Product> scorable = cohort.stream().filter(e-> !e.isExcluded()).collect(Collectors.toSet());
 			logger.info("Will score {} products on a total of {}", scorable.size(), cohort.size());
-			aggregationFacadeService.score(vertical, scorable);
+			Map<String, AppliedScale> scales = aggregationFacadeService.score(vertical, scorable);
 			clearObsoleteScores(allProducts, vertical);
-			if (!impactScoreChecksPass(vertical, scorable)) {
+			ImpactScoreBatchGuard.Report checks = impactScoreChecks(vertical, scorable);
+			alerts = checks.violations();
+			if (checks.blocking()) {
 				timings.info("Batch of vertical {} : not indexed, ImpactScore checks failed, {} s", vertical.getId(), seconds(start));
-				return;
+				return VerticalOutcome.notIndexed("ImpactScore checks failed", alerts);
 			}
 			snapshotImpactScore(vertical, cohort);
+			if (impactScoreHistoryWriter != null) {
+				impactScoreHistoryWriter.write(vertical, cohort, scales);
+			}
+			if (impactScoreHistoryIndexer != null) {
+				impactScoreHistoryIndexer.index(vertical.getId());
+			}
 		} catch (Exception e) {
 			// Scores are cleared before being rebuilt: indexing now would persist partial results
 			logger.error("Scoring failed for vertical {} : nothing is indexed for this run", vertical.getId(), e);
 			timings.info("Batch of vertical {} : not indexed, scoring failed, {} s", vertical.getId(), seconds(start));
-			return;
+			return VerticalOutcome.notIndexed("scoring failed: " + e, alerts);
 		}
 		long scored = System.nanoTime();
 
 		assignDuplicateGroups(allProducts, vertical);
-		assignSameProductGroups(allProducts, vertical, sameProduct);
+		assignSameProductGroups(allProducts, vertical, sameProduct, this::clicksOfRun);
 
 		////////////////////
 		//  Persisting
@@ -1103,12 +1375,15 @@ public class BatchService {
 			logger.error("Reconciliation of the index of vertical {} failed, retried at the next batch", vertical.getId(), e);
 		}
 		long end = System.nanoTime();
-		timings.info("Batch of vertical {} : end in {} s ({} products, {} completed) ; load and classification {} s, "
-				+ "completion {} s, aggregation {} s, scoring {} s, indexation queue {} s, rejected={}", vertical.getId(),
+		String endLine = MessageFormatter.arrayFormat("Batch of vertical {} : end in {} s ({} products, {} completed) ; "
+				+ "load and classification {} s, completion {} s, aggregation {} s, scoring {} s, indexation queue {} s, "
+				+ "rejected={}", new Object[] { vertical.getId(),
 				(end - start) / 1_000_000_000L, allProducts.size(), products.size(), (loaded - start) / 1_000_000_000L,
 				(completed - loaded) / 1_000_000_000L, (aggregated - completed) / 1_000_000_000L,
 				(scored - aggregated) / 1_000_000_000L, (end - scored) / 1_000_000_000L,
-				rejections().total() - rejectedAtStart);
+				rejections().total() - rejectedAtStart }).getMessage();
+		timings.info("{}", endLine);
+		return new VerticalOutcome(endLine, null, alerts);
 	}
 
 	/**
@@ -1165,6 +1440,21 @@ public class BatchService {
 	 */
 	static void assignSameProductGroups(Collection<Product> products, VerticalConfig vertical,
 			SameProductSettings settings) {
+		assignSameProductGroups(products, vertical, settings, () -> null);
+	}
+
+	/**
+	 * Same, the line heads of a vertical with variants being the pages with the most Google clicks (ADR 0031
+	 * section 4).
+	 *
+	 * @param products every product of the vertical, with its duplicate group
+	 * @param vertical the vertical being batched
+	 * @param settings environment list and corrections table
+	 * @param clicks   clicks by product id of the batch, asked only by a vertical with variants; {@code null} gives
+	 *                 the master order alone
+	 */
+	static void assignSameProductGroups(Collection<Product> products, VerticalConfig vertical,
+			SameProductSettings settings, Supplier<Map<Long, Long>> clicks) {
 		try {
 			List<Product> cohort = new ArrayList<>();
 			for (Product product : products) {
@@ -1179,20 +1469,15 @@ public class BatchService {
 			}
 			long now = System.currentTimeMillis();
 			Duration maxOfferAge = Duration.ofMillis(ProductRepository.VALID_UNTIL_DURATION);
+			if (VariantLines.isConcerned(vertical)) {
+				assignVariantLines(cohort, vertical, settings, now, maxOfferAge, clicks.get());
+				return;
+			}
 			boolean enabled = SameProductGroups.isEnabled(vertical, settings.enabledVerticals());
 			SameProductGroups.Report report = SameProductGroups.assign(cohort, vertical, settings.corrections(), now,
 					maxOfferAge);
 			if (enabled) {
-				TwinOffers.groups(cohort).values().forEach(group -> {
-					group.forEach(page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge)));
-					try {
-						group.forEach(page -> page.getModelGroup().setTwinAttributes(
-								TwinAttributes.of(page, group, vertical.getAttributesConfig())));
-					} catch (RuntimeException e) {
-						logger.error("Attributes of the twins could not be computed for the group {} of vertical {}",
-								group.getFirst().getModelGroup().getGtins(), vertical.getId(), e);
-					}
-				});
+				joinTwins(cohort, vertical, now, maxOfferAge);
 			}
 			timings.info("Same product proof of vertical {} (joined view {}) : {} certain pages, {} unproven, {} "
 					+ "contradicted, {} corrected by the table, {} pages joined in {} groups", vertical.getId(),
@@ -1205,14 +1490,51 @@ public class BatchService {
 	}
 
 	/**
+	 * Names, proof and lines of a vertical whose matrix declares variant axes (ADR 0031, GOU-5759), instead of the
+	 * same product rule of the duplicate groups. Computed whatever {@code variants.enabled}; the exact duplicates of a
+	 * line only get the offers and attributes of their twins once the flag or the environment list turns it on. The
+	 * heads are the pages with the most clicks, then the master order; without clicks, the master order alone.
+	 */
+	private static void assignVariantLines(List<Product> cohort, VerticalConfig vertical, SameProductSettings settings,
+			long now, Duration maxOfferAge, Map<Long, Long> clicks) {
+		boolean enabled = VariantLines.isEnabled(vertical, settings.variantVerticals());
+		VariantLines.Report report = VariantLines.assign(cohort, vertical, settings.corrections(), now, maxOfferAge,
+				clicks);
+		VariantSummaries.assign(cohort, vertical, now, maxOfferAge);
+		if (enabled) {
+			joinTwins(cohort, vertical, now, maxOfferAge);
+		}
+		timings.info("Variant lines of vertical {} (variants {}) : {} named pages, {} certain, {} unproven, {} "
+				+ "contradicted, {} corrected by the table, {} pages in {} lines, {} pages joined as the same product, "
+				+ "{} pages with an unknown word after the name {}", vertical.getId(),
+				enabled ? "enabled" : "disabled", report.named(), report.certain(), report.unproven(),
+				report.contradicted(), report.corrected(), report.linedPages(), report.lines(), report.samePages(),
+				report.unknownWordPages(), report.unknownWords().entrySet().stream().limit(MAX_LOGGED_UNKNOWN_WORDS).toList());
+	}
+
+	/** The offers and missing attributes of their twins on the pages joined as one product (GOU-5504, GOU-5506). */
+	private static void joinTwins(List<Product> cohort, VerticalConfig vertical, long now, Duration maxOfferAge) {
+		TwinOffers.groups(cohort).values().forEach(group -> {
+			group.forEach(page -> page.getModelGroup().setTwins(TwinOffers.of(page, group, now, maxOfferAge)));
+			try {
+				group.forEach(page -> page.getModelGroup().setTwinAttributes(
+						TwinAttributes.of(page, group, vertical.getAttributesConfig())));
+			} catch (RuntimeException e) {
+				logger.error("Attributes of the twins could not be computed for the group {} of vertical {}",
+						group.getFirst().getModelGroup().getGtins(), vertical.getId(), e);
+			}
+		});
+	}
+
+	/**
 	 * Runs the ImpactScore checks (GOU-1895). A blocking violation forbids the indexation, like a scoring failure.
 	 * A failure of the guard itself never blocks: the alert would then hide the data it is meant to protect.
 	 *
 	 * @param vertical the vertical being batched
 	 * @param scorable the products just scored
-	 * @return false when the indexation must not happen
+	 * @return the report of the checks: a blocking one forbids the indexation
 	 */
-	private boolean impactScoreChecksPass(VerticalConfig vertical, Collection<Product> scorable) {
+	private ImpactScoreBatchGuard.Report impactScoreChecks(VerticalConfig vertical, Collection<Product> scorable) {
 		try {
 			eprelMatchMetrics.record(vertical.getId(), scorable);
 		} catch (RuntimeException e) {
@@ -1222,12 +1544,13 @@ public class BatchService {
 			ImpactScoreBatchGuard.Report report = impactScoreGuard.verify(vertical, scorable);
 			if (report.blocking()) {
 				logger.error("ImpactScore checks failed for vertical {} : nothing is indexed for this run", vertical.getId());
-				return false;
 			}
+			return report;
 		} catch (RuntimeException e) {
 			logger.error("ImpactScore checks could not run for vertical {}", vertical.getId(), e);
+			return new ImpactScoreBatchGuard.Report(vertical.getId(), null, List.of(new ImpactScoreBatchGuard.Violation(
+					ImpactScoreBatchGuard.Severity.WARNING, "CHECKS_NOT_RUN", "the checks could not run: " + e)));
 		}
-		return true;
 	}
 
 	/**

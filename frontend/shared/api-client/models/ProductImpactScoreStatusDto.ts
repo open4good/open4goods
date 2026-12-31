@@ -64,7 +64,7 @@ export interface ProductImpactScoreStatusDto {
    */
   totalCriteriaCount?: number | null
   /**
-   * Position among the products rated by the vertical's last scoring run, 1 = best. Tied products share a position: 1 plus the number of rated products strictly better. Null when not rated, and for a rated product that the last run did not rank (no offer at that run: it keeps its score, not its rank)
+   * Position among the products rated by the vertical's last scoring run, 1 = best. Tied products share a position: 1 plus the number of rated products strictly better, or placed before it when the vertical reserves its first places. Null when not rated, and for a rated product that the last run did not rank (no offer at that run: it keeps its score, not its rank)
    */
   position?: number | null
   /**
@@ -72,7 +72,7 @@ export interface ProductImpactScoreStatusDto {
    */
   ratedCount?: number | null
   /**
-   * Whole percent of the other rated products strictly worse than this product (ties are not counted), rounded down so that it agrees with level; null when position is null or the product is alone
+   * Whole percent of the other rated products strictly worse than this product (ties are not counted), or placed after it when the vertical reserves its first places, rounded down so that it agrees with level; null when position is null or the product is alone
    */
   betterThanPercent?: number | null
   /**
@@ -83,6 +83,10 @@ export interface ProductImpactScoreStatusDto {
    * Brand part of the ImpactScore: the brand criteria of the vertical's active matrix (BRAND_RELIABILITY, GOU-4406), each with its value and source, or NO_VALUE. Out of the coverage: never counted in realWeightCoverage nor in the criteria counts. Absent when no brand criterion is active for the vertical, so that the JSON is unchanged
    */
   brandCriteria?: Array<ProductImpactScoreBrandCriterionDto> | null
+  /**
+   * How the reserved places of the vertical (reservedPlaces of its impact score configuration, GOU-5744) move this product from the order of the scores: RESERVED when it comes before at least one product with a strictly better score, HELD_BACK when at least one product with a strictly lower score comes before it. Absent otherwise, for a product placed behind others of the same score only too, so that the JSON is unchanged
+   */
+  placement?: ProductImpactScoreStatusDtoPlacementEnum | null
 }
 
 /**
@@ -107,6 +111,16 @@ export const ProductImpactScoreStatusDtoNotRatedReasonEnum = {
 } as const
 export type ProductImpactScoreStatusDtoNotRatedReasonEnum =
   (typeof ProductImpactScoreStatusDtoNotRatedReasonEnum)[keyof typeof ProductImpactScoreStatusDtoNotRatedReasonEnum]
+
+/**
+ * @export
+ */
+export const ProductImpactScoreStatusDtoPlacementEnum = {
+  Reserved: 'RESERVED',
+  HeldBack: 'HELD_BACK',
+} as const
+export type ProductImpactScoreStatusDtoPlacementEnum =
+  (typeof ProductImpactScoreStatusDtoPlacementEnum)[keyof typeof ProductImpactScoreStatusDtoPlacementEnum]
 
 /**
  * Check if a given object implements the ProductImpactScoreStatusDto interface.
@@ -210,6 +224,12 @@ export function ProductImpactScoreStatusDtoFromJSONTyped(
           : (json['brandCriteria'] as Array<any>).map(
               ProductImpactScoreBrandCriterionDtoFromJSON
             ),
+    placement:
+      json['placement'] === undefined
+        ? undefined
+        : json['placement'] === null
+          ? null
+          : json['placement'],
   }
 }
 
@@ -247,5 +267,6 @@ export function ProductImpactScoreStatusDtoToJSONTyped(
         : (value['brandCriteria'] as Array<any>).map(
             ProductImpactScoreBrandCriterionDtoToJSON
           ),
+    placement: value['placement'],
   }
 }

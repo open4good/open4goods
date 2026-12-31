@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.ToLongFunction;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -376,9 +377,27 @@ public final class ProductDuplicateGroups {
 	 */
 	static Product electWinner(Collection<Product> eligible, String baseModel, VerticalConfig vertical,
 			long nowMillis, Duration maxOfferAge) {
+		return electWinner(eligible, baseModel, vertical, nowMillis, maxOfferAge, product -> 0L);
+	}
+
+	/**
+	 * The page with the most clicks, then the page the master order puts first (ADR 0031 section 4).
+	 *
+	 * @param eligible    indexable pages of the group
+	 * @param baseModel   base model of the group
+	 * @param vertical    the vertical
+	 * @param nowMillis   current instant, epoch milliseconds
+	 * @param maxOfferAge maximum age of an active offer
+	 * @param clicks      clicks of a page, 0 when unknown
+	 * @return the winner, {@code null} when no page is eligible
+	 */
+	static Product electWinner(Collection<Product> eligible, String baseModel, VerticalConfig vertical,
+			long nowMillis, Duration maxOfferAge, ToLongFunction<Product> clicks) {
+		Comparator<Candidate> order = Comparator.<Candidate>comparingLong(candidate -> clicks.applyAsLong(
+				candidate.product())).reversed().thenComparing(MASTER_ORDER);
 		return eligible.stream()
 				.map(product -> candidate(product, baseModel, vertical, nowMillis, maxOfferAge))
-				.min(MASTER_ORDER)
+				.min(order)
 				.map(Candidate::product)
 				.orElse(null);
 	}

@@ -24,11 +24,28 @@ springdoc:
 # exposes the matrix and the revision. An activation changes both application files in the same PR.
 impactscore:
   brand-reliability-verticals: ""
+  # Verticals whose first places go to the products whose criteria are filled in enough (v2.reservedPlaces of
+  # impactscores/<vertical>.yml, GOU-5744): the order changes, no score does. Blank: none. A vertical without that block
+  # (air-conditioner) stops the start. Must equal the value of the api, profile by profile.
+  reserved-places-verticals: ""
 
 # Verticals whose joined pages of the same product are used in this environment, whatever sameProduct.enabled of their
 # YAML (ADR 0027, GOU-5502). Must equal the value of the api, profile by profile (BrandCriteriaVerticalsParityTest).
 same-product:
   enabled-verticals: ""
+  # Verticals whose separate pages link their near model (base.nearModel, GOU-5753) in this environment, whatever
+  # sameProduct.nearModel of their YAML. front-api only.
+  near-model-verticals: ""
+
+# Variants of one model (ADR 0031, GOU-5759). enabled-verticals: verticals whose lines and exact duplicates are used in
+# this environment whatever variants.enabled of their YAML; must equal the value of the api, profile by profile
+# (BrandCriteriaVerticalsParityTest). google-verticals: verticals whose variants are sent to Google whatever
+# variants.google of their YAML (ProductGroup, canonical of the exact duplicates, GOU-5765); must equal the value of
+# the ui, whose sitemap follows it, and is not read by the CSS feed. Empty: the lines stored by the batch change no
+# answer.
+variants:
+  enabled-verticals: ""
+  google-verticals: ""
 
 # Verticals whose searches read their own products index products-v-<id> (ADR 0026, GOU-4937). Must equal the value of
 # the api, which creates the indexes, and hold every configured vertical (BrandCriteriaVerticalsParityTest). An index

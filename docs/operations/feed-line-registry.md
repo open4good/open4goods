@@ -37,6 +37,30 @@ skipped: their offers are written at each pass, as in `off`.
 3. Set `feed.indexation.line-registry: on` in the configuration of the environment, then restart the api.
 4. The first pass sends every line: `on` does not read the files of `measure`. Lines are skipped from the second pass.
 
+## During a batch
+
+While a batch runs, complete or of one vertical, the offers of the GTINs the registry no longer holds are neither read
+nor written (GOU-5871). The batch computes prices again without always moving `lastChange`: a product read before it
+would overwrite them. The runs are still merged, and their `*.absent` files wait. Each pause has two INFO lines,
+logger `FeedLineAbsentOffers`:
+
+```text
+Offers of the GTINs the feed line registry no longer holds paused: scheduled full batch in progress
+Offers of the GTINs the feed line registry no longer holds resumed after a pause of 5315 s
+```
+
+- The first check after the batch, one minute later at most, refreshes the products index, then goes on.
+- An offer whose GTIN was let go during a batch keeps its `expiresAt` for the time of the batch. Where
+  `api.offer-expiry.by-feed-read` is `on` and a complete pass let the GTIN go, the aggregation does not wait for it:
+  it asks the registry, which no longer holds the GTIN.
+- A batch that starts during a check stops it before its next page of 500 products: the page read is written.
+- The 24 h after which a product is given up leave out the time skipped for a batch. The pauses are kept in memory: a
+  restart forgets those before it.
+- Outside the batches, 20,000 products a minute are handled, 1.2 million an hour. By default the pass of the night
+  starts at 23:13 and the batch at 13:00; beta has a second batch at 20:00, from Sunday to Thursday. A merge made
+  while a batch runs waits for its end. If the lines `resumed` are followed by files that never empty before the next
+  `paused`, the batches leave too little time: `*.absent` files pile up in the `feed-line-registry` folder.
+
 ## Turn off
 
 1. Set `feed.indexation.line-registry: off` (or `measure`), then restart the api. At startup it deletes the states of
@@ -86,4 +110,4 @@ Signs to look at:
   feed before its offers come back.
 - `WARN` or `ERROR` lines of `FeedLineRegistryService` and `FeedLineAbsentOffers` in the api log: a state not read and
   started from nothing, a merge that failed (the state is deleted, every line is sent again), products that could not
-  be written within 24 h (their offers end with their `expiresAt`).
+  be written within 24 h, batches left out (their offers end with their `expiresAt`).

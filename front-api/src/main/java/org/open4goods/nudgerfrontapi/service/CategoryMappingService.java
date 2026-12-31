@@ -18,6 +18,7 @@ import org.open4goods.model.vertical.BuyingGuide;
 import org.open4goods.model.vertical.FeatureGroup;
 import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.SubsetCriteria;
@@ -44,6 +45,7 @@ import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreAuditDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreAuditSourceDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScorePositionLabelDto;
+import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreReservedPlacesDto;
 import org.open4goods.nudgerfrontapi.dto.category.NudgeToolConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.NudgeToolScoreDto;
 import org.open4goods.nudgerfrontapi.dto.category.NudgeToolSubsetGroupDto;
@@ -134,7 +136,15 @@ public class CategoryMappingService {
                 defaultSet(verticalConfig.getAggregatedScores()),
                 mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, edition),
                 mapVerticalSubCategories(verticalConfig.getSubCategories(), edition),
-                editionIndexingService.categoryAlternates(verticalConfig, edition));
+                editionIndexingService.categoryAlternates(verticalConfig, edition),
+                mapReservedPlaces(verticalConfig.getImpactScoreConfig()));
+    }
+
+    /** First places the vertical reserves in this environment (GOU-5744), {@code null} for none. */
+    private static ImpactScoreReservedPlacesDto mapReservedPlaces(ImpactScoreConfig config) {
+        ImpactScoreReservedPlaces reserved = config == null ? null : config.reservedPlaces();
+        return reserved == null ? null
+                : new ImpactScoreReservedPlacesDto(reserved.getPlaces(), reserved.getMinRealWeightCoverage());
     }
 
     /**
@@ -582,7 +592,8 @@ public class CategoryMappingService {
                 mapImpactScoreAudit(impactScoreConfig, edition),
                 brandWeights == null ? null : Boolean.TRUE,
                 brandWeights,
-                brandWeights == null ? null : impactScoreBrandSourceService.sources(verticalConfig));
+                brandWeights == null ? null : impactScoreBrandSourceService.sources(verticalConfig),
+                mapReservedPlaces(impactScoreConfig));
     }
 
 

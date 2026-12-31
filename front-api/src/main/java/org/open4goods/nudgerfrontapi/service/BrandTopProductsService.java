@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -50,6 +51,7 @@ import com.github.benmanes.caffeine.cache.LoadingCache;
 import com.github.benmanes.caffeine.cache.Ticker;
 
 import co.elastic.clients.elasticsearch._types.FieldValue;
+import co.elastic.clients.elasticsearch._types.SortOptions;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import jakarta.annotation.PreDestroy;
 
@@ -68,7 +70,8 @@ import jakarta.annotation.PreDestroy;
  * normalized), of one duplicate group or joined into one model ({@code modelGroup}) give their best ranked page
  * only. The duplicate group counts whatever the proof on its pages ({@link ProductModelGroup.Confidence}), as in the
  * sitemap;</li>
- * <li>ordered by decreasing ImpactScore, then by GTIN; at most {@value #MAX_PRODUCTS}.</li>
+ * <li>ordered as the list of the vertical: the reserved places first ({@link ReservedPlaces}, GOU-5744), then by
+ * decreasing ImpactScore, then by GTIN; at most {@value #MAX_PRODUCTS}.</li>
  * </ul>
  *
  * <p>The search of a brand, vertical and edition is read page by page until enough distinct models are kept, up to
@@ -233,11 +236,13 @@ public class BrandTopProductsService {
         Sort order = Sort.by(Sort.Order.desc(BrandScoreService.SCORE_FIELD))
                 .and(Sort.by(ProductRepository.stableSortTieBreak()));
         Query query = Query.of(q -> q.bool(b -> b.filter(rated).filter(brand)));
+        Optional<SortOptions> reservedPlaces = ReservedPlaces.sort(repository, vertical);
         List<Product> products = new ArrayList<>();
         List<TopProduct> kept = List.of();
         for (int page = 0; page < MAX_PAGES; page++) {
-            SearchHits<Product> hits = repository.searchVertical(new NativeQueryBuilder()
-                    .withQuery(query)
+            NativeQueryBuilder search = new NativeQueryBuilder().withQuery(query);
+            reservedPlaces.ifPresent(search::withSort);
+            SearchHits<Product> hits = repository.searchVertical(search
                     .withPageable(PageRequest.of(page, PAGE_SIZE, order))
                     .withSourceFilter(ProductRepository.customSourceFilter(null, UNREAD_FIELDS))
                     .build(), verticalId);
@@ -261,7 +266,7 @@ public class BrandTopProductsService {
      * @param products rated products of the brand in the vertical, in any order
      * @param vertical their vertical
      * @param edition  edition of the brand page
-     * @return at most {@link #KEPT_PRODUCTS} products, by decreasing ImpactScore then GTIN
+     * @return at most {@link #KEPT_PRODUCTS} products, in the order of the class description
      */
     List<TopProduct> select(List<Product> products, VerticalConfig vertical, Edition edition) {
         long now = clock.millis();
@@ -287,7 +292,9 @@ public class BrandTopProductsService {
             candidates.add(new Candidate(product, new TopProduct(product.getId(), name, fullSlug, score.getValue(),
                     activeUntil)));
         }
-        candidates.sort(Comparator.comparingDouble((Candidate c) -> c.top().impactScore()).reversed()
+        Comparator<Candidate> byScore = Comparator.comparingDouble((Candidate c) -> c.top().impactScore()).reversed();
+        candidates.sort((ReservedPlaces.isActive(vertical)
+                ? Comparator.comparing(Candidate::product, ReservedPlaces.FIRST).thenComparing(byScore) : byScore)
                 .thenComparingLong(c -> c.top().gtin()));
         Set<String> models = new HashSet<>();
         List<TopProduct> kept = new ArrayList<>();
@@ -305,7 +312,8 @@ public class BrandTopProductsService {
     /**
      * Keys of the model of a product: its brand and model once normalized, as the Top 5 of the category hubs
      * ({@code frontend/app/utils/_distinct-models.ts}, GOU-4605), its duplicate group and the head of its joined pages
-     * ({@code modelGroup}) when it has them, otherwise its own GTIN. Two products sharing one key are the same model.
+     * ({@code modelGroup}, not yet for a variant line of ADR 0031) when it has them, otherwise its own GTIN. Two
+     * products sharing one key are the same model.
      *
      * @param product product
      * @return its model keys, at least one
@@ -322,7 +330,9 @@ public class BrandTopProductsService {
             keys.add(StringUtils.isNotBlank(group.getKey()) ? "group:" + group.getKey() : "master:" + group.getMasterId());
         }
         ProductModelGroup joined = product.getModelGroup();
-        if (joined != null && joined.getHeadId() != null && Objects.equals(joined.getVertical(), product.getVertical())) {
+        // A variant line (ADR 0031) merges nothing until a later lot lets the lists read it
+        if (joined != null && joined.getHeadId() != null && joined.getLineKey() == null
+                && Objects.equals(joined.getVertical(), product.getVertical())) {
             keys.add("head:" + joined.getHeadId());
         }
         if (keys.isEmpty()) {

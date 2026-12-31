@@ -20,11 +20,25 @@ public class SameProductProperties {
     /** Vertical ids whose joined pages are used whatever their YAML flag. */
     private Set<String> enabledVerticals = new LinkedHashSet<>();
 
+    /**
+     * Vertical ids whose separate pages link their near model whatever their YAML flag {@code sameProduct.nearModel}
+     * (GOU-5753). Read by front-api only.
+     */
+    private Set<String> nearModelVerticals = new LinkedHashSet<>();
+
     public Set<String> getEnabledVerticals() {
         return enabledVerticals;
     }
 
     public void setEnabledVerticals(Set<String> enabledVerticals) {
         this.enabledVerticals = enabledVerticals == null ? new LinkedHashSet<>() : enabledVerticals;
+    }
+
+    public Set<String> getNearModelVerticals() {
+        return nearModelVerticals;
+    }
+
+    public void setNearModelVerticals(Set<String> nearModelVerticals) {
+        this.nearModelVerticals = nearModelVerticals == null ? new LinkedHashSet<>() : nearModelVerticals;
     }
 }

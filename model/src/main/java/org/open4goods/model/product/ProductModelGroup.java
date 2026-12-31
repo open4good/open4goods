@@ -16,6 +16,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * object is written whatever the vertical's {@code sameProduct} flag, so that the proof can be measured before a
  * vertical is turned on, except {@link #getTwins()} and {@link #getTwinAttributes()}. It changes neither {@code duplicateGroup}, nor the offers of the
  * page, nor the scores.</p>
+ *
+ * <p>In a vertical with variants (ADR 0031, {@link VariantLines}), it is stored on every page with a commercial name,
+ * and also carries the name, the line and the shade.</p>
  */
 public class ProductModelGroup {
 
@@ -24,7 +27,12 @@ public class ProductModelGroup {
 		/** The page is joined with at least another one: same product under several GTINs. */
 		SAME_PRODUCT,
 		/** The page stays separate: alone in its case, or not proven. */
-		UNCERTAIN
+		UNCERTAIN,
+		/**
+		 * The page shares its line with other pages of the same model and capacities, under another shade or memory
+		 * (ADR 0031, {@link VariantLines}): two products.
+		 */
+		VARIANT
 	}
 
 	/** Verdict of the proof on the page. */
@@ -37,8 +45,8 @@ public class ProductModelGroup {
 		 */
 		UNPROVEN,
 		/**
-		 * A measure, a label value, a bundle against an appliance alone or another bundle (GOU-5550), or the
-		 * corrections table separates the page from the joined ones.
+		 * A measure, a label value, a bundle against an appliance alone or another bundle (GOU-5550), a colour
+		 * (GOU-5890), or the corrections table separates the page from the joined ones.
 		 */
 		CONTRADICTED
 	}
@@ -47,7 +55,10 @@ public class ProductModelGroup {
 	public enum EvidenceKind {
 		/** An offer title that cites the base model, another model of its range, or a bundle. */
 		TITLE,
-		/** A measure read in the offer titles that differs from a joined page, or between two titles of the page. */
+		/**
+		 * A measure read in the offer titles that differs from a joined page, or between two titles of the page; also
+		 * the colour, named {@code COLOR}, so that an older reader still knows the kind (GOU-5890).
+		 */
 		MEASURE,
 		/** An energy label value that differs from a joined page registered under another EPREL number. */
 		LABEL,
@@ -59,10 +70,12 @@ public class ProductModelGroup {
 	 * One piece of evidence behind the verdict.
 	 *
 	 * @param kind       origin of the evidence
-	 * @param name       measure, attribute key or decision of the corrections table; for a title, {@code null} when it
-	 *                   cites the base model, {@code OTHER_MODEL} when it cites another model of the range,
+	 * @param name       measure, {@code COLOR}, attribute key or decision of the corrections table; for a title,
+	 *                   {@code null} when it cites the base model, {@code OTHER_MODEL} when it cites another model of the range,
 	 *                   {@code BUNDLE} when it sells the appliance with another one
-	 * @param value      value of this page, title, or proof of the correction
+	 * @param value      value of this page, title, or proof of the correction; for a colour, its family in the vertical
+	 *                   ({@code WHITE}). A page whose only contradiction is {@code COLOR} is the same model in
+	 *                   another colour: one of its titles cites the model.
 	 * @param otherValue value of the other page, {@code null} for a title or a correction; for a bundle, the bundle or
 	 *                   the title of the other page
 	 * @param otherGtin  GTIN of the other page, {@code null} for a title of the page alone; the page's own GTIN when two of its titles
@@ -95,6 +108,44 @@ public class ProductModelGroup {
 	 */
 	private boolean head;
 
+	/** Page that won the last batch without being the head yet (stability rule); variants only. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Long challengerId;
+
+	/** Commercial name read in the titles (ADR 0031 section 1); variants only. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private String name;
+
+	/**
+	 * Line of the page: vertical, brand, name, storage and, when the model and storage come with several memories,
+	 * memory; the GTIN alone for a page that is not {@link Confidence#CERTAIN}. Variants only.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private String lineKey;
+
+	/** Id (GTIN) of the page that heads the line; variants only. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Long lineHeadId;
+
+	/** Page that won the line in the last batch without being its head yet; variants only. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Long lineChallengerId;
+
+	/** Whether this page heads its line. Stored for the same reason as {@link #head}; variants only. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Boolean lineHead;
+
+	/** Colour phrase of the titles, normalised; {@code null} when unknown or two on the page. Not indexed. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private String shade;
+
+	/**
+	 * Google clicks of this page over the Search Console window, read by the batch that elected the heads (ADR 0031
+	 * section 4); {@code null} when the batch could not read them (no key, error). Not indexed.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Long clicks;
+
 	/**
 	 * Offers of the other joined pages, by market (GOU-5504, {@link TwinOffers}). {@code null} when there is none and in
 	 * a vertical whose joined view is off.
@@ -109,6 +160,21 @@ public class ProductModelGroup {
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	private Map<String, TwinAttribute> twinAttributes;
+
+	/**
+	 * Summary of the line on its head (ADR 0031 section 4, GOU-5760, {@link VariantSummaries}): lowest fresh price by
+	 * market and condition bucket over every page of the line, and its colours. Searchable. {@code null} on the other
+	 * pages, and on a line head without offer nor colour. Variants only.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private LineSummary line;
+
+	/**
+	 * The products of the same brand and name (ADR 0031 section 5, GOU-5760, {@link VariantSummaries}), for the swatches
+	 * and the grid of the page. Not searchable. Variants only.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private VariantList variants;
 
 	public String getCandidateKey() {
 		return candidateKey;
@@ -188,5 +254,85 @@ public class ProductModelGroup {
 
 	public void setTwinAttributes(Map<String, TwinAttribute> twinAttributes) {
 		this.twinAttributes = twinAttributes;
+	}
+
+	public Long getChallengerId() {
+		return challengerId;
+	}
+
+	public void setChallengerId(Long challengerId) {
+		this.challengerId = challengerId;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public String getLineKey() {
+		return lineKey;
+	}
+
+	public void setLineKey(String lineKey) {
+		this.lineKey = lineKey;
+	}
+
+	public Long getLineHeadId() {
+		return lineHeadId;
+	}
+
+	public void setLineHeadId(Long lineHeadId) {
+		this.lineHeadId = lineHeadId;
+	}
+
+	public Long getLineChallengerId() {
+		return lineChallengerId;
+	}
+
+	public void setLineChallengerId(Long lineChallengerId) {
+		this.lineChallengerId = lineChallengerId;
+	}
+
+	public Boolean getLineHead() {
+		return lineHead;
+	}
+
+	public void setLineHead(Boolean lineHead) {
+		this.lineHead = lineHead;
+	}
+
+	public String getShade() {
+		return shade;
+	}
+
+	public void setShade(String shade) {
+		this.shade = shade;
+	}
+
+	public LineSummary getLine() {
+		return line;
+	}
+
+	public void setLine(LineSummary line) {
+		this.line = line;
+	}
+
+	public VariantList getVariants() {
+		return variants;
+	}
+
+	public void setVariants(VariantList variants) {
+		this.variants = variants;
+	}
+
+	public Long getClicks() {
+		return clicks;
+	}
+
+	public void setClicks(Long clicks) {
+		this.clicks = clicks;
 	}
 }

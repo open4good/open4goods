@@ -40,6 +40,10 @@ public record ImpactScoreConfigDto(
         @Schema(description = "Source and weight of each active brand criterion (GOU-4438), in the order of brandCriteriasPonderation. Absent when brandCriteriaEnabled is absent",
                 nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        List<ImpactScoreBrandSourceDto> brandCriteria
+        List<ImpactScoreBrandSourceDto> brandCriteria,
+        @Schema(description = "First places reserved to the products whose criteria are filled in enough: the ranking and the lists sorted by descending ImpactScore start with them, then resume the order of the scores. Absent when the vertical reserves none (impactscore.reserved-places-verticals), so that the JSON is unchanged",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        ImpactScoreReservedPlacesDto reservedPlaces
 ) {
 }

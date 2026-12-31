@@ -58,6 +58,10 @@ public record VerticalConfigDto(
                 example = "{\"fr-FR\": \"https://site.example/televiseurs\", \"de-AT\": \"https://site.example.at/fernseher\"}",
                 nullable = true)
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
-        Map<String, String> alternates
+        Map<String, String> alternates,
+        @Schema(description = "First places reserved to the products whose criteria are filled in enough, as in the impact score configuration. Absent when the vertical reserves none, so that the JSON is unchanged",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        ImpactScoreReservedPlacesDto reservedPlaces
 ) {
 }

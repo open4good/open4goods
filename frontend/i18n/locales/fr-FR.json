@@ -1039,11 +1039,23 @@
         "howCalculated": "Comment est calculée cette note ?",
         "disclaimer": "L'Impact Score est une notation comparative de Nudger. Ce n'est ni un label, ni une certification, ni une mesure de l'empreinte absolue.",
         "notRatedAfterRated": "Les produits non notés sont affichés après les produits notés.",
+        "reservedPlaces": "Les {places} premières places de la catégorie sont réservées aux produits dont les critères renseignés représentent au moins {percent} % du poids total des critères. Un produit classé plus loin peut donc avoir une meilleure note que le premier.",
+        "placementReserved": "Ce produit passe devant des produits mieux notés : ses critères renseignés représentent {percent} % du poids total, et les premières places sont réservées aux produits bien renseignés.",
+        "placementHeldBack": "Des produits moins bien notés passent devant celui-ci : ses critères renseignés représentent {percent} % du poids total, et les premières places sont réservées aux produits mieux renseignés.",
         "differentCriteria": "Ces notes ne reposent pas sur les mêmes critères",
         "reliabilityCriteria": "{score}/{max} - {label} ({criteria})",
         "criterionNotFilled": "Non renseigné",
         "methodPage": "Méthode v{version}. Un produit n'est noté que si ses critères renseignés pèsent au moins {coverage} % de la matrice. Un critère non renseigné reste non renseigné : il n'est jamais remplacé par une valeur moyenne.",
         "contextAria": "Détails de la note"
+      },
+      "history": {
+        "title": "Historique",
+        "unchanged": "Note inchangée depuis le {date}.",
+        "productData": "Note passée de {from} à {to} le {date} : une donnée du produit a été corrigée.",
+        "newVersion": "Note passée de {from} à {to} le {date} : la méthode est passée en version {version}. Le produit n'a pas changé.",
+        "showCurve": "Voir la courbe",
+        "hideCurve": "Masquer la courbe",
+        "versionBreak": "La courbe s'interrompt quand la méthode change : deux versions ne se comparent pas."
       },
       "why": {
         "title": "Pourquoi cette note ?",
@@ -1484,7 +1496,6 @@
     "title": "Historique des versions de la méthode",
     "intro": "L'Impact Score évolue. Chaque version de la méthode est datée ; une note n'est comparée qu'à des notes de la même version.",
     "noDate": "Depuis l'origine",
-    "partial": "En vigueur par catégorie ; la version 1 reste en vigueur pour les autres",
     "scopeLabel": "Catégories concernées :",
     "changeLabel": "Changement :",
     "reasonLabel": "Raison :",
@@ -1495,7 +1506,7 @@
     "entries": {
       "v2": {
         "title": "Version 2",
-        "scope": "Réfrigérateurs et lave-vaisselle (depuis le 16 novembre 2026), lave-linge, fours et smartphones (depuis le 25 novembre 2026), climatiseurs (depuis le 1er décembre 2026) et téléviseurs (depuis le 9 décembre 2026). Les autres catégories restent en version 1 ; les deux versions coexistent, catégorie par catégorie.",
+        "scope": "Réfrigérateurs et lave-vaisselle (depuis le 16 novembre 2026), lave-linge, fours et smartphones (depuis le 25 novembre 2026), climatiseurs (depuis le 1er décembre 2026) et téléviseurs (depuis le 9 décembre 2026). Les congélateurs et les caves à vin sont en version 2 depuis leur ouverture, en décembre 2026. Toutes les catégories notées sont donc en version 2.",
         "changes": [
           {
             "change": "Une note n'est calculée qu'à partir des critères réellement renseignés ; le poids des critères absents est réparti sur les critères renseignés.",
@@ -1535,7 +1546,7 @@
       },
       "v1": {
         "title": "Version 1",
-        "scope": "Toutes les catégories notées à l'origine. Elle reste en vigueur pour les catégories pas encore passées en version 2.",
+        "scope": "Toutes les catégories notées à l'origine. Elle n'est plus en vigueur : toutes les catégories notées sont passées en version 2.",
         "changes": [
           {
             "change": "Première méthode : note sur 20, moyenne pondérée de critères par catégorie, normalisés par rapport aux produits de la catégorie ; une valeur moyenne est attribuée aux critères absents.",
@@ -2573,13 +2584,27 @@
       "subtitle": "Ces indicateurs nécessitent votre attention avant l'achat.",
       "quality": {
         "title": "Qualité de la donnée faible",
-        "description": "Le score de qualité de données ({score}/20) est inférieur à la moyenne de la catégorie ({avg}/20). Les informations peuvent être incomplètes."
+        "description": "Les critères renseignés de ce produit représentent {percent} % du poids de l'Impact Score, sous le seuil de {threshold} % retenu pour les premières places de la catégorie. Nous avons donc moins d'informations pour l'évaluer."
       },
       "conflicts": {
         "title": "Informations contradictoires",
         "description": "Des différences ont été détectées entre les sources de données.",
         "showMore": "Voir toutes les différences",
         "showLess": "Voir moins"
+      },
+      "nearModel": {
+        "title": "Modèle proche",
+        "unproven": "Nous n'avons pas pu vérifier qu'il s'agit du même appareil.",
+        "different": "Modèle proche, mais différent.",
+        "color": "Même modèle, autre couleur d'après les marchands.",
+        "bundle": "Modèle proche, mais vendu autrement : au moins une des deux fiches est un lot avec un autre appareil.",
+        "separate": "Vérifié par notre équipe : le fabricant distingue ces deux références.",
+        "measure": "{name} : {value} ici, {otherValue} sur l'autre fiche (titres des marchands).",
+        "label": "{name} : {value} ici, {otherValue} sur l'autre fiche (étiquette énergie).",
+        "titleHere": "Titre d'un marchand ici : {title}",
+        "titleOther": "Sur l'autre fiche : {title}",
+        "linkLabel": "Fiche du modèle proche :",
+        "linkFallback": "Voir la fiche du modèle proche"
       }
     },
     "admin": {
@@ -2591,10 +2616,6 @@
           "description": "Nous avons détecté des différences entre les sources de données pour certaines caractéristiques.",
           "attribute": "Caractéristique",
           "values": "Valeurs trouvées"
-        },
-        "quality": {
-          "title": "Qualité de la donnée faible",
-          "description": "Le score de qualité de données ({score}/20) est inférieur à la moyenne de la catégorie ({avg}/20). Les informations peuvent être incomplètes."
         }
       },
       "subtitle": "Outils réservés à l'équipe Nudger. Affichés uniquement après connexion.",
@@ -2873,7 +2894,6 @@
       "trendPeriodMinutes": "{count} minute | {count} minutes",
       "thumbnailLabel": "Sélectionner {type} {index} sur {total} : {label}",
       "videoBadge": "Vidéo",
-      "viewOffersCount": "Voir les {count} offres",
       "verdict": {
         "title": "Verdict Nudger",
         "sentence": "{price}, {impact}.",
@@ -3221,7 +3241,7 @@
         "title": "Niveau de concurrence",
         "lowDescription": "Peu d'offres disponibles, la comparaison est limitée.",
         "count": "{count} offres",
-        "cta": "Voir les {count} offres",
+        "cta": "Voir l'offre | Voir les {count} offres",
         "low": "Concurrence faible !",
         "correct": "Concurrence correcte !",
         "good": "Bonne Concurrence !",
@@ -3374,7 +3394,8 @@
         "releaseYear": "Annee de sortie",
         "color": "Couleur",
         "energySdr": "Etiquette energie (SDR)",
-        "energyHdr": "Etiquette energie (HDR)"
+        "energyHdr": "Etiquette energie (HDR)",
+        "storageUnit": "Go"
       }
     },
     "eprel": {
@@ -4273,7 +4294,8 @@
           "PLACEHOLDER_IMAGE": "Icône \"pas d'image\"",
           "COVER_SIZE_UNKNOWN": "Couverture de dimensions inconnues",
           "COVER_TOO_SMALL": "Couverture sous 500 x 500 px",
-          "NON_MASTER_DUPLICATE": "Doublon non maître"
+          "NON_MASTER_DUPLICATE": "Doublon non maître",
+          "NOT_VARIANT_HEAD": "Doublon exact d'une autre fiche de la ligne"
         }
       },
       "columns": {
@@ -4363,7 +4385,7 @@
       "title": "Relayer Nudger",
       "subtitle": "Liens, texte de présentation et données ouvertes pour parler de Nudger."
     },
-    "intro": "Nudger est un comparateur de produits qui classe les offres selon leur impact environnemental (ImpactScore), pas seulement selon le prix. Le service est gratuit, sans publicité ciblée, et les données qui le nourrissent sont ouvertes.",
+    "intro": "Nudger est un comparateur de produits : il compare les produits d'une même catégorie sur des critères publics d'usage et de durabilité (ImpactScore), pas seulement sur le prix. Le service est gratuit, sans publicité ciblée, et les données qui le nourrissent sont ouvertes.",
     "share": {
       "title": "Parler de Nudger",
       "homeLabel": "Lien simple :",
@@ -4397,7 +4419,7 @@
       "opendataLink": "Open data",
       "opensourceLink": "Open Source",
       "lines": {
-        "l1": "Nudger ({domain}) est un comparateur de produits éco-responsable : il classe les offres selon leur impact environnemental.",
+        "l1": "Nudger ({domain}) est un comparateur de produits : il compare les produits d'une même catégorie sur des critères publics d'usage et de durabilité.",
         "l2": "Chaque produit reçoit un ImpactScore, avec les critères affichés (réparabilité, consommation, durabilité).",
         "l3": "Le service est gratuit, sans publicité ciblée ; Nudger touche une commission d'affiliation quand vous achetez chez un marchand.",
         "l4": "Le catalogue GTIN/EAN et l'export ISBN sont publiés chaque semaine en données ouvertes (ODbL 1.0) : {domain}/opendata.",
@@ -4442,7 +4464,7 @@
       "defaultSort": {
         "title": "Classement par défaut des produits",
         "p1": "Dans une catégorie, les produits sont classés par défaut selon leur Impact Score, du plus élevé au plus bas. C'est le tri marqué (par défaut) dans la liste des tris. Les sélections de produits mises en avant sur les pages de catégories suivent le même critère.",
-        "p2": "L'Impact Score est calculé à partir des caractéristiques du produit, de données sur sa marque et de la complétude des informations disponibles. Il n'utilise ni le prix, ni le marchand, ni une commission.",
+        "p2": "L'Impact Score est calculé à partir des caractéristiques du produit. Il n'utilise ni le prix, ni le marchand, ni une commission. La complétude des informations ne donne pas de points : elle décide seulement si le produit est noté.",
         "p3": "Les produits qui n'ont pas encore d'Impact Score sont placés après les produits notés. À Impact Score égal, l'ordre est départagé par le code-barres (GTIN) du produit, pour rester le même d'une page à l'autre.",
         "hubTop": "Sur la page d'une catégorie, l'encart \"Top 5\" reprend les premiers produits notés de ce classement, avec une ligne par modèle : même marque et même modèle, quels que soient le coloris ou le stockage. La ligne montre la variante la mieux classée et l'ordre du classement ne change pas.",
         "methodLink": "Lire la méthode de l'Impact Score"

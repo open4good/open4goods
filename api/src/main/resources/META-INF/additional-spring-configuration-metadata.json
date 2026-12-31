@@ -7,6 +7,12 @@
       "defaultValue": "0 0 13 * * ?"
     },
     {
+      "name": "batch.evening-cron",
+      "type": "java.lang.String",
+      "description": "Cron of a second start of the batch of every vertical (BatchService.scheduledBatch), in the time zone of the server, with the same wait as batch.cron. \"-\" turns it off (GOU-5869).",
+      "defaultValue": "-"
+    },
+    {
       "name": "indexation-config.shutdown-timeout",
       "type": "java.time.Duration",
       "description": "Longest time the api takes at shutdown to empty the fragment queue, then the product queues, before its Elasticsearch client closes. Keep it below the time the deployment leaves before a SIGKILL, which also covers the running scheduled tasks and requests. When it is over, an ERROR per queue gives what is lost (GOU-5092).",
@@ -368,15 +374,27 @@
       "defaultValue": []
     },
     {
+      "name": "variants.enabled-verticals",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "ADR 0031. Comma-separated vertical ids whose variant lines and exact duplicates are used in this environment whatever their YAML flag variants.enabled. Same value in front-api. An unknown vertical fails the startup. Empty by default.",
+      "defaultValue": []
+    },
+    {
       "name": "same-product.corrections-location",
       "type": "java.lang.String",
-      "description": "ADR 0027. Spring resource location of the corrections table of the same product rule (pairs of GTINs, SAME or SEPARATE). Blank: no correction.",
+      "description": "ADR 0027. Spring resource location of the corrections table of the same product rule (pairs of GTINs, SAME or SEPARATE; commercial NAME of one GTIN, ADR 0031). Blank: no correction.",
       "defaultValue": "classpath:same-product/same-product-corrections.csv"
     },
     {
       "name": "impactscore.brand-reliability-verticals",
       "type": "java.lang.String",
       "description": "GOU-4405. Comma-separated vertical ids where the batch sets the BRAND_RELIABILITY score (reliability note of the Barometre SAV Fnac Darty). Blank or none: no vertical, no product gets a value. An unknown vertical fails the startup.",
+      "defaultValue": ""
+    },
+    {
+      "name": "impactscore.reserved-places-verticals",
+      "type": "java.lang.String",
+      "description": "GOU-5744. Comma-separated vertical ids whose first places go to the products whose criteria are filled in enough (v2.reservedPlaces). Same value in front-api. Blank or none: no vertical. A vertical without that block fails the startup.",
       "defaultValue": ""
     },
     {

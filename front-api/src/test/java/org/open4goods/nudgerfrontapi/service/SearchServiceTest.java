@@ -34,11 +34,14 @@ import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.product.EcoScoreRanking;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreReservedPlaces;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
@@ -764,6 +767,51 @@ class SearchServiceTest {
             assertThat(java.util.stream.Stream.of(unratedHit, ratedHit).sorted(comparator).toList())
                     .containsExactly(ratedHit, unratedHit);
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void globalSortPutsTheReservedPlacesFirstInsideTheirVertical() throws Exception {
+        VerticalConfig tv = new VerticalConfig();
+        tv.setId("tv");
+        ImpactScoreV2Config v2 = new ImpactScoreV2Config();
+        v2.setReservedPlaces(new ImpactScoreReservedPlaces());
+        tv.getImpactScoreConfig().setV2(v2);
+        tv.getImpactScoreConfig().setMethodologyVersionOverride(2);
+        tv.getImpactScoreConfig().setReservedPlacesEnabled(true);
+        lenient().when(verticalsConfigService.getConfigById("tv")).thenReturn(tv);
+        // tv: 3 holds the reserved place with the lowest score; oven has no rule
+        List<Product> products = List.of(rated(1L, "tv", 18.0, 2), rated(2L, "oven", 15.0, 1),
+                rated(3L, "tv", 9.0, 1), rated(4L, "tv", 12.0, 3));
+        products.forEach(product -> product.getImpactScoreMeta()
+                .setMethodologyRevision(tv.getImpactScoreConfig().getMethodologyRevision()));
+        List<SearchHit<Product>> hits = hits(products).getSearchHits();
+        java.lang.reflect.Method method = SearchService.class.getDeclaredMethod("sortGlobalHits", List.class,
+                org.springframework.data.domain.Sort.class, Market.class, boolean.class);
+        method.setAccessible(true);
+
+        for (var direction : org.springframework.data.domain.Sort.Direction.values()) {
+            List<SearchHit<Product>> sorted = (List<SearchHit<Product>>) method.invoke(searchService, hits,
+                    org.springframework.data.domain.Sort.by(direction, "scores.ECOSCORE.value"), Market.FR, false);
+            // By score: 1 (18), 2 (15), 4 (12), 3 (9). The places held by tv stay those of tv
+            assertThat(sorted).extracting(hit -> hit.getContent().getId())
+                    .containsExactly(direction.isDescending() ? new Long[] { 3L, 2L, 1L, 4L }
+                            : new Long[] { 3L, 4L, 2L, 1L });
+        }
+    }
+
+    private static Product rated(long gtin, String vertical, double value, long position) {
+        Product product = new Product(gtin);
+        product.setVertical(vertical);
+        product.getScores().put("ECOSCORE", new org.open4goods.model.product.Score("ECOSCORE", value));
+        EcoScoreRanking ranking = new EcoScoreRanking();
+        ranking.setGlobalPosition(position);
+        ranking.setReservedCount(1L);
+        product.setRanking(ranking);
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyVersion(2);
+        product.setImpactScoreMeta(meta);
+        return product;
     }
 
     /**

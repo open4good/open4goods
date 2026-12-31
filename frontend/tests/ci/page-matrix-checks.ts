@@ -1137,6 +1137,61 @@ const listCards = async ({ page }: Visit) => {
   expect(layout.failures).toEqual([])
 }
 
+const RESERVED_PLACES_NOTE = '[data-testid="results-note-reserved-places"]'
+/** Categories whose first places the stub reserves (`/category/tv` of stub-front-api.mjs). */
+const RESERVED_PLACES_PATHS = ['/televiseurs']
+
+/**
+ * First places reserved to well documented products (GOU-5766): the sentence is in the server HTML, once, between
+ * the list bar and the first product, and hydration keeps it there without a mismatch. The ranking criteria link
+ * stays under the list and its pagination (GOU-4817). A category without the rule has no sentence. The sort the
+ * browser picks afterwards is covered by CategoryPage.spec.ts.
+ */
+const reservedPlaces = async ({ page, path, html }: Visit) => {
+  const firstCard = html.indexOf('class="list-product-card')
+  const marker = 'data-testid="results-note-reserved-places"'
+  // Counted, not split: a failed length check would print the whole page.
+  const noteCount = html.split(marker).length - 1
+  const notePosition = html.indexOf(marker)
+  expect(firstCard).toBeGreaterThan(0)
+  const rankingLink = html.indexOf('data-testid="results-note-ranking-link"')
+  expect(rankingLink, 'ranking link under the list').toBeGreaterThan(
+    Math.max(
+      html.lastIndexOf('class="list-product-card'),
+      html.lastIndexOf('class="category-pagination')
+    )
+  )
+  if (!RESERVED_PLACES_PATHS.includes(path)) {
+    expect(noteCount, 'reserved places sentence in the server HTML').toBe(0)
+    await expect(page.locator(RESERVED_PLACES_NOTE)).toHaveCount(0)
+    return
+  }
+  expect(noteCount, 'reserved places sentence in the server HTML').toBe(1)
+  expect(html.indexOf('class="category-results-toolbar')).toBeLessThan(
+    notePosition
+  )
+  expect(notePosition).toBeLessThan(firstCard)
+
+  // Loaded again to hear the console from the start of the hydration.
+  const mismatches: string[] = []
+  page.on('console', message => {
+    if (/hydration|mismatch/i.test(message.text())) {
+      mismatches.push(message.text())
+    }
+  })
+  await page.reload({ waitUntil: 'networkidle' })
+  const note = page.locator(RESERVED_PLACES_NOTE)
+  await expect(note).toHaveCount(1)
+  await expect(note).toBeVisible()
+  const noteBox = (await note.boundingBox())!
+  const cardBox = (await page
+    .locator('.list-product-card')
+    .first()
+    .boundingBox())!
+  expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(cardBox.y)
+  expect(mismatches).toEqual([])
+}
+
 /**
  * Comparator on a phone (GOU-4981): a card and a value per product, side by side, in every row. Fails when the values of
  * a row stack up, when a word of a value, a label or a model is cut or leaves its cell, when a link or a button of the
@@ -1476,6 +1531,11 @@ export const CHECKS = {
   listCards: {
     title: 'each list card fits in the page column',
     run: listCards,
+  },
+  reservedPlaces: {
+    title: 'the reserved places sentence is in the server HTML, above the list',
+    run: reservedPlaces,
+    readsHtml: true,
   },
   notFoundLayout: {
     title: '404 search in the banner, categories under it',

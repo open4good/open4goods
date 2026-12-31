@@ -6,20 +6,20 @@ language: fr
 tags:
   - "ESG"
 date: 2025-06-19T03:49:49Z
-updatedAt: 2025-06-19T03:49:49Z
+updatedAt: 2026-12-31T09:00:00Z
 draft: false
 published: true
 image: /images/blog/quels-sont-les-criteres-esg/Articles-13-.png
 ---
 
-Vous avez entendu parler des critères ESG lors de vos recherches sur le net (ou peut-être même lors de votre utilisation de Nudger !) et vous vous demandez à quoi correspond cet acronyme ? Nudger vous aide aujourd'hui à y répondre en décortiquant pour vous tout ce que vous devez savoir sur les critères ESG.
+Vous avez entendu parler des critères ESG lors de vos recherches sur le net (ou peut-être même en lisant le blog de Nudger !) et vous vous demandez à quoi correspond cet acronyme ? Nudger vous aide aujourd'hui à y répondre en décortiquant pour vous tout ce que vous devez savoir sur les critères ESG.
 
 
 ## 🌱 E comme Environnement
 
 Le " E ", c'est probablement le plus intuitif : limiter son impact sur la planète. Concrètement, le critère E de ESG, pour Environnement, parle de carbone, de pollution, d'économie circulaire, mais aussi de biodiversité ou de gestion de l'eau. Une entreprise qui néglige le climat aujourd'hui prend le risque de perdre gros demain entre des clients qui fuient, des investisseurs frileux, des amendes salées, voire une pénurie de ressources.
 
-À l'inverse, celles qui innovent pour réduire leur empreinte carbone ou optimiser leur production deviennent les chouchoutes des marchés. En clair : pollueur-payeur, pionnier-gagnant. Nudger essaie au maximum de valoriser l'engagement de ces marques en incluant une évaluation ESG des marques au calcul de l'Impact Score de nos produits.
+À l'inverse, celles qui innovent pour réduire leur empreinte carbone ou optimiser leur production deviennent les chouchoutes des marchés. En clair : pollueur-payeur, pionnier-gagnant.
 
 
 ## 🤝 S comme Social
@@ -38,14 +38,14 @@ Une bonne gouvernance, c'est un conseil d'administration diversifié, des dirige
 
 Les critères ESG sont devenus incontournables pour trois raisons : d'abord, parce qu'ils réduisent les risques (une boîte mal notée peut être boycottée ou sanctionnée). Ensuite, parce qu'ils boostent la performance : oui, une entreprise responsable est souvent plus résiliente en temps de crise. Enfin, parce qu'ils attirent de l'argent frais : de plus en plus de fonds ne veulent financer que des projets " ESG friendly ".
 
-Au vu de l'importance de ces critères, il nous paraissait donc primordial d'inclure une telle évaluation dans notre Impact Score, car l'impact d'une marque ne se limite pas à ses émissions de CO2, mais bien à l'ensemble des maillons de la chaîne qu'elle touche.
+Ces critères rappellent aussi que l'impact d'une marque ne se limite pas à ses émissions de CO2 : il concerne l'ensemble des maillons de la chaîne qu'elle touche.
 
 
 ## OK, mais comment on évalue tout ça ?
 
 Les entreprises doivent aujourd'hui prouver ce qu'elles avancent. Pour ça, elles peuvent s'appuyer sur des référentiels internationaux : le GRI, le SASB, ou encore la fameuse CSRD en Europe qui rend le reporting ESG obligatoire pour des milliers de boîtes. Plus question de noyer le poisson : sont exigés des chiffres concrets, des rapports publics et des audits réguliers.
 
-Nudger centralise certaines de ses informations dans son outil d'évaluation pour ainsi extraire une évaluation ESG incluse dans le calcul de l'Impact Score de chacun de nos produits.
+L'Impact Score de Nudger, lui, ne note pas l'ESG des marques : il compare les produits d'une même catégorie sur leurs caractéristiques (énergie, réparabilité, garantie).
 
 
 ## L'ESG, un simple effet de mode ? Spoiler : non.

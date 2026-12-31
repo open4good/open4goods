@@ -48,8 +48,21 @@ public record ProductBaseDto(
         @Schema(description = "Pages of the same product under several GTINs and their master page, when the vertical "
                 + "enables the canonical to the master page. A page that is not the master points its rel=canonical "
                 + "to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a "
-                + "vertical without masterCanonical serves the same page as before.", nullable = true)
+                + "vertical without masterCanonical serves the same page as before. In a category whose variants go to "
+                + "Google, also present on a page joined as the same product as another colour page and that is not "
+                + "its head: master false, the head as master page.", nullable = true)
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        ProductDuplicateGroupDto duplicateGroup
+        ProductDuplicateGroupDto duplicateGroup,
+        @Schema(description = "Another page of the same brand and base model that the last batch left separate from this "
+                + "one. Present on the page of a product only, with joinedOffers, in a category that enables it, when "
+                + "there is one. Absent otherwise.", nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        ProductNearModelDto nearModel,
+        @Schema(description = "The product group of the line of the page, for the ProductGroup of its JSON-LD. Present "
+                + "on the page of a product only, with joinedOffers, in a category whose variants go to Google, on a "
+                + "page whose model and capacity are proven, when its line has two variant heads at least. Absent "
+                + "otherwise.", nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        ProductGroupDto productGroup
 ) {
 }
